@@ -18,6 +18,8 @@ export function createToolGroups(
   options: WorkspaceOptions<string>,
   hostDocument: Document,
   getEditor: () => DesignEditor<string, WorkspaceTool>,
+  nativeIds: readonly string[],
+  mountNative: (id: string, target: HTMLElement) => () => void,
   mountInspectorRow: (id: InspectorRowId, container: HTMLElement) => () => void
 ) {
   const groups = new Map<string, WorkspaceUIGroup<string>>()
@@ -25,10 +27,18 @@ export function createToolGroups(
   const inspectorRefs: Partial<
     Record<InspectorRowId, (element: HTMLElement | null) => void>
   > = {}
+  const native = new Set(nativeIds)
+  const placementsById = new Map<
+    string,
+    { target: HTMLElement; release(): void }
+  >()
   const owners = new Map<string, string>()
   const outlets = new Map<ToolPlacement, HTMLElement>()
   const manual = new Map<string, { container: HTMLElement }>()
-  const mounted = new Map<string, { node: HTMLElement; unmount?: () => void }>()
+  const mounted = new Map<
+    string,
+    { node: HTMLFieldSetElement; unmount?: () => void }
+  >()
   let ready = false
   let closed = false
 
@@ -47,6 +57,7 @@ export function createToolGroups(
       if (
         !group.id?.trim() ||
         groups.has(group.id) ||
+        (native.has(group.id) && !('kind' in group)) ||
         !placements.includes(group.placement) ||
         ('kind' in group
           ? group.kind !== 'inspector' ||
@@ -79,11 +90,13 @@ export function createToolGroups(
 
   const hostElement = hostDocument.defaultView?.HTMLElement
 
-  function resolveTargets(input: Readonly<Record<string, string>> = {}) {
+  function resolveTargets(
+    input: Readonly<Partial<Record<string, string>>> = {}
+  ) {
     const targets = new Map<string, HTMLElement>()
 
     for (const [id, targetId] of Object.entries(input)) {
-      if (!groups.has(id)) {
+      if (!groups.has(id) && !native.has(id)) {
         throw new TypeError('Unknown UI group in uiTargets: ' + id)
       }
 
@@ -102,7 +115,7 @@ export function createToolGroups(
 
   let targets = resolveTargets(options.uiTargets)
 
-  function setTargets(input: Readonly<Record<string, string>>) {
+  function setTargets(input: Readonly<Partial<Record<string, string>>>) {
     if (closed) {
       throw new Error('Design workspace is unavailable')
     }
@@ -164,12 +177,47 @@ export function createToolGroups(
       throw new TypeError('Unknown tool group')
     }
 
-    const node = doc.createElement('div')
+    const node = doc.createElement('fieldset')
+
+    node.style.cssText = 'border:0;margin:0;padding:0;min-width:0'
 
     if ('kind' in group) {
       node.setAttribute(inspectorRowAttribute, group.id)
     } else {
       node.dataset.extensionGroup = group.id
+
+      // Fieldsets disable form controls. Custom links, shortcuts and pointer
+      // handlers also respect the panel policy while text remains accessible.
+      const guard = (event: Event) => {
+        if (node.disabled) {
+          event.stopImmediatePropagation()
+          if (!(
+            event.type === 'keydown' && (event as KeyboardEvent).key === 'Tab'
+          )) {
+            event.preventDefault()
+          }
+        }
+      }
+
+      for (const event of [
+        'click',
+        'dblclick',
+        'contextmenu',
+        'pointerdown',
+        'pointerup',
+        'mousedown',
+        'mouseup',
+        'keydown',
+        'keyup',
+        'beforeinput',
+        'input',
+        'change',
+        'submit',
+        'dragstart',
+        'drop'
+      ]) {
+        node.addEventListener(event, guard, true)
+      }
     }
 
     if (group.label) {
@@ -191,7 +239,7 @@ export function createToolGroups(
         throw new TypeError('Expected tool group cleanup')
       }
 
-      mounted.set(id, { node, unmount })
+      mounted.set(id, { node, unmount: unmount || undefined })
 
       return node
     } catch (error) {
@@ -216,10 +264,12 @@ export function createToolGroups(
         inspectorHomes.get(id) ??
         (installed.has(id) ? outlets.get(group.placement) : undefined)
       const owner = owners.get(id)
+      const readOnly =
+        owner !== undefined && !getEditor().isFeatureEnabled(owner)
 
       if (
         !host ||
-        (owner !== undefined && !getEditor().isFeatureEnabled(owner))
+        (readOnly && !('kind' in group) && group.disabledBehavior === 'hide')
       ) {
         hidden.push(id)
         continue
@@ -232,6 +282,14 @@ export function createToolGroups(
       }
 
       const node = mounted.get(id)?.node ?? makeNode(id, host)
+
+      node.disabled = readOnly
+
+      if (readOnly) {
+        node.setAttribute('aria-disabled', 'true')
+      } else {
+        node.removeAttribute('aria-disabled')
+      }
 
       if (target) {
         if (node.parentElement !== host) {
@@ -246,6 +304,32 @@ export function createToolGroups(
         }
 
         indices.set(host, index + 1)
+      }
+    }
+
+    for (const id of new Set([
+      ...placementsById.keys(),
+      ...targets.keys(),
+      ...manual.keys()
+    ])) {
+      if (groups.has(id)) {
+        continue
+      }
+
+      const target = manual.get(id)?.container ?? targets.get(id)
+      const previous = placementsById.get(id)
+
+      if (previous?.target === target) {
+        continue
+      }
+
+      const release = target && mountNative(id, target)
+
+      previous?.release()
+      if (target && release) {
+        placementsById.set(id, { target, release })
+      } else {
+        placementsById.delete(id)
       }
     }
 
@@ -281,7 +365,7 @@ export function createToolGroups(
       mount(id, container) {
         if (
           closed ||
-          !groups.has(id) ||
+          (!groups.has(id) && !native.has(id)) ||
           !container?.ownerDocument ||
           container.nodeType !== 1
         ) {
@@ -325,6 +409,11 @@ export function createToolGroups(
 
     pause() {
       ready = false
+      for (const placement of placementsById.values()) {
+        placement.release()
+      }
+
+      placementsById.clear()
       for (const id of [...mounted.keys()]) {
         detach(id)
       }

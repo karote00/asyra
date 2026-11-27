@@ -87,7 +87,27 @@ export interface ElementProperties extends Partial<Rectangle> {
   [key: string]: unknown
 }
 
+export type LocalSaveState = 'saving' | 'saved' | 'failed' | null
+
 export interface WorkspaceObservations {
+  localSave: LocalSaveState
+  x: number | string
+  y: number | string
+  width: number | string
+  height: number | string
+  rotation: number | string
+  primaryTool: string
+  fills: import('./common.js').FillRowAttrs[] | 'MIX'
+  strokes: import('./common.js').StrokeRowAttrs[] | 'MIX'
+  typography: import('./common.js').TextData | null
+  vectorIconPathMap: Readonly<Record<string, string>>
+  vectorPointSelection: ReadonlySet<string>
+  vectorSegmentSelection: ReadonlySet<string>
+  pathEditingVectorId: string | null
+  selectedVectorPoint: import('./common.js').SelectedVectorPointState | null
+  selectedVectorSegment: import('./common.js').SelectedVectorSegmentState | null
+  pathEditingContinuation:
+    import('./common.js').PathEditingContinuationState | null
   disabledFeatures: readonly string[]
   elementSelection: ReadonlySet<string>
   elementDataMap: Readonly<Record<string, Layer>>
@@ -99,7 +119,7 @@ export interface WorkspaceObservations {
 }
 
 export interface WorkspaceEditingTools {
-  readonly observeKeys: readonly string[]
+  readonly observeKeys: readonly (keyof WorkspaceObservations)[]
   getLayers(): {
     workspaceId: string | null
     ids: string[]
@@ -187,5 +207,4 @@ export interface WorkspaceEditingTools {
     key: K,
     listener: (value: WorkspaceObservations[K]) => void
   ): () => void
-  observe(key: string, listener: (value: unknown) => void): () => void
 }

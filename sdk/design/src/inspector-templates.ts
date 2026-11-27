@@ -35,19 +35,26 @@ function createRow<Key extends string>(
       return item
     }
 
-    if (typeof item === 'object' && item?.kind === 'node-number') {
+    if (typeof item === 'object' && item && item.kind !== 'number') {
       const fields = nodes.get(item.nodeId)?.fields
 
       if (
         !fields ||
         !Object.hasOwn(fields, item.field) ||
-        typeof fields[item.field] !== 'number' ||
+        typeof fields[item.field] !==
+          (
+            {
+              'node-number': 'number',
+              'node-text': 'string',
+              'node-boolean': 'boolean'
+            } as const
+          )[item.kind] ||
         item.id !== item.nodeId + '.' + item.field ||
         typeof item.label !== 'string' ||
         !item.label.trim()
       ) {
         throw new TypeError(
-          'Expected a registered numeric inspector field: ' + item.id
+          'Expected a registered scalar inspector field: ' + item.id
         )
       }
 

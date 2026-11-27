@@ -1,5 +1,10 @@
 import { approvalNode } from './examples/approval-node.js'
-import { createDesign, numberField } from '@asyra/design'
+import {
+  createDesign,
+  numberField,
+  textField,
+  booleanField
+} from '@asyra/design'
 import { components } from '@asyra/design/ui'
 
 const host = globalThis.document.createElement('main')
@@ -10,6 +15,8 @@ Object.assign(globalThis, {
   host,
   createDesign,
   numberField,
+  textField,
+  booleanField,
   approvalNode,
   components
 })

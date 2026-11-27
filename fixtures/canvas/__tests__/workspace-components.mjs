@@ -161,6 +161,13 @@ test('packed Design React places an editor component in JSX with hidden chrome',
       }))
 
       assert.deepEqual(catalog.actual, catalog.expected)
+      await page
+        .locator('#rectangle-slot [data-toolbar-action="rectangle"]')
+        .click()
+      assert.equal(
+        await page.evaluate(() => globalThis.editor.getTool()),
+        'rectangle'
+      )
       await pen.click()
       assert.equal(
         await page.evaluate(() => globalThis.editor.getTool()),

@@ -18,7 +18,7 @@ import type {
 } from './editor-types.js'
 
 export type { DesignTool, WorkspaceTool, WorkspaceFeature } from './features.js'
-export { numberField } from './node-field.js'
+export { numberField, textField, booleanField } from './node-field.js'
 
 export type * from './editor-types.js'
 export type * from './workspace-tools.js'
@@ -107,47 +107,82 @@ export function createDesign<Id extends string = never>(
 export function createDesign<
   const Extensions extends readonly [string, string, ...string[]],
   Id extends string = never,
-  Host extends HTMLElement = HTMLElement
+  Host extends HTMLElement = HTMLElement,
+  GroupId extends string = never,
+  OwnerId extends string = never,
+  StandaloneId extends string = never
 >(
   target: Host & { getContext?: never },
   options: Omit<
-    WorkspaceOptions<Extensions[number] | Id>,
+    WorkspaceOptions<
+      Extensions[number] | Id | OwnerId,
+      GroupId,
+      OwnerId,
+      StandaloneId
+    >,
     'extensions' | 'actions'
   > & {
     extensions: readonly [
-      ...{ [Index in keyof Extensions]: WorkspaceExtension<Extensions[Index]> }
+      ...{
+        [Index in keyof Extensions]: WorkspaceExtension<
+          Extensions[Index],
+          GroupId,
+          OwnerId
+        >
+      }
     ]
     actions?: DesignOptions<Id>['actions']
   }
 ): Promise<
   HTMLCanvasElement extends Host
     ? | DesignEditor<Extensions[number] | Id, DesignTool>
-      | DesignEditor<Extensions[number] | Id, WorkspaceTool>
-    : DesignEditor<Extensions[number] | Id, WorkspaceTool>
+      | DesignEditor<
+          Extensions[number] | Id | OwnerId | StandaloneId,
+          WorkspaceTool,
+          GroupId | StandaloneId
+        >
+    : DesignEditor<
+        Extensions[number] | Id | OwnerId | StandaloneId,
+        WorkspaceTool,
+        GroupId | StandaloneId
+      >
 >
 export function createDesign<
   Id extends string = never,
-  Host extends HTMLElement = HTMLElement
+  Host extends HTMLElement = HTMLElement,
+  GroupId extends string = never,
+  OwnerId extends string = never,
+  StandaloneId extends string = never
 >(
   target: Host & { getContext?: never },
-  options?: WorkspaceOptions<Id>
+  options?: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId>
 ): Promise<
   HTMLCanvasElement extends Host
-    ? DesignEditor<Id, DesignTool> | DesignEditor<Id, WorkspaceTool>
-    : DesignEditor<Id, WorkspaceTool>
+    ? | DesignEditor<Id, DesignTool>
+      | DesignEditor<
+          Id | OwnerId | StandaloneId,
+          WorkspaceTool,
+          GroupId | StandaloneId
+        >
+    : DesignEditor<
+        Id | OwnerId | StandaloneId,
+        WorkspaceTool,
+        GroupId | StandaloneId
+      >
 >
 export async function createDesign(
   host: HTMLElement,
-  options: WorkspaceOptions<string> | DesignOptions<string, DesignTool> = {}
-) {
+  settings: object = {}
+): Promise<unknown> {
   if (!globalThis.HTMLElement || !(host instanceof globalThis.HTMLElement)) {
     throw new TypeError('Expected an HTML container or canvas from this window')
   }
 
   if (!(host instanceof globalThis.HTMLCanvasElement)) {
-    return mountWorkspace(host, options as WorkspaceOptions<string>)
+    return mountWorkspace(host, settings as WorkspaceOptions<string>)
   }
 
+  const options = settings as DesignOptions<string, DesignTool>
   const surface = createCanvas(host)
   const target = surface.target
   const listeners = new globalThis.AbortController()
@@ -168,7 +203,7 @@ export async function createDesign(
 
   try {
     const policy = createActions({
-      ...(options as DesignOptions<string, DesignTool>),
+      ...options,
       extensions: []
     })
     const { actions, runAction } = policy

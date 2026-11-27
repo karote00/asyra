@@ -54,7 +54,7 @@ This inventory follows the maintained app in `apps/asyra-design/src` and the pub
 
 ## Tool groups and live feature admission
 
-An optional extension ID controls its registered actions and tool groups together. The host can update the disabled feature list on the mounted editor. Re-enabling a group restores its configured placement.
+An optional extension ID controls its registered actions and tool groups together. The host can update the disabled feature list on the mounted editor. Disabled groups retain their placement and display read-only content. Groups configured with `disabledBehavior: 'hide'` unmount until re-enabled.
 
 Extension UI mounts in a named workspace outlet or on a host element. Each editor
 owns its mounts and observers. The host owns container position and preferences.

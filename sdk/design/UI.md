@@ -4,6 +4,14 @@ A container editor owns a catalog of live UI components. Inspect
 `editor.uiKeys` or use completion inside `editor.getUI('…')`. A component
 handle stays bound to that editor for its lifetime.
 
+Installed extension panels and action buttons also appear in `editor.uiKeys`.
+Use their exact IDs with either placement API. For example, with a group named
+`reviewPanel`, use `uiTargets: { reviewPanel: 'details', penToolIcon: 'tools' }`
+when mounting the board. To temporarily move the panel later, call
+`const release = editor.getUI('reviewPanel').mount(element)`. Calling
+`release()` restores its configured target. Clearing the target restores its
+declared placement. Target IDs refer to elements in the host document.
+
 ## Put a control in your own layout
 
 In React, place one board and its controls inside a `DesignEditorProvider`.

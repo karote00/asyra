@@ -196,3 +196,16 @@ loading or after release. Document edits do not publish editor identities.
 Keep standalone mounting and onMount for product-owned cross-board controls.
 Verify independent and nested providers, replacement, consumer cleanup and
 unmount in a Strict Mode React application installed from the SDK tarball.
+
+### Complete workspace extension and storage contracts
+
+The embed step owns the public catalog, placement lifetimes, action context and
+local storage feedback. Resolve native parts, installed groups and action buttons
+once per editor. Both declarative targets and imperative mounts use those owners.
+Disabled groups remain readable by default and reject interaction. The app owns
+selected-node projections and guarded scalar writes for number, text and checkbox
+inputs. Public observations describe the registered app projections. Each local
+document reports its own writes and retries the latest state. Preserve collaboration
+recovery, hidden chrome, exclusive placement, history and independent editors.
+Verify the declarations and actual interactions in separately packed JS and React
+consumers, including disabled controls and a failed IndexedDB write.

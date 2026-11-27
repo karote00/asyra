@@ -5,6 +5,8 @@ import process from 'node:process'
 import test from 'node:test'
 import { expect } from '@playwright/test'
 import sharp from 'sharp'
+import ts from 'typescript'
+import { readFile } from 'node:fs/promises'
 import { withDocumentServices } from '../services.mjs'
 import { root, withConsumer } from './packed-consumer.mjs'
 
@@ -19,9 +21,9 @@ const react = [
 ]
 
 async function workspace(check) {
-  await withConsumer(design, 'workspace.js', async (page) => {
+  await withConsumer(design, 'workspace.js', async (page, cwd) => {
     await page.waitForFunction(() => Boolean(globalThis.editor))
-    await check(page)
+    await check(page, cwd)
   })
 }
 
@@ -245,7 +247,7 @@ test('packed Design lifecycle rejects unsupported editor capabilities in declara
 })
 
 test('packed Design lists registered observations for each live workspace', async () => {
-  await workspace(async (page) => {
+  await workspace(async (page, cwd) => {
     const result = await page.evaluate(async () => {
       const editor = globalThis.editor
       const keys = editor.observeKeys
@@ -300,19 +302,26 @@ test('packed Design lists registered observations for each live workspace', asyn
 
     assert.deepEqual(new Set(result.initialDeliveries), new Set(result.keys))
     assert.equal(new Set(result.keys).size, result.keys.length)
-    for (const key of [
-      'elementSelection',
-      'fills',
-      'strokes',
-      'typography',
-      'primaryTool',
-      'hoveredElementId',
-      'disabledFeatures',
-      'viewportPosition',
-      'collaboration'
-    ]) {
-      assert.ok(result.keys.includes(key), key)
-    }
+    const declaration = path.join(
+      cwd,
+      'node_modules/@asyra/design/dist/workspace-tools.d.ts'
+    )
+    const source = ts.createSourceFile(
+      declaration,
+      await readFile(declaration, 'utf8'),
+      ts.ScriptTarget.Latest
+    )
+    const catalog = source.statements.find(
+      (statement) =>
+        ts.isInterfaceDeclaration(statement) &&
+        statement.name.text === 'WorkspaceObservations'
+    )
+
+    assert.ok(catalog)
+    assert.deepEqual(
+      result.keys.toSorted(),
+      catalog.members.map((member) => member.name.text).sort()
+    )
 
     assert.deepEqual(result.disabled, ['fills'])
     assert.deepEqual(result.enabled, [])
@@ -451,6 +460,7 @@ test('packed Design rolls back a failed extension activation and retries', async
             ui: [
               {
                 id: 'controls',
+                disabledBehavior: 'hide',
                 placement: 'manual',
 
                 mount({ container }) {
@@ -1145,7 +1155,7 @@ test('packed Design resolves only configured UI targets and releases failed moun
         state.reset,
         state.closed
       ],
-      [1, true, 1, 0, 1, 0]
+      [1, true, 1, 1, 1, 0]
     )
   })
 })

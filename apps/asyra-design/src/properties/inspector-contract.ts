@@ -14,8 +14,10 @@ export interface InspectorNumberItem {
   readonly setValue: (value: number) => void
 }
 
-export interface InspectorNodeNumber {
-  readonly kind: 'node-number'
+export interface InspectorNodeField<
+  Kind extends string = 'node-number' | 'node-text' | 'node-boolean'
+> {
+  readonly kind: Kind
   readonly id: string
   readonly label: string
   readonly nodeId: string
@@ -23,7 +25,7 @@ export interface InspectorNodeNumber {
 }
 
 export type InspectorItem<Key extends string> =
-  Key | InspectorNumberItem | InspectorNodeNumber
+  Key | InspectorNumberItem | InspectorNodeField
 
 export interface InspectorItemSource {
   getSnapshot(): readonly InspectorItem<InspectorFields[InspectorRowId]>[]

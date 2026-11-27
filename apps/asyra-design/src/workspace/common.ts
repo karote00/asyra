@@ -172,8 +172,16 @@ export type { WorkspaceNode } from './nodes'
 export type {
   InspectorRowId,
   InspectorNumberItem,
-  InspectorNodeNumber,
+  InspectorNodeField,
   InspectorFields,
   InspectorItem,
   InspectorItemSource
 } from '../properties/inspector-contract'
+
+export type { TextData } from '@asyra/preset'
+export type { FillRowAttrs, StrokeRowAttrs } from '@asyra/utils'
+export type {
+  SelectedVectorPointState,
+  SelectedVectorSegmentState,
+  PathEditingContinuationState
+} from '../common-apis/system-context'

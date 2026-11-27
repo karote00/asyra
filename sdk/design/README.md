@@ -242,8 +242,8 @@ group or missing element reports its ID. With `hideUI: true`, external
 controls stay available and default inspector slots are hidden.
 
 Use `disabledFeatures: ['geometry']` to block geometry edits. When you install
-a row through `ui`, its ID also appears in `editor.features`, so you can hide
-that row independently with `disabledFeatures`. The editor owns Undo and Redo
+a row through `ui`, its ID also appears in `editor.features`, so you can make
+that row read-only independently with `disabledFeatures`. The editor owns Undo and Redo
 for edits from either location.
 
 ### Insert a control between X and Y
@@ -389,6 +389,18 @@ with `await editor.setDisabledFeatures(['approval'])`. Existing approvals
 retain their geometry, selection and readable fields. Creation, extension
 actions and writes to approval-specific fields are blocked until re-enabled.
 
+Use the same node definition for inspector bindings. These fields display the
+selected node, write through its editor, and follow Undo and feature changes.
+
+```js
+import { textField, booleanField } from '@asyra/design'
+
+editor.getUI('positionRow').setItems([
+  textField(approval, 'status', { label: 'Status' }),
+  booleanField(approval, 'reviewed', { label: 'Reviewed' })
+])
+```
+
 ### Mount extension UI
 
 An extension can supply actions and one or more UI groups. Give each group a
@@ -422,7 +434,7 @@ const editor = await createDesign(host, {
 })
 ```
 
-An extension can declare a unique feature ID. Pass that ID in `disabledFeatures` to disable all of its actions and unmount its tool groups. Enabling it mounts each group in its configured target. The same option works at creation and during a session. For example, a host can apply a subscription change with `await editor.setDisabledFeatures(paid ? [] : ['navigationTools'])`. If a tool group fails to mount during activation, the promise rejects and the previous feature policy remains active. Fix the mount and retry the same list. This replaces the entire disabled list. Include any other features the host wants to keep disabled. In React, update the option on the existing component:
+An extension can declare a unique feature ID. Pass that ID in `disabledFeatures` to disable its actions and keep its panels visible and read-only in their current targets. Renewing access re-enables the same controls. For a transient command palette that should disappear, declare `disabledBehavior: 'hide'` on that group. The same option works at creation and during a session. For example, a host can apply a subscription change with `await editor.setDisabledFeatures(paid ? [] : ['navigationTools'])`. If a tool group fails to mount during activation, the promise rejects and the previous feature policy remains active. Fix the mount and retry the same list. This replaces the entire disabled list. Include any other features the host wants to keep disabled. In React, update the option on the existing component:
 
 ```jsx
 <AsyraDesign options={{ extensions: [extension], disabledFeatures: paid ? [] : ['navigationTools'] }} />
@@ -493,7 +505,17 @@ provides the tools directly. The caller owns the UI and calls
 
 ## Document and collaboration settings
 
-Choose one persistence owner: `storageKey` for browser autosave, `document` for a host-managed snapshot, or `collaboration` for a server-owned document. Omitting all three opens a temporary board. Browser storage errors surface through the browser error handler.
+Choose one persistence owner: `storageKey` for browser autosave, `document` for a host-managed snapshot, or `collaboration` for a server-owned document. Omitting all three opens a temporary board. Subscribe to this editor's local save state to display progress and offer a retry after a failed write. Retry persists the current board, including edits made since the failure.
+
+```js
+const stop = editor.observe('localSave', state => {
+  status.textContent = state ?? ''
+  retry.hidden = state !== 'failed'
+})
+retry.onclick = () => editor.retrySaving()
+```
+
+The callback immediately receives `'saved'`, `'saving'` or `'failed'` on a keyed local board, and `null` on a temporary or collaborative board. Call `stop()` when removing the status control. In a collaborative session, `retrySaving()` delegates to the collaboration recovery service.
 On the React or web component, a new `options.document` reference opens a
 fresh editor, as does a change to the storage key or collaboration endpoint, file ID or actor
 ID. Save pending edits before switching. Keep the snapshot reference stable
