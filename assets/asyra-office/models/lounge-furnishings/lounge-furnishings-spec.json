@@ -1,0 +1,153 @@
+{
+  "version": 1,
+  "status": "Implemented for owner inspection; not owner-approved visual closeout",
+  "units": "metres",
+  "coordinates": "Z up; local furniture front -Y; origin at supporting surface",
+  "reference": "../architecture/review/approved-office-reference.jpg",
+  "upholsteryRoute": "Blender background only; exported meshes have no procedural fallback",
+  "rug": {
+    "diameter": 2.05,
+    "thickness": 0.012,
+    "bindingWidth": 0.013,
+    "position": [
+      1.58,
+      -1.01
+    ],
+    "color": "#89848B"
+  },
+  "sofa": {
+    "position": [
+      1.57,
+      0.065
+    ],
+    "scale": 1.22,
+    "rotation": 0
+  },
+  "chair": {
+    "position": [
+      2.46,
+      -1.38
+    ],
+    "scale": 1.06,
+    "rotation": -112
+  },
+  "pillows": {
+    "localX": [
+      -0.39,
+      0.39
+    ],
+    "localY": 0.015,
+    "seatHeight": 0.34,
+    "tilt": -12,
+    "scale": 1.22
+  },
+  "lamp": {
+    "offsetFromWestRear": [
+      0.25,
+      -0.16
+    ],
+    "height": 1.152,
+    "baseRadius": 0.09,
+    "stemRadius": 0.007,
+    "shadeRadius": 0.1,
+    "diffuserRadius": 0.065
+  },
+  "console": {
+    "wallGap": 0.012,
+    "depth": 0.29,
+    "width": 0.5,
+    "height": 0.43,
+    "topThickness": 0.025,
+    "lowerShelfTop": 0.16,
+    "y": -1.66,
+    "woodColor": "#B48E63"
+  },
+  "noticeboard": {
+    "size": [
+      0.46,
+      0.4
+    ],
+    "centreZ": 0.91,
+    "frameWidth": 0.018,
+    "frameDepth": 0.022,
+    "cards": 5
+  },
+  "frames": [
+    {
+      "tile": 0,
+      "x": 0.99,
+      "z": 1.36,
+      "width": 0.19,
+      "height": 0.225
+    },
+    {
+      "tile": 1,
+      "x": 1.7,
+      "z": 1.43,
+      "width": 0.17,
+      "height": 0.18
+    },
+    {
+      "tile": 2,
+      "x": 1.97,
+      "z": 1.59,
+      "width": 0.15,
+      "height": 0.21
+    },
+    {
+      "tile": 3,
+      "x": 1.97,
+      "z": 1.32,
+      "width": 0.115,
+      "height": 0.14
+    },
+    {
+      "tile": 4,
+      "x": 2.25,
+      "z": 1.52,
+      "width": 0.16,
+      "height": 0.185
+    },
+    {
+      "tile": 5,
+      "x": 2.25,
+      "z": 1.24,
+      "width": 0.14,
+      "height": 0.15
+    }
+  ],
+  "frameMount": {
+    "rail": 0.009,
+    "depth": 0.016,
+    "clothWidth": 0.014,
+    "clothThickness": 0.0012,
+    "clothRise": 0.045,
+    "pegRadius": 0.0027
+  },
+  "artwork": {
+    "source": "review/lounge-photo-atlas.png",
+    "columns": 3,
+    "rows": 2,
+    "tileSize": 512,
+    "resolution": 512,
+    "provenance": "Built-in imagegen, reconstructed warm photographs. Original subjects cannot be recovered from low-resolution source."
+  },
+  "unresolvedSourceDetails": [
+    "Photographic subjects",
+    "Hidden rear joinery",
+    "Exact flower species"
+  ],
+  "flowerPot": {
+    "plantScale": 1.15,
+    "flowersScale": 1.5,
+    "offsetFromConsole": [
+      0.34,
+      0.43
+    ]
+  },
+  "entryRecovery": {
+    "doorRightToDividerLeft": 0.18,
+    "facadeProjectionBeyondDividerFace": 0.46,
+    "projectionAuthority": "Inferred reference proportion; door gap explicitly specified by owner"
+  }
+}

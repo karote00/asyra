@@ -4636,3 +4636,75 @@ build passed all 25 tasks. Design typecheck and lint passed (28 existing lint
 warnings, zero errors); naming and eight plan/task-context checks passed.
 Main `88b4f291f9f7ff91785062463359f210d54bce56` remains included. Remote
 validation is still pending at this local checkpoint.
+
+### Lounge completion - 2026-11-28
+
+Association: this plan, construct-asset and compose-office. Worktree:
+`.worktrees/office-lounge-completion-20261128`, based on origin/main afb347ce.
+The owner explicitly includes the Blender sofa, orange armchair and two yellow
+pillows. The previous uncommitted lounge work is unavailable; current source
+and owner corrections, not deleted implementation, define reconstruction.
+
+Bounded scope: lounge furnishings, their maintained background Blender authoring
+script and exported meshes, individual references/specifications, scene tests,
+visual review and directly affected contracts. Preserve the coffee table,
+other rooms, exterior, renderer, camera behavior and accepted dimensions.
+No new dependencies, push or formal whole-plan closeout. Discovery is limited
+to these assets, their composition and current direct tests/specs. Finish with
+local tests, lint, build and actual-app overview plus detail inspection; report
+remaining visible discrepancies rather than inferring owner approval.
+
+Step card - construct-asset: approved furniture sheets and owner room crops
+enter Office asset construction; named opaque mesh parts, material regions,
+normals and physical UVs leave it. Background Blender owns upholstery authoring;
+existing geometry helpers own regular furnishings. No runtime Blender, provider
+imports, renderer writes or per-frame rebuilding. Names are internal asset/part
+identities, not persisted schema changes. Gates: fail-first room inventory,
+varied frame extents/hanging strap, circular rug and lamp topology tests;
+closed upholstery surfaces, finite normals, supported material overrides,
+source digest and geometry budget. Naming baseline passed 17 tests.
+
+Step card - compose-office: consumes those completed parts once per scene,
+using existing OfficeComposer and appearance/material batching. Place the sofa
+against the rear wall, chair facing the table, two pillows supported by seats,
+small table and separate flowerpot at the west return. Six differently sized
+frames hang on cloth loops and pegs; sharp replacement print content is a
+reconstruction because original photographic subjects are unreadable. Update
+specs, assembly inventory and source-space contact/clearance assertions before
+hardware E2E. Preserve structural-only and tables-and-chairs stages. No new
+cache dimensions or alternate rendering path.
+
+Recovery clarification: the chosen main also lacks the owner's final entry-wall
+correction. Include restoration of that explicitly requested frontage segment
+and door gap, not a new building redesign. Door right edge to the left face of
+the west divider equals one 180 mm facade thickness. The facade continues
+460 mm past the lounge-facing divider face; this continuation is an inferred
+reference proportion, not a recovered exact measurement. No other wall,
+opening, room extent, exterior placement or camera changes. The structural
+circulation oracle must permit only this bounded continuation and preserve the
+remaining open lounge frontage.
+
+Local implementation checkpoint: all scoped lounge items are present, including
+background-Blender sofa, armchair and two pillows. Their previous procedural
+paths and partial armchair artifact are removed. The editable Blender source,
+exporter, mesh artifact, numerical recipe and individual construction/model
+references are retained together. Six cloth-hung photographs use distinct
+extents and sharp reconstructed subjects; console, flowers, lamp, rug and
+coffee-table accessories are present. Entrance recovery is covered by the
+explicit gap and bounded-pier structural oracles.
+
+Final local validation on 2026-11-28: Office unit suite 61 files / 360 tests
+passed; four hardware Playwright lounge cases passed with inspected overview,
+upholstery, lamp/frame, console/entrance and complete photo-cluster captures.
+Office lint, TypeScript/production build, 17 naming tests, 19 plan/task-context
+tests, Flow Inspector contract, public documentation validation and dependency
+security audit passed. The production build retains its large-chunk warning.
+The existing scene budget passes; this is not a new interactive performance
+benchmark or a claim that earlier movement-lag reports are resolved.
+
+Owner review remains open. Photo subjects and hidden construction are disclosed
+reconstructions, and the pier continuation remains the documented inferred
+proportion. Automated geometry checks and inspected screenshots do not replace
+the owner's reference-fidelity acceptance. No formal whole-plan closeout or
+remote publication is included. The app remains available on local port 5194,
+with the Lounge view opened for inspection.

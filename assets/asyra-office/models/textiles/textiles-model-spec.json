@@ -360,6 +360,7 @@
     },
     {
       "moduleId": "throw-pillow",
+      "productionRoute": "blender-background",
       "name": "Throw pillow - single unit",
       "unitCount": 1,
       "reviewDrawing": "review/03-throw-pillow-v1.png",

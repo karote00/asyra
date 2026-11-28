@@ -47,7 +47,7 @@ export interface OfficeComposer {
     scale?: number,
     appearance?: {
       color?: number
-      form?: 'stemmed' | 'rosette' | 'shrub' | 'lanceolate'
+      form?: 'stemmed' | 'rosette' | 'shrub' | 'lanceolate' | 'broadleaf-round'
     }
   ) => void
   label: (

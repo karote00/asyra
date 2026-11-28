@@ -1425,8 +1425,10 @@ reference, through the existing artwork rectification path. They do not replace
 walls, furniture, or the scene with an image. Their detail is limited by the
 original low-resolution printed images.
 
-Rejected work/discussion chairs, lounge sofa/armchair, indoor people and animals
-remain absent pending Blender modeling and review. Do not add primitive stand-ins.
+Rejected work/discussion chairs, indoor people and animals remain absent pending
+Blender modeling and review. The owner-authorized lounge completion now admits
+background-Blender sofa, armchair and throw pillows; see the current lounge
+completion contract below. Do not add primitive stand-ins.
 These omissions also mean this stage is not a claim of complete reference parity.
 Lighting banding, filters, exterior refinement and live agent integration are
 outside this furnishing slice. Visual acceptance requires inspection of the
@@ -2136,3 +2138,42 @@ upper-shelf clearance, exact color/anchor preservation and the existing mesh
 budget. Hardware E2E captures the same live app at normal and enlarged views.
 Other plants, books, shelves, room structure, lighting and exterior remain
 unchanged.
+
+
+### Lounge completion - 2026-11-28
+
+Current authority for this room is the owner-approved reference plus subsequent
+corrections. The [lounge asset contract](../../../../assets/asyra-office/models/lounge-furnishings/README.md)
+and [numeric recipe](../../../../assets/asyra-office/models/lounge-furnishings/lounge-furnishings-spec.json)
+record the complete inventory and individual reference/derived review images.
+The owner explicitly includes sofa, armchair and pillows, previously deferred.
+
+Every item has one production route: Blender-only upholstery loads completed
+named meshes through the existing catalog/pillow interfaces; all other lounge
+items use the established Office geometry owners. The deleted partial-armchair
+and procedural pillow routes are not fallback paths. Background Blender owns
+closed surfaces, planar foot contacts, authored normals and unwrapped UVs;
+Office owns placement, appearance overrides and static scene composition. The
+renderer, camera-update path and other rooms are unchanged. No new dependency,
+per-frame construction or parallel canonical geometry is introduced.
+
+The two-seat sage sofa supports two separate yellow pillows. The orange chair
+faces the existing round coffee table. A bound circular rug, curved bronze
+floor lamp, tabletop cup/plant/book, low shelf table, noticeboard, two small
+console plants, pale floor flowers and dark broad-leaf floor plant complete
+the inventory. Six differently sized wall frames use cloth loops folded over
+wall pegs. Sharp reconstructed photos use the existing 512-pixel artwork path;
+the unreadable original subjects are explicitly unresolved, not enlarged blur.
+
+Recovery also restores the owner's final entrance instruction absent from the
+chosen main: the right edge of the complete wooden door is 180 mm left of the
+west divider's left face. The entrance pier projects 460 mm beyond the
+divider's lounge-facing face, an inferred source proportion. Door dimensions,
+shared floors, all other walls, room depths, coffee-table pose and exterior
+remain unchanged. The remaining lounge frontage stays open.
+
+The source-space tests cover one-production-route loading, independent
+appearance, geometry admission, closed meshes, UV area, support contacts,
+wall mounts, room inventory, door clearance and preservation. Hardware E2E
+uses the actual app route, not isolated model renders. Owner inspection remains
+pending; this is not whole-plan closeout.

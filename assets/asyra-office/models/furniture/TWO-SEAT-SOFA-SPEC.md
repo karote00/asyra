@@ -14,8 +14,10 @@ No model, app rendering, seating interaction or runtime performance is verified.
 One sofa contains twelve closed solids: one base, one rear shell, two arms,
 two seat cushions, two structural back cushions and four short round feet.
 Yellow throw pillows are separate assets. Do not add springs, slats, piping,
-buttons, a third seating division or loose decorative cushions. Rounded boxes
-and round feet can be generated programmatically; Blender is optional.
+buttons, a third seating division or loose decorative cushions. Production is background Blender only. The numerical rounded profiles and
+feet below are Blender authoring inputs. The app loads the completed mesh; it
+has no procedural sofa fallback. See the current
+[lounge production contract](../lounge-furnishings/README.md).
 
 ## Reading the reference
 

@@ -54,3 +54,10 @@ The existing `construction.test.ts` shell-only assertion is superseded by the
 approved widened multi-panel topology and the reference regression in
 `furniture-reference.test.ts`. Five-view live-app review and close inspection are
 still required; numeric defaults and width approval do not certify visual fidelity.
+
+## Current production route
+
+The complete armchair is authored in background Blender, including its curved
+arms, back, seat, base and flat-ended splayed feet. The partial-panel Blender
+plus procedural-component route is removed. The app loads completed geometry
+only. See the [lounge contract](../lounge-furnishings/README.md).

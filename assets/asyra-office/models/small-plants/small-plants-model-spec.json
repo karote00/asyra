@@ -1093,6 +1093,94 @@
             "#788D48",
             "#4F6934"
           ]
+        },
+        "broadleaf-round": {
+          "source": "Lounge floor plant: upright central and arching outer broad leaves in a dark round pot.",
+          "authority": "Leaf roots and broad tapered blades are visible. Hidden azimuth, curvature and exact leaf counts are bounded authored construction; instance pot and foliage envelopes are measured separately.",
+          "stemTop": 0.13,
+          "leafColorSRGB": "#476A39",
+          "growth": {
+            "revision": 1,
+            "defaultSeed": 606,
+            "leafCount": [
+              8,
+              10
+            ],
+            "attachmentHeight": [
+              0.105,
+              0.128
+            ],
+            "stratumJitter": [
+              0.2,
+              0.8
+            ],
+            "azimuthStepDegrees": 137.507764,
+            "azimuthJitterDegrees": 28,
+            "reachScale": [
+              0.9,
+              1.12
+            ],
+            "widthScale": [
+              0.85,
+              1.12
+            ],
+            "riseScale": [
+              0.85,
+              1.05
+            ],
+            "archScale": [
+              0.65,
+              1.35
+            ],
+            "rollDegrees": [
+              -24,
+              24
+            ],
+            "lateralBend": [
+              -0.018,
+              0.018
+            ],
+            "rule": "Reuse the deterministic growth recipe with soil-rooted leaves; outer blades spread, younger inner blades rise. No tall central stalk."
+          },
+          "scaffold": [
+            {
+              "tipRadius": 0.16,
+              "width": 0.07,
+              "tipZ": 0.245,
+              "attachZ": 0.112
+            },
+            {
+              "tipRadius": 0.15,
+              "width": 0.066,
+              "tipZ": 0.26,
+              "attachZ": 0.112
+            },
+            {
+              "tipRadius": 0.125,
+              "width": 0.065,
+              "tipZ": 0.31,
+              "attachZ": 0.12
+            },
+            {
+              "tipRadius": 0.12,
+              "width": 0.062,
+              "tipZ": 0.3,
+              "attachZ": 0.12
+            },
+            {
+              "tipRadius": 0.05,
+              "width": 0.054,
+              "tipZ": 0.35,
+              "attachZ": 0.128
+            },
+            {
+              "tipRadius": 0.06,
+              "width": 0.052,
+              "tipZ": 0.335,
+              "attachZ": 0.128
+            }
+          ],
+          "bladeArchMetres": 0.035
         }
       },
       "vessels": {

@@ -81,7 +81,28 @@ it('retains frontage and stepped heights while extending every connected wall ru
         'entry-header'
       ].includes(old.id)
     ) {
-      expect(current).toEqual(old)
+      const expected = { ...old }
+
+      // The later owner-directed entrance recovery changes only these endpoints.
+      if (old.id === 'front-facade') {
+        expected.end -= 0.14
+      }
+
+      if (old.id === 'entry-pier') {
+        expected.start -= 0.14
+        expected.end += 0.46
+      }
+
+      if (old.id === 'entry-header') {
+        expected.start -= 0.14
+        expected.end -= 0.14
+      }
+
+      expect(current).toEqual({
+        ...expected,
+        start: expect.closeTo(expected.start, 8),
+        end: expect.closeTo(expected.end, 8)
+      })
     }
   }
 

@@ -225,7 +225,7 @@ export function createReferenceScene(
     scale = 0.7,
     appearance: {
       color?: number
-      form?: 'stemmed' | 'rosette' | 'shrub' | 'lanceolate'
+      form?: 'stemmed' | 'rosette' | 'shrub' | 'lanceolate' | 'broadleaf-round'
     } = {}
   ) => {
     // Stable layout identity, not traversal order or frame time, selects growth.

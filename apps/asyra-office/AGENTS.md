@@ -24,3 +24,8 @@ all rooms and every subsequent task. It does not require renewed reminders.
 - Existing performance gates do not authorize reduced fidelity or relaxed limits.
   Report a concrete conflict when both cannot be satisfied. Keep rejected complex
   assets absent until the owner-approved construction path can reproduce them.
+
+- Each asset has exactly one production route: Blender authoring or procedural
+  Office geometry. When moving an asset to Blender, remove its procedural
+  construction path and fallback; the app may only load the exported mesh.
+  Shared geometry helpers needed by other procedural assets remain unchanged.

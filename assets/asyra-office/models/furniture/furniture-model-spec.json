@@ -553,7 +553,7 @@
         "documentStatus": "approved-for-commit",
         "modelVerified": false,
         "geometryRecipe": "TWO-SEAT-SOFA-SPEC.md",
-        "productionRoute": "programmatic-primitives",
+        "productionRoute": "blender-background",
         "referenceRelationship": "Back cushions rise above rear shell and join seat cushions. Arms extend to short-foot level. Twelve solids form one connected assembly.",
         "dimensionAuthority": "Overall size and seat height retained. Component revisions are explicit construction choices to satisfy the illustrated relationships, not calibrated image measurements."
       },
@@ -635,7 +635,7 @@
         "tiers": [
           {
             "id": "lod0",
-            "bevelSegments": 8,
+            "bevelSegments": 7,
             "cornerTopology": "normalized-barycentric-grid",
             "footRadialSegments": 32,
             "footBevelSegments": 3,
@@ -672,6 +672,7 @@
     },
     {
       "moduleId": "lounge-armchair",
+      "productionRoute": "blender-background",
       "name": "Lounge armchair - single unit",
       "reviewDrawing": "source/side-source-reset/five-views-v3-wider.png",
       "size": [0.713, 0.61, 0.69],

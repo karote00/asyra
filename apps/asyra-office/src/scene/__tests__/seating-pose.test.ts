@@ -62,7 +62,6 @@ it('preserves the accepted non-depth structural contract during authorized expan
   expect(structure.floors).toEqual(baseline.structure.floors)
   expect(structure.doorScale).toBe(baseline.structure.doorScale)
   for (const key of [
-    'doorX',
     'doorWidth',
     'doorHeight',
     'rearTop',

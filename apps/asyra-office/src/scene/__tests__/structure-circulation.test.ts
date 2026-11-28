@@ -64,13 +64,16 @@ describe('approved structural openings', () => {
       )
       expect(cream[2][0]).toBeCloseTo(OFFICE_FLOORS.work, 8)
       expect(green[2][0]).toBeCloseTo(OFFICE_FLOORS.discussion, 8)
-      // The accepted lounge opens to the front; no extra wall may enclose it.
+      // The owner-directed entry pier may project into the lounge; the remaining frontage stays open.
       const left = bounds('lounge-left-low')
       const slab = bounds('office-slab')
       const frontY = slab[1][0]
 
       for (const assembly of scene.assemblies) {
-        if (assembly.asset !== 'wall-segment') {
+        if (
+          assembly.asset !== 'wall-segment' ||
+          ['entry-pier', 'entry-pier-cap'].includes(assembly.id)
+        ) {
           continue
         }
 
@@ -82,4 +85,20 @@ describe('approved structural openings', () => {
       }
     })
   }
+})
+
+it('retains the owner-directed facade continuation and one-wall-thickness door clearance', async () => {
+  const { OFFICE_STRUCTURE: s } = await import('../office-layout')
+  const p = s.parameters,
+    wall = s.walls.find((w) => w.id === 'entry-pier')
+  const dividerLeft = p.loungeX - s.shell.partitionThickness / 2
+
+  expect(dividerLeft - (p.doorX + p.doorWidth / 2)).toBeCloseTo(
+    s.shell.facadeThickness,
+    8
+  )
+  expect(wall?.end).toBeGreaterThan(
+    p.loungeX + s.shell.partitionThickness / 2 + 0.4
+  )
+  expect(wall?.end).toBeLessThan(0.8)
 })
