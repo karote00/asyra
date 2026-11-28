@@ -79,3 +79,20 @@ Use the permanent [acceptance scenarios](acceptance.md), recording:
 - A fresh-conversation extension, saved-data/history behavior and actual checks.
 - Failures, unavailable capabilities and manual intervention without erasing
   earlier attempts. Do not infer model obedience from passing packaging tests.
+
+## Package installation and quickstarts - 0.1.18
+
+OpenSkills 1.5.0 installed the public Skill at commit
+`afb347ceca6e3b41e8ea932de0502278717df7fc` (0.1.16) and verified an
+unchanged public update. With the same installer, a controlled Git source
+updated a consumer to 0.1.18. All 49 bundled references matched, repeated sync
+preserved the consumer instructions, and the installed Skill could be read.
+The [installer gate](installer-validation.md#reproduce) retains its per-run
+report locally.
+
+The packed-browser tests build the HTML and JavaScript examples extracted from
+the installed Design and Simulation READMEs. They draw a rectangle through the
+Design toolbar and verify the simulated square at the end of playback.
+The [external React verifier](../../../../fixtures/canvas/verify-react-product.mjs)
+checks the two archive integrities before exercising autosave in the built
+host. The OpenCode model trial above used 0.1.17.

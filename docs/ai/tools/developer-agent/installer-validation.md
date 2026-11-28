@@ -73,24 +73,20 @@ From a fresh task worktree, install the already declared repository dependencies
 then prepare the explicitly approved third-party test tools inside the project:
 
 ```sh
-npm --cache ./tmp/npm-cache install --prefix ./tmp/skill-installers/tools --no-audit --no-fund --ignore-scripts skills@1.7.2 openskills@1.5.0
+npm --cache ./tmp/npm-cache install --prefix ./tmp/skill-installers/tools --no-audit --no-fund --ignore-scripts openskills@1.5.0
 ```
 
-Generate/check the candidate through the normal public-doc and bundle workflow.
-Select the full reviewed pre-rename public `main` SHA as `INSTALLER_BASE_REF`.
-The historical public check expects the old installation identity; the controlled
-update uses a synthetic older-version fixture with the new identity. The trial fails if public `main` changes
-during execution, or if the README/public guide commands drift from the tested
-arguments. Run:
+Review the public `main` revision and set `INSTALLER_BASE_REF` to its full
+commit SHA. The test compares a real public installation with that commit,
+then verifies a changed-source update to the local candidate. The public
+head must still match the reviewed SHA at both ends of the run.
 
 ```sh
-RUN_SKILL_INSTALLER_TESTS=1 INSTALLER_BASE_REF=dd6757567fcda182c68370569e54f3a6cb7add3c node --test scripts/__tests__/developer-agent-bundle.test.mjs
+RUN_SKILL_INSTALLER_TESTS=1 INSTALLER_BASE_REF="$(git rev-parse origin/main)" node --test scripts/__tests__/developer-agent-bundle.test.mjs
 ```
 
 The test prints `tmp/developer-agent-tests/installers-*/report.json`; sibling
-logs retain each real command's output. Standard tests skip this opt-in network
-gate. After main changes, deliberately refresh the public baseline route and assertion
-before repeating the public check. Do not rewrite historical evidence.
+logs retain each command's output. Standard tests skip this opt-in network gate.
 
 The permanent test embeds its home/temp isolation fixture and preloads it into
 the real Node CLIs and their children. `os.homedir()` and `os.tmpdir()` resolve

@@ -8,7 +8,7 @@ Choose an SDK based on what your application needs to do.
 | --- | --- |
 | Embed a vector editor with drawing tools, layers, a property inspector and Undo/Redo | [Design SDK](design/README.md). Mount the ready-made React component or use JavaScript to attach the editor to a container. Design includes Canvas as a dependency. |
 | Play a simulation and display a sample at each time step | [Simulation SDK](simulation/README.md). Attach playback tools to a Canvas binding. Your application supplies the model and renders each sample. |
-| Build my own tools on a canvas my application already owns | [Canvas SDK](canvas/README.md). Bind the existing HTML canvas with `createCanvas`, mount a tool session and release it when the view closes. The base binding leaves the canvas empty. |
+| Build my own tools on a canvas my application already owns | [Canvas SDK](canvas/README.md). Bind the existing HTML canvas with `createCanvas`, mount a tool session and release it when the view closes. Binding preserves existing pixels and registers no drawing tools. |
 
 ## Start with Design
 
@@ -22,7 +22,7 @@ explain how to install the local package archives.
 
 ## Using a coding agent
 
-With Asyra Skill installed, describe what your product should do. For example,
+<a href="https://github.com/karote00/asyra/blob/main/plugins/asyra-skill/README.md#install-and-update-with-a-skill-installer" target="_blank" rel="noopener noreferrer">Install Asyra Skill</a>, then describe what your product should do. For example,
 ask it to add a drawing board that saves automatically. The same Skill guides
 SDK selection, integration and verification. Use the Framework directly when
 your product needs behavior beyond the available SDK extension points.

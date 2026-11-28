@@ -70,17 +70,25 @@ collaboration service, which owns persistence for all participants.
 
 ### JavaScript
 
+Place a container in your page.
+
+```html
+<main id="board"></main>
+```
+
+In your browser module, mount the workspace and keep its promise for later.
+
 ```js
 import { createDesign } from '@asyra/design'
 
-const editor = await createDesign(document.getElementById('board'), {
+const boardReady = createDesign(document.getElementById('board'), {
   storageKey: 'my-board'
 })
 ```
 
-Run this in a browser module processed by your app's bundler, after a container
-such as `<main id="board"></main>` is in the document. The JavaScript host
-does not need React. When removing the board, call `await editor.destroy()`.
+Your bundler serves the workspace assets. Inside an async event handler,
+use `const editor = await boardReady` to access the editor. When the host
+removes this view, await `editor.destroy()` in its cleanup handler.
 A host using custom elements can import `@asyra/design/element` and place
 `<asyra-design></asyra-design>` in its HTML. Both entries mount the workspace from
 `apps/asyra-design`. It includes Select, Rectangle, Oval, Pen and Text,

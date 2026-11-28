@@ -106,7 +106,7 @@ supply package names or an architecture design you can establish yourself.
    an older template. For a new product, include any required standard alignment
    in the plan and implement it using verified installed APIs. Do not assume
    that installing the newest Skill also updates the CLI or product packages.
-3. For existing work, read the target's architecture and trace its actual data,
+3. For Framework or App composition work, read the target's architecture and trace its actual data,
    command, history, persistence and observation owners. An existing Asyra App
    should also use the complete App architecture above to locate its maintained
    Feature, common API, schema and projection. A non-Asyra project does not need
@@ -153,7 +153,7 @@ supply package names or an architecture design you can establish yourself.
 
 ## Project Continuity
 
-For a new product, retain the Starter's project-local `AGENTS.md` and architecture
+For a new App created from the Starter, retain the Starter's project-local `AGENTS.md` and architecture
 and onboarding guides. Adapt their owner paths and validation commands to the
 actual delivered product; remove obsolete example-specific guidance when those
 owners are replaced. Keep one authoritative project entry rather than copying
@@ -238,6 +238,9 @@ product. Apply only the capabilities selected for the authorized scope.
   cleanup. Shared helpers or fewer React renders alone do not prove less work.
 - Adoption: preserve existing behavior, saved identities and one write authority;
   verify the bounded cutover and rollback or explicitly accepted one-way path.
+- Embedded SDK: build the host and exercise a real user interaction through
+  the installed package. For an autosaving board, wait for the save and reload
+  on the same origin. Record build and browser results separately.
 - New App: supported composition starts and one meaningful product interaction
   crosses the intended canonical route; affected persistence/history works.
 - New App architecture: identify each owner in the delivered source, inspect

@@ -141,10 +141,26 @@ export async function withConsumer(
     })
   }
 
-  await cp(
-    path.join(fixture, entry),
-    path.join(cwd, headless || layoutDemo ? entry : 'main.js')
-  )
+  const destination = path.join(cwd, headless || layoutDemo ? entry : 'main.js')
+
+  if (entry.endsWith('/README.md')) {
+    const readme = await readFile(path.join(cwd, 'node_modules', entry), 'utf8')
+    const example = readme.match(/^```js\n([\s\S]*?)^```$/m)
+
+    const markup = readme.match(/^```html\n([\s\S]*?)^```$/m)
+
+    assert.ok(markup, 'Expected the quickstart host markup in ' + entry)
+    assert.ok(example, 'Expected a JavaScript quickstart in ' + entry)
+    await writeFile(
+      path.join(cwd, 'index.html'),
+      '<!doctype html>' +
+        markup[1] +
+        '<script type="module" src="./main.js"></script>'
+    )
+    await writeFile(destination, example[1])
+  } else {
+    await cp(path.join(fixture, entry), destination)
+  }
 
   await writeFile(
     path.join(cwd, 'consumer.ts'),

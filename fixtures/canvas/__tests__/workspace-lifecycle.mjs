@@ -345,15 +345,13 @@ for (const development of [true, false]) {
         react,
         'first-board.js',
         async (page) => {
-          const board = page.locator('asyra-design')
+          await page.waitForFunction(() => {
+            const board = globalThis.document.querySelector('asyra-design')
 
-          await expect
-            .poll(() =>
-              board.evaluate((el) =>
-                Boolean(el.editor && el.options?.storageKey === 'my-board')
-              )
+            return Boolean(
+              board?.editor && board.options?.storageKey === 'my-board'
             )
-            .toBe(true)
+          })
           await expect(
             page.getByRole('button', { name: 'Save board' })
           ).toHaveCount(0)

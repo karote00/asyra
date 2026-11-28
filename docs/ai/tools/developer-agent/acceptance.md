@@ -45,6 +45,20 @@ wait for autosave, reload the same origin and verify that rectangle's identity
 and geometry. Distinguish discovery, generated code, production build and
 browser persistence in the result. Run without an explicit Skill mention.
 
+For an npm/Vite product, run its production build first. From the Asyra
+checkout, pass the built product directory and the exact archives served to
+the model to the [browser verifier](../../../../fixtures/canvas/verify-react-product.mjs):
+
+```sh
+PLAYWRIGHT_CHANNEL=chrome node fixtures/canvas/verify-react-product.mjs "$product_dir" "$canvas_tgz" "$design_tgz"
+```
+
+The verifier checks the host's direct Asyra dependency and both archive
+integrities against its lockfile. It opens the production build on loopback,
+performs the drawing and reload, prints the restored rectangle and closes the
+browser and preview server. This verifies the delivered product independently
+of the model's own account of its work.
+
 ## New product prompt
 
 ```text

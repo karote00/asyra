@@ -1,5 +1,11 @@
 # Asyra Skill releases
 
+## 0.1.18 - Browser quickstarts and installation
+
+- Link SDK selection to the Skill installer, scope Starter setup to Framework
+  apps and include working JavaScript drawing and simulation quickstarts.
+- Check updates against the current public Skill identity.
+
 ## 0.1.17 - Choose an SDK from the product outcome
 
 - Route drawing boards, simulation playback and custom canvas bindings through

@@ -35,17 +35,18 @@ proof in your product; the Skill does not supply an automatic optimizer.
 
 ## Release status and support
 
-**0.1.17 is a release candidate.** The
+**0.1.18 is a release candidate.** The
 <a href="https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.12" target="_blank" rel="noopener noreferrer">0.1.12 release archives</a>
 pin that published version. GitHub installations that follow `main` load its
 merged source. Verify the installed `pluginVersion` in a fresh session.
 
 | Surface                                 | Delivery                              | What is established                                                                                    |
 | --------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Codex desktop and CLI                   | Plugin or standalone Skill            | Existing installation routes; fresh 0.1.17 loading and product trials pending                          |
+| Codex desktop and CLI                   | Plugin or standalone Skill            | Existing installation routes; fresh 0.1.18 loading and product trials pending                          |
 | Claude Code                             | Plugin or standalone Skill            | Shared packaging; fresh native trials pending                                                          |
 | Claude Desktop                          | Skill ZIP upload                      | 0.1.7 loading observed; user reported GitHub-to-ZIP upload/loading of 0.1.8; no complete product trial |
 | Grok Build CLI                          | Standalone Skill or compatible plugin | Local 0.1.7 plugin and reference loading observed; product trials pending, free quota exhausted        |
+| OpenCode 1.2.1                          | Project-local standalone Skill        | 0.1.17 selected Design and built an autosaving React board in a local registry trial                   |
 | General Grok chat, Cowork, API sessions | Host-specific capabilities            | Not validated here                                                                                     |
 | Cursor and Antigravity                  | Future adapter if needed              | Phase two                                                                                              |
 
@@ -102,21 +103,17 @@ npx openskills@1.5.0 sync --yes
 
 ### Source, updates and limitations
 
-The version after `openskills@` pins that **installer**; the short `skills`
-command uses its current published version. `bundle.json` identifies the installed
-**Asyra Skill**. These public commands follow merged `main`. The new identity
-and single-Skill root discovery become available there only after this PR merges. Updates are explicit commands, not a background updater. Preserve any
-local Skill customizations separately before replacement; start a new session
-and verify the loaded bundle afterward.
+The version after `openskills@` pins the installer. The commands above install
+the Skill from the repository's merged `main`. Read `pluginVersion` in the
+installed `bundle.json` to identify the Skill version. Preserve local
+customizations before an update, then start a fresh session and verify the
+loaded bundle.
 
-Candidate validation uses the real CLIs with project-local Git source redirection
-before merge. It covers default repository discovery, complete-file installation
-and changed-source updates, Claude Code links and OpenSkills read/sync. The
-pre-update candidate fixture is synthetic; the separate public baseline trial
-uses the released old identity. This establishes file delivery, not native model
-behavior or public availability of an unmerged version.
-The maintained test and its limitations are recorded in
-`docs/ai/tools/developer-agent/installer-validation.md` in the source checkout.
+OpenSkills validation checks two paths. A clean product installs the public
+Skill and compares its files with the reviewed public commit. A second product
+uses a local Git source to update to the candidate, then checks the bundled
+files, offline links, Skill loading and repeated sync of consumer instructions.
+The installer report records the version and digest for each path.
 
 These terminal routes do not install into Claude Desktop's cloud Skill settings;
 use the ZIP-upload route below there. Other tools still need compatible Skill
@@ -259,7 +256,7 @@ references/apps/starter-app/docs/ARCHITECTURE.md exists. Use only the installed
 Skill files, not the Asyra development checkout. Do not modify files.
 ```
 
-Expect **0.1.17** for this candidate. `pluginVersion` remains the compatibility
+Expect **0.1.18** for this candidate. `pluginVersion` remains the compatibility
 field for the shared Skill version even in standalone installations. The record
 also contains the full plugin distribution inventory; entries outside the Skill
 subtree do not need to exist beside a standalone Skill. Its hashes detect drift,
