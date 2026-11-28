@@ -64,7 +64,7 @@
     }
   },
   "dependencies": {
-    "@asyra/canvas": "^0.1.0"
+    "@asyra/canvas": "workspace:*"
   },
   "repository": {
     "type": "git",

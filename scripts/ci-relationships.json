@@ -369,6 +369,18 @@
       ],
       "requiresFrameworkDeclarations": false
     },
+    "sdkRelease": {
+      "ownsInputs": true,
+      "patterns": [
+        "scripts/release-sdk.mjs",
+        "scripts/sdk-package.mjs",
+        "scripts/sdk-release-artifacts.mjs",
+        "release-configs/sdk/**",
+        "fixtures/canvas/release/**"
+      ],
+      "tests": ["scripts/__tests__/release-sdk.test.mjs"],
+      "requiresFrameworkDeclarations": false
+    },
     "cloudflareDelivery": {
       "patterns": [
         "scripts/app-cloudflare.mjs",
@@ -537,6 +549,7 @@
     "scripts/__tests__/developer-agent-bundle.test.mjs",
     "scripts/__tests__/display-name-separators.test.mjs",
     "scripts/__tests__/framework-release-artifacts.test.mjs",
+    "scripts/__tests__/release-sdk.test.mjs",
     "scripts/__tests__/framework-release-publisher.test.mjs",
     "scripts/__tests__/merge-agent-subpr.test.mjs",
     "scripts/__tests__/plan-closeout.test.mjs",

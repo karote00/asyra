@@ -1,3 +1,4 @@
+import { readJson, stageSdkPackage } from '../../../scripts/sdk-package.mjs'
 import { installDesign } from './first-install.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -30,8 +31,21 @@ export async function withConsumer(
     })
 
   const pack = (dir) => {
+    let packSource = dir
+
+    if (path.dirname(dir) === path.join(root, 'sdk')) {
+      const manifest = readJson(path.join(dir, 'package.json'))
+      const canvas = readJson(path.join(root, 'sdk/canvas/package.json'))
+
+      packSource = path.join(cwd, 'stage', path.basename(dir))
+      stageSdkPackage(dir, packSource, {
+        [canvas.name]: canvas.version,
+        [manifest.name]: manifest.version
+      })
+    }
+
     const [{ filename, files }] = JSON.parse(
-      npm(['pack', dir, '--ignore-scripts', '--json'])
+      npm(['pack', packSource, '--ignore-scripts', '--json'])
     )
 
     if (dir === path.join(root, 'sdk/design')) {

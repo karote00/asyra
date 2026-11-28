@@ -45,27 +45,41 @@ the candidate changes what a host installs, configures or observes.
    installs only Design by name, draws a rectangle and restores it after reload
    in development and production. The other packed consumers exercise plain
    JavaScript, custom UI and the public declarations.
-2. Retain the tested revision, both package versions, tarballs and their
-   SHA-512 integrities together. From the repository root after the build,
-   run the commands below. Inspect the JSON file lists before distribution.
-3. Before a registry trial, choose the registry, access level and dist-tag
-   explicitly. The repository Changesets default is public. A preview dist-tag
-   describes a version and does not restrict who can download it. For a private
-   trial, use a registry and package access policy that enforce that restriction
-   for both packages.
-4. The framework publisher's package list excludes the SDKs. For a separately
-   authorized SDK publication, make the matching Canvas version available first,
-   then Design. In a clean host using that registry, install Design at the exact
-   candidate version. Check the resolved Canvas version and both lockfile
-   integrities against the retained archives. Repeat the quickstart and the
-   JavaScript UI smoke test before announcing that version.
+2. Set each target version in the [Design release group](../../../release-configs/sdk/design.json).
+   The first release publishes Canvas followed by Design, both at `0.1.0`.
+   For a later Design-only release, move Canvas into `requires` with its
+   published version and bump Design in `packages`. Each named group has its
+   own file under `release-configs/sdk/`. The Simulation group demonstrates
+   publishing one SDK against an existing Canvas.
+3. Preview against the intended registry. The command builds the group,
+   stages the target package versions, and replaces workspace dependencies
+   with exact versions in the tarballs. Build-only dependencies stay out of
+   the archives. The working manifests keep their development ranges before,
+   during and after publication. The plan lists pending and verified versions,
+   checks prerequisites, and prints the directory containing the archives and
+   their SHA-512 receipt. It makes no registry writes.
+4. After authorization, publish the same group to the same registry. Each
+   successful write is verified against the registry. If a later package
+   fails, rerun the command from the same revision and working tree. It reuses
+   the retained archives and skips versions with matching integrity. An
+   existing version with different bytes stops the group before any writes.
+   The default registry is public npm and the access level is public.
+   Stable versions receive the `latest` tag and prereleases receive `next`.
 
 ```sh
-mkdir -p tmp/design-release
-npm pack ./sdk/canvas --ignore-scripts --pack-destination tmp/design-release --json > tmp/design-release/canvas.json
-npm pack ./sdk/design --ignore-scripts --pack-destination tmp/design-release --json > tmp/design-release/design.json
-git rev-parse HEAD > tmp/design-release/revision.txt
+# Use the URL of your test registry for both commands.
+yarn release:sdk design --plan --registry "$REGISTRY_URL"
+yarn release:sdk design --publish --registry "$REGISTRY_URL"
 ```
+
+Run `node fixtures/canvas/release/verify.mjs` for a self-contained registry
+trial. It starts a loopback registry, interrupts the first Design publish,
+retries, publishes Simulation independently and installs Design by name in a
+fresh React project. The browser draws a rectangle and verifies its identity
+and geometry after reload. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed
+Chrome. Set `SDK_HOST_NPM_CACHE` to a populated npm cache to install the
+React and Vite host toolchain offline. The SDK installation uses the fresh
+trial cache. The command prints the product directory and archive paths.
 
 ## Feature availability
 
