@@ -56,6 +56,14 @@ no second app-side construction path.
 
 ## Appearance, seam and mapping
 
+Implementation status - 2026-11-28 second review: the following independent
+body/seam appearance contract is a target, not a delivered capability. The
+current Blender export exposes one `pillow` part with one fabric material;
+there is no per-sample seam material mask or separately replaceable seam region.
+The app can change the whole part only. The retained region and physical-weave
+requirements below remain open; geometry checks do not certify them. Do not
+label the single-region model as fully compliant or remove these requirements.
+
 | Region | Default material | Default sRGB | Default weave |
 | ------ | ---------------- | ------------ | ------------- |
 | body   | mustard          | #D4AC57      | Yes           |

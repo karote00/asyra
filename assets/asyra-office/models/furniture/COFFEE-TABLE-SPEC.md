@@ -56,6 +56,15 @@ slight X/Y precision correction makes all three legs share the exact layout.
 
 ## Tabletop surface
 
+Implementation status - 2026-11-28 second review: the production flat top now
+uses a planar UV chart with straight grain along local X. Its cap vertices are
+split only at the UV boundary; geometry, normals and triangle count are unchanged.
+The existing shared wood image varies across U, so its chart uses local Y for U
+and local X for V. This fixes the angular centre singularity. It does not yet
+implement the full physical-space wood recipe or normal-weighted rim blending
+specified below; the side retains its existing chart. Those material requirements
+remain open and this is not full rendered-appearance acceptance.
+
 Use a rotational profile in (rho,z), initially z=0..H, then translate by
 Z=285 mm. The lower rim has centre (R-b,b):
 `rho=R-b+b*cos(theta), z=b+b*sin(theta)` for `theta=-pi/2..0`.

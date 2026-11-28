@@ -130,3 +130,72 @@ it('keeps distant pillow fullness close to the master across the interior', () =
     }
   }
 })
+
+it('keeps coffee-table top grain parallel across the centre rather than fanning around the axis', async () => {
+  const { catalogAsset } = await import('../catalog')
+  const mesh = requiredSpecValue(
+    catalogAsset('round-coffee-table').find((p) => p.id === 'top'),
+    'tabletop'
+  ).mesh
+  let topTriangles = 0
+
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const ids = mesh.indices.slice(i, i + 3)
+
+    if (
+      !ids.every((id) => Math.abs(mesh.positions[id * 3 + 2] - 0.32) < 1e-7)
+    ) {
+      continue
+    }
+
+    topTriangles++
+    for (const id of ids) {
+      // The existing wood surface varies across U; swap axes so grain runs along local X.
+      expect(mesh.uvs[id * 2]).toBeCloseTo(
+        0.5 + mesh.positions[id * 3 + 1] / 0.62,
+        6
+      )
+      expect(mesh.uvs[id * 2 + 1]).toBeCloseTo(
+        0.5 + mesh.positions[id * 3] / 0.62,
+        6
+      )
+    }
+  }
+
+  expect(topTriangles).toBeGreaterThan(40)
+})
+
+it('changes only the coffee-table cap chart while preserving every source triangle and normal', async () => {
+  const { catalogAsset } = await import('../catalog')
+  const { roundedTaper } = await import('../rounded-turning')
+  const { append, emptyMesh } = await import('../geometry')
+  const source = emptyMesh()
+
+  append(
+    source,
+    roundedTaper([0, 0, -0.0175], [0, 0, 0.0175], 0.31, 0.31, 0.006),
+    [0, 0, 0.3025]
+  )
+  const actual = requiredSpecValue(
+    catalogAsset('round-coffee-table').find((p) => p.id === 'top'),
+    'tabletop'
+  ).mesh
+
+  expect(actual.indices.length).toBe(source.indices.length)
+  for (let i = 0; i < actual.indices.length; i++) {
+    const a = actual.indices[i],
+      b = source.indices[i]
+
+    expect(actual.positions.slice(a * 3, a * 3 + 3)).toEqual(
+      source.positions.slice(b * 3, b * 3 + 3)
+    )
+    expect(actual.normals?.slice(a * 3, a * 3 + 3)).toEqual(
+      source.normals?.slice(b * 3, b * 3 + 3)
+    )
+    if (source.positions[b * 3 + 2] < 0.319999) {
+      expect(actual.uvs.slice(a * 2, a * 2 + 2)).toEqual(
+        source.uvs.slice(b * 2, b * 2 + 2)
+      )
+    }
+  }
+})

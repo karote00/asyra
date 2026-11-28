@@ -55,6 +55,9 @@ and `throwPillow` only load completed meshes for these items; missing artifacts
 fail the build rather than invoking a procedural substitute. The retired
 partial armchair exporter, panel generator and panel-only artifact are removed.
 Numeric component definitions remain Blender inputs, not a second app route.
+The source fingerprint covers the furniture specification, textile specification
+and background authoring script, in that order. A script-only change therefore
+requires regeneration and cannot pass the freshness gate with a stale export.
 
 Sofa: twelve independently named regions, two seat and back cushions and four
 short feet. Chair: nine regions, curved tapering arms, back, base, cushion and
@@ -71,6 +74,14 @@ vertices, not by assuming a UV seam is a hole. Normals remain smooth across UV
 seams. Materials, colours and whole-object XYZ scale remain independently
 replaceable through the existing AssetPart/OfficeComposer contracts. Loading
 returns independent parts; changing one instance cannot mutate another.
+The lounge tilts both completed pillow tiers once before placing two instances;
+it retains the authored distant geometry and scales its error bound with the
+instance. This restores LoD availability, not a measured frame-rate guarantee.
+
+Known appearance gap: each pillow currently exposes only one material region.
+The textile specification's independent body/seam materials and per-sample seam
+mask are not implemented. Whole-part overrides work; independent seam overrides
+do not. These requirements remain open, not superseded by the current export.
 
 ## Regular furnishings
 

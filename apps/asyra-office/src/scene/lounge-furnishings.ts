@@ -74,20 +74,22 @@ export function addLoungeFurnishings(c: OfficeComposer, top: number) {
     [chair.scale, chair.scale, chair.scale]
   )
   const pillow = throwPillow()
+  const mesh = emptyMesh()
+  const reduced = emptyMesh()
+  const distant = requiredSpecValue(pillow.distant, 'authored distant pillow')
+
+  append(mesh, pillow.mesh, [0, 0, 0], [spec.pillows.tilt, 0, 0])
+  append(reduced, distant.mesh, [0, 0, 0], [spec.pillows.tilt, 0, 0])
+  let bottom = Infinity
+
+  for (let n = 2; n < mesh.positions.length; n += 3) {
+    bottom = Math.min(bottom, mesh.positions[n])
+  }
+
+  // Both completed tiers share one authored tilt and the same seat datum.
+  const parts = [{ ...pillow, mesh, distant: { ...distant, mesh: reduced } }]
 
   for (const [i, x] of spec.pillows.localX.entries()) {
-    const mesh = emptyMesh()
-
-    append(mesh, pillow.mesh, [0, 0, 0], [spec.pillows.tilt, 0, 0])
-    let bottom = Infinity
-
-    for (let n = 2; n < mesh.positions.length; n += 3) {
-      bottom = Math.min(bottom, mesh.positions[n])
-    }
-
-    // The bottom of each rotated cushion rests exactly on the upholstered seat.
-    const parts = [{ ...pillow, mesh, distant: undefined }]
-
     add(
       'lounge-pillow-' + (i === 0 ? 'left' : 'right'),
       'throw-pillow',

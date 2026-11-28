@@ -2200,3 +2200,25 @@ and bare-wall spaces without a printed rectangular background.
 These changes address the four recorded surface-review findings. They do not
 resolve unreadable source-photo subjects, certify all possible viewing angles
 or establish owner approval of the entire room.
+
+
+#### Lounge second review - 2026-11-28
+
+The coffee-table flat top receives a planar chart at its existing asset owner,
+with independent UV boundary vertices and unchanged geometry. This removes the
+lathe-axis grain fan while preserving the shared surface and palette. The richer
+physical wood recipe and rim blending remain an explicit material-contract gap.
+The complete sofa/chair/pillow export fingerprint now includes its background
+Blender script as well as both specifications, so editing the generator without
+regenerating is caught by the existing asset gate.
+
+Lounge composition preserves both pillow meshes through the same tilt, computes
+the seat support datum once and places both instances through `placeParts`.
+The existing handoff scales the distant error with instance size. There is no
+camera-time construction; restoring the completed distant tier is not a claim
+that earlier overall movement-lag reports have been resolved.
+
+The pillow exposes one material region. Independent body/seam replacement and
+per-sample seam material, although specified, are not yet implemented. This
+review corrects the earlier implication that all specified appearance regions
+were present; geometry and room-inventory checks do not establish that feature.

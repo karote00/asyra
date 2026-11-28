@@ -354,6 +354,56 @@ export function catalogAsset(id: string): AssetPart[] {
 
       let mesh = componentMesh(c, module.components)
 
+      if (id === 'round-coffee-table' && c.partId === 'top') {
+        const radius = c.radius,
+          height = c.height,
+          centre = c.centre
+
+        if (!radius || !height || !centre) {
+          throw new Error(
+            'Coffee-table cap mapping requires its authored dimensions'
+          )
+        }
+
+        const top = centre[2] + height / 2
+        const mapped = new Map<number, number>()
+
+        for (let i = 0; i < mesh.indices.length; i += 3) {
+          const ids = mesh.indices.slice(i, i + 3)
+
+          if (
+            !ids.every(
+              (vertex) => Math.abs(mesh.positions[vertex * 3 + 2] - top) < 1e-8
+            )
+          ) {
+            continue
+          }
+
+          for (let k = 0; k < 3; k++) {
+            const vertex = ids[k]
+            let target = mapped.get(vertex)
+
+            if (target === undefined) {
+              target = mesh.positions.length / 3
+              const [x, y, z] = mesh.positions.slice(vertex * 3, vertex * 3 + 3)
+
+              mesh.positions.push(x, y, z)
+              mesh.normals?.push(
+                ...mesh.normals.slice(vertex * 3, vertex * 3 + 3)
+              )
+              // The shared wood image varies across U; grain therefore follows local X.
+              mesh.uvs.push(
+                0.5 + (y - centre[1]) / (2 * radius),
+                0.5 + (x - centre[0]) / (2 * radius)
+              )
+              mapped.set(vertex, target)
+            }
+
+            mesh.indices[i + k] = target
+          }
+        }
+      }
+
       if (back?.parts.includes(c.partId)) {
         for (let i = 0; i < mesh.positions.length; i += 3) {
           for (let k = 0; k < 3; k++) {

@@ -30,6 +30,7 @@ it('loads closed Blender upholstery with finite unit normals and a matching sour
   const digest = createHash('sha256')
     .update(readFileSync(root + 'furniture/furniture-model-spec.json'))
     .update(readFileSync(root + 'textiles/textiles-model-spec.json'))
+    .update(readFileSync('scripts/build-lounge-upholstery.py'))
     .digest('hex')
 
   expect(prepared.sourceSha256).toBe(digest)

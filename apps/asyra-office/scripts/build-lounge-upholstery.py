@@ -255,7 +255,7 @@ def export(obj):
 
 
 result = {'generator':'Blender background', 'blenderVersion':bpy.app.version_string,
-    'sourceSha256':hashlib.sha256(FURNITURE.read_bytes()+TEXTILES.read_bytes()).hexdigest(), 'assets':{}}
+    'sourceSha256':hashlib.sha256(FURNITURE.read_bytes()+TEXTILES.read_bytes()+Path(__file__).read_bytes()).hexdigest(), 'assets':{}}
 for asset_id in ['two-seat-sofa','lounge-armchair']:
     collection = bpy.data.collections.new(asset_id)
     bpy.context.scene.collection.children.link(collection)

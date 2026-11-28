@@ -154,3 +154,62 @@ it('grounds furniture, supports both pillows and leaves a gap to the rear wall',
     expect(peg[1][1]).toBeGreaterThan(0.5613434728681634 - 0.07)
   }
 })
+
+it('retains the completed distant pillow through tilt and scene placement', async () => {
+  const { throwPillow } = await import('../../assets/pillow')
+  const { append, emptyMesh } = await import('../../assets/geometry')
+  const { default: spec } =
+    await import('../../../../../assets/asyra-office/models/lounge-furnishings/lounge-furnishings-spec.json')
+  const { assemblies } = compose()
+  const source = throwPillow()
+  const distant = requiredSpecValue(source.distant, 'authored distant pillow')
+  const tilted = emptyMesh()
+
+  append(tilted, source.mesh, [0, 0, 0], [spec.pillows.tilt, 0, 0])
+  const bottom = Math.min(...tilted.positions.filter((_, i) => i % 3 === 2))
+
+  for (const [i, suffix] of ['left', 'right'].entries()) {
+    const actual = requiredSpecValue(
+      assemblies.get('lounge-pillow-' + suffix),
+      'pillow'
+    )[0]
+    const reduced = requiredSpecValue(actual.distant, 'scene distant pillow')
+    const expected = emptyMesh()
+
+    append(expected, distant.mesh, [0, 0, 0], [spec.pillows.tilt, 0, 0])
+    const placed = placeParts(
+      [{ ...source, mesh: expected, distant: undefined }],
+      [
+        spec.sofa.position[0] + spec.pillows.localX[i] * spec.sofa.scale,
+        spec.sofa.position[1] + spec.pillows.localY * spec.sofa.scale,
+        0.38 + (spec.pillows.seatHeight - bottom) * spec.sofa.scale
+      ],
+      0,
+      [spec.sofa.scale, spec.sofa.scale, spec.sofa.scale]
+    )[0].mesh
+
+    expect(reduced.mesh.positions).toEqual(placed.positions)
+    expect(reduced.mesh.normals).toEqual(placed.normals)
+    expect(reduced.mesh.indices.length / 3).toBe(960)
+    expect(reduced.maxError).toBeCloseTo(distant.maxError * spec.sofa.scale, 8)
+  }
+})
+
+it('prepares each authored pillow tier once for the two lounge instances', async () => {
+  const geometry = await import('../../assets/geometry')
+  const appendSpy = vi.spyOn(geometry, 'append')
+
+  try {
+    compose()
+    const tilts = appendSpy.mock.calls.filter((call) => call[3]?.[0] === -12)
+
+    expect(
+      tilts.filter((call) => call[1].indices.length === 6240 * 3)
+    ).toHaveLength(1)
+    expect(
+      tilts.filter((call) => call[1].indices.length === 960 * 3)
+    ).toHaveLength(1)
+  } finally {
+    appendSpy.mockRestore()
+  }
+})

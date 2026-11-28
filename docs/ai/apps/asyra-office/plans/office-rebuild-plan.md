@@ -4784,3 +4784,86 @@ Visual review record:
   establish exact flower species. The current chair still has separately
   upholstered arm/back regions. Owner acceptance of those appearances remains
   pending. No claim of complete visual equivalence is made.
+
+
+### Lounge second review - 2026-11-28
+
+Baseline: 1e0e7ab55. The owner requests another review. Reuse the same worktree
+and construct-asset / compose-office plan association. Discovery is bounded to
+the lounge reference, individual furniture sheets, current app screenshots,
+asset/export owners and their direct consumers/tests. Preserve room geometry,
+placements, other-room layout, material palette and the Blender-only route.
+
+Findings: the coffee-table flat cap retains angular lathe UVs and produces a
+radial grain artifact; the export digest excludes the Blender authoring script;
+the composition explicitly drops the pillow's authored distant mesh. The
+pillow specification also promises separate body/seam materials that the current
+single-region export cannot supply. Do not claim this last capability exists.
+
+Bounded corrections: fix the flat-cap mapping at the coffee-table asset owner,
+include the authoring source in the export fingerprint, preserve the existing
+near/distant meshes through the pillow tilt, and correct implementation-status
+statements. No renderer material API extension, new asset construction route,
+whole-room redesign or remote push. The richer documented seam-region and
+physical wood-shader contracts remain explicitly open rather than silently
+relaxed. This review does not approve their visual equivalence.
+
+Step card - construct-asset: add failing planar-cap and source-fingerprint
+checks, then repair only those owners. The cap keeps exactly its prior shape,
+normals and index count. Export freshness includes both numeric specifications
+and the actual background authoring source. Step card - compose-office:
+add a failing regression for transformed distant pillow geometry, preserve both
+completed tiers through the same rigid tilt and instance placement, then prove
+contact, bounds and the retained error budget. No per-frame generation or cache.
+Run focused geometry/source tests, the full Office suite, lint/build, textile
+checks when regenerating, naming, docs/flow and maintained hardware lounge E2E.
+Inspect actual screenshots again; report unresolved contract gaps separately.
+
+
+Correction evidence: three added/strengthened regressions failed on the baseline
+(cap chart, source fingerprint, lost distant mesh) and passed after their owner
+changes. An additional oracle compares every tabletop triangle position/normal
+and all non-cap UVs against the unchanged canonical solid. The scene preserves
+the 960-triangle distant pillow and its scaled error bound; each tier is tilted
+once for both instances. Exported Blender assets compare identical to the
+baseline; only their source fingerprint and authoring-file serialization change.
+
+The structural snapshot initially failed because the outdoor `park-table` uses
+the same corrected coffee-table asset. Its count stays 476. The complete
+triangle-preservation oracle and the direct reference-scene consumer establish
+that the intentional change is the shared cap chart, not exterior placement.
+Update only that snapshot digest. The coffee-table document suite also retained
+a stale non-table digest from before the reviewed Blender upholstery contracts;
+refresh it to the unchanged current furniture specification. Keep its approved
+coffee-table image checksum and all geometry/appearance assertions intact.
+
+The final diff review caught a documentation write mistakenly replacing the
+implementation document with coffee-table text. Restore the exact original
+implementation document and append only this iteration's 22-line note; no old
+sections are removed. Re-run document/flow checks after that correction.
+
+Visual Test Scope: the maintained five-case lounge suite, using
+`OFFICE_HARDWARE_REVIEW=1 yarn workspace @asyra/asyra-office test:e2e lounge.spec.ts`.
+Base URL remains `http://127.0.0.1:5194/`. Runtime State: production reference
+scene, Lounge preset plus recorded navigation, 1800 x 1200 at DPR 2; per-case
+`review-state` attachments retain navigation. Screenshots remain in
+`apps/asyra-office/test-results/`. Agent inspection of
+`lounge-upholstery-detail.png` and the live in-app Lounge view confirms the cap
+no longer fans its grain around the centre, and the seating remains positioned
+as before. These are visual-only observations, not browser mesh-hash parity.
+The five E2E cases pass independently of visual reference acceptance.
+
+Remaining Differences: the pillow still lacks independently replaceable
+body/seam regions and a seam mask. The coffee-table material still lacks the
+full physical-space grain recipe and normal-weighted rim blend. The present
+changes do not fulfill those outstanding appearance contracts. The original
+photo subjects and hidden joinery remain unresolved as previously recorded.
+No whole-room visual approval, full performance resolution or remote push.
+
+Final validation: 63 Office test files / 371 tests pass; all five hardware
+lounge E2E cases pass. Textile checks (15), coffee-table document checks (5),
+document/flow checks (20), and naming checks (17) pass. App lint, production
+build, security audit and diff whitespace checks pass. The production build
+retains its existing bundle-size warning. This is a locally validated review
+correction, not whole-room acceptance or a remote publication. Keep the app
+running on port 5194 for owner inspection.
