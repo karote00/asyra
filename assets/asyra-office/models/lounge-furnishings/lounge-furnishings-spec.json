@@ -13,7 +13,13 @@
       1.58,
       -1.01
     ],
-    "color": "#89848B"
+    "color": "#89848B",
+    "surface": {
+      "kind": "woven-rug",
+      "resolution": 512,
+      "mapping": "isotropic XY plane, no angular singularity at the centre",
+      "normalDetail": "subtle woven pile; no baked lighting"
+    }
   },
   "sofa": {
     "position": [

@@ -2177,3 +2177,26 @@ appearance, geometry admission, closed meshes, UV area, support contacts,
 wall mounts, room inventory, door clearance and preservation. Hardware E2E
 uses the actual app route, not isolated model renders. Owner inspection remains
 pending; this is not whole-plan closeout.
+
+
+#### Lounge surface review iteration - 2026-11-28
+
+Background Blender now solves pillow inflation over the actual curved seam
+outline. The former constant-radius inflation produced diagonal shading ridges;
+exported normals now follow a continuous pressure-membrane surface. Both
+production tiers retain their original extents and triangle budgets. Textile
+checks read the exported meshes rather than validating the superseded analytic
+formula. The chair back uses the approved reclining angle with 32 mm lateral
+wrap and a tapered upper edge; the complete chair remains 690 mm high with
+18,232 triangles and grounded feet.
+
+The rug uses planar XY coordinates across its circular pile. A scene-owned
+512-pixel woven albedo/normal surface replaces the coarse general fabric on
+this asset. It is prepared through the existing shared surface contract, never
+on camera frames. Glyph geometry clips the half-coverage contour of the same
+source alpha samples; this preserves fractional sloped edges, open counters
+and bare-wall spaces without a printed rectangular background.
+
+These changes address the four recorded surface-review findings. They do not
+resolve unreadable source-photo subjects, certify all possible viewing angles
+or establish owner approval of the entire room.

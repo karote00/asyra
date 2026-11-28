@@ -32,6 +32,7 @@ export type SurfaceKind =
   | 'plaster'
   | 'wood'
   | 'fabric'
+  | 'woven-rug'
   | 'metal'
   | 'ceramic'
   | 'leaf'

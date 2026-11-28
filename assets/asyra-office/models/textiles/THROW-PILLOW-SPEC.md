@@ -1,6 +1,6 @@
 # Throw Pillow - Construction Specification
 
-Status: construction documents approved by the user for commit. The original multiview drawing is retained. No production model, Blender export, visual match or runtime performance is certified.
+Status: background-Blender production mesh implemented for owner review. The original multiview drawing is retained. Visual acceptance and runtime performance are not certified.
 
 ## Source and unit
 
@@ -37,19 +37,22 @@ B(t) = (1-t)^3*P0 + 3*(1-t)^2*t*P1 + 3*(1-t)*t^2*P2 + t^3*P3
 
 Adjacent segments share their endpoints. The original controls guarantee positional closure, not identical derivatives at every side-to-corner join. Do not claim exact C1 continuity, add a ridge, or move control points to enforce tangency. Smooth shading does not change the specified silhouette.
 
-A numerically stable version of the existing radial patch uses a from 0 to pi/2:
+## Blender pressure-membrane construction
 
-```text
-r = sin(a)
-X = sin(a)*Bx(t)
-Y = sign*0.055*cos(a)
-Z = 0.16 + sin(a)*Bz(t)
-sign = -1 for front, +1 for back
-```
+The app loads the complete background-Blender mesh. The outline and XZ radial
+samples remain unchanged, including every 9 mm side inset and all support
+landmarks. Thickness no longer follows an elliptical function of radial distance:
+that formula copied the square outline's changing derivatives into four visible
+diagonal ridges, contrary to the smooth inflated reference.
 
-This is the same continuous shape as Y=sign*0.055*sqrt(1-r*r). At a=0 use one pole vertex per side. At a=pi/2 use exactly Y=0 and one shared seam ring, rather than two near-coincident rings caused by floating-point cosine. Weld curve endpoints and the closing outline edge. Do not cap each hemisphere separately.
-
-At interior parameters the tangents are Pa=(cos(a)*Bx,-sign*0.055*sin(a),cos(a)*Bz) and Pt=(sin(a)*Bx',0,sin(a)*Bz'). Their cross product gives a normal after choosing outward orientation. At poles use (0,sign,0). At the seam the front and back limits agree. For the specified smooth-shaded mesh, normalize the sum of incident outward triangle area normals at each welded vertex, including side-to-corner joins; material or UV splits must share that shading normal. Preserve bounds without a subdivision modifier. After scaling, use inverse-transpose normal transformation and normalize again.
+On the XZ domain, Blender solves the discrete constant-pressure membrane with a
+cotangent Laplacian, zero seam boundary and a uniform area-weighted load. Normalize
+the nonnegative solution and use `Y = sign * 0.055 * sqrt(phi / max(phi))`.
+Reflectively average matching XZ samples to retain exact front/back, left/right
+and top/bottom symmetry. Both surfaces share the single seam ring. Export the
+actual surface normals across UV seams; do not repaint normals to conceal ridges.
+The authoring script and editable model live with the lounge assets; there is
+no second app-side construction path.
 
 ## Appearance, seam and mapping
 
@@ -60,7 +63,7 @@ At interior parameters the tangents are Pa=(cos(a)*Bx,-sign*0.055*sin(a),cos(a)*
 
 Defaults have roughness 0.95, metallic 0, alpha 1, transmission 0, emission 0 and no clearcoat. Body and seam remain independently replaceable. Select region material, then whole-pillow material, then preset; apply explicit region colour, then whole-pillow colour. If no colour override exists, retain the selected material's own colour. A material replacement owns its surface recipe and must not mutate another instance.
 
-The seam is a material mask per surface sample where abs(Y)<=0.00075 in default local coordinates. Equality belongs to seam. All other samples use body. The strip follows the single shared perimeter at mid-thickness, including the hidden back; it creates no raised cord, recess or second surface. Its 1.5 mm width is measured along Y, not as a fixed surface geodesic width. On the analytic patch it begins at r=sqrt(1-(0.00075/0.055)^2), approximately 0.9999070205. It is narrow in a front projection and more visible from the side. Do not widen it to match the dark pixels in a rendered reference.
+The seam is a material mask per surface sample where abs(Y)<=0.00075 in default local coordinates. Equality belongs to seam. All other samples use body. The strip follows the single shared perimeter at mid-thickness, including the hidden back; it creates no raised cord, recess or second surface. Its 1.5 mm width is measured along Y, not as a fixed surface geodesic width. The former radial seam threshold does not apply to the membrane surface. It is narrow in a front projection and more visible from the side. Do not widen it to match the dark pixels in a rendered reference.
 
 Use the [default weave recipe](SURFACE-RECIPES.md) on the body only. For repeat coordinates, use final resized local metres before world placement. Select a projection from the final local unit normal: if abs(Ny)>=abs(Nx) and abs(Ny)>=abs(Nz), use (X,Z); otherwise if abs(Nx)>=abs(Nz), use (Y,Z); otherwise use (X,Y). This fixes exact ties. The default 2 mm cell and 0.12 mm line remain physical-size details. Projection transitions are part of this simple recipe, not physical weave topology. No source-image shading, baked lighting, bump or displacement is introduced.
 
@@ -84,23 +87,15 @@ For a curve with n intervals, sample t=j/n for j=0..n-1; the next curve owns the
 
 For the stored clockwise outline, a front pole fan triangle is (pole, next ring vertex, current ring vertex). A front annular quad uses (inner-current, inner-next, outer-next) and (inner-current, outer-next, outer-current). Reverse all triangle winding on the back. Wrap next indices around each ring.
 
-Within each cubic parameter cell, use a consistent diagonal; no cell crosses a curve join. A conservative same-parameter surface-to-triangle error bound is computed per curve:
-
-```text
-Q = max length(Pi)
-M1 = 3 * max length(P(i+1)-Pi)
-M2 = 6 * max length(P(i+2)-2*P(i+1)+Pi)
-dt = 1/n
-da = pi/(2*K)
-E = M2*dt^2/8 + max(Q,0.055)*da^2/8 + M1*dt*da/4
-```
-
-Take the maximum E across the eight curves. Cubic derivative bounds control interpolation in t; the elliptical radial section controls interpolation in a; the last term bounds the difference between bilinear interpolation and the chosen triangles. The bound also covers the collapsed pole fan. Rounded-up values are in the table. These are conservative geometric bounds, not screen-space or image-match scores. All tiers preserve the exact bounding extrema; the 1 mm dimensional tolerance is separate from coarse-tier surface approximation. After scaling, multiply E by max(Sx,Sy,Sz).
-
-The default sampling is lod0. LoD1/2 are for smaller screen-space sizes; the app owns switching thresholds and must check silhouette changes in actual rendering. Counts assume per-sample seam masking without additional mesh cuts. If a renderer requires seam-specific faces, split and recount that representation. No renderer support or frame-rate guarantee is implied.
+The earlier elliptical-patch interpolation proof does not certify the new
+membrane surface. The listed triangle and error budgets remain targets; the
+export currently includes lod0 and lod2. The intermediate lod1 is an unexported
+sampling target, not an app fallback. Permanent tests compare sampled distant
+fullness against the master and check topology, bounds, normals and symmetry;
+these samples do not establish a conservative all-surface error certificate.
 
 ## Review evidence and implementation boundary
 
-Run the permanent [throw-pillow construction checks](review/__tests__/test_throw_pillow_spec.py) with the existing rug checks. They inspect the original reference checksum, outline closure and landmarks, closed outward topology, all three bounds, three-axis reflection symmetry, triangle counts, conservative error bounds, seam classification, resized ground contact, defaults and document tables. Test geometry is held in memory only.
+Run the permanent [throw-pillow construction checks](review/__tests__/test_throw_pillow_spec.py) with the existing rug checks. They inspect the original reference checksum and outline landmarks, then consume the actual Blender export for closed outward topology, bounds, reflection symmetry, counts, normals and resized contact. They do not regenerate a competing pillow model. The app tests additionally cover diagonal normal continuity and distant fullness.
 
 After separately authorized modeling, compare front, right, back, top and oblique views, followed by closeups of side insets, corner transitions and the seam. Verify no added bottom plate, no duplicated shell, symmetric front/back fullness and no raised seam. Confirm normal continuity, material isolation and texture scale in the actual renderer. Passing numeric checks does not establish those future visual or runtime results.

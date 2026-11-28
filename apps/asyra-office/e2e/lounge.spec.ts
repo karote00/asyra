@@ -150,3 +150,39 @@ test('lounge gallery cluster has sharp varied-size suspended photographs', async
   )
   expect(errors).toEqual([])
 })
+
+test('lounge armchair front and backrest junction stay visible at close range', async ({
+  page
+}, info) => {
+  const { canvas, errors } = await openLounge(page)
+  const bounds = await canvas.boundingBox()
+
+  if (!bounds) {
+    throw new Error('Missing lounge canvas')
+  }
+
+  const x = bounds.x + bounds.width / 2,
+    y = bounds.y + bounds.height / 2
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 260, y + 30, { steps: 12 })
+  await page.mouse.up()
+  await page.keyboard.down('ArrowRight')
+  await page.waitForTimeout(400)
+  await page.keyboard.up('ArrowRight')
+  await page.keyboard.down('ArrowDown')
+  await page.waitForTimeout(250)
+  await page.keyboard.up('ArrowDown')
+  await page.waitForTimeout(350)
+  await zoom(page, 5)
+  await canvas.screenshot({
+    path: info.outputPath('lounge-chair-junction-detail.png')
+  })
+  await state(
+    page,
+    info,
+    'Lounge; drag right 260/down 30; ArrowRight 400ms; ArrowDown 250ms/release 350ms; five zoom-in clicks'
+  )
+  expect(errors).toEqual([])
+})

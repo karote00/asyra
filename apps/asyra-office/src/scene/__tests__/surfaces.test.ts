@@ -131,7 +131,9 @@ it('generates valid byte-range material pixels without baking directional light'
     expect(
       surface.albedo.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)
     ).toBe(true)
-    expect(surface.normals.slice(0, 4)).toEqual([128, 128, 255, 255])
+    expect(
+      surface.normals.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)
+    ).toBe(true)
   }
 })
 it('maps the canvas top row to the top of a scene label', async () => {
@@ -255,4 +257,14 @@ it('provides distinct replaceable ingredient grains with neutral lighting and co
   }
 
   expect(new Set(firstPixels.map((v) => JSON.stringify(v))).size).toBe(4)
+})
+
+it('provides the lounge rug with dense woven detail through the existing surface contract', async () => {
+  const { loungeRug } = await import('../../assets/lounge-accessories')
+  const surface = createSurfaces()[loungeRug()[0].material]
+
+  expect(surface?.width).toBe(512)
+  expect(
+    new Set(surface?.normals.filter((_, i) => i % 4 === 0)).size
+  ).toBeGreaterThan(4)
 })

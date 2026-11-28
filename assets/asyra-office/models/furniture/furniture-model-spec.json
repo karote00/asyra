@@ -818,7 +818,10 @@
           "centre": [0, 0.202, 0.42211589423975115],
           "radius": 0.045,
           "rotationXDegrees": -10,
-          "material": "orange"
+          "material": "orange",
+          "wrapDepth": 0.032,
+          "upperWidthReduction": 0.055,
+          "topHeight": 0.69
         },
         {
           "partId": "base",

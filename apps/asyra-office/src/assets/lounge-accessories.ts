@@ -92,11 +92,15 @@ export function loungeFloorLamp(): AssetPart[] {
 }
 
 export function loungeRug(): AssetPart[] {
+  const pile = cylinder(1.012, 0.012, 1.012, 128)
+
+  for (let i = 0; i < pile.positions.length; i += 3) {
+    pile.uvs[(i / 3) * 2] = 0.5 + pile.positions[i] / 2.024
+    pile.uvs[(i / 3) * 2 + 1] = 0.5 + pile.positions[i + 1] / 2.024
+  }
+
   return [
-    ...placeParts(
-      [part('pile', cylinder(1.012, 0.012, 1.012, 128), 0x89848b, 'fabric')],
-      [0, 0, 0.006]
-    ),
+    ...placeParts([part('pile', pile, 0x89848b, 'woven-rug')], [0, 0, 0.006]),
     part(
       'binding',
       lathe(

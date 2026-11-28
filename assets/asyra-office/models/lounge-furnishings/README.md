@@ -60,8 +60,10 @@ Sofa: twelve independently named regions, two seat and back cushions and four
 short feet. Chair: nine regions, curved tapering arms, back, base, cushion and
 four splayed wooden feet. Foot end sections are horizontal so floor contact is
 real, not an assembly translation hiding angled tips below the floor. Pillows
-are closed inflated surfaces with concave side outlines; each independently
-leans against the sofa while its lowest point contacts the seat.
+use a pressure-membrane surface with concave side outlines and continuous
+fullness across the diagonals. Each leans independently against the sofa while
+its lowest point contacts the seat. The chair back wraps forward by 32 mm at
+its sides, tapers at the top and retains the approved 690 mm total height.
 
 Blender unwraps each surface before export. UV seams may split render vertices;
 watertightness is therefore checked after identifying coincident geometric
@@ -77,6 +79,9 @@ returns independent parts; changing one instance cannot mutate another.
   Base touches the floor. The stem, shade and diffuser are separate material
   regions; no wall-sconce substitute or phantom wall mount remains.
 - Rug: 2.05 m circular footprint, 12 mm height, continuous 13 mm bound edge.
+  Isotropic XY mapping keeps the pile continuous through the centre. A 512-pixel
+  woven surface supplies subtle albedo and normal detail through the existing
+  shared surface contract; it contains no painted shadows.
 - Console: 290 mm deep, 500 mm along the wall, 430 mm high, four legs and a
   lower shelf at 160 mm. Pots rest on the top and shelf; a separate pale-flower
   pot stands to its right. No flower stems begin above the soil.

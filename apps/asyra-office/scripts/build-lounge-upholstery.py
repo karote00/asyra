@@ -8,6 +8,7 @@ import bmesh
 import hashlib
 import json
 import math
+import numpy as np
 from pathlib import Path
 from mathutils import Vector, Matrix
 
@@ -63,9 +64,23 @@ def rounded_component(c):
     obj.dimensions = c['size']
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     bevel(obj, c['radius'])
+    if 'wrapDepth' in c:
+        subdivision = obj.modifiers.new('Backrest curvature samples', 'SUBSURF')
+        subdivision.subdivision_type = 'SIMPLE'
+        subdivision.levels = 1
+        apply(obj, subdivision)
+        for point in obj.data.vertices:
+            u = point.co.x / (c['size'][0] / 2)
+            v = (point.co.z / c['size'][2]) + .5
+            point.co.y -= c['wrapDepth'] * u * u
+            point.co.x *= 1 - c['upperWidthReduction'] * v * v
     obj.rotation_euler.x = math.radians(c.get('rotationXDegrees', 0))
     obj.location = c['centre']
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if 'topHeight' in c:
+        offset = c['topHeight'] - max(point.co.z for point in obj.data.vertices)
+        for point in obj.data.vertices:
+            point.co.z += offset
     return obj
 
 
@@ -113,6 +128,59 @@ def arm(c):
     return obj
 
 
+def inflate_membrane(verts, faces, count, boundary):
+    # Solve the pressure membrane on its actual XZ domain. Constant-radius
+    # inflation instead repeats the square outline's derivative changes as X ridges.
+    xy = np.array([(p[0], p[2]) for p in verts[:count]], dtype=float)
+    rows, columns, weights = [], [], []
+    rhs = np.zeros(count)
+    for tri in faces[:len(faces)//2]:
+        a, b, c = tri
+        q = xy[list(tri)]
+        twice_area = abs(float(np.linalg.det(np.stack((q[1]-q[0], q[2]-q[0])))))
+        for vertex in tri:
+            rhs[vertex] += twice_area / 6
+        for left, right, opposite in [(a,b,c),(b,c,a),(c,a,b)]:
+            cot = float(np.dot(xy[left]-xy[opposite], xy[right]-xy[opposite])) / twice_area / 2
+            rows.extend((left,right)); columns.extend((right,left)); weights.extend((cot,cot))
+    rows, columns, weights = np.array(rows), np.array(columns), np.array(weights)
+    diagonal = np.bincount(rows, weights=weights, minlength=count)
+    free = np.ones(count, dtype=bool)
+    free[boundary] = False
+    def multiply(value):
+        result = diagonal * value - np.bincount(rows, weights=weights*value[columns], minlength=count)
+        result[~free] = 0
+        return result
+    rhs[~free] = 0
+    value = np.zeros(count)
+    residual = rhs.copy()
+    direction = residual.copy()
+    squared = float(np.dot(residual,residual))
+    for iteration in range(2000):
+        product = multiply(direction)
+        step = squared / float(np.dot(direction,product))
+        value += step * direction
+        residual -= step * product
+        following = float(np.dot(residual,residual))
+        if following < 1e-24: break
+        direction = residual + (following/squared) * direction
+        squared = following
+    else:
+        raise RuntimeError('Pillow membrane failed to converge')
+    value = np.sqrt(np.maximum(value,0)/value.max()) * .055
+    # Preserve exact reflection symmetry independently of triangulation diagonals.
+    groups = {}
+    for i,(x,z) in enumerate(xy):
+        key=(round(abs(x),8),round(abs(z-.16),8))
+        groups.setdefault(key,[]).append(i)
+    lookup={}
+    for ids in groups.values():
+        height=float(np.mean(value[ids]))
+        for i in ids: lookup[(round(xy[i,0],8),round(xy[i,1],8))]=height
+    for i,(x,y,z) in enumerate(verts):
+        verts[i]=(x, 0 if y==0 else math.copysign(lookup[(round(x,8),round(z,8))],y), z)
+
+
 def pillow_surface(intervals, radial, name):
     g = pillow['geometry']
     outline = [bezier(curve, i/n) for curve,n in zip(g['outlineCubicSegments'],intervals) for i in range(n)]
@@ -136,6 +204,7 @@ def pillow_surface(intervals, radial, name):
                 faces += [tuple(reversed(tri)) if side==-1 else tri for tri in triangles]
             if j==radial: seam=row
             previous=row
+    inflate_membrane(verts, faces, 1+radial*len(outline), seam)
     return make_mesh(name, verts, faces)
 
 

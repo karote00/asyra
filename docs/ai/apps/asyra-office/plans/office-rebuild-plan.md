@@ -4708,3 +4708,79 @@ proportion. Automated geometry checks and inspected screenshots do not replace
 the owner's reference-fidelity acceptance. No formal whole-plan closeout or
 remote publication is included. The app remains available on local port 5194,
 with the Lounge view opened for inspection.
+
+### Lounge self-review iteration - 2026-11-28
+
+Baseline: 694358293, same isolated worktree. The owner requested an independent
+in-depth review and correction before another inspection. Discovery is frozen
+at the lounge crop, approved sofa/chair/pillow sheets, the four maintained app
+views and their current asset/composition/surface owners. The baseline passes
+its automated checks but visibly retains diagonal pillow ridges, an overly
+planar armchair back, an angular rug-top UV singularity with coarse fabric
+detail, and stair-stepped wall glyph edges.
+Existing checks do not detect those surface failures.
+
+Bounded corrections: background Blender upholstery shape/UV export, the lounge
+rug's UV assignment and shared surface preparation, and the lettering owner used by lounge
+wall text. Update only their direct tests, reference contracts and this progress
+section. Preserve room layout, building, other rooms, furniture dimensions,
+material regions, renderer, dependencies and the Blender-only runtime route.
+No push or whole-plan closeout. Unreadable image subjects remain disclosed.
+
+Step card - construct-asset: add failing surface-continuity/curved-back and
+rug-cap mapping oracles, repair the actual Blender surfaces and rug UV owner,
+then prove closed geometry, contact, normals, source digest and existing budgets.
+No lighting tricks, overlay surfaces or fallback construction. The asset loader
+still receives finished Blender meshes only; no new shared API is necessary.
+Step card - compose-office: retain the existing glyph coverage input and bare-wall
+output, including open counters and spaces. Preserve antialiased contour
+positions instead of turning each sampled row into a hard rectangular step.
+Add fractional-edge and counter/area regressions before changing the owner.
+Review all four app views again, including the full photograph cluster and
+chair/pillow closeups. Stop after the frozen findings and their regressions are
+resolved, or report a concrete remaining visual limitation.
+
+
+Self-review result: the four baseline regressions were reproduced by failing
+formal checks before their owner corrections. Pillow inflation is now a
+pressure membrane; the chair back wraps and tapers. A later bound check caught
+3.99 mm of unintended height growth and the Blender source now preserves the
+690 mm approved height. The rug has continuous XY UVs and a scene-prepared
+512-pixel woven surface. Glyph boundaries retain interpolated alpha contours.
+The textile specification and its tests now describe and inspect the actual
+Blender exports rather than the retired analytic pillow formula.
+
+Validation: 63 Office test files / 367 tests passed, including the original
+scene budget, contact and preservation gates; 15 textile tests passed. Office
+lint, production build, naming and dependency audit passed. Five maintained
+hardware E2E cases passed; screenshot inspection is separately recorded below.
+No remote push is authorized. This closes the bounded correction iteration,
+not the room's owner acceptance or the overall Office plan.
+
+Visual review record:
+
+- Base URL: `http://127.0.0.1:5194/`, served from this task's worktree.
+- Visual Test Scope: lounge overview, upholstery, lamp/frame, console/entrance,
+  complete photo cluster and a new front-side chair junction closeup.
+- Command: `OFFICE_HARDWARE_REVIEW=1 yarn workspace @asyra/asyra-office test:e2e lounge.spec.ts`.
+- Runtime State: production reference scene; Lounge preset followed by the
+  recorded drag, keyboard and zoom steps. Viewport 1800 x 1200, DPR 2.
+  Playwright's `review-state` attachments retain navigation metadata. These
+  screenshots are visual-only evidence; canonical geometry is checked by the
+  source-space tests, not a claimed browser geometry-hash comparison.
+- Screenshots: `apps/asyra-office/test-results/`, with `lounge-overview.png`,
+  `lounge-upholstery-detail.png`, `lounge-gallery-detail.png`,
+  `lounge-console-detail.png`, `lounge-photo-cluster-detail.png` and
+  `lounge-chair-junction-detail.png` in their corresponding case directories.
+  These are local test artifacts, not durable approved reference replacements.
+- Screenshot Review: inspected the actual-app views at overview and close range.
+  The pillow no longer has diagonal ridge shading; the chair has a wrapped back
+  and seated cushion; rug weave and wall glyph contours remain visible at close
+  range. Existing suspended frames, readable photo prints and grounded objects
+  remain present. The street lamp partly blocks the overview chair, so the
+  separate front-side view supplies its evidence.
+- Remaining Differences: photographic subjects and hidden joinery remain
+  reconstructions, not recovered original detail; the cropped source cannot
+  establish exact flower species. The current chair still has separately
+  upholstered arm/back regions. Owner acceptance of those appearances remains
+  pending. No claim of complete visual equivalence is made.

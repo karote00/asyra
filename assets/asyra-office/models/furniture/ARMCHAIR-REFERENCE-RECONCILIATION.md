@@ -13,8 +13,9 @@ inward by up to 27 mm, limited to 80% of the local circumcircle radius to preven
 690 mm. These are authored reconstruction parameters guided by the approved
 side/front/top silhouettes, not uniquely measured 3D data.
 
-The backrest reclines 10 degrees. Its centre height is derived from the support
-function of the rounded box so its highest point is Z=690 mm. The seat top is
+The backrest reclines 10 degrees. Its front wraps forward by up to 32 mm at
+the sides, with a 5.5% upper-width taper. Blender resolves the transformed
+support height so its highest point remains Z=690 mm after curvature. The seat top is
 360 mm. The 160 mm tapered feet overlap the base; there is no extra underside
 platform, transverse back groove or floating rear insert. Each component retains
 an independent surface region. Whole-unit XYZ sizing applies after construction,

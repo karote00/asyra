@@ -68,6 +68,36 @@ export function createSurfaces(): Partial<Record<SurfaceKind, SpatialSurface>> {
     })
   }
 
+  // One authored rug surface per scene preparation; no camera-time generation.
+  const albedo: number[] = [],
+    normals: number[] = []
+  let seed = 1187
+
+  for (let y = 0; y < 512; y++) {
+    for (let x = 0; x < 512; x++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      const noise = seed / 2 ** 32 - 0.5
+      const warp = Math.sin((x * Math.PI) / 2),
+        weft = Math.sin((y * Math.PI) / 2)
+      const value = Math.round(232 + noise * 28 + warp * weft * 8)
+
+      albedo.push(value, value, value, 255)
+      normals.push(
+        Math.round(128 + warp * 15 + noise * 3),
+        Math.round(128 + weft * 15 + noise * 3),
+        254,
+        255
+      )
+    }
+  }
+
+  result['woven-rug'] = readSpatialSurface({
+    width: 512,
+    height: 512,
+    albedo,
+    normals
+  })
+
   result['veined-leaf'] = botanicalSurface('veined-leaf')
   result['snake-leaf'] = botanicalSurface('snake-leaf')
   result['porcelain-floral'] = porcelainSurface()
