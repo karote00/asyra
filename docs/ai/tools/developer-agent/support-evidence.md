@@ -4,6 +4,33 @@ Keep source discovery, installation, native loading, creation, continuation and
 verification as separate observations. Evidence is scoped to the actual bundle,
 host and route; it does not transfer automatically to a later version.
 
+## SDK selection and autosave - 0.1.17
+
+The [React board scenario](acceptance.md#embed-a-board-in-an-existing-react-product)
+ran in a fresh React 19.2.8 and Vite 6.4.4 project. OpenCode 1.2.1 discovered
+the exported candidate in the project's `.agents/skills/asyra-skill` directory.
+The Skill bundle digest began with `352d04cd1076`. The only product prompt
+was the single sentence in the scenario. No source app, board component or
+Asyra dependency was present at startup.
+
+- The model (`google/gemini-3.6-flash`) invoked the Skill, read its offline
+  Design guide and ran `npm install @asyra/design` against the configured local
+  candidate registry. The app's only direct Asyra dependency was Design. The
+  installed Design and transitive Canvas archives both matched the 0.1.0
+  candidate integrities.
+- The model mounted the React component with a stable storage key and ran the
+  production build. A separate Chromium check opened that build, dragged a
+  rectangle with the toolbar, waited for the editor to report a successful
+  local save, then reloaded. The same rectangle ID, position and dimensions
+  returned. The [browser check](../../../../fixtures/canvas/__tests__/autosaved-rectangle.mjs)
+  also runs against the packed React quickstart.
+- This run establishes automatic discovery and SDK selection in that OpenCode
+  configuration. The model ran the build; the independent test drove the
+  browser. Earlier Codex CLI startup and Claude Code authentication attempts
+  did not reach the product prompt. The initial OpenCode OpenAI configuration
+  was unable to start a model turn. Codex, Claude and public registry delivery
+  retain separate verification.
+
 ## Historical native loading - 0.1.7
 
 The following observations were recorded in the preceding maintenance session.
@@ -52,3 +79,20 @@ Use the permanent [acceptance scenarios](acceptance.md), recording:
 - A fresh-conversation extension, saved-data/history behavior and actual checks.
 - Failures, unavailable capabilities and manual intervention without erasing
   earlier attempts. Do not infer model obedience from passing packaging tests.
+
+## Package installation and quickstarts - 0.1.18
+
+OpenSkills 1.5.0 installed the public Skill at commit
+`afb347ceca6e3b41e8ea932de0502278717df7fc` (0.1.16) and verified an
+unchanged public update. With the same installer, a controlled Git source
+updated a consumer to 0.1.18. All 49 bundled references matched, repeated sync
+preserved the consumer instructions, and the installed Skill could be read.
+The [installer gate](installer-validation.md#reproduce) retains its per-run
+report locally.
+
+The packed-browser tests build the HTML and JavaScript examples extracted from
+the installed Design and Simulation READMEs. They draw a rectangle through the
+Design toolbar and verify the simulated square at the end of playback.
+The [external React verifier](../../../../fixtures/canvas/verify-react-product.mjs)
+checks the two archive integrities before exercising autosave in the built
+host. The OpenCode model trial above used 0.1.17.

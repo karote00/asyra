@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import {
+  bundleInputPaths,
   checkBundle,
   createBundle,
   inspectPlugin,
@@ -38,11 +39,8 @@ function fixture() {
   fs.cpSync(path.join(ROOT, PLUGIN), path.join(root, PLUGIN), {
     recursive: true
   })
-  const { documents } = JSON.parse(read(ROOT, `${PLUGIN}/bundle.config.json`))
-
   for (const file of [
-    ...documents,
-    'docs/public/generated/package-reference.json',
+    ...bundleInputPaths(ROOT),
     '.agents/plugins/marketplace.json',
     '.claude-plugin/marketplace.json'
   ]) {
@@ -123,6 +121,31 @@ test('maintained plugin is current, self-contained and has valid local reference
       )
       assert.ok(fs.existsSync(target), `Missing link: ${relative} -> ${href}`)
     }
+  }
+})
+
+test('standalone Skill offers SDK routes and ships their matching guides and versions', () => {
+  const root = fixture()
+
+  exportSkill(root, 'consumer/asyra-skill')
+  const destination = path.join(root, 'consumer/asyra-skill')
+  const record = inspectSkill(destination)
+  const instructions = read(destination, 'SKILL.md')
+
+  assert.ok(instructions.includes('](references/sdk/README.md)'))
+  const overview = read(destination, 'references/sdk/README.md')
+
+  for (const sdk of ['design', 'canvas', 'simulation']) {
+    const guide = `sdk/${sdk}/README.md`
+    const manifest = JSON.parse(read(ROOT, `sdk/${sdk}/package.json`))
+
+    assert.ok(overview.includes(`(${sdk}/README.md)`))
+    assert.ok(record.inputs[guide])
+    assert.equal(record.referenceVersions[manifest.name], manifest.version)
+  }
+
+  for (const guide of ['FEATURES', 'UI', 'RELEASE_NOTES']) {
+    assert.ok(record.inputs[`sdk/design/${guide}.md`])
   }
 })
 
@@ -772,8 +795,6 @@ syncBuiltinESMExports()
     }
 
     const publicRepository = 'karote00/asyra'
-    const legacyPlugin = 'plugins/asyra-agent'
-    const legacySkill = 'skills/asyra-agent'
     const base = process.env.INSTALLER_BASE_REF
 
     assert.match(
@@ -784,14 +805,10 @@ syncBuiltinESMExports()
     const baseline = path.join(root, 'public-baseline')
 
     fs.mkdirSync(baseline)
-    const archive = spawnSync(
-      'git',
-      ['archive', base, `${legacyPlugin}/${legacySkill}`],
-      {
-        cwd: ROOT,
-        maxBuffer: 8 * 1024 * 1024
-      }
-    )
+    const archive = spawnSync('git', ['archive', base, `${PLUGIN}/${SKILL}`], {
+      cwd: ROOT,
+      maxBuffer: 8 * 1024 * 1024
+    })
 
     assert.equal(archive.status, 0)
     assert.equal(
@@ -799,7 +816,7 @@ syncBuiltinESMExports()
         .status,
       0
     )
-    const legacyDirectory = path.join(baseline, legacyPlugin, legacySkill)
+    const baselineDirectory = path.join(baseline, PLUGIN, SKILL)
     const candidateRecord = checkBundle(ROOT)
     const remote = 'https://github.com/karote00/asyra.git'
 
@@ -834,7 +851,7 @@ syncBuiltinESMExports()
         version: '1.5.0',
         cli: 'openskills/dist/cli.js',
         directory: '.agent/skills',
-        publicSource: `${publicRepository}/${legacyPlugin}/${legacySkill}`,
+        publicSource: `${publicRepository}/${PLUGIN}/${SKILL}`,
 
         install: (value) => ['install', value, '--universal', '--yes'],
 
@@ -883,11 +900,11 @@ syncBuiltinESMExports()
         '# Consumer rules\n\nPreserve these instructions.\n'
       )
       invoke(item.install(item.publicSource), consumer, 'public-install')
-      const legacyInstalled = path.join(consumer, item.directory, 'asyra-agent')
-      const before = verify(legacyInstalled, legacyDirectory)
+      const publicInstalled = path.join(consumer, item.directory, 'asyra-skill')
+      const before = verify(publicInstalled, baselineDirectory)
 
-      invoke(item.update('asyra-agent'), consumer, 'public-update')
-      assert.deepEqual(verify(legacyInstalled, legacyDirectory), before)
+      invoke(item.update('asyra-skill'), consumer, 'public-update')
+      assert.deepEqual(verify(publicInstalled, baselineDirectory), before)
       assert.equal(
         read(consumer, 'AGENTS.md'),
         '# Consumer rules\n\nPreserve these instructions.\n'

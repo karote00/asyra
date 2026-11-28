@@ -14,7 +14,12 @@ export function CustomToolbar({
   return (
     <DesignEditorProvider>
       <main>
-        <Board hideUI onMount={onMount} />
+        <Board
+          hideUI
+          uiTargets={{ rectangleToolIcon: 'rectangle-slot' }}
+          onMount={onMount}
+        />
+        <section id="rectangle-slot" />
         {visible && <PenToolbar />}
         <button onClick={() => setVisible(!visible)}>
           {visible ? 'Hide pen' : 'Show pen'}

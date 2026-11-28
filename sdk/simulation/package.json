@@ -24,6 +24,6 @@
     "typescript": "^5.7.2"
   },
   "peerDependencies": {
-    "@asyra/canvas": "^0.1.0"
+    "@asyra/canvas": "workspace:*"
   }
 }

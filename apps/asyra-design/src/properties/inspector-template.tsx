@@ -1,5 +1,5 @@
 import { inspectorRows, inspectorRowAttribute } from './inspector-registry'
-import { NodeNumberInput } from './node-number-input'
+import { NodeFieldInput } from './node-field-input'
 import { createContext, useContext, useSyncExternalStore } from 'react'
 import { updateSelectedElementProperties } from '../controllers/scene-tree'
 import { useProperty } from '../hooks'
@@ -72,8 +72,8 @@ export function InspectorTemplateRow({
           return <NativeInput key={item} field={item} />
         }
 
-        return item.kind === 'node-number' ? (
-          <NodeNumberInput key={item.id} item={item} />
+        return item.kind !== 'number' ? (
+          <NodeFieldInput key={item.id} item={item} />
         ) : (
           <CustomInput key={item.id} item={item} />
         )

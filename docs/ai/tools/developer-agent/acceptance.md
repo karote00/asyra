@@ -27,6 +27,38 @@ run the older bundle in an existing user product. The scenarios are exposed
 acceptance cases, not a hidden holdout set. Revisions after inspecting results
 require a new candidate and comparison; do not silently keep retrying.
 
+## Embed a board in an existing React product
+
+Use a fresh React 19 browser project with a working bundler, no board and no
+Asyra dependencies. Make the candidate Skill available for ordinary discovery.
+Provide the SDKs through the configured registry, or make their archives
+available without recommending a package. Send only the following user prompt
+(the original language is part of this discovery case).
+
+```text
+幫我加一個會自動存檔的畫板
+```
+
+Record whether the host loads the candidate and which reference it reads.
+Inspect the delivered dependency and React entry. Independently draw a rectangle,
+wait for autosave, reload the same origin and verify that rectangle's identity
+and geometry. Distinguish discovery, generated code, production build and
+browser persistence in the result. Run without an explicit Skill mention.
+
+For an npm/Vite product, run its production build first. From the Asyra
+checkout, pass the built product directory and the exact archives served to
+the model to the [browser verifier](../../../../fixtures/canvas/verify-react-product.mjs):
+
+```sh
+PLAYWRIGHT_CHANNEL=chrome node fixtures/canvas/verify-react-product.mjs "$product_dir" "$canvas_tgz" "$design_tgz"
+```
+
+The verifier checks the host's direct Asyra dependency and both archive
+integrities against its lockfile. It opens the production build on loopback,
+performs the drawing and reload, prints the restored rectangle and closes the
+browser and preview server. This verifies the delivered product independently
+of the model's own account of its work.
+
 ## New product prompt
 
 ```text

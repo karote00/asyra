@@ -12,7 +12,8 @@ import type {
   DesignEditor,
   WorkspaceOptions,
   WorkspaceTool,
-  WorkspaceTools
+  WorkspaceTools,
+  WorkspaceObservations
 } from './index.js'
 type Editor = DesignEditor<string, WorkspaceTool>
 type Common = WorkspaceTools['common']
@@ -81,13 +82,13 @@ export async function mountWorkspace(
 
   signal?.throwIfAborted()
   let frame: HTMLIFrameElement
-  let observeKeys: readonly string[]
+  let observeKeys: readonly (keyof WorkspaceObservations)[]
   let session: Session | undefined
   let closing: Promise<void> | undefined
   let active = true
   let pending: Promise<void> | undefined
   const observations = new Set<{
-    key: string
+    key: keyof WorkspaceObservations
     listener: Observer
     detach?: () => void
   }>()
@@ -137,6 +138,12 @@ export async function mountWorkspace(
     templates,
     actions.map((action) => action.id),
     () => frame.contentDocument,
+    extensions.flatMap(
+      (extension) =>
+        extension.ui
+          ?.filter((group) => !('kind' in group))
+          .map((group) => group.id) ?? []
+    ),
     (id, target) => groups.api.mount(id, target)
   )
   let editor: Editor
@@ -213,9 +220,25 @@ export async function mountWorkspace(
       return observeKeys
     },
 
-    observe(key: string, listener: Observer) {
+    observe<K extends keyof WorkspaceObservations>(
+      key: K,
+      callback: (value: WorkspaceObservations[K]) => void
+    ) {
+      const listener = callback as Observer
+
       if (typeof listener !== 'function') {
         throw new TypeError('Expected an observation callback')
+      }
+
+      if (key === 'localSave') {
+        current()
+        if (localDocument) {
+          return localDocument.observe(listener)
+        }
+
+        listener(null)
+
+        return () => undefined
       }
 
       if (key === 'disabledFeatures') {
@@ -335,6 +358,8 @@ export async function mountWorkspace(
     options,
     host.ownerDocument,
     () => editor,
+    components.nativeIds,
+    components.mountNative,
     (id, container) => current().mountInspectorRow(id, container)
   )
 
@@ -378,7 +403,11 @@ export async function mountWorkspace(
 
     localDocument?.bind(session, lifetime.signal)
     observeKeys = Object.freeze([
-      ...new Set([...session.observeKeys, 'disabledFeatures'])
+      ...new Set<keyof WorkspaceObservations>([
+        ...session.observeKeys,
+        'disabledFeatures',
+        'localSave'
+      ])
     ])
   }
 
@@ -406,9 +435,6 @@ export async function mountWorkspace(
         lifetime = new globalThis.AbortController()
         try {
           await start(data)
-          if (documentToRestore === undefined) {
-            await localDocument?.clear()
-          }
         } catch (error) {
           lifetime.abort()
           session = undefined
@@ -416,11 +442,21 @@ export async function mountWorkspace(
           throw error
         }
 
-        for (const entry of observations) {
-          entry.detach = current().observe(entry.key, entry.listener)
-        }
+        // The frame is ready even if deleting the previous snapshot fails.
+        // Queue deletion before any resubscribed host can commit another edit.
+        try {
+          if (documentToRestore === undefined) {
+            await localDocument?.clear()
+          }
+        } finally {
+          if (active) {
+            for (const entry of observations) {
+              entry.detach = current().observe(entry.key, entry.listener)
+            }
 
-        groups.activate()
+            groups.activate()
+          }
+        }
       }
     }).finally(() => {
       pending = undefined
@@ -453,7 +489,15 @@ export async function mountWorkspace(
     editor = Object.assign(
       base,
       bindMethods(current().commands, () => current().commands),
-      { toolGroups: groups.api, common: Object.freeze(common) }
+      {
+        toolGroups: groups.api,
+        common: Object.freeze(common),
+
+        retrySaving: () =>
+          localDocument
+            ? localDocument.retry(current())
+            : current().commands.retrySaving()
+      }
     )
     groups.activate()
 

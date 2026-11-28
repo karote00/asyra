@@ -8,9 +8,12 @@ import sharp from 'sharp'
 import { commonInventory } from './common-inventory.mjs'
 import { withDocumentServices } from '../services.mjs'
 import { root, withConsumer } from './packed-consumer.mjs'
+import './readme-quickstarts.mjs'
 import './workspace-lifecycle.mjs'
 import './inspector-items.mjs'
 import './workspace-components.mjs'
+import './workspace-extension-contracts.mjs'
+import './local-save-navigation.mjs'
 import './feature-parity.mjs'
 
 test('a standalone canvas binding preserves host pixels and owns only mount and disposal', async () => {
@@ -2580,7 +2583,8 @@ test('packed Design keeps editing and Undo when the host drags its toolbar over 
       await page.getByLabel('Disable geometry editing').check()
       await expect(coordinate).toBeDisabled()
       await page.getByLabel('Enable Position row').uncheck()
-      await expect(coordinate).toHaveCount(0)
+      await expect(coordinate).toBeVisible()
+      await expect(coordinate).toBeDisabled()
       await page.getByLabel('Enable Position row').check()
       await expect(coordinate).toBeDisabled()
       await page.getByLabel('Disable geometry editing').uncheck()

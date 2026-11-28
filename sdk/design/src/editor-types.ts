@@ -48,9 +48,17 @@ type ToolsFor<Tool extends string> = WorkspaceTool extends Tool
   ? WorkspaceTools
   : DesignTools<Tool>
 
-export interface DesignAction<Tool extends string = WorkspaceTool> {
+export interface DesignAction<
+  Tool extends string = WorkspaceTool,
+  Id extends string = string,
+  GroupId extends string = string
+> {
   label: string
-  run(tools: ToolsFor<Tool>): void | Promise<void>
+  run(
+    tools: WorkspaceTool extends Tool
+      ? DesignEditor<Id, WorkspaceTool, GroupId>
+      : DesignTools<Tool>
+  ): void | Promise<void>
 }
 
 type Command<Tool extends string> =
@@ -80,14 +88,19 @@ export interface DesignOptions<
 
 export type ToolPlacement =
   'properties.top' | 'toolbar.top' | 'selectionMenu' | 'manual'
-export interface ToolGroup<Id extends string = string> {
-  readonly id: string
+export interface ToolGroup<
+  Id extends string = string,
+  GroupId extends string = string
+> {
+  readonly id: GroupId
   readonly label?: string
+  readonly disabledBehavior?: 'readOnly' | 'hide'
   readonly placement: ToolPlacement
   mount(context: {
     container: HTMLElement
-    editor: DesignEditor<Id, WorkspaceTool>
-  }): undefined | (() => void)
+    editor: DesignEditor<Id, WorkspaceTool, GroupId>
+    // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- Mount callbacks may omit cleanup entirely.
+  }): void | (() => void)
 }
 
 export type { InspectorRowId } from './inspector-registry.js'
@@ -102,7 +115,7 @@ import type {
 } from './component-registry.js'
 
 export interface ComponentHandle {
-  readonly id: WorkspacePartId
+  readonly id: string
   /** Move the live component into the target. Release the placement to restore its configured home. */
   mount(target: HTMLElement): () => void
 }
@@ -118,11 +131,17 @@ export interface ComponentGroup<K extends string> {
 }
 type ActionComponent<Extension extends string> =
   `action.${WorkspaceAction | WorkspaceTool | HistoryCommand | Extension}`
-type ComponentId<Extension extends string> =
-  Exclude<WorkspacePartId, `action.${string}`> | ActionComponent<Extension>
-export type GetWorkspaceUI<Extension extends string = string> = <
-  Id extends ComponentId<Extension>
->(
+export type WorkspaceComponentId<
+  Extension extends string,
+  GroupId extends string = never
+> =
+  | Exclude<WorkspacePartId, `action.${string}`>
+  | ActionComponent<Extension>
+  | GroupId
+export type GetWorkspaceUI<
+  Extension extends string = string,
+  GroupId extends string = string
+> = <Id extends WorkspaceComponentId<Extension, GroupId>>(
   id: Id
 ) => ComponentHandle &
   (Id extends InspectorRowId
@@ -149,18 +168,23 @@ export interface InspectorRow {
   readonly label: string
   readonly placement: 'properties.top'
 }
-export type WorkspaceUIGroup<Id extends string = string> =
-  ToolGroup<Id> | InspectorRow
+export type WorkspaceUIGroup<
+  Id extends string = string,
+  GroupId extends string = string
+> = ToolGroup<Id, GroupId> | InspectorRow
 
-type UITargets<Id extends string> = [Id] extends [never]
-  ? Readonly<Partial<Record<InspectorRowId, string>>>
-  : Readonly<Record<string, string>>
+type UITargets<Id extends string, GroupId extends string> = Readonly<
+  Partial<Record<WorkspaceComponentId<Id, GroupId>, string>>
+>
 
-export interface ToolGroups<Id extends string = string> {
+export interface ToolGroups<
+  Id extends string = string,
+  GroupId extends string = string
+> {
   /** Replace external targets. Removed entries return to their default placements. */
-  setTargets(targets: UITargets<Id>): void
+  setTargets(targets: UITargets<Id, GroupId>): void
   mount(
-    id: [Id] extends [never] ? InspectorRowId : string,
+    id: WorkspaceComponentId<Id, GroupId>,
     container: HTMLElement
   ): () => void
 }
@@ -178,24 +202,42 @@ type NodeValues<Node extends WorkspaceNode> = {
   >
 }
 
-export type WorkspaceExtension<Id extends string = string> = (
-  | { readonly id: Id; readonly node: WorkspaceNode }
-  | { readonly id?: Id; readonly node?: never }
+export type WorkspaceExtension<
+  Id extends string = string,
+  GroupId extends string = string,
+  OwnerId extends string = Id
+> = (
+  | { readonly id: OwnerId; readonly node: WorkspaceNode }
+  | { readonly id?: OwnerId; readonly node?: never }
 ) & {
-  actions?: Partial<Record<Id, DesignAction>>
-  ui?: readonly WorkspaceUIGroup<Id>[]
+  actions?: Partial<
+    Record<
+      Id,
+      DesignAction<WorkspaceTool, NoInfer<Id | OwnerId>, NoInfer<GroupId>>
+    >
+  >
+  ui?: readonly WorkspaceUIGroup<NoInfer<Id | OwnerId>, GroupId>[]
 }
 
 export interface WorkspaceOptions<
-  Id extends string = never
-> extends DesignOptions<Id> {
+  Id extends string = never,
+  GroupId extends string = string,
+  OwnerId extends string = Id,
+  StandaloneId extends string = Id
+> extends DesignOptions<Id | OwnerId | StandaloneId> {
   /** Automatically restore and save committed edits in this browser under a stable board key. */
   storageKey?: string
-  extensions?: readonly WorkspaceExtension<Id>[]
+  extensions?: readonly WorkspaceExtension<Id, GroupId, OwnerId>[]
   /** Standalone UI groups in their default placements, in display order. */
-  ui?: readonly (WorkspaceUIGroup<NoInfer<Id>> & { readonly id: Id })[]
+  ui?: readonly (WorkspaceUIGroup<
+    NoInfer<Id | OwnerId | StandaloneId>,
+    StandaloneId
+  > & { readonly id: StandaloneId })[]
   /** Optional host-document element IDs, keyed by installed UI group ID. */
-  uiTargets?: UITargets<NoInfer<Id>>
+  uiTargets?: UITargets<
+    NoInfer<Id | OwnerId | StandaloneId>,
+    NoInfer<GroupId | StandaloneId>
+  >
   panels?: { layers?: boolean; properties?: boolean }
   /** Changing the service, file or actor on a declarative host opens a new editor session. */
   collaboration?: { fileId: string; endpoint: string; actorId?: string }
@@ -208,7 +250,8 @@ export type WorkspacePresentation<Id extends string = never> = Pick<
 
 export type DesignEditor<
   Id extends string = never,
-  Tool extends string = WorkspaceTool
+  Tool extends string = WorkspaceTool,
+  GroupId extends string = string extends Id ? string : never
 > = ToolsFor<Tool> &
   (WorkspaceTool extends Tool
     ? {
@@ -225,9 +268,9 @@ export type DesignEditor<
         /** Replace toolbar and panel settings on the mounted workspace. */
         setPresentation(options: WorkspacePresentation<Id>): void
         /** All named components and registered action buttons owned by this container editor. */
-        readonly uiKeys: readonly ComponentId<Id>[]
-        readonly getUI: GetWorkspaceUI<Id>
-        readonly toolGroups: ToolGroups<Id>
+        readonly uiKeys: readonly WorkspaceComponentId<Id, GroupId>[]
+        readonly getUI: GetWorkspaceUI<Id, GroupId>
+        readonly toolGroups: ToolGroups<Id, GroupId>
       }
     : unknown) & {
     /** All feature IDs registered with this editor, including currently disabled IDs. */

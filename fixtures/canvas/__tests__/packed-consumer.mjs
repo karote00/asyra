@@ -1,3 +1,4 @@
+import { readJson, stageSdkPackage } from '../../../scripts/sdk-package.mjs'
 import { installDesign } from './first-install.mjs'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -17,10 +18,6 @@ export async function withConsumer(
   assertions,
   { development = false, firstInstall = false } = {}
 ) {
-  if (entry === 'common.js' || entry === 'tool-layout.js') {
-    packages = [...packages, 'sdk/design-ui']
-  }
-
   const scratch = path.join(root, 'tmp/native-canvas')
 
   await mkdir(scratch, { recursive: true })
@@ -34,23 +31,43 @@ export async function withConsumer(
     })
 
   const pack = (dir) => {
-    const [{ filename, files }] = JSON.parse(
-      npm(['pack', dir, '--ignore-scripts', '--json'])
-    )
+    let packSource = dir
 
-    if (dir === path.join(root, 'sdk/design-ui')) {
-      for (const entry of ['dist/index.js', 'dist/index.d.ts']) {
-        assert.ok(
-          files.some((file) => file.path === entry),
-          'Missing Design UI package entry: ' + entry
-        )
-      }
+    if (path.dirname(dir) === path.join(root, 'sdk')) {
+      const manifest = readJson(path.join(dir, 'package.json'))
+      const canvas = readJson(path.join(root, 'sdk/canvas/package.json'))
+
+      packSource = path.join(cwd, 'stage', path.basename(dir))
+      stageSdkPackage(dir, packSource, {
+        [canvas.name]: canvas.version,
+        [manifest.name]: manifest.version
+      })
     }
+
+    const [{ filename, files }] = JSON.parse(
+      npm(['pack', packSource, '--ignore-scripts', '--json'])
+    )
 
     if (dir === path.join(root, 'sdk/design')) {
       const paths = new Set(files.map((file) => file.path))
 
-      for (const entry of ['index', 'element', 'react']) {
+      for (const file of [
+        'README.md',
+        'LICENSE',
+        'FEATURES.md',
+        'UI.md',
+        'RELEASE_NOTES.md'
+      ]) {
+        assert.ok(paths.has(file), 'Missing Design package file: ' + file)
+      }
+
+      for (const entry of [
+        'index',
+        'element',
+        'react',
+        'inspector-rows',
+        'ui'
+      ]) {
         assert.ok(paths.has('dist/' + entry + '.js'))
         assert.ok(paths.has('dist/' + entry + '.d.ts'))
       }
@@ -138,10 +155,26 @@ export async function withConsumer(
     })
   }
 
-  await cp(
-    path.join(fixture, entry),
-    path.join(cwd, headless || layoutDemo ? entry : 'main.js')
-  )
+  const destination = path.join(cwd, headless || layoutDemo ? entry : 'main.js')
+
+  if (entry.endsWith('/README.md')) {
+    const readme = await readFile(path.join(cwd, 'node_modules', entry), 'utf8')
+    const example = readme.match(/^```js\n([\s\S]*?)^```$/m)
+
+    const markup = readme.match(/^```html\n([\s\S]*?)^```$/m)
+
+    assert.ok(markup, 'Expected the quickstart host markup in ' + entry)
+    assert.ok(example, 'Expected a JavaScript quickstart in ' + entry)
+    await writeFile(
+      path.join(cwd, 'index.html'),
+      '<!doctype html>' +
+        markup[1] +
+        '<script type="module" src="./main.js"></script>'
+    )
+    await writeFile(destination, example[1])
+  } else {
+    await cp(path.join(fixture, entry), destination)
+  }
 
   await writeFile(
     path.join(cwd, 'consumer.ts'),
@@ -157,18 +190,12 @@ export async function withConsumer(
         : [])
     ].join('\n')
   )
-  const designTypeTests = packages.includes('sdk/design') ? ['design.ts'] : []
+  const designTypeTests = packages.includes('sdk/design')
+    ? ['design.ts', 'extensions.ts']
+    : []
 
-  if (designTypeTests.length) {
-    await cp(path.join(fixture, 'types/design.ts'), path.join(cwd, 'design.ts'))
-  }
-
-  if (packages.includes('sdk/design-ui')) {
-    await cp(
-      path.join(fixture, 'types/extensions.ts'),
-      path.join(cwd, 'extensions.ts')
-    )
-    designTypeTests.push('extensions.ts')
+  for (const file of designTypeTests) {
+    await cp(path.join(fixture, 'types', file), path.join(cwd, file))
   }
 
   execFileSync(

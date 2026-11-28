@@ -244,7 +244,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@asyra/canvas@npm:^0.1.0, @asyra/canvas@workspace:*, @asyra/canvas@workspace:sdk/canvas":
+"@asyra/canvas@workspace:*, @asyra/canvas@workspace:sdk/canvas":
   version: 0.0.0-use.local
   resolution: "@asyra/canvas@workspace:sdk/canvas"
   dependencies:
@@ -325,23 +325,12 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@asyra/design-ui@workspace:sdk/design-ui":
-  version: 0.0.0-use.local
-  resolution: "@asyra/design-ui@workspace:sdk/design-ui"
-  dependencies:
-    "@asyra/design": "workspace:*"
-    typescript: "npm:^5.7.2"
-  peerDependencies:
-    "@asyra/design": ^0.1.0
-  languageName: unknown
-  linkType: soft
-
-"@asyra/design@workspace:*, @asyra/design@workspace:sdk/design":
+"@asyra/design@workspace:sdk/design":
   version: 0.0.0-use.local
   resolution: "@asyra/design@workspace:sdk/design"
   dependencies:
     "@asyra/asyra-design": "workspace:*"
-    "@asyra/canvas": "npm:^0.1.0"
+    "@asyra/canvas": "workspace:*"
     "@asyra/core": "workspace:*"
     "@asyra/persistence": "workspace:*"
     "@asyra/preset": "workspace:*"
@@ -554,7 +543,7 @@ __metadata:
     "@asyra/canvas": "workspace:*"
     typescript: "npm:^5.7.2"
   peerDependencies:
-    "@asyra/canvas": ^0.1.0
+    "@asyra/canvas": "workspace:*"
   languageName: unknown
   linkType: soft
 

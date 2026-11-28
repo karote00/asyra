@@ -1,6 +1,6 @@
 ---
 name: asyra-skill
-description: Build or extend an Asyra product, turn a product idea into an Asyra App, assess Asyra adoption or optimization in an existing project, diagnose Asyra integration and ownership problems, or design an embedded AI assistant with App prompts, registered tools and provider handoffs. Use for Asyra development and feasibility requests; exclude unrelated development and operating the in-app AI chat.
+description: Embed a drawing board with local autosave in an existing product, add simulation playback, build or extend an Asyra product, turn a product idea into an Asyra App, assess Asyra adoption or optimization in an existing project, diagnose Asyra integration and ownership problems, or design an embedded AI assistant with App prompts, registered tools and provider handoffs. Use for Asyra development and feasibility requests; exclude unrelated development and operating the in-app AI chat.
 ---
 
 # Asyra Skill
@@ -72,7 +72,26 @@ supply package names or an architecture design you can establish yourself.
    When a reference requests a bounded task contract, derive its technical
    owner, route and proof fields yourself; do not require the user to supply
    them before describing a product in ordinary language.
-2. Select the starting path. For a new product, read the bundled
+2. Choose the smallest public entry that meets the product outcome. For an
+   embedded board, simulation playback or an existing canvas, start with the
+   [SDK overview](references/sdk/README.md). This applies in an existing host
+   and in a new product built around an SDK.
+   - For drawing, selection and history, use the [Design SDK](references/sdk/design/README.md).
+     In React, mount its component in the existing view. For local autosave,
+     give the board a stable storage key. Verify by drawing through the UI,
+     waiting for the committed edit and reloading the same origin and board.
+     Confirm the original shape returns. Keep using this editor for custom
+     controls, feature switches and extensions.
+   - For time-based playback of a host model, use the
+     [Simulation SDK](references/sdk/simulation/README.md). For a host-owned
+     canvas and custom tool lifetime, use the [Canvas SDK](references/sdk/canvas/README.md).
+   - Use the host's package registry or supplied candidate archives. Inspect
+     installed versions and declarations. When the SDK covers the request,
+     complete and verify that integration in the host's own app. If a required
+     behavior exceeds its public extension points, identify that behavior
+     before choosing a Framework owner.
+
+   For a product that needs its own Framework App composition, read the bundled
    [public entry](references/docs/public/index.md) for the Generic Starter.
    Read the bundled [complete App architecture](references/apps/starter-app/docs/ARCHITECTURE.md)
    and [composition guide](references/docs/public/start/custom-composition.md)
@@ -87,7 +106,7 @@ supply package names or an architecture design you can establish yourself.
    an older template. For a new product, include any required standard alignment
    in the plan and implement it using verified installed APIs. Do not assume
    that installing the newest Skill also updates the CLI or product packages.
-3. For existing work, read the target's architecture and trace its actual data,
+3. For Framework or App composition work, read the target's architecture and trace its actual data,
    command, history, persistence and observation owners. An existing Asyra App
    should also use the complete App architecture above to locate its maintained
    Feature, common API, schema and projection. A non-Asyra project does not need
@@ -134,7 +153,7 @@ supply package names or an architecture design you can establish yourself.
 
 ## Project Continuity
 
-For a new product, retain the Starter's project-local `AGENTS.md` and architecture
+For a new App created from the Starter, retain the Starter's project-local `AGENTS.md` and architecture
 and onboarding guides. Adapt their owner paths and validation commands to the
 actual delivered product; remove obsolete example-specific guidance when those
 owners are replaced. Keep one authoritative project entry rather than copying
@@ -219,6 +238,9 @@ product. Apply only the capabilities selected for the authorized scope.
   cleanup. Shared helpers or fewer React renders alone do not prove less work.
 - Adoption: preserve existing behavior, saved identities and one write authority;
   verify the bounded cutover and rollback or explicitly accepted one-way path.
+- Embedded SDK: build the host and exercise a real user interaction through
+  the installed package. For an autosaving board, wait for the save and reload
+  on the same origin. Record build and browser results separately.
 - New App: supported composition starts and one meaningful product interaction
   crosses the intended canonical route; affected persistence/history works.
 - New App architecture: identify each owner in the delivered source, inspect

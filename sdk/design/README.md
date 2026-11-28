@@ -1,5 +1,13 @@
 # @asyra/design
 
+Embed a vector editor with drawing tools, layers, a property inspector and Undo/Redo.
+Use the built-in workspace or mount its controls in your own product.
+
+- [Draw your first board in React](#draw-your-first-board-in-react) or [mount it with JavaScript](#javascript).
+- [Find an editing command or feature switch](./FEATURES.md).
+- [Move, compose and debug UI components](./UI.md).
+- [Read the release notes and integration requirements](./RELEASE_NOTES.md).
+
 ## Draw your first board in React
 
 In an existing React 19 project, install the Design SDK:
@@ -60,15 +68,25 @@ collaboration service, which owns persistence for all participants.
 
 ### JavaScript
 
+Place a container in your page.
+
+```html
+<main id="board"></main>
+```
+
+In your browser module, mount the workspace and keep its promise for later.
+
 ```js
 import { createDesign } from '@asyra/design'
 
-const editor = await createDesign(document.getElementById('board'), {
+const boardReady = createDesign(document.getElementById('board'), {
   storageKey: 'my-board'
 })
 ```
 
-Use a container such as `<main id="board"></main>` for the full workspace.
+Your bundler serves the workspace assets. Inside an async event handler,
+use `const editor = await boardReady` to access the editor. When the host
+removes this view, await `editor.destroy()` in its cleanup handler.
 A host using custom elements can import `@asyra/design/element` and place
 `<asyra-design></asyra-design>` in its HTML. Both entries mount the workspace from
 `apps/asyra-design`. It includes Select, Rectangle, Oval, Pen and Text,
@@ -188,10 +206,13 @@ action's ID, fails at startup.
 
 ### Add UI to a workspace
 
-Use `editor.uiKeys` to discover component names. Place the native Pen button
-in React with `<DesignUI component={editor.getUI('penToolIcon')} />` from
-`@asyra/design/react`, or call `editor.getUI('penToolIcon').mount(container)`
-in JavaScript. Each named group exposes its native items and current order.
+Place a built-in control directly in your layout. In React, render
+`<UI.PenToolIcon />` from `@asyra/design/react` inside the board's
+`DesignEditorProvider`. In plain JavaScript, import `components` from
+`@asyra/design/ui` and call `components.penToolIcon.mount(editor, container)`.
+Type `UI.` or `components.` to browse the built-in controls. Use
+`editor.uiKeys` and `editor.getUI(id)` for the current editor's actions,
+group items and ordering.
 See [Place and compose Design components](UI.md) for complete examples and
 DevTools lookups.
 
@@ -209,16 +230,18 @@ export function Board() {
 }
 ```
 
-For explicit group ordering or installation alongside your own UI, install
-`@asyra/design-ui` and pass the group descriptors:
+For explicit group ordering, import the row definitions from Design.
+They describe the controls and their fields. Use the same definitions in a
+plain JavaScript editor or in the React component's `options.ui`.
 
-```tsx
-import { positionRow, dimensionRow } from '@asyra/design-ui'
+```js
+import { createDesign } from '@asyra/design'
+import { positionRow, dimensionRow } from '@asyra/design/inspector-rows'
 
-<AsyraDesign
-  options={{ ui: [positionRow, dimensionRow] }}
-  uiTargets={{ [positionRow.id]: 'my-toolbar' }}
-/>
+const editor = await createDesign(container, {
+  ui: [positionRow, dimensionRow],
+  uiTargets: { [positionRow.id]: 'my-toolbar' }
+})
 ```
 
 React accepts `hideUI`, `disabledFeatures`, `uiTargets`, `toolbar`,
@@ -237,8 +260,8 @@ group or missing element reports its ID. With `hideUI: true`, external
 controls stay available and default inspector slots are hidden.
 
 Use `disabledFeatures: ['geometry']` to block geometry edits. When you install
-a row through `ui`, its ID also appears in `editor.features`, so you can hide
-that row independently with `disabledFeatures`. The editor owns Undo and Redo
+a row through `ui`, its ID also appears in `editor.features`, so you can make
+that row read-only independently with `disabledFeatures`. The editor owns Undo and Redo
 for edits from either location.
 
 ### Insert a control between X and Y
@@ -384,6 +407,18 @@ with `await editor.setDisabledFeatures(['approval'])`. Existing approvals
 retain their geometry, selection and readable fields. Creation, extension
 actions and writes to approval-specific fields are blocked until re-enabled.
 
+Use the same node definition for inspector bindings. These fields display the
+selected node, write through its editor, and follow Undo and feature changes.
+
+```js
+import { textField, booleanField } from '@asyra/design'
+
+editor.getUI('positionRow').setItems([
+  textField(approval, 'status', { label: 'Status' }),
+  booleanField(approval, 'reviewed', { label: 'Reviewed' })
+])
+```
+
 ### Mount extension UI
 
 An extension can supply actions and one or more UI groups. Give each group a
@@ -417,7 +452,7 @@ const editor = await createDesign(host, {
 })
 ```
 
-An extension can declare a unique feature ID. Pass that ID in `disabledFeatures` to disable all of its actions and unmount its tool groups. Enabling it mounts each group in its configured target. The same option works at creation and during a session. For example, a host can apply a subscription change with `await editor.setDisabledFeatures(paid ? [] : ['navigationTools'])`. If a tool group fails to mount during activation, the promise rejects and the previous feature policy remains active. Fix the mount and retry the same list. This replaces the entire disabled list. Include any other features the host wants to keep disabled. In React, update the option on the existing component:
+An extension can declare a unique feature ID. Pass that ID in `disabledFeatures` to disable its actions and keep its panels visible and read-only in their current targets. Renewing access re-enables the same controls. For a transient command palette that should disappear, declare `disabledBehavior: 'hide'` on that group. The same option works at creation and during a session. For example, a host can apply a subscription change with `await editor.setDisabledFeatures(paid ? [] : ['navigationTools'])`. If a tool group fails to mount during activation, the promise rejects and the previous feature policy remains active. Fix the mount and retry the same list. This replaces the entire disabled list. Include any other features the host wants to keep disabled. In React, update the option on the existing component:
 
 ```jsx
 <AsyraDesign options={{ extensions: [extension], disabledFeatures: paid ? [] : ['navigationTools'] }} />
@@ -488,7 +523,17 @@ provides the tools directly. The caller owns the UI and calls
 
 ## Document and collaboration settings
 
-Choose one persistence owner: `storageKey` for browser autosave, `document` for a host-managed snapshot, or `collaboration` for a server-owned document. Omitting all three opens a temporary board. Browser storage errors surface through the browser error handler.
+Choose one persistence owner: `storageKey` for browser autosave, `document` for a host-managed snapshot, or `collaboration` for a server-owned document. Omitting all three opens a temporary board. Subscribe to this editor's local save state to display progress and offer a retry after a failed write. Retry persists the current board, including edits made since the failure.
+
+```js
+const stop = editor.observe('localSave', state => {
+  status.textContent = state ?? ''
+  retry.hidden = state !== 'failed'
+})
+retry.onclick = () => editor.retrySaving()
+```
+
+The callback immediately receives `'saved'`, `'saving'` or `'failed'` on a keyed local board, and `null` on a temporary or collaborative board. Call `stop()` when removing the status control. In a collaborative session, `retrySaving()` delegates to the collaboration recovery service.
 On the React or web component, a new `options.document` reference opens a
 fresh editor, as does a change to the storage key or collaboration endpoint, file ID or actor
 ID. Save pending edits before switching. Keep the snapshot reference stable

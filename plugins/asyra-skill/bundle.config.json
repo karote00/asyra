@@ -1,7 +1,7 @@
 {
   "identity": {
     "name": "asyra-skill",
-    "version": "0.1.16",
+    "version": "0.1.18",
     "description": "Build and extend products with Asyra using its public APIs, ownership patterns and formal verification. Includes versioned reference guides.",
     "author": {
       "name": "Asa Tsai"
@@ -11,13 +11,14 @@
   "codexInterface": {
     "displayName": "Asyra Skill",
     "shortDescription": "Build products with Asyra",
-    "longDescription": "Build and extend Asyra products from your requirements. Includes the maintained Starter architecture and offline guides for Features, canonical state, UI subscriptions, transactions, persistence and verification. Works in Codex with your existing model and project permissions. This skills-only plugin provides development guidance; it does not host an AI service, upgrade project dependencies, or guarantee generated code is correct. Review and test your product before use.",
+    "longDescription": "Embed an editor in an existing product, add simulation playback, or build a custom Asyra App. One Skill matches the requested outcome to an SDK and guides Framework composition when the SDK does not cover the workflow. Includes offline SDK guides, Starter architecture and verification procedures.",
     "developerName": "Asa Tsai",
     "category": "Developer Tools",
     "capabilities": [],
     "websiteURL": "https://github.com/karote00/asyra",
     "supportURL": "https://github.com/karote00/asyra/issues",
     "defaultPrompt": [
+      "Add an autosaving drawing board to my React application.",
       "Build a personal expense tracker with Asyra, including precise totals, Undo/Redo and browser storage.",
       "Add tags and combined filters to my existing Asyra app while preserving saved data and history."
     ],
@@ -66,6 +67,13 @@
     "docs/public/reference/packages/scene-tree.md",
     "docs/public/reference/packages/selection.md",
     "docs/public/reference/packages/system-context.md",
-    "docs/public/reference/packages/utils.md"
+    "docs/public/reference/packages/utils.md",
+    "sdk/README.md",
+    "sdk/design/README.md",
+    "sdk/design/FEATURES.md",
+    "sdk/design/UI.md",
+    "sdk/design/RELEASE_NOTES.md",
+    "sdk/canvas/README.md",
+    "sdk/simulation/README.md"
   ]
 }

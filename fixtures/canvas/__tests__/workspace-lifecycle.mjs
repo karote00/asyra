@@ -5,7 +5,10 @@ import process from 'node:process'
 import test from 'node:test'
 import { expect } from '@playwright/test'
 import sharp from 'sharp'
+import ts from 'typescript'
+import { readFile } from 'node:fs/promises'
 import { withDocumentServices } from '../services.mjs'
+import { verifyAutosavedRectangle } from './autosaved-rectangle.mjs'
 import { root, withConsumer } from './packed-consumer.mjs'
 
 const design = ['sdk/canvas', 'sdk/design']
@@ -19,9 +22,9 @@ const react = [
 ]
 
 async function workspace(check) {
-  await withConsumer(design, 'workspace.js', async (page) => {
+  await withConsumer(design, 'workspace.js', async (page, cwd) => {
     await page.waitForFunction(() => Boolean(globalThis.editor))
-    await check(page)
+    await check(page, cwd)
   })
 }
 
@@ -245,7 +248,7 @@ test('packed Design lifecycle rejects unsupported editor capabilities in declara
 })
 
 test('packed Design lists registered observations for each live workspace', async () => {
-  await workspace(async (page) => {
+  await workspace(async (page, cwd) => {
     const result = await page.evaluate(async () => {
       const editor = globalThis.editor
       const keys = editor.observeKeys
@@ -300,19 +303,26 @@ test('packed Design lists registered observations for each live workspace', asyn
 
     assert.deepEqual(new Set(result.initialDeliveries), new Set(result.keys))
     assert.equal(new Set(result.keys).size, result.keys.length)
-    for (const key of [
-      'elementSelection',
-      'fills',
-      'strokes',
-      'typography',
-      'primaryTool',
-      'hoveredElementId',
-      'disabledFeatures',
-      'viewportPosition',
-      'collaboration'
-    ]) {
-      assert.ok(result.keys.includes(key), key)
-    }
+    const declaration = path.join(
+      cwd,
+      'node_modules/@asyra/design/dist/workspace-tools.d.ts'
+    )
+    const source = ts.createSourceFile(
+      declaration,
+      await readFile(declaration, 'utf8'),
+      ts.ScriptTarget.Latest
+    )
+    const catalog = source.statements.find(
+      (statement) =>
+        ts.isInterfaceDeclaration(statement) &&
+        statement.name.text === 'WorkspaceObservations'
+    )
+
+    assert.ok(catalog)
+    assert.deepEqual(
+      result.keys.toSorted(),
+      catalog.members.map((member) => member.name.text).sort()
+    )
 
     assert.deepEqual(result.disabled, ['fills'])
     assert.deepEqual(result.enabled, [])
@@ -335,46 +345,17 @@ for (const development of [true, false]) {
         react,
         'first-board.js',
         async (page) => {
-          const board = page.locator('asyra-design')
+          await page.waitForFunction(() => {
+            const board = globalThis.document.querySelector('asyra-design')
 
-          await expect
-            .poll(() =>
-              board.evaluate((el) =>
-                Boolean(el.editor && el.options?.storageKey === 'my-board')
-              )
+            return Boolean(
+              board?.editor && board.options?.storageKey === 'my-board'
             )
-            .toBe(true)
+          })
           await expect(
             page.getByRole('button', { name: 'Save board' })
           ).toHaveCount(0)
-          await board
-            .frameLocator('iframe')
-            .getByTestId('tool-rectangle')
-            .click()
-          const box = await board.locator('iframe').boundingBox()
-
-          await page.mouse.move(box.x + 370, box.y + 150)
-          await page.mouse.down()
-          await page.mouse.move(box.x + 445, box.y + 210, { steps: 5 })
-          await page.mouse.up()
-          const id = await board.evaluate((el) =>
-            el.editor
-              .getLayers()
-              .ids.find(
-                (id) => el.editor.getLayers().elements[id].type === 'rect'
-              )
-          )
-
-          assert.ok(id, 'The toolbar and pointer created a rectangle')
-          await page.reload()
-          await expect
-            .poll(() =>
-              board.evaluate(
-                (el, id) => el.editor?.getLayers().ids.includes(id),
-                id
-              )
-            )
-            .toBe(true)
+          await verifyAutosavedRectangle(page)
         },
         { development, firstInstall: true }
       )
@@ -451,6 +432,7 @@ test('packed Design rolls back a failed extension activation and retries', async
             ui: [
               {
                 id: 'controls',
+                disabledBehavior: 'hide',
                 placement: 'manual',
 
                 mount({ container }) {
@@ -1027,34 +1009,29 @@ test('packed board migrates a valid legacy snapshot and preserves an invalid ori
 })
 
 test('packed Design React mounts first-party Position in the configured host toolbar', async () => {
-  await withConsumer(
-    [...react, 'sdk/design-ui'],
-    'ui-react.js',
-    async (page) => {
-      const input = page.locator('#my-toolbar').getByLabel('X', { exact: true })
+  await withConsumer(react, 'ui-react.js', async (page) => {
+    const input = page.locator('#my-toolbar').getByLabel('X', { exact: true })
 
-      await expect(input).toBeVisible()
-      await expect(input).toBeDisabled()
-      await page.locator('asyra-design').evaluate((el) => {
-        const e = el.editor
+    await expect(input).toBeVisible()
+    await expect(input).toBeDisabled()
+    await page.locator('asyra-design').evaluate((el) => {
+      const e = el.editor
 
-        e.select([e.drawRectangle({ x: 18, y: 7, width: 30, height: 20 })])
-      })
-      await expect(input).toHaveValue('18')
-      await input.fill('42')
-      await input.press('Enter')
-      assert.equal(
-        await page
-          .locator('asyra-design')
-          .evaluate(
-            (el) =>
-              el.editor.getElementProperties(el.editor.getSelection()[0], ['x'])
-                .x
-          ),
-        42
-      )
-    }
-  )
+      e.select([e.drawRectangle({ x: 18, y: 7, width: 30, height: 20 })])
+    })
+    await expect(input).toHaveValue('18')
+    await input.fill('42')
+    await input.press('Enter')
+    assert.equal(
+      await page
+        .locator('asyra-design')
+        .evaluate(
+          (el) =>
+            el.editor.getElementProperties(el.editor.getSelection()[0], ['x']).x
+        ),
+      42
+    )
+  })
 })
 
 test('packed Design resolves only configured UI targets and releases failed mounts', async () => {
@@ -1150,7 +1127,7 @@ test('packed Design resolves only configured UI targets and releases failed moun
         state.reset,
         state.closed
       ],
-      [1, true, 1, 0, 1, 0]
+      [1, true, 1, 1, 1, 0]
     )
   })
 })
@@ -1178,7 +1155,7 @@ for (const useReact of [true, false]) {
       (useReact ? 'React' : 'plain JavaScript'),
     async () => {
       await withConsumer(
-        useReact ? [...react, 'sdk/design-ui'] : design,
+        useReact ? react : design,
         useReact ? 'ui-react.js' : 'common.js',
         async (page) => {
           if (!useReact) {

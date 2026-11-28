@@ -2,14 +2,8 @@
 
 Start here when changing how an external application embeds an editor, supplies
 its own controls, or installs an extension. The [embedding plan](plans/canvas-embedding-plan.md)
-owns those contracts across the four SDK packages.
-
-| Package                                         | Consumer contract                                                                                                                                                                           |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Canvas](../../../sdk/canvas/README.md)         | Bind a caller-owned canvas and manage the session lifetime.                                                                                                                                 |
-| [Design](../../../sdk/design/README.md)         | Mount a ready editor with React or JavaScript, edit a document, and supply custom UI. See the [feature catalog](../../../sdk/design/FEATURES.md) for operation and availability boundaries. |
-| [Design UI](../../../sdk/design-ui/README.md)   | Place the editor's Position and Dimension controls in a host layout.                                                                                                                        |
-| [Simulation](../../../sdk/simulation/README.md) | Attach a playback session and present its sampled frames.                                                                                                                                   |
+owns those contracts. The [SDK overview](../../../sdk/README.md) lists the
+available packages and links to their consumer guides.
 
 ## Where a change belongs
 
@@ -39,7 +33,55 @@ plan to the [packed-consumer check](../../../fixtures/canvas/verify.mjs).
 From the repository root, run `node fixtures/canvas/verify.mjs` to build the
 packages, exercise independent installations, and record the result in the flow.
 
-## Planned behavior
+## Prepare a Design release candidate
 
-[Read-only access after entitlement expiry](entitlement-read-only.md) records the
-product decision for commercial extensions and its acceptance cases.
+The [Design release notes](../../../sdk/design/RELEASE_NOTES.md), quickstart, feature
+catalog, UI guide and license travel in the Design archive. Update the notes when
+the candidate changes what a host installs, configures or observes.
+
+1. Build and run the packed-consumer check above on the candidate revision.
+   The [first-install fixture](../../../fixtures/canvas/__tests__/first-install.mjs)
+   serves the two real archives from a temporary local registry. Its React app
+   installs only Design by name, draws a rectangle and restores it after reload
+   in development and production. The other packed consumers exercise plain
+   JavaScript, custom UI and the public declarations.
+2. Set each target version in the [Design release group](../../../release-configs/sdk/design.json).
+   The first release publishes Canvas followed by Design, both at `0.1.0`.
+   For a later Design-only release, move Canvas into `requires` with its
+   published version and bump Design in `packages`. Each named group has its
+   own file under `release-configs/sdk/`. The Simulation group demonstrates
+   publishing one SDK against an existing Canvas.
+3. Preview against the intended registry. The command builds the group,
+   stages the target package versions, and replaces workspace dependencies
+   with exact versions in the tarballs. Build-only dependencies stay out of
+   the archives. The working manifests keep their development ranges before,
+   during and after publication. The plan lists pending and verified versions,
+   checks prerequisites, and prints the directory containing the archives and
+   their SHA-512 receipt. It makes no registry writes.
+4. After authorization, publish the same group to the same registry. Each
+   successful write is verified against the registry. If a later package
+   fails, rerun the command from the same revision and working tree. It reuses
+   the retained archives and skips versions with matching integrity. An
+   existing version with different bytes stops the group before any writes.
+   The default registry is public npm and the access level is public.
+   Stable versions receive the `latest` tag and prereleases receive `next`.
+
+```sh
+# Use the URL of your test registry for both commands.
+yarn release:sdk design --plan --registry "$REGISTRY_URL"
+yarn release:sdk design --publish --registry "$REGISTRY_URL"
+```
+
+Run `node fixtures/canvas/release/verify.mjs` for a self-contained registry
+trial. It starts a loopback registry, interrupts the first Design publish,
+retries, publishes Simulation independently and installs Design by name in a
+fresh React project. The browser draws a rectangle and verifies its identity
+and geometry after reload. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed
+Chrome. Set `SDK_HOST_NPM_CACHE` to a populated npm cache to install the
+React and Vite host toolchain offline. The SDK installation uses the fresh
+trial cache. The command prints the product directory and archive paths.
+
+## Feature availability
+
+[Read-only access after entitlement expiry](entitlement-read-only.md) describes how the host supplies feature availability and how installed extension
+controls preserve readable values while editing is unavailable.

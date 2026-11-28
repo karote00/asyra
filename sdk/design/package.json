@@ -7,7 +7,8 @@
   "files": [
     "dist",
     "FEATURES.md",
-    "UI.md"
+    "UI.md",
+    "RELEASE_NOTES.md"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -24,6 +25,10 @@
       "types": "./dist/inspector-rows.d.ts",
       "default": "./dist/inspector-rows.js"
     },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "default": "./dist/ui.js"
+    },
     "./react": {
       "types": "./dist/react.d.ts",
       "default": "./dist/react.js"
@@ -39,7 +44,7 @@
   },
   "scripts": {
     "build:design": "node build.mjs",
-    "test:ci": "yarn workspace @asyra/design-ui build:design-ui && node --test --test-name-pattern=\"opt-in design|packed Design\" ../../fixtures/canvas/__tests__/consumer.test.mjs"
+    "test:ci": "node --test --test-name-pattern=\"opt-in design|packed Design\" ../../fixtures/canvas/__tests__/consumer.test.mjs"
   },
   "devDependencies": {
     "@asyra/asyra-design": "workspace:*",
@@ -59,6 +64,11 @@
     }
   },
   "dependencies": {
-    "@asyra/canvas": "^0.1.0"
+    "@asyra/canvas": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karote00/asyra.git",
+    "directory": "sdk/design"
   }
 }

@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { InspectionDependencyChange } from '../../common-apis/inspection-dependencies'
-import { NodeNumberInput } from '../node-number-input'
+import { NodeFieldInput } from '../node-field-input'
 
 const source = vi.hoisted(() => ({
   id: 'first',
@@ -51,7 +51,7 @@ it('reads the selected numeric field only for relevant element changes and relea
     field: 'abc',
     label: 'Z'
   } as const
-  const view = render(<NodeNumberInput item={item} />)
+  const view = render(<NodeFieldInput item={item} />)
 
   expect(screen.getByText('7')).toBeTruthy()
   source.read.mockClear()
@@ -62,7 +62,7 @@ it('reads the selected numeric field only for relevant element changes and relea
   expect(screen.getByText('8')).toBeTruthy()
   expect(source.read).toHaveBeenCalledWith('first', ['abc'])
   source.id = 'second'
-  view.rerender(<NodeNumberInput item={item} />)
+  view.rerender(<NodeFieldInput item={item} />)
   expect(source.stop).toHaveBeenCalledTimes(1)
   source.read.mockClear()
   act(() => source.changed?.({ elementIds: ['first'] }))

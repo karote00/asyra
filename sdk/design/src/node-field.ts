@@ -1,30 +1,43 @@
-import type { InspectorNodeNumber, WorkspaceNode } from './common.js'
+import type { InspectorNodeField, WorkspaceNode } from './common.js'
 
 type ScalarFields = NonNullable<WorkspaceNode['fields']>
-type NumericKeys<Fields> = {
-  [Key in keyof Fields]: Fields[Key] extends number ? Key : never
+type FieldKeys<Fields, Value> = {
+  [Key in keyof Fields]: Fields[Key] extends Value ? Key : never
 }[keyof Fields] &
   string
 
-/** Bind a standard inspector input to one selected node's persisted numeric field. */
-export function numberField<Fields extends ScalarFields>(
-  extension: { id: string; node: { fields: Fields } },
-  field: NumericKeys<NoInfer<Fields>>,
-  { label }: { label: string }
-): InspectorNodeNumber {
-  if (
-    !Object.hasOwn(extension.node.fields, field) ||
-    typeof extension.node.fields[field] !== 'number' ||
-    !label?.trim()
-  ) {
-    throw new TypeError('Expected a declared numeric field and label')
-  }
+function fieldBuilder<
+  Value extends string | boolean | number,
+  Kind extends InspectorNodeField['kind']
+>(sample: Value, kind: Kind) {
+  return function <Fields extends ScalarFields>(
+    extension: { id: string; node: { fields: Fields } },
+    field: FieldKeys<NoInfer<Fields>, Value>,
+    { label }: { label: string }
+  ): InspectorNodeField<Kind> {
+    if (
+      !Object.hasOwn(extension.node.fields, field) ||
+      typeof extension.node.fields[field] !== typeof sample ||
+      !label?.trim()
+    ) {
+      throw new TypeError(
+        'Expected a declared ' + typeof sample + ' field and label'
+      )
+    }
 
-  return Object.freeze({
-    kind: 'node-number',
-    id: extension.id + '.' + field,
-    nodeId: extension.id,
-    field,
-    label
-  })
+    return Object.freeze({
+      kind,
+      id: extension.id + '.' + field,
+      nodeId: extension.id,
+      field,
+      label
+    })
+  }
 }
+
+export const numberField = fieldBuilder<number, 'node-number'>(0, 'node-number')
+export const textField = fieldBuilder<string, 'node-text'>('', 'node-text')
+export const booleanField = fieldBuilder<boolean, 'node-boolean'>(
+  false,
+  'node-boolean'
+)

@@ -1,13 +1,11 @@
 import {
   createElement,
-  useLayoutEffect,
   useCallback,
   useContext,
-  useRef,
   type DetailedHTMLProps,
   type HTMLAttributes
 } from 'react'
-import type { DesignEditor, WorkspaceOptions } from './index.js'
+import type { DesignEditor, WorkspaceOptions, WorkspaceTool } from './index.js'
 import { designTag, type DesignElement } from './element.js'
 
 import { EditorScope } from './react-editor-scope.js'
@@ -15,9 +13,19 @@ export { DesignEditorProvider, useDesignEditor } from './react-editor-scope.js'
 
 type HostProps = DetailedHTMLProps<HTMLAttributes<DesignElement>, DesignElement>
 
-type BoardProps<Id extends string> = HostProps &
+type BoardProps<
+  Id extends string,
+  GroupId extends string,
+  OwnerId extends string,
+  StandaloneId extends string
+> = HostProps &
   Pick<
-    WorkspaceOptions<NoInfer<Id>>,
+    WorkspaceOptions<
+      NoInfer<Id>,
+      NoInfer<GroupId>,
+      NoInfer<OwnerId>,
+      NoInfer<StandaloneId>
+    >,
     | 'storageKey'
     | 'hideUI'
     | 'disabledFeatures'
@@ -25,8 +33,14 @@ type BoardProps<Id extends string> = HostProps &
     | 'panels'
     | 'toolbar'
   > & {
-    options?: WorkspaceOptions<Id>
-    onMount?: (editor: DesignEditor<NoInfer<Id>>) => void
+    options?: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId>
+    onMount?: (
+      editor: DesignEditor<
+        NoInfer<Id | OwnerId | StandaloneId>,
+        WorkspaceTool,
+        NoInfer<GroupId | StandaloneId>
+      >
+    ) => void
   }
 
 declare module 'react' {
@@ -40,7 +54,12 @@ declare module 'react' {
 }
 
 /** Direct board settings override the corresponding options. */
-export function AsyraDesign<const Id extends string = never>({
+export function AsyraDesign<
+  const Id extends string = never,
+  GroupId extends string = never,
+  OwnerId extends string = never,
+  StandaloneId extends string = never
+>({
   onMount,
   ref,
   options,
@@ -51,7 +70,7 @@ export function AsyraDesign<const Id extends string = never>({
   panels = options?.panels,
   toolbar = options?.toolbar,
   ...props
-}: BoardProps<Id>) {
+}: BoardProps<Id, GroupId, OwnerId, StandaloneId>) {
   const scope = useContext(EditorScope)
   const bind = useCallback(
     (board: DesignElement | null) => {
@@ -102,23 +121,16 @@ export function AsyraDesign<const Id extends string = never>({
     },
     'ondesign-ready':
       onMount &&
-      ((event: CustomEvent<DesignEditor<Id>>) => onMount(event.detail))
+      ((
+        event: CustomEvent<
+          DesignEditor<
+            Id | OwnerId | StandaloneId,
+            WorkspaceTool,
+            GroupId | StandaloneId
+          >
+        >
+      ) => onMount(event.detail))
   })
 }
 
-/** Place a live editor component here for the lifetime of this React host. */
-export function DesignUI({
-  component
-}: {
-  component: import('./editor-types.js').ComponentHandle
-}) {
-  const host = useRef<HTMLDivElement>(null)
-
-  useLayoutEffect(() => {
-    if (host.current) {
-      return component.mount(host.current)
-    }
-  }, [component])
-
-  return createElement('div', { ref: host, style: { display: 'contents' } })
-}
+export { DesignUI, UI } from './react-components.js'

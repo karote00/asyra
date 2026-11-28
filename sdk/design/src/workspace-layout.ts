@@ -16,7 +16,8 @@ export function createWorkspaceLayout(
   templates: ReturnType<typeof createInspectorTemplates>,
   actionIds: readonly string[],
   getFrameDocument: () => Document | null,
-  mountRow: (id: keyof typeof inspectorRows, target: HTMLElement) => () => void
+  groupIds: readonly string[],
+  mountComponent: (id: string, target: HTMLElement) => () => void
 ) {
   const parts = {
     ...catalog,
@@ -36,6 +37,15 @@ export function createWorkspaceLayout(
   const ids = Object.freeze([
     ...new Set([...Object.keys(parts), ...parents.keys()])
   ] as WorkspacePartId[])
+
+  for (const id of groupIds) {
+    if (ids.includes(id as WorkspacePartId)) {
+      throw new TypeError('Duplicate workspace component: ' + id)
+    }
+  }
+
+  const nativeIds = ids
+  const allIds = Object.freeze([...nativeIds, ...groupIds])
   const mounts = new Map<string, { shadow: ShadowRoot; release(): void }>()
   const listeners = new Map<string, Set<() => void>>()
   const revisions = new Map<string, number>()
@@ -155,86 +165,93 @@ export function createWorkspaceLayout(
     requested: (id) => (requests.get(id) ?? 0) > 0
   }
 
-  for (const id of ids) {
+  function mountNative(id: string, target: HTMLElement) {
+    current()
+    const owner = target?.ownerDocument
+
+    if (
+      !owner?.defaultView ||
+      !(target instanceof owner.defaultView.HTMLElement) ||
+      (owner !== document && owner !== getFrameDocument())
+    ) {
+      throw new TypeError(
+        'Expected an HTML target belonging to this editor or its host document'
+      )
+    }
+
+    const previous = mounts.get(id)
+
+    if (previous) {
+      let node: Node | null = target
+
+      while (node) {
+        if (node === previous.shadow) {
+          throw new TypeError(
+            'A component cannot mount inside its own placement'
+          )
+        }
+
+        node = node.parentNode ?? (node as ShadowRoot).host ?? null
+      }
+    }
+
+    const host = owner.createElement('div')
+
+    host.style.display = 'contents'
+    const shadow = host.attachShadow({ mode: 'open' })
+    const sheet = getFrameDocument()?.querySelector<HTMLLinkElement>(
+      'link[rel="stylesheet"]'
+    )
+
+    if (sheet) {
+      shadow.append(sheet.cloneNode())
+    }
+
+    const binding = {
+      shadow,
+
+      release() {
+        host.remove()
+        if (mounts.get(id) === binding) {
+          mounts.delete(id)
+          placementChanged(id, -1)
+        }
+      }
+    }
+
+    target.append(host)
+    mounts.set(id, binding)
+    previous?.release()
+    placementChanged(id, previous ? 0 : 1)
+
+    return binding.release
+  }
+
+  for (const id of allIds) {
     const row = Object.hasOwn(inspectorRows, id)
       ? (id as keyof typeof inspectorRows)
       : undefined
+
+    const mount = (target: HTMLElement) => {
+      current()
+
+      return mountComponent(id, target)
+    }
+
     const handle = Object.freeze({
       ...(row ? templates.sources[row].api : orders[id]?.api),
       id,
 
-      mount(target: HTMLElement) {
-        current()
-        const owner = target?.ownerDocument
-
-        if (
-          !owner?.defaultView ||
-          !(target instanceof owner.defaultView.HTMLElement) ||
-          (owner !== document && owner !== getFrameDocument())
-        ) {
-          throw new TypeError(
-            'Expected an HTML target belonging to this editor or its host document'
-          )
-        }
-
-        const previous = mounts.get(id)
-
-        if (previous) {
-          let node: Node | null = target
-
-          while (node) {
-            if (node === previous.shadow) {
-              throw new TypeError(
-                'A component cannot mount inside its own placement'
-              )
-            }
-
-            node = node.parentNode ?? (node as ShadowRoot).host ?? null
-          }
-        }
-
-        if (row) {
-          return mountRow(row, target)
-        }
-
-        const host = owner.createElement('div')
-
-        host.style.display = 'contents'
-        const shadow = host.attachShadow({ mode: 'open' })
-        const sheet = getFrameDocument()?.querySelector<HTMLLinkElement>(
-          'link[rel="stylesheet"]'
-        )
-
-        if (sheet) {
-          shadow.append(sheet.cloneNode())
-        }
-
-        const binding = {
-          shadow,
-
-          release() {
-            host.remove()
-            if (mounts.get(id) === binding) {
-              mounts.delete(id)
-              placementChanged(id, -1)
-            }
-          }
-        }
-
-        target.append(host)
-        mounts.set(id, binding)
-        previous?.release()
-        placementChanged(id, previous ? 0 : 1)
-
-        return binding.release
-      }
+      mount
     })
 
     handles.set(id, handle)
   }
 
   return {
-    ids,
+    ids: allIds,
+    nativeIds,
+    mountNative,
     layout,
     setToolbar,
     getUI: ((id: WorkspacePartId) => {

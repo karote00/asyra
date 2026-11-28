@@ -1,11 +1,73 @@
 import type { WorkspaceTools } from './editor-types.js'
 
+import type { LocalSaveState } from './workspace-tools.js'
+
 type Session = Pick<WorkspaceTools, 'save' | 'common'>
 
 export async function openLocalDocument(key: string) {
   const { createDocumentStore } = await import('./document-store.js')
   const store = await createDocumentStore(key)
   let writes = Promise.resolve()
+  let revision = 0
+  let clearing = false
+  let state: LocalSaveState = 'saved'
+  const listeners = new Set<(state: LocalSaveState) => void>()
+
+  function publish(next: LocalSaveState) {
+    if (state === next) {
+      return
+    }
+
+    state = next
+    for (const listener of listeners) {
+      try {
+        listener(next)
+      } catch (error) {
+        globalThis.reportError(error)
+      }
+    }
+  }
+
+  function write(operation: () => Promise<void>) {
+    const version = ++revision
+
+    // IndexedDB orders transactions on the same store. Submit every snapshot
+    // before navigation, even while an earlier completion event is pending.
+    writes = operation().then(
+      () => {
+        if (version === revision) {
+          publish('saved')
+        }
+      },
+      (error) => {
+        if (version === revision) {
+          publish('failed')
+        }
+
+        throw error
+      }
+    )
+    const completion = writes
+
+    publish('saving')
+
+    return completion
+  }
+
+  function save(session: Session) {
+    clearing = false
+    const snapshot = session.save()
+
+    return write(() => snapshot.then(store.save))
+  }
+
+  function clear() {
+    clearing = true
+
+    // Enter the same microtask queue as snapshots captured in the calling turn.
+    return write(() => Promise.resolve().then(store.clear))
+  }
+
   let legacy: string | null = null
 
   return {
@@ -46,15 +108,28 @@ export async function openLocalDocument(key: string) {
       }
     },
 
-    async clear() {
-      await writes
-      await store.clear()
+    clear,
+
+    observe(listener: (value: LocalSaveState) => void) {
+      listeners.add(listener)
+      listener(state)
+
+      return () => listeners.delete(listener)
+    },
+
+    retry(session: Session) {
+      if (state !== 'failed') {
+        return writes
+      }
+
+      return clearing ? clear() : save(session)
     },
 
     async close() {
       try {
         await writes
       } finally {
+        listeners.clear()
         store.close()
       }
     },
@@ -68,10 +143,7 @@ export async function openLocalDocument(key: string) {
         }
 
         pending = false
-        const snapshot = session.save()
-
-        writes = snapshot.then((value) => store.save(value))
-        void writes.catch((error) => globalThis.reportError(error))
+        void save(session).catch(() => undefined)
       }
 
       const stop = session.common.transaction.subscribeToTransactionStatus(

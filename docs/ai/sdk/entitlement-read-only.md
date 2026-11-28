@@ -1,6 +1,6 @@
 # Read-only access after entitlement expiry
 
-Status: agreed product requirement for commercial extensions, pending implementation.
+The Design workspace supports read-only extension panels and persisted scalar fields. The host supplies entitlement decisions through the editor feature policy.
 
 A document remains usable when its owner's entitlement to edit a paid feature
 expires. Keep the saved value, its rendered appearance, and the controls used
