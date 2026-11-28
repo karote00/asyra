@@ -12,6 +12,7 @@
   ],
   "rootDocumentationPaths": [
     "README.md",
+    "sdk/README.md",
     "SUPPORT.md",
     "SECURITY.md",
     "LICENSE",

@@ -2,13 +2,8 @@
 
 Start here when changing how an external application embeds an editor, supplies
 its own controls, or installs an extension. The [embedding plan](plans/canvas-embedding-plan.md)
-owns those contracts across the four SDK packages.
-
-| Package                                         | Consumer contract                                                                                                                                                                           |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Canvas](../../../sdk/canvas/README.md)         | Bind a caller-owned canvas and manage the session lifetime.                                                                                                                                 |
-| [Design](../../../sdk/design/README.md)         | Mount a ready editor with React or JavaScript, edit a document, and supply custom UI. See the [feature catalog](../../../sdk/design/FEATURES.md) for operation and availability boundaries. |
-| [Simulation](../../../sdk/simulation/README.md) | Attach a playback session and present its sampled frames.                                                                                                                                   |
+owns those contracts. The [SDK overview](../../../sdk/README.md) lists the
+available packages and links to their consumer guides.
 
 ## Where a change belongs
 

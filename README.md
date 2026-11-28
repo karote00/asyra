@@ -17,6 +17,7 @@ boundaries, and downstream projections.
 
 - <a href="https://asyra-framework.pages.dev" target="_blank" rel="noopener noreferrer">Visit the Asyra website</a>
 - <a href="https://asyra-design.pages.dev/?fileId=demo" target="_blank" rel="noopener noreferrer">Try Asyra Design</a>
+- [Choose an SDK to embed in your product](sdk/README.md)
 - [Explore the Generic Starter source](#generic-starter)
 - [Read the documentation](docs/public/index.md)
 - [Install Asyra Skill for your coding agent](plugins/asyra-skill/README.md) -

@@ -10,6 +10,22 @@ const RECORD = `${SKILL}/bundle.json`
 const MANIFEST = '.codex-plugin/plugin.json'
 const CLAUDE_MANIFEST = '.claude-plugin/plugin.json'
 const INVENTORY = 'docs/public/generated/package-reference.json'
+const SDK_MANIFESTS = [
+  'sdk/canvas/package.json',
+  'sdk/design/package.json',
+  'sdk/simulation/package.json'
+]
+
+const SDK_GUIDES = new Set([
+  'sdk/README.md',
+  ...SDK_MANIFESTS.map((file) =>
+    path.posix.join(path.posix.dirname(file), 'README.md')
+  ),
+  'sdk/design/FEATURES.md',
+  'sdk/design/UI.md',
+  'sdk/design/RELEASE_NOTES.md'
+])
+
 const STATIC_FILES = [
   MANIFEST,
   CLAUDE_MANIFEST,
@@ -199,7 +215,7 @@ export function renderReference(sourcePath, source, documents) {
 export function bundleInputPaths(root) {
   const config = JSON.parse(read(contained(root, PLUGIN), 'bundle.config.json'))
 
-  return [...config.documents, INVENTORY]
+  return [...config.documents, INVENTORY, ...SDK_MANIFESTS]
 }
 
 export function createBundle(root) {
@@ -236,9 +252,10 @@ export function createBundle(root) {
   for (const source of documents) {
     if (
       typeof source !== 'string' ||
-      !/^(docs\/public\/.*\.md|apps\/starter-app\/docs\/(?:ONBOARDING|ARCHITECTURE)\.md)$/.test(
-        source
-      )
+      (!SDK_GUIDES.has(source) &&
+        !/^(docs\/public\/.*\.md|apps\/starter-app\/docs\/(?:ONBOARDING|ARCHITECTURE)\.md)$/.test(
+          source
+        ))
     ) {
       fail(`Unapproved guide source: ${source}`)
     }
@@ -272,7 +289,9 @@ export function createBundle(root) {
   const inventory = JSON.parse(inventoryBytes)
   const referenceVersions = {}
 
-  for (const item of inventory.packages) {
+  const sdkPackages = SDK_MANIFESTS.map((file) => JSON.parse(read(root, file)))
+
+  for (const item of [...inventory.packages, ...sdkPackages]) {
     if (
       !item.name?.startsWith('@asyra/') ||
       typeof item.version !== 'string' ||

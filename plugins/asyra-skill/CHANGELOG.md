@@ -1,5 +1,12 @@
 # Asyra Skill releases
 
+## 0.1.17 - Choose an SDK from the product outcome
+
+- Route drawing boards, simulation playback and custom canvas bindings through
+  one Skill entry. Guide Framework composition for requirements outside the SDKs.
+- Ship the SDK overview, package guides, Design UI and feature references, and
+  candidate installation notes in the standalone Skill and both plugin formats.
+
 ## 0.1.16 - Canvas host ownership
 
 - Sync the offline Pixi renderer guide with the public contract for a borrowed

@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import {
+  bundleInputPaths,
   checkBundle,
   createBundle,
   inspectPlugin,
@@ -38,11 +39,8 @@ function fixture() {
   fs.cpSync(path.join(ROOT, PLUGIN), path.join(root, PLUGIN), {
     recursive: true
   })
-  const { documents } = JSON.parse(read(ROOT, `${PLUGIN}/bundle.config.json`))
-
   for (const file of [
-    ...documents,
-    'docs/public/generated/package-reference.json',
+    ...bundleInputPaths(ROOT),
     '.agents/plugins/marketplace.json',
     '.claude-plugin/marketplace.json'
   ]) {
@@ -123,6 +121,31 @@ test('maintained plugin is current, self-contained and has valid local reference
       )
       assert.ok(fs.existsSync(target), `Missing link: ${relative} -> ${href}`)
     }
+  }
+})
+
+test('standalone Skill offers SDK routes and ships their matching guides and versions', () => {
+  const root = fixture()
+
+  exportSkill(root, 'consumer/asyra-skill')
+  const destination = path.join(root, 'consumer/asyra-skill')
+  const record = inspectSkill(destination)
+  const instructions = read(destination, 'SKILL.md')
+
+  assert.ok(instructions.includes('](references/sdk/README.md)'))
+  const overview = read(destination, 'references/sdk/README.md')
+
+  for (const sdk of ['design', 'canvas', 'simulation']) {
+    const guide = `sdk/${sdk}/README.md`
+    const manifest = JSON.parse(read(ROOT, `sdk/${sdk}/package.json`))
+
+    assert.ok(overview.includes(`(${sdk}/README.md)`))
+    assert.ok(record.inputs[guide])
+    assert.equal(record.referenceVersions[manifest.name], manifest.version)
+  }
+
+  for (const guide of ['FEATURES', 'UI', 'RELEASE_NOTES']) {
+    assert.ok(record.inputs[`sdk/design/${guide}.md`])
   }
 })
 

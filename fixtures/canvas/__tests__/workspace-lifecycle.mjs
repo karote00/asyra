@@ -8,6 +8,7 @@ import sharp from 'sharp'
 import ts from 'typescript'
 import { readFile } from 'node:fs/promises'
 import { withDocumentServices } from '../services.mjs'
+import { verifyAutosavedRectangle } from './autosaved-rectangle.mjs'
 import { root, withConsumer } from './packed-consumer.mjs'
 
 const design = ['sdk/canvas', 'sdk/design']
@@ -356,34 +357,7 @@ for (const development of [true, false]) {
           await expect(
             page.getByRole('button', { name: 'Save board' })
           ).toHaveCount(0)
-          await board
-            .frameLocator('iframe')
-            .getByTestId('tool-rectangle')
-            .click()
-          const box = await board.locator('iframe').boundingBox()
-
-          await page.mouse.move(box.x + 370, box.y + 150)
-          await page.mouse.down()
-          await page.mouse.move(box.x + 445, box.y + 210, { steps: 5 })
-          await page.mouse.up()
-          const id = await board.evaluate((el) =>
-            el.editor
-              .getLayers()
-              .ids.find(
-                (id) => el.editor.getLayers().elements[id].type === 'rect'
-              )
-          )
-
-          assert.ok(id, 'The toolbar and pointer created a rectangle')
-          await page.reload()
-          await expect
-            .poll(() =>
-              board.evaluate(
-                (el, id) => el.editor?.getLayers().ids.includes(id),
-                id
-              )
-            )
-            .toBe(true)
+          await verifyAutosavedRectangle(page)
         },
         { development, firstInstall: true }
       )

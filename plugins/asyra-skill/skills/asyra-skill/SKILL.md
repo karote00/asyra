@@ -1,6 +1,6 @@
 ---
 name: asyra-skill
-description: Build or extend an Asyra product, turn a product idea into an Asyra App, assess Asyra adoption or optimization in an existing project, diagnose Asyra integration and ownership problems, or design an embedded AI assistant with App prompts, registered tools and provider handoffs. Use for Asyra development and feasibility requests; exclude unrelated development and operating the in-app AI chat.
+description: Embed a drawing board with local autosave in an existing product, add simulation playback, build or extend an Asyra product, turn a product idea into an Asyra App, assess Asyra adoption or optimization in an existing project, diagnose Asyra integration and ownership problems, or design an embedded AI assistant with App prompts, registered tools and provider handoffs. Use for Asyra development and feasibility requests; exclude unrelated development and operating the in-app AI chat.
 ---
 
 # Asyra Skill
@@ -72,7 +72,26 @@ supply package names or an architecture design you can establish yourself.
    When a reference requests a bounded task contract, derive its technical
    owner, route and proof fields yourself; do not require the user to supply
    them before describing a product in ordinary language.
-2. Select the starting path. For a new product, read the bundled
+2. Choose the smallest public entry that meets the product outcome. For an
+   embedded board, simulation playback or an existing canvas, start with the
+   [SDK overview](references/sdk/README.md). This applies in an existing host
+   and in a new product built around an SDK.
+   - For drawing, selection and history, use the [Design SDK](references/sdk/design/README.md).
+     In React, mount its component in the existing view. For local autosave,
+     give the board a stable storage key. Verify by drawing through the UI,
+     waiting for the committed edit and reloading the same origin and board.
+     Confirm the original shape returns. Keep using this editor for custom
+     controls, feature switches and extensions.
+   - For time-based playback of a host model, use the
+     [Simulation SDK](references/sdk/simulation/README.md). For a host-owned
+     canvas and custom tool lifetime, use the [Canvas SDK](references/sdk/canvas/README.md).
+   - Use the host's package registry or supplied candidate archives. Inspect
+     installed versions and declarations. When the SDK covers the request,
+     complete and verify that integration in the host's own app. If a required
+     behavior exceeds its public extension points, identify that behavior
+     before choosing a Framework owner.
+
+   For a product that needs its own Framework App composition, read the bundled
    [public entry](references/docs/public/index.md) for the Generic Starter.
    Read the bundled [complete App architecture](references/apps/starter-app/docs/ARCHITECTURE.md)
    and [composition guide](references/docs/public/start/custom-composition.md)

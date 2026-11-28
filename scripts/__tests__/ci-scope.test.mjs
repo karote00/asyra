@@ -1,3 +1,4 @@
+import { bundleInputPaths } from '../developer-agent-bundle.mjs'
 import { spawnSync } from 'node:child_process'
 import { rootInputImpact } from '../ci-input-impact.mjs'
 import test from 'node:test'
@@ -2158,17 +2159,7 @@ test('owners without a separate profile runner retain profile-named tests in the
 })
 
 test('Skill source inputs select packaging checks before merge alongside their existing owners', () => {
-  const config = JSON.parse(
-    fs.readFileSync(
-      path.join(repositoryRoot, 'plugins/asyra-skill/bundle.config.json'),
-      'utf8'
-    )
-  )
-
-  for (const file of [
-    ...config.documents,
-    'docs/public/generated/package-reference.json'
-  ]) {
+  for (const file of bundleInputPaths(repositoryRoot)) {
     const result = classifyChanges([file], manifests)
 
     assert.ok(

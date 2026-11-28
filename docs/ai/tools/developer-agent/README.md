@@ -6,7 +6,7 @@ Asyra Skill helps users build products with Asyra in Codex,
 Claude Code and Grok Build. Plugins provide host-specific installation. Its public entry is
 [installation and usage](../../../../plugins/asyra-skill/README.md).
 Its instruction owner is the plugin's `skills/asyra-skill/SKILL.md`.
-Canonical Framework and App documentation stays authoritative.
+Canonical SDK, Framework and App documentation stays authoritative. For SDK routing, update the [consumer overview](../../../../sdk/README.md) and the relevant package guide before regenerating the offline bundle.
 
 The [persistent scope exception](../../workflows/task-context.md#asyra-developer-agent-scope-exception)
 excludes this adoption tooling from Flow Inspector admission, readiness and
@@ -70,7 +70,7 @@ API usage alone is insufficient. Record actual loaded Skill location and bundle
 version. The packaging relocation test proves relative resource resolution, not
 that the host or model always uses the correct path.
 
-Current candidate: 0.1.16, with public display name **Asyra Skill** and unified
+Current candidate: 0.1.17, with public display name **Asyra Skill** and unified
 installation identity `asyra-skill`. See the [capability guidance plan](capability-guidance-plan.md)
 and [support evidence](support-evidence.md). Previous native loading trials are
 versioned historical observations, not acceptance of this candidate. A plugin
