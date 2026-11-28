@@ -38,7 +38,41 @@ plan to the [packed-consumer check](../../../fixtures/canvas/verify.mjs).
 From the repository root, run `node fixtures/canvas/verify.mjs` to build the
 packages, exercise independent installations, and record the result in the flow.
 
-## Planned behavior
+## Prepare a Design release candidate
 
-[Read-only access after entitlement expiry](entitlement-read-only.md) records the
-product decision for commercial extensions and its acceptance cases.
+The [Design release notes](../../../sdk/design/RELEASE_NOTES.md), quickstart, feature
+catalog, UI guide and license travel in the Design archive. Update the notes when
+the candidate changes what a host installs, configures or observes.
+
+1. Build and run the packed-consumer check above on the candidate revision.
+   The [first-install fixture](../../../fixtures/canvas/__tests__/first-install.mjs)
+   serves the two real archives from a temporary local registry. Its React app
+   installs only Design by name, draws a rectangle and restores it after reload
+   in development and production. The other packed consumers exercise plain
+   JavaScript, custom UI and the public declarations.
+2. Retain the tested revision, both package versions, tarballs and their
+   SHA-512 integrities together. From the repository root after the build,
+   run the commands below. Inspect the JSON file lists before distribution.
+3. Before a registry trial, choose the registry, access level and dist-tag
+   explicitly. The repository Changesets default is public. A preview dist-tag
+   describes a version and does not restrict who can download it. For a private
+   trial, use a registry and package access policy that enforce that restriction
+   for both packages.
+4. The framework publisher's package list excludes the SDKs. For a separately
+   authorized SDK publication, make the matching Canvas version available first,
+   then Design. In a clean host using that registry, install Design at the exact
+   candidate version. Check the resolved Canvas version and both lockfile
+   integrities against the retained archives. Repeat the quickstart and the
+   JavaScript UI smoke test before announcing that version.
+
+```sh
+mkdir -p tmp/design-release
+npm pack ./sdk/canvas --ignore-scripts --pack-destination tmp/design-release --json > tmp/design-release/canvas.json
+npm pack ./sdk/design --ignore-scripts --pack-destination tmp/design-release --json > tmp/design-release/design.json
+git rev-parse HEAD > tmp/design-release/revision.txt
+```
+
+## Feature availability
+
+[Read-only access after entitlement expiry](entitlement-read-only.md) describes how the host supplies feature availability and how installed extension
+controls preserve readable values while editing is unavailable.

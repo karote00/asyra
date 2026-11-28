@@ -37,6 +37,16 @@ export async function withConsumer(
     if (dir === path.join(root, 'sdk/design')) {
       const paths = new Set(files.map((file) => file.path))
 
+      for (const file of [
+        'README.md',
+        'LICENSE',
+        'FEATURES.md',
+        'UI.md',
+        'RELEASE_NOTES.md'
+      ]) {
+        assert.ok(paths.has(file), 'Missing Design package file: ' + file)
+      }
+
       for (const entry of [
         'index',
         'element',

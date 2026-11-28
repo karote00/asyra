@@ -7,7 +7,8 @@
   "files": [
     "dist",
     "FEATURES.md",
-    "UI.md"
+    "UI.md",
+    "RELEASE_NOTES.md"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -64,5 +65,10 @@
   },
   "dependencies": {
     "@asyra/canvas": "^0.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karote00/asyra.git",
+    "directory": "sdk/design"
   }
 }

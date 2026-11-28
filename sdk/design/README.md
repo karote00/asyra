@@ -1,5 +1,13 @@
 # @asyra/design
 
+Embed a vector editor with drawing tools, layers, a property inspector and Undo/Redo.
+Use the built-in workspace or mount its controls in your own product.
+
+- [Draw your first board in React](#draw-your-first-board-in-react) or [mount it with JavaScript](#javascript).
+- [Find an editing command or feature switch](./FEATURES.md).
+- [Move, compose and debug UI components](./UI.md).
+- [Read the release notes and integration requirements](./RELEASE_NOTES.md).
+
 ## Draw your first board in React
 
 In an existing React 19 project, install the Design SDK:
@@ -68,7 +76,9 @@ const editor = await createDesign(document.getElementById('board'), {
 })
 ```
 
-Use a container such as `<main id="board"></main>` for the full workspace.
+Run this in a browser module processed by your app's bundler, after a container
+such as `<main id="board"></main>` is in the document. The JavaScript host
+does not need React. When removing the board, call `await editor.destroy()`.
 A host using custom elements can import `@asyra/design/element` and place
 `<asyra-design></asyra-design>` in its HTML. Both entries mount the workspace from
 `apps/asyra-design`. It includes Select, Rectangle, Oval, Pen and Text,

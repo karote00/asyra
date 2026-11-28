@@ -1,0 +1,57 @@
+# Design SDK release notes
+
+## 0.1.0 candidate
+
+This candidate packages the Design workspace for embedding in a browser application.
+Start with the [React quickstart](./README.md#draw-your-first-board-in-react)
+or the [JavaScript example](./README.md#javascript).
+
+### What a host can do
+
+- Embed the complete editing workspace with `<AsyraDesign />`. A plain JavaScript
+  host can mount it with `await createDesign(container)`. Passing an existing
+  HTML canvas selects the smaller Rectangle, Select and history API.
+- Place built-in or extension controls in the host layout with `uiTargets`
+  or `editor.getUI(id).mount(element)`. Use `hideUI` for a custom layout.
+  In React, scope controls to their board with `DesignEditorProvider`.
+- Discover available operations on each editor through `editor.features`,
+  `editor.uiKeys` and `editor.observeKeys`. Bind extension actions to the
+  editor passed to the action and compose number, text and checkbox fields.
+- Change `disabledFeatures` while the board is open. Installed extension panels
+  remain visible and read-only by default. A group can opt into hiding.
+- Give each local board a stable `storageKey` to save and restore committed
+  edits through IndexedDB. Subscribe to `localSave` for write status and call
+  `retrySaving()` after a failed write. A host providing its own document or a
+  collaboration service owns that document's persistence.
+
+### Integration requirements
+
+Use a browser bundler that can serve the workspace assets. The packed quickstart
+is exercised with React 19 in Vite development and production preview. Plain
+JavaScript consumers use the root package entry. The published package format
+includes JavaScript and TypeScript declarations. Design depends on
+`@asyra/canvas`; an application using the registry installs only
+`@asyra/design`.
+
+When evaluating local archives before registry publication, install the matching
+Design and Canvas files together in the consumer project. For these candidate
+versions, with both files in the current directory, run:
+
+```sh
+npm install ./asyra-canvas-0.1.0.tgz ./asyra-design-0.1.0.tgz
+```
+
+### Verify an integration
+
+1. Set a storage key, draw a rectangle, undo it, redo it, then reload on the same
+   origin. The rectangle should reappear. For a temporary board, omit the key.
+2. Move a control to a host element using the [UI guide](./UI.md). Use the
+   control there and verify its change on the same board.
+3. Use the [feature catalog](./FEATURES.md) to choose a feature to disable.
+   For example, disable fills on a board with a filled rectangle. The existing
+   fill remains visible. Re-enable the feature to edit its value again.
+
+For general support availability, see the
+<a href="https://github.com/karote00/asyra/blob/main/SUPPORT.md" target="_blank" rel="noopener noreferrer">project support policy</a>.
+Report security concerns through the
+<a href="https://github.com/karote00/asyra/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">private reporting process</a>.
