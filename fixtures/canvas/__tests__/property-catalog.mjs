@@ -30,7 +30,14 @@ test('packed Design suggests the installed property catalog in TypeScript and re
       assert.notEqual(selection, -1)
       const cursor = source.indexOf("'estimate'", selection) + 1
       const service = ts.createLanguageService({
-        ...ts.sys,
+        fileExists: ts.sys.fileExists,
+        readFile: ts.sys.readFile,
+        readDirectory: ts.sys.readDirectory,
+        directoryExists: ts.sys.directoryExists,
+        getDirectories: ts.sys.getDirectories,
+        realpath: ts.sys.realpath,
+
+        useCaseSensitiveFileNames: () => ts.sys.useCaseSensitiveFileNames,
 
         getCompilationSettings: () => ({
           strict: true,
