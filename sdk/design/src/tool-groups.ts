@@ -97,7 +97,7 @@ export function createToolGroups(
 
     for (const [id, targetId] of Object.entries(input)) {
       if (!groups.has(id) && !native.has(id)) {
-        throw new TypeError('Unknown UI group in uiTargets: ' + id)
+        throw new TypeError('Unknown UI group in moveUITo: ' + id)
       }
 
       const target =
@@ -113,9 +113,9 @@ export function createToolGroups(
     return targets
   }
 
-  let targets = resolveTargets(options.uiTargets)
+  let targets = resolveTargets(options.moveUITo)
 
-  function setTargets(input: Readonly<Partial<Record<string, string>>>) {
+  function moveUITo(input: Readonly<Partial<Record<string, string>>>) {
     if (closed) {
       throw new Error('Design workspace is unavailable')
     }
@@ -360,7 +360,7 @@ export function createToolGroups(
         )
       : undefined,
     api: {
-      setTargets,
+      moveUITo,
 
       mount(id, container) {
         if (

@@ -187,11 +187,11 @@ test('packed Design lifecycle mounts a React tool in its host target and returns
 
       target.id = 'host-tools'
       el.ownerDocument.body.append(target)
-      el.editor.toolGroups.setTargets({ sample: target.id })
+      el.editor.toolGroups.moveUITo({ sample: target.id })
     })
     await expect(page.locator('#host-tools').getByText('Sample')).toHaveCount(1)
     await expect(outlet.getByText('Sample')).toHaveCount(0)
-    await host.evaluate((el) => el.editor.toolGroups.setTargets({}))
+    await host.evaluate((el) => el.editor.toolGroups.moveUITo({}))
     await expect(outlet.getByText('Sample')).toHaveCount(1)
     await expect(page.locator('#host-tools').getByText('Sample')).toHaveCount(0)
   })
@@ -1046,7 +1046,7 @@ test('packed Design resolves only configured UI targets and releases failed moun
 
       bar.id = 'custom-toolbar'
 
-      const open = (uiTargets) =>
+      const open = (moveUITo) =>
         createDesign(host, {
           ui: [
             positionRow,
@@ -1060,7 +1060,7 @@ test('packed Design resolves only configured UI targets and releases failed moun
               }
             }
           ],
-          uiTargets
+          moveUITo
         })
 
       const errors = []
@@ -1176,13 +1176,13 @@ for (const useReact of [true, false]) {
                 document.getElementById('row-board'),
                 {
                   ui: [globalThis.positionRow, globalThis.dimensionRow],
-                  uiTargets: { positionRow: 'my-toolbar' }
+                  moveUITo: { positionRow: 'my-toolbar' }
                 }
               )
 
               document.getElementById('row-board').editor = e
               globalThis.showTargets = (targets) =>
-                e.toolGroups.setTargets(targets)
+                e.toolGroups.moveUITo(targets)
             })
           }
 
@@ -1287,7 +1287,7 @@ for (const useReact of [true, false]) {
 
           assert.deepEqual(unmarked, [])
 
-          const setTargets = (targets) =>
+          const moveUITo = (targets) =>
             page.evaluate((targets) => globalThis.showTargets(targets), targets)
 
           await host.evaluate((el) => {
@@ -1332,7 +1332,7 @@ for (const useReact of [true, false]) {
           await nativeW.evaluate((el) => {
             el.ownerDocument.defaultView.top.originalW = el
           })
-          await setTargets({
+          await moveUITo({
             positionRow: 'my-toolbar',
             dimensionRow: 'size-toolbar'
           })
@@ -1381,7 +1381,7 @@ for (const useReact of [true, false]) {
             )
 
           assert.deepEqual(await values(), { x: 24, width: 120 })
-          await setTargets({ dimensionRow: 'size-toolbar' })
+          await moveUITo({ dimensionRow: 'size-toolbar' })
           await expect(x).toHaveCount(0)
           await expect(nativeX).toHaveValue('24')
           const movedOffset = panel.getByLabel('Offset')
@@ -1403,7 +1403,7 @@ for (const useReact of [true, false]) {
           await expect(w).toHaveValue('80')
           await host.evaluate((el) => el.editor.undo())
           assert.deepEqual(await values(), { x: 10, width: 80 })
-          await setTargets({})
+          await moveUITo({})
           await expect(w).toHaveCount(0)
           await expect(position).toHaveCount(0)
           await expect(dimension).toHaveCount(0)
@@ -1430,7 +1430,7 @@ test('packed Design React moves built-in rows and updates presentation through d
       aside.id = 'position'
       globalThis.document.body.append(aside)
       globalThis.showBoard({
-        uiTargets: { positionRow: 'position' },
+        moveUITo: { positionRow: 'position' },
 
         onMount(editor) {
           globalThis.firstEditor = editor
@@ -1449,7 +1449,7 @@ test('packed Design React moves built-in rows and updates presentation through d
     await page.evaluate(() =>
       globalThis.showBoard({
         hideUI: true,
-        uiTargets: { dimensionRow: 'position' },
+        moveUITo: { dimensionRow: 'position' },
         disabledFeatures: ['pen']
       })
     )

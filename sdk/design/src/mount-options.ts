@@ -35,7 +35,7 @@ export function sameMountOptions(a: Options, b: Options) {
     a.hideUI === b.hideUI &&
     sameEntries(a.collaboration, b.collaboration) &&
     sameEntries(a.panels, b.panels) &&
-    sameEntries(a.uiTargets, b.uiTargets) &&
+    sameEntries(a.moveUITo, b.moveUITo) &&
     sameEntries(a.disabledFeatures, b.disabledFeatures) &&
     (a.toolbar === b.toolbar ||
       (Array.isArray(a.toolbar) &&

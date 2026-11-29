@@ -174,20 +174,20 @@ JSX places a product-owned button directly in its parent. For an icon shipped
 with a reusable extension and displayed in the built-in toolbar, register a
 [UI group](README.md#mount-extension-ui) with `placement: 'toolbar.top'` and
 mount your icon button there. An extension with its own UI group supplies its
-own default controls. Use `uiTargets` when you want to **move** registered UI
+own default controls. Use `moveUITo` when you want to **move** registered UI
 to another host element.
 
 ## Move UI into an existing container
 
 If your product already renders a toolbar container, give it an ID and pass
-`uiTargets={{ positionRow: 'my-toolbar' }}` to the board. The element with
+`moveUITo={{ positionRow: 'my-toolbar' }}` to the board. The element with
 `id="my-toolbar"` must exist when the mapping is applied. If the container
 appears later, supply the mapping when it appears. Removing the mapping returns
 the row to its usual inspector. See the [React and JavaScript setup](README.md#move-a-row-into-an-existing-container).
 
 Installed extension panels and action buttons also appear in `editor.uiKeys`.
 Use their exact IDs with either placement API. For example, with a group named
-`reviewPanel`, use `uiTargets: { reviewPanel: 'details', penToolIcon: 'tools' }`
+`reviewPanel`, use `moveUITo: { reviewPanel: 'details', penToolIcon: 'tools' }`
 when mounting the board. To temporarily move the panel later, call
 `const release = editor.getUI('reviewPanel').mount(element)`. Calling
 `release()` restores its configured target. Clearing the target restores its
@@ -344,7 +344,7 @@ setting `hideUI` removes the built-in panel from that document.
 
 ## Debug a moved row
 
-Given `uiTargets: { positionRow: 'my-toolbar' }`, `positionRow` identifies
+Given `moveUITo: { positionRow: 'my-toolbar' }`, `positionRow` identifies
 the control and `my-toolbar` is the HTML ID of a host container. Inspect that
 container in the host document:
 

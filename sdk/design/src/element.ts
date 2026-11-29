@@ -141,8 +141,8 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
         this.#editor.setPresentation(value ?? {})
       }
 
-      if (this.#editor && previous?.uiTargets !== value?.uiTargets) {
-        this.#editor.toolGroups.setTargets(value?.uiTargets ?? {})
+      if (this.#editor && previous?.moveUITo !== value?.moveUITo) {
+        this.#editor.toolGroups.moveUITo(value?.moveUITo ?? {})
       }
 
       if (
@@ -232,8 +232,8 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
             editor.setPresentation(this.options ?? {})
           }
 
-          if (initial.uiTargets !== this.options?.uiTargets) {
-            editor.toolGroups.setTargets(this.options?.uiTargets ?? {})
+          if (initial.moveUITo !== this.options?.moveUITo) {
+            editor.toolGroups.moveUITo(this.options?.moveUITo ?? {})
           }
 
           startup.signal.throwIfAborted()

@@ -82,7 +82,7 @@ export async function reviewBoard(container: HTMLDivElement) {
         }
       }
     ],
-    uiTargets: { penToolIcon: 'tools', reviewPanel: 'details' }
+    moveUITo: { penToolIcon: 'tools', reviewPanel: 'details' }
   })
 
   editor.getUI('reviewPanel')

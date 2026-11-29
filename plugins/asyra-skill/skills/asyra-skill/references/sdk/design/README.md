@@ -326,7 +326,7 @@ import { AsyraDesign } from '@asyra/design/react'
 export function Board() {
   return <>
     <aside id="my-toolbar" />
-    <AsyraDesign uiTargets={{ positionRow: 'my-toolbar' }} />
+    <AsyraDesign moveUITo={{ positionRow: 'my-toolbar' }} />
   </>
 }
 ```
@@ -347,11 +347,11 @@ import { positionRow, dimensionRow } from '@asyra/design/inspector-rows'
 
 const editor = await createDesign(container, {
   ui: [positionRow, dimensionRow],
-  uiTargets: { [positionRow.id]: 'my-toolbar' }
+  moveUITo: { [positionRow.id]: 'my-toolbar' }
 })
 ```
 
-React accepts `hideUI`, `disabledFeatures`, `uiTargets`, `toolbar`,
+React accepts `hideUI`, `disabledFeatures`, `moveUITo`, `toolbar`,
 `panels` and `storageKey` directly. A direct prop overrides the same key in
 `options`. Change presentation or feature props to update the current board.
 Changing `storageKey` opens the corresponding board instead. In plain JS,
@@ -359,10 +359,16 @@ Changing `storageKey` opens the corresponding board instead. In plain JS,
 presentation settings; omitted keys return to their defaults.
 
 Each row has one set of controls and follows the current selection.
-Changing `uiTargets` moves the rows on the mounted React board. Remove an
+Changing `moveUITo` moves the rows on the mounted React board. Remove an
 entry to return that row to the inspector. In JavaScript use the same
-initial options and call `editor.toolGroups.setTargets(targets)` for later
-changes. Each target must already exist in the host document. An unknown
+initial options and pass the full map for later changes:
+
+```js
+editor.toolGroups.moveUITo({ positionRow: 'my-toolbar' })
+editor.toolGroups.moveUITo({}) // Return Position to the inspector.
+```
+
+Each target must already exist in the host document. An unknown
 group or missing element reports its ID. With `hideUI: true`, external
 controls stay available and default inspector slots are hidden.
 
@@ -417,7 +423,7 @@ removeZ()
 ```
 
 The template owns the grid, spacing, label and number input. Moving Position
-with `uiTargets` moves all its current controls together. For a different
+with `moveUITo` moves all its current controls together. For a different
 layout or a custom DOM component, use a [host-mounted UI group](#mount-extension-ui).
 
 A numeric descriptor connects the control to your model. For a board with
@@ -554,7 +560,7 @@ const extension = {
 }
 const editor = await createDesign(host, {
   extensions: [extension],
-  uiTargets: { navigation: 'my-toolbar' }
+  moveUITo: { navigation: 'my-toolbar' }
 })
 ```
 
@@ -567,7 +573,7 @@ An extension can declare a unique feature ID. Pass that ID in `disabledFeatures`
 Built-in outlets are `properties.top`, `toolbar.top` and `selectionMenu`
 (visible with a selection). Create the target element in the host document
 before opening the board. To change it later, call
-`editor.toolGroups.setTargets({ navigation: 'other-toolbar' })`. Passing
+`editor.toolGroups.moveUITo({ navigation: 'other-toolbar' })`. Passing
 `{}` restores each group's declared placement. To bind a DOM element directly,
 use `const release = editor.toolGroups.mount('navigation', element)` and call
 `release()` when finished. A group with `placement: 'manual'` waits for a

@@ -98,7 +98,7 @@ and independent documents with two editors in a packed plain JavaScript consumer
 Each editor exposes its own accepted IDs through the read-only `features` property, including disabled features, host actions and registered extensions, from the same registry used for validation.
 
 The SDK mounts each registered group in declaration order at its default outlet,
-a host element named by `uiTargets`, or a temporary manual target. Clearing an
+a host element named by `moveUITo`, or a temporary manual target. Clearing an
 explicit target restores the default. Each editor owns its mounts and cleans
 them up on disposal. Live feature admission updates commands and visible groups.
 
@@ -119,7 +119,7 @@ activation, restore the previous policy before allowing a retry.
 
 React reports each ready editor through `onMount`. Design exports framework-independent
 Position and Dimension definitions from `@asyra/design/inspector-rows`. The host lists
-standalone groups in `ui` and supplies optional HTML element IDs in `uiTargets`.
+standalone groups in `ui` and supplies optional HTML element IDs in `moveUITo`.
 Position and Dimension each own one app-rendered control surface per editor. Installed rows move between the original panel and external targets without duplication. Target changes preserve the editor and document history. React consumers install Design as one direct dependency and can enable browser persistence with a storageKey prop.
 The app registers an extension's stable component type, scalar property schema
 and preset render strategy before validating a local or supplied document.

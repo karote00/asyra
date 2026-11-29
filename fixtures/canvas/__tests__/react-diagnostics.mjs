@@ -22,7 +22,7 @@ test('packed Design React handles a mount error and retries after correcting the
         globalThis.unhandled.push(error.message)
       globalThis.showBoard({
         storageKey: 'bad-target',
-        uiTargets: { positionRow: 'missing-ticket-slot' },
+        moveUITo: { positionRow: 'missing-ticket-slot' },
 
         onMountError: (error) => globalThis.failures.push(error.message)
       })

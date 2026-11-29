@@ -50,7 +50,7 @@ const configured = (
   />
 )
 // @ts-expect-error The built-in group ID is positionRow.
-const invalidTarget = <Board uiTargets={{ positonRow: 'tools' }} />
+const invalidTarget = <Board moveUITo={{ positonRow: 'tools' }} />
 const plain = (
   <Board
     onMount={(editor) => {

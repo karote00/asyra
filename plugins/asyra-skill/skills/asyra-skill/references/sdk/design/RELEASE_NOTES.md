@@ -2,6 +2,15 @@
 
 # Design SDK release notes
 
+## Unreleased
+
+### Update UI placement calls
+
+Rename the React prop and workspace option `uiTargets` to `moveUITo`.
+In plain JavaScript, rename `editor.toolGroups.setTargets(map)` to
+`editor.toolGroups.moveUITo(map)`. Keep the same map of component IDs to
+host element IDs. Pass an empty map to restore all configured placements.
+
 ## 0.1.0 candidate
 
 This candidate packages the Design workspace for embedding in a browser application.
@@ -13,7 +22,7 @@ or the [JavaScript example](./README.md#javascript).
 - Embed the complete editing workspace with `<AsyraDesign />`. A plain JavaScript
   host can mount it with `await createDesign(container)`. Passing an existing
   HTML canvas selects the smaller Rectangle, Select and history API.
-- Place built-in or extension controls in the host layout with `uiTargets`
+- Place built-in or extension controls in the host layout with `moveUITo`
   or `editor.getUI(id).mount(element)`. Use `hideUI` for a custom layout.
   In React, scope controls to their board with `DesignEditorProvider`.
 - Discover available operations on each editor through `editor.features`,

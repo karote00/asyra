@@ -38,7 +38,7 @@ test('packed Design retains readable extension panels and moves registered contr
               ]
             }
           ],
-          uiTargets: { reviewPanel: slot.id }
+          moveUITo: { reviewPanel: slot.id }
         })
         await globalThis.editor.setDisabledFeatures(['review'])
       })
@@ -65,7 +65,7 @@ test('packed Design retains readable extension panels and moves registered contr
         const e = globalThis.editor
 
         await e.setDisabledFeatures([])
-        e.toolGroups.setTargets({
+        e.toolGroups.moveUITo({
           reviewPanel: 'external-tools',
           penToolIcon: 'external-tools'
         })
@@ -116,7 +116,7 @@ test('packed Design edits relocated text and boolean fields and recovers local w
           hideUI: true,
           storageKey: 'review-document',
           extensions: [approvalNode],
-          uiTargets: { positionRow: 'review-fields' }
+          moveUITo: { positionRow: 'review-fields' }
         }
         const editor = await createDesign(globalThis.host, options)
         const id = editor.createNode(approvalNode, {

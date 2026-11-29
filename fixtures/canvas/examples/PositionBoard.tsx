@@ -10,9 +10,7 @@ export function PositionBoard({
     <>
       <aside id="my-toolbar" />
       <aside id="size-toolbar" />
-      <Board
-        options={{ ui: [positionRow, dimensionRow], uiTargets: targets }}
-      />
+      <Board options={{ ui: [positionRow, dimensionRow], moveUITo: targets }} />
     </>
   )
 }

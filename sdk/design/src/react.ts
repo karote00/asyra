@@ -34,7 +34,7 @@ type BoardProps<
     | 'storageKey'
     | 'hideUI'
     | 'disabledFeatures'
-    | 'uiTargets'
+    | 'moveUITo'
     | 'panels'
     | 'toolbar'
   > & {
@@ -83,7 +83,7 @@ function useBoard<
     storageKey = options?.storageKey,
     hideUI = options?.hideUI,
     disabledFeatures = options?.disabledFeatures,
-    uiTargets = options?.uiTargets,
+    moveUITo = options?.moveUITo,
     panels = options?.panels,
     toolbar = options?.toolbar,
     ...props
@@ -133,11 +133,11 @@ function useBoard<
       storageKey,
       hideUI,
       disabledFeatures,
-      uiTargets,
+      moveUITo,
       panels,
       toolbar
     }),
-    [options, storageKey, hideUI, disabledFeatures, uiTargets, panels, toolbar]
+    [options, storageKey, hideUI, disabledFeatures, moveUITo, panels, toolbar]
   )
 
   if (!client) {

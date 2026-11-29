@@ -173,7 +173,7 @@ export type WorkspaceUIGroup<
   GroupId extends string = string
 > = ToolGroup<Id, GroupId> | InspectorRow
 
-type UITargets<Id extends string, GroupId extends string> = Readonly<
+type UIHostIds<Id extends string, GroupId extends string> = Readonly<
   Partial<Record<WorkspaceComponentId<Id, GroupId>, string>>
 >
 
@@ -181,8 +181,8 @@ export interface ToolGroups<
   Id extends string = string,
   GroupId extends string = string
 > {
-  /** Replace external targets. Removed entries return to their default placements. */
-  setTargets(targets: UITargets<Id, GroupId>): void
+  /** Move registered controls to host element IDs. Pass the full map; omitted controls return to their default placements. */
+  moveUITo(targets: UIHostIds<Id, GroupId>): void
   mount(
     id: WorkspaceComponentId<Id, GroupId>,
     container: HTMLElement
@@ -233,8 +233,8 @@ export interface WorkspaceOptions<
     NoInfer<Id | OwnerId | StandaloneId>,
     StandaloneId
   > & { readonly id: StandaloneId })[]
-  /** Optional host-document element IDs, keyed by installed UI group ID. */
-  uiTargets?: UITargets<
+  /** Move registered controls into existing host elements, keyed by component ID with an HTML element ID as the value. */
+  moveUITo?: UIHostIds<
     NoInfer<Id | OwnerId | StandaloneId>,
     NoInfer<GroupId | StandaloneId>
   >

@@ -64,7 +64,7 @@ test('packed Design retries a failed target only after configuration changes', a
       globalThis.showInvalid = () =>
         globalThis.showBoard({
           storageKey: 'failure',
-          uiTargets: { positionRow: 'missing' },
+          moveUITo: { positionRow: 'missing' },
 
           onMountError() {
             if (++globalThis.count < 3) {

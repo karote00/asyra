@@ -877,7 +877,7 @@ async function verifyCollaboration(development) {
               )
 
               target.id = 'peer-toolbar'
-              globalThis.editor.toolGroups.setTargets({
+              globalThis.editor.toolGroups.moveUITo({
                 'shared-tools': target.id
               })
             })
@@ -2617,7 +2617,7 @@ test('packed Design keeps editing and Undo when the host drags its toolbar over 
         Object.keys(globalThis.editor.toolGroups).sort()
       )
 
-      assert.deepEqual(api, ['mount', 'setTargets'])
+      assert.deepEqual(api, ['mount', 'moveUITo'])
     }
   )
 })
