@@ -16,7 +16,7 @@ export async function withConsumer(
   packages,
   entry,
   assertions,
-  { development = false, firstInstall = false } = {}
+  { development = false, firstInstall = false, prepare } = {}
 ) {
   const scratch = path.join(root, 'tmp/native-canvas')
 
@@ -221,6 +221,8 @@ export async function withConsumer(
   for (const file of designTypeTests) {
     await cp(path.join(fixture, 'types', file), path.join(cwd, file))
   }
+
+  await prepare?.(cwd)
 
   execFileSync(
     process.execPath,

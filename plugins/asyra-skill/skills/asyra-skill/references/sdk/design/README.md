@@ -7,7 +7,8 @@ Use the built-in workspace or mount its controls in your own product.
 
 - [Draw your first board in React](#draw-your-first-board-in-react) or [mount it with JavaScript](#javascript).
 - [Find an editing command or feature switch](./FEATURES.md).
-- [Move, compose and debug UI components](./UI.md).
+- [Show Position in a React sidebar](#show-position-in-a-react-sidebar) or [move a control into an existing container](#move-a-row-into-an-existing-container).
+- [Compose and debug UI components](./UI.md).
 - [Read the release notes and integration requirements](./RELEASE_NOTES.md).
 
 ## Draw your first board in React
@@ -271,15 +272,45 @@ action's ID, fails at startup.
 
 ### Add UI to a workspace
 
-Place a built-in control directly in your layout. In React, render
-`<UI.PenToolIcon />` from `@asyra/design/react` inside the board's
-`DesignEditorProvider`. In plain JavaScript, import `components` from
-`@asyra/design/ui` and call `components.penToolIcon.mount(editor, container)`.
-Type `UI.` or `components.` to browse the built-in controls. Use
-`editor.uiKeys` and `editor.getUI(id)` for the current editor's actions,
-group items and ordering.
-See [Place and compose Design components](UI.md) for complete examples and
-DevTools lookups.
+#### Show Position in a React sidebar
+
+Keep the board mounted and render `<UI.PositionRow />` wherever the sidebar
+belongs. The provider connects the row to the same editor as the board.
+
+```tsx
+import { useState } from 'react'
+import { AsyraDesign, DesignEditorProvider, UI } from '@asyra/design/react'
+
+export default function DrawingBoard() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <DesignEditorProvider>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'Close sidebar' : 'Open sidebar'}
+      </button>
+      <div style={{ display: 'flex', height: '70vh' }}>
+        <main style={{ flex: 1, minWidth: 0 }}>
+          <AsyraDesign />
+        </main>
+        {open && <aside aria-label="Position"><UI.PositionRow /></aside>}
+      </div>
+    </DesignEditorProvider>
+  )
+}
+```
+
+Select a shape and open the sidebar. Position moves out of the built-in
+inspector. Change X, close the sidebar and use Undo. The row is back in the
+inspector and shows the restored value. The selection and history belong to
+the board throughout.
+
+Type `UI.` to browse built-in React controls. In plain JavaScript, use
+`components.positionRow.mount(editor, container)` from `@asyra/design/ui`.
+See [the UI guide](UI.md) for a sidebar in a separate file, placement cleanup
+and DevTools inspection.
+
+#### Move a row into an existing container
 
 Move a built-in row by naming its host element. Position moves into the
 toolbar below. Dimension stays in its usual place.

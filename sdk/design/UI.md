@@ -1,45 +1,39 @@
 # Place and compose Design components
 
-A container editor owns a catalog of live UI components. Inspect
-`editor.uiKeys` or use completion inside `editor.getUI('…')`. A component
-handle stays bound to that editor for its lifetime.
-
-Installed extension panels and action buttons also appear in `editor.uiKeys`.
-Use their exact IDs with either placement API. For example, with a group named
-`reviewPanel`, use `uiTargets: { reviewPanel: 'details', penToolIcon: 'tools' }`
-when mounting the board. To temporarily move the panel later, call
-`const release = editor.getUI('reviewPanel').mount(element)`. Calling
-`release()` restores its configured target. Clearing the target restores its
-declared placement. Target IDs refer to elements in the host document.
-
 ## Put a control in your own layout
 
-In React, place one board and its controls inside a `DesignEditorProvider`.
-Any descendant can render the named controls exported as `UI` in its own file.
+For a React sidebar that opens and closes, render `<UI.PositionRow />` inside
+the sidebar. Keep the board and provider mounted. The sidebar can live in
+its own file and use the editor supplied by the nearest provider.
 
 ```tsx
 // BoardScreen.tsx
 import { AsyraDesign, DesignEditorProvider } from '@asyra/design/react'
-import { PenToolbar } from './PenToolbar'
+import { PositionSidebar } from './PositionSidebar'
 
-export function BoardScreen() {
+export function BoardScreen({ sidebarOpen }: { sidebarOpen: boolean }) {
   return (
     <DesignEditorProvider>
-      <PenToolbar />
-      <AsyraDesign hideUI />
+      <AsyraDesign />
+      {sidebarOpen && <PositionSidebar />}
     </DesignEditorProvider>
   )
 }
 ```
 
 ```tsx
-// PenToolbar.tsx
+// PositionSidebar.tsx
 import { UI } from '@asyra/design/react'
 
-export function PenToolbar() {
-  return <aside><UI.PenToolIcon /></aside>
+export function PositionSidebar() {
+  return <aside aria-label="Position"><UI.PositionRow /></aside>
 }
 ```
+
+Select a shape to see its coordinates. Opening the sidebar moves the Position
+row there. Closing it releases the placement and returns the row to the visible
+inspector. Undo follows the edit across both locations. See the
+[working toggle in the README](README.md#show-position-in-a-react-sidebar).
 
 The JSX name is the registered ID with its first letter capitalized. For example,
 `penToolIcon`, `positionRow` and `layers` correspond to `UI.PenToolIcon`,
@@ -79,6 +73,22 @@ Here `register` stores the live instance by board ID and returns a function
 that removes that registration. The shared toolbar can operate on one ID or
 iterate over the currently registered boards.
 
+## Move UI into an existing container
+
+If your product already renders a toolbar container, give it an ID and pass
+`uiTargets={{ positionRow: 'my-toolbar' }}` to the board. The element with
+`id="my-toolbar"` must exist when the mapping is applied. If the container
+appears later, supply the mapping when it appears. Removing the mapping returns
+the row to its usual inspector. See the [React and JavaScript setup](README.md#move-a-row-into-an-existing-container).
+
+Installed extension panels and action buttons also appear in `editor.uiKeys`.
+Use their exact IDs with either placement API. For example, with a group named
+`reviewPanel`, use `uiTargets: { reviewPanel: 'details', penToolIcon: 'tools' }`
+when mounting the board. To temporarily move the panel later, call
+`const release = editor.getUI('reviewPanel').mount(element)`. Calling
+`release()` restores its configured target. Clearing the target restores its
+declared placement. Target IDs refer to elements in the host document.
+
 In plain JavaScript, supply the host element directly. The Pen control keeps
 its native icon, active state, feature policy and command handler.
 
@@ -112,6 +122,10 @@ for a repeated control places the currently rendered instances together.
 Document element, fill and stroke IDs identify individual records.
 
 ## Discover and edit a section
+
+A container editor owns a catalog of live UI components. Inspect
+`editor.uiKeys` or use completion inside `editor.getUI('…')`. A component
+handle stays bound to that editor for its lifetime.
 
 ```js
 const tools = editor.getUI('drawingTools')
