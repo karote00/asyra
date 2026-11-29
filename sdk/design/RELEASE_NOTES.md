@@ -24,6 +24,16 @@ or the [JavaScript example](./README.md#javascript).
   `retrySaving()` after a failed write. A host providing its own document or a
   collaboration service owns that document's persistence.
 
+### React and extension diagnostics
+
+- Hydrated React pages mount the configured editor after hydration. The
+  configured board accepts per-instance snapshots and collaboration settings.
+- Re-rendering equivalent UI targets after a startup failure reports the
+  failure once. Correcting the target retries startup.
+- Action collisions report the action and both registration sources. Document
+  validation identifies unregistered node types. Replacing a running catalog
+  reports the remount required to install the new definitions.
+
 ### Integration requirements
 
 Use a browser bundler that can serve the workspace assets. The packed quickstart

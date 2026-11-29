@@ -31,6 +31,10 @@ Use a distinct key for each board. For a temporary board, use
 `<AsyraDesign />`. The editor fills its parent or the viewport and loads its
 own styles. Canvas is installed as a dependency of Design.
 
+Server-rendered React pages use the same component. The server renders the
+surrounding page; the browser mounts the editor after hydration with its
+callbacks, UI and storage settings. Reserve space on the parent for a stable layout.
+
 ### Access the editor
 
 For a toolbar or panel in another React file, share the board with a
@@ -85,6 +89,15 @@ Pass `onMountError={error => setMessage(error.message)}` to either React
 board to display a startup error. For example, a missing UI target names both
 the row and the requested host. Correct the options to retry, and clear the
 message in `onMount`. Without a handler the browser reports the error.
+
+The configured `Board` also accepts a per-instance document or collaboration
+session. Both instances share action types and registrations. Give each board
+with sibling controls its own provider.
+
+```tsx
+<Board options={{ document: ticketSnapshot }} />
+<Board storageKey="another-ticket" />
+```
 
 ### Local autosave
 
@@ -202,6 +215,17 @@ selects the lightweight Rectangle/Select API and preserves the borrowed canvas
 on disposal. In TypeScript, a known container such as an `HTMLDivElement`
 exposes the workspace methods. With a general `HTMLElement`, narrow the
 returned editor with `'toolGroups' in editor` before calling workspace methods.
+
+For example, narrow a DOM lookup before mounting the full workspace:
+
+```ts
+import { createDesign } from '@asyra/design'
+
+const host = document.getElementById('board')
+if (!(host instanceof HTMLDivElement)) throw new Error('Expected <div id="board">')
+const editor = await createDesign(host)
+editor.getUI('positionRow')
+```
 
 If the host moves during initialization, retry mounting after the move settles.
 If a resource fails to load during a reset, retry `await editor.reset()` on the
@@ -585,6 +609,15 @@ during unrelated renders. Wait for `design-ready` or read the current
 element's `editor` after readiness before sending commands. A feature-only
 update keeps the live editor. For two empty boards with no snapshot or room
 identity, give the React component a different `key={boardId}`.
+
+Register extensions, actions and UI definitions at mount. Keep those definitions
+stable across renders, for example by declaring them at module scope.
+Use `disabledFeatures` to switch their availability immediately. To install a
+different catalog, save your edits and mount a fresh board with a new React
+`key` and the saved document or the same storage key. Changing the catalog on
+the running board produces a console warning and retains its installed catalog.
+Supply the original node definitions when reopening a custom-node document.
+An unregistered type in the load error identifies the definition to restore.
 
 For a shared document, supply its service and identity at startup:
 

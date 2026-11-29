@@ -517,7 +517,9 @@ test('packed Design reserves built-in feature IDs for app commands', async () =>
           accepted.push(id)
           await editor.destroy()
         } catch (error) {
-          if (!error.message.includes('unique Design action')) {
+          if (
+            !error.message.includes('Conflicting Design action "' + id + '"')
+          ) {
             throw error
           }
         }

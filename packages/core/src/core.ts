@@ -2786,7 +2786,10 @@ class Core implements CoreAPIs {
 
     if (sceneValidation.valid === false) {
       throw new Error(
-        '[Core] Scene Tree rejected invalid hierarchy before package apply'
+        '[Core] Scene Tree rejected invalid hierarchy before package apply: ' +
+          sceneValidation.diagnostics
+            .map(({ path, message }) => `${path}: ${message}`)
+            .join('; ')
       )
     }
 

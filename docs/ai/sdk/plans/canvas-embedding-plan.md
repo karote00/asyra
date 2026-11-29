@@ -198,6 +198,11 @@ registration. The hook verifies the nearest ready board belongs to that
 definition. The browser host delivers active startup errors to React and keeps
 browser error reporting when unhandled. Action admission reports the disabled
 owner and attempted action from its existing registration.
+The React adapter mounts after hydration with the caller's settings. Equivalent
+failed target settings do not trigger another startup. A configured board can
+select a document per instance. Catalog definitions are fixed for a session;
+replacement requires a new mount, while feature availability stays live.
+Document preflight and action registration preserve the owner's diagnostic.
 Keep standalone mounting and onMount for product-owned cross-board controls.
 Verify independent and nested providers, replacement, consumer cleanup and
 unmount in a Strict Mode React application installed from the SDK tarball.

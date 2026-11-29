@@ -126,3 +126,11 @@ editor.getUI('action.revert').mount(document.createElement('section'))
 editor.getUI('action.unknown')
 // @ts-expect-error A section only accepts its own native items.
 drawingTools.insertAt(0, 'addFill')
+
+const boardHost = document.getElementById('board')
+
+if (boardHost instanceof HTMLDivElement) {
+  const board = await createDesign(boardHost)
+
+  board.getUI('positionRow')
+}

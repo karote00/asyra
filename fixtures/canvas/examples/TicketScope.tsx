@@ -26,3 +26,7 @@ export function TicketToolbar() {
     </button>
   )
 }
+
+export function TicketDocument({ snapshot }: { snapshot: unknown }) {
+  return <Board options={{ document: snapshot }} />
+}

@@ -89,11 +89,21 @@ interface WorkspaceOptions {
 export function mount(options: WorkspaceOptions) {
   initDesign({ disabledFeatures: options.disabledFeatures })
   registerWorkspaceNodes(options.nodes ?? [])
-  if (
-    options.document !== undefined &&
-    (!options.document || core.preflightLoad(options.document).length)
-  ) {
-    throw new TypeError('Invalid Design document')
+  if (options.document !== undefined) {
+    if (!options.document) {
+      throw new TypeError('Invalid Design document')
+    }
+
+    const diagnostics = core.preflightLoad(options.document)
+
+    if (diagnostics.length) {
+      throw new TypeError(
+        'Invalid Design document: ' +
+          diagnostics
+            .map(({ path, message }) => `${path}: ${message}`)
+            .join('; ')
+      )
+    }
   }
 
   const root = createRoot(

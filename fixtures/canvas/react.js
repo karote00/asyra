@@ -47,3 +47,9 @@ globalThis.renderTicketPair = async () => {
     )
   )
 }
+
+globalThis.showTicketDocument = async (snapshot) => {
+  const { TicketDocument } = await import('./examples/TicketScope')
+
+  root.render(createElement(TicketDocument, { snapshot }))
+}

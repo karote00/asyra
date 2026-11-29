@@ -1,8 +1,11 @@
+'use client'
+
 import {
   createElement,
   useCallback,
   useContext,
   useMemo,
+  useSyncExternalStore,
   type DetailedHTMLProps,
   type ReactElement,
   type HTMLAttributes
@@ -58,6 +61,14 @@ declare module 'react' {
   }
 }
 
+// A server cannot install object-valued custom element properties or listeners.
+// Mount the host on the first client commit after hydration, as in a client-only root.
+const subscribeToClient = () => () => undefined
+
+const onClient = () => true
+
+const onServer = () => false
+
 function useBoard<
   const Id extends string = never,
   GroupId extends string = never,
@@ -78,7 +89,8 @@ function useBoard<
     ...props
   }: BoardProps<Id, GroupId, OwnerId, StandaloneId>,
   definition?: symbol
-): ReactElement {
+): ReactElement | null {
+  const client = useSyncExternalStore(subscribeToClient, onClient, onServer)
   const scope = useContext(EditorScope)
   const bind = useCallback(
     (board: DesignElement | null) => {
@@ -127,6 +139,10 @@ function useBoard<
     }),
     [options, storageKey, hideUI, disabledFeatures, uiTargets, panels, toolbar]
   )
+
+  if (!client) {
+    return null
+  }
 
   return createElement(designTag, {
     ...props,
@@ -180,9 +196,29 @@ export function createDesignBoard<
   >
 
   function Board(
-    props: Omit<BoardProps<Id, GroupId, OwnerId, StandaloneId>, 'options'>
+    props: Omit<BoardProps<Id, GroupId, OwnerId, StandaloneId>, 'options'> & {
+      options?: Pick<
+        WorkspaceOptions,
+        'document' | 'collaboration' | 'storageKey'
+      >
+    }
   ) {
-    return useBoard({ ...props, options }, definition)
+    const session = props.options
+    const hasSession =
+      props.storageKey !== undefined ||
+      session?.document !== undefined ||
+      session?.collaboration !== undefined ||
+      session?.storageKey !== undefined
+    const settings = hasSession
+      ? {
+          ...options,
+          document: session?.document,
+          collaboration: session?.collaboration,
+          storageKey: props.storageKey ?? session?.storageKey
+        }
+      : options
+
+    return useBoard({ ...props, options: settings }, definition)
   }
 
   function useDesignEditor(): Editor | null {

@@ -448,7 +448,7 @@
         },
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "eb1aa8dad400fa6861c0c9ddd7d3731d4a22aea9d3c82f75a38d715ddbb1aba2"
+          "sha256": "56de559d0f2ffc7529646aeb39ac03d614068b2dbb3882adf241052845c0c48b"
         },
         {
           "path": "packages/preset/src/index.ts",
@@ -494,7 +494,7 @@
         },
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "eb1aa8dad400fa6861c0c9ddd7d3731d4a22aea9d3c82f75a38d715ddbb1aba2"
+          "sha256": "56de559d0f2ffc7529646aeb39ac03d614068b2dbb3882adf241052845c0c48b"
         },
         {
           "path": "packages/preset/src/index.ts",
@@ -524,7 +524,7 @@
       "sources": [
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "eb1aa8dad400fa6861c0c9ddd7d3731d4a22aea9d3c82f75a38d715ddbb1aba2"
+          "sha256": "56de559d0f2ffc7529646aeb39ac03d614068b2dbb3882adf241052845c0c48b"
         },
         {
           "path": "packages/preset/src/props/components/text-component.ts",
@@ -546,7 +546,7 @@
       "sources": [
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "eb1aa8dad400fa6861c0c9ddd7d3731d4a22aea9d3c82f75a38d715ddbb1aba2"
+          "sha256": "56de559d0f2ffc7529646aeb39ac03d614068b2dbb3882adf241052845c0c48b"
         },
         {
           "path": "packages/preset/src/props/components/text-component.ts",
@@ -934,7 +934,7 @@
         },
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "eb1aa8dad400fa6861c0c9ddd7d3731d4a22aea9d3c82f75a38d715ddbb1aba2"
+          "sha256": "56de559d0f2ffc7529646aeb39ac03d614068b2dbb3882adf241052845c0c48b"
         },
         {
           "path": "packages/utils/src/sid/idCounter.ts",

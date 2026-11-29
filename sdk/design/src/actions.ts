@@ -46,18 +46,47 @@ export function createActions<T extends DesignTools<string> = WorkspaceTools>(
     Object.entries({ ...commands, ...extra, ...defaults })
   )
 
-  const entries = [
-    ...extensions.flatMap((extension) =>
-      Object.entries(extension.actions ?? {})
-    ),
-    ...Object.entries(custom)
-  ]
-
   const supported = new Set<string>(features)
+  const sources = new Map<string, string>()
 
-  for (const [id] of entries) {
-    supported.add(id)
+  function register(entries: Actions<T>, source: string) {
+    for (const [id, action] of Object.entries(entries)) {
+      if (actions.has(id) || features.includes(id)) {
+        const previous = sources.get(id) ?? 'built-in Design commands'
+
+        throw new TypeError(
+          `Conflicting Design action "${id}" in ${previous} and ${source}`
+        )
+      }
+
+      if (
+        !id.trim() ||
+        !action ||
+        typeof action.label !== 'string' ||
+        !action.label.trim() ||
+        typeof action.run !== 'function'
+      ) {
+        throw new TypeError(
+          `Invalid Design action "${id}" in ${source}: expected a label and run function`
+        )
+      }
+
+      supported.add(id)
+      actions.set(id, action)
+      sources.set(id, source)
+    }
   }
+
+  for (const [index, extension] of extensions.entries()) {
+    register(
+      extension.actions ?? {},
+      extension.id === undefined
+        ? `extensions[${index}]`
+        : `extension "${extension.id}"`
+    )
+  }
+
+  register(custom, 'board actions')
 
   const owners = new Map<string, string>()
 
@@ -105,24 +134,6 @@ export function createActions<T extends DesignTools<string> = WorkspaceTools>(
         ...[...owners.keys()].filter((id) => !isEnabled(id, mask))
       ])
     ]
-  }
-
-  for (const [id, action] of entries) {
-    if (
-      !id.trim() ||
-      features.includes(id) ||
-      actions.has(id) ||
-      !action ||
-      typeof action.label !== 'string' ||
-      !action.label.trim() ||
-      typeof action.run !== 'function'
-    ) {
-      throw new TypeError(
-        'Expected a unique Design action with a label and run function'
-      )
-    }
-
-    actions.set(id, action)
   }
 
   async function runAction(id: string, tools: T) {
