@@ -224,7 +224,8 @@ The packed declarations carry the installed node schemas into property reads, co
 commands, callbacks and configured React hooks. Use the editor's field catalog for
 completion and the requested keys for result projection. Document IDs and host-owned
 strings remain dynamic. The packed consumer checks valid and invalid TypeScript calls,
-language-service completions and a real custom-node read.
+language-service completions and a real custom-node read. It also exercises standalone
+extension actions, settings with erased field schemas, and keyed fill and stroke edits.
 
 | Public surface | Name owner and inference boundary |
 | --- | --- |

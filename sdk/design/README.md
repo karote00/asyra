@@ -639,7 +639,7 @@ values?.estimate?.toFixed() // number when present on this element
 | --- | --- |
 | `getElementProperties(id, fields)` | Built-in computed fields and fields declared by installed nodes. The result contains the requested keys. Omit the list to read all available fields. |
 | `updateElement` and `common.design.editDesignElement` | Geometry and text fields accepted by the Design edit command. Use `updateSelectedNodes` for a specific custom node. |
-| `common.element` | Installed element types, node-specific creation fields, computed property updates and vector record patches. |
+| `common.element` | Installed element types, node-specific creation fields, computed property updates and typed fill, stroke and vector record patches. |
 | `common.design.readDesignContext` | The context reader's supported columns. Use `getElementProperties` for custom node data. |
 | `observe`, `features`, actions and UI | Each board's registered observations, features, commands and controls. |
 | Host and document identifiers | DOM IDs, storage keys, room IDs, element IDs and user content are supplied at runtime. |
@@ -647,7 +647,13 @@ values?.estimate?.toFixed() // number when present on this element
 A field can be absent on a particular element. If installed nodes declare the same
 field with different scalar types, narrow its value before using it. Annotating a
 registration as a broad dictionary discards the literal names available to TypeScript.
-For an extension that declares its actions in a separate module, use
+A settings variable annotated as `WorkspaceOptions<'ticket'>` retains the node ID.
+Its custom fields can be read by name and their values have type `unknown`.
+Use `const settings = { extensions: [ticket] } satisfies WorkspaceOptions<'ticket'>`
+to preserve field completion and spelling checks when sharing settings across files.
+
+An independent `WorkspaceExtension<'addTicket', never, 'ticket'>` can create its own
+`ticket` inside an action. If the action also needs the exact field names and types, use
 `satisfies WorkspaceExtension<'addTicket', never, 'ticket', readonly [typeof ticket]>`
 to give those action callbacks the same field checks before a host installs the extension.
 

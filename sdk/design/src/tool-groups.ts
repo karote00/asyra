@@ -3,7 +3,6 @@ import type {
   WorkspaceTool,
   WorkspaceOptions,
   WorkspaceExtension,
-  WorkspaceUIGroup,
   InspectorRowId,
   ToolPlacement,
   ToolGroups
@@ -22,7 +21,10 @@ export function createToolGroups(
   mountNative: (id: string, target: HTMLElement) => () => void,
   mountInspectorRow: (id: InspectorRowId, container: HTMLElement) => () => void
 ) {
-  const groups = new Map<string, WorkspaceUIGroup<string>>()
+  const groups = new Map<
+    string,
+    NonNullable<WorkspaceOptions<string>['ui']>[number]
+  >()
   const inspectorHomes = new Map<string, HTMLElement>()
   const inspectorRefs: Partial<
     Record<InspectorRowId, (element: HTMLElement | null) => void>

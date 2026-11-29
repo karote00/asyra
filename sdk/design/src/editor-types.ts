@@ -7,6 +7,8 @@ import type {
   WorkspaceTool
 } from './features.js'
 import type {
+  DeclaredNodes,
+  NodeDefinition,
   InstalledNode,
   NodeCatalog,
   NodeValues
@@ -36,7 +38,7 @@ export interface DesignTools<Tool extends string = DesignTool> {
   save(): Promise<unknown>
 }
 export interface WorkspaceTools<
-  Catalog extends NodeCatalog = NodeCatalog,
+  Catalog extends NodeCatalog = DeclaredNodes<string>,
   Feature extends string = string
 >
   extends DesignTools<WorkspaceTool>, WorkspaceEditingTools<Catalog, Feature> {
@@ -213,10 +215,6 @@ export interface ToolGroups<
 
 export type { WorkspaceNode }
 
-interface NodeDefinition<Id extends string> {
-  readonly id: Id
-  readonly node: WorkspaceNode
-}
 // A configured board validates edits against the registered definition, even if a caller
 // passes a structurally compatible object with additional fields.
 type BoardNode<
@@ -241,7 +239,7 @@ export type WorkspaceExtension<
   Id extends string = string,
   GroupId extends string = string,
   OwnerId extends string = Id,
-  Catalog extends NodeCatalog = NodeCatalog
+  Catalog extends NodeCatalog = DeclaredNodes<OwnerId>
 > = (
   | { readonly id: OwnerId; readonly node: WorkspaceNode }
   | { readonly id?: OwnerId; readonly node?: never }
@@ -271,7 +269,7 @@ export interface WorkspaceOptions<
   GroupId extends string = string,
   OwnerId extends string = Id,
   StandaloneId extends string = Id,
-  Catalog extends NodeCatalog = NodeCatalog
+  Catalog extends NodeCatalog = DeclaredNodes<OwnerId>
 > extends Omit<
   DesignOptions<Id | OwnerId | StandaloneId>,
   'toolbar' | 'actions'
@@ -292,12 +290,13 @@ export interface WorkspaceOptions<
 
   /** Automatically restore and save committed edits in this browser under a stable board key. */
   storageKey?: string
-  extensions?: readonly WorkspaceExtension<
+  // Infer the owner from its declaration; callbacks consume the inferred ID.
+  extensions?: readonly (WorkspaceExtension<
     Id,
     GroupId,
-    OwnerId,
+    NoInfer<OwnerId>,
     NoInfer<Catalog>
-  >[] &
+  > & { readonly id?: OwnerId })[] &
     Catalog
   /** Standalone UI groups in their default placements, in display order. */
   ui?: readonly (WorkspaceUIGroup<
@@ -323,7 +322,7 @@ export type DesignEditor<
   Tool extends string = WorkspaceTool,
   GroupId extends string = string extends Id ? string : never,
   ActionId extends string = Id,
-  Catalog extends NodeCatalog = NodeCatalog
+  Catalog extends NodeCatalog = DeclaredNodes<Id>
 > = ToolsFor<Tool, Catalog, WorkspaceFeature | Id> &
   (WorkspaceTool extends Tool
     ? {

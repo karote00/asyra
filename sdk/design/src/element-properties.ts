@@ -11,6 +11,16 @@ import type { Fill, Stroke } from './workspace-tools.js'
 
 /** A board infers field names from its installed node definitions. */
 export type NodeCatalog = readonly object[]
+export interface NodeDefinition<Id extends string> {
+  readonly id: Id
+  readonly node: WorkspaceNode
+}
+/** Owner IDs survive an explicit settings annotation even when its field schema is erased. */
+export type DeclaredNodes<Id extends string> = readonly (
+  | ([Id] extends [never] ? never : NodeDefinition<Id>)
+  | { readonly id?: Id; readonly node?: never }
+)[]
+
 type NodeFields<Entry> = Entry extends { readonly node: infer Node }
   ? 'fields' extends keyof Node
     ? NonNullable<Node['fields']>
@@ -41,10 +51,13 @@ type Builtins = Omit<ComputedAttrs, 'type' | 'name' | 'fills' | 'strokes'> &
   }
 
 /** A string element ID can refer to any installed node. Shared names retain every possible value type. */
-export type ElementProperties<Catalog extends NodeCatalog = NodeCatalog> = {
-  [K in keyof Builtins | (Keys<NodeFields<Catalog[number]>> & string)]?:
-    ValueOf<Builtins, K> | Scalar<ValueOf<NodeFields<Catalog[number]>, K>>
-}
+export type ElementProperties<Catalog extends NodeCatalog = NodeCatalog> =
+  string extends Keys<NodeFields<Catalog[number]>>
+    ? Partial<Builtins> & Readonly<Record<string, unknown>>
+    : {
+        [K in keyof Builtins | (Keys<NodeFields<Catalog[number]>> & string)]?:
+          ValueOf<Builtins, K> | Scalar<ValueOf<NodeFields<Catalog[number]>, K>>
+      }
 
 export type InstalledNode<Catalog extends NodeCatalog> = Extract<
   Catalog[number],

@@ -8,11 +8,12 @@ import type {
 
 type Common = typeof common
 type Replace<Base, Overrides> = Omit<Base, keyof Overrides> & Overrides
+// Keep the method signature when specializing a common API for a board's registrations.
 type WithFirst<Call, Value> = Call extends (
   first: never,
   ...rest: infer Rest
 ) => infer Result
-  ? (first: Value, ...rest: Rest) => Result
+  ? { call(first: Value, ...rest: Rest): Result }['call']
   : never
 type WithResult<Call, Value> = Call extends (...args: infer Args) => unknown
   ? (...args: Args) => Value
@@ -39,21 +40,33 @@ type EditorSnapshot = Omit<KnownSnapshot, 'primaryTool'> &
 type ElementAPI = Common['element']
 type Update = ElementAPI['updateElementProperties']
 type Patch = Parameters<ElementAPI['patchElementProperties']>[0][number]
+type RecordFields = {
+  [K in keyof VectorTopology]: Partial<
+    Omit<VectorTopology[K][string], 'id' | 'type'>
+  >
+} & {
+  fills: Parameters<Common['fills']['updateFillFields']>[2]
+  strokes: Parameters<Common['strokes']['updateStrokeFields']>[2]
+}
 type RecordEdit = {
-  [K in keyof VectorTopology]: {
+  [K in keyof RecordFields]: {
     readonly key: K
     readonly remove?: readonly string[]
     readonly set?: Readonly<
       Record<
         string,
-        Partial<Omit<VectorTopology[K][string], 'id' | 'type'>> & {
+        RecordFields[K] & {
           id?: never
           type?: never
         }
       >
     >
   }
-}[keyof VectorTopology]
+}[keyof RecordFields]
+
+// An element's ID cannot be patched, including through a widened field index.
+type WritableProperties<Catalog extends NodeCatalog> =
+  ElementProperties<Catalog> & { id?: never }
 
 interface ElementOverrides<Catalog extends NodeCatalog> {
   createElement: WithFirst<
@@ -99,12 +112,12 @@ interface ElementOverrides<Catalog extends NodeCatalog> {
 
   updateElementProperties(
     ids: Parameters<Update>[0],
-    values: Omit<ElementProperties<Catalog>, 'id'>,
+    values: WritableProperties<Catalog>,
     options?: Parameters<Update>[2]
   ): ReturnType<Update>
   patchElementProperties(
     patches: readonly (Omit<Patch, 'values' | 'records'> & {
-      values?: Omit<ElementProperties<Catalog>, 'id'>
+      values?: WritableProperties<Catalog>
       records: readonly RecordEdit[]
     })[],
     options?: Parameters<ElementAPI['patchElementProperties']>[1]

@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { appendFile, copyFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
+import { URL } from 'node:url'
 import ts from 'typescript'
 import { withConsumer } from './packed-consumer.mjs'
 
@@ -107,6 +108,40 @@ test('packed Design suggests the installed property catalog in TypeScript and re
           path.join(cwd, 'main.js'),
           "import { drawTicket } from './property-catalog.ts'\nglobalThis.result = drawTicket(document.body.appendChild(document.createElement('div')))"
         )
+    }
+  )
+})
+
+test('packed Design supports independently authored extensions, annotated settings and inspector record edits', async () => {
+  await withConsumer(
+    ['sdk/canvas', 'sdk/design'],
+    'workspace.js',
+    async (page) => {
+      assert.deepEqual(await page.evaluate(() => globalThis.result), [
+        8,
+        11,
+        { opacity: 0.25, width: 7 }
+      ])
+    },
+    {
+      async prepare(cwd) {
+        await copyFile(
+          new URL('../types/customization.ts', import.meta.url),
+          path.join(cwd, 'customization.ts')
+        )
+        await appendFile(
+          path.join(cwd, 'consumer.ts'),
+          "\nimport './customization'\n"
+        )
+        await writeFile(
+          path.join(cwd, 'main.js'),
+          [
+            "import { useExtension, useSettings, useInspector } from './customization.ts'",
+            "const host = document.body.appendChild(document.createElement('div'))",
+            'globalThis.result = (async () => [await useExtension(host), await useSettings(host), await useInspector(host)])()'
+          ].join('\n')
+        )
+      }
     }
   )
 })

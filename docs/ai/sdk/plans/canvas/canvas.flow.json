@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "canvas",
-  "revision": 90,
+  "revision": 91,
   "definition": {
     "title": "Canvas SDK",
     "purpose": "Bind a blank host surface and opt into independent product SDKs.",
@@ -76,10 +76,10 @@
         "status": "passed",
         "binding": "f5ba4f395e7ab446d301c17c8ed7f618ccf6123d88ff788954cc1265cde0bf52",
         "actor": "packed-consumer",
-        "executionId": "4e19622c-fd8f-4bd5-ad1b-8f980c238a61",
+        "executionId": "e66ef90f-85bc-443c-93b7-0d7ed2b63f63",
         "caseId": "canvas/consumer",
         "summary": "Separate packed base, design and simulation installations passed type, build and Chromium checks.",
-        "at": "2026-11-29T15:15:20.835Z"
+        "at": "2026-11-29T17:18:35.140Z"
       }
     ],
     "notes": [],
