@@ -30,6 +30,8 @@ export async function openBoard(container: HTMLDivElement) {
   // @ts-expect-error Unknown rows are not part of the template catalog.
   editor.getUI('missingRow')
 
+  // @ts-expect-error A standalone inspector row has no runnable command.
+  await editor.runAction('positionRow')
   editor.isFeatureEnabled('positionRow')
   await editor.setDisabledFeatures(['positionRow', 'approval'])
 
@@ -77,6 +79,9 @@ export async function reviewBoard(container: HTMLDivElement) {
               // @ts-expect-error A missing panel is outside this extension's catalog.
               owner.getUI('missingPanel')
               owner.isFeatureEnabled('review')
+              owner.runAction('inspect')
+              // @ts-expect-error The extension ID controls availability only.
+              owner.runAction('review')
             }
           }
         }
@@ -86,9 +91,26 @@ export async function reviewBoard(container: HTMLDivElement) {
   })
 
   editor.getUI('reviewPanel')
+  await editor.runAction('inspect')
+  editor.getUI('action.inspect')
+  editor.toolGroups.moveUITo({ reviewPanel: 'details' })
+  // @ts-expect-error An extension owner has no runnable command of its own.
+  await editor.runAction('review')
+  // @ts-expect-error Only registered commands have action buttons.
+  editor.getUI('action.review')
+  // @ts-expect-error A move requires an installed UI component.
+  editor.toolGroups.moveUITo({ 'action.review': 'details' })
   editor.observe('fills', (value) => Array.isArray(value) && value[0]?.ids)
   editor.observe('typography', (value) => value?.fontFamily)
   editor.observe('localSave', (value) => value === 'failed')
   // @ts-expect-error Unknown projections cannot be observed.
   editor.observe('typorgaphy', () => undefined)
+}
+
+export function invalidPlacement(container: HTMLDivElement) {
+  // @ts-expect-error A node ID does not register an action button.
+  return createDesign(container, {
+    extensions: [approval],
+    moveUITo: { 'action.approval': 'details' }
+  })
 }

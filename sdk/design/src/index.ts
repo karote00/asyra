@@ -114,12 +114,7 @@ export function createDesign<
 >(
   target: Host & { getContext?: never },
   options: Omit<
-    WorkspaceOptions<
-      Extensions[number] | Id | OwnerId,
-      GroupId,
-      OwnerId,
-      StandaloneId
-    >,
+    WorkspaceOptions<Extensions[number] | Id, GroupId, OwnerId, StandaloneId>,
     'extensions' | 'actions'
   > & {
     extensions: readonly [
@@ -139,12 +134,14 @@ export function createDesign<
       | DesignEditor<
           Extensions[number] | Id | OwnerId | StandaloneId,
           WorkspaceTool,
-          GroupId | StandaloneId
+          GroupId | StandaloneId,
+          Extensions[number] | Id
         >
     : DesignEditor<
         Extensions[number] | Id | OwnerId | StandaloneId,
         WorkspaceTool,
-        GroupId | StandaloneId
+        GroupId | StandaloneId,
+        Extensions[number] | Id
       >
 >
 export function createDesign<
@@ -162,12 +159,14 @@ export function createDesign<
       | DesignEditor<
           Id | OwnerId | StandaloneId,
           WorkspaceTool,
-          GroupId | StandaloneId
+          GroupId | StandaloneId,
+          Id
         >
     : DesignEditor<
         Id | OwnerId | StandaloneId,
         WorkspaceTool,
-        GroupId | StandaloneId
+        GroupId | StandaloneId,
+        Id
       >
 >
 export async function createDesign(
