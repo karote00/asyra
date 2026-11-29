@@ -234,6 +234,11 @@ same editor. Feature changes issued during a reset apply to the reopened session
 
 ## Customize the tools
 
+For a React button used in one place, its `onClick` can call an editor method
+directly. Register a named action when several controls should share the command
+or the host needs to disable it by ID. Either button can display inline SVG or
+an image. See [two complete React icon button examples](UI.md#add-a-custom-react-button).
+
 Pass an ordered toolbar list to choose the built-in controls and add your own
 named actions. A callback receives the same Design tools as the host. For
 example, inserting a card below creates one undoable rectangle.

@@ -75,6 +75,108 @@ Here `register` stores the live instance by board ID and returns a function
 that removes that registration. The shared toolbar can operate on one ID or
 iterate over the currently registered boards.
 
+## Add a custom React button
+
+Both examples add one undoable rectangle and log its ID in the browser console.
+Choose how to handle the click independently of how the icon looks.
+
+### Call the editor from one button
+
+Use this for an operation local to a component. The button reads the editor from
+the nearest provider and calls its drawing API directly.
+
+```tsx
+import { AsyraDesign, DesignEditorProvider, useDesignEditor } from '@asyra/design/react'
+
+function AddCardButton() {
+  const editor = useDesignEditor()
+
+  return (
+    <button type="button" aria-label="Add card" disabled={!editor} onClick={() => {
+      if (!editor) return
+      const id = editor.drawRectangle({ x: 40, y: 40, width: 160, height: 80 })
+      console.log('Card created:', id)
+    }}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="2" />
+        <path d="M8 12h8m-4-4v8" />
+      </svg>
+    </button>
+  )
+}
+
+export default function App() {
+  return (
+    <DesignEditorProvider>
+      <aside><AddCardButton /></aside>
+      <AsyraDesign />
+    </DesignEditorProvider>
+  )
+}
+```
+
+### Register a command shared by several controls
+
+Use a named action when other controls will call `runAction('addCard')` or the
+product needs to disable `addCard` or its owner `cardTools`. The board and
+its typed hook come from the same definition. This example uses an image you
+supply at `/icons/add-card.png` (in Vite, `public/icons/add-card.png`).
+
+```tsx
+import { createDesignBoard, DesignEditorProvider } from '@asyra/design/react'
+
+const { Board, useDesignEditor } = createDesignBoard({
+  extensions: [{
+    id: 'cardTools',
+    actions: {
+      addCard: {
+        label: 'Add card',
+        run(editor) {
+          const id = editor.drawRectangle({ x: 40, y: 40, width: 160, height: 80 })
+          console.log('Card created:', id)
+        }
+      }
+    }
+  }]
+})
+
+function AddCardButton() {
+  const editor = useDesignEditor()
+
+  return (
+    <button type="button" aria-label="Add card" disabled={!editor}
+      onClick={() => editor?.runAction('addCard')}>
+      <img src="/icons/add-card.png" alt="" width="20" height="20" />
+    </button>
+  )
+}
+
+export default function App() {
+  return (
+    <DesignEditorProvider>
+      <aside><AddCardButton /></aside>
+      <Board toolbar={false} />
+    </DesignEditorProvider>
+  )
+}
+```
+
+The second example hides the entire built-in toolbar and shows the sidebar
+button. Rendering `<Board />` alone instead gives this action an automatic
+text button labeled **Add card** in the top toolbar. A custom `toolbar` list
+controls which actions appear. An action requires a nonempty string `label`;
+the built-in button displays that text. Your JSX controls what the sidebar
+button displays. Keep its accessible name on the button with `aria-label`;
+either example can use the inline SVG or an `<img>` pointing to an SVG, PNG,
+JPEG, GIF or WebP file.
+
+JSX places a product-owned button directly in its parent. For an icon shipped
+with a reusable extension and displayed in the built-in toolbar, register a
+[UI group](README.md#mount-extension-ui) with `placement: 'toolbar.top'` and
+mount your icon button there. An extension with its own UI group supplies its
+own default controls. Use `uiTargets` when you want to **move** registered UI
+to another host element.
+
 ## Move UI into an existing container
 
 If your product already renders a toolbar container, give it an ID and pass
