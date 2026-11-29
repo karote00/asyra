@@ -618,6 +618,39 @@ Observations survive reset, and unsubscribe or destroy releases them.
 For a one-time read of the current interaction state, call
 `editor.common.systemContext.getSnapshot()` on the workspace editor.
 
+### TypeScript field completion
+
+Declare node definitions with `as const satisfies WorkspaceExtension` to preserve their
+field names in reusable modules. Inline registrations work too. Both `createDesign`
+and a configured React board's `onMount` and `useDesignEditor()` infer the installed fields.
+
+```ts
+const ticket = {
+  id: 'ticket',
+  node: { name: 'Ticket', fields: { estimate: 0, approved: false } }
+} as const satisfies WorkspaceExtension
+
+const editor = await createDesign(host, { extensions: [ticket] })
+const values = editor.getElementProperties(id, ['width', 'estimate', 'approved'])
+values?.estimate?.toFixed() // number when present on this element
+```
+
+| API | Names available in the editor |
+| --- | --- |
+| `getElementProperties(id, fields)` | Built-in computed fields and fields declared by installed nodes. The result contains the requested keys. Omit the list to read all available fields. |
+| `updateElement` and `common.design.editDesignElement` | Geometry and text fields accepted by the Design edit command. Use `updateSelectedNodes` for a specific custom node. |
+| `common.element` | Installed element types, node-specific creation fields, computed property updates and vector record patches. |
+| `common.design.readDesignContext` | The context reader's supported columns. Use `getElementProperties` for custom node data. |
+| `observe`, `features`, actions and UI | Each board's registered observations, features, commands and controls. |
+| Host and document identifiers | DOM IDs, storage keys, room IDs, element IDs and user content are supplied at runtime. |
+
+A field can be absent on a particular element. If installed nodes declare the same
+field with different scalar types, narrow its value before using it. Annotating a
+registration as a broad dictionary discards the literal names available to TypeScript.
+For an extension that declares its actions in a separate module, use
+`satisfies WorkspaceExtension<'addTicket', never, 'ticket', readonly [typeof ticket]>`
+to give those action callbacks the same field checks before a host installs the extension.
+
 Text creation, marquee bounds and path anchors use workspace coordinates.
 `moveElements` takes absolute element positions in their parent.
 `zoomTo(scale, center)` and gradient handle commands take pixel coordinates

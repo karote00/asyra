@@ -1,13 +1,21 @@
+import type {
+  ElementProperties,
+  ElementType,
+  NodeCatalog
+} from './element-properties.js'
+import type { PrimaryToolType } from './common.js'
+import type { WorkspaceFeature } from './features.js'
+export type { ElementProperties } from './element-properties.js'
 import type { Rectangle } from './index.js'
 
 export interface Point {
   x: number
   y: number
 }
-export interface Layer {
+export interface Layer<Catalog extends NodeCatalog = NodeCatalog> {
   id?: string
   name?: string
-  type?: string
+  type?: ElementType<Catalog> | 'workspace'
   parentId?: string
   children?: string[]
   lock?: boolean
@@ -21,7 +29,7 @@ export interface Gradient {
 type ColorFormat = 'hex' | 'rgb' | 'hsl' | 'hwb' | 'oklch' | 'hsb' | 'css'
 export interface Fill {
   id: string
-  type: string
+  type: 'fill'
   kind: 'gradient' | 'solid'
   color: string
   opacity: number
@@ -32,7 +40,7 @@ export interface Fill {
 }
 export interface Stroke {
   id: string
-  type: string
+  type: 'stroke'
   style: 'solid' | 'dashed'
   position: 'inside' | 'outside' | 'center'
   joinType: 'bevel' | 'miter' | 'round'
@@ -79,24 +87,19 @@ export interface CollaborationState {
     type: 'disconnected' | 'reconnected' | 'storage-failed' | 'conflicted'
   }
 }
-export interface ElementProperties extends Partial<Rectangle> {
-  fills?: Fill[]
-  strokes?: Stroke[]
-  text?: string
-  rotation?: number
-  [key: string]: unknown
-}
-
 export type LocalSaveState = 'saving' | 'saved' | 'failed' | null
 
-export interface WorkspaceObservations {
+export interface WorkspaceObservations<
+  Feature extends string = string,
+  Catalog extends NodeCatalog = NodeCatalog
+> {
   localSave: LocalSaveState
-  x: number | string
-  y: number | string
-  width: number | string
-  height: number | string
-  rotation: number | string
-  primaryTool: string
+  x: number | 'MIX'
+  y: number | 'MIX'
+  width: number | 'MIX'
+  height: number | 'MIX'
+  rotation: number | 'MIX'
+  primaryTool: PrimaryToolType | 'none'
   fills: import('./common.js').FillRowAttrs[] | 'MIX'
   strokes: import('./common.js').StrokeRowAttrs[] | 'MIX'
   typography: import('./common.js').TextData | null
@@ -108,9 +111,9 @@ export interface WorkspaceObservations {
   selectedVectorSegment: import('./common.js').SelectedVectorSegmentState | null
   pathEditingContinuation:
     import('./common.js').PathEditingContinuationState | null
-  disabledFeatures: readonly string[]
+  disabledFeatures: readonly Feature[]
   elementSelection: ReadonlySet<string>
-  elementDataMap: Readonly<Record<string, Layer>>
+  elementDataMap: Readonly<Record<string, Layer<Catalog>>>
   flattenedElementIds: readonly string[]
   hoveredElementId: string | null
   viewportPosition: Point
@@ -118,17 +121,24 @@ export interface WorkspaceObservations {
   collaboration: CollaborationState | null
 }
 
-export interface WorkspaceEditingTools {
+export interface WorkspaceEditingTools<
+  Catalog extends NodeCatalog = NodeCatalog,
+  Feature extends string = WorkspaceFeature
+> {
   readonly observeKeys: readonly (keyof WorkspaceObservations)[]
   getLayers(): {
     workspaceId: string | null
     ids: string[]
-    elements: Record<string, Layer>
+    elements: Record<string, Layer<Catalog>>
   }
-  getElementProperties(
+  getElementProperties<
+    K extends keyof ElementProperties<Catalog> =
+      keyof ElementProperties<Catalog>
+  >(
     id: string,
-    fields?: readonly string[]
-  ): ElementProperties | undefined
+    // Keep all registered names visible in completion while inferring the requested projection.
+    fields?: readonly K[] & readonly (keyof ElementProperties<Catalog>)[]
+  ): Pick<ElementProperties<Catalog>, K> | undefined
   getViewport(): { position: Point; scale: number }
   panTo(position: Point): void
   zoomTo(scale: number, center: Point): void
@@ -205,6 +215,6 @@ export interface WorkspaceEditingTools {
   downloadRecoveryFile(): Promise<void>
   observe<K extends keyof WorkspaceObservations>(
     key: K,
-    listener: (value: WorkspaceObservations[K]) => void
+    listener: (value: WorkspaceObservations<Feature, Catalog>[K]) => void
   ): () => void
 }

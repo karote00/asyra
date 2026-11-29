@@ -1,4 +1,7 @@
-import type { DesignContextQuery } from './design-context-fields'
+import type {
+  DesignContextField,
+  DesignContextQuery
+} from './design-context-fields'
 export type { DesignContextQuery } from './design-context-fields'
 import {
   designContextFields,
@@ -365,8 +368,8 @@ export const createDesignContextReader =
       const computed = fields.length
         ? (source.getElementComputedData(id, fields) ?? {})
         : {}
-      const properties: Record<string, unknown> = {}
-      const truncatedFields: string[] = []
+      const properties: Partial<Record<DesignContextField, unknown>> = {}
+      const truncatedFields: DesignContextField[] = []
 
       for (const field of fields) {
         const value = computed[field]

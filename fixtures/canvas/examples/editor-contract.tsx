@@ -77,3 +77,14 @@ export function useTicketCommands() {
   // @ts-expect-error Built-in hooks only promise built-in commands.
   builtin?.runAction('undoo')
 }
+
+export const fieldBoard = (
+  <Board
+    options={{ extensions: [marker] }}
+    onMount={(editor) => {
+      editor.getElementProperties('id', ['abc'])?.abc?.toFixed()
+      // @ts-expect-error React infers the installed fields.
+      editor.getElementProperties('id', ['abbc'])
+    }}
+  />
+)

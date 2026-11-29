@@ -13,6 +13,10 @@ import path from 'node:path'
 import process from 'node:process'
 import { URL, fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
+import {
+  DEFAULT_COMPONENT_DEFINITIONS,
+  TEXT_COMPONENT_DEFINITION
+} from '@asyra/preset'
 
 const require = createRequire(import.meta.url)
 const app = fileURLToPath(new URL('.', import.meta.url))
@@ -26,6 +30,15 @@ export async function buildCommonTypes(outDir) {
   const temp = await mkdtemp(path.join(scratch, 'declarations-'))
 
   try {
+    const types = [
+      ...DEFAULT_COMPONENT_DEFINITIONS,
+      TEXT_COMPONENT_DEFINITION
+    ].map((component) => JSON.stringify(component.type))
+
+    await writeFile(
+      path.join(outDir, 'element-types.d.ts'),
+      'export type BuiltinElementType = ' + types.join(' | ') + '\n'
+    )
     const entry = path.join(temp, 'workspace/common.d.ts')
     const config = path.join(temp, 'emit.json')
 

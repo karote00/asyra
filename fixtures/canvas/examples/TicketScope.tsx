@@ -30,3 +30,18 @@ export function TicketToolbar() {
 export function TicketDocument({ snapshot }: { snapshot: unknown }) {
   return <Board options={{ document: snapshot }} />
 }
+
+export function useTicketStatus() {
+  const editor = fieldBoard.useDesignEditor()
+
+  // @ts-expect-error Only registered fields are available to this board's hook.
+  editor?.getElementProperties('id', ['sttaus'])
+
+  return editor?.getElementProperties('id', ['status'])?.status?.toUpperCase()
+}
+
+const fieldBoard = createDesignBoard({
+  extensions: [
+    { id: 'ticket', node: { name: 'Ticket', fields: { status: '' } } }
+  ]
+})

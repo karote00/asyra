@@ -215,7 +215,7 @@ export async function withConsumer(
     ].join('\n')
   )
   const designTypeTests = packages.includes('sdk/design')
-    ? ['design.ts', 'extensions.ts']
+    ? ['design.ts', 'extensions.ts', 'property-catalog.ts']
     : []
 
   for (const file of designTypeTests) {

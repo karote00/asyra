@@ -9,7 +9,7 @@ import { strokeApis } from './strokes'
 export interface DesignElementEdit {
   elementId: string
   name?: string
-  properties?: Record<string, string | number>
+  properties?: EditableDesignProperties
   fillColor?: string
   strokeColor?: string
 }
@@ -31,7 +31,13 @@ export interface DesignEditApis {
   fill(id: string, color: string): boolean
   stroke(id: string, color: string): boolean
 }
-const geometryFields = ['x', 'y', 'width', 'height', 'rotation']
+const geometryKeys = ['x', 'y', 'width', 'height', 'rotation'] as const
+const geometryFields: readonly string[] = geometryKeys
+
+export type EditableDesignProperties = Partial<
+  Record<(typeof geometryKeys)[number], number> &
+    import('@asyra/preset').TextData
+>
 const textFields = Object.keys(DEFAULT_TEXT_DATA)
 const observationFields = [...geometryFields, ...textFields, 'fills', 'strokes']
 const options = Object.freeze({

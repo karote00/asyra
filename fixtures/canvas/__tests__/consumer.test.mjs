@@ -19,6 +19,7 @@ import './workspace-components.mjs'
 import './workspace-extension-contracts.mjs'
 import './local-save-navigation.mjs'
 import './feature-parity.mjs'
+import './property-catalog.mjs'
 
 test('a standalone canvas binding preserves host pixels and owns only mount and disposal', async () => {
   await withConsumer(['sdk/canvas'], 'bare.js', async (page) => {

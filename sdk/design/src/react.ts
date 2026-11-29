@@ -11,6 +11,7 @@ import {
   type HTMLAttributes
 } from 'react'
 import type { DesignEditor, WorkspaceOptions, WorkspaceTool } from './index.js'
+import type { NodeCatalog } from './element-properties.js'
 import { designTag, type DesignElement } from './element.js'
 
 import { EditorScope, useScopedEditor } from './react-editor-scope.js'
@@ -22,14 +23,16 @@ type BoardProps<
   Id extends string,
   GroupId extends string,
   OwnerId extends string,
-  StandaloneId extends string
+  StandaloneId extends string,
+  Catalog extends NodeCatalog
 > = HostProps &
   Pick<
     WorkspaceOptions<
       NoInfer<Id>,
       NoInfer<GroupId>,
       NoInfer<OwnerId>,
-      NoInfer<StandaloneId>
+      NoInfer<StandaloneId>,
+      NoInfer<Catalog>
     >,
     | 'storageKey'
     | 'hideUI'
@@ -38,7 +41,7 @@ type BoardProps<
     | 'panels'
     | 'toolbar'
   > & {
-    options?: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId>
+    options?: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId, Catalog>
     /** Receive an active startup failure instead of reporting it as an unhandled browser error. */
     onMountError?: (reason: Error) => void
     onMount?: (
@@ -46,7 +49,8 @@ type BoardProps<
         NoInfer<Id | OwnerId | StandaloneId>,
         WorkspaceTool,
         NoInfer<GroupId | StandaloneId>,
-        NoInfer<Id>
+        NoInfer<Id>,
+        NoInfer<Catalog>
       >
     ) => void
   }
@@ -73,7 +77,8 @@ function useBoard<
   const Id extends string = never,
   GroupId extends string = never,
   OwnerId extends string = never,
-  StandaloneId extends string = never
+  StandaloneId extends string = never,
+  const Catalog extends NodeCatalog = NodeCatalog
 >(
   {
     onMount,
@@ -87,7 +92,7 @@ function useBoard<
     panels = options?.panels,
     toolbar = options?.toolbar,
     ...props
-  }: BoardProps<Id, GroupId, OwnerId, StandaloneId>,
+  }: BoardProps<Id, GroupId, OwnerId, StandaloneId, Catalog>,
   definition?: symbol
 ): ReactElement | null {
   const client = useSyncExternalStore(subscribeToClient, onClient, onServer)
@@ -162,7 +167,8 @@ function useBoard<
             Id | OwnerId | StandaloneId,
             WorkspaceTool,
             GroupId | StandaloneId,
-            Id
+            Id,
+            Catalog
           >
         >
       ) => onMount(event.detail))
@@ -174,8 +180,9 @@ export function AsyraDesign<
   const Id extends string = never,
   GroupId extends string = never,
   OwnerId extends string = never,
-  StandaloneId extends string = never
->(props: BoardProps<Id, GroupId, OwnerId, StandaloneId>) {
+  StandaloneId extends string = never,
+  const Catalog extends NodeCatalog = NodeCatalog
+>(props: BoardProps<Id, GroupId, OwnerId, StandaloneId, Catalog>) {
   return useBoard(props)
 }
 
@@ -184,19 +191,24 @@ export function createDesignBoard<
   const Id extends string = never,
   GroupId extends string = never,
   OwnerId extends string = never,
-  StandaloneId extends string = never
->(options: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId>) {
+  StandaloneId extends string = never,
+  const Catalog extends NodeCatalog = NodeCatalog
+>(options: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId, Catalog>) {
   const definition = Symbol('Design board definition')
 
   type Editor = DesignEditor<
     Id | OwnerId | StandaloneId,
     WorkspaceTool,
     GroupId | StandaloneId,
-    Id
+    Id,
+    Catalog
   >
 
   function Board(
-    props: Omit<BoardProps<Id, GroupId, OwnerId, StandaloneId>, 'options'> & {
+    props: Omit<
+      BoardProps<Id, GroupId, OwnerId, StandaloneId, Catalog>,
+      'options'
+    > & {
       options?: Pick<
         WorkspaceOptions,
         'document' | 'collaboration' | 'storageKey'

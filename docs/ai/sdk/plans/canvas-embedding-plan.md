@@ -219,3 +219,17 @@ document reports its own writes and retries the latest state. Preserve collabora
 recovery, hidden chrome, exclusive placement, history and independent editors.
 Verify the declarations and actual interactions in separately packed JS and React
 consumers, including disabled controls and a failed IndexedDB write.
+
+The packed declarations carry the installed node schemas into property reads, common
+commands, callbacks and configured React hooks. Use the editor's field catalog for
+completion and the requested keys for result projection. Document IDs and host-owned
+strings remain dynamic. The packed consumer checks valid and invalid TypeScript calls,
+language-service completions and a real custom-node read.
+
+| Public surface | Name owner and inference boundary |
+| --- | --- |
+| Canvas and Simulation | Canvas accepts a host canvas and infers the tool session. Simulation takes playback times and callbacks. Neither accepts a named field or command catalog. |
+| Design editor and React | Registrations supply feature, action, UI, node and scalar field names. React props, configured hooks and mount callbacks share the board configuration. |
+| Element reads and writes | Computed fields, high-level geometry and text edits, and bounded design-context columns each follow their own owner. An arbitrary element ID cannot determine which installed node is present. |
+| Common APIs and observations | Use registered element types, vector record fields, snapshot keys, raw tool IDs and per-editor feature IDs where the SDK owns the source. Custom data sources supplied to a reader or inspection adapter own their data. |
+| Host, storage and user values | DOM targets, room and storage keys, record IDs, render layer names registered at runtime, CSS cursors and colors, text, names and opaque metadata are supplied by the host or document. |
