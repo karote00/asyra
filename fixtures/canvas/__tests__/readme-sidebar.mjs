@@ -1,30 +1,9 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import path from 'node:path'
 import test from 'node:test'
 import { expect } from '@playwright/test'
 import { withConsumer } from './packed-consumer.mjs'
 
-async function prepareSidebar(cwd) {
-  const readme = await readFile(
-    path.join(cwd, 'node_modules/@asyra/design/README.md'),
-    'utf8'
-  )
-  const section = readme
-    .split('#### Show Position in a React sidebar\n')[1]
-    ?.split('\n#### ')[0]
-  const example = section?.match(/^```tsx\n([\s\S]*?)^```$/m)
-
-  assert.ok(
-    example,
-    'Expected the React sidebar example in the installed README'
-  )
-  await writeFile(path.join(cwd, 'examples/DrawingBoard.tsx'), example[1])
-  await writeFile(
-    path.join(cwd, 'examples/DesignBoard.tsx'),
-    "export { default as SavedBoard } from './DrawingBoard'\n"
-  )
-}
+import { prepareReactExample } from './readme-example.mjs'
 
 test('packed Design README sidebar moves one Position row and preserves the editor and Undo', async (t) => {
   await withConsumer(
@@ -104,6 +83,9 @@ test('packed Design README sidebar moves one Position row and preserves the edit
 
       await initial.dispose()
     },
-    { firstInstall: true, prepare: prepareSidebar }
+    {
+      firstInstall: true,
+      prepare: prepareReactExample('Show Position in a React sidebar')
+    }
   )
 })

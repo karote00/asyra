@@ -5,12 +5,6 @@
 Embed a vector editor with drawing tools, layers, a property inspector and Undo/Redo.
 Use the built-in workspace or mount its controls in your own product.
 
-- [Draw your first board in React](#draw-your-first-board-in-react) or [mount it with JavaScript](#javascript).
-- [Find an editing command or feature switch](./FEATURES.md).
-- [Show Position in a React sidebar](#show-position-in-a-react-sidebar) or [move a control into an existing container](#move-a-row-into-an-existing-container).
-- [Compose and debug UI components](./UI.md).
-- [Read the release notes and integration requirements](./RELEASE_NOTES.md).
-
 ## Draw your first board in React
 
 In an existing React 19 project, install the Design SDK:
@@ -29,14 +23,145 @@ export default function App() {
 }
 ```
 
-Choose Rectangle, drag on the board, then refresh. Your drawing reopens.
-Use a distinct key for each board. For a temporary board, use
-`<AsyraDesign />`. The editor fills its parent or the viewport and loads its
-own styles. Canvas is installed as a dependency of Design.
+Choose what you want to build. Each React example can replace `App.tsx` in the same project.
 
-Server-rendered React pages use the same component. The server renders the
-surrounding page; the browser mounts the editor after hydration with its
-callbacks, UI and storage settings. Reserve space on the parent for a stable layout.
+- [Save a drawing and reopen it](#save-a-drawing-and-reopen-it) with the one-line board above.
+- [Build a custom sidebar](#show-position-in-a-react-sidebar) with the existing Position controls and Undo.
+- [Build an editor for your product](#build-an-editor-for-your-product) with a ticket node and your own toolbar.
+
+Using plain JavaScript? Start with [mounting a board in a container](#javascript).
+
+## Save a drawing and reopen it
+
+Run the `App.tsx` above. Choose Rectangle, drag to draw, then try Undo and Redo.
+Reload the page. The same rectangle should reappear. The SDK loads its own
+styles and fills its parent or the viewport. Give each local board a stable,
+distinct `storageKey`. Omit the key for a temporary board.
+
+**If the board reopens empty**, open DevTools in the host page after the toolbar
+appears. In this single-board example, paste the following into the Console,
+then draw again:
+
+```javascript
+const editor = document.querySelector('asyra-design').editor
+const stop = editor.observe('localSave', state => console.log('Local save:', state))
+```
+
+Wait for `saved` before reloading. A `null` status means this board has no local
+save key or uses collaboration. On `failed`, call `await editor.retrySaving()`
+and check the status again. If you see `saved` and still open an empty board,
+check that the page's origin and storage key match the previous session.
+Call `stop()` when done. See [document and collaboration settings](#document-and-collaboration-settings).
+
+## Show Position in a React sidebar
+
+Keep the board mounted and render `<UI.PositionRow />` wherever the sidebar
+belongs. The provider connects the row to the same editor as the board.
+
+```tsx
+import { useState } from 'react'
+import { AsyraDesign, DesignEditorProvider, UI } from '@asyra/design/react'
+
+export default function DrawingBoard() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <DesignEditorProvider>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'Close sidebar' : 'Open sidebar'}
+      </button>
+      <div style={{ display: 'flex', height: '70vh' }}>
+        <main style={{ flex: 1, minWidth: 0 }}>
+          <AsyraDesign />
+        </main>
+        {open && <aside aria-label="Position"><UI.PositionRow /></aside>}
+      </div>
+    </DesignEditorProvider>
+  )
+}
+```
+
+Select a shape and open the sidebar. Position moves out of the built-in
+inspector. Change X, close the sidebar and use Undo. The row is back in the
+inspector and shows the restored value. The selection and history belong to
+the board throughout.
+
+Type `UI.` to browse built-in React controls. In plain JavaScript, use
+`components.positionRow.mount(editor, container)` from `@asyra/design/ui`.
+See [the UI guide](UI.md) for a sidebar in a separate file, placement cleanup
+and DevTools inspection.
+
+**If the sidebar is empty**, select one rectangle, open the sidebar, then inspect
+the host page's `aside` in DevTools. Look for `[data-inspector-row="positionRow"]`
+and expand its open shadow root to see X and Y. If the row is still inside the
+board's iframe, check that the board and sidebar share one `DesignEditorProvider`.
+See [Debug a moved row](UI.md#debug-a-moved-row).
+
+## Build an editor for your product
+
+This ticket editor uses the SDK for the document, history and autosave. Your
+product owns the controls. Replace `App.tsx` with this example:
+
+```tsx
+import { createDesignBoard, DesignEditorProvider } from '@asyra/design/react'
+
+const ticket = {
+  id: 'ticket',
+  node: { name: 'Ticket', fields: { status: 'open' } }
+} as const
+
+const { Board, useDesignEditor } = createDesignBoard({
+  extensions: [ticket],
+  actions: {
+    addTicket: {
+      label: 'Add ticket',
+      run(editor) {
+        const id = editor.createNode(ticket, { x: 40, y: 40, width: 160, height: 80 })
+        if (id) {
+          editor.select([id])
+          console.log('Created ticket', id, editor.getElementProperties(id, ['status']))
+        }
+      }
+    }
+  }
+})
+
+function Toolbar() {
+  const editor = useDesignEditor()
+  return <nav aria-label="Ticket tools">
+    <button disabled={!editor} onClick={() => editor?.runAction('addTicket')}>Add ticket</button>
+    <button disabled={!editor} onClick={() => editor?.undo()}>Undo</button>
+  </nav>
+}
+
+export default function App() {
+  return <DesignEditorProvider>
+    <Toolbar />
+    <main style={{ height: '70vh' }}>
+      <Board hideUI storageKey="tickets" />
+    </main>
+  </DesignEditorProvider>
+}
+```
+
+Click **Add ticket** once. The ticket appears selected, and the Console shows
+its ID and `{ status: 'open' }`. Click **Undo** and the ticket disappears.
+When you split this example into files, export the configured `Board` and
+`useDesignEditor` together so the toolbar retains the `addTicket` type hint.
+
+**If the button stays disabled**, the hook is waiting for its board. Check the
+provider around both components. To see a startup failure, add
+`onMountError={error => console.error(error.message)}` to `Board`. To debug a
+click, put a breakpoint in `addTicket.run` and inspect the returned ID and
+properties. Keep the same node ID and definition when reopening saved tickets.
+See [custom node fields](#store-a-domain-node) and [feature availability](#disable-editing-features-or-hide-the-built-in-ui).
+
+## Integration reference
+
+Find [editing commands and feature switches](./FEATURES.md), the
+[UI composition guide](./UI.md) and [release notes](./RELEASE_NOTES.md).
+Server-rendered React pages mount the editor after hydration. Reserve space on
+the parent for a stable layout.
 
 ### Access the editor
 
@@ -275,47 +400,7 @@ reserved. Use a unique action ID such as `insertBadge` and include that ID in
 the toolbar. Reusing a built-in ID (including `group` or `fills`), or another
 action's ID, fails at startup.
 
-### Add UI to a workspace
-
-#### Show Position in a React sidebar
-
-Keep the board mounted and render `<UI.PositionRow />` wherever the sidebar
-belongs. The provider connects the row to the same editor as the board.
-
-```tsx
-import { useState } from 'react'
-import { AsyraDesign, DesignEditorProvider, UI } from '@asyra/design/react'
-
-export default function DrawingBoard() {
-  const [open, setOpen] = useState(false)
-
-  return (
-    <DesignEditorProvider>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? 'Close sidebar' : 'Open sidebar'}
-      </button>
-      <div style={{ display: 'flex', height: '70vh' }}>
-        <main style={{ flex: 1, minWidth: 0 }}>
-          <AsyraDesign />
-        </main>
-        {open && <aside aria-label="Position"><UI.PositionRow /></aside>}
-      </div>
-    </DesignEditorProvider>
-  )
-}
-```
-
-Select a shape and open the sidebar. Position moves out of the built-in
-inspector. Change X, close the sidebar and use Undo. The row is back in the
-inspector and shows the restored value. The selection and history belong to
-the board throughout.
-
-Type `UI.` to browse built-in React controls. In plain JavaScript, use
-`components.positionRow.mount(editor, container)` from `@asyra/design/ui`.
-See [the UI guide](UI.md) for a sidebar in a separate file, placement cleanup
-and DevTools inspection.
-
-#### Move a row into an existing container
+### Move a row into an existing container
 
 Move a built-in row by naming its host element. Position moves into the
 toolbar below. Dimension stays in its usual place.

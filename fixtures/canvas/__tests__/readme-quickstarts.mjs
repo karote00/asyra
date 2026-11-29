@@ -1,4 +1,6 @@
 import test from 'node:test'
+import assert from 'node:assert/strict'
+import { prepareReactExample } from './readme-example.mjs'
 import { expect } from '@playwright/test'
 import { withConsumer } from './packed-consumer.mjs'
 
@@ -44,6 +46,50 @@ test('simulation plays the example shipped in its README', async () => {
             })
         )
         .toEqual([0, 255])
+    }
+  )
+})
+
+test('packed Design README ticket editor creates, inspects and undoes a ticket using host controls', async () => {
+  await withConsumer(
+    [
+      'sdk/canvas',
+      'sdk/design',
+      'node_modules/react',
+      'node_modules/react-dom',
+      'node_modules/scheduler',
+      'node_modules/@types/react',
+      'node_modules/csstype'
+    ],
+    'first-board.js',
+    async (page) => {
+      const host = page.locator('asyra-design')
+      const add = page.getByRole('button', { name: 'Add ticket' })
+
+      await expect(add).toBeEnabled()
+      const logged = page.waitForEvent('console', (message) =>
+        message.text().startsWith('Created ticket')
+      )
+
+      await add.click()
+      const [, identifier, values] = (await logged).args()
+      const id = await identifier.jsonValue()
+
+      assert.deepEqual(await values.jsonValue(), { status: 'open' })
+      assert.deepEqual(await host.evaluate((el) => el.editor.getSelection()), [
+        id
+      ])
+
+      const present = () =>
+        host.evaluate((el, id) => el.editor.getLayers().ids.includes(id), id)
+
+      assert.ok(await present())
+      await page.getByRole('button', { name: 'Undo' }).click()
+      await expect.poll(present).toBe(false)
+    },
+    {
+      firstInstall: true,
+      prepare: prepareReactExample('Build an editor for your product')
     }
   )
 })

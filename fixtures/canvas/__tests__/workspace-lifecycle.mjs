@@ -8,6 +8,7 @@ import sharp from 'sharp'
 import ts from 'typescript'
 import { readFile } from 'node:fs/promises'
 import { withDocumentServices } from '../services.mjs'
+import { prepareReactExample, readExample } from './readme-example.mjs'
 import { verifyAutosavedRectangle } from './autosaved-rectangle.mjs'
 import { root, withConsumer } from './packed-consumer.mjs'
 
@@ -344,7 +345,7 @@ for (const development of [true, false]) {
       await withConsumer(
         react,
         'first-board.js',
-        async (page) => {
+        async (page, cwd) => {
           await page.waitForFunction(() => {
             const board = globalThis.document.querySelector('asyra-design')
 
@@ -355,9 +356,25 @@ for (const development of [true, false]) {
           await expect(
             page.getByRole('button', { name: 'Save board' })
           ).toHaveCount(0)
+          const statuses = []
+
+          page.on('console', (message) => {
+            if (message.text().startsWith('Local save: ')) {
+              statuses.push(message.text())
+            }
+          })
+          await page.evaluate(
+            await readExample(cwd, 'Save a drawing and reopen it', 'javascript')
+          )
           await verifyAutosavedRectangle(page)
+          assert.ok(statuses.includes('Local save: saving'))
+          assert.ok(statuses.includes('Local save: saved'))
         },
-        { development, firstInstall: true }
+        {
+          development,
+          firstInstall: true,
+          prepare: prepareReactExample('Draw your first board in React')
+        }
       )
     }
   )
