@@ -251,7 +251,8 @@ export type WorkspacePresentation<Id extends string = never> = Pick<
 export type DesignEditor<
   Id extends string = never,
   Tool extends string = WorkspaceTool,
-  GroupId extends string = string extends Id ? string : never
+  GroupId extends string = string extends Id ? string : never,
+  ActionId extends string = Id
 > = ToolsFor<Tool> &
   (WorkspaceTool extends Tool
     ? {
@@ -283,6 +284,6 @@ export type DesignEditor<
     isFeatureEnabled(
       id: NonNullable<DesignOptions<Id, Tool>['disabledFeatures']>[number]
     ): boolean
-    runAction(id: Command<Tool> | Id): Promise<void>
+    runAction(id: Command<Tool> | ActionId): Promise<void>
     destroy(): Promise<void>
   }

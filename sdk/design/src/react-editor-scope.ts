@@ -6,10 +6,12 @@ import {
   useSyncExternalStore,
   type ReactNode
 } from 'react'
+import type { DesignEditor } from './index.js'
 import type { DesignElement } from './element.js'
 
 function createEditorScope() {
   let host: DesignElement | null = null
+  let definition: symbol | undefined
   const listeners = new Set<() => void>()
 
   function notify() {
@@ -19,6 +21,8 @@ function createEditorScope() {
   }
 
   return {
+    getDefinition: () => definition,
+
     getSnapshot: () => host?.editor ?? null,
 
     subscribe(listener: () => void) {
@@ -29,11 +33,12 @@ function createEditorScope() {
       }
     },
 
-    bind(board: DesignElement) {
+    bind(board: DesignElement, boardDefinition?: symbol) {
       if (host) {
         throw new Error('Mount one board per DesignEditorProvider.')
       }
 
+      definition = boardDefinition
       host = board
       board.addEventListener('design-ready', notify)
       board.addEventListener('design-release', notify)
@@ -42,6 +47,7 @@ function createEditorScope() {
       return () => {
         board.removeEventListener('design-ready', notify)
         board.removeEventListener('design-release', notify)
+        definition = undefined
         host = null
         notify()
       }
@@ -63,7 +69,7 @@ export function DesignEditorProvider({ children }: { children?: ReactNode }) {
 const emptySnapshot = () => null
 
 /** Read the nearest provider's live editor, or null while its board is absent or loading. */
-export function useDesignEditor() {
+export function useScopedEditor(definition?: symbol) {
   const scope = useContext(EditorScope)
 
   if (!scope) {
@@ -72,5 +78,22 @@ export function useDesignEditor() {
     )
   }
 
-  return useSyncExternalStore(scope.subscribe, scope.getSnapshot, emptySnapshot)
+  const editor = useSyncExternalStore(
+    scope.subscribe,
+    scope.getSnapshot,
+    emptySnapshot
+  )
+
+  if (editor && definition && scope.getDefinition() !== definition) {
+    throw new Error(
+      'Use this hook under a DesignEditorProvider containing its configured Board.'
+    )
+  }
+
+  return editor
+}
+
+/** Read the built-in editor commands from the nearest board. */
+export function useDesignEditor(): DesignEditor | null {
+  return useScopedEditor() as DesignEditor | null
 }

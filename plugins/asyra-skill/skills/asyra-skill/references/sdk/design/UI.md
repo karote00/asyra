@@ -48,6 +48,11 @@ The JSX name is the registered ID with its first letter capitalized. For example
 `UI.PositionRow` and `UI.Layers`. Type `UI.` for completion. Each component
 mounts when its provider has a ready editor.
 
+For a toolbar that calls registered actions, import the zero-argument hook and
+board from the same product module created with `createDesignBoard(options)`.
+The [React configuration example](README.md#access-the-editor) shows the
+module boundary and how to display an asynchronous mount error.
+
 The nearest provider supplies the editor. Its snapshot starts at `null`,
 becomes the ready editor, and returns to `null` during document replacement
 or after the board unmounts. Closing a toolbar releases its own UI. The board

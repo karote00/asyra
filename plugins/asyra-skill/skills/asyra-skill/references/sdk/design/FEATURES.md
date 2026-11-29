@@ -64,6 +64,11 @@ Applying a feature list updates the live editor. The input
 registry skips disabled features, shared commands check the current policy,
 and the UI projects the same availability.
 
+A rejected `runAction` names the blocking feature and the requested action.
+For example, disabling the `ticket` extension reports
+`Disabled Design feature: ticket (action: addTicket)`. Disabling the action
+directly reports `addTicket` as the blocker, including when both are disabled.
+
 ## Instance-scoped common APIs
 
 Container editors expose the following groups under `editor.common`. Each method resolves against the live workspace for that editor. The packed declaration includes the signatures without runtime Framework dependencies. For example, `editor.common.viewport.getCanvasPositionFromWorkspace(point)` uses that editor’s viewport.

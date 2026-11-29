@@ -27,3 +27,23 @@ globalThis.renderMountedBoard = (storageKey, onMount) =>
   )
 
 globalThis.showBoard = (props) => root.render(createElement(Board, props))
+
+globalThis.renderTicketPair = async () => {
+  const { Board, TicketToolbar } = await import('./examples/TicketScope')
+  const { DesignEditorProvider } = await import('@asyra/design/react')
+
+  root.render(
+    ['left', 'right'].map((key) =>
+      createElement(
+        DesignEditorProvider,
+        { key },
+        createElement(
+          'section',
+          { id: key },
+          createElement(TicketToolbar),
+          createElement(Board, { hideUI: true })
+        )
+      )
+    )
+  )
+}

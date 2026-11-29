@@ -210,7 +210,20 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
         )
       } catch (error) {
         if (!startup.signal.aborted) {
-          throw error
+          const reason =
+            error instanceof Error
+              ? error
+              : new Error(String(error), { cause: error })
+          const unhandled = this.dispatchEvent(
+            new globalThis.CustomEvent('design-mount-error', {
+              detail: reason,
+              cancelable: true
+            })
+          )
+
+          if (unhandled) {
+            throw reason
+          }
         }
       } finally {
         this.#startup = undefined

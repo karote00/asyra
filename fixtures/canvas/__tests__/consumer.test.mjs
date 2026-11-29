@@ -10,6 +10,7 @@ import { withDocumentServices } from '../services.mjs'
 import { root, withConsumer } from './packed-consumer.mjs'
 import './readme-quickstarts.mjs'
 import './workspace-lifecycle.mjs'
+import './react-diagnostics.mjs'
 import './inspector-items.mjs'
 import './workspace-components.mjs'
 import './workspace-extension-contracts.mjs'
@@ -1211,7 +1212,7 @@ test('packed Design toolbar actions use the app selection, viewport, history and
 
       assert.deepEqual(
         errors,
-        commands.map((id) => 'Disabled Design feature: ' + id)
+        commands.map((id) => `Disabled Design feature: ${id} (action: ${id})`)
       )
     }
   )

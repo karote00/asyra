@@ -47,6 +47,45 @@ a replacement when the board key changes.
 <AsyraDesign onMount={editor => editor.zoomFit()} />
 ```
 
+For built-in commands, import `useDesignEditor` directly. For custom actions,
+define the board once at module scope. Its hook infers action names from the
+same options used to mount it. Each mounted instance still has its own provider.
+
+```tsx
+// ticket-board.ts
+import { createDesignBoard } from '@asyra/design/react'
+
+export const { Board, useDesignEditor } = createDesignBoard({
+  extensions: [{
+    id: 'ticket',
+    actions: {
+      addTicket: {
+        label: 'Add ticket',
+        run(editor) { editor.drawRectangle({ x: 40, y: 40, width: 160, height: 80 }) }
+      }
+    }
+  }]
+})
+```
+
+```tsx
+// TicketToolbar.tsx
+import { useDesignEditor } from './ticket-board'
+
+export function TicketToolbar() {
+  const editor = useDesignEditor()
+  return <button disabled={!editor} onClick={() => editor?.runAction('addTicket')}>Add ticket</button>
+}
+```
+
+Render `<TicketToolbar />` and the exported `<Board />` under the same
+`<DesignEditorProvider>`. TypeScript completes `addTicket` and flags a typo in
+the toolbar file. The hook returns `null` while the board is starting.
+Pass `onMountError={error => setMessage(error.message)}` to either React
+board to display a startup error. For example, a missing UI target names both
+the row and the requested host. Correct the options to retry, and clear the
+message in `onMount`. Without a handler the browser reports the error.
+
 ### Local autosave
 
 The same option works with `createDesign(container, { storageKey: 'my-board' })`.
@@ -230,6 +269,12 @@ export function Board() {
 }
 ```
 
+The target is an HTML element ID (use `my-toolbar` without a leading `#`).
+In DevTools, inspect `#my-toolbar [data-inspector-row="positionRow"]` in
+the host document and expand the row's **open shadow root** to see its
+`data-inspector-field` inputs. A document-level `querySelector` stops at
+that boundary. See [Debug a moved row](UI.md#debug-a-moved-row).
+
 For explicit group ordering, import the row definitions from Design.
 They describe the controls and their fields. Use the same definitions in a
 plain JavaScript editor or in the React component's `options.ui`.
@@ -268,8 +313,7 @@ for edits from either location.
 
 Call `editor.getUI('positionRow')` on a container editor, including the editor
 received by React's `onMount`. Its `items` exposes X and Y; Dimension exposes
-width and height. Both rows work in their default position without installing
-the optional UI package.
+width and height. Both rows ship with Design and work in their default position.
 
 Bind a numeric field to a registered node and insert it between X and Y.
 The SDK reads the selected node, applies edits and follows Undo and Redo.

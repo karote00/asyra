@@ -2,13 +2,15 @@ import {
   createElement,
   useCallback,
   useContext,
+  useMemo,
   type DetailedHTMLProps,
+  type ReactElement,
   type HTMLAttributes
 } from 'react'
 import type { DesignEditor, WorkspaceOptions, WorkspaceTool } from './index.js'
 import { designTag, type DesignElement } from './element.js'
 
-import { EditorScope } from './react-editor-scope.js'
+import { EditorScope, useScopedEditor } from './react-editor-scope.js'
 export { DesignEditorProvider, useDesignEditor } from './react-editor-scope.js'
 
 type HostProps = DetailedHTMLProps<HTMLAttributes<DesignElement>, DesignElement>
@@ -34,11 +36,14 @@ type BoardProps<
     | 'toolbar'
   > & {
     options?: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId>
+    /** Receive an active startup failure instead of reporting it as an unhandled browser error. */
+    onMountError?: (reason: Error) => void
     onMount?: (
       editor: DesignEditor<
         NoInfer<Id | OwnerId | StandaloneId>,
         WorkspaceTool,
-        NoInfer<GroupId | StandaloneId>
+        NoInfer<GroupId | StandaloneId>,
+        NoInfer<Id>
       >
     ) => void
   }
@@ -53,24 +58,27 @@ declare module 'react' {
   }
 }
 
-/** Direct board settings override the corresponding options. */
-export function AsyraDesign<
+function useBoard<
   const Id extends string = never,
   GroupId extends string = never,
   OwnerId extends string = never,
   StandaloneId extends string = never
->({
-  onMount,
-  ref,
-  options,
-  storageKey = options?.storageKey,
-  hideUI = options?.hideUI,
-  disabledFeatures = options?.disabledFeatures,
-  uiTargets = options?.uiTargets,
-  panels = options?.panels,
-  toolbar = options?.toolbar,
-  ...props
-}: BoardProps<Id, GroupId, OwnerId, StandaloneId>) {
+>(
+  {
+    onMount,
+    onMountError,
+    ref,
+    options,
+    storageKey = options?.storageKey,
+    hideUI = options?.hideUI,
+    disabledFeatures = options?.disabledFeatures,
+    uiTargets = options?.uiTargets,
+    panels = options?.panels,
+    toolbar = options?.toolbar,
+    ...props
+  }: BoardProps<Id, GroupId, OwnerId, StandaloneId>,
+  definition?: symbol
+): ReactElement {
   const scope = useContext(EditorScope)
   const bind = useCallback(
     (board: DesignElement | null) => {
@@ -78,7 +86,7 @@ export function AsyraDesign<
         return
       }
 
-      const release = scope.bind(board)
+      const release = scope.bind(board, definition)
 
       if (typeof ref === 'function') {
         const cleanup = ref(board)
@@ -104,13 +112,11 @@ export function AsyraDesign<
         }
       }
     },
-    [scope, ref]
+    [scope, ref, definition]
   )
 
-  return createElement(designTag, {
-    ...props,
-    ref: scope ? bind : ref,
-    options: {
+  const settings = useMemo(
+    () => ({
       ...options,
       storageKey,
       hideUI,
@@ -118,7 +124,20 @@ export function AsyraDesign<
       uiTargets,
       panels,
       toolbar
-    },
+    }),
+    [options, storageKey, hideUI, disabledFeatures, uiTargets, panels, toolbar]
+  )
+
+  return createElement(designTag, {
+    ...props,
+    ref: scope ? bind : ref,
+    options: settings,
+    'ondesign-mount-error':
+      onMountError &&
+      ((event: CustomEvent<Error>) => {
+        event.preventDefault()
+        onMountError(event.detail)
+      }),
     'ondesign-ready':
       onMount &&
       ((
@@ -126,11 +145,51 @@ export function AsyraDesign<
           DesignEditor<
             Id | OwnerId | StandaloneId,
             WorkspaceTool,
-            GroupId | StandaloneId
+            GroupId | StandaloneId,
+            Id
           >
         >
       ) => onMount(event.detail))
   })
+}
+
+/** Mount a workspace with optional per-instance configuration. */
+export function AsyraDesign<
+  const Id extends string = never,
+  GroupId extends string = never,
+  OwnerId extends string = never,
+  StandaloneId extends string = never
+>(props: BoardProps<Id, GroupId, OwnerId, StandaloneId>) {
+  return useBoard(props)
+}
+
+/** Define a board and its typed hook once, then share them across React files. */
+export function createDesignBoard<
+  const Id extends string = never,
+  GroupId extends string = never,
+  OwnerId extends string = never,
+  StandaloneId extends string = never
+>(options: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId>) {
+  const definition = Symbol('Design board definition')
+
+  type Editor = DesignEditor<
+    Id | OwnerId | StandaloneId,
+    WorkspaceTool,
+    GroupId | StandaloneId,
+    Id
+  >
+
+  function Board(
+    props: Omit<BoardProps<Id, GroupId, OwnerId, StandaloneId>, 'options'>
+  ) {
+    return useBoard({ ...props, options }, definition)
+  }
+
+  function useDesignEditor(): Editor | null {
+    return useScopedEditor(definition) as Editor | null
+  }
+
+  return { Board, useDesignEditor }
 }
 
 export { DesignUI, UI } from './react-components.js'

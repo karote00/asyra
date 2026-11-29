@@ -193,6 +193,11 @@ The embed step gives each React provider one board host. Sibling controls read
 the nearest provider across files. The browser host owns startup, replacement
 and disposal. Its current editor is the provider snapshot, including null while
 loading or after release. Document edits do not publish editor identities.
+A configured React board and its hook share the action catalog from one
+registration. The hook verifies the nearest ready board belongs to that
+definition. The browser host delivers active startup errors to React and keeps
+browser error reporting when unhandled. Action admission reports the disabled
+owner and attempted action from its existing registration.
 Keep standalone mounting and onMount for product-owned cross-board controls.
 Verify independent and nested providers, replacement, consumer cleanup and
 unmount in a Strict Mode React application installed from the SDK tarball.

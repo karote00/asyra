@@ -85,15 +85,18 @@ export function createActions<T extends DesignTools<string> = WorkspaceTools>(
 
   const disabled = validateDisabled(options.disabledFeatures)
 
-  const isEnabled = (id: string, mask = disabled) => {
+  function disabledBy(id: string, mask: ReadonlySet<string>) {
+    if (mask.has(id)) {
+      return id
+    }
+
     const owner = owners.get(id)
 
-    return (
-      supported.has(id) &&
-      !mask.has(id) &&
-      (owner === undefined || !mask.has(owner))
-    )
+    return owner !== undefined && mask.has(owner) ? owner : undefined
   }
+
+  const isEnabled = (id: string, mask = disabled) =>
+    supported.has(id) && disabledBy(id, mask) === undefined
 
   function runtimePolicy(mask: Set<string>) {
     return [
@@ -129,8 +132,10 @@ export function createActions<T extends DesignTools<string> = WorkspaceTools>(
       throw new TypeError('Unknown Design action: ' + id)
     }
 
-    if (!isEnabled(id)) {
-      throw new Error('Disabled Design feature: ' + id)
+    const blocker = disabledBy(id, disabled)
+
+    if (blocker !== undefined) {
+      throw new Error(`Disabled Design feature: ${blocker} (action: ${id})`)
     }
 
     await action.run(tools)
