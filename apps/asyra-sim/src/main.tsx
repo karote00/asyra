@@ -18,7 +18,7 @@ const ProcessWorkbench =
   example === 'etching' ? EtchingWorkbench : WaferWorkbench
 
 createRoot(root).render(
-  <div className="mx-auto min-h-dvh w-full max-w-[96rem] min-[1537px]:border-x min-[1537px]:border-sim-divider">
+  <div className="mx-auto min-h-dvh w-full max-w-[1600px]">
     {example === 'robot' ? <Workbench /> : <ProcessWorkbench />}
   </div>
 )

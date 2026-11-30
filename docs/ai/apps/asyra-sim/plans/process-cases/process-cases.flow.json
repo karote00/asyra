@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 67,
+  "revision": 69,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -1066,11 +1066,11 @@
         "status": "passed",
         "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
         "actor": "playwright",
-        "executionId": "4b457aa9-4c8b-4d9a-a459-afa66dbb6ccd",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
         "caseId": "7e9a39c4c085e81b169a8342fddf25ed01a3db095183bbd67eca6829e85c17f6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T18:13:31.951Z"
+        "at": "2026-11-30T18:43:48.060Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1103,10 +1103,10 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "72196b6a1aa5b5873bfcf7474f5abd0d0d36d7ca9c277a5a8eebb5de3026d289",
+        "binding": "85fa79119216fa70c101e2b1d8856476e23be1845ef7a1723d37cfb834f41bd7",
         "actor": "Implementation self-review",
         "summary": "Reviewed the actual desktop bath and wet etch, narrow workspace and the section and robot routes. Verified playback controls beside the desktop viewport, the compact slider, local readings, disclosures, and stacked narrow-screen actions.",
-        "at": "2026-11-30T18:13:45.058Z"
+        "at": "2026-11-30T18:43:52.101Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1115,11 +1115,11 @@
         "status": "passed",
         "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
         "actor": "playwright",
-        "executionId": "4b457aa9-4c8b-4d9a-a459-afa66dbb6ccd",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
         "caseId": "fc9acbb01679ff08c4cb63d5dca2e9e4d72c4928bd5c0057fc7c9f13148a17e1",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T18:13:31.951Z"
+        "at": "2026-11-30T18:43:48.060Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1128,11 +1128,11 @@
         "status": "passed",
         "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
         "actor": "playwright",
-        "executionId": "4b457aa9-4c8b-4d9a-a459-afa66dbb6ccd",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
         "caseId": "99611df8747cd62f69505c9ae5d91c082d593a1ca92eb84712ada5691bf4e0a9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T18:13:31.951Z"
+        "at": "2026-11-30T18:43:48.060Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1141,11 +1141,11 @@
         "status": "passed",
         "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
         "actor": "playwright",
-        "executionId": "4b457aa9-4c8b-4d9a-a459-afa66dbb6ccd",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
         "caseId": "25e646bd2c9a1820ca3755a3af82e5f78880f65f961f6ad67a139e2f45f678c6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T18:13:31.951Z"
+        "at": "2026-11-30T18:43:48.061Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1154,11 +1154,11 @@
         "status": "passed",
         "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
         "actor": "playwright",
-        "executionId": "4b457aa9-4c8b-4d9a-a459-afa66dbb6ccd",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
         "caseId": "82f5995b92ee92b96418b7e8d5cb689ea32f5eb6e31e6f2d9663c5d86b4b3fc9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T18:13:31.951Z"
+        "at": "2026-11-30T18:43:48.061Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1167,11 +1167,11 @@
         "status": "passed",
         "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
         "actor": "playwright",
-        "executionId": "4b457aa9-4c8b-4d9a-a459-afa66dbb6ccd",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
         "caseId": "707983035b0feea62f7e8084e0b811289eb9ad1810ae95a5532dddc595d4fca8",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T18:13:31.951Z"
+        "at": "2026-11-30T18:43:48.061Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1180,11 +1180,11 @@
         "status": "passed",
         "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
         "actor": "playwright",
-        "executionId": "4b457aa9-4c8b-4d9a-a459-afa66dbb6ccd",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
         "caseId": "9cb5ebf98bd7ec4600199d8ea957e32b3c988639589e2e128abb778db3df9b40",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T18:13:31.951Z"
+        "at": "2026-11-30T18:43:48.061Z"
       }
     ],
     "notes": [],
