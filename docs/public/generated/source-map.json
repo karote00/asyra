@@ -366,7 +366,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "01f43e2922fa2ed6ccabbfd561d9da6c7d806b4ac7aaad238c84fb2197f20ed8"
+          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
         }
       ]
     },
@@ -376,7 +376,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "01f43e2922fa2ed6ccabbfd561d9da6c7d806b4ac7aaad238c84fb2197f20ed8"
+          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
         }
       ]
     },
@@ -386,7 +386,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "01f43e2922fa2ed6ccabbfd561d9da6c7d806b4ac7aaad238c84fb2197f20ed8"
+          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
         }
       ]
     },
@@ -396,7 +396,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "01f43e2922fa2ed6ccabbfd561d9da6c7d806b4ac7aaad238c84fb2197f20ed8"
+          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
         }
       ]
     },
@@ -406,7 +406,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "01f43e2922fa2ed6ccabbfd561d9da6c7d806b4ac7aaad238c84fb2197f20ed8"
+          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
         }
       ]
     },
@@ -416,7 +416,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "01f43e2922fa2ed6ccabbfd561d9da6c7d806b4ac7aaad238c84fb2197f20ed8"
+          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
         }
       ]
     },
@@ -426,7 +426,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "01f43e2922fa2ed6ccabbfd561d9da6c7d806b4ac7aaad238c84fb2197f20ed8"
+          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
         }
       ]
     },
@@ -868,7 +868,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "7626723e4e0131c0131d0d4c6facec2ac36149f1c7abe9600a5f0a53f5af5e88"
+          "sha256": "cae7fc7c22e504a6e4e589fa116ad2562a2d4330efb3ec7b62b804f2b61c0ccf"
         }
       ]
     },

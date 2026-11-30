@@ -68,3 +68,11 @@ use a new record linked to the corrected release.
 Describe changes, affected consumers, necessary actions and verified versions.
 Integration guides refer to current public APIs and preserve app-owned extensions.
 Consumers review the relevant changes between their adopted and target releases.
+
+For a Framework version published from a branch before a squash merge, the
+publisher looks up the published commit's merged pull request with the GitHub
+CLI. It verifies the published commit belongs to the PR head, the PR head and
+merge commit have identical Git trees, and the merge commit is an ancestor of
+both the fetched main branch and the candidate. It records the PR number, head,
+merge commit and tree alongside the original registry source. The release diff
+still starts at the published commit, including changes made later in that PR.

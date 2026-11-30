@@ -6,51 +6,13 @@ import test from 'node:test'
 import {
   prepareGuidance,
   admitGuidance,
-  artifactIntegrity,
   recordGuidanceResult
 } from '../release-guidance.mjs'
 import {
-  initializeGuidance,
+  createGuidanceFixture as fixture,
   appendDecision,
   frameworkNotes
 } from './fixtures/release-guidance.mjs'
-
-const repositoryRoot = path.resolve(import.meta.dirname, '../..')
-
-function fixture(t) {
-  fs.mkdirSync(path.join(repositoryRoot, 'tmp'), { recursive: true })
-  const root = fs.mkdtempSync(
-    path.join(repositoryRoot, 'tmp/release-guidance-')
-  )
-
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
-  const packages = [
-    {
-      name: '@asyra/core',
-      version: '1.1.0',
-      dependencies: { '@asyra/utils': 'workspace:*' }
-    },
-    { name: '@asyra/utils', version: '1.1.0' }
-  ]
-
-  for (const pkg of packages) {
-    const directory = path.join(root, 'packages', pkg.name.split('/')[1])
-
-    fs.mkdirSync(directory, { recursive: true })
-    fs.writeFileSync(path.join(directory, 'package.json'), JSON.stringify(pkg))
-  }
-
-  fs.mkdirSync(path.join(root, 'artifacts'))
-  const tarball = path.join(root, 'artifacts/core.tgz')
-
-  fs.writeFileSync(tarball, 'packed candidate')
-  const artifacts = packages.map(({ name }) => ({
-    name,
-    integrity: artifactIntegrity(tarball)
-  }))
-
-  return { root, tarball, ...initializeGuidance(root, packages, artifacts) }
-}
 
 const live = (f) =>
   f.deliveries.map(({ id, baseline }) => ({

@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
+import { verifyReleaseAncestry } from './framework-release-ancestry.mjs'
 
 export const runReleaseCommand = (command, args, options = {}) =>
   execFileSync(command, args, {
@@ -207,25 +208,30 @@ export function prepareGuidance({
     ]
 
     if (!comparisons.has(baseline.sourceSha)) {
-      // Never silently replace a non-ancestor baseline with a merge base.
-      git(['merge-base', '--is-ancestor', baseline.sourceSha, sourceSha])
-      comparisons.set(
+      const squashMerge = verifyReleaseAncestry({
+        root,
+        owner,
+        previous: baseline.sourceSha,
+        target: sourceSha,
+        git,
+        runCommand
+      })
+      const allChanges = git([
+        'diff',
+        '--name-only',
+        '--no-renames',
+        '-z',
         baseline.sourceSha,
-        git([
-          'diff',
-          '--name-only',
-          '--no-renames',
-          '-z',
-          baseline.sourceSha,
-          sourceSha,
-          '--'
-        ])
-          .split('\0')
-          .filter(Boolean)
-      )
+        sourceSha,
+        '--'
+      ])
+        .split('\0')
+        .filter(Boolean)
+
+      comparisons.set(baseline.sourceSha, { allChanges, squashMerge })
     }
 
-    const allChanges = comparisons.get(baseline.sourceSha)
+    const { allChanges, squashMerge } = comparisons.get(baseline.sourceSha)
 
     const relevant = (file) =>
       rootsUnion.some((directory) => within(file, directory)) ||
@@ -261,6 +267,7 @@ export function prepareGuidance({
       id,
       roots,
       baseline,
+      ...(squashMerge && { squashMerge }),
       artifact,
       changes,
       requirements
