@@ -38,6 +38,41 @@ def sample(output, verify=False):
                 raise ValueError(f'{name}: ground contact at {floor:.5f} m')
 
     shell, seat = [BVHTree.FromObject(scene.objects[name], graph) for name in review['PARTS'][:2]]
+    # Measure the shell from the front, overhead and inside the shoulders.
+    # The projected edges must turn progressively in both camera directions.
+    back_stations = np.linspace(-.25, .25, 51)
+    crest, rear = [], []
+    for x in back_stations:
+        upper = [shell.ray_cast((x, y, 1), (0, 0, -1))[0] for y in np.linspace(.12, .37, 101)]
+        outer = [shell.ray_cast((x, 1, z), (0, -1, 0))[0] for z in np.linspace(.34, .69, 141)]
+        if not any(hit is not None for hit in upper) or not any(hit is not None for hit in outer):
+            raise ValueError(f'Missing backrest contour at {x:.3f} m')
+        crest.append(max(hit.z for hit in upper if hit is not None))
+        rear.append(max(hit.y for hit in outer if hit is not None))
+    for profile, depths, limit in [('upper rim', crest, 13), ('rear plan', rear, 6)]:
+        headings = np.degrees(np.arctan2(np.diff(depths), np.diff(back_stations)))
+        turns = np.diff(headings)
+        if max(abs(turns)) > limit or (profile == 'rear plan' and max(turns) > .5):
+            raise ValueError(f'Backrest {profile} turns {min(turns):.2f} to {max(turns):.2f} '
+                             'degrees per 10 mm of width')
+        print(f'Backrest {profile}: peak heading change {max(abs(turns)):.2f} degrees per 10 mm')
+
+    # Sample by arc length so that a steep lining on the inside of each arm
+    # is measured at the same physical spacing as the flatter center panel.
+    for height, limit in ((.50, 24), (.54, 20), (.58, 16)):
+        for side in (-1, 1):
+            xs = np.linspace(.04, .259, 220)
+            hits = [shell.ray_cast((side*x, -1, height), (0, 1, 0))[0] for x in xs]
+            if any(hit is None for hit in hits):
+                raise ValueError('Missing inner shoulder section')
+            curve = np.column_stack((xs, [hit.y for hit in hits]))
+            length = np.r_[0, np.cumsum(np.linalg.norm(np.diff(curve, axis=0), axis=1))]
+            stations = np.arange(0, length[-1] - .001, .01)
+            dx, dy = (np.diff(np.interp(stations, length, axis)) for axis in curve.T)
+            peak = max(abs(np.diff(np.degrees(np.arctan2(dy, dx)))))
+            if peak > limit:
+                raise ValueError(f'Inner shoulder turns {peak:.2f} degrees over 10 mm at {height} m')
+            print(f'Inner shoulder at {height:.2f} m, side {side}: peak turn {peak:.2f} degrees')
     # Short chords detect local hollows even when the visible mask fits the photo.
     dents = []
     for x in np.linspace(-.19, .19, 11):

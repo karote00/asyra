@@ -561,7 +561,7 @@ The single subdivided shell carries both arms, the back and the seat deck.
 The rounded arm ends continue down to the front rail. The cushion cheeks
 follow the inside arm surfaces and the front rail supports the cushion nose.
 The cushion and four tapered feet are separately editable. The saved study
-measures 743 × 734 × 686 mm across its evaluated surfaces. These are the
+measures 743 × 733 × 686 mm across its evaluated surfaces. These are the
 dimensions of the photographic study. The live asset retains its own dimensions.
 
 The right and three-quarter cameras were estimated by reflecting the near
@@ -573,19 +573,19 @@ file. The front, rear and overhead cameras retain the preceding poses.
 
 | Photograph | Whole-chair silhouette IoU | Exposed cushion IoU |
 | --- | ---: | ---: |
-| Front | 96.0% | 89.3% |
-| Right | 93.9% | 61.7% |
-| Rear | 93.5% | — |
-| Overhead | 91.0% | 94.9% |
-| Three-quarter | 92.8% | 93.5% |
+| Front | 95.5% | 90.4% |
+| Right | 93.9% | 63.2% |
+| Rear | 93.7% | — |
+| Overhead | 91.3% | 94.9% |
+| Three-quarter | 92.7% | 93.5% |
 
 IoU divides the overlapping area of two masks by their union. Each image uses
 one translation and a single uniform scale for the entire chair. The cushion
 uses that same registration, including where the arm occludes it. On the right
 the exposed cushion is a narrow strip. The comparison measures its position
-and width together. The mean near/far crown distances are 5.6/5.2 pixels on the
-right and 9.2/6.4 pixels in three-quarter at a registered chair height of 480
-pixels. The lower side-panel shading cue measures 3.0 and 20.4 pixels
+and width together. The mean near/far crown distances are 5.2/5.0 pixels on the
+right and 9.1/6.4 pixels in three-quarter at a registered chair height of 480
+pixels. The lower side-panel shading cue measures 2.9 and 20.7 pixels
 respectively using the existing surface-normal estimator.
 
 The following camera calibration comparison predates the cushion revision.
@@ -600,12 +600,26 @@ The saved six meshes have closed control surfaces and smooth shading. All
 four feet meet the floor. At a height of 290 mm, 64 side-clearance measurements
 over 385 mm of cushion depth range from 1.30 to 2.22 mm.
 
+The upper rim flows into both shoulders. The rear outline in plan follows a
+single outward curve, and the inner lining widens its turn into each arm.
+Across a 500 mm span, the largest heading change of the upper silhouette
+decreased from 21.09° to 9.96° per 10 mm of width. The rear outline turns
+by at most 5.74° over the same interval. The lining is checked separately on
+both sides at heights of 500, 540 and 580 mm, using 10 mm steps along its
+surface. At 500 mm the largest turn decreased from 29.96° to 17.72°.
+
+The revised rear and overhead silhouettes have more overlap with the photos.
+The frontal silhouette has slightly less (95.5% versus 96.0%), especially at
+the shoulders. The comparison uses the same five saved camera poses.
+
+[Reference, accepted cushion checkpoint and revised backrest in five views](../lounge-furnishings/review/armchair-backrest-five-views.jpg)
+
 The earlier cushion had a shallow reversal at the center rear and abrupt turns
 at the back corners. The revised cushion and inside back lining follow the same
 rounded rear contour. Ninety radial clearance measurements at 290 and 310 mm
 height now range from 1.55 to 3.49 mm. The preceding maximum was 13.53 mm.
 Across the central 305 columns of the overhead photograph, the mean vertical
-error of the rear edge is 1.70 pixels and the 95th percentile is 3 pixels.
+error of the rear edge is 1.68 pixels and the 95th percentile is 3 pixels.
 
 The removable cushion has a continuous convex crown that turns into its front
 face. To check for a trough, take three vertical rays along each of 748 short
@@ -636,8 +650,7 @@ The cushion bears on the deck inward of its rounded lower return. Measurement
 begins behind both leading edges at each lateral station. Signed clearance at
 150 bearing samples ranges from −0.14 to +0.39 mm. At 17 width stations the
 underside rises 5.97–6.73 mm between 24 mm and 4 mm behind the cushion face.
-The frame, four feet, cushion object transform and five review cameras match
-the preceding study.
+The cushion, four feet and review cameras retain their accepted geometry or poses.
 
 [Frame revision with the preceding cushion removed and refitted](../lounge-furnishings/review/armchair-front-rail.jpg)
 
