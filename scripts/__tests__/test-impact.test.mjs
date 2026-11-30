@@ -11,7 +11,7 @@ const select = (...inputs) => selectTestImpact(root, directory, inputs)
 
 test('UI inputs do not select numerical profiles', () => {
   const result = select(
-    'apps/asyra-fieldscope/src/ui/walking-runtime-selector.tsx'
+    'apps/asyra-fieldscope/src/ui/configuration-editor.tsx'
   )
 
   assert.equal(result.profiles.length, 0)

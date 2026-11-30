@@ -13,10 +13,10 @@ the development server and E2E tests share `APP_URL`.
 Each bay is confirmed at 6.3m of beds/drains plus 0.35m on each side,
 for a 7m total. Interior adjoining margins combine into 0.7m passages;
 post placement affects usable clearance. The workspace models cucumber and
-tomato crops and includes a parked robot concept/design workspace with
-conservative lane and energy assessments. It does not simulate patrol or
-harvesting, physical dynamics, robot/crop collision or damage, or connect to
-live equipment.
+tomato crops. The greenhouse opens on the four-legged harvester beside the crop row.
+Open the robot console to walk, position each arm and leg, exchange tools and
+harvest a simulated fruit. The arm bench isolates the same wrist and tools for
+inspection. All controls operate locally in simulation.
 
 ## Cloudflare Pages deployment
 

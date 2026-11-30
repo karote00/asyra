@@ -5,7 +5,6 @@ import {
   multiply as multiplyInterval,
   interval as literalInterval
 } from '../scalar-arithmetic'
-import { DEFAULT_ROBOT } from '../robot-configuration'
 import {
   WALKING_ROBOT_FORMAT,
   WALKING_ROBOT_TOPOLOGY,
@@ -359,24 +358,12 @@ describe('walking robot definition admission', () => {
     }
   })
 
-  it('classifies legacy bytes without mutation or implicit conversion', () => {
-    const legacy = clone(DEFAULT_ROBOT)
-    const before = JSON.stringify(legacy)
-
-    expect(classifyWalkingRobotDefinition(legacy)).toBe('legacy-unversioned')
+  it('rejects unversioned and unsupported definitions', () => {
     for (const malformed of [
       null,
       [],
       {},
       { arbitrary: true },
-      { ...legacy, width: -1 },
-      { ...legacy, start: legacy.end },
-      { ...legacy, usableFraction: 1.1 },
-      { ...legacy, lane: { ...legacy.lane, bay: 99 } },
-      {
-        ...legacy,
-        survey: { ...legacy.survey, entranceWidth: -0.1 }
-      },
       { format: WALKING_ROBOT_FORMAT },
       {
         ...clone(
@@ -395,7 +382,5 @@ describe('walking robot definition admission', () => {
     expect(
       classifyWalkingRobotDefinition({ format: 'walking-robot-definition/9' })
     ).toBe('unsupported-version')
-    expect(() => readWalkingRobotDefinition(legacy)).toThrow()
-    expect(JSON.stringify(legacy)).toBe(before)
   })
 })

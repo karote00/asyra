@@ -1,36 +1,16 @@
 import * as T from 'three'
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import {
   createStudioEnvironment,
   usesSoftwareGraphics
 } from './studio-environment'
-import { makeGripper, release } from './arm-bench-view'
-import armURL from '../../design/arm-study/arm.glb?url'
-import {
-  armBase,
-  fingerAngle,
-  harvestToolScale,
-  stride,
-  type Session,
-  type Point
-} from '../domain/harvester-session'
-import { assembleChassis } from './harvester-body'
+import { release } from './arm-bench-view'
+import { stride, type Session, type Point } from '../domain/harvester-session'
+import { loadHarvesterRig, type ReviewPart } from './harvester-rig'
+export type { ReviewPart } from './harvester-rig'
 import { mountHarvestField, type selectHarvestStation } from './harvester-field'
 import type { PreparedScene } from '../render-app/site-geometry'
 import type { ViewState } from '../render-app/site-projection'
-
-export type ReviewPart = 'chassis' | 'arm' | 'shears' | 'gripper' | 'leg'
-const rad = Math.PI / 180
-
-function group(parent: T.Object3D, p: Point = [0, 0, 0]) {
-  const g = new T.Group()
-
-  g.position.set(...p)
-  parent.add(g)
-
-  return g
-}
 
 export function createHarvesterView(
   host: HTMLElement,
@@ -78,7 +58,7 @@ export function createHarvesterView(
   scene.add(sun)
   const cam = new T.PerspectiveCamera(35, 1, 0.015, far),
     orbit = new OrbitControls(cam, renderer.domElement)
-  const machine = group(scene)
+  let machine: T.Group | undefined
   let assembled = false
   let disposed = false
   let cropView = false
@@ -179,7 +159,7 @@ export function createHarvesterView(
     cropView = detail
     const pos = detail
       ? cropCenter
-      : new T.Vector3(0.15, 0.55, machine.position.z)
+      : new T.Vector3(0.15, 0.55, machine?.position.z ?? 0)
 
     orbit.target.copy(pos)
     cam.position
@@ -209,93 +189,22 @@ export function createHarvesterView(
   })
 
   resize.observe(host)
-  const { legs, chassis } = assembleChassis(machine)
-
-  specimens.set('chassis', chassis.clone(true))
   const fruit = mountHarvestField(scene, farm, layers, station)
 
   fruit.position.copy(cropCenter)
 
   let apply: ((s: Session) => void) | undefined
-  const armParts: ((s: Session) => void)[] = []
 
-  new GLTFLoader()
-    .loadAsync(armURL)
-    .then(({ scene: template }) => {
+  loadHarvesterRig(specimens)
+    .then((rig) => {
       if (disposed) {
-        release(template)
+        release(rig.machine)
 
         return
       }
 
-      for (let i = 0; i < 4; i++) {
-        const base = group(machine, armBase(i))
-
-        const turning = group(base),
-          arm = i === 3 ? template : template.clone(true)
-
-        turning.add(arm)
-
-        const part = (n: string) => {
-          const o = arm.getObjectByName(n)
-
-          if (!o) {
-            throw new Error(n)
-          }
-
-          return o
-        }
-
-        const shoulder = part('Shoulder'),
-          elbow = part('Elbow'),
-          forearm = part('Forearm'),
-          wrist = part('Wrist_roll'),
-          socket = part('Tool_socket'),
-          shears = part('Detachable_shears'),
-          blade = part('Blade_pivot')
-        const grip = makeGripper()
-
-        if (i === 0) {
-          const bare = arm.clone(true)
-
-          bare.getObjectByName('Detachable_shears')?.removeFromParent()
-          specimens.set('arm', bare)
-          specimens.set('shears', shears.clone(true))
-          const hand = grip.group.clone(true)
-
-          hand.rotation.z = -Math.PI / 2
-          specimens.set('gripper', hand)
-          const leg = legs[2]
-
-          leg.hip.rotation.x = -0.52
-          leg.knee.rotation.x = 1.14
-          leg.ankle.rotation.x = -0.62
-          const limb = leg.spread.clone(true)
-
-          limb.position.set(0, 0, 0)
-          specimens.set('leg', limb)
-        }
-
-        grip.group.scale.setScalar(harvestToolScale)
-        shears.scale.setScalar(harvestToolScale)
-        socket.add(grip.group)
-        armParts.push((s) => {
-          const a = s.arms[i]
-
-          turning.rotation.y = a.yaw * rad
-          shoulder.rotation.z = a.shoulder * rad
-          elbow.rotation.z = a.elbow * rad
-          forearm.rotation.z = a.forearm * rad
-          wrist.rotation.x = a.wrist * rad
-          grip.group.visible = a.tool === 'gripper'
-          shears.visible = a.tool === 'shears'
-          blade.rotation.z = (-15 * rad * a.stroke) / 100
-          for (const f of grip.fingers) {
-            f.rotation.z = fingerAngle(a.stroke) * rad
-          }
-        })
-      }
-
+      machine = rig.machine
+      scene.add(machine)
       apply = (s) => {
         const crop = fruit.position
         const shift = cropView
@@ -303,32 +212,18 @@ export function createHarvesterView(
               .set(...s.fruit.position)
               .clone()
               .sub(crop)
-          : new T.Vector3(0, 0, s.phase * stride - machine.position.z)
+          : new T.Vector3(0, 0, s.phase * stride - rig.machine.position.z)
 
         cam.position.add(shift)
         orbit.target.add(shift)
         cropCenter.set(...s.fruit.position)
         sun.position.z = s.phase * stride - 2.5
         sun.target.position.z = s.phase * stride
-        machine.position.z = s.phase * stride
-        legs.forEach((l, i) => {
-          const a = s.legs[i]
-
-          l.spread.rotation.z = a.spread * rad
-          l.hip.rotation.x = a.hip * rad
-          l.knee.rotation.x = a.knee * rad
-          l.ankle.rotation.x = a.ankle * rad
-        })
-        armParts.forEach((set) => set(s))
+        rig.update(s)
         fruit.position.set(...s.fruit.position)
         draw()
       }
 
-      machine.traverse((o) => {
-        if (o instanceof T.Mesh) {
-          o.castShadow = true
-        }
-      })
       assembled = true
       ready()
     })

@@ -12,8 +12,6 @@ import {
   interval
 } from '../../domain/scalar-arithmetic'
 import { WalkingRobotSourceOwner } from '../../domain/walking-robot-source'
-import { WalkingMountedCrateOwner } from '../../domain/walking-mounted-crate'
-import { DEFAULT_ROBOT } from '../../domain/robot-configuration'
 import {
   DEFAULT_CONFIGURATION,
   validateConfiguration
@@ -498,26 +496,8 @@ const evidence = (id: string) => ({
   label: `${id} - synthetic walking admission evidence`
 })
 
-export function mountedConsumerFixture(trayCentreY?: number) {
-  const f = nonlinearFixture('solid-articulation/2', true, trayCentreY)
-  const mountOwner = new WalkingMountedCrateOwner(f.sourceOwner)
-  const crate = mountOwner.prepare(f.source, {
-    format: 'walking-mounted-crate-request/1',
-    dimensions: {
-      width: DEFAULT_ROBOT.width,
-      length: DEFAULT_ROBOT.length,
-      height: DEFAULT_ROBOT.height
-    },
-    minimumClearance: { metres: 0.003125, evidence: evidence('mounted-gap') },
-    retention: evidence('mounted-retention'),
-    massIdentity: 'mounted-mass'
-  })
+export function cycleConsumerFixture() {
+  const f = nonlinearFixture('solid-articulation/2', true)
 
-  return {
-    ...f,
-    mountOwner,
-    crate,
-    mounted: { owner: mountOwner, crate },
-    current: { owner: f.cycleOwner, cycle: f.cycle }
-  }
+  return { ...f, current: { owner: f.cycleOwner, cycle: f.cycle } }
 }

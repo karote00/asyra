@@ -118,3 +118,17 @@ test('articulates each joint on all four legs in the planted field', async ({
   expect((await canvas.screenshot()).equals(original)).toBe(false)
   await page.screenshot({ path: info.outputPath('legs.png') })
 })
+
+test('opens the planted greenhouse with the articulated harvester', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await expect(page.getByText('空間模型已就緒')).toBeVisible()
+  await expect(
+    page.getByRole('tab', { name: '機器人', exact: true })
+  ).toHaveCount(0)
+  const scene = page.getByTestId('scene')
+
+  await expect(scene.getByRole('img', { name: '四足採收機器人' })).toBeVisible()
+  await page.screenshot({ path: info.outputPath('greenhouse-harvester.png') })
+})

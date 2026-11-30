@@ -38,3 +38,19 @@ The open greenhouse runtime supplies the current prepared site, visible layers, 
 The field review uses the interior aisle camera to keep foreground foliage and the end film out of the default sightline. Isolated component review uses clones of the installed meshes in a neutral pose. Inspect the panel seams, both sides of the shoulder and shear drive, ring-to-link overlap, proximal leg pitch and sole footprint against the five source views before capturing the revised evidence.
 
 Remote software rendering exposed two startup costs. Direct console entry should prepare the default site once without booting a second GPU view. Entry from a running farm must continue to use its current prepared scene. The robot and bench renderers share the small prefilter resolution on software devices. Preserve the independent startup, operating and group deadlines while verifying the actual navigation, asset and rendered motion.
+
+## Retire the wheeled greenhouse installation
+
+The normal greenhouse entrance and the operating console must show the same articulated machine beside the planted rows. Remove the wheeled chassis, mast, interchangeable crate, dock platform, charging contacts and exchange table, their selection/editor, dedicated geometry/export and obsolete hardware consumers. Keep the farm editor, authored crop geometry, navigation, independent mathematical research and the articulated tool bench. The farm owns the placement and camera. The shared assembly owns four leg chains, four arm pivots and their tools. Console controls own the live actuator pose. Test the ordinary entrance before editing, verify the absence of retired equipment and the installed rig, inspect its first frame at desktop and mobile sizes, and exercise the operating and farm routes. The same PR carries the Flow Inspector evidence, local quality gates and CI result.
+
+The software-rendered entrance exceeded the farm's existing startup deadline.
+At rest, batch repeated geometry and materials from the admitted assembly once,
+preserving every visible part transform. Keep the active joint hierarchy in
+the console. Verify shape, material and transform equivalence before repeating
+the unchanged startup and navigation gates.
+
+The farm and machine have independent readiness. A slow or failed arm asset leaves the original greenhouse editable and reports the machine loading state. Batched material streams retain the complete transformed source triangles, with a regression for geometry equality and camera coverage.
+
+The entrance review found that the long aisle filled the first frame with nearly the entire planting behind the machine. A software GPU profile attributed most startup time to the first shader readback during that draw. Face the entrance from inside the planted aisle and verify that the machine, the harvest crop and the near rows stay in frame. Keep the full site, camera travel and the existing startup deadlines.
+
+The desktop and phone captures exposed a greenhouse upright in front of the chassis. Select the harvest station near the middle of the first post span and keep the entrance camera in the same span. Check the actual upright positions against the sightline in the rig test and repeat the operating and visual proofs.

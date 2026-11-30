@@ -461,7 +461,7 @@ function jointState(value: unknown, definition: Record<string, unknown>) {
 
 export function classifyWalkingRobotDefinition(
   raw: unknown
-): 'walking-v2' | 'walking-v1' | 'legacy-unversioned' | 'unsupported-version' {
+): 'walking-v2' | 'walking-v1' | 'unsupported-version' {
   if (record(raw) && raw.format === WALKING_ROBOT_FORMAT) {
     try {
       readWalkingRobotDefinition(raw)
@@ -482,115 +482,7 @@ export function classifyWalkingRobotDefinition(
     }
   }
 
-  if (!record(raw) || 'format' in raw) {
-    return 'unsupported-version'
-  }
-
-  const numericKeys = [
-    'width',
-    'length',
-    'height',
-    'clearance',
-    'canopyReserve',
-    'start',
-    'end',
-    'patrolMinutes',
-    'payloadLimit',
-    'payload',
-    'nominalWh',
-    'usableFraction',
-    'soc',
-    'socUncertainty',
-    'nextWorkWh',
-    'returnWh',
-    'contingencyWh',
-    'reserveWh',
-    'dockX',
-    'dockZ'
-  ] as const
-
-  if (
-    !exact(raw, [...numericKeys, 'tool', 'scanSide', 'lane', 'survey']) ||
-    !numericKeys.every((key) => Number.isFinite(raw[key])) ||
-    !['cucumber', 'tomato'].includes(String(raw.tool)) ||
-    !['left', 'right', 'both'].includes(String(raw.scanSide)) ||
-    !record(raw.lane) ||
-    !record(raw.survey)
-  ) {
-    return 'unsupported-version'
-  }
-
-  const positiveKeys = [
-      'width',
-      'length',
-      'height',
-      'patrolMinutes',
-      'payloadLimit',
-      'nominalWh',
-      'usableFraction',
-      'reserveWh'
-    ] as const,
-    fractionKeys = ['usableFraction', 'soc', 'socUncertainty'] as const
-
-  if (
-    numericKeys.some(
-      (key) => key !== 'dockX' && key !== 'dockZ' && Number(raw[key]) < 0
-    ) ||
-    positiveKeys.some((key) => Number(raw[key]) <= 0) ||
-    fractionKeys.some((key) => Number(raw[key]) > 1) ||
-    Number(raw.width) < 0.35 ||
-    Number(raw.width) > 2 ||
-    Number(raw.length) < 0.6 ||
-    Number(raw.length) > 3 ||
-    Number(raw.height) < 0.8 ||
-    Number(raw.height) > 3 ||
-    Number(raw.start) >= Number(raw.end)
-  ) {
-    return 'unsupported-version'
-  }
-
-  const lane = raw.lane
-
-  if (
-    (lane.kind === 'strip' &&
-      (!exact(lane, ['kind', 'bay', 'stripId']) ||
-        !Number.isInteger(lane.bay) ||
-        Number(lane.bay) < 0 ||
-        Number(lane.bay) > 3 ||
-        typeof lane.stripId !== 'string' ||
-        !lane.stripId.trim())) ||
-    (lane.kind === 'shared' &&
-      (!exact(lane, ['kind', 'boundary', 'side']) ||
-        !Number.isInteger(lane.boundary) ||
-        Number(lane.boundary) < 1 ||
-        Number(lane.boundary) > 3 ||
-        !['left', 'right'].includes(String(lane.side)))) ||
-    !['strip', 'shared'].includes(String(lane.kind))
-  ) {
-    return 'unsupported-version'
-  }
-
-  const survey = raw.survey,
-    surveyKeys = [
-      'entranceWidth',
-      'entranceHeight',
-      'frontHeadland',
-      'rearHeadland'
-    ] as const
-
-  if (
-    !exact(survey, ['ground', ...surveyKeys]) ||
-    !['unknown', 'prepared', 'soft'].includes(String(survey.ground)) ||
-    !surveyKeys.every(
-      (key) =>
-        survey[key] === null ||
-        (Number.isFinite(survey[key]) && Number(survey[key]) >= 0)
-    )
-  ) {
-    return 'unsupported-version'
-  }
-
-  return 'legacy-unversioned'
+  return 'unsupported-version'
 }
 
 function validateWalkingDefinition(raw: unknown, format: string) {
@@ -779,9 +671,7 @@ export function readActiveWalkingRobotDefinition(
     const kind = classifyWalkingRobotDefinition(raw)
 
     throw new WalkingActionDefinitionError(
-      kind === 'walking-v1' || kind === 'legacy-unversioned'
-        ? 'legacy-topology'
-        : 'unsupported-definition'
+      kind === 'walking-v1' ? 'legacy-topology' : 'unsupported-definition'
     )
   }
 

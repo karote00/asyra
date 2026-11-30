@@ -13,16 +13,11 @@ import {
 import type { SourceRegion } from '../domain/source-occupancy'
 import {
   QueryGeometry,
-  type GeometrySource,
   type QueryGeometrySource,
   type WalkingObservationGeometrySource,
   type GeometryMesh
 } from './geometry'
-import {
-  evaluateRobotAffinePose,
-  type RobotJoints,
-  type RigidTransform
-} from '../domain/robot-kinematics'
+import type { WalkingRigidTransform as RigidTransform } from '../domain/walking-robot-definition'
 import type { Point3 } from '../domain/greenhouse'
 import type { SpatialShape } from '../engine/spatial-contract'
 
@@ -31,17 +26,15 @@ export interface RayInput {
   direction: [number, number, number]
   maxDistance: number
 }
-export interface RayBatch {
+export interface WalkingWorldRayBatch {
   source: 'synthetic'
   time: number
   validFrom: number
   validUntil: number
-  robot: { base: RigidTransform; joints: RobotJoints } | null
   leaves: 'source-pose' | 'unknown'
   fruits: 'all-attached' | 'unknown'
   rays: RayInput[]
 }
-export type WalkingWorldRayBatch = Omit<RayBatch, 'robot'>
 export interface RayWitness {
   readonly mesh: GeometryMesh
   readonly instance: number
@@ -78,8 +71,8 @@ export interface RayWork {
   bodyMatrices: number
 }
 export interface RayBatchResult<
-  S extends QueryGeometrySource = GeometrySource,
-  B extends WalkingWorldRayBatch = RayBatch
+  S extends QueryGeometrySource = QueryGeometrySource,
+  B extends WalkingWorldRayBatch = WalkingWorldRayBatch
 > {
   readonly geometry: S
   readonly input: Readonly<B>
@@ -91,7 +84,6 @@ interface Bounds {
   min: Point3
   max: Point3
 }
-const EPS = Number.EPSILON * 64
 
 const finitePoint = (point: Point3) =>
   Array.isArray(point) && point.length === 3 && point.every(Number.isFinite)
@@ -153,21 +145,6 @@ function readBatch<B extends WalkingWorldRayBatch>(raw: B): Readonly<B> {
     }
 
     unit(ray.direction)
-  }
-
-  if ('robot' in input && input.robot) {
-    const { base } = input.robot as NonNullable<RayBatch['robot']>
-
-    if (
-      !base ||
-      !finitePoint(base.position) ||
-      !Array.isArray(base.rotation) ||
-      base.rotation.length !== 4 ||
-      !base.rotation.every(Number.isFinite) ||
-      Math.abs(Math.hypot(...base.rotation) - 1) > EPS
-    ) {
-      throw new Error('Invalid robot base transform')
-    }
   }
 
   return freeze(input)
@@ -443,27 +420,6 @@ export function prepareQueryForwardFrame(transform: RigidTransform) {
   return freeze({
     matrix: rotationMatrix(transform.rotation),
     position: numberVector(transform.position)
-  })
-}
-
-type BodyAffine = ReturnType<
-  typeof evaluateRobotAffinePose
->['parts'][number]['affine']
-
-/** Completed C coefficients are the authority for robot-body queries. */
-export function prepareQueryAffineFrame(affine: BodyAffine) {
-  return freeze({
-    matrix: affine.matrix.map(numberVector) as unknown as Matrix,
-    position: numberVector(affine.position)
-  })
-}
-
-export function prepareQueryAffineInverse(affine: BodyAffine) {
-  const frame = prepareQueryAffineFrame(affine)
-
-  return freeze({
-    matrix: inverseMatrix(frame.matrix),
-    position: frame.position
   })
 }
 
@@ -885,14 +841,6 @@ export class RayQueries {
     return this.origins.get(origin)
   }
 
-  queryScoped(
-    source: GeometrySource,
-    raw: RayBatch,
-    candidates: readonly CanonicalRayCandidate[]
-  ) {
-    return this.scoped(source, raw, candidates)
-  }
-
   queryWalkingWorld(
     source: WalkingObservationGeometrySource,
     raw: WalkingWorldRayBatch,
@@ -974,10 +922,6 @@ export class RayQueries {
     })
   }
 
-  query(source: GeometrySource, raw: RayBatch): RayBatchResult {
-    return this.execute(source, raw)
-  }
-
   private execute<
     S extends QueryGeometrySource,
     B extends WalkingWorldRayBatch
@@ -1012,7 +956,6 @@ export class RayQueries {
     if (
       input.time < input.validFrom ||
       input.time >= input.validUntil ||
-      ('robot' in source.receipt && !('robot' in input && input.robot)) ||
       input.leaves !== 'source-pose' ||
       input.fruits !== 'all-attached'
     ) {
@@ -1022,39 +965,6 @@ export class RayQueries {
           reason: 'missing-or-expired-scene-state'
         }))
       )
-    }
-
-    const transforms = new Map<GeometryMesh['origin'], Inverse>()
-    let base: Inverse | undefined
-
-    if ('robot' in source.receipt) {
-      const robot = (
-        'robot' in input ? input.robot : undefined
-      ) as RayBatch['robot']
-      const rig = source.receipt.robot.rig
-
-      if (!rig || !robot) {
-        throw new Error('Missing robot rig or pose')
-      }
-
-      const pose = evaluateRobotAffinePose(rig, robot.joints)
-
-      work.fk += pose.work.fk
-      work.bodyMatrices += pose.work.matrices
-      const bodyInverses = new Map<BodyAffine, Inverse>()
-
-      for (const part of pose.parts) {
-        let completed = bodyInverses.get(part.affine)
-
-        if (!completed) {
-          completed = prepareQueryAffineInverse(part.affine)
-          bodyInverses.set(part.affine, completed)
-        }
-
-        transforms.set(part.source, completed)
-      }
-
-      base = prepareInverse(robot.base)
     }
 
     const placements: Placement[] = []
@@ -1077,21 +987,11 @@ export class RayQueries {
 
       const parents: Inverse[] = []
 
-      if (mesh.frame === 'robot') {
-        const body = transforms.get(mesh.origin)
-
-        if (!body || !base) {
-          throw new Error('Missing body transform')
-        }
-
-        parents.push(base, body)
-      } else {
-        if (!mesh.descriptor) {
-          throw new Error('Missing installed transform')
-        }
-
-        parents.push(prepareInverse(mesh.descriptor))
+      if (!mesh.descriptor) {
+        throw new Error('Missing installed transform')
       }
+
+      parents.push(prepareInverse(mesh.descriptor))
 
       const instances = mesh.descriptor?.instances
       const selectedInstances = scope?.get(mesh)

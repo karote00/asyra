@@ -1,8 +1,6 @@
 import { expect, it } from 'vitest'
 
-import { WalkingMountedCrateOwner } from '../walking-mounted-crate'
 import { readWalkingRobotDefinition } from '../walking-robot-definition'
-import { DEFAULT_ROBOT } from '../robot-configuration'
 import { dyadic, type Dyadic } from '../scalar-arithmetic'
 import type { WalkingRigidTransform } from '../walking-robot-definition'
 
@@ -19,46 +17,15 @@ function fixture() {
       sourceProfile: 'solid-articulation/2'
     })
   )
-  const mountOwner = new WalkingMountedCrateOwner(sourceOwner)
-
-  const evidence = (id: string) => ({ kind: 'synthetic', id, label: id })
-
-  let crate: ReturnType<typeof mountOwner.prepare> | undefined =
-    mountOwner.prepare(source, {
-      format: 'walking-mounted-crate-request/1',
-      dimensions: {
-        width: DEFAULT_ROBOT.width,
-        length: DEFAULT_ROBOT.length,
-        height: DEFAULT_ROBOT.height
-      },
-      minimumClearance: { metres: 0.003125, evidence: evidence('mount-gap') },
-      retention: evidence('assumed-retention'),
-      massIdentity: 'empty-crate-mass'
-    })
-  const owner = new WalkingRobotEnvelopeOwner(sourceOwner, {
-    owner: mountOwner,
-
-    getCurrent: () => crate
-  })
+  const owner = new WalkingRobotEnvelopeOwner(sourceOwner)
   const request = {
     format: 'walking-stowed-envelope-request/1' as const,
     pose: { base: identity(), joints: source.rig.presets.stowed },
-    crate: { kind: 'mounted' as const, product: crate },
+    crate: { kind: 'none' as const },
     load: { kind: 'empty' as const, id: 'empty' }
   }
 
-  return {
-    sourceOwner,
-    source,
-    mountOwner,
-    crate,
-    owner,
-    request,
-
-    removeCrate: () => {
-      crate = undefined
-    }
-  }
+  return { sourceOwner, source, owner, request }
 }
 
 function sum(a: Dyadic, b: Dyadic): Dyadic {
@@ -118,7 +85,7 @@ const loadPart = () => ({
   localFrame: { position: [2, 0, 0] as const, rotation: [0, 0, 0, 1] as const }
 })
 
-it('includes every original robot and mounted crate vertex and retains contributor bounds', () => {
+it('includes every original robot vertex and retains contributor bounds', () => {
   const f = fixture(),
     result = f.owner.prepare(f.source, f.request)
 
@@ -127,7 +94,7 @@ it('includes every original robot and mounted crate vertex and retains contribut
     throw new Error(result.reason)
   }
 
-  expect(result.contributors.filter((c) => c.kind === 'crate')).toHaveLength(11)
+  expect(result.contributors.filter((c) => c.kind === 'crate')).toHaveLength(0)
   const canonical = f.sourceOwner.evaluate(f.source, {
     base: identity(),
     joints: f.source.rig.presets.stowed
@@ -135,8 +102,7 @@ it('includes every original robot and mounted crate vertex and retains contribut
   const transforms = new Map(
     canonical.bodyTransforms.map((b) => [b.id, b.transform])
   )
-  let robotVertices = 0,
-    crateVertices = 0
+  let robotVertices = 0
 
   for (const c of result.contributors) {
     for (let offset = 0; offset < c.part.shape.positions.length; offset += 3) {
@@ -158,8 +124,7 @@ it('includes every original robot and mounted crate vertex and retains contribut
         p = placed(body, placed(part.localFrame, p))
         robotVertices++
       } else {
-        p = p.map((v, k) => sum(v, f.crate.placement.translation[k]))
-        crateVertices++
+        throw new Error('Unexpected attachment')
       }
 
       p = placed(result.request.pose.base, p)
@@ -173,7 +138,7 @@ it('includes every original robot and mounted crate vertex and retains contribut
   }
 
   expect(result.work.sourceVertices).toBe(robotVertices)
-  expect(result.work.attachmentVertices).toBe(crateVertices)
+  expect(result.work.attachmentVertices).toBe(0)
   expect(result.work.fk).toBe(1)
   expect(result.work.contributors).toBe(result.contributors.length)
   for (let k = 0; k < 3; k++) {
@@ -190,7 +155,7 @@ it('includes every original robot and mounted crate vertex and retains contribut
     false
   )
 })
-it('invalidates for source, pose, mounted identity and declared load without omitting geometry', () => {
+it('invalidates for source, pose and declared load without omitting geometry', () => {
   const f = fixture(),
     first = f.owner.prepare(f.source, f.request)
 
@@ -247,7 +212,7 @@ it('invalidates for source, pose, mounted identity and declared load without omi
     throw new Error(replaced.reason)
   }
 
-  f.removeCrate()
+  f.sourceOwner.clear()
   expect(f.owner.read(f.source, replaced.request)).toBeUndefined()
   f.sourceOwner.clear()
   expect(f.owner.prepare(f.source, f.request).status).toBe('unavailable')
@@ -261,13 +226,8 @@ it('rejects omitted, foreign, partial and nonfinite contributors without mutatin
     requiredPartIds: ['declared-load'],
     parts: [loadPart()]
   }
-  const fake = {
-    ...f.crate,
-    geometry: { ...f.crate.geometry, parts: f.crate.geometry.parts.slice(1) }
-  }
   const bad = [
-    { ...f.request, crate: { kind: 'none' } },
-    { ...f.request, crate: { kind: 'mounted', product: fake } },
+    { ...f.request, crate: { kind: 'mounted', product: {} } },
     { ...f.request, load: { ...load, parts: [] } },
     { ...f.request, load: { ...load, source: { ...f.source } } },
     {
@@ -299,7 +259,7 @@ it('rejects omitted, foreign, partial and nonfinite contributors without mutatin
     expect(f.owner.prepare(f.source, request).status).toBe('unavailable')
   }
 
-  expect(Object.isFrozen(fake)).toBe(false)
+  expect(Object.isFrozen(load)).toBe(false)
   expect(f.owner.prepare({ ...f.source }, f.request).status).toBe('unavailable')
 })
 it('checks actual fixed source housings rather than only the declared chassis scalar', () => {

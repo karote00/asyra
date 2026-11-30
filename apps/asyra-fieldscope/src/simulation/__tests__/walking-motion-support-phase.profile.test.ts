@@ -3,10 +3,10 @@ import {
   WalkingSourceRelationEvaluator,
   prepareWalkingConstantRootRelations
 } from '../walking-source-relation'
-import { mountedConsumerFixture } from './walking-motion-test-fixtures'
+import { cycleConsumerFixture } from './walking-motion-test-fixtures'
 
 it('phase-root proves the actual support pin and sleeve but cannot lend it to swing', () => {
-  const f = mountedConsumerFixture()
+  const f = cycleConsumerFixture()
   const evaluator = new WalkingSourceRelationEvaluator({
     maxRegionPairs: 10000,
     maxExactPredicates: 5000000,
@@ -16,14 +16,14 @@ it('phase-root proves the actual support pin and sleeve but cannot lend it to sw
     evaluator,
     f.current,
     24000,
-    f.mounted,
+    undefined,
     0
   )
   const swing = prepareWalkingConstantRootRelations(
     evaluator,
     f.current,
     24000,
-    f.mounted,
+    undefined,
     1
   )
   const pin = f.source.parts.find((p) => p.id === 'left-front-abduction-pin')

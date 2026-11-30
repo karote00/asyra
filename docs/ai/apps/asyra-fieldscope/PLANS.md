@@ -2,7 +2,7 @@
 
 ## Active
 
-- [Harvest robot and crate logistics](/docs/ai/apps/asyra-fieldscope/plans/harvest-robot/plan.md) - IN PROGRESS. M1 feasibility/load/energy/hazard domain implemented; mission UI, simulation and hardware validation remain planned; previous crop/workspace plans remain completed.
+- [articulated harvester plan](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md) - greenhouse installation, manual operation and source-part inspection.
 
 ## Completed
 

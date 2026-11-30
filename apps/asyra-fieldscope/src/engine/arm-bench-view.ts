@@ -5,7 +5,11 @@ import {
   createStudioEnvironment,
   usesSoftwareGraphics
 } from './studio-environment'
-import armUrl from '../../design/arm-study/arm.glb?url'
+const armUrl = new URL('../../design/arm-study/arm.glb', import.meta.url).href
+
+export function loadArmAsset() {
+  return new GLTFLoader().loadAsync(armUrl)
+}
 
 export type BenchTool = 'shears' | 'gripper' | 'empty'
 export const initialAngles = { shoulder: 34, elbow: -52, forearm: 9, wrist: 0 }
@@ -238,8 +242,7 @@ export function createArmBenchView(
 
   resize.observe(host)
   controls.addEventListener('change', draw)
-  new GLTFLoader()
-    .loadAsync(armUrl)
+  loadArmAsset()
     .then(({ scene: arm }) => {
       if (disposed) {
         release(arm)

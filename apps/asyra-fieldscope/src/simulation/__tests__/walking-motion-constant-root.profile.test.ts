@@ -3,10 +3,10 @@ import {
   WalkingSourceRelationEvaluator,
   prepareWalkingConstantRootRelations
 } from '../walking-source-relation'
-import { mountedConsumerFixture } from './walking-motion-test-fixtures'
+import { cycleConsumerFixture } from './walking-motion-test-fixtures'
 
 it('constant-root relation retains actual fixed-joint SAT and excludes dynamic legs', () => {
-  const f = mountedConsumerFixture()
+  const f = cycleConsumerFixture()
   const evaluator = new WalkingSourceRelationEvaluator({
     maxRegionPairs: 100000,
     maxExactPredicates: 5000000,
@@ -16,7 +16,7 @@ it('constant-root relation retains actual fixed-joint SAT and excludes dynamic l
     evaluator,
     f.current,
     24000,
-    f.mounted
+    undefined
   )
   const rail = f.source.parts.find((p) => p.id === 'lift-rail-negative')
   const carriage = f.source.parts.find((p) => p.id === 'carriage')
@@ -53,17 +53,6 @@ it('constant-root relation retains actual fixed-joint SAT and excludes dynamic l
     expect(relations.contains(contact.part)).toBe(false)
   }
 
-  const cratePart = f.crate.geometry.parts[0]
-
-  expect(['exactSeparated', 'declaredBoundary']).toContain(
-    relations.relate(
-      carriage,
-      carriage.regions[0],
-      cratePart,
-      cratePart.regions[0],
-      0
-    )?.kind
-  )
   f.cycleOwner.dispose()
   expect(() =>
     relations.relate(rail, rail.regions[0], carriage, carriage.regions[9], 0)

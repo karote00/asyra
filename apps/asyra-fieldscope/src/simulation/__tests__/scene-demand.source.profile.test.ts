@@ -4,7 +4,7 @@ import {
   DEFAULT_CONFIGURATION,
   validateConfiguration
 } from '../../domain/farm-configuration'
-import { transformRobotPoint } from '../../domain/robot-kinematics'
+import { transformPoint } from '../../domain/greenhouse'
 import {
   validateSceneDemandConfiguration,
   type SceneDemandConfiguration
@@ -33,7 +33,7 @@ const installedPoint = (
   const cosine = Math.cos(yaw),
     sine = Math.sin(yaw)
 
-  return transformRobotPoint(transform.descriptor, [
+  return transformPoint(transform.descriptor, [
     position[0] + cosine * local[0] + sine * local[2],
     position[1] + local[1],
     position[2] - sine * local[0] + cosine * local[2]

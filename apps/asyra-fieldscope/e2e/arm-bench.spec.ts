@@ -15,6 +15,9 @@ const test = base.extend<{ bench: { page: Page; loads: () => number } }>({
         }
       })
       await page.goto('/')
+      await page.getByRole('img', { name: '四足採收機器人' }).waitFor()
+      expect(loads).toBe(1)
+      loads = 0
       await page.locator('a[href="?workspace=arm"]').click()
       await page.locator('.bench-panel:not(:disabled)').waitFor()
       await use({

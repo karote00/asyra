@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "whole-robot",
-  "revision": 18,
+  "revision": 29,
   "definition": {
     "title": "Whole robot operation",
     "purpose": "Manually commission the joints and harvest one simulated tomato",
@@ -10,7 +10,7 @@
       {
         "id": "operation",
         "title": "Walk, articulate and harvest",
-        "objective": "Preserve the active greenhouse and its authored crop instances. Drive the reference chassis, plated leg chains and four tool sockets, capture one identified Yu-Nu fruit and split its source partitions only at its supported pedicel.",
+        "objective": "Preserve the active greenhouse and its authored crop instances. Drive the reference chassis, plated leg chains and four tool sockets, capture one identified Yu-Nu fruit and split its source partitions only at its supported pedicel. The ordinary greenhouse entrance displays this assembly at the planted station. The wheeled machine and its dock equipment are retired.",
         "owner": "Whole robot simulator",
         "required": true,
         "applicable": true,
@@ -51,6 +51,15 @@
               "producer": "playwright",
               "identity": "{\"file\":\"e2e/whole-robot.spec.ts\",\"title\":\"articulates each joint on all four legs in the planted field\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
             }
+          },
+          {
+            "id": "entrance",
+            "kind": "automated",
+            "title": "opens the planted greenhouse with the articulated harvester",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/whole-robot.spec.ts\",\"title\":\"opens the planted greenhouse with the articulated harvester\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+            }
           }
         ],
         "specRefs": [
@@ -64,7 +73,9 @@
           "e2e/whole-robot.spec.ts",
           "src/ui/workbench.tsx",
           "src/engine/harvester-body.ts",
-          "src/engine/harvester-field.ts"
+          "src/engine/harvester-field.ts",
+          "src/runtime/bootstrap.ts",
+          "src/engine/harvester-rig.ts"
         ],
         "actions": []
       }
@@ -78,52 +89,65 @@
         "criterionId": "walk",
         "kind": "automated",
         "status": "passed",
-        "binding": "6d4550a2afde797980d12bd4ba84782f93913d14e9fab7863a3ab35a0315d9bd",
+        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
         "actor": "playwright",
-        "executionId": "14576618-736d-4d4d-afbc-e56adea8e4d9",
+        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
         "caseId": "fe2ad8011e1b695319ac41ac0d1fabab552b7ef4589c3c648c89d3a697290ea6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:37:34.690Z"
+        "at": "2026-11-30T12:06:20.042Z"
       },
       {
         "nodeId": "operation",
         "criterionId": "cut",
         "kind": "automated",
         "status": "passed",
-        "binding": "6d4550a2afde797980d12bd4ba84782f93913d14e9fab7863a3ab35a0315d9bd",
+        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
         "actor": "playwright",
-        "executionId": "14576618-736d-4d4d-afbc-e56adea8e4d9",
+        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
         "caseId": "e993a29a85957de8f44bb20aed443b83846dc1830e91c4042827fe3b00ce818b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:37:34.690Z"
+        "at": "2026-11-30T12:06:20.042Z"
       },
       {
         "nodeId": "operation",
         "criterionId": "components",
         "kind": "automated",
         "status": "passed",
-        "binding": "6d4550a2afde797980d12bd4ba84782f93913d14e9fab7863a3ab35a0315d9bd",
+        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
         "actor": "playwright",
-        "executionId": "14576618-736d-4d4d-afbc-e56adea8e4d9",
+        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
         "caseId": "9bec91ccc28f2079b01131c82c854e48cb5ce538739f4d6a2501fb682c3b29f5",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:37:34.690Z"
+        "at": "2026-11-30T12:06:20.042Z"
       },
       {
         "nodeId": "operation",
         "criterionId": "legs",
         "kind": "automated",
         "status": "passed",
-        "binding": "6d4550a2afde797980d12bd4ba84782f93913d14e9fab7863a3ab35a0315d9bd",
+        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
         "actor": "playwright",
-        "executionId": "14576618-736d-4d4d-afbc-e56adea8e4d9",
+        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
         "caseId": "5ac17bca8cd51d34e7359df41feaf7f97a58047aa902f4b9749930ab4995f9ab",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:37:34.690Z"
+        "at": "2026-11-30T12:06:20.042Z"
+      },
+      {
+        "nodeId": "operation",
+        "criterionId": "entrance",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
+        "actor": "playwright",
+        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
+        "caseId": "7e386fc15e9fea97fbbf305ee51dfbbeff1083df1f3434f1cba45a60cdc153de",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T12:06:20.042Z"
       }
     ],
     "notes": [],

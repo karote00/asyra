@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { SITE } from '../domain/greenhouse'
 import { SurfaceTextureStore } from './surface-textures'
 import type { SpatialShape } from './spatial-contract'
 import type { PreparedScene, SceneFruit } from '../render-app/site-geometry'
@@ -11,7 +12,7 @@ export function selectHarvestStation(
   view: ViewState
 ) {
   // Start at the aisle between the cucumber and tomato bays, near the entrance.
-  const origin: Point = [2 * bayWidth, 0, 4.7]
+  const origin: Point = [2 * bayWidth, 0, SITE.postSpacing / 2]
   let selected: SceneFruit | undefined
   let score = Infinity
 

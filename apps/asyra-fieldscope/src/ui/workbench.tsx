@@ -1,7 +1,7 @@
-import { WorkspaceEditor } from './robot-editor'
 import { LanguageSelector, useTranslation, localizeError } from './i18n/locale'
 import { useCameraFlight } from './use-camera-flight'
 import {
+  ConfigurationEditor,
   ConfigurationRuntime,
   useFarmConfiguration
 } from './configuration-editor'
@@ -239,6 +239,9 @@ function SceneWorkspace({
 }) {
   const { t } = useTranslation()
   const host = useRef<HTMLDivElement>(null)
+  const [machineState, setMachineState] = useState<
+    'loading' | 'ready' | 'error'
+  >('loading')
   const [runtime, setRuntime] = useState<FarmRuntime | null>(null)
   const [error, setError] = useState<unknown>(null)
   const [leftOpen, setLeftOpen] = useState(() => window.innerWidth >= 1100)
@@ -277,6 +280,11 @@ function SceneWorkspace({
 
         setRuntime(value)
         onReady(value)
+        void value.harvesterReady.then((state) => {
+          if (!retired && state !== 'closed') {
+            setMachineState(state)
+          }
+        })
       })
       .catch((e) => {
         if (!retired) {
@@ -291,6 +299,11 @@ function SceneWorkspace({
       }
     }
   }, [onReady])
+  useEffect(() => {
+    host.current
+      ?.querySelector('canvas')
+      ?.setAttribute('aria-label', t('machine.demo'))
+  }, [runtime, t])
   useEffect(() => {
     const target = host.current
 
@@ -582,6 +595,15 @@ function SceneWorkspace({
         <div className="pointer-events-none absolute bottom-5 right-5 flex items-center gap-2 rounded-full bg-white/60 px-3 py-1 text-[10px] text-[#607350]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#819c4d]" />
           {runtime ? t('scene.ready') : t('scene.initializing')}
+          {runtime && machineState !== 'ready' && (
+            <span role="status">
+              {t(
+                machineState === 'loading'
+                  ? 'scene.machineLoading'
+                  : 'scene.machineError'
+              )}
+            </span>
+          )}
         </div>
       </div>
       <div
@@ -592,7 +614,7 @@ function SceneWorkspace({
       >
         <div className="workspace-panel-content">
           {runtime ? (
-            <WorkspaceEditor runtime={runtime} />
+            <ConfigurationEditor runtime={runtime} />
           ) : (
             <p className="p-5 text-xs">{t('scene.settingsLoading')}</p>
           )}
