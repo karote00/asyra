@@ -223,6 +223,24 @@ yarn-error.log*
   }[packageManager]
 
   try {
+    if (packageManager !== 'yarn') {
+      const manifestPath = path.join(targetDir, 'package.json')
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+      // Read the selected CLI version independently of the Yarn template.
+      const version = execFileSync(packageManager, ['--version'], {
+        cwd: targetDir,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          COREPACK_ENABLE_PROJECT_SPEC: '0',
+          COREPACK_ENABLE_AUTO_PIN: '0'
+        }
+      }).trim()
+
+      manifest.packageManager = packageManager + '@' + version
+      fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n')
+    }
+
     console.log('📦 Installing dependencies...')
     execFileSync(packageManager, installArguments[packageManager], {
       cwd: targetDir,

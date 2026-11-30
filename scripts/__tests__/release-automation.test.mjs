@@ -978,3 +978,56 @@ test('release validation supplies matching app and collaboration endpoints', asy
     }
   )
 })
+
+test('Design installs with the package manager selected for the generated project', () => {
+  const temporary = path.join(repositoryRoot, 'tmp')
+
+  mkdirSync(temporary, { recursive: true })
+  const directory = mkdtempSync(path.join(temporary, 'design-managers-'))
+
+  try {
+    for (const [name, version] of Object.entries({
+      npm: '11.0.0',
+      pnpm: '9.15.0',
+      yarn: '4.3.1'
+    })) {
+      const manager = path.join(directory, name)
+
+      writeFileSync(
+        manager,
+        `#!/usr/bin/env node
+import fs from 'node:fs'
+if (process.argv[2] === '--version') console.log('${version}')
+else if (JSON.parse(fs.readFileSync('package.json')).packageManager !== '${name}@${version}') process.exit(1)
+`,
+        { mode: 0o755 }
+      )
+      const result = spawnSync(
+        process.execPath,
+        [
+          path.join(repositoryRoot, 'create-app/asyra-design/bin/index.js'),
+          'project-' + name,
+          '--package-manager=' + name
+        ],
+        {
+          cwd: directory,
+          env: {
+            ...process.env,
+            PATH: directory + path.delimiter + process.env.PATH
+          },
+          encoding: 'utf8'
+        }
+      )
+
+      assert.equal(result.status, 0, result.stderr)
+      assert.equal(
+        JSON.parse(
+          readFileSync(path.join(directory, 'project-' + name, 'package.json'))
+        ).packageManager,
+        name + '@' + version
+      )
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
