@@ -1,6 +1,7 @@
 # Whiteboard SDK Extraction Plan
 
-Status: planned, not part of the current App implementation milestone.
+Status: planned, not implemented. Updated: 2026-12-01.
+The App is qualified for manual testing; Asa acceptance remains pending.
 
 The App owns canonical whiteboard behavior. This SDK owns embedding, typed host
 extensions, UI composition, provider adapters, isolated instances, packaging,
@@ -95,3 +96,10 @@ Exit: packed consumer tests, applicable lint/typecheck/build, visual/device chec
 resource gates and Design preservation pass; terms and support are reviewed.
 Publication still requires explicit user authorization. No release date is
 promised before P0 risks and pilot scope are resolved.
+
+## Collaboration extraction prerequisite
+
+The App milestone uses Design-equivalent ordered publications, approved by Asa
+on 2026-11-30. Ordinary local Undo can overwrite later remote field edits.
+Evaluate selective Undo and general CRDT conflict merging separately before
+making stronger SDK guarantees; transport reuse alone does not supply either.

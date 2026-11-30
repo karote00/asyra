@@ -1,3 +1,4 @@
+import { createRenderImageFillStyle } from '../index.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { RecordingRenderEngine } from '@asyra/render-engine/testing'
 import { FillKinds, createDefaultFill } from '@asyra/utils'
@@ -31,6 +32,29 @@ class TestOffscreenCanvas {
 describe('render fill resources', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+  })
+
+  it('shares an image resource and releases it explicitly before its source', () => {
+    const source = new TestOffscreenCanvas(20, 10) as unknown as OffscreenCanvas
+
+    expect(() => createRenderImageFillStyle(source, 0, 10)).toThrow()
+    const fill = createRenderImageFillStyle(source, 20, 10)
+    const engine = new RecordingRenderEngine({ name: 'image-resource' })
+    const root = engine.initialize({ host: {}, width: 20, height: 10 })
+    const runtime = new RenderObjectRuntime(engine, root.root)
+    const first = new RenderGraphics(),
+      second = new RenderGraphics()
+
+    first.rect(0, 0, 100, 50).fill(fill.style)
+    second.rect(0, 0, 40, 20).fill(fill.style)
+    runtime.attachRoot(first)
+    runtime.attachRoot(second)
+    runtime.flushDraws()
+    expect(engine.getOwnedResourceCount()).toBe(1)
+    fill.dispose()
+    expect(engine.getOwnedResourceCount()).toBe(0)
+    fill.dispose()
+    expect(engine.getOwnedResourceCount()).toBe(0)
   })
 
   it('describes gradients as engine-neutral resources', () => {

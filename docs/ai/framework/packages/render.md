@@ -106,6 +106,10 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
   pixel sampling reuses sampler-local scratch values. This is not a cross-call
   cache: changed fill/geometry inputs create a new raster. Pixel-center coverage,
   stop interpolation, transparency, layer order and raster dimensions are unchanged
+- `createRenderImageFillStyle(source, width, height)` prepares a normalized
+  raster-pattern resource once per decoded image. Consumers reuse its `style`
+  across draws and dispose the resource before releasing the source canvas.
+  The even-odd raster adapter uses this same resource owner.
 - overlays that project authored element bounds during an active interaction must
   use the current precise transform chain; a cached transform from the previous
   render pass is not authoritative after frame-aligned scene updates

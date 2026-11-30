@@ -1,3 +1,4 @@
+import { createRenderImageFillStyle } from './image-fill.js'
 import {
   FillGradientTypes,
   FillKinds,
@@ -10,7 +11,6 @@ import {
   type RGBAColor
 } from '@asyra/utils'
 import type { RenderFillStyle } from './gradient-fill.js'
-import { createRenderResourceStyle } from '../types/render-object.js'
 
 export interface EvenOddSegment {
   type: 'line' | 'cubicBezier'
@@ -458,28 +458,6 @@ export const isPointInsidePreparedEvenOddShape = (
   return false
 }
 
-const buildTextureFill = (
-  canvas: HTMLCanvasElement | OffscreenCanvas,
-  width: number,
-  height: number
-): { style: RenderFillStyle; dispose: () => void } => {
-  const resource = createRenderResourceStyle({
-    kind: 'raster-pattern',
-    data: {
-      source: canvas,
-      width,
-      height,
-      repeat: 'no-repeat',
-      scale: { x: 1 / width, y: 1 / height }
-    }
-  })
-
-  return {
-    style: { fill: resource.style },
-    dispose: resource.dispose
-  }
-}
-
 export const createEvenOddFillStyle = (
   options: EvenOddFillOptions
 ): EvenOddFillResult | null => {
@@ -621,5 +599,5 @@ export const createEvenOddFillStyle = (
 
   ctx.putImageData(image, 0, 0)
 
-  return buildTextureFill(canvas, width, height)
+  return createRenderImageFillStyle(canvas, width, height)
 }

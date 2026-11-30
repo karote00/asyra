@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 0,
+  "revision": 31,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; SDK extraction is separately planned.",
@@ -34,7 +34,10 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/init/session.ts",
+          "apps/asyra-whiteboard/src/init/open-document.ts"
+        ],
         "actions": []
       },
       {
@@ -64,7 +67,10 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/controllers/board.ts",
+          "apps/asyra-whiteboard/src/features/commands.ts"
+        ],
         "actions": []
       },
       {
@@ -94,7 +100,11 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/common-apis/board.ts",
+          "apps/asyra-whiteboard/src/common-apis/transforms.ts",
+          "packages/preset/src/components/group.ts"
+        ],
         "actions": []
       },
       {
@@ -124,7 +134,9 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/projections/board.ts"
+        ],
         "actions": []
       },
       {
@@ -154,7 +166,10 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/render-app/strategy.ts",
+          "apps/asyra-whiteboard/src/app/index.tsx"
+        ],
         "actions": []
       },
       {
@@ -184,7 +199,10 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/persistence/journal.ts",
+          "apps/asyra-whiteboard/src/persistence/transfer.ts"
+        ],
         "actions": []
       },
       {
@@ -214,7 +232,11 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/collaboration/provider.ts",
+          "apps/asyra-whiteboard/src/collaboration/storage.ts",
+          "apps/asyra-whiteboard/server/rooms.ts"
+        ],
         "actions": []
       },
       {
@@ -244,7 +266,12 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/domain/admission.ts",
+          "apps/asyra-whiteboard/src/persistence/document.ts",
+          "apps/asyra-whiteboard/src/persistence/publication.ts",
+          "apps/asyra-whiteboard/src/collaboration/apply.ts"
+        ],
         "actions": []
       },
       {
@@ -274,7 +301,10 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/init/session.ts",
+          "apps/asyra-whiteboard/src/init/core-context.ts"
+        ],
         "actions": []
       },
       {
@@ -304,19 +334,23 @@
         "specRefs": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
         ],
-        "implementationRefs": [],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/assets/store.ts",
+          "packages/render/src/fills/image-fill.ts",
+          "packages/core/src/index.ts"
+        ],
         "actions": []
       }
     ],
     "criteria": [
       {
         "id": "product",
-        "title": "Commercial scope and support terms accepted by product owner",
+        "title": "Product owner completes the requested manual App inspection",
         "kind": "manual"
       },
       {
         "id": "integration",
-        "title": "Cases C1-C12 and existing behavior preservation pass on release source",
+        "title": "App cases C1-C5, C7-C10 and affected-owner C12 pass on the handoff source",
         "kind": "automated",
         "selector": {
           "producer": "custom",
@@ -332,8 +366,8 @@
       "target": {
         "id": "whiteboard-sdk",
         "kind": "product",
-        "title": "Whiteboard App and SDK",
-        "subtitle": "Proposed architecture - production readiness pending"
+        "title": "Whiteboard App",
+        "subtitle": "App foundation - SDK extraction is a separate plan"
       },
       "authority": {
         "specPath": "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
@@ -438,7 +472,8 @@
             "artifact:publication"
           ],
           "conditions": [
-            "One intended command or gesture transaction"
+            "One intended command or gesture transaction",
+            "Preset ungroup composes removed parent rotation into each child pose"
           ],
           "bypasses": [
             "No-op and rollback create no saved edit"
@@ -451,7 +486,8 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-whiteboard/src/common-apis"
+            "apps/asyra-whiteboard/src/common-apis",
+            "packages/preset/src/components/group.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -485,7 +521,12 @@
           "forbiddenContributors": [
             "Per-consumer binding solving or document scans per frame"
           ],
-          "cacheDimensions": [],
+          "cacheDimensions": [
+            "Element identity and canonical or preview pose; parent pose invalidates descendants",
+            "Outline kind/width/height/radius; text/font/box/vertical alignment",
+            "Target-to-arrow dependencies and resolved endpoint input pose",
+            "Parent child-order revision; dirty structural events only"
+          ],
           "implementationBoundary": [
             "apps/asyra-whiteboard/src/projections"
           ],
@@ -596,7 +637,8 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-whiteboard/src/collaboration"
+            "apps/asyra-whiteboard/src/collaboration",
+            "apps/asyra-whiteboard/server"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -632,7 +674,9 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-whiteboard/src/domain"
+            "apps/asyra-whiteboard/src/domain",
+            "apps/asyra-whiteboard/src/persistence",
+            "apps/asyra-whiteboard/src/collaboration"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -670,7 +714,9 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-whiteboard/src/init"
+            "apps/asyra-whiteboard/src/init",
+            "apps/asyra-whiteboard/src/collaboration",
+            "apps/asyra-whiteboard/src/assets"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -706,7 +752,10 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-whiteboard/src/assets"
+            "apps/asyra-whiteboard/src/assets",
+            "packages/render/src/fills",
+            "packages/render/src/index.ts",
+            "packages/core/src/index.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -1071,7 +1120,7 @@
             "assets"
           ],
           "assertions": [
-            "C1-C7 and C9-C10 pass; invalid loads preserve the current board."
+            "App cases C1-C5, C7 and C9-C10 pass; invalid loads preserve the active board. C6 is SDK extension qualification."
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -1079,7 +1128,7 @@
         },
         {
           "id": "shared-journey",
-          "title": "Shared board and extracted consumer",
+          "title": "Shared App and accepted behavior preservation",
           "stepIds": [
             "compose",
             "intent",
@@ -1093,7 +1142,7 @@
             "assets"
           ],
           "assertions": [
-            "C8 and C11-C12 pass; remote changes do not echo or enter local Undo."
+            "C8 and affected-owner C12 pass; remote changes do not echo or enter local Undo. C11 is deferred SDK artifact qualification."
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -1103,10 +1152,412 @@
     }
   },
   "current": {
-    "observations": [],
+    "observations": [
+      {
+        "nodeId": "compose",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "6d26e02a78e59bd360ca84184a74f4694937ed0c928fe6ef4db58ddc4406c462",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-compose-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: session.test.ts, editor.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "compose",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "2f60ae22fd80bce306787a8ba3c93b598833cded4dd22f328cbf7e3dfb29b94f",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "intent",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02973a93cf810bf036d3d19d5bd6dbc9185838b3afba728e6fbb59c568f936ad",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-intent-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: gestures.test.ts, interaction.spec.ts, editor.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "intent",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "ff98673803c3d22106aac77472030602584452bd3fff4bcaebe858c3cf5fbe7b",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "write",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a20d2fac4fda54ee24a7fe30725a6e76e109c57f5c5188caf86e1124359bbfc8",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-write-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: hierarchy.test.ts, session.test.ts, editor.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "write",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "7ec590e99a0c5ef22f0ce3b392ecab6241e6099a26c1081f2c14989dd58894cf",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "project",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f5adb4a827973b47ad04825a75c14743678283c4a70e083e5f41ae5831e494df",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-project-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: render-projection.test.ts, board.test.ts, performance.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "project",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "28e48d48ceb3ac01bf48150e1139ff18d5f8538b6e7818b3cf5fdd1ca3014ed2",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "present",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "d1a335352ee4422ccabc61df4513444eec8da6255806a3aec67623ba3fc55da6",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-present-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: render-geometry.test.ts, stroke.test.ts, interaction.spec.ts, assets.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "present",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "0e0797dae297de4677525020ed23de163c07b80973b2fd548531b84913243ae8",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "persist",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7b9f032d8e651d2fcadfe757fe029a611617dcce355964984e29c0d9609bd065",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-persist-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: queue.test.ts, publication.test.ts, document.test.ts, editor.spec.ts, collaboration.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "persist",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "9ab9612ef8d051b8b691f2b24a41598870e67fa9aa7e04694a0197f28dab8054",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "sync",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "91d66b0e31ec878f80a4374535d529bea978b1458a4eba8365646fc63da4f0fe",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-sync-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: rooms.test.ts, admission.test.ts, collaboration.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "sync",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "dfd8c2453ce8aef75cb3ec7f0f2838af0f0a7be7a72467b63c6f511288da5bd7",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "apply",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "8edb1cb4ba9d000507e35eb123f7de55cecc43816869e13c5646aff0efc0fa93",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-apply-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: document.test.ts, publication.test.ts, admission.test.ts, collaboration.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "apply",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "91a5768d047cd082249ecfe553d9bf295bfceec31a52f7a92fa682cbfd6d1832",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "dispose",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "feb868cd8732ae0d8bb5a7fa71d02d91638364e819b5869ead87f9fb10799910",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-dispose-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: session.test.ts, store.test.ts, editor.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "dispose",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "e08692741065a497537caca795ce5b156bcbdbb019f862e48d3ceffd8f7b8883",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "assets",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a299b7d29c830649c2027533aeb9726566f8077c5816e8cf875fd15515b9520c",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-assets-cases",
+        "summary": "Applicable App owner cases pass on the qualified implementation.",
+        "details": [
+          "Source SHA-256: 504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b",
+          "Permanent cases: store.test.ts, assets.spec.ts, collaboration.spec.ts",
+          "Native results: apps/asyra-whiteboard/.local/unit-results.json (49 passed); apps/asyra-whiteboard/.local/e2e-results.json (14 passed).",
+          "Final workspace rerun: tmp/local-validation/whiteboard-rest-20261201/workspaces/.",
+          "Owner boundaries and complete shared qualification: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#qualified-manual-handoff---2026-12-01"
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "assets",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "4154799f5326e9020cd854ef0918158b899fcebf79964cda1a93633e2033e371",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Owner review recorded in the implementation plan and rechecked against qualified source.",
+        "details": [
+          "Reviewed owner, input/output, conditions, bypasses, permitted contributors, implementation boundary and failure ownership against the Product contract.",
+          "Scoped tests preserve cancellation, invalid-input behavior, canonical history and lifetime boundaries.",
+          "This is an engineering review; Asa product acceptance remains pending."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "integration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "66091736b2dbe556bfdfe4d634d652b98ff777b5676b2d979294aba67d281777",
+        "actor": "Codex - Whiteboard task owner",
+        "executionId": "whiteboard-qualified-20261201",
+        "caseId": "whiteboard-integrated-release",
+        "summary": "App cases and affected Design preservation pass; manual product inspection remains pending.",
+        "details": [
+          "App: 49 unit/integration and 14 Chrome E2E tests; lint, typecheck and production build pass.",
+          "Design: 22 collaboration, 546 functional (14 conditional skips), 3 render-contract and 1 additional 7076 cases pass.",
+          "Design SDK: 103 packed consumer tests pass with existing Chrome.",
+          "Selected workspace, shared, naming, security and 24-file Fieldscope profile qualification passed.",
+          "Exact native reports and preserved environment failures are indexed in docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md.",
+          "C6/C11 and simultaneous same-realm mounts remain in the separate SDK plan."
+        ],
+        "at": "2026-11-30T17:06:01.540Z"
+      }
+    ],
     "notes": [],
     "progress": [],
-    "sources": [],
+    "sources": [
+      {
+        "nodeId": "compose",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      },
+      {
+        "nodeId": "intent",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      },
+      {
+        "nodeId": "write",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      },
+      {
+        "nodeId": "project",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      },
+      {
+        "nodeId": "present",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      },
+      {
+        "nodeId": "persist",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      },
+      {
+        "nodeId": "sync",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      },
+      {
+        "nodeId": "apply",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      },
+      {
+        "nodeId": "dispose",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      },
+      {
+        "nodeId": "assets",
+        "revision": "504988611d68697983a65ea15329a7164a53174bafbdfa094d4c3c55063c3a9b"
+      }
+    ],
     "warnings": []
   }
 }

@@ -2,6 +2,7 @@
 
 ## Active
 
-- [Whiteboard App and SDK](plans/whiteboard-app-plan.md) - implementation authorized;
-  product, feasibility, implementation and release acceptance remain pending.
-  Coordinating owner: the whiteboard task owner; product decisions: Asa.
+- [Whiteboard App](plans/whiteboard-app-plan.md) - implemented and qualified;
+  awaiting Asa manual testing. Coordinating owner: the whiteboard task owner.
+- [Whiteboard SDK](../../sdk/plans/whiteboard-sdk-plan.md) - planned; extraction
+  begins after the App manual-testing checkpoint and remains separately owned.

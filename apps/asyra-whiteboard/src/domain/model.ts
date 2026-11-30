@@ -1,0 +1,205 @@
+import type { PropertySchema } from '@asyra/utils'
+
+export const BOARD_COMPONENT = 'board-node'
+export const BOARD_FRAME = 'board-frame'
+export const BOARD_PROPERTY = 'board-data'
+export const BOARD_FEATURE = 'board-commands'
+export const DOCUMENT_VERSION = 1
+export const NODE_KINDS = [
+  'rectangle',
+  'ellipse',
+  'note',
+  'text',
+  'arrow',
+  'draw',
+  'image',
+  'frame',
+  'group'
+] as const
+
+export type NodeKind = (typeof NODE_KINDS)[number]
+export interface Point extends Record<string, unknown> {
+  x: number
+  y: number
+}
+export interface Anchor extends Record<string, unknown> {
+  targetId: string
+  u: number
+  v: number
+}
+export interface BoardValues {
+  kind: NodeKind
+  x: number
+  y: number
+  width: number
+  height: number
+  rotation: number
+  fill: string
+  fillOpacity: number
+  border: string
+  borderWidth: number
+  borderStyle: 'solid' | 'dashed' | 'dotted' | 'none'
+  opacity: number
+  radius: number
+  text: string
+  fontSize: number
+  textColor: string
+  textAlign: 'left' | 'center' | 'right'
+  verticalAlign: 'top' | 'middle' | 'bottom'
+  points: Point[]
+  start: Anchor | null
+  end: Anchor | null
+  assetId: string
+}
+export interface BoardNode extends BoardValues {
+  id: string
+  parentId: string
+}
+export const DEFAULT_VALUES: BoardValues = {
+  kind: 'rectangle',
+  x: 0,
+  y: 0,
+  width: 180,
+  height: 120,
+  rotation: 0,
+  fill: '#ffffff',
+  fillOpacity: 1,
+  border: '#334155',
+  borderWidth: 2,
+  borderStyle: 'solid',
+  opacity: 1,
+  radius: 8,
+  text: '',
+  fontSize: 20,
+  textColor: '#1e293b',
+  textAlign: 'center',
+  verticalAlign: 'middle',
+  points: [],
+  start: null,
+  end: null,
+  assetId: ''
+}
+
+const enumValue =
+  (values: readonly string[]) =>
+  (value: unknown): boolean =>
+    typeof value === 'string' && values.includes(value)
+
+const numberIn =
+  (min: number, max: number) =>
+  (value: unknown): boolean =>
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    value >= min &&
+    value <= max
+
+const color = (value: unknown): boolean =>
+  typeof value === 'string' &&
+  (value === 'none' || /^#[0-9a-f]{6}$/i.test(value))
+
+const anchor = (value: unknown): boolean => {
+  if (value === null) {
+    return true
+  }
+
+  if (!value || typeof value !== 'object') {
+    return false
+  }
+
+  const a = value as Anchor
+
+  return (
+    typeof a.targetId === 'string' &&
+    a.targetId.length > 0 &&
+    numberIn(0, 1)(a.u) &&
+    numberIn(0, 1)(a.v)
+  )
+}
+
+export const VALIDATORS: Record<
+  keyof BoardValues,
+  (value: unknown) => boolean
+> = {
+  kind: enumValue(NODE_KINDS),
+  x: numberIn(-1e7, 1e7),
+  y: numberIn(-1e7, 1e7),
+  width: numberIn(1, 1e5),
+  height: numberIn(1, 1e5),
+  rotation: numberIn(-1e6, 1e6),
+  fill: color,
+  fillOpacity: numberIn(0, 1),
+  border: color,
+  borderWidth: numberIn(0, 100),
+  borderStyle: enumValue(['solid', 'dashed', 'dotted', 'none']),
+  opacity: numberIn(0, 1),
+  radius: numberIn(0, 1e4),
+
+  text: (v) => typeof v === 'string' && v.length <= 100000,
+
+  fontSize: numberIn(6, 300),
+  textColor: color,
+  textAlign: enumValue(['left', 'center', 'right']),
+  verticalAlign: enumValue(['top', 'middle', 'bottom']),
+
+  points: (v) =>
+    Array.isArray(v) &&
+    v.length <= 100000 &&
+    v.every((p) => p && numberIn(-1e7, 1e7)(p.x) && numberIn(-1e7, 1e7)(p.y)),
+
+  start: anchor,
+  end: anchor,
+
+  assetId: (v) => typeof v === 'string' && v.length <= 256
+}
+
+export function validatePatch(value: unknown): Partial<BoardValues> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('Expected object fields')
+  }
+
+  for (const [key, field] of Object.entries(value)) {
+    const validate = VALIDATORS[key as keyof BoardValues]
+
+    if (!validate || !validate(field)) {
+      throw new Error(`Invalid board field: ${key}`)
+    }
+  }
+
+  return value as Partial<BoardValues>
+}
+
+export function createValues(
+  kind: NodeKind,
+  patch: Partial<BoardValues> = {}
+): BoardValues {
+  const values = {
+    ...DEFAULT_VALUES,
+    points: [],
+    kind,
+    ...(kind === 'note'
+      ? {
+          fill: '#fef08a',
+          borderStyle: 'none' as const,
+          width: 200,
+          height: 180
+        }
+      : {}),
+    ...patch
+  }
+
+  validatePatch(values)
+
+  return values
+}
+
+export function propertySchema(): PropertySchema {
+  return {
+    type: BOARD_PROPERTY,
+    fields: Object.entries(DEFAULT_VALUES).map(([key, value]) => ({
+      key,
+      kind: 'custom' as const,
+      defaultValue: value,
+      validate: VALIDATORS[key as keyof BoardValues]
+    }))
+  }
+}

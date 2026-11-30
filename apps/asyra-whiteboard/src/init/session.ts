@@ -1,0 +1,256 @@
+import { admittedChanges } from '../collaboration/apply'
+import { idCounter } from '@asyra/utils'
+import { referencedAssets, type Assets } from '../assets/store'
+import { observableValue } from '../projections/value'
+import {
+  documentPublication,
+  publicationChanges
+} from '../persistence/publication'
+import { createSaveQueue, type BoardJournal } from '../persistence/journal'
+import { createBoardStrategy } from '../render-app/strategy'
+import { BoardProjection } from '../projections/board'
+import {
+  undoWithRenderPolicy,
+  redoWithRenderPolicy,
+  type SharedPublication
+} from '@asyra/core'
+import { applyPreset, PresetDefaults } from '@asyra/preset'
+import type { CoreRawData } from '@asyra/utils'
+import {
+  BOARD_COMPONENT,
+  BOARD_FRAME,
+  BOARD_PROPERTY,
+  DEFAULT_VALUES,
+  propertySchema
+} from '../domain/model'
+import { createBoardCommands } from '../common-apis/board'
+import { registerBoardFeatures } from '../features/commands'
+import { getCore, retireCore } from './core-context'
+
+export function createSession(
+  options: {
+    actorId?: string
+    assets?: Assets
+    readOnly?: boolean
+    document?: CoreRawData
+    journal?: BoardJournal
+    records?: readonly SharedPublication[]
+    onSaveStatus?: (message: string) => void
+    onPublication?: (value: SharedPublication) => void
+  } = {}
+) {
+  const core = getCore()
+  let disposed = false
+  let starting: Promise<void> | undefined
+  let disposal: Promise<void> | undefined
+
+  applyPreset(core, {
+    defaults: [
+      PresetDefaults.BASIC_SHAPES,
+      PresetDefaults.VIEWPORT,
+      PresetDefaults.SELECTION,
+      PresetDefaults.CONTAINERS
+    ]
+  })
+  core.definePropertyComponent({
+    type: BOARD_PROPERTY,
+    defaults: { ...DEFAULT_VALUES },
+    persistKeys: Object.keys(DEFAULT_VALUES),
+    valueKeys: Object.keys(DEFAULT_VALUES)
+  })
+  for (const type of [BOARD_COMPONENT, BOARD_FRAME]) {
+    core.defineComponent({
+      type,
+      idPrefix: type === BOARD_FRAME ? 'frame' : 'node',
+      namePrefix: 'Object',
+      isContainer: type === BOARD_FRAME,
+      properties: [
+        {
+          name: BOARD_PROPERTY,
+          type: BOARD_PROPERTY,
+          alias: Object.keys(DEFAULT_VALUES),
+          ...(type === BOARD_COMPONENT ? { schema: propertySchema() } : {})
+        }
+      ]
+    })
+    core.registerRenderStrategy(type, createBoardStrategy(options.assets))
+  }
+
+  core.setLoadSource({
+    name: 'board-document',
+
+    load: async () =>
+      options.document ??
+      ({
+        version: '1.0.0',
+        sceneTree: { workspace: '', workspaceList: [], elements: {} },
+        props: {}
+      } as unknown as CoreRawData)
+  })
+  const projection = new BoardProjection(core)
+  const feature = registerBoardFeatures(
+    createBoardCommands(
+      core,
+      () => !disposed && !options.readOnly,
+      projection,
+      (id) => options.assets?.has(id) === true
+    )
+  )
+  const saveStatus = observableValue(
+    options.journal ? 'Opening…' : 'Temporary board'
+  )
+  const saveQueue = options.journal
+    ? createSaveQueue(options.journal, (message) => {
+        saveStatus.set(message)
+        options.onSaveStatus?.(message)
+      })
+    : undefined
+  const release = core.subscribeToSharedPublication((p) => {
+    projection.publication(p)
+    options.onPublication?.(p)
+    const document = documentPublication(p)
+
+    if (document) {
+      saveQueue?.append(document)
+    }
+  })
+
+  return {
+    core,
+    assets: options.assets,
+    readOnly: options.readOnly === true,
+    commands: feature.api,
+    projection,
+    saveStatus,
+
+    retrySaving: () => saveQueue?.retry(),
+
+    async applyPublication(publication: SharedPublication, own = false) {
+      if (disposed) {
+        throw new Error('Board is disposed')
+      }
+
+      const slices = admittedChanges(core, publication, own)
+
+      await core.applyRemoteCanonicalChangeSlices({
+        origin: publication.origin,
+        slices
+      })
+      if (disposed) {
+        return
+      }
+
+      projection.publication(publication)
+    },
+
+    start(container: HTMLElement) {
+      if (disposed) {
+        return Promise.reject(new Error('Board is disposed'))
+      }
+
+      starting ??= (async () => {
+        const ids = options.document ? referencedAssets(options.document) : []
+
+        for (const record of options.records ?? []) {
+          for (const slice of record.slices) {
+            for (const batch of slice.batches) {
+              for (const delivery of batch.deliveries) {
+                const payload = delivery.payload as {
+                  key?: string
+                  after?: unknown
+                  data?: { assetId?: unknown }[]
+                }
+
+                if (
+                  payload.key === 'assetId' &&
+                  typeof payload.after === 'string' &&
+                  payload.after
+                ) {
+                  ids.push(payload.after)
+                }
+
+                if (Array.isArray(payload.data)) {
+                  for (const data of payload.data) {
+                    if (typeof data.assetId === 'string' && data.assetId) {
+                      ids.push(data.assetId)
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        if (ids.length && !options.assets) {
+          throw new Error('Image provider is missing')
+        }
+
+        await options.assets?.prepare(ids)
+
+        return core.start(container, {
+          width: 800,
+          height: 600,
+          backgroundColor: 0xf8fafc
+        })
+      })().then(async () => {
+        idCounter.setNamespace(options.actorId ?? crypto.randomUUID())
+        for (const record of options.records ?? []) {
+          await core.applyRemoteCanonicalChangeSlices({
+            origin: record.origin,
+            slices: publicationChanges(record)
+          })
+        }
+
+        projection.initialize()
+        if (options.journal && !options.document) {
+          await options.journal.initialize(await core.save())
+        }
+
+        if (options.journal) {
+          saveStatus.set('Saved locally')
+        }
+      })
+
+      return starting
+    },
+
+    async undo() {
+      if (disposed || options.readOnly) {
+        throw new Error('Board is read-only or disposed')
+      }
+
+      await undoWithRenderPolicy({ mode: 'atomic' })
+    },
+
+    async redo() {
+      if (disposed || options.readOnly) {
+        throw new Error('Board is read-only or disposed')
+      }
+
+      await redoWithRenderPolicy({ mode: 'atomic' })
+    },
+
+    dispose() {
+      if (disposal) {
+        return disposal
+      }
+
+      disposed = true
+      disposal = retireCore(async () => {
+        await starting?.catch(() => undefined)
+        try {
+          await saveQueue?.close()
+        } finally {
+          options.journal?.close()
+          release()
+          projection.dispose()
+          saveStatus.dispose()
+          feature.dispose()
+          await options.assets?.dispose()
+        }
+      })
+
+      return disposal
+    }
+  }
+}

@@ -1,10 +1,10 @@
 # Asyra Whiteboard
 
-Status: proposed product, App implementation authorized; implementation and acceptance pending.
+Status: App implemented and qualified for manual testing; Asa acceptance pending.
 
-Asyra Whiteboard will be a focused infinite-canvas whiteboard App and the
-reference consumer of an embeddable commercial SDK. Build `apps/asyra-whiteboard`
-first, then extract `sdk/whiteboard` from its proven public workspace boundary.
+Asyra Whiteboard is a focused infinite-canvas whiteboard App. The implemented
+`apps/asyra-whiteboard` is ready for manual testing. Extracting an embeddable
+commercial SDK remains a separate subsequent milestone.
 
 - [Product contract](PRODUCT.md)
 - [Active plans](PLANS.md)

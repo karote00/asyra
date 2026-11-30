@@ -520,6 +520,37 @@ describe('official Preset Group geometry adapters', () => {
     })
   })
 
+  it('preserves the composed child rotation when ungrouping a rotated Group', () => {
+    const snapshot = createSnapshot()
+    const computed: Record<string, Record<string, number>> = {
+      'nested-group': {
+        x: 100,
+        y: 50,
+        width: 20,
+        height: 30,
+        rotation: Math.PI / 2
+      },
+      'nested-leaf': { x: 5, y: 10, width: 20, height: 30, rotation: 0.2 }
+    }
+    const core = {
+      getElementData: (id: string) => structuredClone(snapshot.elements[id]),
+
+      getElementComputedData: vi.fn((id: string) => computed[id]),
+      moveElements: vi.fn(),
+      updateElementProperties: vi.fn(),
+      removeSubtree: vi.fn()
+    }
+
+    ungroupElement(core as never, 'nested-group')
+    const update = core.updateElementProperties.mock.calls[0]?.[0]?.[0]
+
+    expect(update.elementId).toBe('nested-leaf')
+    expect(update.values.x).toBeCloseTo(90)
+    expect(update.values.y).toBeCloseTo(55)
+    expect(update.values.rotation).toBeCloseTo(Math.PI / 2 + 0.2)
+    expect(core.getElementComputedData).toHaveBeenCalledTimes(2)
+  })
+
   it('ungroups normal and empty Groups without changing child world positions', () => {
     const snapshot = createSnapshot()
     const normalComputed = {

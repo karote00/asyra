@@ -885,7 +885,7 @@ export const ungroupElement = (
       : undefined
   const childPositions = preparedUngroup.elementIds.map((elementId) => ({
     elementId,
-    ...readPosition(geometryProjection, elementId)
+    ...readRectangle(geometryProjection, elementId)
   }))
 
   runTransaction(() => {
@@ -898,12 +898,15 @@ export const ungroupElement = (
         },
         options
       )
-      childPositions.forEach(({ elementId, x, y }) => {
+      childPositions.forEach(({ elementId, x, y, rotation = 0 }) => {
         const offset = transformGroupOffset(groupPosition, { x, y }, false)
 
         stageGeometryValues(geometryProjection, elementId, {
           x: offset.x + groupPosition.x,
-          y: offset.y + groupPosition.y
+          y: offset.y + groupPosition.y,
+          ...(groupPosition.rotation
+            ? { rotation: rotation + groupPosition.rotation }
+            : {})
         })
       })
       applyGeometryProjection(core, geometryProjection, options)

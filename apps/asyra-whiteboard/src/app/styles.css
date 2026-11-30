@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  color-scheme: light;
+}
+body {
+  margin: 0;
+}
+button {
+  cursor: pointer;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}
+
+input[type='color'] {
+  height: 2.25rem;
+  padding: 0.25rem;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}

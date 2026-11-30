@@ -1,0 +1,44 @@
+{
+  "name": "@asyra/asyra-whiteboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "yarn@4.3.1",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "yarn build:dependencies && tsc --noEmit && vite build",
+    "build:dependencies": "../../node_modules/.bin/turbo run build:preset build:collaboration --filter @asyra/preset --filter @asyra/collaboration",
+    "react:build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:local": "vitest run",
+    "test:ci": "vitest run",
+    "test:e2e": "yarn build:dependencies && ../../node_modules/.bin/playwright test --config playwright.config.ts",
+    "test:e2e:ci": "yarn build:dependencies && ../../node_modules/.bin/playwright test --config playwright.config.ts --reporter=line,json",
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src server e2e *.ts",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@asyra/collaboration": "workspace:*",
+    "@asyra/core": "workspace:*",
+    "@asyra/preset": "workspace:*",
+    "@asyra/utils": "workspace:*",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "@vitejs/plugin-react": "^4.7.0",
+    "jsdom": "^27.4.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.4.4",
+    "vitest": "^3.2.6"
+  }
+}
