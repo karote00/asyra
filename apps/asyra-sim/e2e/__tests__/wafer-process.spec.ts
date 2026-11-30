@@ -717,3 +717,71 @@ test('touch inspection hides etchant in the bath, cutaway and section without ch
     await context.close()
   }
 })
+
+test('W09 keeps wafer controls within reach across wide and narrow workspaces', async ({
+  page
+}, info) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/?example=wafer')
+  const slider = page.getByRole('slider', { name: 'Bath exposure' })
+  const time = page.getByLabel('Wet etch time', { exact: true })
+  const plot = page.getByRole('group', { name: 'Wafer viewport' })
+  const play = page.getByRole('button', { name: 'Play process' })
+
+  const box = (loc: typeof slider) =>
+    loc.evaluate((el) => el.getBoundingClientRect().toJSON())
+
+  for (const [width, height] of [
+    [1728, 878],
+    [3456, 1756],
+    [1024, 768],
+    [768, 900],
+    [390, 844],
+    [320, 740]
+  ]) {
+    await page.setViewportSize({ width, height })
+    const scrub = await box(slider),
+      view = await box(plot),
+      action = await box(play),
+      reading = await box(time)
+
+    expect(scrub.width).toBeLessThanOrEqual(520)
+    expect(Math.abs(reading.x - action.x)).toBeLessThan(420)
+    if (width >= 1024) {
+      expect(scrub.x).toBeGreaterThanOrEqual(view.right)
+      expect(scrub.bottom).toBeLessThanOrEqual(view.bottom)
+      const inspect = await box(
+        page.locator('summary').filter({ hasText: 'Inspect and measure' })
+      )
+      const recipe = await box(
+        page.locator('summary').filter({ hasText: 'Recipe and saved runs' })
+      )
+
+      expect(inspect.width).toBeLessThan(250)
+      expect(recipe.width).toBeLessThan(250)
+      expect(Math.abs(inspect.y - recipe.y)).toBeLessThan(2)
+    } else {
+      expect(action.y).toBeGreaterThanOrEqual(view.bottom)
+      await expect(play).toBeInViewport()
+    }
+
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth)
+    ).toBeLessThanOrEqual(width)
+    if (width === 1728 || width === 390) {
+      await page.screenshot({
+        path: info.outputPath('wafer-' + width + '.png')
+      })
+    }
+  }
+
+  await slider.fill('0.5')
+  await expect(time).toHaveText('160 s of wet etching')
+  await openTools(page, 'Inspect and measure')
+  await expect(page.getByLabel('Inspect die')).toBeVisible()
+  await openTools(page, 'Recipe and saved runs')
+  await expect(page.getByLabel('Etch time (s)')).toBeVisible()
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth)
+  ).toBeLessThanOrEqual(320)
+})

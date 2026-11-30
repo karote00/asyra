@@ -187,3 +187,28 @@ test('W08 shares the workcell appearance and theme preference across all example
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect(await color(header)).toBe(dark)
 })
+
+test('ultrawide section and robot workspaces keep tools at usable widths', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1080 })
+  await page.goto('/?example=etching')
+  await page.getByRole('button', { name: 'Run etching' }).click()
+  const slice = page.getByRole('slider', { name: 'Stored slice' })
+
+  await expect(slice).toBeVisible()
+  expect(await slice.evaluate((el) => el.clientWidth)).toBeLessThanOrEqual(520)
+  await slice.fill('0')
+  await expect(page.getByLabel('Process time')).toHaveText('0.000 s')
+  await page.getByRole('link', { name: 'Robot arm example' }).click()
+  const header = page.getByRole('banner')
+  const bounds = await header.evaluate((el) =>
+    el.getBoundingClientRect().toJSON()
+  )
+
+  expect(bounds.width).toBeLessThanOrEqual(1600)
+  expect(Math.abs(bounds.x - (2560 - bounds.right))).toBeLessThan(2)
+  await expect(
+    page.getByRole('region', { name: '3D workcell' })
+  ).toBeInViewport()
+})

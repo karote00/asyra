@@ -103,7 +103,10 @@ Both process routes use the robot workcell brand bar, operating-system or saved
 light/dark preference, compact controls and dark plotting surface. Material colors
 retain the same meaning in either theme.
 
-The wafer workspace opens with one process viewer and playback controls. Recipe,
+The wafer workspace opens with one process viewer. At desktop widths a compact
+playback column beside it holds stage selection, exposure and its readings.
+On smaller screens the controls follow the viewer. The section timeline and
+workspace width are bounded on ultrawide displays. Recipe,
 saved run tools, wafer map and section measurements are available on demand.
 Playback begins with a patterned wafer above a prepared etchant bath. The holder
 lowers the wafer beneath the surface. The view then moves continuously toward

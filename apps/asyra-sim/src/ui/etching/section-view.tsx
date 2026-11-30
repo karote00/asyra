@@ -105,7 +105,7 @@ export function SectionView({
       className="min-w-0 bg-sim-surface p-5 max-[780px]:p-[14px]"
       aria-label="Section profile"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 [&_label]:flex-row [&_label]:items-center [&_label]:whitespace-nowrap">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 [&_label]:flex-row [&_label]:items-center [&_label]:whitespace-nowrap">
         <h2>Section profile</h2>
         <label>
           View scale
@@ -167,7 +167,7 @@ export function SectionView({
       </p>
       {run && slice ? (
         <>
-          <div className="flex flex-wrap items-center gap-3 [&_label]:flex-row [&_label]:items-center [&_label]:whitespace-nowrap [&_label:has(input)]:flex-1">
+          <div className="flex flex-wrap items-center gap-3 [&_label]:flex-row [&_label]:items-center [&_label]:whitespace-nowrap [&_label:has(input)]:w-full [&_label:has(input)]:max-w-[29rem]">
             <button
               disabled={run.slices.length < 2}
               onClick={playing ? pause : play}
@@ -206,7 +206,7 @@ export function SectionView({
               </select>
             </label>
           </div>
-          <table className="my-4 w-full border-collapse tabular-nums [&_td]:border-b [&_th]:border-b [&_td]:border-sim-divider [&_th]:border-sim-divider [&_th]:px-1 [&_td]:px-1 [&_th]:py-2 [&_td]:py-2 [&_td]:text-right [&_th]:text-right [&_th:first-child]:text-left">
+          <table className="my-4 w-full max-w-[48rem] border-collapse tabular-nums [&_td]:border-b [&_th]:border-b [&_td]:border-sim-divider [&_th]:border-sim-divider [&_th]:px-1 [&_td]:px-1 [&_th]:py-2 [&_td]:py-2 [&_td]:text-right [&_th]:text-right [&_th:first-child]:text-left">
             <caption className="mb-2 text-left font-[650]">
               Stored measurements at {slice.time} s
             </caption>

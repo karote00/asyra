@@ -647,7 +647,7 @@ function OrbitViewport({
   return (
     <>
       <div
-        className="h-[clamp(185px,62vw,320px)] sm:h-[clamp(215px,43dvh,440px)]"
+        className="h-[clamp(185px,62vw,320px)] sm:h-[clamp(215px,43dvh,440px)] lg:h-[clamp(360px,55dvh,580px)]"
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0) {
             return
@@ -720,7 +720,7 @@ function OrbitViewport({
       >
         {children}
       </div>
-      <div className="flex min-h-9 items-center justify-between gap-2 border-t border-sim-viewport-divider bg-sim-viewport-bar px-[18px] py-1 text-[10px] text-sim-viewport-caption">
+      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-t border-sim-viewport-divider bg-sim-viewport-bar px-[18px] py-1 text-[10px] text-sim-viewport-caption">
         <span>Drag or use arrow keys to rotate</span>
         <button
           className="touch-manipulation border-sim-viewport-divider bg-transparent px-2 py-1 text-sim-viewport-text hover:bg-sim-viewport-divider"

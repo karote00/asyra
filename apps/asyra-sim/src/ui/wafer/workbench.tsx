@@ -267,7 +267,7 @@ function WaferInspection({
     () => sites.findIndex((s) => s.x === 0 && s.y === 0),
     [sites]
   )
-  const player = useRef<HTMLDivElement>(null)
+  const player = useRef<HTMLElement>(null)
 
   useEffect(() => {
     const top = player.current?.getBoundingClientRect().top
@@ -337,136 +337,135 @@ function WaferInspection({
     strip: playback.finished ? 'Etch complete' : 'Removing photoresist'
   }[stage]
 
+  const materialStyle = {
+    '--wafer-etchant-opacity': showEtchant ? playback.etchantOpacity : 0,
+    '--wafer-resist-opacity': playback.resistOpacity
+  } as CSSProperties
+
   return (
-    <div
-      ref={player}
-      className="min-w-0"
-      style={
-        {
-          '--wafer-etchant-opacity': showEtchant ? playback.etchantOpacity : 0,
-          '--wafer-resist-opacity': playback.resistOpacity
-        } as CSSProperties
-      }
-    >
-      <section className="min-w-0 bg-sim-surface" aria-label="Process viewer">
-        <div className="flex min-h-[49px] items-center justify-between gap-2 border-b border-sim-divider bg-sim-raised px-[22px] py-2 max-[700px]:px-3">
-          <div>
-            <h2 className="text-sm font-[650]">{sceneTitle}</h2>
-            <p className="mt-0.5 text-[10px] text-sim-muted">
-              {equipment
-                ? `Ø ${recipe.diameterMm} mm wafer`
-                : '32 × 22 µm mask field'}
-            </p>
+    <>
+      <section
+        ref={player}
+        style={materialStyle}
+        className="grid min-w-0 basis-full grid-cols-[minmax(0,1fr)] border-b border-sim-divider bg-sim-surface lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem]"
+        aria-label="Process viewer"
+      >
+        <div className="min-w-0">
+          <div className="flex min-h-[49px] items-center justify-between gap-2 border-b border-sim-divider bg-sim-raised px-[22px] py-2 max-[700px]:px-3">
+            <div>
+              <h2 className="text-sm font-[650]">{sceneTitle}</h2>
+              <p className="mt-0.5 text-[10px] text-sim-muted">
+                {equipment
+                  ? `Ø ${recipe.diameterMm} mm wafer`
+                  : '32 × 22 µm mask field'}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {sourceControl}
+              {!equipment && (
+                <button
+                  aria-pressed={cutaway}
+                  className="touch-manipulation text-xs aria-pressed:border-sim-focus aria-pressed:bg-sim-selected aria-pressed:text-sim-selected-text"
+                  onClick={() => setCutaway((value) => !value)}
+                >
+                  Cutaway
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {sourceControl}
-            {!equipment && (
-              <button
-                aria-pressed={cutaway}
-                className="touch-manipulation text-xs aria-pressed:border-sim-focus aria-pressed:bg-sim-selected aria-pressed:text-sim-selected-text"
-                onClick={() => setCutaway((value) => !value)}
-              >
-                Cutaway
-              </button>
-            )}
-          </div>
-        </div>
-        <div
-          role="group"
-          aria-label="Wafer viewport"
-          className="overflow-hidden bg-sim-viewport"
-        >
-          <DieSurface
-            site={site}
-            stage={stage}
-            loading={playback.materialFrame.loading}
-            stripped={playback.finished}
-            recipe={recipe}
-            travel={travel}
-            cut={cutaway ? cut : undefined}
-            section={section}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-sim-divider bg-sim-raised px-[22px] py-1.5 text-[11px] text-sim-secondary max-[700px]:px-3">
-          {[
-            [resistColor, 'Photoresist'],
-            [filmColor, 'Silicon dioxide'],
-            [siliconColor, 'Silicon']
-          ].map(([color, label]) => (
-            <span key={label} className="flex items-center gap-1.5">
-              <i
-                className="inline-block size-2.5 rounded-sm"
-                style={{ background: color }}
-              />
-              {label}
-            </span>
-          ))}
-          <button
-            type="button"
-            role="switch"
-            aria-label="Show buffered oxide etchant"
-            aria-checked={showEtchant}
-            onClick={() => setShowEtchant(!showEtchant)}
-            className="inline-flex min-h-9 touch-manipulation items-center gap-2 rounded-md bg-transparent px-2 text-[11px] font-medium"
+          <div
+            role="group"
+            aria-label="Wafer viewport"
+            className="overflow-hidden bg-sim-viewport"
           >
-            <span
-              aria-hidden="true"
-              className="inline-flex h-4 w-7 items-center rounded-full p-0.5"
-              style={{
-                backgroundColor: showEtchant ? bathColor : 'var(--sim-muted)'
-              }}
+            <DieSurface
+              site={site}
+              stage={stage}
+              loading={playback.materialFrame.loading}
+              stripped={playback.finished}
+              recipe={recipe}
+              travel={travel}
+              cut={cutaway ? cut : undefined}
+              section={section}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-sim-divider bg-sim-raised px-[22px] py-1.5 text-[11px] text-sim-secondary max-[700px]:px-3">
+            {[
+              [resistColor, 'Photoresist'],
+              [filmColor, 'Silicon dioxide'],
+              [siliconColor, 'Silicon']
+            ].map(([color, label]) => (
+              <span key={label} className="flex items-center gap-1.5">
+                <i
+                  className="inline-block size-2.5 rounded-sm"
+                  style={{ background: color }}
+                />
+                {label}
+              </span>
+            ))}
+            <button
+              type="button"
+              role="switch"
+              aria-label="Show buffered oxide etchant"
+              aria-checked={showEtchant}
+              onClick={() => setShowEtchant(!showEtchant)}
+              className="inline-flex min-h-9 touch-manipulation items-center gap-2 rounded-md bg-transparent px-2 text-[11px] font-medium"
             >
               <span
-                className={
-                  'size-3 rounded-full bg-white shadow-sm ' +
-                  (showEtchant ? 'translate-x-3' : '')
-                }
-              />
-            </span>
-            Buffered oxide etchant
-          </button>
+                aria-hidden="true"
+                className="inline-flex h-4 w-7 items-center rounded-full p-0.5"
+                style={{
+                  backgroundColor: showEtchant ? bathColor : 'var(--sim-muted)'
+                }}
+              >
+                <span
+                  className={
+                    'size-3 rounded-full bg-white shadow-sm ' +
+                    (showEtchant ? 'translate-x-3' : '')
+                  }
+                />
+              </span>
+              Buffered oxide etchant
+            </button>
+          </div>
         </div>
         <fieldset
           disabled={saving || autoStart}
           aria-busy={saving}
-          className="m-0 min-w-0 border-0 px-[22px] py-3 max-[700px]:px-3"
+          aria-label="Process playback"
+          className="m-0 grid min-w-0 content-start gap-4 border-0 px-4 py-4 sm:px-5 lg:border-l lg:border-sim-divider lg:p-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                className="border-sim-accent bg-sim-accent text-white hover:bg-sim-accent-hover"
-                onClick={playback.playing ? playback.pause : playback.play}
-              >
-                <span aria-hidden="true" className="mr-2">
-                  {playback.playing ? 'Ⅱ' : '▶'}
-                </span>
-                {playLabel}
-              </button>
-              <label className="flex-row items-center gap-1.5">
-                Speed
-                <select
-                  aria-label="Playback speed"
-                  value={playback.speed}
-                  onChange={(e) => playback.changeSpeed(Number(e.target.value))}
-                >
-                  {[0.5, 1, 2, 4].map((v) => (
-                    <option key={v} value={v}>
-                      {v}×
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-sim-secondary">
-              <output aria-label="Wet etch time" aria-live="off">
-                {fmt(recipe.seconds * portion)} s of wet etching
-              </output>
-              <span>
-                <strong>{fmt(remaining)} nm</strong> oxide remaining
+          <h3 className="hidden text-sm lg:block">Process playback</h3>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              className="border-sim-accent bg-sim-accent text-white hover:bg-sim-accent-hover"
+              onClick={playback.playing ? playback.pause : playback.play}
+            >
+              <span aria-hidden="true" className="mr-2">
+                {playback.playing ? 'Ⅱ' : '▶'}
               </span>
-            </div>
+              {playLabel}
+            </button>
+            <label className="flex-row items-center gap-1.5">
+              Speed
+              <select
+                aria-label="Playback speed"
+                value={playback.speed}
+                onChange={(e) => playback.changeSpeed(Number(e.target.value))}
+              >
+                {[0.5, 1, 2, 4].map((v) => (
+                  <option key={v} value={v}>
+                    {v}×
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
-          <div className="my-3 flex flex-wrap gap-x-1 gap-y-1 border-b border-sim-divider">
+          <div
+            role="group"
+            aria-label="Process stages"
+            className="flex flex-wrap gap-1 lg:grid lg:gap-0.5"
+          >
             {(
               [
                 ['mask', 'Patterned resist', 'Resist'],
@@ -475,20 +474,26 @@ function WaferInspection({
                 ['rinse', 'Rinse', 'Rinse'],
                 ['strip', 'After strip', 'Strip']
               ] as const
-            ).map(([id, label, short]) => (
+            ).map(([id, label, short], index) => (
               <button
                 key={id}
                 aria-label={label}
                 aria-pressed={stage === id}
-                className="rounded-none border-0 border-b-2 border-transparent bg-transparent px-2 py-1.5 text-xs text-sim-muted aria-pressed:border-sim-accent aria-pressed:font-semibold aria-pressed:text-sim-selected-text"
+                className="group flex items-center gap-3 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-left text-xs text-sim-secondary hover:bg-sim-hover aria-pressed:bg-sim-selected aria-pressed:font-semibold aria-pressed:text-sim-selected-text lg:min-h-8"
                 onClick={() => playback.seek(id)}
               >
+                <span
+                  aria-hidden="true"
+                  className="hidden size-5 items-center justify-center rounded-full border border-sim-border text-[10px] tabular-nums group-aria-pressed:border-sim-accent lg:inline-flex"
+                >
+                  {index + 1}
+                </span>
                 <span className="sm:hidden">{short}</span>
                 <span className="max-sm:hidden">{label}</span>
               </button>
             ))}
           </div>
-          {
+          <div className="w-full max-w-[30rem] border-t border-sim-divider pt-3">
             <label>
               Bath exposure
               <input
@@ -502,18 +507,27 @@ function WaferInspection({
                 onChange={(e) => playback.seek('etch', Number(e.target.value))}
               />
             </label>
-          }
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-sim-secondary">
+              <output aria-label="Wet etch time" aria-live="off">
+                {fmt(recipe.seconds * portion)} s of wet etching
+              </output>
+              <span>
+                <strong>{fmt(remaining)} nm</strong> oxide remaining
+              </span>
+            </div>
+          </div>
         </fieldset>
       </section>
       <details
-        className="border-t border-sim-divider bg-sim-raised px-[22px] py-0 max-[700px]:px-3"
+        style={materialStyle}
+        className="min-w-0 max-w-full border-0 py-0 open:basis-full"
         onToggle={(event) => setInspectOpen(event.currentTarget.open)}
       >
-        <summary className="mb-0 py-3 text-xs">
+        <summary className="mx-3 mb-0 w-fit rounded-md border border-sim-border bg-sim-raised px-3 py-2 text-xs hover:bg-sim-hover sm:mx-4">
           <strong>Inspect and measure</strong>
         </summary>
         {inspectOpen && (
-          <div className="grid gap-5 py-4 md:grid-cols-[minmax(175px,0.65fr)_minmax(0,1.35fr)]">
+          <div className="grid max-w-[76rem] gap-5 p-4 lg:grid-cols-[minmax(190px,17rem)_minmax(0,1fr)]">
             <section className="min-w-0">
               <h2>Wafer map</h2>
               <p className="mt-1 mb-3 text-xs text-sim-muted">
@@ -586,7 +600,7 @@ function WaferInspection({
             </section>
           </div>
         )}
-        <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-sim-divider pt-3">
+        <dl className="mx-4 mt-3 grid max-w-[32rem] grid-cols-2 gap-2 border-t border-sim-divider pt-3">
           <div>
             <dt className="text-xs text-sim-muted">Opening material</dt>
             <dd data-testid="site-material">
@@ -598,13 +612,13 @@ function WaferInspection({
             <dd>{fmt(travel)} nm</dd>
           </div>
         </dl>
-        <p className="mt-2 text-xs text-sim-muted">
+        <p className="mx-4 mt-2 text-xs text-sim-muted">
           Vertical relief is exaggerated. The liquid and resist thicknesses are
           schematic.
         </p>
         {run && <WitnessPanel run={run} site={site} />}
       </details>
-    </div>
+    </>
   )
 }
 
@@ -627,7 +641,7 @@ function Experiment({
   const inspected = model.preview ? undefined : run
 
   return (
-    <main className="grid min-w-0 bg-sim-surface">
+    <main className="flex min-w-0 flex-wrap items-start gap-x-2 gap-y-2 bg-sim-page pb-4">
       <WaferInspection
         key={inspected?.id ?? 'loaded'}
         run={inspected}
@@ -652,11 +666,11 @@ function Experiment({
         acknowledge={model.acknowledgePlayback}
         recipe={inspected?.source ?? recipe}
       />
-      <details className="border-y border-sim-divider bg-sim-raised px-[22px] py-0 max-[700px]:px-3">
-        <summary className="mb-0 py-3 text-xs">
+      <details className="min-w-0 max-w-full border-0 py-0 open:basis-full">
+        <summary className="mx-3 mb-0 w-fit rounded-md border border-sim-border bg-sim-raised px-3 py-2 text-xs hover:bg-sim-hover sm:mx-4">
           <strong>Recipe and saved runs</strong>
         </summary>
-        <div className="grid gap-5 py-4 md:grid-cols-[1.3fr_1fr]">
+        <div className="grid max-w-[65rem] gap-5 p-4 md:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
           <section className="min-w-0">
             <h2>Process recipe</h2>
             <p className="my-2 text-xs leading-relaxed text-sim-secondary">
