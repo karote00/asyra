@@ -436,9 +436,23 @@ export function projectView(
 
 export function cameraPreset(
   mode: CameraMode,
-  config: FarmConfiguration = DEFAULT_CONFIGURATION
+  config: FarmConfiguration = DEFAULT_CONFIGURATION,
+  station?: { origin: readonly [number, number, number]; cameraDepth: number }
 ): SpatialCamera {
   const site = configurationSite(config)
+
+  if (mode === 'inside' && station) {
+    const [x, , z] = station.origin
+
+    return {
+      kind: 'camera',
+      position: [x + 0.2, 1.75, z + station.cameraDepth],
+      target: [x + 0.15, 0.55, z],
+      fov: 51,
+      near: 0.015,
+      far: Math.max(400, site.length * 5, site.width * 20)
+    }
+  }
 
   if (mode === 'joint') {
     const target = supportJointTarget(config)

@@ -1,26 +1,23 @@
 import { expect, it } from 'vitest'
 import { WalkingMotionOwner } from '../walking-motion'
-import { mountedConsumerFixture } from './walking-motion-test-fixtures'
+import { cycleConsumerFixture } from './walking-motion-test-fixtures'
 
 it('phase-root canonical coverage retains original required pairs without crossing phases', async (context) => {
   await context.annotate(
     'Starting bounded constant-root integration proof',
     'info'
   )
-  const f = mountedConsumerFixture()
+  const f = cycleConsumerFixture()
   const owner = new WalkingMotionOwner({
     getCurrentSceneDemand: () => f.demand,
 
     getCurrentWalkingRobotSource: () => f.source,
 
-    getCurrentWalkingCycle: () => f.current,
-
-    getCurrentMountedCrate: () => f.mounted
+    getCurrentWalkingCycle: () => f.current
   })
   const result = owner.prepare({
     ...f.raw,
-    budget: { ...f.raw.budget, maxPhaseNodes: 2, maxSubdivisions: 1 },
-    load: { ...f.raw.load, crate: { kind: 'mounted', artifact: f.crate } }
+    budget: { ...f.raw.budget, maxPhaseNodes: 2, maxSubdivisions: 1 }
   })
 
   if (!('format' in result) || result.format !== 'walking-motion-admission/3') {

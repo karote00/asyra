@@ -2,8 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { expect, it } from 'vitest'
 import { createCropModels } from '../crop-models'
-import { DEFAULT_ROBOT } from '../robot-configuration'
-import { createRobotModel, type RobotPart } from '../robot-model'
+import type { SourceMeshPart } from '../source-occupancy'
 import {
   digest,
   exactSourceStructure,
@@ -21,10 +20,6 @@ const reference = new URL(
 )
 const historicalCropDigests = new URL(
   './fixtures/source-float64-digests.crop.darwin-node-24.13.txt',
-  import.meta.url
-)
-const historicalRobotDigests = new URL(
-  './fixtures/source-float64-digests.robot.darwin-node-24.13.txt',
   import.meta.url
 )
 const sign = 1n << 63n
@@ -63,7 +58,7 @@ const series = (path: string, values: readonly number[]): SourceSeries => ({
   values: values.map(float64Bits)
 })
 
-function shapeSeries(path: string, shape: RobotPart['shape']) {
+function shapeSeries(path: string, shape: SourceMeshPart['shape']) {
   return [
     series(`${path}.positions`, shape.positions),
     ...(shape.colors ? [series(`${path}.colors`, shape.colors)] : []),
@@ -72,7 +67,6 @@ function shapeSeries(path: string, shape: RobotPart['shape']) {
 }
 
 function captureRepresentativeSourceValues() {
-  const robot = createRobotModel(DEFAULT_ROBOT)
   const crop = createCropModels({ netTop: 3, netBottom: 0.45 })[0]
 
   if (!crop) {
@@ -80,7 +74,6 @@ function captureRepresentativeSourceValues() {
   }
 
   const values = [
-    ...robot.flatMap((part) => shapeSeries(`robot.${part.id}`, part.shape)),
     ...crop.parts.flatMap((part) => [
       ...shapeSeries(`crop.${part.id}.near`, part.shape),
       ...(part.distantShape
@@ -95,9 +88,6 @@ function captureRepresentativeSourceValues() {
 it('keeps historical whole-buffer digests as evidence without using them as portable acceptance', () => {
   expect(readFileSync(historicalCropDigests, 'utf8')).toContain(
     'd748ad0da95f25d5fa40bf841fea5740234873904bd784aae3e3a8b6e11da6ab'
-  )
-  expect(readFileSync(historicalRobotDigests, 'utf8')).toContain(
-    '13d0e7150f0d6081f22c0cd40db3756955bc781822614503ac6519703bcab649'
   )
 })
 
@@ -160,7 +150,7 @@ it('reports rerunnable per-value source portability diagnostics without setting 
     }
 
     expect(actual.reduce((count, item) => count + item.values.length, 0)).toBe(
-      179390 + addedRingValues
+      107654 + addedRingValues
     )
     writeFileSync(reference, gzipSync(`${JSON.stringify(actual)}\n`))
     expect(actual.length).toBeGreaterThan(0)
@@ -230,7 +220,7 @@ it('reports rerunnable per-value source portability diagnostics without setting 
   }
 
   expect(report).toMatchObject({
-    series: 135,
-    compared: 179390 + addedRingValues
+    series: 28,
+    compared: 107654 + addedRingValues
   })
 })

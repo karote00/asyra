@@ -2,9 +2,11 @@
 
 ## Active
 
-- [Harvest robot and crate logistics](/docs/ai/apps/asyra-fieldscope/plans/harvest-robot/plan.md) - IN PROGRESS. M1 feasibility/load/energy/hazard domain implemented; mission UI, simulation and hardware validation remain planned; previous crop/workspace plans remain completed.
+- [articulated harvester plan](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md) - greenhouse installation, manual operation and source-part inspection.
 
 ## Completed
+
+- [Manual harvester operation in the planted greenhouse](plans/completed/greenhouse-manual-operation/plan.md) - DONE 2026-12-01. The default tomato remains attached when the approach is obstructed. Detailed local avoidance remains active under W3.
 
 - [Harvest feasibility - M1](/docs/ai/apps/asyra-fieldscope/plans/completed/harvest-feasibility/plan.md) - DONE 2026-09-12. PR #191 closeout precedes its current-head CI and merge gate; M2-M6 remain active planned work.
 

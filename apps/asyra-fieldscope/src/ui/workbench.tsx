@@ -1,12 +1,19 @@
-import { WorkspaceEditor } from './robot-editor'
 import { LanguageSelector, useTranslation, localizeError } from './i18n/locale'
 import { useCameraFlight } from './use-camera-flight'
 import {
+  ConfigurationEditor,
   ConfigurationRuntime,
   useFarmConfiguration
 } from './configuration-editor'
 import { configurationSite } from '../domain/farm-configuration'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import core from '@asyra/core'
 import { bootstrap, type FarmRuntime } from '../runtime/bootstrap'
 import { createWorkbenchInputKeyCombinations } from '../runtime/input-shortcuts'
@@ -54,9 +61,39 @@ function Brand() {
   )
 }
 
+const Harvester = lazy(() =>
+  import('./harvester').then((module) => ({ default: module.Harvester }))
+)
+
+const robotRoute = () =>
+  new URLSearchParams(location.search).get('workspace') === 'robot'
+
 export function Workbench() {
   const { t } = useTranslation()
   const [runtime, setRuntime] = useState<FarmRuntime | null>(null)
+
+  const [operating, setOperating] = useState(robotRoute)
+
+  useEffect(() => {
+    const sync = () => setOperating(robotRoute())
+
+    window.addEventListener('popstate', sync)
+
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
+
+  function navigate(active: boolean) {
+    const url = new URL(location.href)
+
+    if (active) {
+      url.searchParams.set('workspace', 'robot')
+    } else {
+      url.searchParams.delete('workspace')
+    }
+
+    history.pushState(null, '', url)
+    setOperating(active)
+  }
 
   return (
     <ConfigurationRuntime.Provider value={runtime}>
@@ -67,6 +104,31 @@ export function Workbench() {
             <span className="font-medium text-[#305d44]">
               {t('app.workspace')}
             </span>
+            <a
+              className="rounded-lg border border-[#cdd7c8] px-3 py-2 font-medium"
+              href="?workspace=arm"
+            >
+              {t('bench.title')}
+            </a>
+            <a
+              className="rounded-lg bg-[#2e5741] px-3 py-2 text-white"
+              href={operating ? './' : '?workspace=robot'}
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                ) {
+                  return
+                }
+
+                event.preventDefault()
+                navigate(!operating)
+              }}
+            >
+              {t(operating ? 'bench.return' : 'machine.title')}
+            </a>
             <ReferenceLibrary />
             <LanguageSelector />
             <span className="hidden text-[#8d968d] sm:inline">
@@ -94,7 +156,7 @@ export function Workbench() {
               <FarmMetrics />
             </div>
           </div>
-          <SceneWorkspace onReady={setRuntime} />
+          <SceneWorkspace onReady={setRuntime} operating={operating} />
           <div className="mt-6">
             <CrossSection />
           </div>
@@ -161,13 +223,24 @@ function Metric({
 }
 
 function SceneWorkspace({
-  onReady
+  onReady,
+  operating
 }: {
+  operating: boolean
   onReady: (runtime: FarmRuntime) => void
 }) {
   const { t } = useTranslation()
   const host = useRef<HTMLDivElement>(null)
+  const [stage, setStage] = useState<HTMLDivElement | null>(null)
+  const [machineState, setMachineState] = useState<
+    'loading' | 'ready' | 'error'
+  >('loading')
   const [runtime, setRuntime] = useState<FarmRuntime | null>(null)
+  const station = useSyncExternalStore(
+    runtime?.subscribeConfiguration ?? (() => () => undefined),
+    () => runtime?.getHarvestStation()
+  )
+  const bay = station?.bay
   const [error, setError] = useState<unknown>(null)
   const [leftOpen, setLeftOpen] = useState(() => window.innerWidth >= 1100)
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1100)
@@ -205,6 +278,11 @@ function SceneWorkspace({
 
         setRuntime(value)
         onReady(value)
+        void value.harvesterReady.then((state) => {
+          if (!retired && state !== 'closed') {
+            setMachineState(state)
+          }
+        })
       })
       .catch((e) => {
         if (!retired) {
@@ -219,6 +297,11 @@ function SceneWorkspace({
       }
     }
   }, [onReady])
+  useEffect(() => {
+    host.current
+      ?.querySelector('canvas')
+      ?.setAttribute('aria-label', t('machine.demo'))
+  }, [runtime, t])
   useEffect(() => {
     const target = host.current
 
@@ -308,7 +391,11 @@ function SceneWorkspace({
 
   return (
     <div
-      className="scene-workspace"
+      className={
+        operating
+          ? 'scene-workspace harvester operating-field'
+          : 'scene-workspace'
+      }
       data-left-open={leftOpen}
       data-right-open={rightOpen}
     >
@@ -343,6 +430,7 @@ function SceneWorkspace({
         />
       </div>
       <div
+        hidden={operating}
         id="layer-panel"
         className="workspace-panel workspace-panel-left"
         inert={!leftOpen}
@@ -356,7 +444,13 @@ function SceneWorkspace({
           )}
         </div>
       </div>
-      <div className="workspace-canvas relative min-w-0 bg-[#e8ede4]">
+      <div
+        ref={setStage}
+        className={
+          'workspace-canvas relative min-w-0 bg-[#e8ede4]' +
+          (operating ? ' bench-stage' : '')
+        }
+      >
         <div className="pointer-events-none absolute left-5 top-5 z-10">
           <div className="mb-1 text-xs font-semibold text-[#4f624b]">
             {t('scene.name')}
@@ -503,29 +597,50 @@ function SceneWorkspace({
             {t('scene.failed', { error: localizeError(error, t) })}
           </div>
         )}
-        <div className="pointer-events-none absolute bottom-5 left-5 max-w-[calc(100%-10rem)] rounded-md bg-[#fafbf7]/85 px-2 py-1 text-[10px] leading-relaxed text-[#50664f]">
+        <div className="pointer-events-none absolute bottom-14 left-5 max-w-[calc(100%-3rem)] md:bottom-5 md:max-w-[calc(100%-10rem)] rounded-md bg-[#fafbf7]/85 px-2 py-1 text-[10px] leading-relaxed text-[#50664f]">
           <span className="camera-desktop-hint">{t('camera.desktopHint')}</span>
           <span className="camera-touch-hint">{t('camera.touchHint')}</span>
         </div>
         <div className="pointer-events-none absolute bottom-5 right-5 flex items-center gap-2 rounded-full bg-white/60 px-3 py-1 text-[10px] text-[#607350]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#819c4d]" />
-          {runtime ? t('scene.ready') : t('scene.initializing')}
+          <span>{runtime ? t('scene.ready') : t('scene.initializing')}</span>
+          {bay !== undefined && (
+            <span>{t('machine.soilLane', { bay: bay + 1 })}</span>
+          )}
+          {runtime && bay === undefined && (
+            <span role="status">{t('machine.noLane')}</span>
+          )}
+          {runtime && bay !== undefined && machineState !== 'ready' && (
+            <span role="status">
+              {t(
+                machineState === 'loading'
+                  ? 'scene.machineLoading'
+                  : 'scene.machineError'
+              )}
+            </span>
+          )}
         </div>
       </div>
       <div
         id="configuration-panel"
+        hidden={operating}
         className="workspace-panel workspace-panel-right"
         inert={!rightOpen}
         aria-hidden={!rightOpen}
       >
         <div className="workspace-panel-content">
           {runtime ? (
-            <WorkspaceEditor runtime={runtime} />
+            <ConfigurationEditor runtime={runtime} />
           ) : (
             <p className="p-5 text-xs">{t('scene.settingsLoading')}</p>
           )}
         </div>
       </div>
+      {operating && runtime && stage && (
+        <Suspense>
+          <Harvester runtime={runtime} station={station} stage={stage} />
+        </Suspense>
+      )}
     </div>
   )
 }

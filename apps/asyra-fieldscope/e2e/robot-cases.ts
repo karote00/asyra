@@ -34,89 +34,16 @@ export async function runRobotWorkspace(
       .click()
   }
 
-  await page
-    .getByRole('tab', { name: en ? 'Robot' : '機器人', exact: true })
-    .click()
-  await page
-    .getByRole('button', {
-      name: en ? 'Inspect robot' : '近看機器人',
-      exact: true
-    })
-    .click()
-  const input = page.getByRole('spinbutton', {
-    name: en ? 'Width' : '寬度',
-    exact: true
-  })
+  const sceneHost = page.getByTestId('scene')
 
-  await input.fill('.6')
-  await input.press('Enter')
-  await expect(input).toHaveValue('0.6')
-  await page
-    .getByRole('button', { name: en ? 'Undo ⌘Z' : '復原 ⌘Z', exact: true })
-    .click()
-  await expect(input).toHaveValue('0.55')
-  await page
-    .getByRole('button', {
-      name: en ? 'Redo ⇧⌘Z' : '重做 ⇧⌘Z',
-      exact: true
-    })
-    .click()
-  await expect(input).toHaveValue('0.6')
   await expect(
-    page.getByText(en ? 'Route unverified' : '路線待確認', { exact: true })
-  ).toBeVisible()
-  if (!usesCpuSoftwareRenderer) {
-    await page.screenshot({
-      path: testInfo.outputPath('robot-editor.png'),
-      fullPage: false
-    })
-  }
-
-  const panel = page.locator('#configuration-panel .workspace-panel-content')
-
-  await panel.evaluate((node) => {
-    node.scrollTop = node.scrollHeight
-  })
+    page.getByRole('tab', { name: en ? 'Robot' : '機器人', exact: true })
+  ).toHaveCount(0)
   await expect(
-    page.getByRole('combobox', {
-      name: en ? 'Ground condition' : '地面狀態',
-      exact: true
+    sceneHost.getByRole('img', {
+      name: en ? 'Quadruped harvester' : '四足採收機器人'
     })
   ).toBeVisible()
-  const overflow = await page.evaluate(() => {
-    const issues: string[] = []
-
-    for (const node of document.querySelectorAll<HTMLElement>(
-      '#configuration-panel input, #configuration-panel select, #configuration-panel button'
-    )) {
-      if (!node.checkVisibility()) {
-        continue
-      }
-
-      const r = node.getBoundingClientRect()
-
-      if (r.left < 0 || r.right > innerWidth + 1) {
-        issues.push(
-          node.getAttribute('aria-label') || node.textContent || 'control'
-        )
-      }
-
-      if (node.clientWidth && node.scrollWidth > node.clientWidth + 2) {
-        issues.push('clipped control')
-      }
-    }
-
-    return issues
-  })
-
-  expect(overflow).toEqual([])
-  if (!usesCpuSoftwareRenderer) {
-    await page.screenshot({
-      path: testInfo.outputPath('robot-survey.png'),
-      fullPage: false
-    })
-  }
-
   await page
     .getByRole('button', {
       name: en ? 'Close editor panel' : '收合編輯面板',
@@ -150,10 +77,22 @@ export async function runRobotWorkspace(
   }
 
   expect(scene.width).toBeGreaterThan(width - 80)
+  if (width === 390) {
+    const hint = await workspace.locator('.camera-touch-hint').boundingBox()
+    const lane = await workspace
+      .getByText(en ? 'Soil lane in bay 3' : '第 3 棟行間土帶', { exact: true })
+      .boundingBox()
+
+    if (!hint || !lane) {
+      throw new Error('Missing mobile scene labels')
+    }
+
+    expect(hint.y + hint.height).toBeLessThanOrEqual(lane.y)
+  }
+
   if (!usesCpuSoftwareRenderer) {
-    await page.screenshot({
-      path: testInfo.outputPath('robot-closeup.png'),
-      fullPage: false
+    await sceneHost.screenshot({
+      path: testInfo.outputPath('robot-closeup.png')
     })
   }
 

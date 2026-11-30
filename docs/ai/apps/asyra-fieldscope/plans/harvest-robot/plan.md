@@ -1,5 +1,7 @@
 # Harvest robot and crate logistics
 
+Historical engineering study. The current greenhouse installation and its equipment are defined in the [articulated harvester plan](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md).
+
 Status: IN PROGRESS - W3A WALKING RUNTIME COMPOSITION IMPLEMENTED
 
 The current bounded 20-file slice adds request-owned complete declared-obstacle

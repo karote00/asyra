@@ -1,13 +1,10 @@
+import { transformPoint } from '../domain/greenhouse'
 import type { WalkingRobotSource } from '../domain/walking-robot-source'
 import type { SceneDemand } from './scene-demand'
 import type { PreparedScene, SceneFruit } from '../render-app/site-geometry'
 import type { SiteMesh } from '../render-app/site-projection'
-import type { DockSource, RobotSource } from '../render-app/robot-projection'
 import type { SpatialMesh } from '../render-app/spatial-layer'
 import type { SpatialShape } from '../engine/spatial-contract'
-import type { RobotPart } from '../domain/robot-model'
-import type { RobotBody } from '../domain/robot-kinematics'
-import { transformRobotPoint } from '../domain/robot-kinematics'
 import type { Point3 } from '../domain/greenhouse'
 import type { SourceRegion } from '../domain/source-occupancy'
 
@@ -30,30 +27,15 @@ export interface GeometryWork {
   readonly regionIndexVisits: number
 }
 
-/** Composition-issued same-update tuple; currentness requires original identity. */
-export interface GeometryReceipt {
-  readonly revision: number
-  readonly scene: PreparedScene
-  readonly robot: RobotSource
-  readonly dock: DockSource
-}
-export interface GeometryOwners {
-  isCurrentReceipt(receipt: GeometryReceipt): boolean
-  isCurrentScene(scene: PreparedScene): boolean
-  isCurrentRobot(robot: RobotSource): boolean
-  isCurrentDock(dock: DockSource): boolean
-}
 type CropPart = SceneFruit['model']['parts'][number]
 export interface GeometryMesh {
-  readonly kind: 'farm' | 'robot' | 'dock'
-  readonly frame: 'world' | 'robot'
-  readonly origin:
-    Readonly<SiteMesh> | DockSource['meshes'][number] | Readonly<RobotPart>
+  readonly kind: 'farm'
+  readonly frame: 'world'
+  readonly origin: Readonly<SiteMesh>
   readonly shape: SpatialShape
   readonly prepared: PreparedGeometry
   readonly descriptor?: SpatialMesh
   readonly layer?: SiteMesh['layer']
-  readonly body?: RobotBody
   readonly partitions?: CropPart['partitions']
   readonly plants?: readonly SceneFruit['plant'][]
 }
@@ -69,7 +51,7 @@ export interface WalkingObservationGeometryOwners {
   isCurrentDemand(demand: SceneDemand): boolean
   isCurrentWalkingSource(source: WalkingRobotSource): boolean
 }
-type QueryReceipt = GeometryReceipt | WalkingObservationGeometryReceipt
+type QueryReceipt = WalkingObservationGeometryReceipt
 interface QueryGeometryProduct<R extends QueryReceipt> {
   readonly receipt: R
   readonly shapes: readonly SpatialShape[]
@@ -77,11 +59,9 @@ interface QueryGeometryProduct<R extends QueryReceipt> {
   readonly fruits: PreparedScene['fruits']
   readonly work: GeometryWork
 }
-export type GeometrySource = QueryGeometryProduct<GeometryReceipt>
 export type WalkingObservationGeometrySource =
   QueryGeometryProduct<WalkingObservationGeometryReceipt>
-export type QueryGeometrySource =
-  GeometrySource | WalkingObservationGeometrySource
+export type QueryGeometrySource = WalkingObservationGeometrySource
 
 const placementKey = (position: readonly number[], yaw: number) =>
   `${position[0]}:${position[1]}:${position[2]}:${yaw}`
@@ -98,9 +78,7 @@ export class QueryGeometry {
 
   private placements = 0
 
-  constructor(
-    private readonly owners: GeometryOwners | WalkingObservationGeometryOwners
-  ) {}
+  constructor(private readonly owners: WalkingObservationGeometryOwners) {}
 
   get placementWork() {
     return Object.freeze({
@@ -110,39 +88,16 @@ export class QueryGeometry {
   }
 
   private assertCurrent(receipt: QueryReceipt) {
-    if ('source' in receipt) {
-      if (
-        !('isCurrentWalkingReceipt' in this.owners) ||
-        !this.owners.isCurrentWalkingReceipt(receipt) ||
-        !this.owners.isCurrentScene(receipt.scene) ||
-        !this.owners.isCurrentDemand(receipt.demand) ||
-        receipt.demand.scene !== receipt.scene ||
-        !this.owners.isCurrentWalkingSource(receipt.source)
-      ) {
-        throw new Error('Retired or invalid walking geometry receipt')
-      }
-
-      return
-    }
-
-    if (!('isCurrentReceipt' in this.owners)) {
-      throw new Error('Legacy geometry owner required')
-    }
-
     if (
-      !this.owners.isCurrentReceipt(receipt) ||
-      !Number.isSafeInteger(receipt.revision) ||
-      receipt.revision < 0 ||
+      !('isCurrentWalkingReceipt' in this.owners) ||
+      !this.owners.isCurrentWalkingReceipt(receipt) ||
       !this.owners.isCurrentScene(receipt.scene) ||
-      !this.owners.isCurrentRobot(receipt.robot) ||
-      !this.owners.isCurrentDock(receipt.dock)
+      !this.owners.isCurrentDemand(receipt.demand) ||
+      receipt.demand.scene !== receipt.scene ||
+      !this.owners.isCurrentWalkingSource(receipt.source)
     ) {
-      throw new Error('Retired or invalid geometry receipt')
+      throw new Error('Retired or invalid walking geometry receipt')
     }
-  }
-
-  prepare(receipt: GeometryReceipt): GeometrySource {
-    return this.prepareSource(receipt)
   }
 
   prepareWalking(
@@ -157,10 +112,6 @@ export class QueryGeometry {
     this.assertCurrent(receipt)
     if (this.source?.receipt === receipt) {
       return this.source as QueryGeometryProduct<R>
-    }
-
-    if ('robot' in receipt && !receipt.robot.rig) {
-      throw new Error('Robot rigid ownership unavailable')
     }
 
     const shapes = new Set<SpatialShape>()
@@ -353,42 +304,6 @@ export class QueryGeometry {
       })
     }
 
-    if ('robot' in receipt) {
-      const rig = receipt.robot.rig
-
-      if (!rig) {
-        throw new Error('Robot rigid ownership unavailable')
-      }
-
-      for (const part of rig.parts) {
-        if (!receipt.robot.parts.includes(part.source)) {
-          throw new Error('Mismatched robot source')
-        }
-
-        register({
-          kind: 'robot',
-          frame: 'robot',
-          origin: part.source,
-          shape: part.source.shape,
-          body: part.body
-        })
-      }
-
-      if (rig.parts.length !== receipt.robot.parts.length) {
-        throw new Error('Incomplete robot source')
-      }
-
-      for (const mesh of receipt.dock.meshes) {
-        register({
-          kind: 'dock',
-          frame: 'world',
-          origin: mesh,
-          descriptor: mesh.descriptor,
-          shape: mesh.descriptor.shape
-        })
-      }
-    }
-
     this.assertCurrent(receipt)
     const source = Object.freeze({
       receipt,
@@ -469,7 +384,7 @@ export class QueryGeometry {
       throw new Error('Unexpected source instance')
     }
 
-    const position = transformRobotPoint(descriptor, local)
+    const position = transformPoint(descriptor, local)
 
     this.placements++
 

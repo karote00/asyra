@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from 'vitest'
+import { Group } from 'three'
 import { ThreeEngine, type GraphicsDriver } from '../../engine/three-engine'
 import * as projection from '../../render-app/site-projection'
 import * as sceneDemand from '../../simulation/scene-demand'
@@ -58,7 +59,8 @@ async function createSceneDemandRuntime() {
         requestFrame: () => 1,
 
         cancelFrame: vi.fn()
-      })
+      }),
+    async () => new Group()
   )
 
   return {
@@ -274,9 +276,7 @@ it('invalidates scene demand for farm replacement and bypasses unrelated operati
     runtime.getSceneDemandConfiguration()
     runtime.setMovementSpeed(5)
     await runtime.setCamera('top')
-    await runtime.patchRobot({
-      dockX: runtime.getRobot().settings.dockX + 0.1
-    })
+    runtime.pan(5, 1)
     expect(preparations).toHaveBeenCalledTimes(before)
   } finally {
     await dispose()

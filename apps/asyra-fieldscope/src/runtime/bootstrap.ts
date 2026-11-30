@@ -1,12 +1,21 @@
 import { orbitSpatialCamera, zoomSpatialCamera } from '@asyra/preset/spatial'
 import { SpatialBoundsOwner } from '@asyra/preset/spatial'
-import { RobotProjection } from '../render-app/robot-projection'
-import { WalkingRobotProjection } from '../render-app/walking-robot-projection'
-import { createRobotWorkspace } from './robot-workspace'
+import { Group, type Object3D } from 'three'
+import { initialSession, type Session } from '../domain/harvester-session'
+import { createHarvestClearance } from '../engine/harvester-clearance'
+import { createGreenhouseDriver } from '../engine/greenhouse-driver'
+import {
+  loadParkedHarvester,
+  loadHarvesterRig,
+  type ReviewPart
+} from '../engine/harvester-rig'
+import {
+  selectHarvestStation,
+  separateHarvestFruit,
+  harvestCandidates
+} from '../engine/harvester-field'
+import { release } from '../engine/arm-bench-view'
 import { createSceneDemandWorkspace } from './scene-demand-workspace'
-import { createWalkingOperatingWorkspace } from './walking-operating-workspace'
-import { createWalkingObservationWorkspace } from './walking-observation-workspace'
-import { createWalkingLocalActionWorkspace } from './walking-local-action-workspace'
 import { SiteGeometry } from '../render-app/site-geometry'
 import { moveCamera, lookCamera } from '../render-app/camera-flight'
 import {
@@ -44,7 +53,6 @@ import {
 
 import {
   cameraDistance,
-  type SceneBounds,
   measureScene,
   fitScene,
   panCamera,
@@ -61,7 +69,13 @@ const FeatureNames = {
 
 export async function bootstrap(
   host: HTMLElement,
-  provider: RenderEngineProvider = () => new ThreeEngine()
+  provider: (installation: Group) => ReturnType<RenderEngineProvider> = (
+    installation
+  ) =>
+    new ThreeEngine({
+      createDriver: () => createGreenhouseDriver(installation)
+    }),
+  loadMachine = loadParkedHarvester
 ) {
   let closed = false,
     revision = 0
@@ -71,8 +85,7 @@ export async function bootstrap(
   let configurationId = ''
   const configListeners = new Set<() => void>()
   let view = INITIAL_VIEW
-  let referenceCamera = cameraPreset(view.camera, config)
-  let camera = referenceCamera
+
   const initialBounds = host.getBoundingClientRect()
   let width = Math.max(1, initialBounds.width),
     height = Math.max(1, initialBounds.height)
@@ -89,8 +102,15 @@ export async function bootstrap(
     }
   }
 
+  const geometry = new SiteGeometry()
+  let meshes = buildSiteMeshes(config, geometry)
+
+  geometry.prepareScene(config, meshes)
+
   applyPreset(core, { profile: PresetProfiles.CUSTOM, defaults: [] })
-  core.setRenderEngineProvider(provider)
+  const installation = new Group()
+
+  core.setRenderEngineProvider(() => provider(installation))
   core.defineSystemProperty(RuntimeKeys.VIEW, INITIAL_VIEW, {
     runtime: true,
     silent: true
@@ -99,10 +119,35 @@ export async function bootstrap(
     runtime: true,
     silent: true
   })
-  const geometry = new SiteGeometry()
-  let meshes = buildSiteMeshes(config, geometry)
 
-  geometry.prepareScene(config, meshes)
+  let operation: Awaited<ReturnType<typeof installOperation>> | undefined
+  let pending: ReturnType<typeof installOperation> | undefined
+  let parked: Group | undefined
+
+  const placeHarvester = (): ReturnType<typeof selectHarvestStation> => {
+    pending = undefined
+    if (operation) {
+      operation.dispose()
+      operation = undefined
+    }
+
+    if (parked) {
+      parked.visible = true
+    }
+
+    const station = selectHarvestStation(geometry.getScene(), config, view)
+
+    installation.visible = !!station
+    if (station) {
+      installation.position.set(...station.origin)
+    }
+
+    return station
+  }
+
+  let station = placeHarvester()
+  let referenceCamera = cameraPreset(view.camera, config, station)
+  let camera = referenceCamera
   const localBounds = new SpatialBoundsOwner()
   let sceneBounds = measureScene(meshes, localBounds)
   const configurationType = 'farm-configuration'
@@ -125,116 +170,23 @@ export async function bootstrap(
 
     renderStrategy: () => undefined
   })
-  const layer = new SpatialLayer(() =>
-    core.setSystemProperty(RuntimeKeys.FRAME, ++revision)
-  )
+
+  const invalidate = () => core.setSystemProperty(RuntimeKeys.FRAME, ++revision)
+
+  const layer = new SpatialLayer(invalidate)
 
   core.registerRenderLayer(layer.registration)
-  const robotProjection = new RobotProjection()
-  const walkingRobotProjection = new WalkingRobotProjection()
-  let robotMeshes: import('../render-app/spatial-layer').SpatialFrame['meshes'] =
-    []
-  let sceneCompositionDepth = 0
-  let selectedRobotUpdatePending = false
 
-  const submitScene = () =>
+  const submitScene = (): void =>
     layer.submit({
-      meshes: [...projectView(meshes, view), ...robotMeshes],
+      meshes: projectView(operation?.meshes ?? meshes, view),
       camera: fitCamera(camera, aspect)
     })
 
-  const projectSelectedRobot = () => {
-    const report = walkingOperating.get()
-
-    robotMeshes =
-      report.status === 'legacy-view'
-        ? robotProjection.update(robot.get())
-        : walkingRobotProjection.update(report)
-    submitScene()
-  }
-
-  const updateSelectedRobot = () => {
-    if (sceneCompositionDepth > 0) {
-      selectedRobotUpdatePending = true
-
-      return
-    }
-
-    projectSelectedRobot()
-  }
-
-  const runSceneComposition = <T>(operation: () => T): T => {
-    const outermost = sceneCompositionDepth === 0
-
-    sceneCompositionDepth++
-    let completed = false
-
-    try {
-      const result = operation()
-
-      completed = true
-
-      return result
-    } finally {
-      sceneCompositionDepth--
-      if (outermost) {
-        const shouldUpdate = completed && selectedRobotUpdatePending
-
-        selectedRobotUpdatePending = false
-        if (shouldUpdate) {
-          projectSelectedRobot()
-        }
-      }
-    }
-  }
-
-  const robot = createRobotWorkspace(
-    () => config,
-    () => {
-      if (walkingOperating.getSelection().mode === 'legacy-view') {
-        updateSelectedRobot()
-      }
-    }
-  )
   const sceneDemandWorkspace = createSceneDemandWorkspace(
     () => config,
     () => geometry.getScene()
   )
-  const walkingOperating = createWalkingOperatingWorkspace(
-    sceneDemandWorkspace.get,
-    sceneDemandWorkspace.isCurrent,
-    updateSelectedRobot
-  )
-  const walkingObservation = createWalkingObservationWorkspace({
-    prepareObservationSpace: (demand) => {
-      if (!sceneDemandWorkspace.isCurrent(demand)) {
-        throw new Error('Stale walking observation demand')
-      }
-
-      return sceneDemandWorkspace.prepareObservationSpace()
-    },
-
-    isCurrentObservationSpace: sceneDemandWorkspace.isCurrentObservationSpace,
-    getSourceWork: sceneDemandWorkspace.getSourceWork,
-    getOperating: walkingOperating.get,
-    isCurrentOperating: walkingOperating.isCurrent,
-    getDemand: sceneDemandWorkspace.get,
-    isCurrentDemand: sceneDemandWorkspace.isCurrent,
-
-    getScene: () => geometry.getScene(),
-
-    isCurrentScene: (scene) => geometry.isCurrentScene(scene),
-
-    screen: walkingOperating.getObservationScreen()
-  })
-  const walkingLocalAction = createWalkingLocalActionWorkspace({
-    getOperating: walkingOperating.get,
-    isCurrentOperating: walkingOperating.isCurrent,
-    observe: walkingObservation.observeSelectedAction,
-    isCurrentObservation: walkingObservation.isCurrent
-  })
-
-  robotMeshes = robotProjection.update(robot.get())
 
   const readZoom = (next: SpatialCamera) => {
     const reference = referenceCamera
@@ -259,6 +211,129 @@ export async function bootstrap(
     layer.submitCamera(fitCamera(next, aspect))
   }
 
+  async function installOperation() {
+    const source = station
+
+    if (!source) {
+      throw new Error('No harvesting lane')
+    }
+
+    const specimens = new Map<ReviewPart, Object3D>()
+    const rig = await loadHarvesterRig(specimens)
+
+    if (closed || source !== station) {
+      release(rig.machine)
+      throw new Error('Harvest station changed')
+    }
+
+    const farm = geometry.getScene()
+    const candidates = harvestCandidates(farm, source)
+    let active = source
+    let split = separateHarvestFruit(farm, active)
+    let clearance = createHarvestClearance(farm, active, rig)
+    let session = initialSession(source.target)
+
+    rig.update(session)
+    if (parked) {
+      parked.visible = false
+    }
+
+    installation.add(rig.machine, split.moving)
+    const controller = {
+      get meshes() {
+        return split.meshes
+      },
+
+      get clearance() {
+        return clearance
+      },
+
+      candidates,
+
+      getTarget: () => active,
+
+      chooseFruit(id: string) {
+        if (session.fruit.cut || session.fruit.holder !== null) {
+          return session
+        }
+
+        const target = candidates.find(
+          (candidate) => candidate.selected?.id === id
+        )
+
+        if (!target || target.selected === active.selected) {
+          return session
+        }
+
+        const replacement = separateHarvestFruit(farm, target)
+
+        split.moving.removeFromParent()
+        release(split.moving)
+        split = replacement
+        installation.add(replacement.moving)
+        active = target
+        clearance = createHarvestClearance(farm, active, rig)
+        const fresh = initialSession(active.target)
+
+        session = { ...session, target: fresh.target, fruit: fresh.fruit }
+        submitScene()
+
+        return session
+      },
+
+      specimens,
+
+      getSession: () => session,
+
+      update(next: Session) {
+        session = next
+        rig.update(next)
+        split.moving.position.set(...next.fruit.position)
+        invalidate()
+      },
+
+      focus(detail: boolean) {
+        if (!detail) {
+          publishCamera(
+            cameraPreset('inside', config, {
+              ...source,
+              origin: [
+                source.origin[0],
+                source.origin[1],
+                source.origin[2] + rig.machine.position.z
+              ]
+            })
+          )
+
+          return
+        }
+
+        const [x, y, z] = session.fruit.position.map(
+          (v, i) => v + source.origin[i]
+        )
+
+        publishCamera({
+          ...camera,
+          target: [x, y, z],
+          position: [x - 0.23, y + 0.12, z + 0.2],
+          fov: 43
+        })
+      },
+
+      dispose() {
+        for (const object of [rig.machine, split.moving]) {
+          object.removeFromParent()
+          release(object)
+        }
+      }
+    }
+
+    operation = controller
+    submitScene()
+
+    return controller
+  }
+
   const readConfiguration = () => {
     const propertyId = core.getElementData(configurationId)?.props?.settings
     const property = propertyId
@@ -278,24 +353,22 @@ export async function bootstrap(
     next: FarmConfiguration,
     prepared = buildSiteMeshes(next, geometry),
     refreshSceneDemand = true
-  ) =>
-    runSceneComposition(() => {
-      config = next
-      meshes = prepared
-      geometry.prepareScene(config, meshes)
-      sceneBounds = measureScene(meshes, localBounds)
-      referenceCamera = cameraPreset(view.camera, config)
-      camera = referenceCamera
-      publishCamera(camera)
-      robot.refresh(true)
-      if (refreshSceneDemand) {
-        sceneDemandWorkspace.refresh(config, geometry.getScene())
-        walkingOperating.refreshDemand()
-      }
+  ) => {
+    config = next
+    meshes = prepared
+    geometry.prepareScene(config, meshes)
+    sceneBounds = measureScene(meshes, localBounds)
+    station = placeHarvester()
+    referenceCamera = cameraPreset(view.camera, config, station)
+    camera = referenceCamera
+    publishCamera(camera)
+    if (refreshSceneDemand) {
+      sceneDemandWorkspace.refresh(config, geometry.getScene())
+    }
 
-      updateSelectedRobot()
-      configListeners.forEach((listener) => listener())
-    })
+    submitScene()
+    configListeners.forEach((listener) => listener())
+  }
 
   const configFeature = core.defineFeature(
     FeatureNames.CONFIGURATION,
@@ -357,28 +430,13 @@ export async function bootstrap(
               await undoWithRenderPolicy({ mode: 'atomic' })
             }
 
-            runSceneComposition(() => {
-              const next = readConfiguration()
+            const next = readConfiguration()
 
-              if (JSON.stringify(next) !== JSON.stringify(config)) {
-                publishConfiguration(next, undefined, false)
-              }
+            if (JSON.stringify(next) !== JSON.stringify(config)) {
+              publishConfiguration(next, undefined, false)
+            }
 
-              robot.refresh()
-              const previousDemand = sceneDemandWorkspace.get()
-
-              sceneDemandWorkspace.refresh(config, geometry.getScene())
-              const selectionChanged = walkingOperating.refreshSelection()
-
-              if (
-                !selectionChanged &&
-                sceneDemandWorkspace.get() !== previousDemand
-              ) {
-                walkingOperating.refreshDemand()
-              }
-
-              updateSelectedRobot()
-            })
+            sceneDemandWorkspace.refresh(config, geometry.getScene())
           },
           FeatureNames.HISTORY
         )
@@ -550,25 +608,10 @@ export async function bootstrap(
 
       fit: () => {
         assertLive()
-        const s = robot.get().settings
-        const equipment = robotProjection.bounds(s.dockX, s.dockZ)
-        const combined: SceneBounds = {
-          min: [
-            Math.min(sceneBounds.min[0], equipment.min[0]),
-            Math.min(sceneBounds.min[1], equipment.min[1]),
-            Math.min(sceneBounds.min[2], equipment.min[2])
-          ],
-          max: [
-            Math.max(sceneBounds.max[0], equipment.max[0]),
-            Math.max(sceneBounds.max[1], equipment.max[1]),
-            Math.max(sceneBounds.max[2], equipment.max[2])
-          ]
-        }
-
         publishCamera(
           fitScene(
             { ...camera, fov: referenceCamera.fov },
-            combined,
+            sceneBounds,
             width,
             height
           )
@@ -583,53 +626,6 @@ export async function bootstrap(
             cameraDistance(referenceCamera)
           )
         )
-      },
-
-      focusRobot: () => {
-        assertLive()
-        const walking = walkingOperating.get()
-
-        if (walking.status !== 'legacy-view') {
-          if (!walking.envelope) {
-            return
-          }
-
-          const bounds = walking.envelope.bounds
-          const target = bounds.min.map(
-            (value, index) => (value + bounds.max[index]) / 2
-          ) as [number, number, number]
-          const distance = Math.hypot(...bounds.size)
-
-          publishCamera(
-            fitScene(
-              {
-                ...camera,
-                position: [
-                  target[0] + distance,
-                  target[1] + distance * 0.65,
-                  target[2] - distance
-                ],
-                target,
-                fov: 42
-              },
-              bounds,
-              width,
-              height
-            )
-          )
-
-          return
-        }
-
-        const s = robot.get().settings
-        const distance = Math.max(s.width, s.length, s.height) * 2.5
-
-        publishCamera({
-          ...camera,
-          position: [s.dockX + distance, s.height * 1.6, s.dockZ - distance],
-          target: [s.dockX, s.height * 0.48, s.dockZ],
-          fov: 42
-        })
       },
 
       reset: () => {
@@ -648,8 +644,17 @@ export async function bootstrap(
       const previous = view
 
       view = next
-      if (previous.camera !== next.camera) {
-        referenceCamera = cameraPreset(next.camera, config)
+      const stationChanged = previous.layers.tomatoes !== next.layers.tomatoes
+
+      if (stationChanged) {
+        station = placeHarvester()
+      }
+
+      if (
+        previous.camera !== next.camera ||
+        (stationChanged && next.camera === 'inside')
+      ) {
+        referenceCamera = cameraPreset(next.camera, config, station)
         camera = referenceCamera
       }
 
@@ -664,12 +669,8 @@ export async function bootstrap(
 
     closed = true
     sceneDemandWorkspace.close()
-    walkingLocalAction.close()
-    walkingObservation.close()
-    walkingOperating.close()
-    robot.close()
-    robotProjection.clear()
-    walkingRobotProjection.clear()
+    installation.removeFromParent()
+    release(installation)
     geometry.clear()
     localBounds.dispose()
     observer?.disconnect()
@@ -687,8 +688,6 @@ export async function bootstrap(
         core.unregisterComponent(configurationType)
         unregisterPropertyComponent(configurationType)
         sceneDemandWorkspace.unregister()
-        walkingOperating.unregister()
-        robot.unregister()
       }
     })
 
@@ -719,8 +718,7 @@ export async function bootstrap(
       )
     })
     sceneDemandWorkspace.initialize()
-    robot.initialize()
-    walkingOperating.initialize()
+    submitScene()
     observer = new ResizeObserver((entries) => {
       const box = entries[0]?.contentRect
 
@@ -734,41 +732,25 @@ export async function bootstrap(
     })
     observer.observe(host)
 
+    const harvesterReady = loadMachine()
+      .then((machine) => {
+        if (closed) {
+          release(machine)
+
+          return 'closed' as const
+        }
+
+        parked = machine
+        machine.visible = !operation
+        installation.add(machine)
+        invalidate()
+
+        return 'ready' as const
+      })
+      .catch(() => 'error' as const)
+
     return {
-      focusRobot: cameraFeature.api.focusRobot,
-      getRobot: robot.get,
-
-      getDockSource: () => {
-        assertLive()
-
-        return robotProjection.getDockSource()
-      },
-
-      isCurrentDockSource: (
-        source: import('../render-app/robot-projection').DockSource
-      ) => !closed && robotProjection.isCurrentDockSource(source),
-
-      getRobotSource: () => {
-        assertLive()
-
-        return robotProjection.getSource()
-      },
-
-      isCurrentRobotSource: (
-        source: import('../render-app/robot-projection').RobotSource
-      ) => !closed && robotProjection.isCurrentSource(source),
-
-      evaluateRobotPose: (
-        source: import('../render-app/robot-projection').RobotSource,
-        joints: import('../domain/robot-kinematics').RobotJoints
-      ) => {
-        assertLive()
-
-        return robotProjection.evaluatePose(source, joints)
-      },
-
-      subscribeRobot: robot.subscribe,
-      patchRobot: robot.patch,
+      harvesterReady,
 
       getScene: () => {
         assertLive()
@@ -782,37 +764,14 @@ export async function bootstrap(
 
       getSceneDemandConfiguration: sceneDemandWorkspace.getConfiguration,
 
-      setSceneDemandConfiguration: (
-        next: Parameters<typeof sceneDemandWorkspace.setConfiguration>[0]
-      ) => {
-        const previous = sceneDemandWorkspace.get()
-        const operation = sceneDemandWorkspace.setConfiguration(next)
-
-        return operation.then(() => {
-          if (sceneDemandWorkspace.get() !== previous) {
-            walkingOperating.refreshDemand()
-          }
-        })
-      },
-
+      setSceneDemandConfiguration: sceneDemandWorkspace.setConfiguration,
       getSceneDemand: sceneDemandWorkspace.get,
       isCurrentSceneDemand: sceneDemandWorkspace.isCurrent,
       subscribeSceneDemand: sceneDemandWorkspace.subscribe,
-      getWalkingRuntimeSelection: walkingOperating.getSelection,
-      setWalkingRuntimeSelection: walkingOperating.setSelection,
-      getWalkingOperatingReport: walkingOperating.get,
-      configureWalkingObservationScenario: walkingObservation.configure,
-      configureWalkingRuntimeMonitor: walkingLocalAction.configureMonitor,
-      startWalkingLocalAction: walkingLocalAction.start,
-      continueWalkingLocalAction: walkingLocalAction.continue,
-      completeWalkingLocalAction: walkingLocalAction.complete,
-      getWalkingLocalActionDecision: walkingLocalAction.get,
-      isCurrentWalkingLocalActionDecision: walkingLocalAction.isCurrent,
-      observeWalkingAction: walkingObservation.observe,
-      getWalkingActionObservation: walkingObservation.get,
-      isCurrentWalkingActionObservation: walkingObservation.isCurrent,
-      isCurrentWalkingOperatingReport: walkingOperating.isCurrent,
-      subscribeWalkingOperatingReport: walkingOperating.subscribe,
+
+      getHarvestStation: () => station,
+
+      operate: () => (pending ??= installOperation()),
 
       getConfiguration: () => config,
 

@@ -1,0 +1,129 @@
+.harvester .bench-body {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 312px);
+}
+.harvester .bench-stage {
+  min-height: 555px;
+  position: sticky;
+  top: 12px;
+  height: calc(100vh - 210px);
+  max-height: 850px;
+}
+.harvester .bench-panel section {
+  padding: 14px 18px;
+}
+.harvester .bench-dial {
+  margin: 8px 0;
+}
+.harvester .bench-panel h2 {
+  margin-bottom: 8px;
+}
+.harvester button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.harvester .bench-actions [aria-pressed='false'],
+.machine-tabs [aria-pressed='false'] {
+  background: #ebf0e8;
+  color: #365440;
+}
+.machine-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.machine-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.machine-select select {
+  border: 1px solid #cad4c6;
+  padding: 5px 12px;
+  border-radius: 6px;
+}
+@media (max-width: 760px) {
+  .harvester .bench-body {
+    grid-template-columns: 1fr;
+  }
+  .harvester .bench-stage {
+    position: relative;
+    top: 0;
+    height: 310px;
+    min-height: 310px;
+  }
+}
+.machine-reference {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  margin: 0;
+  width: clamp(110px, 29%, 285px);
+  background: #fff;
+  border: 1px solid #ced5cd;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.machine-reference img {
+  width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+}
+.machine-reference figcaption {
+  font-size: 12px;
+  padding: 4px 8px;
+  color: #475b4c;
+}
+.scene-workspace.operating-field {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+}
+.operating-field .workspace-canvas.bench-stage {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+  height: auto;
+  position: relative;
+  top: 0;
+}
+.operating-field .bench-panel {
+  grid-column: 2;
+  grid-row: 2;
+  overflow: auto;
+  height: 610px;
+  border-radius: 0;
+}
+.operating-field .bench-view-label {
+  pointer-events: auto;
+  left: auto;
+  right: 12px;
+}
+.operating-field .bench-caption {
+  bottom: 53px;
+}
+.machine-specimen {
+  position: absolute;
+  inset: 0;
+  background: #f1f0eb;
+}
+.operating-field .workspace-toolbar > button {
+  display: none;
+}
+@media (max-width: 760px) {
+  .scene-workspace.operating-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operating-field .bench-panel {
+    grid-column: 1;
+    grid-row: 3;
+    height: auto;
+  }
+}
+.machine-blocked {
+  padding: 10px 14px;
+  background: #fff2d9;
+  color: #764710;
+  font-size: 14px;
+}
+.operating-field .machine-select select {
+  max-width: 62%;
+}

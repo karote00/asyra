@@ -1,7 +1,7 @@
 # App essentials
 
 - Package: `@asyra/asyra-fieldscope`, private version `0.1.0`, under `apps/asyra-fieldscope`.
-- Purpose: inspect and configure a greenhouse before adding robot telemetry and simulation.
+- Purpose: configure the greenhouse, inspect its crops and operate the simulated four-legged harvester.
 - Runtime: Asyra Core and Preset, React controls, an app-owned Three.js CUSTOM render engine.
 - Coordinate system: X across the four bays, Y up, Z along the greenhouse. Origin is the front-left soil surface; one unit is one metre.
 - Canonical configuration lives in Core Props. Unfinished field text, layer visibility, panel state, and camera are transient presentation state.

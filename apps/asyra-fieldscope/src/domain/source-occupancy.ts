@@ -149,3 +149,17 @@ export function readSourceRegions(
     )
   )
 }
+
+export interface SourceMeshPart {
+  id: string
+  color: number
+  metalness: number
+  regions: readonly SourceRegion[]
+  shape: {
+    readonly kind: 'triangles'
+    readonly positions: readonly number[]
+    readonly indices: readonly number[]
+    readonly colors?: readonly number[]
+    readonly uvs?: readonly number[]
+  }
+}

@@ -25,29 +25,11 @@ generate crop meshes, drive animation, mutate Core or command hardware. M1 remai
 not physical clearance or safety certificates. The [harvest owner flow](/docs/ai/apps/asyra-fieldscope/plans/harvest-robot/inspector-flow.md)
 owns the boundaries for subsequent mission composition and projection.
 
-## Robot workspace
+## Articulated harvester
 
-`runtime/robot-workspace.ts` registers a separate `robot-configuration` SceneTree
-entity and the exclusive `robot.configuration.change` Feature. Admission completes
-before one settings transaction; history replay refreshes the ordinary projection.
-The immutable read snapshot is notification-scoped and not an editable React model.
-Unknown field evidence remains unknown. No M3 simulation session exists yet.
+The farm and operating console use the chassis, leg chains, arm asset and interchangeable tools assembled by `engine/harvester-rig.ts`. The greenhouse driver installs the rig in the field camera's world pass. The farm runtime selects a station between planting rows on an in-bay soil strip that fits the walking footprint. The camera and operating console consume that station. The console bounds forward and reverse travel to keep the feet inside the strip. When there is no fitting strip, the greenhouse remains editable and field operation is unavailable. Farm edits can move the station. Camera navigation reuses the installed rig.
 
-`domain/robot-model.ts` constructs dimensioned concept geometry;
-`render-app/robot-projection.ts` owns its definition lifetime and admitted shapes.
-`domain/robot-kinematics.ts` attaches one synthetic five-DOF rigid owner to each
-original source part and supplies pure candidate FK. RobotProjection admits these
-same shape buffers once, retains the immutable rig with a definition revision and
-rejects retired source handles. Unsupported full lift travel leaves parked output
-available and the working rig unavailable. No geometry generation occurs on pose
-queries, and candidate poses do not drive live presentation. D will own motion,
-reach, rate and collision admission against this source.
-Dock position changes transforms, mission changes only route output, and camera
-changes neither geometry nor assessment. Bootstrap composes this output with the
-existing site in SpatialLayer; robot edits never call the site/crop builders.
-Local model bounds are produced with the definition and joined with site bounds
-for fit; fitting does not rescan either model. Blender review uses an export of
-this exact geometry, not a separate runtime asset or simulation oracle.
+The manual console binds its controls to `domain/harvester-session.ts` and applies the session pose to those same joints. The wrist bench isolates one arm and its tools. The component drawings and the operating flow are recorded in the [articulated harvester plan](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md).
 
 ## Canonical scene handoff
 

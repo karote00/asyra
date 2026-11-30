@@ -1,7 +1,5 @@
 import { expect, it } from 'vitest'
 import { TriangleBuilder } from '../mesh'
-import { createRobotModel, createDockModel } from '../robot-model'
-import { DEFAULT_ROBOT } from '../robot-configuration'
 import { createCropModels } from '../crop-models'
 import {
   readSourceRegions,
@@ -177,8 +175,11 @@ it('admits immutable complete regions and rejects gaps, overlap and forged decla
   }
 })
 
-it('proves exact closed box edge pairing without treating cylinder seams as welded', () => {
-  const parts = [...createRobotModel(DEFAULT_ROBOT), ...createDockModel()]
+it('proves exact closed box edge pairing', () => {
+  const builder = new TriangleBuilder()
+
+  builder.box([0, 0, 0], [1, 2, 3])
+  const parts = [{ shape: builder.shape(), regions: builder.regions() }]
 
   for (const { shape, regions } of parts) {
     for (const region of regions.filter(
@@ -216,27 +217,6 @@ it('proves exact closed box edge pairing without treating cylinder seams as weld
       ).toBe(true)
     }
   }
-
-  const tire = parts.find((part) => part.id === 'tire--1--1')
-
-  if (!tire) {
-    throw new Error('Missing source tire')
-  }
-
-  // Each original sector writes a side quad followed by two cap triangles
-  // (ten vertices). Compare the 0 and 2π side endpoints without welding.
-  const firstSeam = tire.shape.positions.slice(0, 3)
-  const finalSeam = tire.shape.positions.slice(31 * 30 + 3, 31 * 30 + 6)
-
-  expect(firstSeam.some((value, axis) => value !== finalSeam[axis])).toBe(true)
-  expect(tire.regions).toEqual([
-    {
-      id: 'region-0',
-      kind: 'open-shell',
-      indexStart: 0,
-      indexCount: tire.shape.indices.length
-    }
-  ])
 })
 
 it('preserves distinct closed boxes, sheet faces and uncapped tube source ranges', () => {
@@ -261,16 +241,7 @@ it('preserves distinct closed boxes, sheet faces and uncapped tube source ranges
   expect(() => builder.regions()).toThrow()
 })
 
-it('covers every original robot, dock and cultivar triangle without declaring botanical solids', () => {
-  const products = [...createRobotModel(DEFAULT_ROBOT), ...createDockModel()]
-
-  for (const part of products) {
-    expect(part.regions).toBeDefined()
-    expect(
-      part.regions.reduce((sum, region) => sum + region.indexCount, 0)
-    ).toBe(part.shape.indices.length)
-  }
-
+it('covers every cultivar triangle without declaring botanical solids', () => {
   for (const model of createCropModels({ netTop: 3, netBottom: 0.45 })) {
     for (const part of model.parts) {
       for (const [shape, regions] of [

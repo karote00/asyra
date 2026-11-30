@@ -1821,7 +1821,7 @@ test('upstream renderer changes retain Asyra FieldScope render consumers without
   )
   assert.ok(
     owner.profileSelection.files.includes(
-      'src/runtime/__tests__/bootstrap.profile.test.ts'
+      'src/runtime/__tests__/scene-demand-workspace.profile.test.ts'
     )
   )
   assert.equal(owner.e2eSelection.mode, 'full')
@@ -1892,7 +1892,7 @@ test('mixed material delivery retains shared spatial consumers without unrelated
   )
   assert.ok(
     owner.profileSelection.files.includes(
-      'src/runtime/__tests__/bootstrap.profile.test.ts'
+      'src/runtime/__tests__/scene-demand-workspace.profile.test.ts'
     )
   )
   for (const file of [
@@ -1921,7 +1921,7 @@ test('mixed material delivery retains shared spatial consumers without unrelated
 
 test('Asyra FieldScope uses exact supervised selections for ordinary tests and profiles', () => {
   const result = classifyChanges(
-    ['apps/asyra-fieldscope/src/ui/walking-runtime-selector.tsx'],
+    ['apps/asyra-fieldscope/src/ui/configuration-editor.tsx'],
     manifests
   )
   const owner = result.relationshipMap.workspaceMatrix.find(
@@ -1931,7 +1931,7 @@ test('Asyra FieldScope uses exact supervised selections for ordinary tests and p
   assert.equal(owner.testSelection.mode, 'files')
   assert.ok(
     owner.testSelection.inputs.includes(
-      'src/ui/__tests__/walking-runtime-selector.test.tsx'
+      'src/ui/__tests__/configuration-editor.test.tsx'
     )
   )
   assert.deepEqual(owner.profileSelection.files, [])
@@ -1960,7 +1960,7 @@ test('profile workflow changes retain full profiles even when accompanied by UI-
   const mixed = classifyChanges(
     [
       '.github/workflows/fieldscope-profile.yml',
-      'apps/asyra-fieldscope/src/ui/walking-runtime-selector.tsx'
+      'apps/asyra-fieldscope/src/ui/configuration-editor.tsx'
     ],
     manifests
   )

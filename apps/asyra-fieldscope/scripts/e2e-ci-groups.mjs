@@ -45,6 +45,9 @@ export const CI_E2E_GROUPS = [
   {
     name: 'robot-workspace',
     files: [
+      'e2e/arm-bench.spec.ts',
+      'e2e/whole-robot.spec.ts',
+      'e2e/harvester-lane-history.spec.ts',
       'e2e/robot-layout-390-zh-tw.spec.ts',
       'e2e/robot-layout-390-en.spec.ts',
       'e2e/robot-layout-1440-zh-tw.spec.ts',

@@ -8,7 +8,7 @@ import {
   validateConfiguration,
   type FarmConfiguration
 } from '../../domain/farm-configuration'
-import { transformRobotPoint } from '../../domain/robot-kinematics'
+import { Vector3, Quaternion } from 'three'
 import { readSourceRegions } from '../../domain/source-occupancy'
 import {
   validateSceneDemandConfiguration,
@@ -335,7 +335,10 @@ describe('scene demand preparation', () => {
           placement.position[2] - s * local[0] + c * local[2]
         ] as const
 
-        return transformRobotPoint(descriptor, installed)
+        return new Vector3(...installed)
+          .applyQuaternion(new Quaternion(...descriptor.rotation))
+          .add(new Vector3(...descriptor.position))
+          .toArray()
       }
     )
 

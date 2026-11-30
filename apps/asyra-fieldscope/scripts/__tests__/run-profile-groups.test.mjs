@@ -211,17 +211,17 @@ print(json.dumps(result))
 test.before(() => mkdirSync(artifacts, { recursive: true }))
 test.after(() => rmSync(artifacts, { recursive: true, force: true }))
 
-test('runs the complete cold hierarchy workload in the supervised source profile group', () => {
-  const profile = 'src/simulation/__tests__/collision.source.profile.test.ts'
+test('runs botanical source preparation in the supervised source profile group', () => {
+  const profile = 'src/simulation/__tests__/scene-demand.source.profile.test.ts'
 
   assert.ok(discover(app).source.includes(profile))
   const title =
-    'profiles cold source hierarchy and two warm poses without Cartesian triangle traversal'
+    'reuses admitted botanical source and scans each semantic range once per demand'
 
   assert.ok(readFileSync(path.join(app, profile), 'utf8').includes(title))
   assert.ok(
     !readFileSync(
-      path.join(app, 'src/simulation/__tests__/collision.test.ts'),
+      path.join(app, 'src/simulation/__tests__/scene-demand.test.ts'),
       'utf8'
     ).includes(title)
   )

@@ -1,6 +1,6 @@
 import type { Point3 } from '../domain/greenhouse'
 import type { WalkingMountedCrate } from '../domain/walking-mounted-crate'
-import type { RobotPart } from '../domain/robot-model'
+import type { SourceMeshPart } from '../domain/source-occupancy'
 import type {
   WalkingCurrentCycle,
   WalkingCurrentMountedCrate
@@ -5569,7 +5569,7 @@ export class WalkingSourceRelationEvaluator {
 }
 export interface WalkingNonlinearRelationInput {
   readonly mountedCrate?: WalkingMountedCrate
-  readonly mountedPart?: Readonly<RobotPart>
+  readonly mountedPart?: Readonly<SourceMeshPart>
   readonly exclusion?: Extract<
     import('./scene-demand').SceneDemandExclusion,
     { kind: 'source' }
@@ -5754,7 +5754,7 @@ export function prepareWalkingMountedCrateRelations(
   >()
 
   const place = (
-    part: WalkingRobotPart | Readonly<RobotPart>,
+    part: WalkingRobotPart | Readonly<SourceMeshPart>,
     region: SourceRegion,
     base: boolean
   ) => {
@@ -5802,7 +5802,7 @@ export function prepareWalkingMountedCrateRelations(
     relate(
       basePart: WalkingRobotPart,
       baseRegion: SourceRegion,
-      cratePart: Readonly<RobotPart>,
+      cratePart: Readonly<SourceMeshPart>,
       crateRegion: SourceRegion,
       margin: number
     ) {
@@ -5905,15 +5905,15 @@ export function prepareWalkingConstantRootRelations(
     Map<SourceRegion, WalkingRegionPlacement>
   >()
 
-  const localIndex = (part: WalkingRobotPart | Readonly<RobotPart>) =>
+  const localIndex = (part: WalkingRobotPart | Readonly<SourceMeshPart>) =>
     issued.parts.findIndex((p) => p.part === part)
 
-  const member = (part: WalkingRobotPart | Readonly<RobotPart>) =>
+  const member = (part: WalkingRobotPart | Readonly<SourceMeshPart>) =>
     localIndex(part) >= 0 ||
     !!mounted?.crate.geometry.parts.some((p) => p === part)
 
   const place = (
-    part: WalkingRobotPart | Readonly<RobotPart>,
+    part: WalkingRobotPart | Readonly<SourceMeshPart>,
     region: SourceRegion
   ) => {
     if (!member(part) || !part.regions.includes(region)) {
@@ -5952,9 +5952,9 @@ export function prepareWalkingConstantRootRelations(
     receipt: issued,
 
     relate(
-      a: WalkingRobotPart | Readonly<RobotPart>,
+      a: WalkingRobotPart | Readonly<SourceMeshPart>,
       ar: SourceRegion,
-      b: WalkingRobotPart | Readonly<RobotPart>,
+      b: WalkingRobotPart | Readonly<SourceMeshPart>,
       br: SourceRegion,
       margin: number
     ) {
@@ -5994,7 +5994,7 @@ export function prepareWalkingConstantRootRelations(
           (b === crate.tray && a === crate.geometry.bottomPart))
       ) {
         const ranges = (
-          part: WalkingRobotPart | Readonly<RobotPart>,
+          part: WalkingRobotPart | Readonly<SourceMeshPart>,
           region: SourceRegion
         ): SourcePatch['ranges'] => {
           if (part === crate.tray && region === crate.trayPatch.region) {

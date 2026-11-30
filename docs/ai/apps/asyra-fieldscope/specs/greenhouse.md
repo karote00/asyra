@@ -2,7 +2,7 @@
 
 Four connected bays default to 7 m wide, 50 m long, and 5 m high. Eaves are 60% of height; circular arch rise is the remaining 40%. For span W and rise R, circle radius is `W² / (8R) + R / 2`. Arches are placed every metre and structural post/beam stations every 5 m, including endpoints. Shared bay boundaries share posts. The default model has 204 arches and 55 posts.
 
-Each bay's typed strip sequence is soil 0.9, drain 0.3, soil 1.8, drain 0.3, soil 1.8, drain 0.3, soil 0.9 m. It totals 6.3 m, leaving 0.35 m on each side. Shared edges form a 0.7 m passage. Black rigid waterproof barriers are only at the two outermost sides.
+Each bay's typed strip sequence is soil 0.9, drain 0.3, soil 1.8, drain 0.3, soil 1.8, drain 0.3, soil 0.9 m. It totals 6.3 m, leaving 0.35 m on each side. Shared edges form a 0.7 m structural strip with steel posts. Robot travel is excluded there. Black rigid waterproof barriers are only at the two outermost sides.
 
 Plastic film covers the roofs and exterior sides and ends, with door openings. Internal shared boundaries have no film partition. Film visibility and opacity are presentation controls.
 

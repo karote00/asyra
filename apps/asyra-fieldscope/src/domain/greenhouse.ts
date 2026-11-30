@@ -1,5 +1,25 @@
 export type Point3 = readonly [number, number, number]
 
+export function transformPoint(
+  frame: {
+    readonly rotation: readonly [number, number, number, number]
+    readonly position: Point3
+  },
+  point: Point3
+): Point3 {
+  const [x, y, z, w] = frame.rotation
+  const [a, b, c] = point
+  const tx = 2 * (y * c - z * b),
+    ty = 2 * (z * a - x * c),
+    tz = 2 * (x * b - y * a)
+
+  return [
+    frame.position[0] + (a + w * tx + (y * tz - z * ty)),
+    frame.position[1] + (b + w * ty + (z * tx - x * tz)),
+    frame.position[2] + (c + w * tz + (x * ty - y * tx))
+  ]
+}
+
 /** Metres; fixed first-stage brief. Assumptions are explicit, not structural ratings. */
 export const SITE = Object.freeze({
   bays: 4,
