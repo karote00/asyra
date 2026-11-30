@@ -90,12 +90,16 @@ describe('project identity migration at the load boundary', () => {
     ).toThrow('Invalid canonical visual bindings')
   })
   it('uses only neutral component and property types for new documents', () => {
-    expect(Object.values(ComponentTypes)).toEqual(
-      legacyTypes.map((entry) => entry[1])
-    )
-    expect(Object.values(PropertyTypes)).toEqual(
-      legacyTypes.map((entry) => entry[3])
-    )
+    expect(Object.values(ComponentTypes)).toEqual([
+      'etching-section',
+      'etching-result',
+      ...legacyTypes.map((entry) => entry[1])
+    ])
+    expect(Object.values(PropertyTypes)).toEqual([
+      'etching-section-properties',
+      'etching-result-properties',
+      ...legacyTypes.map((entry) => entry[3])
+    ])
   })
 
   it('normalizes known persisted types without rewriting user data or immutable evidence', () => {

@@ -233,7 +233,8 @@ export function decodeProject(text: string): ProjectSnapshot {
     !record(value) ||
     (value.format !== StorageFormats.PROJECT &&
       value.format !== LEGACY_PROJECT_FORMAT) ||
-    (value.version !== 1 && value.version !== 2)
+    (value.version !== 1 &&
+      (value.version !== 2 || value.format !== StorageFormats.PROJECT))
   ) {
     throw new Error('Unsupported Asyra Sim project format or version')
   }

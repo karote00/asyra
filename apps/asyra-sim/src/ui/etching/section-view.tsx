@@ -101,8 +101,11 @@ export function SectionView({
   }
 
   return (
-    <section className="etch-panel etch-result" aria-label="Section profile">
-      <div className="etch-heading">
+    <section
+      className="rounded-[10px] border border-sim-divider bg-sim-surface p-5 max-[780px]:p-[14px]"
+      aria-label="Section profile"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 [&_label]:flex-row [&_label]:items-center [&_label]:whitespace-nowrap">
         <h2>Section profile</h2>
         <label>
           View scale
@@ -118,6 +121,7 @@ export function SectionView({
         </label>
       </div>
       <svg
+        className="mt-4 mb-2 block h-[clamp(180px,28vw,380px)] w-full rounded border border-[#c3d6db] bg-[#f3fbfa]"
         aria-label="Material section and stored interfaces"
         role="img"
         viewBox={[
@@ -163,7 +167,7 @@ export function SectionView({
       </p>
       {run && slice ? (
         <>
-          <div className="etch-playback">
+          <div className="flex flex-wrap items-center gap-3 [&_label]:flex-row [&_label]:items-center [&_label]:whitespace-nowrap [&_label:has(input)]:flex-1">
             <button
               disabled={run.slices.length < 2}
               onClick={playing ? pause : play}
@@ -202,8 +206,10 @@ export function SectionView({
               </select>
             </label>
           </div>
-          <table>
-            <caption>Stored measurements at {slice.time} s</caption>
+          <table className="my-4 w-full border-collapse tabular-nums [&_td]:border-b [&_th]:border-b [&_td]:border-sim-divider [&_th]:border-sim-divider [&_th]:px-1 [&_td]:px-1 [&_th]:py-2 [&_td]:py-2 [&_td]:text-right [&_th]:text-right [&_th:first-child]:text-left">
+            <caption className="mb-2 text-left font-[650]">
+              Stored measurements at {slice.time} s
+            </caption>
             <thead>
               <tr>
                 <th>Measurement</th>

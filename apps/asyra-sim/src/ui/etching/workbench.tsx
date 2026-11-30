@@ -1,28 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useState } from 'react'
 import type { SimRuntime } from '../../init/bootstrap'
-import {
-  type EtchingSlice,
-  type EtchingInput,
-  validEtchingInput
-} from '../../analysis/etching/model'
-import { EtchingInterruption } from '../../analysis/etching/runner'
+import { useEtchingExperiment, fields } from './use-etching-experiment'
 import { ProjectControls } from '../projects/project-controls'
 import { useProjectRuntime } from '../runtime/use-project-runtime'
 import { SectionView } from './section-view'
-import './workbench.css'
-
-const fields = [
-  ['width', 'Section width (µm)', 1e6],
-  ['thickness', 'Thickness (µm)', 1e6],
-  ['opening', 'Mask opening (µm)', 1e6],
-  ['fast', 'Fast rate (µm/s)', 1e6],
-  ['slow', 'Slow rate (µm/s)', 1e6],
-  ['duration', 'Duration (s)', 1],
-  ['resolution', 'Angular intervals', 1],
-  ['slices', 'Output slices', 1]
-] as const
-
-type Field = (typeof fields)[number][0]
 
 function Experiment({
   runtime,
@@ -31,124 +12,40 @@ function Experiment({
   runtime: SimRuntime
   revision: number
 }) {
-  const { input, runs } = useMemo(
-    () => ({
-      input: runtime.getEtchingInput(),
-      runs: runtime.getEtchingRuns()
-    }),
-    [runtime, revision]
-  )
-  const [draft, setDraft] = useState<Partial<Record<Field, string>>>({})
-  const [initialHistoryDepth] = useState(() => runtime.getHistoryDepth())
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [partial, setPartial] = useState<{
-    slices: readonly EtchingSlice[]
-  } | null>(null)
-  const [choice, setChoice] = useState('')
-  const [compare, setCompare] = useState('')
-  const pendingEdit = useRef<Promise<unknown> | null>(null)
-  const active = useRef(true)
+  const actions = useEtchingExperiment(runtime, revision)
 
-  useEffect(() => {
-    active.current = true
-
-    return () => {
-      active.current = false
-    }
-  }, [])
-  if (!input) {
+  if (!actions) {
     return <p>Opening project…</p>
   }
 
-  const proposed: EtchingInput = { ...input }
-
-  for (const [key, , factor] of fields) {
-    const value = draft[key]
-
-    if (value !== undefined) {
-      proposed[key] = value.trim() ? Number(value) / factor : NaN
-    }
-  }
-
-  const valid = validEtchingInput(proposed)
-  const run = runs.find((r) => r.id === choice) ?? runs.at(-1)
-  const comparison = runs.find((r) => r.id === compare && r !== run)
-
-  async function apply() {
-    if (pendingEdit.current) {
-      await pendingEdit.current
-
-      return
-    }
-
-    if (!valid || !input) {
-      return
-    }
-
-    if (fields.some(([key]) => proposed[key] !== input[key])) {
-      pendingEdit.current = runtime.features.edit.editEtching(proposed)
-      try {
-        await pendingEdit.current
-      } finally {
-        pendingEdit.current = null
-      }
-    }
-
-    setDraft({})
-  }
-
-  function report(reason: unknown) {
-    if (active.current) {
-      setError(
-        reason instanceof Error
-          ? reason.message +
-              (reason instanceof EtchingInterruption
-                ? ' - ' + reason.partial.length + ' complete slices received.'
-                : '')
-          : String(reason)
-      )
-    }
-  }
-
-  async function start() {
-    setBusy(true)
-    setError('')
-    setPartial(null)
-    try {
-      await apply()
-      const result = await runtime.features.analysis.runEtching()
-
-      if (!active.current) {
-        return
-      }
-
-      await runtime.features.edit.retainEtching(result)
-      setChoice(result.id)
-    } catch (reason) {
-      if (
-        active.current &&
-        reason instanceof EtchingInterruption &&
-        reason.partial.length
-      ) {
-        setPartial({ slices: reason.partial })
-      }
-
-      report(reason)
-    } finally {
-      if (active.current) {
-        setBusy(false)
-      }
-    }
-  }
+  const {
+    input,
+    runs,
+    draft,
+    setDraft,
+    busy,
+    error,
+    partial,
+    setChoice,
+    setCompare,
+    run,
+    comparison,
+    valid,
+    apply,
+    start,
+    cancel,
+    canUndo,
+    changeHistory,
+    restoreSelectedSettings
+  } = actions
 
   return (
-    <main className="etch-layout">
-      <section className="etch-panel">
+    <main className="mx-auto grid max-w-[1500px] grid-cols-[minmax(270px,340px)_minmax(0,1fr)] items-start gap-5 p-[clamp(16px,3vw,40px)] max-[780px]:grid-cols-1 max-[780px]:p-[14px]">
+      <section className="rounded-[10px] border border-sim-divider bg-sim-surface p-5 max-[780px]:p-[14px]">
         <h2>Experiment settings</h2>
         <p>Synthetic material - model verification</p>
         <p>Single opening in a fixed mask over a synthetic cubic material.</p>
-        <div className="etch-fields">
+        <div className="my-[22px] grid grid-cols-2 gap-x-3 gap-y-4">
           {fields.map(([key, label, factor]) => (
             <label key={key}>
               {label}
@@ -162,7 +59,7 @@ function Experiment({
                 onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
                 onBlur={() => {
                   if (valid) {
-                    void apply().catch(report)
+                    apply()
                   }
                 }}
                 onKeyDown={(e) => {
@@ -184,35 +81,22 @@ function Experiment({
             limits. Choose 32, 64, 128 or 256 angular intervals and 2–32 slices.
           </p>
         )}
-        <div className="etch-actions">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
-            className="etch-primary"
+            className="border-[#075d55] bg-[#075d55] text-white hover:bg-[#064c48]"
             disabled={!valid || busy}
             onClick={() => void start()}
           >
             Run etching
           </button>
-          {busy && (
-            <button onClick={() => runtime.features.analysis.cancel()}>
-              Cancel run
-            </button>
-          )}
+          {busy && <button onClick={cancel}>Cancel run</button>}
           <button
-            disabled={busy || runtime.getHistoryDepth() <= initialHistoryDepth}
-            onClick={() => {
-              setDraft({})
-              void runtime.features.history.undo().catch(report)
-            }}
+            disabled={busy || !canUndo}
+            onClick={() => changeHistory('undo')}
           >
             Undo
           </button>
-          <button
-            disabled={busy}
-            onClick={() => {
-              setDraft({})
-              void runtime.features.history.redo().catch(report)
-            }}
-          >
+          <button disabled={busy} onClick={() => changeHistory('redo')}>
             Redo
           </button>
         </div>
@@ -231,9 +115,9 @@ function Experiment({
           </details>
         )}
       </section>
-      <div className="etch-results">
+      <div className="grid gap-3">
         {!!runs.length && (
-          <div className="etch-panel etch-choices">
+          <div className="rounded-[10px] border border-sim-divider bg-sim-surface p-5 max-[780px]:p-[14px] flex flex-wrap items-center gap-3">
             <label>
               Selected run
               <select
@@ -267,15 +151,7 @@ function Experiment({
               </select>
             </label>
             {run && (
-              <button
-                disabled={busy}
-                onClick={() => {
-                  setDraft({})
-                  void runtime.features.edit
-                    .editEtching(run.source)
-                    .catch(report)
-                }}
-              >
+              <button disabled={busy} onClick={restoreSelectedSettings}>
                 Use selected settings
               </button>
             )}
@@ -306,13 +182,15 @@ export function EtchingWorkbench() {
   )
 
   return (
-    <div className="etch-page">
-      <header className="etch-top">
-        <h1>
-          Asyra Sim <span> - </span> Etching
+    <div className="min-h-dvh bg-sim-page text-sim-text [&_h2]:text-[19px] [&_h2]:tracking-tight [&_main_p]:my-2.5 [&_main_p]:leading-normal [&_main_p]:text-sim-secondary [&_main_p[role=alert]]:text-sim-error-text">
+      <header className="flex items-center gap-6 border-b border-sim-divider bg-sim-surface px-[clamp(16px,4vw,60px)] py-4 max-[780px]:flex-wrap max-[780px]:gap-2.5">
+        <h1 className="mr-auto text-xl font-[650] tracking-tight">
+          Asyra Sim <span className="text-sim-muted"> - </span> Etching
         </h1>
         <nav aria-label="Other examples">
-          <a href="?example=robot">Robot arm example</a>
+          <a className="underline underline-offset-[3px]" href="?example=robot">
+            Robot arm example
+          </a>
         </nav>
         {resources && (
           <ProjectControls
@@ -321,7 +199,11 @@ export function EtchingWorkbench() {
           />
         )}
       </header>
-      <div ref={setHost} className="etch-runtime" aria-hidden="true" />
+      <div
+        ref={setHost}
+        className="pointer-events-none absolute size-px overflow-hidden opacity-0"
+        aria-hidden="true"
+      />
       {lifecycle.error && <p role="alert">{lifecycle.error}</p>}
       {lifecycle.status === 'ready' && lifecycle.runtime ? (
         <Experiment

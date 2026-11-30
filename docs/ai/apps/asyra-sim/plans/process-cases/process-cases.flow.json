@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 21,
+  "revision": 23,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -867,11 +867,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "45222e40-63e0-40d0-820b-8b66c5fa379f",
+        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
         "caseId": "aa10ad84bdd234a0f7d77f910a50393daa93ae7d4b9bc96a5be6acc5bebe9afe",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:36:09.068Z"
+        "at": "2026-11-30T08:47:06.725Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -880,11 +880,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "45222e40-63e0-40d0-820b-8b66c5fa379f",
+        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
         "caseId": "70e8b9a2fcbec2a0ca6c4e655c224899cba8f90eb21dbd145e345fb7b873d406",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:36:09.069Z"
+        "at": "2026-11-30T08:47:06.725Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -893,11 +893,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "45222e40-63e0-40d0-820b-8b66c5fa379f",
+        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
         "caseId": "f548b4894527b8041a5425b278024bb1667d9f79ed2ad0dddb9051c2210079a6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:36:09.069Z"
+        "at": "2026-11-30T08:47:06.725Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -906,11 +906,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "45222e40-63e0-40d0-820b-8b66c5fa379f",
+        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
         "caseId": "6642ed7295d592d58acaa1298a2edbafe39b358b7fd3d092d571581ee11fcc7e",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:36:09.069Z"
+        "at": "2026-11-30T08:47:06.725Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -919,11 +919,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "45222e40-63e0-40d0-820b-8b66c5fa379f",
+        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
         "caseId": "b8b053faa7412e6a6e2e4726f74331e3ea3dadc1120f625b5caa78afb06a1fa8",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:36:09.069Z"
+        "at": "2026-11-30T08:47:06.725Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -932,21 +932,21 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "45222e40-63e0-40d0-820b-8b66c5fa379f",
+        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
         "caseId": "b8bd8892418e1745959da76f41b72fdf0155e78f33daf75ffd839aa88c03fc54",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:36:09.069Z"
+        "at": "2026-11-30T08:47:06.725Z"
       },
       {
         "nodeId": "etching-workbench",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "0016a6f9c9bbd6b8a45a2e43145f52cc63b1050da967407b318f564f5f1cb781",
+        "binding": "c0c5c6738023e209f35c440620036d7b8921188a4626c0ba17f8a25e164895dc",
         "actor": "Implementation self-review",
-        "summary": "Compared the stored contours and metrics in the browser, checked cancellation, stable playback, paired portable evidence, failed-write retry, byte limit recovery, and the original mechanical journey.",
-        "at": "2026-11-30T08:36:23.765Z"
+        "summary": "Verified the hook-owned edit and analysis route, styled profile and comparison, portable recovery and robot project selection after the UI boundary review.",
+        "at": "2026-11-30T08:47:06.772Z"
       }
     ],
     "notes": [],
