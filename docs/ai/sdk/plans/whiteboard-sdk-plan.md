@@ -1,7 +1,8 @@
 # Whiteboard SDK Extraction Plan
 
 Status: planned, not implemented. Updated: 2026-12-01.
-The App is qualified for manual testing; Asa acceptance remains pending.
+The App passed delegated UI/UX/DX acceptance. Asa authorized its integration
+and a separate Whiteboard SDK v0.1.0 worktree/PR on 2026-12-01.
 
 The App owns canonical whiteboard behavior. This SDK owns embedding, typed host
 extensions, UI composition, provider adapters, isolated instances, packaging,
@@ -9,7 +10,8 @@ clean-consumer verification and commercial distribution. It must consume the
 App public workspace boundary without forking its domain behavior.
 
 Prerequisite: [Whiteboard App completion](../../apps/asyra-whiteboard/plans/whiteboard-app-plan.md),
-including collaboration and owner-tested performance, followed by user testing.
+including collaboration, owner-tested performance and delegated App review,
+followed by its qualified main integration.
 
 ## Direction and commercial hypothesis
 

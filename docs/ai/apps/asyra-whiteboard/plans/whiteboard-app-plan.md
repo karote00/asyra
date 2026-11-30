@@ -550,3 +550,50 @@ implements Asa's explicit delegation; it does not claim Asa manually approved
 these screenshots. The App checkpoint is complete. SDK extraction remains a
 separate plan and has not started. The verified 5198 service (PID 93319) remains
 available; no remote Git operation, publication or deployment was performed.
+
+
+## A7 - Main integration and App pull request - 2026-12-01
+
+Asa explicitly authorized rebase onto current main, push, PR creation and squash
+merge after all required CI passes. Scope: preserve the qualified App contract,
+resolve necessary integration failures, register the installed project skill's
+static documents with the existing developer-agent CI owner, and update App
+qualification evidence. Runtime scripts under that skill path remain unrecognized
+unless separately registered; do not broaden the exception to executable files.
+
+Base for rebase: origin/main at 032e5414249b7e015aeb8c1f23829c280d4c44fc.
+The App's four commits rebased without conflicts. Select the existing App
+completion contract for this delivery task; SDK implementation is a subsequent
+worktree and PR based on merged main. No registry publication, tag, pricing or
+license change is authorized by this delivery stage.
+
+Gates: permanent CI classification regression first, affected local validation
+against origin/main, App unit/lint/types/build/browser checks and applicable
+shared-owner gates; refresh Flow evidence and verify remote CI for the exact PR
+head before merge. Preserve unrelated worktrees and local configuration.
+
+### A7 local qualification
+
+All selected local gates passed on input identity
+`719c9b6a5b67199211a0d78aa6e1431df65722cc54f3dccceab098f3cbb55e32`,
+verified unchanged after the final run. This includes the App, affected shared
+packages and downstream App/SDK builds, lint and tests; Fieldscope profiles;
+Design collaboration, 546 functional browser cases and separate render contracts.
+The functional suite's declared performance exclusions remain covered by its
+separately selected gates; excluded cases are not reported as passing cases.
+
+Evidence is retained in `tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf`
+and `whiteboard-app-delivery-resume3`, `resume4`, `resume5` under the same parent.
+Continuation runs execute only remaining formal commands and verify the same input
+identity. Earlier environmental failures remain visible: occupied Site port,
+Turbo dropping the Chrome setting, and the missing native-test-client environment.
+The existing codex-cli 0.160.0 was admitted by the native fixture, with no install
+or upgrade. Chrome/loose Turbo environment forwarding and the declared native
+client completed the remaining checks. The original Simulation service on port
+3020 was restored as PID 20706 after Site verification.
+
+The static skill-document classification regression failed before its narrow
+registry correction; its complete classification suite passed. Executable skill inputs
+remain unrecognized. The App UI/UX/DX acceptance is delegated agent acceptance,
+not a claim that Asa manually reviewed these screens. SDK v0.1.0 extraction is
+in progress in its separate worktree/PR. This App delivery does not publish SDKs.

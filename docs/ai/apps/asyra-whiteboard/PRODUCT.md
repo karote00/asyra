@@ -1,6 +1,6 @@
 # Whiteboard Product Contract
 
-Status: App implemented and qualified; manual acceptance pending. Updated 2026-12-01.
+Status: App implemented and qualified; delegated UI/UX/DX acceptance complete. Updated 2026-12-01.
 The plan owns sequencing; the Flow document owns architecture and handoffs.
 
 ## Product outcome
