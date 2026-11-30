@@ -17,9 +17,18 @@ export function createGreenhouseDriver(installation: Group) {
   const draw = renderer.render.bind(renderer)
 
   renderer.render = (scene, camera) => {
-    if (
-      camera.type === 'PerspectiveCamera' &&
-      !installation.parent &&
+    if (camera.type !== 'PerspectiveCamera') {
+      draw(scene, camera)
+
+      return
+    }
+
+    if (!installation.visible && installation.parent) {
+      installation.removeFromParent()
+      renderer.domElement.removeAttribute('role')
+    } else if (
+      installation.visible &&
+      installation.parent !== scene &&
       installation.children.length > 0
     ) {
       const chassis = installation

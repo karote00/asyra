@@ -304,14 +304,10 @@ function SceneWorkspace({
     }
   }, [onReady])
   useEffect(() => {
-    const canvas = host.current?.querySelector('canvas')
-
-    if (bay !== undefined) {
-      canvas?.setAttribute('aria-label', t('machine.demo'))
-    } else {
-      canvas?.removeAttribute('aria-label')
-    }
-  }, [bay, runtime, t])
+    host.current
+      ?.querySelector('canvas')
+      ?.setAttribute('aria-label', t('machine.demo'))
+  }, [runtime, t])
   useEffect(() => {
     const target = host.current
 
