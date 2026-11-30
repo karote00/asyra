@@ -3,7 +3,7 @@
 ## Start with Asyra Design
 
 - **Embed a board in an existing product.** [Install the Design SDK](sdk/design/README.md) and render `<AsyraDesign storageKey="my-board" />` in a React page.
-- **Build with your coding agent.** [Install Asyra Skill](plugins/asyra-skill/README.md) in your project and ask it to add an autosaving drawing board.
+- **Build with your coding agent.** [Install Asyra Skill](docs/public/start/install-skill.md) in your project and ask it to add an autosaving drawing board.
 - **Own the full editor source.** [Create a Design App](docs/public/start/create-design-app.md) with `npx create-asyra-design-app@0.6.0 my-project --package-manager=npm`.
 
 ## Build product features, not infrastructure

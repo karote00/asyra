@@ -232,7 +232,7 @@ test('capability decisions retain their public contracts in a relocated standalo
 
   fs.rmSync(path.join(root, PLUGIN), { recursive: true })
   const record = inspectSkill(destination)
-  const guide = 'references/docs/public/start/extend-with-ai.md'
+  const guide = 'references/docs/public/start/assess-an-existing-product.md'
   const links = [
     ...read(destination, guide).matchAll(/\[[^\]\n]+\]\(([^\s)]+)\)/g)
   ]
@@ -832,7 +832,7 @@ syncBuiltinESMExports()
     )
     for (const document of [
       `${PLUGIN}/README.md`,
-      'docs/public/start/extend-with-ai.md'
+      'docs/public/start/install-skill.md'
     ]) {
       for (const command of [
         `npx openskills@1.5.0 install ${publicRepository}/${PLUGIN}/${SKILL} --universal --yes`,
@@ -1024,7 +1024,7 @@ syncBuiltinESMExports()
 test('public Skill distribution advertises only maintained installer routes', () => {
   for (const file of [
     `${PLUGIN}/README.md`,
-    `${PLUGIN}/${SKILL}/references/docs/public/start/extend-with-ai.md`
+    `${PLUGIN}/${SKILL}/references/docs/public/start/install-skill.md`
   ]) {
     assert.doesNotMatch(
       read(ROOT, file),

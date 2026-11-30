@@ -100,10 +100,10 @@ for (const width of [320, 820, 1440]) {
     }
 
     await section.getByRole('link', { name: 'Build with AI guide' }).click()
-    await expect(page).toHaveURL(/\/docs\/start\/extend-with-ai$/)
+    await expect(page).toHaveURL(/\/docs\/start\/install-skill$/)
     await expect(
       page.getByRole('heading', {
-        name: 'Extend Asyra with an AI coding agent',
+        name: 'Install Asyra Skill in your product',
         exact: true
       })
     ).toBeVisible()
@@ -126,6 +126,34 @@ for (const width of [320, 820, 1440]) {
     }
   })
 }
+
+test('the Skill quickstart links to separate implementation and assessment guides', async ({
+  page
+}) => {
+  await page.goto('/docs/start/install-skill')
+  await page
+    .getByRole('link', {
+      name: 'Extend your app with an AI coding agent',
+      exact: true
+    })
+    .click()
+  await expect(
+    page.getByRole('heading', {
+      name: 'Describe the product outcome',
+      exact: true
+    })
+  ).toBeVisible()
+  await page.goBack()
+  await page
+    .getByRole('link', { name: 'Assess an existing product', exact: true })
+    .click()
+  await expect(
+    page.getByRole('heading', {
+      name: 'Find capabilities from a product problem',
+      exact: true
+    })
+  ).toBeVisible()
+})
 
 test('primary Start building CTAs route to Start with Asyra Design', async ({
   page
@@ -290,7 +318,7 @@ test('entry routes and status remain present with reduced motion and no JavaScri
   await developerEntry
     .getByRole('link', { name: 'Build with AI guide' })
     .click()
-  await expect(page).toHaveURL(/\/docs\/start\/extend-with-ai$/)
+  await expect(page).toHaveURL(/\/docs\/start\/install-skill$/)
   await page.goto('/')
   await expect(page.locator('#start-building')).toContainText('Generic Starter')
   await expect(page.locator('#start-building')).toContainText('Design SDK')

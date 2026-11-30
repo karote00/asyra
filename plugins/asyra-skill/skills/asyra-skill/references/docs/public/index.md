@@ -7,7 +7,7 @@
 Choose the starting point that fits your project.
 
 - **An existing product** - [embed the Design SDK](#embed-the-design-sdk) to add the vector editor and built-in controls.
-- **An AI coding agent** - [install Asyra Skill](start/extend-with-ai.md) in the product you are working on. Ask it to add an autosaving board.
+- **An AI coding agent** - [install Asyra Skill](start/install-skill.md) in the product you are working on. Ask it to add an autosaving board.
 - **A new design application** - [use the Design App CLI](start/create-design-app.md) to get the full editable application, including its tools and panels.
 
 ### Embed the Design SDK

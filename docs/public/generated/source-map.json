@@ -24,7 +24,7 @@
     },
     {
       "id": "overview",
-      "pageSha256": "3f917d5bd9d680ce53cabd98e216efae7da2f1ba8d7a7ea2e2a31268d4fe3b42",
+      "pageSha256": "8b5f8c4012b05bee24ce35b7032866414c5e91f9698fd8fd04cad1aa21f7837e",
       "sources": [
         {
           "path": "sdk/design/README.md",
@@ -59,13 +59,37 @@
       ]
     },
     {
-      "id": "start/extend-with-ai",
-      "pageSha256": "0be06306a1408200873cc64865f2960dfa362d3ebcfd2d84fce1e46cb0024cb5",
+      "id": "start/install-skill",
+      "pageSha256": "12107e111b0f22adaeb9d39a594bf1142c3dd37b8aad93d7fea1dd62cb301e52",
       "sources": [
         {
           "path": "plugins/asyra-skill/README.md",
           "sha256": "be429d6f37d6eba7ef7da5a517ccf22aca53b6d35a3b4ced94dad7c131450776"
         },
+        {
+          "path": "sdk/design/README.md",
+          "sha256": "16a82f00ced19c2e0e447b6d55888fd20baf18d1bbc95bf891af602f26cb9f78"
+        }
+      ]
+    },
+    {
+      "id": "start/assess-an-existing-product",
+      "pageSha256": "55c4974292c59d12682333c845cdd3d80203e8e4e738fa3f1126754c2503bf08",
+      "sources": [
+        {
+          "path": "docs/ai/framework/WORKFLOW.md",
+          "sha256": "228ce8d797faf1eca22a0b4805074c82eedcb9e6bb917b0891971b5208bf1f88"
+        },
+        {
+          "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
+          "sha256": "fba7783b4d820417a0b03116c1fd49ea7c11f9af38a04e73b68c7408204c26d1"
+        }
+      ]
+    },
+    {
+      "id": "start/extend-with-ai",
+      "pageSha256": "5a4f75bada938d02e69065a2360c6e03024110f36eece7dbd74c82f8c8da15d3",
+      "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
           "sha256": "228ce8d797faf1eca22a0b4805074c82eedcb9e6bb917b0891971b5208bf1f88"
@@ -92,7 +116,7 @@
     },
     {
       "id": "start/custom-composition",
-      "pageSha256": "36ac56dec5f47165081ad73ba646ff60455b43090a6d5120d0479917230bd0e8",
+      "pageSha256": "f4ce89565753159ea215384e6c27cce5594e2adf7853d3f53f78de1fc699d47b",
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",

@@ -102,7 +102,7 @@ need sibling plugin metadata. Export to a new project-relative directory with
 ## Capability decision guidance
 
 The canonical problem-oriented entry is
-`docs/public/start/extend-with-ai.md`. Keep diagnosis routes independent of a
+`docs/public/start/assess-an-existing-product.md`. Keep diagnosis routes independent of a
 particular widget: applicability, supported capability, App duties, limits,
 source contract and proof belong together. SKILL.md routes tasks to that guide;
 it does not duplicate every capability contract. Bundle decision-critical public

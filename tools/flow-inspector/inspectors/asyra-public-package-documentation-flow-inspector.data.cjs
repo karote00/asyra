@@ -29,6 +29,8 @@ const packageGuideIds = Object.freeze(
 const pageIds = Object.freeze([
   'overview',
   'start/create-design-app',
+  'start/install-skill',
+  'start/assess-an-existing-product',
   'start/extend-with-ai',
   'start/preset-2d',
   'start/custom-composition',
@@ -456,7 +458,7 @@ module.exports = Object.freeze({
       id: 'complete-public-ia',
       stepIds: ['freeze-content-contract', 'verify-public-documentation'],
       assertions: [
-        'Exactly 46 stable pages and 19 package guides exist.',
+        'Exactly 48 stable pages and 19 package guides exist.',
         'Start, Learn, Build, Reference, and Cases remain readable Markdown.'
       ]
     }),

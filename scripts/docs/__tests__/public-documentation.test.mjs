@@ -125,6 +125,7 @@ test('public indexes derive the exact page, source, and API inventories', async 
 
   assert.deepEqual(sections.start, [
     'start/create-design-app',
+    'start/install-skill',
     'start/preset-2d',
     'cases/asyra-design'
   ])

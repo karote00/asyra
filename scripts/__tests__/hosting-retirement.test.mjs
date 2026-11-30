@@ -75,7 +75,7 @@ test('maintained deployment sources have no retired provider dependency', () => 
 test('public entrypoints only advertise supported hosting and Skill installers', () => {
   for (const file of [
     'README.md',
-    'docs/public/start/extend-with-ai.md',
+    'docs/public/start/install-skill.md',
     'docs/ai/workflows/app-cloudflare.md'
   ]) {
     assert.doesNotMatch(read(file), /vercel|npx skills (?:add|update)/i, file)

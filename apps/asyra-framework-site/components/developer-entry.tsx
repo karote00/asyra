@@ -28,7 +28,7 @@ export function DeveloperEntry() {
           Get Asyra Skill ↗
         </a>
         <a
-          href="/docs/start/extend-with-ai"
+          href="/docs/start/install-skill"
           className="inline-flex min-h-11 items-center border-b border-current pb-2"
         >
           Build with AI guide →
