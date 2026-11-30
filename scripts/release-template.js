@@ -225,7 +225,6 @@ if (!fs.existsSync(pkgPath)) {
   )
 } else {
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'))
-  const packagesDir = path.resolve('packages')
 
   function updateDeps(deps) {
     if (!deps) {
@@ -234,11 +233,11 @@ if (!fs.existsSync(pkgPath)) {
 
     for (const depName of Object.keys(deps)) {
       if (depName.startsWith('@asyra/')) {
-        const localPkgPath = path.join(
-          packagesDir,
-          depName.replace('@asyra/', ''),
-          'package.json'
-        )
+        const directory =
+          depName === '@asyra/domain-knowledge'
+            ? 'domain-knowledge'
+            : path.join('packages', depName.slice('@asyra/'.length))
+        const localPkgPath = path.join(directory, 'package.json')
 
         if (fs.existsSync(localPkgPath)) {
           const localPkg = JSON.parse(fs.readFileSync(localPkgPath, 'utf-8'))
@@ -247,6 +246,8 @@ if (!fs.existsSync(pkgPath)) {
           if (VERBOSE) {
             console.log(`Set ${depName} => ${localPkg.version}`)
           }
+        } else if (deps[depName].startsWith('workspace:')) {
+          throw new Error('Missing public release version for ' + depName)
         }
       }
     }

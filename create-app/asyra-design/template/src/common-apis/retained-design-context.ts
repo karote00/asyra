@@ -1,10 +1,13 @@
 import {
+  designContextPageLimit,
+  receiptPageLength
+} from './design-context-fields'
+import {
   createDesignContextReader,
   validateDesignContextQuery,
   validateDesignContextFilter,
   matchesDesignContextFilter,
   assertDesignContextCount,
-  designContextPageLimit,
   type DesignContextQuery,
   type DesignContextSource
 } from './design-context'
@@ -501,8 +504,9 @@ export const createRetainedDesignContext = (
           )
         }
 
-        const end = Math.min(text.length, offset + 8192)
-        const paged = input.offset !== undefined || text.length > 8192
+        const end = Math.min(text.length, offset + receiptPageLength)
+        const paged =
+          input.offset !== undefined || text.length > receiptPageLength
 
         return {
           available: true,
@@ -800,6 +804,7 @@ export const createRetainedDesignContext = (
       leaseId: undefined as string | undefined,
       revision: value.revision,
       coordinateSpace: value.coordinateSpace,
+      workspaceId: value.workspaceId,
       offset,
       limit,
       nextOffset: offset + limit < result.total ? offset + limit : null,

@@ -113,7 +113,9 @@ before(async () => {
       { cwd: appDir }
     )
   } else {
-    await execFileAsync('yarn', ['build:collaboration-server'], { cwd: appDir })
+    await execFileAsync('npm', ['run', 'build:collaboration-server'], {
+      cwd: appDir
+    })
   }
 
   protocolTestRuntime = await createViteServer({
@@ -197,7 +199,7 @@ test('reference server is a TypeScript build with an opaque uncompressed publica
   )
   assert.equal(
     manifest.scripts['collaboration:server'],
-    `yarn build:collaboration-server && node ${compiledServerPath}`
+    `npm run build:collaboration-server && node ${compiledServerPath}`
   )
   assert.equal(
     manifest.scripts['collaboration:server:start'],

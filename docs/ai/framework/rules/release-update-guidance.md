@@ -69,7 +69,7 @@ Describe changes, affected consumers, necessary actions and verified versions.
 Integration guides refer to current public APIs and preserve app-owned extensions.
 Consumers review the relevant changes between their adopted and target releases.
 
-For a Framework version published from a branch before a squash merge, the
+For a Framework or create-app version published from a branch before a squash merge, the
 publisher looks up the published commit's merged pull request with the GitHub
 CLI. It verifies the published commit belongs to the PR head, the PR head and
 merge commit have identical Git trees, and the merge commit is an ancestor of

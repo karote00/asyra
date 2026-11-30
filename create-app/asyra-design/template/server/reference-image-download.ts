@@ -197,7 +197,7 @@ const downloadReference = async (
           status: number
           location?: string
           type: string
-          bytes: Buffer
+          bytes: ReturnType<typeof Buffer.concat>
         }>((resolve, reject) => {
           const req = request(
             url,

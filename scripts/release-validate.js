@@ -89,7 +89,8 @@ const commands = [
         'yarn clean',
         'yarn react:build',
         'yarn lint',
-        'yarn test:workspaces:ci'
+        'yarn test:scripts',
+        `yarn turbo run test:ci --filter=@asyra/${appName}... --concurrency=1`
       ]),
   'yarn deps:validate',
   ...(!frameworkOnly

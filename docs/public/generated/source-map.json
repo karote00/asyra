@@ -42,7 +42,7 @@
       "sources": [
         {
           "path": "create-app/asyra-design/package.json",
-          "sha256": "ed2b811d93868977f5c7974bf8d462cb4c97dc7ebed814468935329feb2bc68c"
+          "sha256": "ac3ceab786d6401f4ae761ccc529f2f9c0fe2c862852cbec7cfb7b4c19c3dfa5"
         },
         {
           "path": "create-app/asyra-design/template/README.md",
@@ -366,7 +366,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
+          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
         }
       ]
     },
@@ -376,7 +376,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
+          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
         }
       ]
     },
@@ -386,7 +386,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
+          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
         }
       ]
     },
@@ -396,7 +396,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
+          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
         }
       ]
     },
@@ -406,7 +406,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
+          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
         }
       ]
     },
@@ -416,7 +416,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
+          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
         }
       ]
     },
@@ -426,7 +426,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "047ef7f0a67f54fdbbc3535deba9d5af6d09776c92f7b5f62c64e036dc14ec9a"
+          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
         }
       ]
     },

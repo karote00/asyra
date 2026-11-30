@@ -14,7 +14,10 @@ export function verifyReleaseAncestry({
 
     return undefined
   } catch (error) {
-    if (owner !== 'framework' || error.status !== 1) {
+    const npmRelease =
+      owner === 'framework' || /^create-app\/[a-z0-9-]+$/.test(owner)
+
+    if (!npmRelease || error.status !== 1) {
       throw error
     }
   }

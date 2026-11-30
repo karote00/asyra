@@ -1,25 +1,29 @@
+import { invokeAiToolOwner } from '@asyra/ai-agent-runtime/schema'
+import { AiToolInputError } from '@asyra/ai-agent-runtime'
+import type { AiBatchReceipt } from '@asyra/ai-agent-runtime'
+import { AiToolFailureCodes } from '../src/constants/ai-design'
 import {
   AiActionExecutionError,
+  AiToolContractError,
   embedAiToolSchema,
   AiExecutionError,
   createAiInvoker,
   createAiToolContract,
-  inspectAiToolResult,
-  selectAiToolResultSchema,
   type AiJsonValue,
   type AiToolContractInput,
   type AiToolOutcome,
+  type AiToolContract,
   type AiInvocationMiddleware
 } from '@asyra/ai-agent-runtime'
 import { serializeToolPayload } from '@asyra/ai-agent-runtime/node'
-import { BrowserBatchExecutionError } from './batch-exchange'
+import { BrowserBatchExecutionError } from '@asyra/ai-agent-runtime/node'
 import { designCheckSummarySchema } from './design-check-results'
 import {
   operationContractIssue,
   operationInputIssues,
-  formatOperationInputIssues,
   type OperationInputIssue
-} from './operation-input-schema'
+} from '@asyra/ai-agent-runtime/schema'
+import { modelToolResultSchemas } from '@asyra/ai-agent-runtime/schema'
 import {
   designActionOutcome,
   toolInternalResult,
@@ -28,22 +32,65 @@ import {
 } from '../src/ai/tool-contract'
 
 export interface LocalToolDefinition extends AiToolContractInput {
+  /** Public fields an owner can publish on static input rejection. */
+  readonly admissionRecoveryProperties?: Record<string, unknown>
+  /** Canonical output subtrees needed to bind downstream operations. */
+  readonly resultPaths?: readonly string[]
   /** Registry-only operations remain available to typed recipes without native function expansion. */
   readonly providerExposure?: 'registry'
 }
 
+export type LocalToolAcknowledgement = AiToolOutcome & {
+  issues?: { actionName?: string; code: string; message: string }[]
+}
+
+export interface LocalToolReply {
+  success: boolean
+  text: string
+  /** Invocation acknowledgement, separate from every owner value. */
+  outcome: LocalToolAcknowledgement
+  /** Model contract selected before this invocation executes; never a generic replacement. */
+  modelContract?: Pick<
+    LocalToolDefinition,
+    'outputSchema' | 'partialOutputSchema' | 'recoveryOutputSchema'
+  > & { inputSchema?: unknown }
+}
+
+export const localToolReplyOutcome = (
+  reply: LocalToolReply
+): LocalToolAcknowledgement => {
+  if (!reply.outcome) {
+    throw new Error('Tool result has no acknowledgement')
+  }
+
+  return reply.outcome
+}
+
 const validatedOutputSchemas = new WeakMap<
   object,
-  { schema: AiJsonValue; text: string }
+  {
+    schema: AiJsonValue
+    text: string
+    outcome: string
+    definition: LocalToolDefinition
+    invocation: object | undefined
+  }
 >()
 
-/** Reuse completed boundary validation without trusting reconstructed JSON receipts. */
-export const localToolResultSchema = (reply: {
-  text: string
-}): AiJsonValue | undefined => {
+/** Validation evidence belongs to exactly one producer invocation and contract. */
+export const localToolResultSchema = (
+  reply: LocalToolReply,
+  definition: LocalToolDefinition,
+  invocation: object
+): AiJsonValue | undefined => {
   const validated = validatedOutputSchemas.get(reply)
 
-  return validated?.text === reply.text ? validated.schema : undefined
+  return validated?.definition === definition &&
+    validated.invocation === invocation &&
+    validated.text === reply.text &&
+    validated.outcome === JSON.stringify(reply.outcome)
+    ? validated.schema
+    : undefined
 }
 
 /** Delivery can make acknowledgement incomplete, never change execution settlement. */
@@ -86,10 +133,14 @@ export interface LocalToolOwner {
   /** Pure external view after validity and ownership handoff. Never executes. */
   projectModelResult?(name: string, args: unknown, value: unknown): unknown
 
+  /** Child-owner views that must not be selected again; full schema validation still applies. */
+  projectedResultPaths?: readonly string[]
+
   /** Control wrappers project the pinned selected contract for reference ownership. */
   invocationSchemas?(
     name: string,
-    args: unknown
+    args: unknown,
+    stage?: 'owner' | 'model'
   ):
     | Pick<
         LocalToolDefinition,
@@ -106,7 +157,7 @@ export interface LocalToolOwner {
     issues?: readonly OperationInputIssue[]
   ): Record<string, unknown> | undefined
   /** Validate successful domain output, including required retained identities. */
-  resultIssue?(name: string, value: unknown): string | undefined
+  resultIssue?(name: string, value: unknown, args?: unknown): string | undefined
   resultOutcome?(
     name: string,
     value: unknown
@@ -116,16 +167,6 @@ export interface LocalToolOwner {
     name: string,
     args: unknown
   ): { code: string; message: string } | undefined
-}
-
-/** A known rejection before canonical dispatch; never use for uncertain writes. */
-export class LocalToolInputError extends Error {
-  constructor(
-    message: string,
-    readonly code = 'PREPARATION_REJECTED'
-  ) {
-    super(message)
-  }
 }
 
 const record = (value: unknown): value is Record<string, unknown> =>
@@ -176,7 +217,7 @@ export const localToolOutcome = (
     : []
   const batchOutcomes = batches.map(localToolOutcome)
   const childOutcomes = [...receiptOutcomes, ...partOutcomes, ...batchOutcomes]
-  const followupIssues = ['measurementIssues', 'inspectionIssues'].flatMap(
+  const followupIssues = ['executionIssues', 'inspectionIssues'].flatMap(
     (key) =>
       Array.isArray(value[key])
         ? value[key].filter(record).map((issue) => ({
@@ -334,6 +375,7 @@ export const localReceiptFailureSchema = toolResultObject(
     actionExecutionMs: toolInternalResult({ type: ['number', 'null'] }),
     settlement: { enum: ['not-started', 'completed', 'partial', 'unknown'] },
     contractStage: { enum: ['registration', 'input', 'output'] },
+    inputIssue: true,
     observedResult: true,
     contextFresh: toolInternalResult({ type: 'boolean' })
   },
@@ -368,9 +410,8 @@ export const localExecutionReceiptSchema: Record<string, unknown> = {
         failure: localReceiptFailureSchema,
         checks: designCheckSummarySchema,
         inspectionDeferred: { type: 'boolean' },
-        measurementDeferred: { type: 'boolean' },
         inspectionIssues: { type: 'array' },
-        measurementIssues: { type: 'array' },
+        executionIssues: { type: 'array' },
         toolOutcome: { type: 'object' }
       },
       []
@@ -384,13 +425,16 @@ export const localToolFailureSchema = toolResultObject(
     available: { const: false },
     code: toolResultString,
     message: toolResultString,
-    recoverable: { type: 'boolean' },
     stage: toolResultString,
+    inputIssues: { type: 'array' },
     settlement: { enum: ['not-started', 'completed', 'partial', 'unknown'] },
-    recovery: { type: ['string', 'object'] },
+    executionOutcome: toolResultObject({
+      status: { enum: ['success', 'partial', 'failed', 'unknown'] },
+      settlement: { enum: ['not-started', 'completed', 'partial', 'unknown'] }
+    }),
     executionResult: {
       anyOf: [
-        { type: 'null' },
+        { type: ['null', 'array', 'string', 'number', 'boolean'] },
         embedAiToolSchema(
           localExecutionReceiptSchema as AiJsonValue,
           '#/properties/executionResult/anyOf/1'
@@ -410,34 +454,107 @@ export const localToolFailureSchema = toolResultObject(
       }
     })
   },
-  ['available', 'code', 'message', 'recoverable', 'toolOutcome']
+  ['available', 'code', 'message', 'toolOutcome']
 )
+
+/** Public projection keeps the same contract except declared internal fields. */
+export const localToolFailureModelSchema = modelToolResultSchemas({
+  outputSchema: localToolFailureSchema
+}).outputSchema
+
+/** Validate a boundary-owned diagnostic and its separate acknowledgement together. */
+export const localToolFailureIssue = (
+  value: unknown,
+  outcome: LocalToolAcknowledgement,
+  stage: 'owner' | 'model' = 'owner',
+  schema = stage === 'model'
+    ? localToolFailureModelSchema
+    : localToolFailureSchema
+): string | undefined => {
+  const issue = operationContractIssue(value, schema, {
+    stage: 'output'
+  })
+
+  if (issue) {
+    return issue
+  }
+
+  if (
+    !record(value) ||
+    !record(value.toolOutcome) ||
+    value.toolOutcome.status !== outcome?.status ||
+    value.toolOutcome.settlement !== outcome?.settlement ||
+    (value.settlement !== undefined && value.settlement !== outcome?.settlement)
+  ) {
+    return 'Boundary failure data and acknowledgement disagree'
+  }
+
+  return undefined
+}
+
+/** Recovery entries carry the selected child's model view, not its raw fields. */
+export const localToolRecoveryModelContract = (
+  contract: AiToolContract
+): AiToolContract => {
+  const schemas = modelToolResultSchemas(contract)
+
+  return createAiToolContract({
+    ...contract,
+    ...schemas,
+    recoveryOutputSchema: invocationRecoverySchema(
+      schemas.recoveryOutputSchema,
+      localToolFailureModelSchema
+    )
+  } as AiToolContract)
+}
+
+/** Recovery policy consumes the canonical rejection and independent settlement.
+ * A rollback or generic recoverable flag alone never identifies authored input. */
+export const batchInputFailure = (receipt?: AiBatchReceipt) => {
+  const failure = receipt?.failure
+
+  if (
+    failure?.code === 'AI_ACTION_INPUT_INVALID' &&
+    failure.inputIssue !== undefined &&
+    failure.contextFresh === true &&
+    failure.settlement === 'not-started'
+  ) {
+    return AiToolFailureCodes.INPUT_INVALID
+  }
+}
 
 export const localToolFailureReply = (
   message: string,
   code: string,
   details: Record<string, unknown> = {}
-) => ({
-  success: false,
-  text: JSON.stringify({
+): LocalToolReply => {
+  const outcome: LocalToolAcknowledgement = {
+    status: hasAcknowledgedActions(details.executionResult)
+      ? 'partial'
+      : 'failed',
+    settlement: ['not-started', 'completed', 'partial', 'unknown'].includes(
+      String(details.settlement)
+    )
+      ? (details.settlement as AiToolOutcome['settlement'])
+      : 'unknown',
+    issues: [{ code, message }]
+  }
+
+  const value = {
     available: false,
     code,
     ...details,
-    recoverable: details.recoverable !== false,
     message,
-    toolOutcome: {
-      status: hasAcknowledgedActions(details.executionResult)
-        ? 'partial'
-        : 'failed',
-      settlement: ['not-started', 'completed', 'partial', 'unknown'].includes(
-        String(details.settlement)
-      )
-        ? details.settlement
-        : 'unknown',
-      issues: [{ code, message }]
-    }
-  })
-})
+    toolOutcome: outcome
+  }
+  const issue = localToolFailureIssue(value, outcome)
+
+  if (issue) {
+    throw new AiToolContractError('output', issue)
+  }
+
+  return { success: false, outcome, text: JSON.stringify(value) }
+}
 
 /** Retain actionable diagnostics without forwarding URLs, credentials or stacks. */
 export const localToolErrorMessage = (error: unknown) =>
@@ -453,109 +570,106 @@ export const invokeLocalTool = async (
   args: unknown,
   signal: AbortSignal,
   executionEvidence?: () => unknown,
-  onPhase?: (phase: 'admission' | 'execution' | 'decoding') => void
-) => {
+  onPhase?: (phase: 'admission' | 'execution' | 'decoding') => void,
+  invocation?: object
+): Promise<LocalToolReply> => {
   signal.throwIfAborted()
-  let stage: 'admission' | 'execution' | 'decoding' = 'admission'
+  const phaseState: { value: 'admission' | 'execution' | 'decoding' } = {
+    value: 'admission'
+  }
   let decodedResult: unknown
 
   const reportPhase = () => {
     try {
-      onPhase?.(stage)
+      onPhase?.(phaseState.value)
     } catch {
       /* Observation does not alter tool execution. */
     }
   }
 
   try {
-    reportPhase()
-    const contract = createAiToolContract(definition)
-    const issues = operationInputIssues(args, contract.inputSchema)
+    const executed = await invokeAiToolOwner({
+      definition,
+      input: args,
+      signal,
 
-    if (issues) {
-      const explanation = owner.explainInputIssue?.(definition.name, args)
+      onPhase: (value) => {
+        phaseState.value = value
+        reportPhase()
+      },
 
-      return localToolFailureReply(
-        explanation?.message ?? formatOperationInputIssues(issues),
-        explanation?.code ?? 'PREPARATION_REJECTED',
-        {
-          ...owner.rejectInput?.(definition.name, args, issues),
-          stage,
-          settlement: 'not-started'
-        }
-      )
-    }
+      execute: () =>
+        (owner.callInternal ?? owner.call)(definition.name, args, signal),
 
-    stage = 'execution'
-    reportPhase()
-    const text = await (owner.callInternal ?? owner.call)(
-      definition.name,
-      args,
-      signal
-    )
+      inspectOwner: (text) => {
+        let value = JSON.parse(text)
 
-    stage = 'decoding'
-    reportPhase()
-    let value = JSON.parse(text)
-
-    decodedResult = value
-    signal.throwIfAborted()
-    const resultIssue = owner.resultIssue?.(definition.name, value)
-
-    if (resultIssue) {
-      throw new Error(resultIssue)
-    }
-
-    let toolOutcome =
-      owner.resultOutcome?.(definition.name, value) ?? localToolOutcome(value)
-
-    if (
-      toolOutcome.status !== 'success' &&
-      toolOutcome.settlement === 'unknown' &&
-      !hasAcknowledgedActions(value.executionResult)
-    ) {
-      let observed: unknown
-
-      try {
-        observed = executionEvidence?.()
-      } catch {
-        // Unavailable diagnostics cannot replace the owner's failure.
-      }
-
-      if (hasAcknowledgedActions(observed)) {
-        value = { ...value, executionResult: observed }
         decodedResult = value
-        toolOutcome =
+        const resultIssue = owner.resultIssue?.(definition.name, value, args)
+
+        if (resultIssue) {
+          throw new Error(resultIssue)
+        }
+
+        let toolOutcome =
           owner.resultOutcome?.(definition.name, value) ??
-          localToolOutcome(value)
+          (record(value)
+            ? localToolOutcome(value)
+            : {
+                status: 'success' as const,
+                settlement: 'completed' as const,
+                issues: []
+              })
+
+        if (
+          record(value) &&
+          toolOutcome.status !== 'success' &&
+          toolOutcome.settlement === 'unknown' &&
+          !hasAcknowledgedActions(value.executionResult)
+        ) {
+          let observed: unknown
+
+          try {
+            observed = executionEvidence?.()
+          } catch {
+            // Unavailable diagnostics cannot replace the owner's failure.
+          }
+
+          if (hasAcknowledgedActions(observed)) {
+            value = { ...value, executionResult: observed }
+            decodedResult = value
+            toolOutcome =
+              owner.resultOutcome?.(definition.name, value) ??
+              localToolOutcome(value)
+          }
+        }
+
+        return { value, outcome: toolOutcome }
       }
-    }
-
-    const inspected = inspectAiToolResult(contract, value, {
-      outcome: toolOutcome,
-      validate: operationContractIssue
     })
-
-    if (inspected.status === 'invalid') {
-      throw new Error(inspected.issue)
-    }
+    const { value, outcome: toolOutcome, outputSchema } = executed
 
     const reply = {
       success: toolOutcome.status === 'success',
-      text: JSON.stringify({ ...value, toolOutcome })
+      text: JSON.stringify(value),
+      outcome: toolOutcome
     }
-    const outputSchema = selectAiToolResultSchema(contract, toolOutcome.status)
 
     if (outputSchema !== undefined) {
       validatedOutputSchemas.set(reply, {
         schema: outputSchema,
-        text: reply.text
+        definition,
+        invocation,
+        text: reply.text,
+        outcome: JSON.stringify(reply.outcome)
       })
     }
 
     return reply
   } catch (error) {
-    const inputFailure = error instanceof LocalToolInputError
+    const inputFailure = error instanceof AiToolInputError
+    const registrationFailure =
+      error instanceof AiToolContractError && error.stage === 'registration'
     const batchError =
       error instanceof BrowserBatchExecutionError ? error : undefined
     let observedEvidence: unknown
@@ -606,31 +720,67 @@ export const invokeLocalTool = async (
         ? (decodedResult.settlement as AiToolOutcome['settlement'])
         : undefined
 
+    let failureCode: string | undefined = batchInputFailure(batchError?.receipt)
+
+    if (!failureCode) {
+      if (inputFailure) {
+        failureCode = error.code
+      } else if (registrationFailure) {
+        failureCode = 'TOOL_CONTRACT_INVALID'
+      } else {
+        failureCode =
+          batchError?.receipt?.failure?.code ??
+          batchError?.failure.code ??
+          (phaseState.value === 'decoding'
+            ? 'TOOL_RESULT_INVALID'
+            : 'TOOL_EXECUTION_FAILED')
+      }
+    }
+
+    const issues = inputFailure
+      ? operationInputIssues(args, definition.inputSchema)
+      : undefined
+    let explanation: { message: string; code?: string } | undefined
+    let rejected: Record<string, unknown> | undefined
+
+    try {
+      if (inputFailure) {
+        explanation = owner.explainInputIssue?.(definition.name, args)
+        rejected = owner.rejectInput?.(definition.name, args, issues)
+      }
+    } catch {
+      // Optional rejection guidance cannot hide the original admission failure.
+    }
+
     return localToolFailureReply(
-      localToolErrorMessage(error),
-      inputFailure
-        ? error.code
-        : (batchError?.receipt?.failure?.code ??
-            batchError?.failure.code ??
-            (stage === 'decoding'
-              ? 'TOOL_RESULT_INVALID'
-              : 'TOOL_EXECUTION_FAILED')),
+      explanation?.message ?? localToolErrorMessage(error),
+      explanation?.code ?? failureCode,
       {
-        stage: inputFailure
-          ? 'admission'
-          : (batchError?.receipt?.failure?.stage ?? stage),
+        ...rejected,
+        stage:
+          inputFailure || registrationFailure
+            ? 'admission'
+            : (batchError?.receipt?.failure?.stage ?? phaseState.value),
         settlement:
-          (inputFailure || stage === 'admission') && !hasPriorExecution
+          (inputFailure ||
+            registrationFailure ||
+            phaseState.value === 'admission') &&
+          !hasPriorExecution
             ? 'not-started'
             : (batchError?.receipt?.failure?.settlement ??
               reportedSettlement ??
               'unknown'),
-        recovery:
-          'Inspect the failure and current state, then choose a corrected or alternate operation. Do not automatically replay mutations.',
+        ...(inputFailure && error.inputIssues
+          ? { inputIssues: error.inputIssues }
+          : {}),
         ...(batchError ? { batchFailure: batchError.failure } : {}),
-        executionResult: JSON.parse(
-          serializeToolPayload(executionResult).serialized
-        )
+        ...(executionResult == null
+          ? {}
+          : {
+              executionResult: JSON.parse(
+                serializeToolPayload(executionResult).serialized
+              )
+            })
       }
     )
   }
@@ -747,3 +897,15 @@ export const observeLocalToolExecution = async (
     parentCallId
   })
 }
+
+/** Keep Runtime admission and model recovery projection on the same failure contract. */
+export const invocationRecoverySchema = (
+  schema: unknown,
+  failure: unknown
+): AiJsonValue => ({
+  anyOf: [schema, failure]
+    .filter((value) => value !== undefined)
+    .map((value, index) =>
+      embedAiToolSchema(value as AiJsonValue, `#/anyOf/${index}`)
+    )
+})

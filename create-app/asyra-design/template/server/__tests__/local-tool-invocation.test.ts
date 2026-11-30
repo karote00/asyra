@@ -1,19 +1,24 @@
 import { createLocalKnowledgeTools } from '../local-knowledge'
+import { projectToolResultFields } from '@asyra/ai-agent-runtime/schema'
 import { toolSemantics } from '../../src/ai/tool-contract'
 import {
+  AiToolContractError,
   createAiToolContract,
   inspectAiToolResult,
   admitAiRecipe
 } from '@asyra/ai-agent-runtime'
-import { operationContractIssue } from '../operation-input-schema'
-import { requireBatchSuccess } from '../batch-exchange'
+import { operationContractIssue } from '@asyra/ai-agent-runtime/schema'
+import { requireBatchSuccess } from '@asyra/ai-agent-runtime/node'
 import { expect, it, vi } from 'vitest'
+import { AiToolInputError } from '@asyra/ai-agent-runtime'
 import {
   localToolOutcome,
+  batchInputFailure,
   localToolFailureReply,
+  localToolFailureIssue,
+  localToolFailureSchema,
   localToolResultSchema,
   invokeLocalTool,
-  LocalToolInputError,
   observeLocalToolExecution
 } from '../local-tool-invocation'
 import { createLocalDesignTools } from '../local-design-tools'
@@ -28,6 +33,42 @@ import { createLocalToolLibraryTools } from '../local-tool-library-tools'
 import { basicApiContracts } from '../../src/ai/basic-api-catalog'
 
 const signal = () => new AbortController().signal
+
+it('validates canonical and public failure views without weakening either boundary', () => {
+  const reply = localToolFailureReply('Denied.', 'AI_PERMISSION_DENIED', {
+    settlement: 'not-started',
+    executionResult: {
+      actionResults: [],
+      checks: {
+        countsScope: 'selected-checks',
+        counts: { pass: 0, fail: 0, unverified: 1, stale: 0 },
+        visitedResults: 1
+      }
+    }
+  })
+  const original = JSON.parse(reply.text)
+  const projected = projectToolResultFields(original, localToolFailureSchema)
+
+  expect(localToolFailureIssue(original, reply.outcome)).toBeUndefined()
+  expect(localToolFailureIssue(projected, reply.outcome)).toContain(
+    'visitedResults'
+  )
+  expect(
+    localToolFailureIssue(projected, reply.outcome, 'model')
+  ).toBeUndefined()
+  const missingCounts = JSON.parse(JSON.stringify(projected))
+
+  delete missingCounts.executionResult.checks.counts
+  expect(
+    localToolFailureIssue(missingCounts, reply.outcome, 'model')
+  ).toBeDefined()
+  const inconsistent = JSON.parse(JSON.stringify(projected))
+
+  inconsistent.toolOutcome.status = 'partial'
+  expect(localToolFailureIssue(inconsistent, reply.outcome, 'model')).toContain(
+    'disagree'
+  )
+})
 
 const definition = {
   ...toolSemantics({ type: 'object' }, 'prepare', ['request-artifacts']),
@@ -60,17 +101,29 @@ it('uses the owner outcome once and avoids failure diagnostics for successful do
 })
 
 it('reuses validation only for the exact unchanged invocation reply', async () => {
+  const invocation = {}
   const reply = await invokeLocalTool(
     { call: async () => JSON.stringify({ ready: true }) },
     definition,
     {},
-    signal()
+    signal(),
+    undefined,
+    undefined,
+    invocation
   )
 
-  expect(localToolResultSchema(reply)).toEqual(definition.outputSchema)
-  expect(localToolResultSchema({ ...reply })).toBeUndefined()
+  expect(localToolResultSchema(reply, definition, invocation)).toEqual(
+    definition.outputSchema
+  )
+  expect(
+    localToolResultSchema({ ...reply }, definition, invocation)
+  ).toBeUndefined()
+  expect(localToolResultSchema(reply, definition, {})).toBeUndefined()
+  expect(
+    localToolResultSchema(reply, { ...definition }, invocation)
+  ).toBeUndefined()
   reply.text = JSON.stringify({ ready: false })
-  expect(localToolResultSchema(reply)).toBeUndefined()
+  expect(localToolResultSchema(reply, definition, invocation)).toBeUndefined()
 })
 
 it('preserves an unknown child result and settlement through the native wrapper', async () => {
@@ -90,9 +143,10 @@ it('preserves an unknown child result and settlement through the native wrapper'
   const call = vi.fn(async () => JSON.stringify(result))
   const reply = await invokeLocalTool({ call }, definition, {}, signal())
 
-  expect(JSON.parse(reply.text)).toMatchObject({
-    ...result,
-    toolOutcome: { status: 'unknown', settlement: 'unknown' }
+  expect(JSON.parse(reply.text)).toEqual(result)
+  expect(reply.outcome).toMatchObject({
+    status: 'unknown',
+    settlement: 'unknown'
   })
   expect(reply.success).toBe(false)
   expect(call).toHaveBeenCalledOnce()
@@ -245,8 +299,7 @@ it('preflights every advertised App tool family before its owner executes', asyn
 
       expect(reply.success, tool.name).toBe(false)
       expect(JSON.parse(reply.text), tool.name).toMatchObject({
-        recoverable: true,
-        code: 'PREPARATION_REJECTED'
+        code: 'TOOL_INPUT_INVALID'
       })
     }
 
@@ -280,16 +333,19 @@ it('rejects extra fields without guessing aliases and allows a corrected call', 
   )
   const owner = { call }
 
-  expect(
-    (
-      await invokeLocalTool(
-        owner,
-        definition,
-        { sourceUrl: 'not-a-source-list' },
-        signal()
-      )
-    ).success
-  ).toBe(false)
+  const rejected = await invokeLocalTool(
+    owner,
+    definition,
+    { sourceUrl: 'not-a-source-list' },
+    signal()
+  )
+
+  expect(rejected.success).toBe(false)
+  expect(JSON.parse(rejected.text)).toMatchObject({
+    code: 'TOOL_INPUT_INVALID',
+    settlement: 'not-started'
+  })
+
   expect(call).not.toHaveBeenCalled()
   expect((await invokeLocalTool(owner, definition, {}, signal())).success).toBe(
     true
@@ -340,10 +396,8 @@ it.each([
     )
 
     expect(reply.success).toBe(success)
-    expect(JSON.parse(reply.text)).toMatchObject({
-      ...result,
-      toolOutcome: { status }
-    })
+    expect(JSON.parse(reply.text)).toEqual(result)
+    expect(reply.outcome).toMatchObject({ status })
   }
 )
 
@@ -354,7 +408,6 @@ it('returns all owner exceptions without retrying uncertain mutations', async ()
   const reply = await invokeLocalTool({ call }, definition, {}, signal())
 
   expect(JSON.parse(reply.text)).toMatchObject({
-    recoverable: true,
     message: expect.stringContaining('Unknown artifact')
   })
   expect(call).toHaveBeenCalledOnce()
@@ -368,7 +421,7 @@ it('keeps explicit pre-dispatch rejections recoverable without a blanket mutatio
   const reply = await invokeLocalTool(
     {
       call: async () => {
-        throw new LocalToolInputError('Target not admitted')
+        throw new AiToolInputError('Target not admitted')
       }
     },
     definition,
@@ -377,8 +430,8 @@ it('keeps explicit pre-dispatch rejections recoverable without a blanket mutatio
   )
 
   expect(JSON.parse(reply.text)).toMatchObject({
-    code: 'PREPARATION_REJECTED',
-    recoverable: true
+    code: 'TOOL_INPUT_INVALID',
+    settlement: 'not-started'
   })
 })
 
@@ -415,7 +468,6 @@ it('returns malformed preparation output as a tool failure without ending the re
   )
 
   expect(JSON.parse(reply.text)).toMatchObject({
-    recoverable: true,
     code: 'TOOL_RESULT_INVALID'
   })
 })
@@ -490,13 +542,20 @@ it('returns canonical failure evidence and completed actions without replay', as
 it('does not describe a later compound-input failure as zero prior execution', async () => {
   const executionResult = {
     batches: [
-      { actionResults: [{ actionId: 'created', result: { id: 'shape' } }] }
+      {
+        actionResults: [
+          { actionId: 'created', actionName: 'create', result: { id: 'shape' } }
+        ]
+      }
     ]
   }
   const reply = await invokeLocalTool(
     {
       call: async () => {
-        throw new LocalToolInputError('Inspection target rejected')
+        throw new AiToolInputError(
+          'Inspection target rejected',
+          'TOOL_INPUT_INVALID'
+        )
       }
     },
     definition,
@@ -510,6 +569,7 @@ it('does not describe a later compound-input failure as zero prior execution', a
     settlement: 'unknown',
     executionResult
   })
+  expect(JSON.parse(reply.text)).not.toHaveProperty('recovery')
 })
 
 it('observes internal input/output once, links the parent and isolates recorder failure', async () => {
@@ -717,37 +777,54 @@ it('distinguishes usable discovery pages from incomplete mutations through publi
     vi.fn()
   )
   const tool = operations.definitions.find(
-    (entry) => entry.name === 'describe_design_apis'
+    (entry) => entry.name === 'search_design_tools'
   )
 
   if (!tool) {
     throw new Error('Discovery tool is not registered')
   }
 
-  const first = await invokeLocalTool(
-    operations,
-    tool,
-    { category: 'fill' },
-    signal()
-  )
+  const readPage = async (args: unknown) => {
+    const read = async (input: unknown) => {
+      const reply = await invokeLocalTool(operations, tool, input, signal())
 
-  expect(first.success).toBe(true)
-  const page = JSON.parse(first.text)
+      expect(reply.success).toBe(true)
+      expect(reply.outcome.status).toBe('success')
 
-  expect(page).toMatchObject({
-    complete: false,
-    toolOutcome: { status: 'success' }
-  })
+      return JSON.parse(reply.text)
+    }
+
+    let page = await read(args)
+
+    if (!page.contentDelivery) {
+      return page
+    }
+
+    const revision = page.contentDelivery.revision
+    let content = ''
+    let offset = 0
+
+    for (;;) {
+      const fragment = page.contentDelivery
+
+      expect(fragment.revision).toBe(revision)
+      expect(fragment.startByte).toBe(offset)
+      expect(fragment.endByte).toBeGreaterThan(offset)
+      content += fragment.text
+      offset = fragment.endByte
+      if (fragment.lastPage) {
+        return JSON.parse(content)
+      }
+
+      page = await read(fragment.next.arguments)
+    }
+  }
+
+  const page = await readPage({ category: 'fill' })
+
+  expect(page.complete).toBe(false)
   expect(page.next.arguments.offset).toBe(page.apis.length)
-  const next = await invokeLocalTool(
-    operations,
-    tool,
-    page.next.arguments,
-    signal()
-  )
-
-  expect(next.success).toBe(true)
-  expect(JSON.parse(next.text).complete).toBe(true)
+  expect((await readPage(page.next.arguments)).complete).toBe(true)
   const call = vi
     .spyOn(operations, 'callInternal')
     .mockResolvedValue(JSON.stringify({ ...page, next: undefined }))
@@ -912,7 +989,6 @@ it('exposes only successful domain fields to recipe proof and keeps partial evid
   expect(contract.outputSchema).toEqual(schema)
   const interrupted = {
     available: false,
-    recoverable: true,
     code: 'INTERRUPTED',
     message: 'Stopped after one write',
     settlement: 'partial',
@@ -981,26 +1057,33 @@ it('exposes only successful domain fields to recipe proof and keeps partial evid
   expect(admitted).toMatchObject({ ok: true })
 })
 
-it('preserves an owner-declared terminal failure without changing retryable failures', () => {
-  const terminal = JSON.parse(
-    localToolFailureReply('Stop this request.', 'MUTATION_SCOPE_UNAVAILABLE', {
-      recoverable: false,
+it('derives continuation from failure reason and settlement without permission flags', () => {
+  const terminal = localToolFailureReply(
+    'Context unavailable.',
+    'MUTATION_SCOPE_UNAVAILABLE',
+    {
       settlement: 'not-started'
-    }).text
+    }
+  )
+  const rejected = localToolFailureReply(
+    'Correct the input.',
+    'TOOL_INPUT_INVALID',
+    {
+      settlement: 'not-started'
+    }
   )
 
-  expect(terminal).toMatchObject({
-    recoverable: false,
-    toolOutcome: { status: 'failed', settlement: 'not-started' }
-  })
-  const retryable = JSON.parse(
-    localToolFailureReply('Correct the input.', 'INVALID_INPUT').text
-  )
-
-  expect(retryable.recoverable).toBe(true)
+  for (const reply of [terminal, rejected]) {
+    expect(JSON.parse(reply.text)).not.toHaveProperty('recoverable')
+    expect(JSON.parse(reply.text)).not.toHaveProperty('recovery')
+    expect(reply.outcome).toMatchObject({
+      status: 'failed',
+      settlement: 'not-started'
+    })
+  }
 })
 
-it.each(['measurementIssues', 'inspectionIssues'])(
+it.each(['inspectionIssues'])(
   'preserves completed writes but reports failed %s delivery as partial',
   (field) => {
     const outcome = localToolOutcome({
@@ -1103,3 +1186,86 @@ it('keeps ordinary cancellation without an acknowledged owner result', async () 
     )
   ).rejects.toBe(reason)
 })
+
+it.each([
+  ['not-started', 'AI_ACTION_INPUT_INVALID', true, true, 'TOOL_INPUT_INVALID'],
+  ['unknown', 'AI_ACTION_INPUT_INVALID', true, true, undefined],
+  ['completed', 'AI_ACTION_INPUT_INVALID', true, true, undefined],
+  ['not-started', 'AI_EXECUTION_FAILED', true, true, undefined],
+  ['not-started', 'AI_ACTION_INPUT_INVALID', false, true, undefined],
+  ['not-started', 'AI_ACTION_INPUT_INVALID', true, false, undefined]
+] as const)(
+  'classifies canonical input recovery independently of settlement %s code %s issue %s context %s',
+  (settlement, code, issue, contextFresh, expected) => {
+    expect(
+      batchInputFailure({
+        context: {},
+        actionResults: [],
+        failure: {
+          code,
+          message: 'Rejected',
+          stage: 'execution',
+          actionName: 'edit',
+          actionId: 'edit',
+          actionExecutionMs: 1,
+          settlement,
+          contextFresh,
+          ...(issue
+            ? { inputIssue: { elementId: 'group', propertyKey: 'name' } }
+            : {})
+        }
+      })
+    ).toBe(expected)
+  }
+)
+
+it('rejects malformed boundary evidence at its constructor before any provider delivery', () => {
+  expect(() =>
+    localToolFailureReply('Execution ended.', 'TOOL_HANDOFF_FAILED', {
+      settlement: 'completed',
+      executionResult: { actionResults: [{ actionName: 'draw' }] }
+    })
+  ).toThrow()
+})
+
+it.each([false, true])(
+  'preserves registration failure settlement with acknowledged prefix %s',
+  async (hasPrefix) => {
+    const prefix = {
+      actionResults: [
+        {
+          actionId: 'created',
+          actionName: 'create',
+          result: { id: 'existing' }
+        }
+      ]
+    }
+    const reply = await invokeLocalTool(
+      {
+        call: async () => {
+          throw new AiToolContractError(
+            'registration',
+            'Required owner context unavailable'
+          )
+        }
+      },
+      definition,
+      {},
+      signal(),
+      () => (hasPrefix ? prefix : undefined)
+    )
+    const value = JSON.parse(reply.text)
+
+    expect(value).toMatchObject({
+      code: 'TOOL_CONTRACT_INVALID',
+      stage: 'admission',
+      settlement: hasPrefix ? 'unknown' : 'not-started'
+    })
+    expect(reply.outcome.status).toBe(hasPrefix ? 'partial' : 'failed')
+    if (hasPrefix) {
+      expect(value.executionResult).toEqual(prefix)
+    } else {
+      expect(value).not.toHaveProperty('executionResult')
+    }
+  }
+)

@@ -1,8 +1,9 @@
+import { createAiToolContract } from '@asyra/ai-agent-runtime'
 // @vitest-environment jsdom
 import { beforeAll, expect, it, vi } from 'vitest'
 import { createLocalOperationTools } from '../../../server/local-operation-tools'
 import { prepareOperationBatch } from '../../../server/local-operation-batch'
-import { operationInputIssue } from '../../../server/operation-input-schema'
+import { operationInputIssue } from '@asyra/ai-agent-runtime/schema'
 import { invokeLocalTool } from '../../../server/local-tool-invocation'
 import { applyPreset, PresetDefaults, PresetProfiles } from '@asyra/preset'
 import { idCounter, IDTypes } from '@asyra/utils'
@@ -69,7 +70,7 @@ it('executes the published identity example through the real Core and uses issue
   }
 
   const dispatch = vi.fn(
-    async (batch: import('../action-batch-protocol').AiActionBatch) => ({
+    async (batch: import('@asyra/ai-agent-runtime').AiActionBatch) => ({
       context: null,
       actionResults: await Promise.all(
         batch.actions.map(async (item) => ({
@@ -77,13 +78,13 @@ it('executes the published identity example through the real Core and uses issue
           actionName: item.name,
           result: (await action.execute(item.arguments, {
             signal: new AbortController().signal
-          })) as import('../action-batch-protocol').AiJsonValue
+          })) as import('@asyra/ai-agent-runtime').AiJsonValue
         }))
       )
     })
   )
   const operations = createLocalOperationTools(
-    actions,
+    actions.map(createAiToolContract),
     {
       modelActions: (actions) => actions,
 
@@ -92,7 +93,7 @@ it('executes the published identity example through the real Core and uses issue
     dispatch
   )
   const definition = operations.definitions.find(
-    (item) => item.name === 'describe_design_apis'
+    (item) => item.name === 'read_design_resources'
   )
 
   if (!definition) {
@@ -116,7 +117,7 @@ it('executes the published identity example through the real Core and uses issue
   const example = invocation.arguments.operations[0].arguments
 
   expect(example).toEqual((contract.inputSchema.examples as unknown[])[0])
-  expect(invocation.tool).toBe('execute_design_batch')
+  expect(invocation.tool).toBe('execute_design')
   const batchDefinition = operations.definitions.find(
     (item) => item.name === invocation.tool
   )
@@ -129,23 +130,27 @@ it('executes the published identity example through the real Core and uses issue
     operationInputIssue(invocation.arguments, batchDefinition.inputSchema)
   ).toBeUndefined()
   expect(
-    prepareOperationBatch(invocation.arguments.operations, actions)[0]
+    prepareOperationBatch(
+      invocation.arguments.operations,
+      actions.map(createAiToolContract)
+    )[0]
   ).toMatchObject({ name: action.name, arguments: example })
   const before = core.getCanonicalOwnerSnapshot()
   const depth = core.getUndoHistoryDepth()
   const signal = new AbortController().signal
-  const native = JSON.parse(
-    (
-      await invokeLocalTool(
-        operations,
-        batchDefinition,
-        invocation.arguments,
-        signal
-      )
-    ).text
+  const reply = await invokeLocalTool(
+    operations,
+    batchDefinition,
+    invocation.arguments,
+    signal
   )
+  const native = JSON.parse(reply.text)
 
-  expect(native.toolOutcome.status).toBe('success')
+  expect(reply.outcome).toMatchObject({
+    status: 'success',
+    settlement: 'completed'
+  })
+  expect(native).not.toHaveProperty('toolOutcome')
   expect(dispatch).toHaveBeenCalledTimes(1)
   const first = native.actionResults[0].result as {
     value: string[]

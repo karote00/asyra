@@ -11,6 +11,75 @@ import {
   type AiConversationFeature
 } from '../conversation'
 import { createDeferred } from './deferred'
+import { createAiActions } from '../actions'
+import { observeAiAction } from '../runtime-input'
+import { isRecord } from '@asyra/utils'
+
+const observedCreation = async (result: Record<string, unknown>) => {
+  const definition = createAiActions().find(
+    (action) => action.name === 'insert_vector_composition'
+  )
+
+  if (!definition) {
+    throw Error('Missing registered creation owner')
+  }
+
+  const descriptor = (id: string, type: string) => ({
+    id,
+    type,
+    name: id,
+    x: 0,
+    y: 0,
+    width: 10,
+    height: 10,
+    props: {
+      position: id + '-position',
+      dimension: id + '-dimension',
+      fills: id + '-fills',
+      strokes: id + '-strokes'
+    },
+    fills: [],
+    strokes: [],
+    visible: true,
+    lock: false,
+    children: []
+  })
+
+  const execute = vi.fn(async () => result)
+  const action = observeAiAction({ ...definition, execute })
+
+  try {
+    const observed = await action.execute(
+      {
+        artifactVersion: 1,
+        compositionRole: 'shape',
+        elementCount: 1,
+        groupBounds: { x: 0, y: 0, width: 10, height: 10 },
+        groupDescriptor: descriptor('group', 'group'),
+        parent: 'workspace',
+        pointCount: 0,
+        roleToElementIds: { shape: ['shape'] },
+        skipped: [],
+        slices: [
+          {
+            descriptors: [descriptor('shape', 'rect')],
+            pointCount: 0,
+            roles: ['shape']
+          }
+        ]
+      },
+      { signal: new AbortController().signal }
+    )
+
+    if (!isRecord(observed)) {
+      throw Error('Expected observed creation receipt')
+    }
+
+    return observed
+  } finally {
+    expect(execute).toHaveBeenCalledTimes(1)
+  }
+}
 
 const executed = (
   result: Record<string, unknown>,
@@ -1072,6 +1141,7 @@ it('reads current activity without replaying old progress and preserves point-in
       return 'execution' as const
     },
 
+    summary: 'Preparing windows',
     message: 'Preparing windows'
   }
 
@@ -1084,6 +1154,7 @@ it('reads current activity without replaying old progress and preserves point-in
     request?.progressObserver({
       phase: 'execution',
       attempt: 1,
+      summary: `Preparing part ${i}`,
       message: `Preparing part ${i}`
     })
     const activity = controller.getActivity(id, { purpose: 'Draw the tower' })
@@ -1121,6 +1192,7 @@ describe('request conversation continuity', () => {
   const question = (text: string) =>
     executed(
       {
+        action: 'request_clarification',
         status: 'no-change',
         clarification: { kind: 'question', question: text }
       },
@@ -1523,6 +1595,7 @@ describe('settled conversation context delivery', () => {
         .mockResolvedValueOnce(
           executed(
             {
+              action: 'request_clarification',
               status: 'no-change',
               clarification: { kind: 'question', question: 'Which tone?' }
             },
@@ -1560,5 +1633,257 @@ describe('settled conversation context delivery', () => {
     } finally {
       await controller.dispose()
     }
+  })
+})
+
+it.each(
+  ['detail-child', 'independent-root'].flatMap((root) =>
+    ['complete', 'partial'].map((status) => ({ root, status }))
+  )
+)(
+  'updates the latest creation hint from a validated $status $root receipt without retaining old roles',
+  async ({ root: nextRoot, status }) => {
+    const feature = createFeature(async (request) =>
+      executed(
+        await observedCreation(
+          request.intent === 'initial'
+            ? {
+                compositionId: 'building',
+                appliedElementIds: ['body'],
+                roleToElementIds: { body: ['body'] },
+                skipped: [],
+                status: 'complete'
+              }
+            : {
+                compositionId: nextRoot,
+                appliedElementIds: [nextRoot, 'detail'],
+                roleToElementIds: {},
+                skipped: [],
+                status
+              }
+        )
+      )
+    )
+    const controller = createAiConversationController({
+      createConversationId: () => 'target-counterexample',
+
+      feature,
+
+      getElementType: () => 'group'
+    })
+
+    await controller.submit('initial')
+    await controller.submit('detail')
+    await controller.submit('follow-up')
+    expect(feature.execute).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          aiTargets: {
+            compositionId: nextRoot,
+            roleToElementIds: {}
+          }
+        })
+      })
+    )
+  }
+)
+
+it.each([
+  {
+    compositionId: 'building',
+    roleToElementIds: { body: ['body'] },
+    status: 'complete'
+  },
+  { compositionId: 'detail', appliedElementCount: 3, status: 'complete' }
+])(
+  'rejects an incomplete successful creation receipt at the registered boundary - case %#',
+  async (result) => {
+    await expect(observedCreation(result)).rejects.toMatchObject({
+      stage: 'output'
+    })
+  }
+)
+
+describe('cross-branch settlement and continuation regressions', () => {
+  const clarification = () => ({
+    actionId: 'question',
+    actionName: 'request_clarification',
+    result: {
+      action: 'request_clarification',
+      status: 'no-change',
+      clarification: { kind: 'question', question: 'Which color?' }
+    }
+  })
+
+  it.each(['no-change', 'complete'])(
+    'continues a terminal question after a %s receipt',
+    async (status) => {
+      const feature = createFeature(
+        vi.fn().mockResolvedValue({
+          status: 'executed',
+          actionResults: [
+            {
+              actionId: 'prior',
+              actionName: 'read_design_context',
+              result: { status }
+            },
+            clarification()
+          ]
+        })
+      )
+      const controller = createAiConversationController({
+        feature,
+        getElementType: vi.fn()
+      })
+      const first = await controller.submit('Refine this card.')
+
+      expect(summarizeAiTurn(first).message).toBe('Which color?')
+      await controller.submit('Blue.')
+      expect(
+        vi.mocked(feature.execute).mock.calls[1][0].metadata
+      ).toMatchObject({
+        conversationContext: {
+          turns: [{ question: { message: 'Which color?', choices: [] } }]
+        }
+      })
+      expect(controller.getSnapshot().settledTurns[1].replyToTurnId).toBe(
+        first.turnId
+      )
+    }
+  )
+
+  it.each(['failed', 'cancelled', 'ambiguous', 'nonterminal'])(
+    'does not admit a %s question as an answer target',
+    async (kind) => {
+      const question = clarification()
+      let actionResults = [question]
+
+      if (kind === 'ambiguous') {
+        actionResults = [question, { ...question, actionId: 'other' }]
+      }
+
+      const result = {
+        status: kind === 'failed' || kind === 'cancelled' ? kind : 'executed',
+        actionResults:
+          kind === 'nonterminal'
+            ? [
+                ...actionResults,
+                { actionName: 'read_design_context', result: {} }
+              ]
+            : actionResults
+      }
+      const feature = createFeature(async () => result)
+      const controller = createAiConversationController({
+        feature,
+        getElementType: vi.fn()
+      })
+      const first = await controller.submit('Refine this card.')
+
+      await expect(
+        controller.submit({ intent: 'Blue.', replyToTurnId: first.turnId })
+      ).rejects.toMatchObject({ code: 'AI_CONVERSATION_INVALID_REPLY' })
+    }
+  )
+
+  it('keeps retry image provenance on the original message and provider indexes', async () => {
+    const image = {
+      dataUrl: 'data:image/png;base64,AAAA',
+      mediaType: 'image/png' as const,
+      name: 'reference.png',
+      size: 3
+    }
+    const feature = createFeature(async () => ({
+      status: 'failed',
+      stage: 'provider',
+      code: 'AI_PROVIDER_TIMEOUT'
+    }))
+    const controller = createAiConversationController({
+      feature,
+      getElementType: vi.fn()
+    })
+    const failed = await controller.submit({
+      intent: 'Draw this.',
+      attachments: [image]
+    })
+    const retry = await controller.retry(failed.turnId)
+
+    expect(retry.attachments).toEqual([])
+    expect(retry.requestAttachments).toEqual([image])
+    expect(vi.mocked(feature.execute).mock.calls[1][0].metadata).toMatchObject({
+      imageAttachments: [image],
+      conversationContext: {
+        attachmentIndexes: [],
+        turns: [{ attachmentIndexes: [0] }]
+      }
+    })
+  })
+
+  it.each(['local-only', 'unavailable'])(
+    'preserves authored advice independently of %s storage',
+    async (status) => {
+      const feature = createFeature(async () =>
+        executed(
+          {
+            action: 'report_outcome',
+            status: status === 'unavailable' ? 'partial' : 'no-change',
+            outcome: 'completed',
+            message: 'Use a warmer background.',
+            persistence: {
+              status,
+              ...(status === 'unavailable' ? { message: 'Offline' } : {})
+            }
+          },
+          'report_outcome'
+        )
+      )
+      const controller = createAiConversationController({
+        feature,
+        getElementType: vi.fn()
+      })
+      const first = await controller.submit('Suggest a color.')
+
+      expect(summarizeAiTurn(first)).toMatchObject({
+        message: 'Use a warmer background.',
+        storageNotice: expect.any(String)
+      })
+      await controller.submit('Explain the suggestion.')
+      expect(
+        vi.mocked(feature.execute).mock.calls[1][0].metadata
+      ).toMatchObject({
+        conversationContext: {
+          turns: [{ message: 'Use a warmer background.' }]
+        }
+      })
+    }
+  )
+
+  it('does not display a late successful reply after explicit Stop', async () => {
+    const pending = createDeferred<unknown>()
+    const controller = createAiConversationController({
+      feature: createFeature(() => pending.promise),
+      getElementType: vi.fn()
+    })
+    const work = controller.submit('Draw a card.')
+
+    controller.cancel('user-cancelled')
+    pending.resolve({
+      ...executed(
+        {
+          action: 'report_outcome',
+          status: 'no-change',
+          outcome: 'completed',
+          message: 'All done.'
+        },
+        'report_outcome'
+      ),
+      transaction: { status: 'committed' }
+    })
+    const stopped = await work
+
+    expect(stopped.outcome).toBe('cancelled')
+    expect(summarizeAiTurn(stopped).message).toBe(
+      'The request was stopped. Changes already applied have been kept.'
+    )
+    expect(canRetryAiTurn(stopped)).toBe(false)
   })
 })

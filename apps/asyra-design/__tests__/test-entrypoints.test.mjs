@@ -94,7 +94,7 @@ for (const file of [...appCases, ...serverCases]) {
 }
 
 test('ordinary CI delegates to the guarded local entry and includes its entry-point regression', () => {
-  assert.equal(scripts['test:ci'], 'yarn test:local')
+  assert.equal(scripts['test:ci'], 'npm run test:local')
   assert.ok(
     scripts['test:local']
       .split(/\s+/)

@@ -24,10 +24,7 @@ import {
   admitPreparedDesignDelivery
 } from '../../src/ai/prepared-design-admission'
 import { createLocalOperationTools } from '../local-operation-tools'
-import type {
-  AiActionBatch,
-  AiBatchReceipt
-} from '../../src/ai/action-batch-protocol'
+import type { AiActionBatch, AiBatchReceipt } from '@asyra/ai-agent-runtime'
 
 const fixture = JSON.parse(
   gunzipSync(
@@ -525,19 +522,33 @@ async function verifyPreparedDeliveryHistory(
     )
 
     recordPhase('preparation')
-    await operations.call(
-      AiDesignToolIds.EXECUTE_DESIGN_BATCH,
+    const delivered = await operations.call(
+      AiDesignToolIds.EXECUTE_DESIGN,
       {
         inspection: 'defer',
         operations: [
           {
             name: action.name,
-            arguments: { artifactId: prepared.artifactId, response: 'full' }
+            arguments: { artifactId: prepared.artifactId }
           }
         ]
       },
       new AbortController().signal
     )
+    const view = JSON.parse(delivered).actionResults[0].result
+
+    expect(view).toMatchObject({
+      compositionId: fixture.prepared.design.rootId,
+      appliedElementCount: fixture.prepared.design.entries.length
+    })
+    expect(view).not.toHaveProperty('keyToId')
+    expect(view).not.toHaveProperty('roleToElementIds')
+    expect(view).not.toHaveProperty('appliedElementIds')
+    const [key, id] = Object.entries(fixture.prepared.design.keyToId)[1]
+
+    expect(
+      designs.resolveTargets({ artifactId: prepared.artifactId, keys: [key] })
+    ).toEqual([id])
     recordPhase('dispatch')
     expect(dispatch).toHaveBeenCalledTimes(1)
     expect(compile).toHaveBeenCalledTimes(1)
@@ -921,13 +932,12 @@ describe.each(vectorDeliveryFixture.cases)(
         JSON.parse(JSON.stringify(source))
       )
       expect(compile).toHaveBeenCalledTimes(1)
-      expect(Buffer.byteLength(encoded)).toBeLessThanOrEqual(
-        saved.source.inputBytes * 0.86
-      )
+      // Compare the same current action envelope, not a historical selector's bytes.
       const baseline = { ...delivered, design: capturedVectorBaseline(source) }
 
-      expect(Buffer.byteLength(JSON.stringify(baseline))).toBe(
-        saved.source.inputBytes
+      expect(delivered).not.toHaveProperty('response')
+      expect(Buffer.byteLength(encoded)).toBeLessThanOrEqual(
+        Buffer.byteLength(JSON.stringify(baseline)) * 0.86
       )
       expect(admitCapturedVectorBaseline(baseline.design)).toEqual(
         JSON.parse(JSON.stringify(source))

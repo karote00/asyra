@@ -1,6 +1,6 @@
 import completeResultCost from './fixtures/recorded-101/complete-model-result-cost-20261029.json'
 import { completeUsageBudget } from './tool-contract-assertions'
-import { modelToolResultSchemas } from '../../src/ai/tool-contract'
+import { modelToolResultSchemas } from '@asyra/ai-agent-runtime/schema'
 import { expect, it, vi } from 'vitest'
 import {
   createAiAgentRuntime,
@@ -10,7 +10,7 @@ import {
   projectWorkflowResult,
   workflowUsageParameters
 } from '../design-workflow-discovery'
-import { operationInputIssue } from '../operation-input-schema'
+import { operationInputIssue } from '@asyra/ai-agent-runtime/schema'
 import { createLocalDesignTools } from '../local-design-tools'
 import { invokeLocalTool } from '../local-tool-invocation'
 import saved from './fixtures/recorded-101/missing-brief-checks-20261027.json'
@@ -74,12 +74,22 @@ it('prepares the saved brief without treating omitted advisory checks as a drawi
   const run = preparation()
 
   expect(saved.output.message).toContain('brief.checks')
-  const reply = await run.call({ draft: saved.input.draft })
+  const receipt = await invokeLocalTool(
+    run.owner,
+    run.definition,
+    { draft: saved.input.draft },
+    new AbortController().signal
+  )
+  const reply = JSON.parse(receipt.text)
+
+  expect(receipt.outcome).toMatchObject({
+    status: 'success',
+    settlement: 'completed'
+  })
 
   expect(reply).toMatchObject({
     available: true,
-    applicable: true,
-    toolOutcome: { status: 'success', settlement: 'completed' }
+    applicable: true
   })
 })
 
@@ -88,7 +98,7 @@ it.each([
   ['checks', [{ key: 'body', property: 'width', expected: -1, tolerance: 0 }]],
   ['checks', [{ key: 'body', property: 'height', expected: -1, tolerance: 0 }]]
 ])(
-  'rejects invalid brief %s at the declared input boundary',
+  'rejects invalid brief %s at the declared input boundary - case %#',
   async (field, value) => {
     const run = preparation()
     const draft = {
@@ -553,10 +563,8 @@ it.each(['single', 'parts', 'parts-failure'])(
     )
     const main = createLocalDesignWorkflow(designs, operations)
 
-    const call = async (input: unknown) =>
-      JSON.parse(
-        (await invokeLocalTool(main, main.definitions[0], input, signal)).text
-      )
+    const call = (input: unknown) =>
+      invokeLocalTool(main, main.definitions[0], input, signal)
 
     try {
       const draft = {
@@ -600,9 +608,10 @@ it.each(['single', 'parts', 'parts-failure'])(
               inspection: 'defer',
               message: 'Create corrected frame'
             }
-      const rejected = await call(request)
+      const rejectedReply = await call(request)
+      const rejected = JSON.parse(rejectedReply.text)
 
-      expect(rejected.toolOutcome).toMatchObject({
+      expect(rejectedReply.outcome).toMatchObject({
         status: 'failed',
         settlement: 'not-started'
       })
@@ -636,10 +645,11 @@ it.each(['single', 'parts', 'parts-failure'])(
         inspection: 'defer',
         message: 'Create corrected frame'
       })
-      let reply = await call(correction)
+      let response = await call(correction)
+      let reply = JSON.parse(response.text)
 
       if (mode === 'parts-failure') {
-        expect(reply.toolOutcome).toMatchObject({
+        expect(response.outcome).toMatchObject({
           status: 'partial',
           settlement: 'partial'
         })
@@ -660,7 +670,8 @@ it.each(['single', 'parts', 'parts-failure'])(
         recovery.parts[0].repair.replacements = [
           { path: '/children/1/key', value: 'second-panel' }
         ]
-        reply = await call(recovery)
+        response = await call(recovery)
+        reply = JSON.parse(response.text)
         expect(
           (await core.save()).sceneTree.elements.workspace.children
         ).toEqual([outerId])
@@ -717,18 +728,14 @@ it.each(['single', 'parts', 'parts-failure'])(
         }
       )
       const freshMain = createLocalDesignWorkflow(freshDesigns, freshOperations)
-      const foreign = JSON.parse(
-        (
-          await invokeLocalTool(
-            freshMain,
-            freshMain.definitions[0],
-            correction,
-            signal
-          )
-        ).text
+      const foreignReply = await invokeLocalTool(
+        freshMain,
+        freshMain.definitions[0],
+        correction,
+        signal
       )
 
-      expect(foreign.toolOutcome).toMatchObject({
+      expect(foreignReply.outcome).toMatchObject({
         status: 'failed',
         settlement: 'not-started'
       })
@@ -814,18 +821,15 @@ it.each(['capacity', 'outer-field', 'parent-order'])(
       ],
       ...(failure === 'outer-field' ? { unknown: true } : {})
     }
-    const reply = JSON.parse(
-      (
-        await invokeLocalTool(
-          main,
-          main.definitions[0],
-          input,
-          new AbortController().signal
-        )
-      ).text
+    const replyReply = await invokeLocalTool(
+      main,
+      main.definitions[0],
+      input,
+      new AbortController().signal
     )
+    const reply = JSON.parse(replyReply.text)
 
-    expect(reply.toolOutcome).toMatchObject({
+    expect(replyReply.outcome).toMatchObject({
       status: 'failed',
       settlement: 'not-started'
     })
@@ -944,27 +948,61 @@ it.each([
       ...(route === 'single' ? { draft } : { parts: [{ key: 'part', draft }] }),
       ...(failure === 'outer' ? { inspection: 'invalid' } : {})
     }
-    const reply = JSON.parse(
-      (
-        await invokeLocalTool(
-          main,
-          main.definitions[0],
-          input,
-          new AbortController().signal
-        )
-      ).text
+    const replyReply = await invokeLocalTool(
+      main,
+      main.definitions[0],
+      input,
+      new AbortController().signal
     )
+    const reply = JSON.parse(replyReply.text)
 
-    expect(reply.toolOutcome).toMatchObject({
+    expect(replyReply.outcome).toMatchObject({
       status: 'failed',
       settlement: 'not-started'
     })
     expect(reply.message).toEqual(expect.any(String))
-    expect(reply.repairGuide).toBeUndefined()
+    if (failure === 'truncated') {
+      const guide = reply.repairGuide.arguments
+      const repair = route === 'single' ? guide.repair : guide.parts[0].repair
+      const expected = [
+        '/width',
+        ...Array.from({ length: 20 }, (_, i) => '/children/' + i)
+      ]
+
+      expect(
+        repair.replacements.map((item: { path: string }) => item.path)
+      ).toEqual(expected)
+      for (const target of repair.replacements) {
+        const child = draft.children?.[Number(target.path.split('/')[2])]
+
+        target.value =
+          target.path === '/width' ? 20 : { ...child, width: 1, height: 1 }
+      }
+
+      const prepared = JSON.parse(
+        await designs.call(
+          'prepare_design',
+          { repair },
+          new AbortController().signal
+        )
+      )
+
+      expect(prepared).toMatchObject({ available: true, elementCount: 21 })
+    } else if (failure === 'outer' && route === 'single') {
+      expect(reply.repairGuide).toMatchObject({
+        tool: 'prepare_design',
+        envelopeIssues: [
+          expect.objectContaining({ instancePath: '/inspection' })
+        ]
+      })
+    } else {
+      expect(reply.repairGuide).toBeUndefined()
+    }
+
     const retained = route === 'single' ? reply : reply.rejectedParts[0]
 
     expect(retained.draftId).toEqual(expect.any(String))
-    if (route === 'parts' && failure === 'outer') {
+    if (failure === 'outer') {
       // A part-local preparation correction stays valid; it cannot authorize
       // replaying the invalid main envelope or applying document changes.
       const corrected = structuredClone(retained.repairGuide.arguments)
@@ -990,7 +1028,7 @@ it.each([
       )
 
       expect(prepared).toMatchObject({ available: true, applicable: true })
-    } else {
+    } else if (failure !== 'truncated') {
       expect(retained.repairGuide).toBeUndefined()
     }
 
@@ -998,6 +1036,45 @@ it.each([
     expect(draft).toEqual(before)
   }
 )
+
+it('retains a valid source when only the workflow option needs correction', async () => {
+  const actions = [
+    { name: 'apply_prepared_design', description: 'Apply', inputSchema: {} }
+  ]
+  const tools = createLocalDesignTools(actions)
+  const write = vi.fn()
+  const workflow = createLocalDesignWorkflow(
+    tools,
+    createLocalOperationTools(actions, tools, write)
+  )
+  const source = {
+    type: 'frame',
+    name: 'Box',
+    width: 20,
+    height: 20,
+    children: []
+  }
+  const signal = new AbortController().signal
+  const result = await invokeLocalTool(
+    workflow,
+    workflow.definitions[0],
+    { draft: source, inspection: 'invalid' },
+    signal
+  )
+  const failure = JSON.parse(result.text)
+
+  expect(failure.repairGuide).toMatchObject({
+    tool: 'prepare_design',
+    arguments: { repair: { draftId: failure.draftId, replacements: [] } },
+    envelopeIssues: [{ instancePath: '/inspection' }]
+  })
+  expect(
+    JSON.parse(
+      await tools.call('prepare_design', failure.repairGuide.arguments, signal)
+    )
+  ).toMatchObject({ available: true })
+  expect(write).not.toHaveBeenCalled()
+})
 
 it.each(['definition', 'property'])(
   'preserves descendant %s reference addresses when sharing repeated schema parents',
@@ -1140,7 +1217,7 @@ it('compacts repeated result alternatives without changing constraints or addres
   )
 })
 
-it('declares common host outcome constraints once across open result alternatives', () => {
+it('preserves owner alternatives without injecting Host acknowledgement constraints', () => {
   const schema = {
     anyOf: [
       {
@@ -1164,60 +1241,20 @@ it('declares common host outcome constraints once across open result alternative
   const projected = modelToolResultSchemas({
     outputSchema: schema
   }).outputSchema
-  let annotations = 0
 
-  const visit = (value: unknown): void => {
-    if (!value || typeof value !== 'object') {
-      return
-    }
-
-    if (
-      'properties' in value &&
-      value.properties &&
-      typeof value.properties === 'object' &&
-      'toolOutcome' in value.properties
-    ) {
-      annotations++
-    }
-
-    Object.values(value).forEach(visit)
-  }
-
-  visit(projected)
-  expect(annotations).toBe(1)
+  expect(projected).toEqual(schema)
   for (const value of [
     { kind: 'count', count: 1 },
     { kind: 'ids', ids: ['a'] }
   ]) {
-    expect(
-      operationInputIssue(
-        {
-          ...value,
-          toolOutcome: { status: 'success', settlement: 'completed' }
-        },
-        projected
-      )
-    ).toBeUndefined()
-    expect(
-      operationInputIssue(
-        {
-          ...value,
-          toolOutcome: { status: 'invented', settlement: 'completed' }
-        },
-        projected
-      )
-    ).toBeDefined()
+    expect(operationInputIssue(value, projected)).toBeUndefined()
   }
 
   expect(
-    operationInputIssue(
-      {
-        kind: 'count',
-        count: -1,
-        toolOutcome: { status: 'success', settlement: 'completed' }
-      },
-      projected
-    )
+    operationInputIssue({ kind: 'count', count: -1 }, projected)
+  ).toBeDefined()
+  expect(
+    operationInputIssue({ kind: 'ids', ids: [1] }, projected)
   ).toBeDefined()
 })
 

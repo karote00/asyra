@@ -15,7 +15,7 @@ const fixture = async (html: string) => {
     .png()
     .toBuffer()
   const download = vi.fn(
-    async () =>
+    async (_url: string, _signal?: AbortSignal) =>
       new Response(bytes, { headers: { 'content-type': 'image/png' } })
   )
   const page = vi.fn(async () => ({
@@ -64,7 +64,8 @@ it('accepts a source page and internally acquires declared original bytes once f
     await tools.call('import_reference_image', { sourceUrl }, signal())
   )
 
-  expect(again.delivery).toBe('reference')
+  expect(again.references[0].acquisition).toBe('reused')
+  expect(again.actionResults).toEqual(receipt.actionResults)
   expect(page).toHaveBeenCalledOnce()
   expect(download).toHaveBeenCalledOnce()
 })
@@ -77,10 +78,19 @@ it('tries the next declared image after a source-local failure without another m
   download.mockRejectedValueOnce(new Error('unavailable'))
   const result = JSON.parse(
     await tools.call('import_reference_image', { sourceUrl }, signal())
-  )
+  ).references[0]
 
   expect(result.available).toBe(true)
-  expect(result.pageAcquisition.attempts).toEqual([
+  expect(result.pageAcquisition.attemptCount).toBe(2)
+  const details = JSON.parse(
+    await tools.call(
+      'import_reference_image',
+      result.pageAcquisition.next.arguments,
+      signal()
+    )
+  ).references[0]
+
+  expect(details.pageAcquisition.attempts).toEqual([
     {
       imageUrl: 'https://images.example/broken.png',
       available: false,
@@ -105,12 +115,12 @@ it('does not interpret scripts, comments or arbitrary body images as representat
   for (let i = 0; i < 2; i++) {
     const result = JSON.parse(
       await tools.call('import_reference_image', { sourceUrl }, signal())
-    )
+    ).references[0]
 
     expect(result).toMatchObject({
       available: false,
-      recoverable: true,
-      code: 'REFERENCE_PAGE_IMAGES_UNAVAILABLE'
+      code: 'SOURCE_UNAVAILABLE',
+      sourceCode: 'REFERENCE_PAGE_IMAGES_UNAVAILABLE'
     })
   }
 
@@ -124,7 +134,7 @@ it('resolves link image_src and rejects local or credential URLs before download
   )
   const result = JSON.parse(
     await tools.call('import_reference_image', { sourceUrl }, signal())
-  )
+  ).references[0]
 
   expect(result.available).toBe(true)
   expect(download).toHaveBeenCalledOnce()
@@ -166,7 +176,7 @@ it('direct image acquisition bypasses page resolution', async () => {
         { sourceUrl, imageUrl: 'https://images.example/original.png' },
         signal()
       )
-    ).available
+    ).references[0].available
   ).toBe(true)
   expect(page).not.toHaveBeenCalled()
 })
@@ -179,7 +189,7 @@ it('imports the linked resource from the recorded page instead of its social pre
   const { tools, download, page, add } = await fixture(html)
   const receipt = JSON.parse(
     await tools.call('import_reference_image', { sourceUrl }, signal())
-  )
+  ).references[0]
   const expected =
     'https://upload.wikimedia.org/wikipedia/commons/f/fb/Taipei_Taiwan_Taipei-101-Tower-02.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original'
 
@@ -191,17 +201,12 @@ it('imports the linked resource from the recorded page instead of its social pre
   expect(receipt.image).toMatchObject({ width: 12, height: 18 })
   expect(receipt.acquisition).toBe('downloaded')
   const displayed = JSON.parse(
-    await tools.call(
-      'import_reference_image',
-      { sourceUrl, refresh: true },
-      signal()
-    )
-  )
+    await tools.call('import_reference_image', { sourceUrl }, signal())
+  ).references[0]
 
   expect(displayed).toMatchObject({
     attachmentIndex: 0,
     acquisition: 'reused',
-    delivery: 'image',
     imageUrl: expected
   })
   expect(page).toHaveBeenCalledOnce()
@@ -215,7 +220,7 @@ it('uses an explicit linked image on another host without rewriting signed URL p
   )
   const result = JSON.parse(
     await tools.call('import_reference_image', { sourceUrl }, signal())
-  )
+  ).references[0]
 
   expect(result.imageUrl).toBe(
     'https://media.example/file.jpg?signature=keep%2Bexact&size=original'
@@ -231,9 +236,9 @@ it('does not downgrade a failed linked resource to its preview', async () => {
   download.mockRejectedValueOnce(new Error('source unavailable'))
   const result = JSON.parse(
     await tools.call('import_reference_image', { sourceUrl }, signal())
-  )
+  ).references[0]
 
-  expect(result).toMatchObject({ available: false, recoverable: true })
+  expect(result).toMatchObject({ available: false, code: 'SOURCE_UNAVAILABLE' })
   expect(download).toHaveBeenCalledOnce()
   expect(result.pageAcquisition.attempts[0].imageUrl).toBe(
     'https://publisher.example/original.jpg'
@@ -261,14 +266,10 @@ it('updates the selected page asset after an explicit known-candidate acquisitio
       { sourceUrl, imageUrl: 'https://publisher.example/second.jpg' },
       signal()
     )
-  )
+  ).references[0]
   const repeated = JSON.parse(
-    await tools.call(
-      'import_reference_image',
-      { sourceUrl, refresh: true },
-      signal()
-    )
-  )
+    await tools.call('import_reference_image', { sourceUrl }, signal())
+  ).references[0]
 
   expect(repeated.attachmentIndex).toBe(direct.attachmentIndex)
   expect(repeated.imageUrl).toBe('https://publisher.example/second.jpg')
@@ -283,7 +284,7 @@ it('reads an ImageObject contentUrl relationship as data without executing scrip
   )
   const result = JSON.parse(
     await tools.call('import_reference_image', { sourceUrl }, signal())
-  )
+  ).references[0]
 
   expect(result.imageUrl).toBe('https://publisher.example/original.jpg')
   expect(download).toHaveBeenCalledOnce()
@@ -295,9 +296,17 @@ it('returns gallery alternatives beside a generic representative without fetchin
   )
   const result = JSON.parse(
     await tools.call('import_reference_image', { sourceUrl }, signal())
-  )
+  ).references[0]
 
-  expect(result.pageAcquisition.candidates).toEqual(
+  const listing = JSON.parse(
+    await tools.call(
+      'import_reference_image',
+      result.pageAcquisition.next.arguments,
+      signal()
+    )
+  ).references[0]
+
+  expect(listing.pageAcquisition.candidates).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
         imageUrl: 'https://publisher.example/logo.png',
@@ -317,7 +326,7 @@ it('returns gallery alternatives beside a generic representative without fetchin
       { sourceUrl, imageUrl: 'https://publisher.example/building-full.png' },
       signal()
     )
-  )
+  ).references[0]
 
   expect(selected.available).toBe(true)
   expect(download).toHaveBeenCalledTimes(2)
@@ -335,16 +344,17 @@ it('pages candidate discovery while reusing the already selected image bytes', a
   const read = async (args: unknown) =>
     JSON.parse(
       (await invokeLocalTool(tools, tools.definitions[0], args, signal())).text
-    )
+    ).references[0]
 
-  let result = await read({ sourceUrl })
+  const initial = await read({ sourceUrl })
+  let result = await read(initial.pageAcquisition.next.arguments)
   const urls: string[] = []
 
   while (true) {
     expect(result.pageAcquisition.candidates.length).toBeLessThanOrEqual(16)
     urls.push(
       ...result.pageAcquisition.candidates.map(
-        (candidate) => candidate.imageUrl
+        (candidate: { imageUrl: string }) => candidate.imageUrl
       )
     )
     if (result.pageAcquisition.complete) {
@@ -385,7 +395,7 @@ it('continues a failed representative page inventory without retrying acquisitio
         args,
         new AbortController().signal
       )
-    )
+    ).references[0]
 
   const first = await call({ sourceUrl: 'https://example.com/project' })
 
@@ -416,6 +426,7 @@ it.each([true, false])(
 
     const call = async (args: unknown) =>
       JSON.parse(await tools.call('import_reference_image', args, signal()))
+        .references[0]
 
     const first = await call({ sourceUrl })
 
@@ -449,5 +460,125 @@ it.each([true, false])(
 
     expect(page).toHaveBeenCalledOnce()
     expect(download).toHaveBeenCalledTimes(2)
+  }
+)
+
+it.each([
+  { width: 63, height: 42, orientation: 1, viewWidth: 63, viewHeight: 42 },
+  { width: 1800, height: 900, orientation: 6, viewWidth: 640, viewHeight: 1280 }
+])(
+  'retains source bytes and reuses correctly oriented reference pixels at $width by $height',
+  async ({ width, height, orientation, viewWidth, viewHeight }) => {
+    const bytes = await sharp({
+      create: {
+        width,
+        height,
+        channels: 4,
+        background: { r: 30, g: 60, b: 90, alpha: 0.5 }
+      }
+    })
+      .withMetadata({ orientation })
+      .png()
+      .toBuffer()
+    const add = vi.fn(() => 0)
+    const download = vi.fn(
+      async () =>
+        new Response(new Uint8Array(bytes), {
+          headers: { 'content-type': 'image/png' }
+        })
+    )
+    const refs = createLocalReferenceTools(
+      add,
+      download,
+      {},
+      undefined,
+      'overview'
+    )
+    const args = { sourceUrl, imageUrl: 'https://publisher.example/photo.png' }
+    const requestSignal = signal()
+
+    const request = () =>
+      refs.call('import_reference_image', args, requestSignal).then(JSON.parse)
+
+    const [first, second] = await Promise.all([request(), request()])
+
+    expect(add).toHaveBeenCalledTimes(1)
+    expect(add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        dataUrl: 'data:image/png;base64,' + bytes.toString('base64')
+      })
+    )
+    expect(download).toHaveBeenCalledTimes(1)
+    const view = first.actionResults[0].result.image
+
+    expect(second.actionResults[0].result.image).toEqual(view)
+    expect(first.references[0].image).toMatchObject({
+      width: orientation === 6 ? height : width,
+      height: orientation === 6 ? width : height
+    })
+    expect(view).toMatchObject({ width: viewWidth, height: viewHeight })
+    const emitted = Buffer.from(view.dataUrl.split(',')[1], 'base64')
+
+    expect(await sharp(emitted).metadata()).toMatchObject({
+      width: viewWidth,
+      height: viewHeight,
+      hasAlpha: true
+    })
+    if (width <= 1280) {
+      expect(emitted).toEqual(bytes)
+    }
+  }
+)
+
+it('delivers the selected image once and reads retained alternatives without pixels or repeated URLs', async () => {
+  const html =
+    '<meta property="og:image" content="/main.png">' +
+    Array.from(
+      { length: 45 },
+      (_, i) => `<a href="/photo-${i}.png"><img src="/preview-${i}.png"></a>`
+    ).join('')
+  const { tools, page, download } = await fixture(html)
+
+  const call = async (args: unknown) =>
+    JSON.parse(
+      (await invokeLocalTool(tools, tools.definitions[0], args, signal())).text
+    )
+
+  const original = await call({ sourceUrl })
+
+  expect(original.actionResults).toHaveLength(1)
+  const inventory = original.references[0].pageAcquisition
+
+  expect(inventory.count).toBe(46)
+  expect(inventory).not.toHaveProperty('candidates')
+  const lookup = await call(inventory.next.arguments)
+
+  expect(lookup.references[0].pageAcquisition.candidates).toHaveLength(16)
+  expect(lookup.references[0].pageAcquisition).not.toHaveProperty(
+    'candidateImageUrls'
+  )
+  expect(lookup.actionResults).toEqual([])
+  expect(lookup.references[0].referenceId).toBe(
+    original.references[0].referenceId
+  )
+  expect(page).toHaveBeenCalledOnce()
+  expect(download).toHaveBeenCalledOnce()
+})
+
+it.each(['https://publisher.example/unseen', 'not a URL'])(
+  'rejects a candidate lookup without a retained inventory without contacting the source: %s',
+  async (url) => {
+    const { tools, download, page } = await fixture('')
+    const result = await invokeLocalTool(
+      tools,
+      tools.definitions[0],
+      { sourceUrl: url, candidateOffset: 0 },
+      signal()
+    )
+
+    expect(result.success).toBe(false)
+    expect(result.text).toContain('REFERENCE_ARGUMENTS_INVALID')
+    expect(page).not.toHaveBeenCalled()
+    expect(download).not.toHaveBeenCalled()
   }
 )

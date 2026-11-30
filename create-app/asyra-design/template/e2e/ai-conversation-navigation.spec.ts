@@ -44,9 +44,12 @@ for (const width of [360, 1440]) {
     const before = await getCoreDocumentDigest(page)
 
     await page.getByRole('button', { name: 'Open Agent' }).click()
-    await expect(
-      page.getByRole('note', { name: 'Your AI subscription' })
-    ).toBeVisible()
+    const accountNotice = page.getByRole('note', { name: 'Your AI account' })
+
+    await expect(accountNotice).toBeVisible()
+    await expect(accountNotice).toContainText(
+      'Subscription limits or API charges apply.'
+    )
     await expect(page.getByLabel('Design context')).toHaveCount(0)
     await page
       .getByLabel('Message Agent')
@@ -68,7 +71,19 @@ for (const width of [360, 1440]) {
       await expect(history).toHaveCount(0)
     }
 
+    await toggleHistory.click()
+    await toggleHistory.press('Escape')
+    await expect(history).toHaveCount(0)
+    await expect(toggleHistory).toBeFocused()
+    await expect(page.getByTestId('ai-agent-result')).toContainText(
+      'Use a clear hierarchy and consistent spacing.'
+    )
     await page.getByLabel('Message Agent').fill('Unsent first draft')
+    await page.getByRole('button', { name: 'Close Agent panel' }).click()
+    await page.getByRole('button', { name: 'Open Agent' }).click()
+    await expect(page.getByLabel('Message Agent')).toHaveValue(
+      'Unsent first draft'
+    )
     await page.getByRole('button', { name: 'New conversation' }).click()
     await expect(page.getByLabel('Message Agent')).toHaveValue('')
     await expect(page.getByTestId('ai-agent-message')).toHaveCount(0)
@@ -291,6 +306,13 @@ test('ordinary selected-object and multi-object style revisions preserve history
   expect(requests[0].context.selectedElements.map(({ id }) => id)).toEqual([
     ids[0]
   ])
+  // Execution completion does not force the separately scheduled render frame.
+  await expect
+    .poll(async () => (await read())[0])
+    .toMatchObject({
+      fill: '#ff0000',
+      rendered: '#ff0000'
+    })
   const first = await read()
 
   expect(first[0]).toMatchObject({ fill: '#ff0000', rendered: '#ff0000' })
@@ -317,14 +339,18 @@ test('ordinary selected-object and multi-object style revisions preserve history
   expect(
     requests[1].context.selectedElements.map(({ id }) => id).sort()
   ).toEqual(ids.slice(0, 2).sort())
+  await expect
+    .poll(async () =>
+      (await read())
+        .slice(0, 2)
+        .map(({ fill, rendered }) => ({ fill, rendered }))
+    )
+    .toEqual([
+      { fill: '#0000ff', rendered: '#0000ff' },
+      { fill: '#0000ff', rendered: '#0000ff' }
+    ])
   const second = await read()
 
-  expect(
-    second.slice(0, 2).map(({ fill, rendered }) => ({ fill, rendered }))
-  ).toEqual([
-    { fill: '#0000ff', rendered: '#0000ff' },
-    { fill: '#0000ff', rendered: '#0000ff' }
-  ])
   expect(second[2]).toEqual(initial[2])
   expect(await getUndoHistoryDepth(page)).toBe(depth + 2)
   await page.getByRole('button', { name: 'Close Agent panel' }).click()

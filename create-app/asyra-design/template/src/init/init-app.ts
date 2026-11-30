@@ -1,16 +1,11 @@
-import { applyPreset } from '@asyra/preset'
-import { initText } from './capabilities/init-text'
+import { initDesign } from './init-design'
+import {
+  createConversationDrafts,
+  type ConversationDrafts
+} from '../ai/conversation-drafts'
 import core from '../contexts'
-import { initAreaSelection } from './capabilities/init-area-selection'
 import { initAiDrawingProgress } from './capabilities/init-ai-drawing-progress'
-import { initGradientFillEditing } from './capabilities/init-gradient-fill-editing'
-import { initVectorIconData } from './capabilities/init-vector-icon-data'
-import { initLoadDiagnostics } from './diagnostics/init-load-diagnostics'
-import { initCanvasPipelineDebugger } from './diagnostics/init-canvas-pipeline-debugger'
-import { initSelectionCompatibility } from './derived-state/init-selection-compatibility'
-import { initPathEditingContinuation } from './derived-state/init-path-editing-continuation'
 import { initFeatures } from './foundation/init-features'
-import { initInputSystem } from './foundation/init-input-system'
 import { elementApis } from '../common-apis/element'
 import { viewportApis } from '../common-apis/viewport'
 import {
@@ -26,6 +21,7 @@ import {
 } from './performance/ai-drawing-performance-profile'
 
 export interface AppInitialization {
+  readonly aiDrafts: ConversationDrafts
   readonly aiConfirmation: AiConfirmationBroker
   readonly aiConversation: AiConversationController
   readonly aiHistory: AiHistoryProjection
@@ -56,28 +52,7 @@ export interface AppInitialization {
  * ```
  */
 export const initApp = (): AppInitialization => {
-  applyPreset(core)
-  initText(core)
-
-  // DEV runtime diagnostics are loaded from an optional package subpath.
-  void initCanvasPipelineDebugger()
-
-  // Diagnostics: subscribe once to core load diagnostics and route reports to app-level handlers.
-  initLoadDiagnostics()
-
-  // Derived-state syncs.
-  // Keep selectedVectorPoint mirrored from SelectionManager-driven UI state.
-  initSelectionCompatibility()
-  initPathEditingContinuation()
-
-  // Capability init.
-  initAreaSelection()
-  initAiDrawingProgress()
-  initGradientFillEditing()
-  initVectorIconData()
-
-  // Foundation init.
-  initInputSystem()
+  initDesign({ initProgress: initAiDrawingProgress })
   const aiStartup: AiStartup = createAiStartup()
   let initializedFeatures: ReturnType<typeof initFeatures>
 
@@ -94,6 +69,7 @@ export const initApp = (): AppInitialization => {
     throw error
   }
 
+  const aiDrafts = createConversationDrafts(core)
   const aiFeature = initializedFeatures.ai
   const aiConversation = createAiConversationController({
     confirmation: aiStartup.confirmation,
@@ -156,6 +132,7 @@ export const initApp = (): AppInitialization => {
       disposal = (async () => {
         window.removeEventListener('pagehide', handlePageHide)
         detachPerformanceRuntimeEvidence?.()
+        aiDrafts.dispose()
         await aiConversation.dispose()
         await aiStartup.confirmation.dispose()
         aiStartup.history.dispose()
@@ -174,6 +151,7 @@ export const initApp = (): AppInitialization => {
   window.addEventListener('pagehide', handlePageHide, { once: true })
 
   return Object.freeze({
+    aiDrafts,
     aiConfirmation: aiStartup.confirmation,
     aiConversation,
     aiHistory: aiStartup.history,

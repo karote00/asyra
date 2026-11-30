@@ -1,3 +1,4 @@
+import { mutationReceipt } from '../../common-apis/mutation-receipt'
 import { describe, expect, it, vi } from 'vitest'
 import { AiActionNames, createAiActions, type AiActionApis } from '../actions'
 import type { PreparedDrawingArtifact } from '../prepared-drawing-artifact'
@@ -5,7 +6,6 @@ import type { PreparedElementDescriptor } from '../../common-apis'
 import { createDeferred } from './deferred'
 
 const actionApis = (): AiActionApis => ({
-  changeElementGeometry: vi.fn(),
   createCompositionElements: vi.fn(
     (descriptors: readonly PreparedElementDescriptor[]) =>
       descriptors.map(({ id }) => id)
@@ -13,12 +13,13 @@ const actionApis = (): AiActionApis => ({
   createCompositionGroup: vi.fn(
     (descriptor: PreparedElementDescriptor) => descriptor.id
   ),
-  getElementBounds: vi.fn(),
   getElementFillColor: vi.fn(),
   getElementStrokeColor: vi.fn(),
   getElementType: vi.fn(),
   removeSubtree: vi.fn(() => ({ removed: [] })),
-  scaleVectorElementGeometry: vi.fn(() => true),
+  scaleElementAroundCenter: vi.fn((id) =>
+    mutationReceipt(true, { acceptedIds: [id], changed: true })
+  ),
   selectElements: vi.fn(),
   setDrawingProgress: vi.fn(),
   setElementsVisible: vi.fn(() => ['changed' as const]),

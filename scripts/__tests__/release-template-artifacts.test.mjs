@@ -85,7 +85,7 @@ test('generated app exposes reproducible standalone lint tooling', () => {
 test('release template excludes local runtime data directories', () => {
   const config = JSON.parse(read('release-configs/asyra-design.json'))
 
-  assert.deepEqual(config.cleanFiles, [
+  for (const required of [
     'node_modules',
     'yarn.lock',
     'package-lock.json',
@@ -96,6 +96,7 @@ test('release template excludes local runtime data directories', () => {
     '.env*',
     '.*-data',
     '.turbo',
+    'tmp',
     'coverage',
     'dist',
     'playwright-report',
@@ -121,8 +122,37 @@ test('release template excludes local runtime data directories', () => {
     'server/__tests__/basic-api-contracts.test.ts',
     'flow-contracts.json',
     'server/__tests__/execution-flow.config.ts',
-    'server/__tests__/execution-flow-proof.test.ts'
-  ])
+    'server/__tests__/execution-flow-proof.test.ts',
+    '__tests__/taipei-101-live-contract.test.mjs'
+  ]) {
+    assert.ok(config.cleanFiles.includes(required), required)
+  }
+
+  for (const file of config.cleanFiles.filter(
+    (entry) => !entry.includes('*')
+  )) {
+    assert.equal(templateExists(file), false, file)
+  }
+})
+
+test('standalone scripts retain only shipped test file arguments', () => {
+  const { scripts } = JSON.parse(readTemplate('package.json'))
+
+  assert.equal(scripts['verify:conversation'], undefined)
+  for (const [name, command] of Object.entries(scripts)) {
+    if (!name.startsWith('test')) {
+      continue
+    }
+
+    for (const argument of command.split(/\s+/u)) {
+      if (/^[\w./-]+\.(?:c?m?js|tsx?)$/u.test(argument)) {
+        assert.ok(
+          templateExists(argument),
+          name + ' refers to missing ' + argument
+        )
+      }
+    }
+  }
 })
 
 test('Asyra Design release template retains only active drawing fixtures', () => {
@@ -244,6 +274,11 @@ test('generated template manifest is standalone on the supported release runtime
   const root = JSON.parse(read('package.json'))
   const manifest = JSON.parse(readTemplate('package.json'))
 
+  assert.match(
+    manifest.dependencies['@tanstack/react-virtual'],
+    /^\d+\.\d+\.\d+$/u,
+    'Consumers must install the virtualizer tested by the Layers panel'
+  )
   assert.deepEqual(manifest.engines, { node: '24.x' })
   assert.equal(manifest.packageManager, 'yarn@4.3.1')
   assert.equal(manifest.scripts?.start, 'vite dev')
@@ -260,7 +295,13 @@ test('generated template manifest is standalone on the supported release runtime
     }
   }
 
+  assert.equal(
+    manifest.dependencies['@asyra/domain-knowledge'],
+    JSON.parse(read('domain-knowledge/package.json')).version
+  )
   const environment = readTemplate('.env.example')
+
+  assert.equal(environment, read('apps/asyra-design/.env.example'))
 
   assert.match(environment, /^APP_URL=http:\/\/localhost:3000$/m)
   assert.match(environment, /^COLLABORATION_WS_HOST=127\.0\.0\.1$/m)
@@ -269,7 +310,7 @@ test('generated template manifest is standalone on the supported release runtime
     environment,
     /^VITE_COLLABORATION_WS_URL=ws:\/\/127\.0\.0\.1:4101\/collaboration$/m
   )
-  assert.doesNotMatch(environment, /(?:SECRET|TOKEN|PASSWORD|API_KEY)=/i)
+  assert.doesNotMatch(environment, /(?:SECRET|TOKEN|PASSWORD|API_KEY)=.+$/im)
 })
 
 test('generated template documents its verified standalone commands and opt-ins', () => {

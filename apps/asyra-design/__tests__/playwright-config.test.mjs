@@ -110,8 +110,8 @@ test('ordinary Playwright starts the backend and always-on collaboration service
     new URL('../playwright.config.ts', import.meta.url),
     'utf8'
   )
-  const backendStart = configSource.indexOf('yarn document:backend')
-  const serverStart = configSource.indexOf('yarn collaboration:server')
+  const backendStart = configSource.indexOf('npm run document:backend')
+  const serverStart = configSource.indexOf('npm run collaboration:server')
   const appStart = configSource.indexOf('command: visualReviewWebServerCommand')
 
   assert.ok(backendStart >= 0, 'ordinary Playwright must start the backend')
@@ -141,7 +141,7 @@ test('the offline 7076 render gate leaves the collaboration socket unavailable',
   )
   assert.match(
     configSource,
-    /const ordinaryWebServers = \[[\s\S]*\.\.\.\(runsCrdt7076\s*\? \[\][\s\S]*yarn collaboration:server[\s\S]*command: visualReviewWebServerCommand/
+    /const ordinaryWebServers = \[[\s\S]*\.\.\.\(runsCrdt7076\s*\? \[\][\s\S]*npm run collaboration:server[\s\S]*command: visualReviewWebServerCommand/
   )
 })
 

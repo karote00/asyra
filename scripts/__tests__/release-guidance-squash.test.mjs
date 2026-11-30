@@ -74,6 +74,11 @@ test('Framework guidance verifies a squash without changing the published compar
     mergeSha: merged,
     tree: git('rev-parse', head + '^{tree}')
   })
+  const cli = prepareGuidance({ ...inputs, owner: 'create-app/asyra-design' })
+
+  assert.deepEqual(cli.deliveries[0].squashMerge, core.squashMerge)
+  assert.equal(cli.deliveries[0].baseline.sourceSha, published)
+  assert.throws(() => prepareGuidance({ ...inputs, owner: 'cloudflare' }))
   const valid = pull
 
   for (const override of [

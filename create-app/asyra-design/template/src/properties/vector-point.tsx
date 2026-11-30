@@ -1,3 +1,4 @@
+import { UIItems } from '../workspace/ui-parts'
 import { Input, PropertyControl } from '@asyra/design-system'
 import { type ReactNode, useCallback } from 'react'
 import {
@@ -11,12 +12,7 @@ import {
   type VectorHandleMode,
   ROW_HEIGHT
 } from '../constants'
-import {
-  elementApis,
-  selectionApis,
-  systemContextApis,
-  transactionApis
-} from '../common-apis'
+import { elementApis, selectionApis, transactionApis } from '../common-apis'
 import { useSelectedVectorPoint } from '../providers'
 import { formatInputNumber, parseFiniteInputNumber } from './number-input'
 import { createStructuralVectorOperationPatchIntent } from '../features/path-editing-intents'
@@ -55,11 +51,15 @@ const TargetHeader = ({
 
 const IconToggleButton = ({
   active,
+  value,
+  label,
   testId,
   onClick,
   children
 }: {
   active: boolean
+  value: string
+  label: string
   testId: string
   onClick: () => void
   children: ReactNode
@@ -69,6 +69,8 @@ const IconToggleButton = ({
     className={`flex flex-1 items-center justify-center h-6 rounded-[6px] border transition-colors
     ${active ? 'bg-panel border-border-hover text-text-primary' : 'border-transparent text-text-secondary'}`}
     onClick={onClick}
+    data-vector-setting={value}
+    aria-label={label}
     data-testid={testId}
     aria-pressed={active}
   >
@@ -94,6 +96,8 @@ const ToggleGroup = ({
     <div className="flex w-full h-6 items-center gap-1 rounded-[6px] bg-panel-surface border border-border-subtle">
       {options.map((option) => (
         <IconToggleButton
+          value={option.value}
+          label={option.label}
           key={option.value}
           active={option.active}
           testId={option.testId}
@@ -273,6 +277,7 @@ const CoordinateInputs = ({
         prefix="X"
         onChange={onChangeX}
         noOutline
+        data-vector-field="x"
         data-testid="prop-vector-point-x"
       />
     </PropertyControl>
@@ -282,6 +287,7 @@ const CoordinateInputs = ({
         prefix="Y"
         onChange={onChangeY}
         noOutline
+        data-vector-field="y"
         data-testid="prop-vector-point-y"
       />
     </PropertyControl>
@@ -343,19 +349,6 @@ const VectorPoint = () => {
         elementId,
         pointId,
         target: nextTarget
-      })
-      // Compatibility mirror during SelectionManager migration.
-      systemContextApis.setSelectedVectorPoint({
-        elementId,
-        pointId,
-        index: updatedPoint.index,
-        target: nextTarget,
-        x: targetPosition.x,
-        y: targetPosition.y,
-        handleMode: elementApis.getVectorAnchorPointHandleMode(
-          elementId,
-          pointId
-        )
       })
 
       return true
@@ -596,20 +589,27 @@ const VectorPoint = () => {
 
   return (
     <>
-      <TargetHeader index={index} target={target} />
-      {target === VECTOR_TOKENS.POINT.TARGET.ANCHOR && (
-        <AnchorControls
-          pointType={pointType}
-          handleMode={handleMode}
-          onChangePointType={handleChangePointType}
-          onChangeHandleMode={handleChangeHandleMode}
-        />
-      )}
-      <CoordinateInputs
-        x={x}
-        y={y}
-        onChangeX={handleChangeX}
-        onChangeY={handleChangeY}
+      <UIItems
+        id="vectorPoint"
+        parts={{
+          pointHeading: <TargetHeader index={index} target={target} />,
+          anchorSettings: target === VECTOR_TOKENS.POINT.TARGET.ANCHOR && (
+            <AnchorControls
+              pointType={pointType}
+              handleMode={handleMode}
+              onChangePointType={handleChangePointType}
+              onChangeHandleMode={handleChangeHandleMode}
+            />
+          ),
+          pointCoordinates: (
+            <CoordinateInputs
+              x={x}
+              y={y}
+              onChangeX={handleChangeX}
+              onChangeY={handleChangeY}
+            />
+          )
+        }}
       />
     </>
   )
