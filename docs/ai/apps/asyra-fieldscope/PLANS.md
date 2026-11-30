@@ -6,6 +6,8 @@
 
 ## Completed
 
+- [Manual harvester operation in the planted greenhouse](plans/completed/greenhouse-manual-operation/plan.md) - DONE 2026-12-01. The default tomato remains attached when the approach is obstructed. Detailed local avoidance remains active under W3.
+
 - [Harvest feasibility - M1](/docs/ai/apps/asyra-fieldscope/plans/completed/harvest-feasibility/plan.md) - DONE 2026-09-12. PR #191 closeout precedes its current-head CI and merge gate; M2-M6 remain active planned work.
 
 - [Greenhouse workspace baseline](/docs/ai/apps/asyra-fieldscope/plans/completed/greenhouse-workspace/plan.md) - DONE 2026-09-09 (Asia/Taipei), retrospective closeout recorded 2026-09-11. PR #170 delivered the initial private 0.1.0 modeling workspace; its original baseline decision is retained.

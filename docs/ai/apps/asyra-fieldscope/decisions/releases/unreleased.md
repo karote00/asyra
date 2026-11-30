@@ -104,3 +104,7 @@ and detached/boxed fruit. Field measurements, actual components, soil capacity,
 full swept clearance and independent machine protection remain unverified.
 There is no physical control, release/version change, automatic deployment or
 new dependency. M2 PR merge still requires its own user authorization.
+
+## 2026-12-01 - Accept manual greenhouse operation with an obstructed approach
+
+The owner accepted the simulator holding its last safe pose at the default planted tomato with the reviewed tools installed. The greenhouse browser cases verify the refusal and attached fruit. A separate rig fixture verifies a supported cut, transfer and release with the gripper still mounted. The full planted-fruit harvest and local avoidance remain open. See the [stage closeout](../../plans/completed/greenhouse-manual-operation/plan.md) for the accepted commit, CI run and Flow Inspector evidence.
