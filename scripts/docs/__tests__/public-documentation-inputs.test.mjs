@@ -63,7 +63,10 @@ test('documentation authority rules are explicit, bounded, and public-safe', asy
     'LICENSE',
     'SECURITY.md',
     'SUPPORT.md',
-    'package.json'
+    'package.json',
+    'sdk/design/README.md',
+    'sdk/design/package.json',
+    'plugins/asyra-skill/README.md'
   ])
   assert.deepEqual(authority.allowedPlanFiles, [
     'docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md'

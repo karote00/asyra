@@ -13,7 +13,15 @@ const AUTHORITY = {
     'docs/ai/framework/',
     'packages/'
   ],
-  allowedRootFiles: ['LICENSE', 'SECURITY.md', 'SUPPORT.md', 'package.json'],
+  allowedRootFiles: [
+    'LICENSE',
+    'SECURITY.md',
+    'SUPPORT.md',
+    'package.json',
+    'sdk/design/README.md',
+    'sdk/design/package.json',
+    'plugins/asyra-skill/README.md'
+  ],
   allowedPlanFiles: [
     'docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md'
   ],

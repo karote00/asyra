@@ -64,9 +64,10 @@ export default async function AsyraDesignPage() {
         </p>
         <h1>A complete design tool. Built with Asyra.</h1>
         <p>
-          Asyra Design is the official design tool app built on Asyra Framework.
-          It is a maintained reference implementation, not the Framework owner
-          and not the only product shape Asyra supports.
+          Try the editor, embed its board in your product, or start from the
+          complete App source. Asyra Skill can guide your coding agent through
+          the integration. The App owns its tools and panels. The Framework owns
+          shared infrastructure such as transactions and Undo/Redo.
         </p>
         <div className="support-actions">
           <a
@@ -81,9 +82,9 @@ export default async function AsyraDesignPage() {
           <a
             data-site-cta=""
             className="support-text-action"
-            href="/docs/start/create-design-app"
+            href="/docs#start-with-asyra-design"
           >
-            Create your own
+            Choose SDK, Skill or CLI
           </a>
         </div>
       </FoundationPageHero>

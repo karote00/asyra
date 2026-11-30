@@ -1,5 +1,11 @@
 # Asyra
 
+## Start with Asyra Design
+
+- **Embed a board in an existing product.** [Install the Design SDK](sdk/design/README.md) and render `<AsyraDesign storageKey="my-board" />` in a React page.
+- **Build with your coding agent.** [Install Asyra Skill](plugins/asyra-skill/README.md) in your project and ask it to add an autosaving drawing board.
+- **Own the full editor source.** [Create a Design App](docs/public/start/create-design-app.md) with `npx create-asyra-design-app@0.6.0 my-project --package-manager=npm`.
+
 ## Build product features, not infrastructure
 
 Asyra is a composable Framework for products whose information must stay
@@ -15,8 +21,8 @@ coordinates the shared infrastructure around them: intent routing,
 registration, transactions, rollback, Undo/Redo, validation, persistence
 boundaries, and downstream projections.
 
-- <a href="https://asyra-framework.pages.dev" target="_blank" rel="noopener noreferrer">Visit the Asyra website</a>
-- <a href="https://asyra-design.pages.dev/?fileId=demo" target="_blank" rel="noopener noreferrer">Try Asyra Design</a>
+- <a href="https://asyra.dev" target="_blank" rel="noopener noreferrer">Visit the Asyra website</a>
+- <a href="https://design.asyra.dev/?fileId=demo" target="_blank" rel="noopener noreferrer">Try Asyra Design</a>
 - [Choose an SDK to embed in your product](sdk/README.md)
 - [Explore the Generic Starter source](#generic-starter)
 - [Read the documentation](docs/public/index.md)
@@ -26,7 +32,7 @@ boundaries, and downstream projections.
 - [Create an Asyra Design app](#complete-design-product)
 - [Install `@asyra/core`](#advanced-composition)
 
-Install the Skill in your product folder:
+For a pinned installation, use the <a href="https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.19" target="_blank" rel="noopener noreferrer">Skill 0.1.19 release archives</a>. To follow the GitHub main branch with OpenSkills, run these commands in your product folder:
 
 ```sh
 npx openskills@1.5.0 install karote00/asyra/plugins/asyra-skill/skills/asyra-skill --universal --yes
@@ -37,7 +43,7 @@ Review the generated `AGENTS.md` instructions before using the Skill.
 
 ## Try the demo
 
-<a href="https://asyra-design.pages.dev/?fileId=demo" target="_blank" rel="noopener noreferrer">Asyra Design</a> is the maintained,
+<a href="https://design.asyra.dev/?fileId=demo" target="_blank" rel="noopener noreferrer">Asyra Design</a> is the maintained,
 complete design-tool product in this repository. It demonstrates App-owned
 Features, editable information, the official `2D` Preset, rendering, Undo/Redo,
 persistence, and explicit optional AI and collaboration composition on the

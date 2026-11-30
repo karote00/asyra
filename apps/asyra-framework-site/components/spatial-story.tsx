@@ -452,7 +452,7 @@ function StoryChapter({ index }: { index: number }) {
         )}
         {index === 5 && (
           <a
-            href="/docs#generic-starter-source"
+            href="/docs#start-with-asyra-design"
             className="mt-8 inline-flex items-center gap-8 rounded-full bg-[#183f35] px-6 py-3 text-[15px] text-[#f4f1e7]!"
           >
             Start building <span>↗</span>
@@ -705,9 +705,9 @@ export function SpatialStory({
           <a
             className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap font-medium"
             data-site-cta=""
-            href="/docs#generic-starter-source"
+            href="/docs#start-with-asyra-design"
           >
-            Start building ↗
+            Start building with Asyra Design ↗
           </a>
           <details className="relative lg:hidden">
             <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded border border-[#183f35]/25 px-3 py-2">

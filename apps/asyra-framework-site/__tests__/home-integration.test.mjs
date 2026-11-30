@@ -148,17 +148,15 @@ test('homepage Asyra FieldScope and Sim cases include real product screenshots',
     /translateY|translate3d|Previous Asyra FieldScope image|Next Asyra FieldScope image/u
   )
 })
-test('homepage routes the published Starter before Design and advanced composition', async () => {
+test('homepage offers the Design SDK, coding Skill and editable App source', async () => {
   const content = await read('components/home-resources.tsx')
-  const starter = content.indexOf("title: 'Generic Starter'")
-  const design = content.indexOf("title: 'Complete Design product'")
-  const advanced = content.indexOf("title: 'Advanced composition'")
+  const sdk = content.indexOf('href="/docs#embed-the-design-sdk"')
+  const skill = content.indexOf('<DeveloperEntry />')
+  const cli = content.indexOf('href="/docs/start/create-design-app"')
 
-  assert.ok(starter > 0 && starter < design)
-  assert.ok(design < advanced)
-  assert.match(content, /href: '\/docs#generic-starter-source'/u)
-  assert.match(content, /published CLI/u)
-  assert.doesNotMatch(content, /not yet published/u)
+  assert.ok(sdk > 0 && sdk < skill && skill < cli)
+  assert.ok(content.includes('/docs#generic-starter-source'))
+  assert.ok(content.includes('/docs/start/custom-composition'))
 })
 test('primary navigation and page semantics survive without JavaScript', async () => {
   const story = await read('components/spatial-story.tsx')

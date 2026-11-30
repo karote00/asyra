@@ -20,18 +20,13 @@ for (const width of [320, 820, 1440]) {
     const products = await page.locator('#built-with-asyra').boundingBox()
     const entry = await section.boundingBox()
     const starters = await startingPoint.boundingBox()
-    const firstStarter = await startingPoint
-      .locator('article')
-      .first()
-      .boundingBox()
 
-    if (!products || !entry || !starters || !firstStarter) {
+    if (!products || !entry || !starters) {
       throw new Error('Homepage entry sections are missing')
     }
 
     expect(starters.y).toBeGreaterThanOrEqual(products.y + products.height - 1)
     expect(entry.y).toBeGreaterThan(starters.y)
-    expect(firstStarter.y).toBeGreaterThanOrEqual(entry.y + entry.height - 1)
     expect(entry.y + entry.height).toBeLessThan(starters.y + starters.height)
     await expect(
       page.getByRole('heading', { name: 'Focus on your features.' })
@@ -132,7 +127,7 @@ for (const width of [320, 820, 1440]) {
   })
 }
 
-test('primary Start building CTAs route to Generic Starter source', async ({
+test('primary Start building CTAs route to Start with Asyra Design', async ({
   page
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
@@ -145,18 +140,21 @@ test('primary Start building CTAs route to Generic Starter source', async ({
   for (let index = 0; index < 2; index += 1) {
     const cta = startBuildingCtas.nth(index)
 
-    await expect(cta).toHaveAttribute('href', '/docs#generic-starter-source')
+    await expect(cta).toHaveAttribute('href', '/docs#start-with-asyra-design')
     await cta.evaluate((anchor: HTMLAnchorElement) =>
       anchor.scrollIntoView({ behavior: 'instant', block: 'center' })
     )
     await expect(cta).toBeInViewport()
     await cta.click()
-    await expect(page).toHaveURL(/\/docs#generic-starter-source$/)
+    await expect(page).toHaveURL(/\/docs#start-with-asyra-design$/)
     await expect(
-      page.getByRole('heading', { name: 'Generic Starter source' })
+      page.getByRole('heading', { name: 'Start with Asyra Design' })
     ).toBeVisible()
     await expect(
-      page.getByText('npx create-asyra-app@0.1.0 my-app --package-manager=npm')
+      page
+        .locator('pre')
+        .filter({ hasText: 'npm install @asyra/design' })
+        .first()
     ).toBeVisible()
     if (index === 0) {
       await page.goto('/')
@@ -171,26 +169,41 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 })
     await page.goto('/')
     const section = page.locator('#start-building')
-    const cards = section.locator('article')
 
-    await expect(cards).toHaveCount(3)
-    await expect(cards.nth(0)).toContainText('Generic Starter')
-    await expect(cards.nth(0)).toContainText('published CLI')
-    await expect(cards.nth(1)).toContainText('Complete Design product')
-    await expect(cards.nth(2)).toContainText('Advanced composition')
     await expect(
-      section.getByRole('link', { name: 'Explore Starter source' })
-    ).toHaveAttribute('href', '/docs#generic-starter-source')
+      section.getByRole('heading', { name: 'Design SDK' })
+    ).toBeVisible()
+    await expect(
+      section.getByRole('heading', { name: 'Asyra Skill' })
+    ).toBeVisible()
+    await expect(
+      section.getByRole('heading', { name: 'Design App CLI' })
+    ).toBeVisible()
+    const sdk = section.getByRole('link', { name: 'Embed a board' })
+
+    await expect(sdk).toHaveAttribute('href', '/docs#embed-the-design-sdk')
     await expect(
       section.getByRole('link', { name: 'Create a design app' })
     ).toHaveAttribute('href', '/docs/start/create-design-app')
-    await expect(
-      section.getByRole('link', { name: 'Composition guide' })
-    ).toHaveAttribute('href', '/docs/start/custom-composition')
     await section.screenshot({
       path: testInfo.outputPath(`entry-${width}.png`)
     })
-    await section.getByRole('link', { name: 'Explore Starter source' }).click()
+    await sdk.click()
+    await expect(
+      page.locator('pre').filter({ hasText: 'storageKey="my-board"' }).first()
+    ).toBeVisible()
+    await page.goBack()
+    await section.getByRole('link', { name: 'Create a design app' }).click()
+    await expect(
+      page
+        .locator('pre')
+        .filter({ hasText: 'npx create-asyra-design-app@0.6.0' })
+        .first()
+    ).toBeVisible()
+    await page.goBack()
+    await section
+      .getByRole('link', { name: 'Explore Generic Starter source' })
+      .click()
     await expect(page).toHaveURL(/\/docs#generic-starter-source$/)
     await expect(
       page.getByRole('heading', { name: 'Generic Starter source' })
@@ -236,10 +249,10 @@ test('entry routes and status remain present with reduced motion and no JavaScri
   await expect(page).toHaveURL(/\/docs\/start\/extend-with-ai$/)
   await page.goto('/')
   await expect(page.locator('#start-building')).toContainText('Generic Starter')
-  await expect(page.locator('#start-building')).toContainText('published CLI')
+  await expect(page.locator('#start-building')).toContainText('Design SDK')
   await page
     .locator('#start-building')
-    .getByRole('link', { name: 'Explore Starter source' })
+    .getByRole('link', { name: 'Explore Generic Starter source' })
     .click()
   await expect(page).toHaveURL(/\/docs#generic-starter-source$/)
   await expect(

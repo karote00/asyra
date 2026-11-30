@@ -1008,7 +1008,7 @@ test('releases presents user-facing package and support facts at every width', a
   page
 }, testInfo) => {
   const expectedEvidence = [
-    ['Current release', 'v0.5.0'],
+    ['Current release', 'v0.6.0'],
     ['Inventory', '19 public packages'],
     ['License', 'MIT'],
     ['Supported composition', '2D + CUSTOM']
@@ -1056,14 +1056,14 @@ test('releases presents user-facing package and support facts at every width', a
     await expect(
       page.getByRole('heading', {
         level: 3,
-        name: 'Build product features, not infrastructure.'
+        name: 'Build with Asyra Design.'
       })
     ).toBeVisible()
     await expect(
-      page.getByRole('link', { name: 'Read the complete v0.5.0 release' })
+      page.getByRole('link', { name: 'Read the complete v0.6.0 release' })
     ).toHaveAttribute('target', '_blank')
     await expect(
-      page.getByRole('link', { name: 'Read the complete v0.5.0 release' })
+      page.getByRole('link', { name: 'Read the complete v0.6.0 release' })
     ).toHaveAttribute('rel', 'noopener noreferrer')
     const inventoryGap = await page.evaluate(() => {
       const history = document.querySelector('.release-history')

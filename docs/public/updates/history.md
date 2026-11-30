@@ -6,10 +6,9 @@ Start with [the update guide](index.md). Identify the owner/channel and actual a
 
 ## Covered deliveries
 
-No verified release summaries are registered yet. There is no supported release-to-release range to claim. Existing Text guides are modeled integration examples, not evidence that any published version introduced Text.
-
 | Summary | Owner / channel | Availability | Previous boundary | Prerequisites | Correction | Coverage |
 | --- | --- | --- | --- | --- | --- | --- |
+| [design-app-cli-060](releases/design-app-cli-060.md) | create-asyra-design-app / npm | verified | First verified Design App CLI entry in this history. | None declared | None | Declared path; inspect adoption and dependency state |
 | [model-text-framework](releases/model-text-framework.md) | @fixture/framework / npm | modeled | First supported modeled exercise boundary; no historical published coverage. | None declared | None | Baseline unavailable: model-text-framework; Release unavailable: model-text-framework |
 | [model-text-app-1](releases/model-text-app-1.md) | @fixture/text-app / npm | modeled | First supported modeled exercise boundary; no historical published coverage. | None declared | None | Baseline unavailable: model-text-app-1; Release unavailable: model-text-app-1 |
 | [model-text-app-2](releases/model-text-app-2.md) | @fixture/text-app / npm | modeled | [model-text-app-1](releases/model-text-app-1.md) | [model-text-framework](releases/model-text-framework.md) | None | Baseline unavailable: model-text-app-1; Release unavailable: model-text-app-2; Missing prerequisite target: @fixture/framework; Unsupported baseline (missing) for npm:@fixture/framework; Release unavailable: model-text-framework |

@@ -1039,6 +1039,8 @@ test('registered release pages retain existing verified history through real gen
     'tools',
     'apps',
     'create-app',
+    'sdk',
+    'plugins',
     'package.json',
     'LICENSE',
     'SECURITY.md',

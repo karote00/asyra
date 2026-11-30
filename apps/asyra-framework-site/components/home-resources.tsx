@@ -218,49 +218,58 @@ export function HomeResources() {
           >
             Choose your starting point.
           </h2>
-          <DeveloperEntry />
-          <div className="mt-12 grid gap-10 md:grid-cols-3">
-            {[
-              {
-                title: 'Generic Starter',
-                body: 'Begin with a small editable Item App. The published CLI creates projects from its source and coding-agent guidance.',
-                href: '/docs#generic-starter-source',
-                link: 'Explore Starter source'
-              },
-              {
-                title: 'Complete Design product',
-                body: 'Start from the maintained, editable design tool and adapt its App-owned features and domain to your product.',
-                href: '/docs/start/create-design-app',
-                link: 'Create a design app'
-              },
-              {
-                title: 'Advanced composition',
-                body: 'Assemble the Core and browser capabilities your product needs, then inspect their owner flows in Runtime Atlas.',
-                href: '/docs/start/custom-composition',
-                link: 'Composition guide'
-              }
-            ].map((item) => (
-              <article
-                key={item.href}
-                className="flex flex-col items-start border-t border-[#183f35]/30 pt-6"
+          <div className="mt-10 grid gap-8 lg:grid-cols-3">
+            <article className="border-t border-[#183f35]/30 pt-6">
+              <h3 className="m-0 font-serif text-[26px] leading-tight">
+                Design SDK
+              </h3>
+              <p className="pt-3 text-base leading-relaxed">
+                Add the drawing board, layers and inspector to an existing
+                product. Give the board a storage key to save drawings locally.
+              </p>
+              <a
+                data-site-cta=""
+                className="mt-5 inline-flex min-h-11 items-center border-b border-current"
+                href="/docs#embed-the-design-sdk"
               >
-                <h3 className="m-0 font-serif text-[26px] leading-tight">
-                  {item.title}
-                </h3>
-                <p className="flex-1 pt-4 text-base leading-relaxed opacity-75">
-                  {item.body}
-                </p>
-                <a
-                  data-site-cta=""
-                  href={item.href}
-                  className="mt-7 inline-flex min-h-11 items-center border-b border-current pb-2 text-base"
-                >
-                  {item.link} →
-                </a>
-              </article>
-            ))}
+                Embed a board →
+              </a>
+            </article>
+            <DeveloperEntry />
+            <article className="border-t border-[#183f35]/30 pt-6">
+              <h3 className="m-0 font-serif text-[26px] leading-tight">
+                Design App CLI
+              </h3>
+              <p className="pt-3 text-base leading-relaxed">
+                Create a standalone copy of Asyra Design. Edit its tools, panels
+                and workflows in your own repository.
+              </p>
+              <a
+                data-site-cta=""
+                className="mt-5 inline-flex min-h-11 items-center border-b border-current"
+                href="/docs/start/create-design-app"
+              >
+                Create a design app →
+              </a>
+            </article>
+          </div>
+          <div className="mt-8 flex flex-wrap gap-x-6">
+            <a
+              className="inline-flex min-h-11 items-center underline"
+              href="/docs#generic-starter-source"
+            >
+              Explore Generic Starter source →
+            </a>
+            <a
+              data-site-cta=""
+              className="inline-flex min-h-11 items-center underline"
+              href="/docs/start/custom-composition"
+            >
+              Framework composition guide →
+            </a>
           </div>
           <a
+            data-site-cta=""
             href="/atlas"
             className="mt-10 inline-flex min-h-11 items-center border-b border-current pb-2 text-base"
           >
