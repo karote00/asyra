@@ -317,3 +317,104 @@ mobile/pressure input, same-realm SDK mounts and commercial operations are not
 claimed. The accepted ordered collaboration and ordinary local Undo contract
 remain unchanged. Progress-document and Flow evidence updates after these gates
 do not modify the qualified implementation.
+
+## A5 - Manual review UI corrections - 2026-12-01
+
+Status: implemented and qualified; awaiting Asa's next manual review. Baseline: 4470bdef8.
+Scope: App UI, pointer transforms, canonical workspace naming and their permanent
+unit/browser tests; App product/Flow contracts and project-local frontend-design
+skill installation. No shared package, SDK, dependency or transport redesign.
+Gates: naming before/after, App unit/integration, typecheck, lint, build, complete
+App E2E with visual inspection at desktop and compact widths, Flow validation and
+bounded diff review. Prior shared-owner evidence remains valid for unchanged code.
+Stop after the revised App is ready for another manual review; no remote actions.
+
+Design: canvas #f6f7f9, surface #ffffff, ink #24262b, muted #757b86,
+border #e5e7eb, selection blue #2563eb. Use the existing local system sans family
+with 12/13/14 px UI hierarchy, compact alignment and a quiet canvas-first shell.
+A unified 20 px SVG line family replaces text glyphs and emoji. Icon buttons retain
+accessible names and visible hover/focus tooltips. Labels remain where they help
+identify input values. No decorative marketing content or animated chrome.
+
+Review against the brief: a single top-left document strip, bottom-center drawing
+tools and a narrow right inspector preserve canvas space. File operations and reset
+use icons; distinguish note (folded corner), frame (extended corners), freehand
+(curved pen) and arrow. The inspector has Position, Appearance, Stroke and Text
+sections, compact paired fields, and icon actions without a selected-count heading.
+
+Step cards:
+- intent/present: replace the two-button transform UI with eight resize hit areas,
+  small square corner markers, edge resizing and outside-corner rotation zones.
+  Rotation preserves the object center; resize preserves the opposing edge/corner
+  in rotated parent coordinates. Shift constrains proportions/15-degree rotation.
+  Previews remain transient; release commits once, Escape cancels. Arrow endpoints
+  keep their distinct editing contract. Read-only prevents changes.
+- write/project/persist/apply: reuse canonical workspace `name` through the public
+  Core update API, the existing Feature and publication/history/save path. Title
+  editing commits on Enter/blur and cancels on Escape; non-empty names <=120 chars.
+  Preserve user text exactly and wire identities; no separate browser metadata store.
+  A scoped observable title reads only workspace data, never scans board nodes.
+- present: share icon button primitives and extract inspector/header controls as
+  scoped subscriptions. No React.memo or document-wide UI model.
+
+Regression-first: existing tests encode only southeast resize and origin rotation,
+not the requested interaction. Replace that superseded contract and add permanent
+opposite-anchor/center preservation, rename history/reload/shared, icon semantics,
+control placement and screenshot cases; demonstrate failure before implementation.
+
+### A5 qualification and manual handoff
+
+The project-local skill is `.agents/skills/frontend-design/SKILL.md`, installed
+with its license from the official `anthropics/skills` repository. It informed
+the compact canvas controls, consistent SVG icons, properties hierarchy and
+responsive placement. No dependency or runtime tool was added or upgraded.
+
+Completed behavior: editable canonical board title with Enter/blur/Escape,
+Undo/Redo, reload and ordered shared updates; eight resize targets with fixed
+opposite anchors, center rotation and Shift constraints; icon actions and
+hover/focus names; compact properties without a selection-count heading.
+Below 768px the canvas controls occupy two rows and properties collapse behind
+an icon. Header fields, tooltips and controls stay inside the viewport.
+
+Regression evidence first exposed missing northwest resize/center rotation,
+non-editable titles, minimum proportional dimensions, stale own rename
+acknowledgements, overlapping 320px controls and conflicting button dimensions.
+The corresponding permanent owner/browser assertions now pass. Ordered name
+admission uses the receiver's current name as canonical before-evidence, applies
+the server's after-value and skips already-equal acknowledgements; it does not
+change the accepted ordinary Undo or transport contract. Rename projection has
+explicit no-document-scan and no-world/outline/label-rebuild assertions.
+
+Final automated evidence: 63 unit/integration cases in 16 files; 20 Chrome E2E
+cases including shared editing, clipboard/IME, image/JSON/PNG, read-only and
+100/1,000/10,000-object budgets; App lint/typecheck/build and 17 naming cases.
+Native reports: `apps/asyra-whiteboard/.local/ui-unit-results.json` and
+`apps/asyra-whiteboard/.local/ui-e2e-results.json`. Build retains the existing
+large-chunk warning (main bundle approximately 1.366 MB raw / 402 kB gzip).
+
+Visual review:
+- Base URL: `http://127.0.0.1:5198`, from `apps/asyra-whiteboard/.env`.
+- Scope: all App E2E, with focused `e2e/editor-chrome.spec.ts` chrome/handles cases.
+- Command, from the App: `TMPDIR="$PWD/../../tmp/whiteboard" PLAYWRIGHT_JSON_OUTPUT_NAME=.local/ui-e2e-results.json ../../node_modules/.bin/playwright test --reporter=line,json --max-failures=1`.
+- State: empty and selected-rectangle boards; 100% zoom, plus constant marker size
+  after zoom; desktop 1440x1000, compact 1024x768, and 320/390/640/1024x720.
+  These are isolated formal fixtures on the live service, not the user's board.
+- Screenshots under `apps/asyra-whiteboard/test-results/`: `editor-desktop.png`,
+  `editor-compact.png`, `selection-handles.png`, `selection-corner-detail.png`,
+  `controls-{320,390,640,1024}.png` and `properties-{320,390,640}.png` in their
+  named test directories. Geometry is proven by source-space and browser bounds
+  assertions; screenshots inspect the actual App styling and overlays.
+- Agent screenshot review passed for the desktop inspector, narrow controls,
+  expanded compact inspector and corner marker detail. Product acceptance remains
+  Asa's manual decision. Mobile touch/stylus/browser support is not inferred from
+  desktop viewport resizing.
+
+The bounded review covers this diff, direct App consumers and the frozen gates.
+The SDK plan remains a separate, unimplemented extraction milestone. Prior
+shared-owner qualification remains attached to the unchanged shared code.
+Keep the task-owned 5198 service available for manual review; no push or publication.
+
+Flow evidence is validated through the supported `openProject(...).snapshot()`
+API, including schema admission and policy evaluation. All ten owner steps and
+integrated automated evidence pass on the recorded source; the manual product
+criterion remains missing until Asa reviews the revised App.

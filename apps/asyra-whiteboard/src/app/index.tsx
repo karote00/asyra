@@ -1,3 +1,6 @@
+import { Inspector } from './inspector'
+import { DocumentTitle } from './document-title'
+import { IconButton, type IconName } from './icons'
 import { DrawingPreview } from './drawing-preview'
 import { ObjectNavigation } from './object-navigation'
 import { openDocument } from '../init/open-document'
@@ -14,20 +17,19 @@ import {
   type BoardController,
   type Tool
 } from '../controllers/board'
-import { useView, useNode } from './hooks'
-import type { BoardValues } from '../domain/model'
+import { useView } from './hooks'
 import './styles.css'
 type Session = ReturnType<typeof createSession>
-const tools: readonly [Tool, string, string][] = [
-  ['select', 'Select', '↖'],
-  ['hand', 'Pan', '✋'],
-  ['rectangle', 'Rectangle', '□'],
-  ['ellipse', 'Ellipse', '○'],
-  ['note', 'Sticky note', '▧'],
-  ['text', 'Text', 'T'],
-  ['draw', 'Draw', '✎'],
-  ['arrow', 'Arrow', '↗'],
-  ['frame', 'Frame', '▣']
+const tools: readonly [Tool, string, IconName][] = [
+  ['select', 'Select', 'select'],
+  ['hand', 'Pan', 'hand'],
+  ['rectangle', 'Rectangle', 'rectangle'],
+  ['ellipse', 'Ellipse', 'ellipse'],
+  ['note', 'Sticky note', 'note'],
+  ['text', 'Text', 'text'],
+  ['draw', 'Draw', 'draw'],
+  ['arrow', 'Arrow', 'arrow'],
+  ['frame', 'Frame', 'frame']
 ]
 
 function Toolbar({
@@ -42,20 +44,19 @@ function Toolbar({
   return (
     <nav
       aria-label="Drawing tools"
-      className="flex gap-1 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm"
+      className="pointer-events-auto flex w-fit items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white p-1.5 max-sm:gap-0 max-sm:p-0.5 shadow-lg shadow-slate-900/5"
     >
       {tools.map(([tool, label, icon]) => (
-        <button
+        <IconButton
           key={tool}
+          label={label}
+          icon={icon}
+          tooltipAlign={tool === 'select' ? 'start' : 'end'}
           disabled={readOnly && tool !== 'select' && tool !== 'hand'}
-          title={label}
-          aria-label={label}
           aria-pressed={current === tool}
           onClick={() => controller.tool(tool)}
-          className={`h-10 w-10 rounded-xl text-xl ${current === tool ? 'bg-indigo-600 text-white' : 'hover:bg-slate-100'}`}
-        >
-          {icon}
-        </button>
+          className="max-sm:h-8 max-sm:w-8"
+        />
       ))}
     </nav>
   )
@@ -64,8 +65,15 @@ function Toolbar({
 function Status({ controller }: { controller: BoardController }) {
   const status = useView(controller, 'status')
 
+  if (status === 'Ready') {
+    return null
+  }
+
   return (
-    <span role="status" className="text-sm text-slate-500">
+    <span
+      role="status"
+      className="block max-w-44 truncate text-[10px] text-slate-500"
+    >
       {status}
     </span>
   )
@@ -81,7 +89,7 @@ function SaveIndicator({ session }: { session: Session }) {
     <button
       onClick={() => void session.retrySaving()}
       aria-label="Retry saving"
-      className="text-xs text-slate-500"
+      className="text-[10px] text-slate-500"
     >
       {status}
     </button>
@@ -92,223 +100,34 @@ function Zoom({ controller }: { controller: BoardController }) {
   const zoom = useView(controller, 'zoom')
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-2">
-      <button aria-label="Zoom out" onClick={() => controller.zoom(zoom / 1.2)}>
-        −
-      </button>
-      <span className="min-w-12 text-center text-sm">
+    <nav
+      aria-label="Zoom controls"
+      className="pointer-events-auto flex w-fit items-center rounded-xl border border-slate-200/80 bg-white p-1 shadow-sm"
+    >
+      <IconButton
+        label="Zoom out"
+        icon="minus"
+        onClick={() => controller.zoom(zoom / 1.2)}
+        size="compact"
+      />
+      <span className="w-11 text-center text-[11px] tabular-nums text-slate-600">
         {Math.round(zoom * 100)}%
       </span>
-      <button aria-label="Zoom in" onClick={() => controller.zoom(zoom * 1.2)}>
-        +
-      </button>
-      <button className="text-sm" onClick={() => controller.zoom(1)}>
-        Reset
-      </button>
-    </div>
-  )
-}
-
-function InspectorFields({
-  session,
-  controller,
-  id
-}: {
-  session: Session
-  controller: BoardController
-  id: string
-}) {
-  const node = useNode(session.projection, id)
-
-  if (!node) {
-    return null
-  }
-
-  const field = (key: keyof BoardValues, label: string, type = 'number') => (
-    <label className="grid gap-1 text-xs text-slate-500">
-      {label}
-      <input
-        aria-label={label}
-        type={type}
-        value={String(node[key])}
-        onChange={(e) =>
-          controller.style({
-            [key]: type === 'number' ? Number(e.target.value) : e.target.value
-          })
-        }
-        className="w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-slate-800"
+      <IconButton
+        label="Zoom in"
+        icon="plus"
+        onClick={() => controller.zoom(zoom * 1.2)}
+        size="compact"
       />
-    </label>
-  )
-
-  return (
-    <>
-      <div className="grid grid-cols-2 gap-3">
-        {field('x', 'X')}
-        {field('y', 'Y')}
-        {field('width', 'Width')}
-        {field('height', 'Height')}
-      </div>
-      {field('rotation', 'Rotation (radians)')}
-      {node.kind === 'group' && (
-        <button onClick={() => controller.ungroup()}>Ungroup</button>
-      )}
-      {node.kind !== 'group' && (
-        <>
-          <div className="grid grid-cols-2 gap-3">
-            {field('fill', 'Fill', 'color')}
-            {field('border', 'Border', 'color')}
-          </div>
-          <button
-            onClick={() => controller.style({ fill: 'none' })}
-            className="text-left text-xs text-slate-500"
-          >
-            No fill
-          </button>
-          <label className="grid gap-1 text-xs text-slate-500">
-            Border style
-            <select
-              aria-label="Border style"
-              value={node.borderStyle}
-              onChange={(e) =>
-                controller.style({
-                  borderStyle: e.target.value as BoardValues['borderStyle']
-                })
-              }
-              className="rounded-lg border border-slate-200 p-2"
-            >
-              {['solid', 'dashed', 'dotted', 'none'].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            {field('borderWidth', 'Border width')}
-            {field('radius', 'Corner radius')}
-            {field('opacity', 'Opacity')}
-            {field('fillOpacity', 'Fill opacity')}
-          </div>
-          <button
-            onClick={() => controller.edit()}
-            className="rounded-lg bg-slate-100 p-2 text-sm"
-          >
-            Edit text
-          </button>
-          <div className="grid grid-cols-2 gap-3">
-            {field('fontSize', 'Font size')}
-            {field('textColor', 'Text color', 'color')}
-          </div>
-          <label className="grid gap-1 text-xs text-slate-500">
-            Text alignment
-            <select
-              aria-label="Text alignment"
-              value={node.textAlign}
-              onChange={(e) =>
-                controller.style({
-                  textAlign: e.target.value as BoardValues['textAlign']
-                })
-              }
-            >
-              {['left', 'center', 'right'].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          <label className="grid gap-1 text-xs text-slate-500">
-            Vertical alignment
-            <select
-              aria-label="Vertical alignment"
-              value={node.verticalAlign}
-              onChange={(e) =>
-                controller.style({
-                  verticalAlign: e.target.value as BoardValues['verticalAlign']
-                })
-              }
-            >
-              {['top', 'middle', 'bottom'].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-        </>
-      )}
-      <div className="flex gap-2">
-        <button onClick={() => controller.order('front')}>
-          Bring to front
-        </button>
-        <button onClick={() => controller.order('back')}>Send to back</button>
-      </div>
-      <div className="flex gap-2">
-        <button
-          onClick={() => controller.duplicate()}
-          className="rounded-lg bg-slate-100 p-2 text-sm"
-        >
-          Duplicate
-        </button>
-        <button
-          onClick={() => controller.remove()}
-          className="rounded-lg bg-red-50 p-2 text-sm text-red-600"
-        >
-          Delete
-        </button>
-      </div>
-    </>
-  )
-}
-
-function Inspector({
-  session,
-  controller
-}: {
-  session: Session
-  controller: BoardController
-}) {
-  const selected = useView(controller, 'selected')
-
-  return (
-    <aside
-      aria-label="Object properties"
-      className="absolute right-5 top-24 z-10 grid max-h-[calc(100vh-140px)] w-60 gap-4 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-    >
-      {selected.length > 1 && !session.readOnly && (
-        <button onClick={() => controller.group()}>Group selection</button>
-      )}
-      {selected.length > 1 && !session.readOnly && (
-        <div className="grid grid-cols-3 gap-2">
-          {(
-            ['left', 'center', 'right', 'top', 'middle', 'bottom'] as const
-          ).map((alignment) => (
-            <button
-              key={alignment}
-              aria-label={`Align ${alignment}`}
-              onClick={() => controller.align(alignment)}
-              className="rounded bg-slate-100 p-1 text-xs"
-            >
-              {alignment}
-            </button>
-          ))}
-        </div>
-      )}
-      <h2 className="font-semibold">
-        {selected.length
-          ? `${selected.length} selected`
-          : 'Make room for ideas'}
-      </h2>
-      {selected.length ? (
-        <fieldset disabled={session.readOnly} className="grid gap-4">
-          <InspectorFields
-            session={session}
-            controller={controller}
-            id={selected[0] ?? ''}
-          />
-        </fieldset>
-      ) : (
-        <p className="text-sm leading-6 text-slate-500">
-          Choose a tool and draw on the canvas. Select an object to adjust its
-          appearance.
-        </p>
-      )}
-    </aside>
+      <IconButton
+        tooltipAlign="end"
+        label="Reset zoom"
+        icon="reset"
+        onClick={() => controller.zoom(1)}
+        size="compact"
+        className="border-l border-slate-100 rounded-l-none"
+      />
+    </nav>
   )
 }
 
@@ -349,7 +168,7 @@ function TextDraft({ controller }: { controller: BoardController }) {
           <button onClick={() => controller.cancel()}>Cancel</button>
           <button
             onClick={() => controller.commitText()}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-white"
+            className="rounded-lg bg-blue-600 px-4 py-2 text-white"
           >
             Apply
           </button>
@@ -512,7 +331,7 @@ export default function App() {
   }
 
   return (
-    <main className="relative h-screen w-screen overflow-hidden bg-slate-50 text-slate-800">
+    <main className="relative h-dvh w-full overflow-hidden bg-slate-50 text-slate-800">
       <div ref={host} className="absolute inset-0" />
       <div
         role="application"
@@ -549,61 +368,75 @@ export default function App() {
           }
         }}
       />
-      <header className="absolute left-5 right-5 top-5 z-10 flex items-center justify-between">
-        <div className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-3 shadow-sm">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">
+      <header className="pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-between gap-2 md:inset-x-4 md:top-4">
+        <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 shadow-sm">
+          <span
+            aria-hidden="true"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-sm font-semibold text-white"
+          >
             A
           </span>
-          <div>
-            <h1 className="text-sm font-semibold">Asyra Whiteboard</h1>
-            <p className="text-xs text-slate-400">
-              {runtime?.session.readOnly ? 'Read-only board' : 'Untitled board'}
-            </p>
-          </div>
+          {runtime ? (
+            <DocumentTitle session={runtime.session} />
+          ) : (
+            <h1 className="text-xs">Asyra Whiteboard</h1>
+          )}
         </div>
         {runtime && (
-          <div className="flex items-center gap-3 rounded-xl bg-white p-3">
-            <button
-              disabled={runtime.session.readOnly}
-              aria-label="Undo"
-              onClick={() => void runtime.controller.undo()}
-            >
-              ↶
-            </button>
-            <button
-              disabled={runtime.session.readOnly}
-              aria-label="Redo"
-              onClick={() => void runtime.controller.redo()}
-            >
-              ↷
-            </button>
-            <Status controller={runtime.controller} />
-            {runtime.room ? (
-              <SharedStatus room={runtime.room} />
-            ) : (
-              <SaveIndicator session={runtime.session} />
-            )}
+          <div className="pointer-events-auto flex flex-col items-end gap-1">
+            <div className="flex rounded-xl border border-slate-200/80 bg-white p-1 shadow-sm">
+              <IconButton
+                tooltipSide="bottom"
+                label="Undo"
+                icon="undo"
+                disabled={runtime.session.readOnly}
+                onClick={() => void runtime.controller.undo()}
+              />
+              <IconButton
+                tooltipSide="bottom"
+                tooltipAlign="end"
+                label="Redo"
+                icon="redo"
+                disabled={runtime.session.readOnly}
+                onClick={() => void runtime.controller.redo()}
+              />
+            </div>
+            <div className="max-w-44 text-right text-[10px]">
+              {runtime.room ? (
+                <SharedStatus room={runtime.room} />
+              ) : (
+                <SaveIndicator session={runtime.session} />
+              )}
+              <Status controller={runtime.controller} />
+            </div>
           </div>
         )}
       </header>
       {runtime && (
         <>
-          <div className="absolute bottom-6 left-1/2 z-20 -translate-x-1/2">
-            <Toolbar
-              controller={runtime.controller}
-              readOnly={runtime.session.readOnly}
-            />
-          </div>
-          <div className="absolute bottom-6 left-5 z-20">
-            <Zoom controller={runtime.controller} />
-          </div>
+          <footer
+            aria-label="Canvas controls"
+            className="pointer-events-none absolute inset-x-3 bottom-3 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 md:inset-x-4 md:bottom-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+          >
+            <div className="min-w-0 w-full max-w-48 justify-self-start">
+              <ObjectNavigation {...runtime} />
+            </div>
+            <div className="col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1">
+              <Toolbar
+                controller={runtime.controller}
+                readOnly={runtime.session.readOnly}
+              />
+            </div>
+            <div className="col-start-2 row-start-1 justify-self-end md:col-start-3">
+              <Zoom controller={runtime.controller} />
+            </div>
+          </footer>
           {!runtime.session.readOnly && <TransformHandles {...runtime} />}
           {runtime.room && (
             <PeerCursors room={runtime.room} controller={runtime.controller} />
           )}
           <DocumentMenu {...runtime} />
           <DrawingPreview controller={runtime.controller} />
-          <ObjectNavigation {...runtime} />
           <Inspector {...runtime} />
           <TextDraft controller={runtime.controller} />
         </>

@@ -95,22 +95,27 @@ describe('transform handles', () => {
       await session.dispose()
     }
   })
-  it('rotates around the canonical origin and can cancel without an edit', async () => {
+  it('rotates around the center and can cancel without an edit', async () => {
     const session = createSession()
 
     try {
       await session.start(document.createElement('div'))
-      const id = session.commands.create('note', { x: 200, y: 200 })
+      const id = session.commands.create('note', {
+        x: 200,
+        y: 200,
+        width: 180,
+        height: 120
+      })
       const controller = createBoardController(session)
 
       controller.select([id])
-      controller.beginTransform('rotate', { x: 300, y: 200 })
-      controller.move({ x: 200, y: 300 })
+      controller.beginTransform('rotate', { x: 390, y: 260 })
+      controller.move({ x: 290, y: 360 })
       expect(session.projection.get(id)?.rotation).toBeCloseTo(Math.PI / 2)
       controller.cancel()
       expect(session.projection.get(id)?.rotation).toBe(0)
-      controller.beginTransform('rotate', { x: 300, y: 200 })
-      controller.end({ x: 200, y: 300 })
+      controller.beginTransform('rotate', { x: 390, y: 260 })
+      controller.end({ x: 290, y: 360 })
       expect(session.projection.get(id)?.rotation).toBeCloseTo(Math.PI / 2)
       expect(session.core.getUndoHistoryDepth()).toBe(2)
       controller.dispose()
@@ -152,8 +157,8 @@ describe('gestures inside rotated frames', () => {
       )
       expect(session.projection.get(id)?.rotation).toBeCloseTo(Math.PI / 2)
       c.select([id])
-      c.beginTransform('rotate', { x: 280, y: 120 })
-      c.end({ x: 180, y: 220 })
+      c.beginTransform('rotate', { x: 230, y: 170 })
+      c.end({ x: 130, y: 270 })
       expect(session.projection.worldNodes.get(id)?.rotation).toBeCloseTo(
         Math.PI
       )

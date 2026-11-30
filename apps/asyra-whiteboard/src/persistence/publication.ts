@@ -16,9 +16,15 @@ import {
   type PropertyComponentRawData,
   type AddRemoveElementEntry,
   type SubtreeChange,
+  type UpdateElementDataChange,
   type HierarchyMove
 } from '@asyra/utils'
-import { BOARD_PROPERTY, validatePatch, VALIDATORS } from '../domain/model'
+import {
+  BOARD_PROPERTY,
+  validatePatch,
+  validateTitle,
+  VALIDATORS
+} from '../domain/model'
 
 export function documentPublication(
   publication: SharedPublication
@@ -259,6 +265,31 @@ export function publicationChanges(
             } else {
               throw new Error('Unsupported subtree change')
             }
+          } else if (delivery.eventName === EventTypes.UPDATE_ELEMENT_DATA) {
+            identity(payload.id)
+            if (
+              !Array.isArray(payload.changes) ||
+              payload.changes.length !== 1
+            ) {
+              throw new Error('Invalid name change')
+            }
+
+            const change = record(payload.changes[0])
+
+            if (change.key !== 'name') {
+              throw new Error('Unsupported element metadata')
+            }
+
+            validateTitle(change.after)
+            if (typeof change.before !== 'string') {
+              throw new Error('Invalid previous name')
+            }
+
+            flush()
+            changes.push({
+              kind: 'element-data',
+              changes: [payload as unknown as UpdateElementDataChange]
+            })
           } else if (delivery.eventName === EventTypes.MOVE_ELEMENTS) {
             if (!Array.isArray(payload.moves)) {
               throw new Error('Invalid hierarchy moves')

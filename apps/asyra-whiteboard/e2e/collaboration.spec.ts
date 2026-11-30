@@ -33,6 +33,13 @@ test('two clients converge, recover offline edits, and enforce view-only access'
     await expect(other.getByLabel('Shared status')).toHaveText(
       'Shared - connected'
     )
+    const title = page.getByRole('textbox', { name: 'Board name', exact: true })
+
+    await title.fill('Shared workshop')
+    await title.press('Enter')
+    await expect(
+      other.getByRole('textbox', { name: 'Board name', exact: true })
+    ).toHaveValue('Shared workshop')
     await page.mouse.click(420, 300)
     await other.mouse.click(420, 300)
     await page.getByLabel('Fill', { exact: true }).fill('#ff0000')
@@ -90,6 +97,12 @@ test('two clients converge, recover offline edits, and enforce view-only access'
     await expect(
       viewer.getByRole('button', { name: 'Rectangle', exact: true })
     ).toBeDisabled()
+    await expect(
+      viewer.getByRole('textbox', { name: 'Board name', exact: true })
+    ).toHaveValue('Shared workshop')
+    await expect(
+      viewer.getByRole('textbox', { name: 'Board name', exact: true })
+    ).toHaveAttribute('readonly', '')
     await page.mouse.move(700, 500)
     await expect(other.locator('[data-peer-cursor]')).toHaveCount(2)
 

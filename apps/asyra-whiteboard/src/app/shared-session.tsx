@@ -10,7 +10,8 @@ export function SharedStatus({ room }: { room: RoomSession }) {
     <span
       role="status"
       aria-label="Shared status"
-      className="text-xs text-indigo-700"
+      title={status}
+      className="block max-w-44 truncate text-[10px] text-slate-500"
     >
       {status}
     </span>

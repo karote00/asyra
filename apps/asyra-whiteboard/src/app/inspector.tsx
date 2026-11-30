@@ -1,0 +1,279 @@
+import { useState, type ReactNode } from 'react'
+import type { createSession } from '../init/session'
+import type { BoardController } from '../controllers/board'
+import type { BoardValues } from '../domain/model'
+import { useNode, useView } from './hooks'
+import { IconButton } from './icons'
+type Session = ReturnType<typeof createSession>
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="grid gap-3 border-b border-slate-100 px-4 py-4 last:border-0">
+      <h3 className="text-[11px] font-semibold text-slate-500">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+function Fields({
+  session,
+  controller,
+  id
+}: {
+  session: Session
+  controller: BoardController
+  id: string
+}) {
+  const node = useNode(session.projection, id)
+
+  if (!node) {
+    return null
+  }
+
+  const currentNode = node
+
+  function field(
+    key: keyof BoardValues,
+    label: string,
+    type = 'number',
+    factor = 1,
+    suffix = ''
+  ) {
+    const value =
+      type === 'number'
+        ? Math.round(Number(currentNode[key]) * factor * 100) / 100
+        : String(currentNode[key])
+
+    return (
+      <label className="grid min-w-0 gap-1.5 text-[10px] text-slate-500">
+        {label}
+        <span className="flex min-w-0 items-center gap-1 rounded-md bg-slate-100/80 px-2 focus-within:ring-1 focus-within:ring-blue-500">
+          <input
+            aria-label={label}
+            type={type}
+            value={value}
+            step={type === 'number' ? 'any' : undefined}
+            onChange={(e) =>
+              controller.style({
+                [key]:
+                  type === 'number'
+                    ? Number(e.target.value) / factor
+                    : e.target.value
+              })
+            }
+            className="h-8 w-full min-w-0 border-0 bg-transparent text-[12px] text-slate-800 outline-none"
+          />
+          {suffix && (
+            <span className="text-[10px] text-slate-400">{suffix}</span>
+          )}
+        </span>
+      </label>
+    )
+  }
+
+  function choice(
+    key: 'borderStyle' | 'textAlign' | 'verticalAlign',
+    label: string,
+    values: readonly string[]
+  ) {
+    return (
+      <label className="grid gap-1.5 text-[10px] text-slate-500">
+        {label}
+        <select
+          aria-label={label}
+          value={currentNode[key]}
+          onChange={(e) => controller.style({ [key]: e.target.value })}
+          className="h-8 min-w-0 rounded-md border-0 bg-slate-100/80 px-2 text-[12px] capitalize text-slate-800"
+        >
+          {values.map((value) => (
+            <option key={value} value={value}>
+              {value}
+            </option>
+          ))}
+        </select>
+      </label>
+    )
+  }
+
+  return (
+    <>
+      <Section title="Position">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+          {field('x', 'X')}
+          {field('y', 'Y')}
+          {field('width', 'Width')}
+          {field('height', 'Height')}
+          {field('rotation', 'Rotation', 'number', 180 / Math.PI, '°')}
+          {node.kind !== 'group' && field('radius', 'Corner radius')}
+        </div>
+      </Section>
+      {node.kind !== 'group' && (
+        <>
+          <Section title="Appearance">
+            <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+              {field('fill', 'Fill', 'color')}
+              <IconButton
+                label="No fill"
+                icon="none"
+                onClick={() => controller.style({ fill: 'none' })}
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {field('opacity', 'Opacity', 'number', 100, '%')}
+              {field('fillOpacity', 'Fill opacity', 'number', 100, '%')}
+            </div>
+          </Section>
+          <Section title="Stroke">
+            <div className="grid grid-cols-2 gap-3">
+              {field('border', 'Border', 'color')}
+              {field('borderWidth', 'Border width')}
+              {choice('borderStyle', 'Border style', [
+                'solid',
+                'dashed',
+                'dotted',
+                'none'
+              ])}
+            </div>
+          </Section>
+          <Section title="Text">
+            <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+              {field('fontSize', 'Font size')}
+              <IconButton
+                label="Edit text"
+                icon="text"
+                onClick={() => controller.edit()}
+              />
+            </div>
+            {field('textColor', 'Text color', 'color')}
+            <div className="grid grid-cols-2 gap-3">
+              {choice('textAlign', 'Text alignment', [
+                'left',
+                'center',
+                'right'
+              ])}
+              {choice('verticalAlign', 'Vertical alignment', [
+                'top',
+                'middle',
+                'bottom'
+              ])}
+            </div>
+          </Section>
+        </>
+      )}
+      <div className="flex items-center justify-between px-3 py-2">
+        <div className="flex">
+          <IconButton
+            label="Bring to front"
+            icon="front"
+            onClick={() => controller.order('front')}
+          />
+          <IconButton
+            label="Send to back"
+            icon="back"
+            onClick={() => controller.order('back')}
+          />
+          {node.kind === 'group' && (
+            <IconButton
+              label="Ungroup"
+              icon="ungroup"
+              onClick={() => controller.ungroup()}
+            />
+          )}
+        </div>
+        <div className="flex">
+          <IconButton
+            label="Duplicate"
+            icon="duplicate"
+            onClick={() => controller.duplicate()}
+          />
+          <IconButton
+            label="Delete"
+            icon="delete"
+            onClick={() => controller.remove()}
+          />
+        </div>
+      </div>
+    </>
+  )
+}
+
+export function Inspector({
+  session,
+  controller
+}: {
+  session: Session
+  controller: BoardController
+}) {
+  const selected = useView(controller, 'selected')
+  const [expanded, setExpanded] = useState(false)
+
+  return (
+    <>
+      <div className="absolute right-3 top-[76px] z-30 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:hidden">
+        <IconButton
+          tooltipAlign="end"
+          label="Object properties"
+          icon="sliders"
+          aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}
+        />
+      </div>
+      <aside
+        aria-label="Object properties"
+        className={`absolute right-3 top-[128px] z-20 max-h-[calc(100dvh-260px)] w-60 overflow-y-auto rounded-xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/5 md:right-4 md:top-[84px] md:max-h-[calc(100dvh-178px)] ${expanded ? '' : 'max-md:hidden'}`}
+      >
+        <div className="flex h-11 items-center justify-between border-b border-slate-100 px-4">
+          <h2 className="text-xs font-semibold text-slate-800">Design</h2>
+          <div className="md:hidden">
+            <IconButton
+              tooltipAlign="end"
+              tooltipSide="bottom"
+              label="Close properties"
+              icon="close"
+              onClick={() => setExpanded(false)}
+            />
+          </div>
+        </div>
+        {selected.length > 1 && !session.readOnly && (
+          <div className="border-b border-slate-100 p-2">
+            <div className="flex justify-between">
+              {(
+                ['left', 'center', 'right', 'top', 'middle', 'bottom'] as const
+              ).map((alignment) => (
+                <IconButton
+                  key={alignment}
+                  icon={alignment}
+                  label={`Align ${alignment}`}
+                  onClick={() => controller.align(alignment)}
+                />
+              ))}
+            </div>
+            <IconButton
+              label="Group selection"
+              icon="group"
+              onClick={() => controller.group()}
+            />
+          </div>
+        )}
+        {selected.length ? (
+          <fieldset disabled={session.readOnly}>
+            <Fields
+              session={session}
+              controller={controller}
+              id={selected[0] ?? ''}
+            />
+          </fieldset>
+        ) : (
+          <div className="px-4 py-5">
+            <p className="text-xs font-medium text-slate-600">
+              Nothing selected
+            </p>
+            <p className="mt-2 text-[11px] leading-5 text-slate-400">
+              Select an object to edit its appearance.
+            </p>
+          </div>
+        )}
+      </aside>
+    </>
+  )
+}

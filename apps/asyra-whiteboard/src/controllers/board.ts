@@ -1,3 +1,8 @@
+import {
+  resizeFromAnchor,
+  rotateAroundCenter,
+  type ResizeHandle
+} from '../domain/transform'
 import { worldBounds } from '../domain/bounds'
 import type { ClipboardNode } from '../common-apis/board'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
@@ -57,40 +62,42 @@ export function createBoardController(
   let transform: {
     kind: 'resize' | 'rotate'
     node: BoardNode
-    localRotation: number
+    parent: BoardNode | undefined
+    handle: ResizeHandle
     start: Point
   } | null = null
 
-  function transformValues(screen: Point) {
+  function transformValues(screen: Point, shift = false) {
     if (!transform) {
       return {}
     }
 
+    const { node, start, kind, parent, handle } = transform
     const point = world(screen)
-    const { node, start, kind } = transform
+    const pose: Partial<BoardValues> & { x: number; y: number } =
+      kind === 'resize'
+        ? resizeFromAnchor(
+            node,
+            start,
+            point,
+            handle,
+            shift || node.kind === 'group'
+          )
+        : rotateAroundCenter(node, start, point, shift)
 
-    if (kind === 'resize') {
-      const local = inversePoint(node, point)
-      const initial = inversePoint(node, start)
+    if (parent) {
+      const local = inversePoint(parent, { x: pose.x, y: pose.y })
 
-      const width = Math.max(1, node.width + local.x - initial.x),
-        height = Math.max(1, node.height + local.y - initial.y)
-
-      if (node.kind === 'group') {
-        const scale = Math.max(width / node.width, height / node.height)
-
-        return { width: node.width * scale, height: node.height * scale }
+      return {
+        ...pose,
+        ...local,
+        ...(pose.rotation === undefined
+          ? {}
+          : { rotation: pose.rotation - parent.rotation })
       }
-
-      return { width, height }
     }
 
-    return {
-      rotation:
-        transform.localRotation +
-        Math.atan2(point.y - node.y, point.x - node.x) -
-        Math.atan2(start.y - node.y, start.x - node.x)
-    }
+    return pose
   }
 
   function set<K extends keyof ViewState>(key: K, value: ViewState[K]) {
@@ -302,7 +309,11 @@ export function createBoardController(
       }
     },
 
-    beginTransform(kind: 'resize' | 'rotate', screen: Point) {
+    beginTransform(
+      kind: 'resize' | 'rotate',
+      screen: Point,
+      handle: ResizeHandle = 'se'
+    ) {
       if (session.readOnly) {
         return
       }
@@ -316,13 +327,14 @@ export function createBoardController(
         transform = {
           kind,
           node,
-          localRotation: local.rotation,
+          parent: session.projection.worldNodes.get(node.parentId),
+          handle,
           start: world(screen)
         }
       }
     },
 
-    move(screen: Point) {
+    move(screen: Point, shift = false) {
       if (endpoint) {
         const point = world(screen)
 
@@ -340,7 +352,9 @@ export function createBoardController(
         const id = transform.node.id
 
         run(() =>
-          session.commands.preview([{ id, values: transformValues(screen) }])
+          session.commands.preview([
+            { id, values: transformValues(screen, shift) }
+          ])
         )
 
         return
@@ -401,7 +415,7 @@ export function createBoardController(
       }
     },
 
-    end(screen: Point) {
+    end(screen: Point, shift = false) {
       set('preview', null)
       if (endpoint) {
         const active = endpoint
@@ -433,7 +447,7 @@ export function createBoardController(
 
       if (transform) {
         const id = transform.node.id
-        const values = transformValues(screen)
+        const values = transformValues(screen, shift)
 
         transform = null
         session.commands.restorePreview([id])

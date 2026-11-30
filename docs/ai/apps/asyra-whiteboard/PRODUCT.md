@@ -197,3 +197,20 @@ capabilities. They are suitable for this local App inspection, not a claim of
 managed identity, tenant administration or commercial backend operations.
 Asset retention deliberately preserves Undo and recovery; automatic garbage
 collection is deferred. Existing Design-equivalent local Undo semantics apply.
+
+## Manual review correction contract
+
+Editor chrome uses consistent SVG icons with accessible names and hover/focus
+labels for actions; property values retain readable labels. No selected-count
+heading appears in the inspector. The title edits canonical workspace naming and
+survives history, reload, portable transfer and shared updates; read-only cannot rename.
+Names are non-empty, at most 120 characters, and preserve user-authored text.
+Single-object transforms use four corner and four edge resize targets plus rotation
+zones just outside the corners. Rotation preserves center; resizing preserves the
+opposing local anchor, including rotated parents. Shift locks proportions or snaps
+rotation to 15 degrees. Escape cancels; pointer release is one history entry.
+
+Bottom controls share a responsive layout: object navigation and zoom occupy the
+first row below 768px, with drawing tools centered on the second row. Properties
+collapse behind an icon at that width. Controls, title input and action tooltips
+stay inside the viewport without overlapping at the qualified widths down to 320px.

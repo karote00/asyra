@@ -1,3 +1,4 @@
+import { EventTypes } from '@asyra/core/contracts'
 import { admittedChanges } from '../collaboration/apply'
 import { idCounter } from '@asyra/utils'
 import { referencedAssets, type Assets } from '../assets/store'
@@ -105,7 +106,37 @@ export function createSession(
         options.onSaveStatus?.(message)
       })
     : undefined
+  const title = observableValue('Untitled board')
+
+  function refreshTitle() {
+    const id = core.getCurrentWorkspaceId()
+    const name = id ? core.getElementData(id)?.name : undefined
+
+    if (typeof name === 'string') {
+      title.set(name)
+    }
+  }
+
+  function projectTitle(p: SharedPublication) {
+    const id = core.getCurrentWorkspaceId()
+
+    if (
+      p.slices.some((slice) =>
+        slice.batches.some((batch) =>
+          batch.deliveries.some(
+            (delivery) =>
+              delivery.eventName === EventTypes.UPDATE_ELEMENT_DATA &&
+              (delivery.payload as { id?: string }).id === id
+          )
+        )
+      )
+    ) {
+      refreshTitle()
+    }
+  }
+
   const release = core.subscribeToSharedPublication((p) => {
+    projectTitle(p)
     projection.publication(p)
     options.onPublication?.(p)
     const document = documentPublication(p)
@@ -122,6 +153,7 @@ export function createSession(
     commands: feature.api,
     projection,
     saveStatus,
+    title,
 
     retrySaving: () => saveQueue?.retry(),
 
@@ -140,6 +172,7 @@ export function createSession(
         return
       }
 
+      projectTitle(publication)
       projection.publication(publication)
     },
 
@@ -202,6 +235,7 @@ export function createSession(
         }
 
         projection.initialize()
+        refreshTitle()
         if (options.journal && !options.document) {
           await options.journal.initialize(await core.save())
         }
@@ -245,6 +279,7 @@ export function createSession(
           release()
           projection.dispose()
           saveStatus.dispose()
+          title.dispose()
           feature.dispose()
           await options.assets?.dispose()
         }

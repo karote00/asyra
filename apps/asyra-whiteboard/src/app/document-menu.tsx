@@ -1,5 +1,6 @@
+import { IconButton } from './icons'
 import type { BoardController } from '../controllers/board'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { createSession } from '../init/session'
 import {
   download,
@@ -15,6 +16,8 @@ export function DocumentMenu({
   session: ReturnType<typeof createSession>
   controller: BoardController
 }) {
+  const importInput = useRef<HTMLInputElement>(null)
+  const imageInput = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [links, setLinks] = useState<{ edit: string; view: string } | null>(
@@ -34,29 +37,32 @@ export function DocumentMenu({
   }
 
   return (
-    <div className="absolute left-5 top-24 z-20 flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-3 text-xs shadow-sm">
-      <button
+    <div className="absolute left-3 top-[76px] z-30 flex items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white p-1 text-xs shadow-sm md:left-4 md:top-[84px]">
+      <IconButton
+        icon="json"
+        tooltipAlign="start"
+        label="Export JSON"
         disabled={busy}
         onClick={() =>
           void run(async () =>
             download(await exportDocument(session), 'whiteboard.json')
           )
         }
-      >
-        Export JSON
-      </button>
-      <button
+      />
+      <IconButton
+        icon="export"
+        label="Export PNG"
         disabled={busy}
         onClick={() =>
           void run(async () =>
             download(await exportPng(session), 'whiteboard.png')
           )
         }
-      >
-        Export PNG
-      </button>
+      />
       {!session.readOnly && (
-        <button
+        <IconButton
+          icon="share"
+          label="Share board"
           disabled={busy}
           onClick={() =>
             void run(async () => {
@@ -84,12 +90,10 @@ export function DocumentMenu({
               setLinks({ edit, view })
             })
           }
-        >
-          Share board
-        </button>
+        />
       )}
       {links && (
-        <div className="grid max-w-48 gap-2">
+        <div className="absolute left-0 top-full mt-2 grid w-64 gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-lg">
           <a href={links.edit} target="_blank" rel="noopener noreferrer">
             Open shared board
           </a>
@@ -116,14 +120,20 @@ export function DocumentMenu({
         </div>
       )}
       {!session.readOnly && (
-        <label className="cursor-pointer">
-          Import JSON
+        <div>
+          <IconButton
+            icon="import"
+            label="Import board"
+            disabled={busy}
+            onClick={() => importInput.current?.click()}
+          />
           <input
+            ref={importInput}
             aria-label="Import JSON"
             type="file"
             accept=".json,application/json"
             disabled={busy}
-            className="block max-w-36 text-xs"
+            className="hidden"
             onChange={(event) => {
               const file = event.target.files?.[0]
 
@@ -139,17 +149,23 @@ export function DocumentMenu({
               }
             }}
           />
-        </label>
+        </div>
       )}
       {!session.readOnly && (
-        <label className="cursor-pointer">
-          Add image
+        <div>
+          <IconButton
+            icon="image"
+            label="Insert image"
+            disabled={busy}
+            onClick={() => imageInput.current?.click()}
+          />
           <input
+            ref={imageInput}
             aria-label="Add image"
             type="file"
             accept="image/png,image/jpeg,image/webp"
             disabled={busy}
-            className="block max-w-36 text-xs"
+            className="hidden"
             onChange={(event) => {
               const file = event.target.files?.[0]
 
@@ -183,10 +199,13 @@ export function DocumentMenu({
               }
             }}
           />
-        </label>
+        </div>
       )}
       {error && (
-        <p role="alert" className="max-w-48 text-red-700">
+        <p
+          role="alert"
+          className="absolute left-0 top-full mt-2 w-64 rounded-lg bg-white p-3 text-red-700 shadow-lg"
+        >
           {error}
         </p>
       )}

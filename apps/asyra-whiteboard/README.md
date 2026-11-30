@@ -39,10 +39,16 @@ records accepted scope, current evidence and remaining work. The separate
 
 Open the configured `APP_URL` (default `http://127.0.0.1:5198`). Draw shapes,
 notes, text, freehand, arrows and frames. Select objects to edit border style,
-fill, opacity, radius and text layout. Drag selection handles to resize/rotate;
+fill, opacity, radius and text layout. Rename the board in the top-left title field;
+Enter or blur saves, and Escape discards the draft. The title participates in
+Undo/Redo, local recovery and shared editing. Drag a corner or edge to resize,
+or drag just outside a corner to rotate around the center. Shift preserves
+proportions during resize and snaps rotation to 15-degree increments;
 arrows expose endpoint handles. Shift-select for grouping and alignment.
 Use the object navigator to reach off-screen objects, and the Pan tool or zoom
-controls to navigate. Movement snaps to a 5-unit grid.
+controls to navigate. Movement snaps to a 5-unit grid. Hover or focus icon
+buttons for their action names. Below 768px the bottom controls use two rows,
+and the properties button opens the collapsible inspector.
 
 - Edit a note, cancel once, then apply; try Undo/Redo and reload.
 - Group shapes, resize the group, move it and ungroup; use a Frame to contain

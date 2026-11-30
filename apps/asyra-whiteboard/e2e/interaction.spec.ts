@@ -23,7 +23,7 @@ test('native clipboard preserves a fragment and IME composition does not commit 
   await page.goto('/')
   await draw(page, 'Sticky note', 350, 240, 220, 180)
   await page.getByRole('button', { name: 'Edit text', exact: true }).click()
-  const text = page.getByLabel('Edit text', { exact: true })
+  const text = page.getByRole('textbox', { name: 'Edit text', exact: true })
 
   await text.fill('協作白板輸入法測試')
   await text.dispatchEvent('keydown', {
@@ -71,7 +71,7 @@ test('rounded borders and wrapped labels remain coherent at normal and enlarged 
   await draw(page, 'Sticky note', 300, 480, 220, 180)
   await page.getByRole('button', { name: 'Edit text', exact: true }).click()
   await page
-    .getByLabel('Edit text', { exact: true })
+    .getByRole('textbox', { name: 'Edit text', exact: true })
     .fill(
       'A shared workshop note wraps inside its box without hiding the authored text from the editor.'
     )
@@ -88,7 +88,7 @@ test('rounded borders and wrapped labels remain coherent at normal and enlarged 
     path: info.outputPath('styles-enlarged.png'),
     clip: { x: 240, y: 100, width: 900, height: 720 }
   })
-  await page.getByRole('button', { name: 'Reset', exact: true }).click()
+  await page.getByRole('button', { name: 'Reset zoom', exact: true }).click()
   const pending = page.waitForEvent('download')
 
   await page.getByRole('button', { name: 'Export PNG', exact: true }).click()
@@ -113,9 +113,17 @@ test('arrow endpoint handles rebind and undo in the live canvas', async ({
   await page.mouse.up()
   const bound = await handle.boundingBox()
 
-  expect(bound?.x).toBeCloseTo(442, 0)
+  if (!bound) {
+    throw new Error('Missing bound endpoint')
+  }
+
+  expect(bound.x + bound.width / 2).toBeCloseTo(450, 0)
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   const undone = await handle.boundingBox()
 
-  expect(undone?.x).toBeCloseTo(842, 0)
+  if (!undone) {
+    throw new Error('Missing restored endpoint')
+  }
+
+  expect(undone.x + undone.width / 2).toBeCloseTo(850, 0)
 })

@@ -11,6 +11,7 @@ import {
   DEFAULT_VALUES,
   createValues,
   validatePatch,
+  validateTitle,
   type BoardValues,
   type NodeKind
 } from '../domain/model'
@@ -22,6 +23,7 @@ export interface ClipboardNode {
 }
 
 export interface BoardCommands extends Record<string, unknown> {
+  rename(name: string): void
   align(
     ids: readonly string[],
     alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
@@ -115,6 +117,24 @@ export function createBoardCommands(
   }
 
   return {
+    rename(name) {
+      admit()
+      validateTitle(name)
+      const id = core.getCurrentWorkspaceId()
+
+      if (!id) {
+        throw new Error('Missing workspace')
+      }
+
+      if (core.getElementData(id)?.name === name) {
+        return
+      }
+
+      runTransaction(() => core.updateElementData(id, { name }), {
+        failureKind: 'handler-error'
+      })
+    },
+
     align(ids, alignment) {
       admit()
       existing(ids)

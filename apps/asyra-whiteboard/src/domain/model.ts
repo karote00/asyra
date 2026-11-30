@@ -203,3 +203,9 @@ export function propertySchema(): PropertySchema {
     }))
   }
 }
+
+export function validateTitle(value: unknown): asserts value is string {
+  if (typeof value !== 'string' || !value.trim() || value.length > 120) {
+    throw new Error('Board name must contain 1 to 120 characters')
+  }
+}

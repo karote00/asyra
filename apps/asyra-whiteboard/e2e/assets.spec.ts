@@ -40,7 +40,9 @@ test('image bytes survive reload, portable import into a clean client and PNG ex
     'Saved locally'
   )
   await page.reload()
-  await expect(page.getByLabel('Add image', { exact: true })).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Insert image', exact: true })
+  ).toBeVisible()
   const download = page.waitForEvent('download')
 
   await page.getByRole('button', { name: 'Export JSON', exact: true }).click()

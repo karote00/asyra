@@ -30,6 +30,7 @@ export function admittedChanges(
 
   const childLists = new Map<string, string[]>()
   const parents = new Map<string, string>()
+  const names = new Map<string, string>()
 
   const children = (id: string): string[] => {
     let list = childLists.get(id)
@@ -126,6 +127,36 @@ export function admittedChanges(
             ...(own ? { creations: [], removals: [] } : {})
           }
         ]
+      }
+
+      if (change.kind === 'element-data') {
+        if (
+          change.changes.some(
+            (value) => value.id !== core.getCurrentWorkspaceId()
+          )
+        ) {
+          throw new Error('Only workspace names can be changed')
+        }
+
+        const changes = change.changes.flatMap((value) => {
+          const before =
+            names.get(value.id) ?? core.getElementData(value.id)?.name
+          const field = value.changes[0]
+
+          if (typeof before !== 'string' || !field) {
+            throw new Error('Missing workspace name')
+          }
+
+          const after = field.after as string
+
+          names.set(value.id, after)
+
+          return before === after
+            ? []
+            : [{ ...value, changes: [{ ...field, before }] }]
+        })
+
+        return changes.length ? [{ kind: 'element-data', changes }] : []
       }
 
       if (change.kind === 'element-creation') {
