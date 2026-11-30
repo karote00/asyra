@@ -29,7 +29,12 @@ test('the public content adapter verifies the complete generated inventory', asy
   )
   assert.deepEqual(
     content.sections.get('Start').map(({ id }) => id),
-    ['start/create-design-app', 'start/preset-2d', 'cases/asyra-design']
+    [
+      'start/create-design-app',
+      'start/install-skill',
+      'start/preset-2d',
+      'cases/asyra-design'
+    ]
   )
   assert.deepEqual(
     content.sections.get('Concepts').map(({ id }) => id),

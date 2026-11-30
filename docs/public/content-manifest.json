@@ -22,6 +22,8 @@
       "title": "Asyra Framework",
       "description": "Build domain-owned information products whose visual, collaborative, persistent, and AI-facing capabilities remain composable.",
       "sources": [
+        "sdk/design/README.md",
+        "sdk/design/package.json",
         "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
         "docs/ai/framework/ARCHITECTURE.md"
       ],
@@ -40,11 +42,32 @@
       "packages": ["@asyra/core", "@asyra/preset"]
     },
     {
+      "id": "start/install-skill",
+      "path": "start/install-skill.md",
+      "section": "Start",
+      "title": "Install Asyra Skill in your product",
+      "description": "Install or update the Skill, verify the loaded version and ask for a board with local autosave.",
+      "sources": ["plugins/asyra-skill/README.md", "sdk/design/README.md"],
+      "packages": []
+    },
+    {
+      "id": "start/assess-an-existing-product",
+      "path": "start/assess-an-existing-product.md",
+      "section": "Extend",
+      "title": "Assess an existing product with Asyra",
+      "description": "Use product symptoms to choose a capability and prove whether adoption improves an existing project.",
+      "sources": [
+        "docs/ai/framework/WORKFLOW.md",
+        "docs/ai/framework/rules/computation-ownership-and-reuse.md"
+      ],
+      "packages": ["@asyra/core", "@asyra/feature-system"]
+    },
+    {
       "id": "start/extend-with-ai",
       "path": "start/extend-with-ai.md",
       "section": "Extend",
       "title": "Extend Asyra with an AI coding agent",
-      "description": "Map product problems to Asyra capabilities, assess adoption costs and limits, and verify bounded improvements.",
+      "description": "Describe one product change, see how a coding agent implements it and verify the result.",
       "sources": [
         "docs/ai/framework/WORKFLOW.md",
         "docs/ai/apps/asyra-design/golden-paths/README.md"
@@ -318,6 +341,18 @@
       "description": "Revision 2 clarifies digest algorithms and composition-time reads after independent local acceptance with 31 tests; original input and evidence remain preserved.",
       "sources": ["docs/ai/framework/rules/release-update-guidance.md"],
       "packages": ["@asyra/core", "@asyra/preset"]
+    },
+    {
+      "id": "updates/releases/design-app-cli-060",
+      "path": "updates/releases/design-app-cli-060.md",
+      "section": "Extend",
+      "title": "Design App CLI 0.6.0",
+      "description": "Verified npm delivery of the editable Design App template for Framework 0.6.0.",
+      "sources": [
+        "create-app/asyra-design/package.json",
+        "create-app/asyra-design/template/README.md"
+      ],
+      "packages": []
     },
     {
       "id": "updates/releases/model-text-framework",

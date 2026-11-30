@@ -63,7 +63,7 @@ supply package names or an architecture design you can establish yourself.
 1. Translate the request into an observable product behavior. Identify what
    data must be saved, who can change it and the interactions to support.
    Distinguish assessment from implementation. For feasibility, optimization or
-   adoption, start with the [problem-to-capability guide](references/docs/public/start/extend-with-ai.md#find-capabilities-from-a-product-problem).
+   adoption, start with the [problem-to-capability guide](references/docs/public/start/assess-an-existing-product.md#find-capabilities-from-a-product-problem).
    Trace the actual cause, compare existing-architecture improvements with
    selective Asyra adoption, and state benefits, costs, limits and missing proof.
    An assessment-only request ends with recommendations; it does not authorize

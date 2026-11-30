@@ -1,0 +1,87 @@
+<!-- Generated from docs/public/start/install-skill.md; edit the source and regenerate. External links may describe a newer revision. -->
+
+# Install Asyra Skill in your product
+
+Use this guide to install the Skill in an existing project, confirm which version your agent loaded and try it on an autosaving board.
+
+## Use Asyra Skill with your coding agent
+
+Asyra Skill supplies shared development instructions and maintained reference
+guides to your existing coding agent. Plugins provide tool-specific installation
+wrappers around the same Skill. See the
+<a href="https://github.com/karote00/asyra/blob/main/plugins/asyra-skill/README.md" target="_blank" rel="noopener noreferrer">Asyra Skill installation guide</a> for
+available routes, candidate versions and actual host validation status.
+The host agent owns reasoning, implementation and verification. This development
+Skill is separate from the optional in-app `@asyra/ai-agent-runtime`.
+
+## Install and update in your product
+
+For the published Skill, use the <a href="https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.19" target="_blank" rel="noopener noreferrer">0.1.19 release archives and checksums</a>. Choose the standalone Skill ZIP or plugin ZIP for your host. The GitHub install commands below follow the repository’s main branch and may install a newer candidate.
+
+Choose one installation route, then run its commands from your product root.
+The installer fetches the public GitHub source directly; maintainers do not need
+to register or upload another package. Node.js/npm and Git are required.
+The complete Skill includes `SKILL.md`, `bundle.json` and `references/`.
+
+### OpenSkills
+
+Requires Node.js **20.6.0 or newer** for the pinned installer.
+
+For agents that read `AGENTS.md` and can execute shell commands:
+
+```sh
+npx openskills@1.5.0 install karote00/asyra/plugins/asyra-skill/skills/asyra-skill --universal --yes
+npx openskills@1.5.0 sync --yes
+```
+
+This installs into `.agent/skills/asyra-skill/`. Sync adds the loading workflow
+to `AGENTS.md`; review its changes. Existing prose outside the managed block is
+preserved. The host loads the Skill through `npx openskills@1.5.0 read asyra-skill`;
+that directory alone does not guarantee native discovery in every AI tool.
+Target the complete subdirectory above to avoid installing contributor Skills.
+
+To update later:
+
+```sh
+npx openskills@1.5.0 update asyra-skill
+npx openskills@1.5.0 sync --yes
+```
+
+### Moving from the old name
+
+If you installed `asyra-agent`, preserve any customizations and remove it with
+its original installer or host before installing `asyra-skill`. Updating the old
+identity does not rename it. Use one installation route and start a fresh session.
+
+### Confirm what your agent loaded
+
+Start a fresh session in the product and ask:
+
+```text
+Load the installed Asyra Skill. Read bundle.json beside that exact SKILL.md.
+Report both full paths, pluginVersion and whether the bundled
+references/apps/starter-app/docs/ARCHITECTURE.md exists. Use only the installed
+Skill files. Do not modify files.
+```
+
+The command pins the OpenSkills installer. The GitHub source follows main. Run the update command explicitly when you want to refresh it. Choose one installation route per project and keep local customizations separately. Claude Desktop's cloud settings
+still use the <a href="https://github.com/karote00/asyra/blob/main/plugins/asyra-skill/README.md#claude-desktop-skill-upload" target="_blank" rel="noopener noreferrer">Skill ZIP-upload route</a>.
+
+## Add a board to an existing product
+
+After installation, open a new conversation in the product and ask:
+
+```text
+Add a drawing board that saves automatically.
+```
+
+For an existing React product, the agent should install the Design SDK and give the board a stable storage key. Draw a shape, wait for the local save and reload the page to verify the result. To write the component yourself, follow [Embed the Design SDK](../index.md#embed-the-design-sdk).
+
+## Next
+
+- [Extend your app with an AI coding agent](extend-with-ai.md).
+- [Assess an existing product](assess-an-existing-product.md) before adopting new architecture.
+
+## Canonical sources
+
+- <a href="https://github.com/karote00/asyra/blob/main/plugins/asyra-skill/README.md" target="_blank" rel="noopener noreferrer">Skill installation and host support</a>

@@ -28,12 +28,20 @@
       "wordCount": 313
     },
     {
-      "contentSha256": "bff730cbf00018b8fd54549e5f2a07464c76cfea16e5364654912d4a537af2ad",
+      "contentSha256": "8b5f8c4012b05bee24ce35b7032866414c5e91f9698fd8fd04cad1aa21f7837e",
       "description": "Build domain-owned information products whose visual, collaborative, persistent, and AI-facing capabilities remain composable.",
       "headings": [
         {
           "depth": 1,
           "title": "Asyra Framework"
+        },
+        {
+          "depth": 2,
+          "title": "Start with Asyra Design"
+        },
+        {
+          "depth": 3,
+          "title": "Embed the Design SDK"
         },
         {
           "depth": 2,
@@ -97,10 +105,10 @@
       "path": "index.md",
       "section": "Overview",
       "title": "Asyra Framework",
-      "wordCount": 899
+      "wordCount": 960
     },
     {
-      "contentSha256": "349a0c3ea263637742a863f2e685b01557686ec232ced917f05501b586cfe055",
+      "contentSha256": "5878962452e90bc3af724247ab2ad24462fd8d2c4344a61d7f669c156ea9ae17",
       "description": "Begin with the maintained Asyra Design product template and extend it as an app owner.",
       "headings": [
         {
@@ -169,15 +177,15 @@
       "path": "start/create-design-app.md",
       "section": "Start",
       "title": "Create a complete design app",
-      "wordCount": 682
+      "wordCount": 707
     },
     {
-      "contentSha256": "07a55a414cbd753c3d7eb36e7e1c32c2328629fbf2a700e83f994c2ee78d25a7",
-      "description": "Map product problems to Asyra capabilities, assess adoption costs and limits, and verify bounded improvements.",
+      "contentSha256": "12107e111b0f22adaeb9d39a594bf1142c3dd37b8aad93d7fea1dd62cb301e52",
+      "description": "Install or update the Skill, verify the loaded version and ask for a board with local autosave.",
       "headings": [
         {
           "depth": 1,
-          "title": "Extend Asyra with an AI coding agent"
+          "title": "Install Asyra Skill in your product"
         },
         {
           "depth": 2,
@@ -201,11 +209,32 @@
         },
         {
           "depth": 2,
-          "title": "Integrate official App updates"
+          "title": "Add a board to an existing product"
         },
         {
           "depth": 2,
-          "title": "Describe the product outcome"
+          "title": "Next"
+        },
+        {
+          "depth": 2,
+          "title": "Canonical sources"
+        }
+      ],
+      "id": "start/install-skill",
+      "markdownPath": "docs/public/start/install-skill.md",
+      "packages": [],
+      "path": "start/install-skill.md",
+      "section": "Start",
+      "title": "Install Asyra Skill in your product",
+      "wordCount": 469
+    },
+    {
+      "contentSha256": "55c4974292c59d12682333c845cdd3d80203e8e4e738fa3f1126754c2503bf08",
+      "description": "Use product symptoms to choose a capability and prove whether adoption improves an existing project.",
+      "headings": [
+        {
+          "depth": 1,
+          "title": "Assess an existing product with Asyra"
         },
         {
           "depth": 2,
@@ -253,6 +282,38 @@
         },
         {
           "depth": 2,
+          "title": "Next"
+        },
+        {
+          "depth": 2,
+          "title": "Canonical sources"
+        }
+      ],
+      "id": "start/assess-an-existing-product",
+      "markdownPath": "docs/public/start/assess-an-existing-product.md",
+      "packages": [
+        "@asyra/core",
+        "@asyra/feature-system"
+      ],
+      "path": "start/assess-an-existing-product.md",
+      "section": "Extend",
+      "title": "Assess an existing product with Asyra",
+      "wordCount": 2021
+    },
+    {
+      "contentSha256": "5a4f75bada938d02e69065a2360c6e03024110f36eece7dbd74c82f8c8da15d3",
+      "description": "Describe one product change, see how a coding agent implements it and verify the result.",
+      "headings": [
+        {
+          "depth": 1,
+          "title": "Extend Asyra with an AI coding agent"
+        },
+        {
+          "depth": 2,
+          "title": "Describe the product outcome"
+        },
+        {
+          "depth": 2,
           "title": "The agent derives the technical plan"
         },
         {
@@ -285,6 +346,10 @@
         },
         {
           "depth": 2,
+          "title": "Integrate official App updates"
+        },
+        {
+          "depth": 2,
           "title": "Canonical sources"
         },
         {
@@ -301,7 +366,7 @@
       "path": "start/extend-with-ai.md",
       "section": "Extend",
       "title": "Extend Asyra with an AI coding agent",
-      "wordCount": 3200
+      "wordCount": 885
     },
     {
       "contentSha256": "e582dd2cd484cf36947110632b64120d58051a657ce940acd5a052dab890631c",
@@ -364,7 +429,7 @@
       "wordCount": 556
     },
     {
-      "contentSha256": "36ac56dec5f47165081ad73ba646ff60455b43090a6d5120d0479917230bd0e8",
+      "contentSha256": "f4ce89565753159ea215384e6c27cce5594e2adf7853d3f53f78de1fc699d47b",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -1390,7 +1455,7 @@
       "wordCount": 1162
     },
     {
-      "contentSha256": "fad1881f6caf730c865ce5b0b99b779d58940bd4e66d66339d4a3b1947f1a317",
+      "contentSha256": "6560e93d64506dd14c9fd4651b434bb579389a584dc23d25b762383c1d5159dd",
       "description": "Find per-owner release summaries, verified predecessor boundaries, prerequisites and guide corrections; report gaps and revisit deferred adoption.",
       "headings": [
         {
@@ -1416,7 +1481,7 @@
       "path": "updates/history.md",
       "section": "Extend",
       "title": "Release History and Update Coverage",
-      "wordCount": 467
+      "wordCount": 462
     },
     {
       "contentSha256": "68f855f9e4649a541ca147cd20a48c5033a01ebd06f5083136f1d60b0ae65148",
@@ -1509,6 +1574,27 @@
       "section": "Extend",
       "title": "Adopt Text Across Versions and Resume Partial Adoption",
       "wordCount": 1456
+    },
+    {
+      "contentSha256": "c5d8008300cdf52e4b1974ef71f4b67153a12d5ced62a5bb393e9c47d8fa8016",
+      "description": "Verified npm delivery of the editable Design App template for Framework 0.6.0.",
+      "headings": [
+        {
+          "depth": 1,
+          "title": "Design App CLI 0.6.0"
+        },
+        {
+          "depth": 2,
+          "title": "Canonical sources"
+        }
+      ],
+      "id": "updates/releases/design-app-cli-060",
+      "markdownPath": "docs/public/updates/releases/design-app-cli-060.md",
+      "packages": [],
+      "path": "updates/releases/design-app-cli-060.md",
+      "section": "Extend",
+      "title": "Design App CLI 0.6.0",
+      "wordCount": 44
     },
     {
       "contentSha256": "84bd9a9c23088eb1257c213d2fa9581d0da82340da0afed4811dfb3a1627f553",
@@ -3278,6 +3364,36 @@
   ],
   "releaseHistory": [
     {
+      "id": "design-app-cli-060",
+      "owner": "create-asyra-design-app",
+      "channel": "npm",
+      "status": "verified",
+      "previous": null,
+      "target": {
+        "sourceSha": "d7d7752e62153b743c4504b700532002b653254b",
+        "version": "0.6.0",
+        "integrity": "sha512-utS4PnoU6YO1cUMUwuKcBC5sKQ9gEHWew3MQHkC5HU69ncDLNwt7/l8eDDA+EjzjLnTtqt8V/eU4cmX54w0hFw=="
+      },
+      "requires": [],
+      "evidence": [
+        "https://registry.npmjs.org/create-asyra-design-app/0.6.0",
+        "https://github.com/karote00/asyra/pull/383"
+      ],
+      "changes": [
+        {
+          "change": "editable-design-project",
+          "summary": "Create an editable Design App with published Framework and Knowledge dependencies.",
+          "impact": "no-action",
+          "reason": "Generating a project creates a new directory. Existing generated projects keep their own source.",
+          "guides": []
+        }
+      ],
+      "guideHashes": {},
+      "boundary": "First verified Design App CLI entry in this history.",
+      "path": "updates/releases/design-app-cli-060.md",
+      "title": "Design App CLI 0.6.0"
+    },
+    {
       "id": "model-text-framework",
       "owner": "@fixture/framework",
       "channel": "npm",
@@ -3430,6 +3546,7 @@
       "id": "start",
       "pageIds": [
         "start/create-design-app",
+        "start/install-skill",
         "start/preset-2d",
         "cases/asyra-design"
       ]
@@ -3450,6 +3567,7 @@
       "id": "extend",
       "pageIds": [
         "updates/retained-information-r1",
+        "start/assess-an-existing-product",
         "start/extend-with-ai",
         "build/custom-schema",
         "build/feature-session",
@@ -3462,6 +3580,7 @@
         "updates/history",
         "updates/text-cross-version-example-3",
         "updates/text-cross-version-example-3-r2",
+        "updates/releases/design-app-cli-060",
         "updates/releases/model-text-framework",
         "updates/releases/model-text-app-1",
         "updates/releases/model-text-app-2",

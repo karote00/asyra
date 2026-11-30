@@ -12,7 +12,8 @@ test('Asyra Design is presented as the official product and an App-owned referen
 
   assert.match(page, /official design tool app/i)
   assert.match(page, /reference implementation/i)
-  assert.match(page, /not the\s+Framework owner/i)
+  assert.match(page, /The App owns its tools and panels/i)
+  assert.match(page, /Framework packages own canonical state/i)
   assert.match(page, /https:\/\/design\.asyra\.dev\/\?fileId=demo/)
   assert.equal((page.match(/fileId=demo/g) ?? []).length, 1)
   assert.equal(
@@ -23,7 +24,7 @@ test('Asyra Design is presented as the official product and an App-owned referen
     ).length,
     1
   )
-  assert.match(page, /\/docs\/start\/create-design-app/)
+  assert.match(page, /\/docs#start-with-asyra-design/)
   assert.match(page, /cases\/asyra-design/)
 })
 

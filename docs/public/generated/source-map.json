@@ -24,8 +24,16 @@
     },
     {
       "id": "overview",
-      "pageSha256": "bff730cbf00018b8fd54549e5f2a07464c76cfea16e5364654912d4a537af2ad",
+      "pageSha256": "8b5f8c4012b05bee24ce35b7032866414c5e91f9698fd8fd04cad1aa21f7837e",
       "sources": [
+        {
+          "path": "sdk/design/README.md",
+          "sha256": "16a82f00ced19c2e0e447b6d55888fd20baf18d1bbc95bf891af602f26cb9f78"
+        },
+        {
+          "path": "sdk/design/package.json",
+          "sha256": "63fa775151f1a78aaf3b70c75f8061fb8165fac61fe49bd7643577e36509a0ee"
+        },
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
           "sha256": "af9d878f0ef50a3deeea42fac3bf9b25e40e557e9af46288011b052dddd2643f"
@@ -38,7 +46,7 @@
     },
     {
       "id": "start/create-design-app",
-      "pageSha256": "349a0c3ea263637742a863f2e685b01557686ec232ced917f05501b586cfe055",
+      "pageSha256": "5878962452e90bc3af724247ab2ad24462fd8d2c4344a61d7f669c156ea9ae17",
       "sources": [
         {
           "path": "create-app/asyra-design/package.json",
@@ -51,8 +59,36 @@
       ]
     },
     {
+      "id": "start/install-skill",
+      "pageSha256": "12107e111b0f22adaeb9d39a594bf1142c3dd37b8aad93d7fea1dd62cb301e52",
+      "sources": [
+        {
+          "path": "plugins/asyra-skill/README.md",
+          "sha256": "be429d6f37d6eba7ef7da5a517ccf22aca53b6d35a3b4ced94dad7c131450776"
+        },
+        {
+          "path": "sdk/design/README.md",
+          "sha256": "16a82f00ced19c2e0e447b6d55888fd20baf18d1bbc95bf891af602f26cb9f78"
+        }
+      ]
+    },
+    {
+      "id": "start/assess-an-existing-product",
+      "pageSha256": "55c4974292c59d12682333c845cdd3d80203e8e4e738fa3f1126754c2503bf08",
+      "sources": [
+        {
+          "path": "docs/ai/framework/WORKFLOW.md",
+          "sha256": "228ce8d797faf1eca22a0b4805074c82eedcb9e6bb917b0891971b5208bf1f88"
+        },
+        {
+          "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
+          "sha256": "fba7783b4d820417a0b03116c1fd49ea7c11f9af38a04e73b68c7408204c26d1"
+        }
+      ]
+    },
+    {
       "id": "start/extend-with-ai",
-      "pageSha256": "07a55a414cbd753c3d7eb36e7e1c32c2328629fbf2a700e83f994c2ee78d25a7",
+      "pageSha256": "5a4f75bada938d02e69065a2360c6e03024110f36eece7dbd74c82f8c8da15d3",
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
@@ -80,7 +116,7 @@
     },
     {
       "id": "start/custom-composition",
-      "pageSha256": "36ac56dec5f47165081ad73ba646ff60455b43090a6d5120d0479917230bd0e8",
+      "pageSha256": "f4ce89565753159ea215384e6c27cce5594e2adf7853d3f53f78de1fc699d47b",
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
@@ -362,7 +398,7 @@
     },
     {
       "id": "updates/history",
-      "pageSha256": "fad1881f6caf730c865ce5b0b99b779d58940bd4e66d66339d4a3b1947f1a317",
+      "pageSha256": "6560e93d64506dd14c9fd4651b434bb579389a584dc23d25b762383c1d5159dd",
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
@@ -387,6 +423,20 @@
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
           "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+        }
+      ]
+    },
+    {
+      "id": "updates/releases/design-app-cli-060",
+      "pageSha256": "c5d8008300cdf52e4b1974ef71f4b67153a12d5ced62a5bb393e9c47d8fa8016",
+      "sources": [
+        {
+          "path": "create-app/asyra-design/package.json",
+          "sha256": "ac3ceab786d6401f4ae761ccc529f2f9c0fe2c862852cbec7cfb7b4c19c3dfa5"
+        },
+        {
+          "path": "create-app/asyra-design/template/README.md",
+          "sha256": "b64b764309bc9169c31abcb4704413fdff63377514c3803216efd19c32b14e9e"
         }
       ]
     },
@@ -868,7 +918,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "866be906f80679e8145858fed1d30effbab05a06ccde3226a74a3e71957e6c7f"
+          "sha256": "0304e5bc19b3c83eb27afaada05f4ae0fecb8ea9c374e917f2905ff8a82499a9"
         }
       ]
     },

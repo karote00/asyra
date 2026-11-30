@@ -443,6 +443,15 @@ export const validatePublicDocumentation = async ({ repositoryRoot }) => {
   const root = path.resolve(repositoryRoot)
   const bundle = await checkPublicDocumentation({ repositoryRoot: root })
   const content = await readPublicContentContract({ repositoryRoot: root })
+  const design = JSON.parse(
+    fs.readFileSync(path.join(root, 'sdk/design/package.json'), 'utf8')
+  )
+  const importIndex = {
+    packages: [
+      ...bundle.apiIndex.packages,
+      { name: design.name, publicEntries: Object.keys(design.exports) }
+    ]
+  }
   const expectedMarkdown = new Set(
     content.pages.map((page) => path.resolve(root, 'docs/public', page.path))
   )
@@ -507,7 +516,7 @@ export const validatePublicDocumentation = async ({ repositoryRoot }) => {
 
     typescriptSnippetCount += validateTypeScriptSnippets({ page, source })
     validatePublicImportMentions({
-      apiIndex: bundle.apiIndex,
+      apiIndex: importIndex,
       pageId: page.id,
       source
     })

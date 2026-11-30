@@ -21,8 +21,8 @@ test('documentation authority and exact page inventory are frozen', () => {
     'docs/ai/framework/plans/completed/asyra-public-package-documentation-plan.md'
   )
   assert.ok(fs.existsSync(path.join(repoRoot, data.authority.specPath)))
-  assert.equal(data.pageIds.length, 46)
-  assert.equal(new Set(data.pageIds).size, 46)
+  assert.equal(data.pageIds.length, 48)
+  assert.equal(new Set(data.pageIds).size, 48)
   assert.equal(data.packageGuideIds.length, 19)
   assert.deepEqual(
     data.pageIds.filter((id) => id.startsWith('reference/packages/')),

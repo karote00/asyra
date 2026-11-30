@@ -4,6 +4,8 @@
 copy of the complete Asyra Design product so you can use or extend a working
 design tool instead of assembling every capability first.
 
+Already have an application? [Embed the Design SDK](../index.md#embed-the-design-sdk) to add the editor to an existing page.
+
 ## Prerequisites
 
 - Node.js `24.x`
@@ -13,12 +15,12 @@ design tool instead of assembling every capability first.
 ## Create and start
 
 ```shell
-npx create-asyra-design-app my-project
+npx create-asyra-design-app@0.6.0 my-project --package-manager=npm
 cd my-project
-yarn start
+npm run start
 ```
 
-For non-interactive setup, select the package manager explicitly:
+For a Yarn project, select Yarn and run the start command printed by the CLI:
 
 ```shell
 npx create-asyra-design-app my-project --package-manager=yarn

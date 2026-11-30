@@ -26,6 +26,7 @@ const PAGE_KEYS = [
 
 const START_PAGE_IDS = new Set([
   'start/create-design-app',
+  'start/install-skill',
   'start/preset-2d',
   'cases/asyra-design'
 ])
@@ -42,6 +43,7 @@ const CONCEPT_PAGE_IDS = new Set([
 
 const EXTEND_PAGE_IDS = new Set([
   'start/extend-with-ai',
+  'start/assess-an-existing-product',
   'build/custom-schema',
   'build/feature-session',
   'build/hierarchy-groups',

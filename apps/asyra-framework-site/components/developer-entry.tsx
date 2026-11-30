@@ -3,7 +3,7 @@ export function DeveloperEntry() {
     <section
       id="build-with-ai"
       aria-labelledby="developer-entry-title"
-      className="mt-10 grid gap-6 rounded-xl border border-[#183f35]/25 bg-white/35 p-6 md:grid-cols-[1fr_auto] md:items-center lg:p-8"
+      className="border-t border-[#183f35]/30 pt-6"
     >
       <div>
         <h3
@@ -13,11 +13,12 @@ export function DeveloperEntry() {
           Asyra Skill
         </h3>
         <p className="max-w-2xl pt-3 text-base leading-relaxed opacity-75">
-          Give your existing AI coding agent Asyra’s architecture guidance and
-          workflows, then start implementing your features.
+          Ask your existing AI coding agent to add an autosaving board. The
+          Skill helps it choose the SDK and test the integration in your
+          project.
         </p>
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-base md:flex-col md:items-start">
+      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
         <a
           href="https://github.com/karote00/asyra/blob/main/plugins/asyra-skill/README.md"
           target="_blank"
@@ -27,7 +28,7 @@ export function DeveloperEntry() {
           Get Asyra Skill ↗
         </a>
         <a
-          href="/docs/start/extend-with-ai"
+          href="/docs/start/install-skill"
           className="inline-flex min-h-11 items-center border-b border-current pb-2"
         >
           Build with AI guide →

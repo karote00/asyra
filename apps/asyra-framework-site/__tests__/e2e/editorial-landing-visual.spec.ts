@@ -333,6 +333,26 @@ for (const width of [394, 820, 1440, 2560]) {
       expect.soft(Math.abs(box.x - story.x)).toBeLessThanOrEqual(1)
     }
 
+    const action = closing.getByRole('link', { name: 'Explore the framework' })
+    const gap = await action.evaluate((link) => {
+      const label = link.firstChild
+      const arrow = link.querySelector('span')
+
+      if (!label || !arrow) {
+        throw new Error('Missing closing link label or arrow')
+      }
+
+      const range = document.createRange()
+
+      range.selectNodeContents(label)
+
+      return (
+        arrow.getBoundingClientRect().left - range.getBoundingClientRect().right
+      )
+    })
+
+    expect(gap).toBeGreaterThan(0)
+    expect(gap).toBeLessThanOrEqual(10)
     await closing.screenshot({
       path: testInfo.outputPath(`closing-${width}.png`)
     })
