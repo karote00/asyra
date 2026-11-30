@@ -1,0 +1,164 @@
+# Whiteboard Product Contract
+
+Status: scope accepted for App implementation; acceptance pending. Updated 2026-11-30.
+The plan owns sequencing; the Flow document owns architecture and handoffs.
+
+## Product outcome
+
+A product team embeds an editable whiteboard, adds its own typed business node
+and controls, persists the board in its own storage, and optionally connects a
+self-hosted collaboration service. The standalone App exercises the same domain
+and command path that the SDK will expose. Customers should not need Framework
+internals to integrate it.
+
+Primary initial customers are B2B product teams adding planning, workshop and
+lightweight diagramming to an existing product. A hosted general-purpose
+whiteboard business, a vector-design replacement and full tldraw parity are not
+v1 commitments. This customer hypothesis still needs design-partner validation.
+
+## Delivery tiers
+
+| Capability | Local App alpha | SDK developer beta | Commercial v1 |
+| --- | --- | --- | --- |
+| Pan, zoom, select, move, resize, rotate, duplicate, delete, group, order | Required | Required | Required |
+| Rectangle, ellipse, freehand, plain text, sticky note, straight arrow | Required | Required | Required |
+| Bound arrow endpoints and editable labels | Required | Required | Required |
+| Local persistence, JSON import/export, PNG export | Required | Required | Required |
+| Image upload and durable asset references | Required | Host adapter | Host adapter |
+| Custom nodes, commands, UI slots, theme and read-only mode | App seams | Public contract | Supported contract |
+| React embed and plain JavaScript mount | Deferred | Required | Required |
+| Two simultaneous independent boards | Lifecycle proof | Required | Required |
+| Shared board, presence, reconnect and authorization | Required | Required | Required self-hosted option |
+| Managed collaboration hosting, billing portal, AI assistant | Excluded | Excluded | Deferred |
+| Rich text, video, comments, voting, timers, presentations, orthogonal routing | Deferred | Deferred | Deferred |
+
+Desktop Chrome, Safari and Firefox are the proposed supported browser set;
+mobile touch and stylus require an explicit device qualification pass before a
+support promise. Keyboard access and IME-safe text editing are v1 requirements.
+Use English and Traditional Chinese IME cases. Do not promise screen-reader
+canvas parity without a tested accessible object-navigation alternative.
+
+## Editing semantics
+
+- One completed gesture or command is one intended Undo entry. Selection,
+  camera, presence and unfinished text drafts are not saved document edits.
+- Drag Escape rolls back; pointer completion commits. Text accepts on explicit
+  completion outside IME composition; Escape discards the draft. Focus changes
+  cannot silently drop a rejected draft. Define tool interruption before wiring.
+- Read-only mode rejects mutations through both UI and programmatic commands;
+  it permits camera navigation, selection and export. Server permissions remain
+  authoritative for collaboration; hiding a toolbar is not authorization.
+- Sticky notes own text, color and explicit dimensions. v1 uses plain text with
+  wrapping; no implicit auto-resize during typing. Overflow policy must remain
+  consistent in editor, render and export and is decided in phase P0.
+- An arrow endpoint is either a free document-space point or an explicit binding
+  to a target ID and normalized anchor. The binding owner derives its position;
+  render, hit testing and export consume the same derived geometry. Straight
+  arrows are v1; routing around obstacles is deferred.
+- Moving or resizing a target updates bound endpoints. Deleting a target detaches
+  attached endpoints at their last resolved positions in the same transaction.
+  Undo restores both target and bindings. Duplicating a selected subgraph remaps
+  internal references; links to unselected targets become free endpoints.
+- Group transforms preserve endpoint meaning. Nested groups, target rotation,
+  zero-size targets, self-bindings and cycles require explicit admission rules
+  in P0; unreviewed cases block the binding implementation, not just its release.
+- Freehand means sampled pointer strokes, not the Design Bezier pen. Decide
+  pressure and simplification semantics with source-space tests before claiming
+  support; no screenshot-only or fixture-specific geometry fixes.
+
+## Public boundaries
+
+The future SDK package coordinate is proposed as `@asyra/whiteboard`; it does
+not exist yet. Public names and option types must be reviewed before publishing.
+
+| Input surface | Expected output and failure contract |
+| --- | --- |
+| Mount with container, initial document, feature policy and adapters | An asynchronous ready editor or structured startup failure; no partially ready editor |
+| Registered typed node schema and command | Validated canonical update or rejected result; no partial batch writes |
+| Observation subscription | Stable scoped read model and unsubscribe handle; no editable document mirror |
+| Save/load or import/export | Versioned document and asset references, or diagnostics preserving the current board |
+| Asset provider | Durable asset identity and bytes acknowledgement, or visible retryable failure |
+| Collaboration provider | Ordered publication acknowledgement and validated inbound changes; separate ephemeral presence |
+| Destroy or document replacement | Awaited teardown; retired callbacks cannot write into a successor |
+
+Proposed modules are the main editor API, React binding and optional UI entry.
+Keep the command vocabulary small: create/update/remove, selection, camera,
+history, subscriptions, explicit document operations and lifecycle. UI and SDK
+commands enter the same registered Features. Do not expose Core, private
+singletons, a transport-specific socket or renderer internals as the public API.
+
+Custom nodes must declare saved schema, rendering, bounds/hit behavior, editing
+capabilities and export behavior. Unknown node types and unsupported schema
+versions must produce diagnostics before replacing the active board, never
+silently discard content. Extension migrations are explicit load paths. Decide
+whether custom DOM-rendered nodes are supportable in P0; do not advertise them
+based only on Design's field-based node extension.
+
+## Document and asset ownership
+
+Scene Tree and Props remain canonical. Define one versioned whiteboard envelope
+with document identity, schema version, element records, bindings and asset
+references. Reuse existing primitive contracts when semantically equivalent.
+Do not freeze wire keys before owner review; no Design document compatibility
+or tldraw import is implied. Unsupported formats are rejected explicitly.
+
+Load validates the envelope, required registrations and assets before canonical
+application. Framework field fallback remains its own contract; App admission
+must reject destructive incompatibility before that path. Export reports
+missing assets/fonts and unsupported custom renderers rather than exporting a
+silently incomplete image. JSON carries references plus a documented asset
+transfer procedure; it is not automatically a self-contained archive.
+
+Persistence consumes committed document publications through one session owner.
+Runtime commit, local recovery, remote acceptance and durable server storage are
+separate states. No-op/cancel/selection operations cause no document save.
+A stable board storage identity is host supplied; it is never a shared default
+across mounted boards. Retry preserves publication order and acknowledgement
+identity. Durable asset bytes must precede durable references; deletion must
+respect Undo, pending publications and recovery retention.
+
+## Collaboration boundary
+
+The optional collaboration adapter transports changes and awareness; the host
+owns authentication, room access, tenant isolation, authoritative admission,
+conflict handling and durable recovery. Remote application is validated state
+application, not new local intent: no outbound echo or local Undo entry.
+
+Commercial release requires a reviewed concurrent-edit and local-Undo policy,
+reconnect recovery, duplicate/out-of-order delivery handling, permission changes
+mid-session, target-delete/binding-edit conflicts and room replacement tests.
+Do not claim conflict-free merging or offline durability from transport alone.
+AI, if later added, uses the same Features and permissions; it is not required
+for the first commercial SDK.
+
+## Acceptance cases
+
+| Case | Observable result |
+| --- | --- |
+| C1 - Empty and first edit | Empty board is usable; create/move/Undo/Redo produces correct canonical state and one intended history entry |
+| C2 - Connected diagram | Two notes and a bound arrow remain consistent through move, resize, group, duplicate, delete and replay |
+| C3 - Text and freehand | IME composition is preserved; cancel leaves no edit; stroke geometry agrees across render, hit and PNG |
+| C4 - Save and recover | Two edits during a pending write retain order; failure is visible; retry and reload restore the acknowledged document |
+| C5 - Invalid admission | Unknown type/version, bad fields, missing assets and oversized input do not partially replace a valid board |
+| C6 - Embedded extension | A typed business node and external control use ordinary history, persistence, hit and export paths |
+| C7 - Lifetime isolation | Two boards isolate document, history, tools, storage and subscriptions; late callbacks after replacement are rejected |
+| C8 - Shared session | Two clients converge under the reviewed conflict policy; presence is ephemeral; reconnect does not echo or duplicate edits |
+| C9 - Read-only and permission | UI, host commands and remote admission respect their respective mutation authority |
+| C10 - Bounded work | Unrelated changes trigger no unrelated geometry preparation; camera movement does not serialize documents or rebuild bindings |
+| C11 - Consumer artifact | Packed SDK runs in clean React and JavaScript hosts without repository aliases, private App imports or server dependencies |
+| C12 - Release preservation | Shared-owner changes retain Design and existing SDK accepted behavior on the release source |
+
+The phase plan identifies when each case becomes executable. No case is passed
+by this document. Commercial completion requires all cases, supported-device
+qualification, reviewed distribution terms and explicit release authorization.
+
+## Accepted App additions
+
+Frames organize spatial regions and move their contained objects. Shape styles
+include border color/width/solid/dashed/dotted/none, fill color/none and opacity,
+corner radius and whole-object opacity. Shape labels expose size/color and
+horizontal/vertical alignment. Multi-selection style changes form one Undo entry.
+All style edits use canonical validated fields and the ordinary collaboration path.
+UI theme remains separate from saved object style. Gradient/pattern fills, multiple
+strokes and shadows remain deferred. Collaboration is part of the App milestone,
+not deferred until SDK extraction.

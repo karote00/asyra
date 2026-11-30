@@ -83,3 +83,8 @@ trial cache. The command prints the product directory and archive paths.
 
 [Read-only access after entitlement expiry](entitlement-read-only.md) describes how the host supplies feature availability and how installed extension
 controls preserve readable values while editing is unavailable.
+
+## Planned Whiteboard SDK
+
+[Whiteboard SDK extraction plan](plans/whiteboard-sdk-plan.md) depends on the
+separate Whiteboard App milestone. No Whiteboard SDK package is available yet.
