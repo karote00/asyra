@@ -617,3 +617,9 @@ naming pass. The complete owned-server rehearsal passes 32 browser cases with
 zero skips/retries and no remaining listener on its temporary port. One earlier
 sharing-dialog assertion failed during the first rehearsal; the unchanged oracle
 passes both alone and in the final stable-source full run. No retry was added.
+
+A7 integration completed on 2026-12-01: PR #385 merged into main as
+`478189c13dc4a48bf620c131aff6cc9e8c84b1b0` after all 24 required CI checks passed
+on head `7e8e521d37dffc782307f11659fc507a2215adb0`. Unselected checks remain
+explicitly skipped by the scope contract. SDK delivery continues in its separate
+plan and pull request; no registry publication or deployment was performed.

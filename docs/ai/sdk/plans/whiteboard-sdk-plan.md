@@ -1,7 +1,8 @@
 # Whiteboard SDK Extraction Plan
 
-Status: SDK v0.1.0 implemented; final delivery qualification in progress. Updated: 2026-12-01.
-The App completed delegated acceptance; its separate main integration is running.
+Status: SDK v0.1.0 implemented and locally qualified. Updated: 2026-12-01.
+The associated SDK pull request owns remote CI and main integration. Registry
+publication remains a separate operation.
 
 The App owns canonical whiteboard behavior. This SDK owns embedding, typed host
 extensions, UI composition, provider adapters, isolated instances, packaging,
@@ -60,11 +61,13 @@ Recheck current terms before making any competitive price comparison.
 
 ## P3 - Extract and prove the SDK
 
-Status: in progress. Owner: Whiteboard task owner. Version: `0.1.0`.
+Status: implementation and local qualification complete. Owner: Whiteboard task owner. Version: `0.1.0`.
 Asa authorized implementation, a separate worktree/PR, and merging after all
-required CI passes on 2026-12-01. The accepted App source is `c20541de`;
-SDK development uses that source while App integration runs. Rebase this branch
-onto the merged App main before delivery. App and SDK retain separate PRs.
+required CI passes on 2026-12-01. App PR #385 merged as
+`478189c13dc4a48bf620c131aff6cc9e8c84b1b0` after 24 required checks passed.
+The SDK branch is rebased onto that main source; its implementation, fixtures,
+packaging and offline guides are byte-identical to their qualified pre-rebase
+source. App and SDK retain separate PRs.
 
 ### Bounded contract
 
