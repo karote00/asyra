@@ -388,8 +388,8 @@ yarn release:full --prod=asyra-design
 ```
 
 `release:validate --framework` runs clean, build, lint and workspace tests for
-the fixed public Framework package allowlist. It also checks release inventory,
-publisher contracts and clean-consumer contracts. The immutable install,
+the fixed public Framework package allowlist. It also checks release inventory and publisher contracts. The packed consumer
+runs after the tarballs exist. The immutable install,
 security audit, generated Turbo graph check and dependency declaration check
 use the shared repository configuration. Framework validation can run in a
 clean checkout with no SDK build output. SDK builds and product tests belong

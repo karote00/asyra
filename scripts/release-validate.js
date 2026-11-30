@@ -83,7 +83,7 @@ const commands = [
         'yarn eslint ' + frameworkDirectories.join(' '),
         frameworkTasks('test:ci'),
         'yarn release:records',
-        'node --test scripts/__tests__/framework-release-packages.test.mjs scripts/__tests__/framework-release-artifacts.test.mjs scripts/__tests__/framework-release-publisher.test.mjs scripts/__tests__/release-package-artifacts.test.mjs scripts/__tests__/release-clean-consumer.test.mjs scripts/__tests__/release-guidance.test.mjs scripts/__tests__/release-guidance-squash.test.mjs'
+        'node --test scripts/__tests__/framework-release-packages.test.mjs scripts/__tests__/framework-release-artifacts.test.mjs scripts/__tests__/framework-release-publisher.test.mjs scripts/__tests__/release-guidance.test.mjs scripts/__tests__/release-guidance-squash.test.mjs'
       ]
     : [
         'yarn clean',
