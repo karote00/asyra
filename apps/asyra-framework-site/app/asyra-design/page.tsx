@@ -64,10 +64,8 @@ export default async function AsyraDesignPage() {
         </p>
         <h1>A complete design tool. Built with Asyra.</h1>
         <p>
-          Try the editor, embed its board in your product, or start from the
-          complete App source. Asyra Skill can guide your coding agent through
-          the integration. The App owns its tools and panels. The Framework owns
-          shared infrastructure such as transactions and Undo/Redo.
+          Embed the board with the Design SDK, ask Asyra Skill for help, or use
+          the CLI to get the editable app source.
         </p>
         <div className="support-actions">
           <a
@@ -105,9 +103,10 @@ export default async function AsyraDesignPage() {
         </div>
         <div className="support-section__copy">
           <p>
-            Features own bounded behavior. Common APIs own reusable mutations.
-            Framework packages own canonical state and transaction guarantees.
-            React and rendering remain projections, not hidden authorities.
+            The App owns its tools and panels. Common APIs own reusable
+            mutations. Framework packages own canonical state and transaction
+            guarantees. React and rendering remain projections, not hidden
+            authorities.
           </p>
           <p>
             Replace the design-tool policy with the knowledge, rules, and visual

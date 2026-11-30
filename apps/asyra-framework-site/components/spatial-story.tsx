@@ -707,7 +707,7 @@ export function SpatialStory({
             data-site-cta=""
             href="/docs#start-with-asyra-design"
           >
-            Start building with Asyra Design ↗
+            Start building ↗
           </a>
           <details className="relative lg:hidden">
             <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded border border-[#183f35]/25 px-3 py-2">
