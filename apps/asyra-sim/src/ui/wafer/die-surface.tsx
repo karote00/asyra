@@ -1,4 +1,13 @@
-import { useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode
+} from 'react'
+import { BathLoading } from './bath-loading'
+import { cameraAxes } from './wafer-camera'
 import { orbitSpatialCamera, type SpatialCamera } from '@asyra/preset/spatial'
 import {
   fieldHeight,
@@ -8,7 +17,6 @@ import {
   type WaferRecipe
 } from '../../analysis/wafer/process'
 import {
-  BathLoading,
   bathColor,
   resistColor,
   siliconColor,
@@ -34,13 +42,7 @@ function dieProjection(
   visibleDepth: number,
   relief: number
 ) {
-  const [x, h, z] = camera.position
-  const horizontal = Math.hypot(x, z),
-    radius = Math.hypot(horizontal, h)
-  const sinYaw = x / horizontal,
-    cosYaw = z / horizontal
-  const sinTilt = h / radius,
-    cosTilt = horizontal / radius
+  const { sinYaw, cosYaw, sinTilt, cosTilt } = cameraAxes(camera)
   const width = 336,
     depth = (width * fieldHeight) / fieldWidth
   const heightSpan = relief + 39
@@ -53,8 +55,8 @@ function dieProjection(
   const scale = Math.min(1, 430 / spanX, 211 / spanY)
 
   return {
-    nearX: x >= 0 ? NX : 0,
-    nearY: z >= 0 ? NY : 0,
+    nearX: sinYaw >= 0 ? NX : 0,
+    nearY: cosYaw >= 0 ? NY : 0,
 
     point(u: number, v: number, height: number) {
       const dx = (u - 0.5) * width,
@@ -200,20 +202,31 @@ function SurfacePlot({
 }: SurfaceProps & { camera: SpatialCamera }) {
   const visibleDepth =
     (fieldHeight / 2 - (cut ?? -fieldHeight / 2)) / fieldHeight
-  const distances = useMemo(() => {
-    const values = new Float64Array((NX + 1) * (NY + 1))
+  const grid = useMemo(() => {
+    const ids = new Uint16Array((NX + 1) * (NY + 1))
+    const lookup = new Map<number, number>()
+    const distances: number[] = []
 
     for (let row = 0; row <= NY; row++) {
       for (let col = 0; col <= NX; col++) {
-        values[row * (NX + 1) + col] = maskDistance(
+        const d = maskDistance(
           recipe.mask,
           (col / NX - 0.5) * fieldWidth,
           (0.5 - (row / NY) * visibleDepth) * fieldHeight
         )
+        let id = lookup.get(d)
+
+        if (id === undefined) {
+          id = distances.length
+          distances.push(d)
+          lookup.set(d, id)
+        }
+
+        ids[row * (NX + 1) + col] = id
       }
     }
 
-    return values
+    return { ids, distances }
   }, [recipe.mask, visibleDepth])
   const relief =
     cut === undefined
@@ -231,29 +244,48 @@ function SurfacePlot({
     () => resistLayer(maskCells, relief, view),
     [maskCells, relief, view]
   )
-  const heights = useMemo(
-    () => distances.map((d) => oxideRemaining(recipe.oxideNm, travel, d)),
-    [distances, recipe.oxideNm, travel]
-  )
+  const heights = useMemo(() => {
+    return grid.distances.map((d) => oxideRemaining(recipe.oxideNm, travel, d))
+  }, [grid, recipe.oxideNm, travel])
   const rows = useMemo(() => {
-    const heightAt = (x: number, y: number) => heights[y * (NX + 1) + x]
+    const heightAt = (x: number, y: number) =>
+      heights[grid.ids[y * (NX + 1) + x]]
 
-    // Camera motion changes painter order, but not which cells share height and color.
-    return Array.from({ length: NY }, (_, y) => {
+    function sameRow(a: number, b: number) {
+      for (let x = 0; x <= NX; x++) {
+        if (heightAt(x, a) !== heightAt(x, b)) {
+          return false
+        }
+      }
+
+      return true
+    }
+
+    const bands = []
+
+    for (let y = 0; y < NY;) {
+      let bottom = y + 1
+
+      if (sameRow(y, bottom)) {
+        while (bottom < NY && sameRow(y, bottom + 1)) {
+          bottom++
+        }
+      }
+
       const faces: { left: number; right: number; color: string }[] = []
 
       for (let x = 0; x < NX;) {
         const a = heightAt(x, y),
           b = heightAt(x + 1, y),
-          c = heightAt(x + 1, y + 1),
-          d = heightAt(x, y + 1)
+          c = heightAt(x + 1, bottom),
+          d = heightAt(x, bottom)
         let end = x + 1
 
-        if (b === a && c === a && d === a) {
+        if (b === a && c === d) {
           while (
             end < NX &&
             heightAt(end + 1, y) === a &&
-            heightAt(end + 1, y + 1) === a
+            heightAt(end + 1, bottom) === d
           ) {
             end++
           }
@@ -272,15 +304,22 @@ function SurfacePlot({
         x = end
       }
 
-      return faces
-    })
-  }, [heights, recipe.oxideNm])
+      bands.push({ top: y, bottom, faces })
+      y = bottom
+    }
+
+    return bands
+  }, [heights, grid, recipe.oxideNm])
   const polygons = useMemo(() => {
     const point = (col: number, row: number, height: number) =>
       view.point(col / NX, (row / NY) * visibleDepth, height)
 
     const surfacePoint = (col: number, row: number) =>
-      point(col, row, (relief * heights[row * (NX + 1) + col]) / recipe.oxideNm)
+      point(
+        col,
+        row,
+        (relief * heights[grid.ids[row * (NX + 1) + col]]) / recipe.oxideNm
+      )
 
     // Merge runs of like material and constant height along each scanline. Sloped faces keep their individual vertices.
     const groups: { color: string; paths: string[] }[] = []
@@ -296,9 +335,12 @@ function SurfacePlot({
       group.paths.push('M' + points.map(pt).join('L') + 'Z')
     }
 
-    for (let scan = 0; scan < NY; scan++) {
-      const y = view.nearY === NY ? scan : NY - scan - 1
-      const row = rows[y]
+    for (let scan = 0; scan < rows.length; scan++) {
+      const {
+        top: y,
+        bottom,
+        faces: row
+      } = rows[view.nearY === NY ? scan : rows.length - scan - 1]
 
       for (let i = 0; i < row.length; i++) {
         const { left, right, color } =
@@ -307,8 +349,8 @@ function SurfacePlot({
         add(color, [
           surfacePoint(left, y),
           surfacePoint(right, y),
-          surfacePoint(right, y + 1),
-          surfacePoint(left, y + 1)
+          surfacePoint(right, bottom),
+          surfacePoint(left, bottom)
         ])
       }
     }
@@ -322,14 +364,30 @@ function SurfacePlot({
       ])
     }
 
-    for (let col = 0; col < NX; col++) {
-      side(col, view.nearY, col + 1, view.nearY, '#528e9e')
+    function edgeWalls(alongX: boolean, limit: number) {
+      const x = (i: number) => (alongX ? i : view.nearX)
+
+      const y = (i: number) => (alongX ? view.nearY : i)
+
+      const height = (i: number) => heights[grid.ids[y(i) * (NX + 1) + x(i)]]
+
+      for (let i = 0; i < limit;) {
+        let end = i + 1
+        const h = height(i)
+
+        if (height(end) === h) {
+          while (end < limit && height(end + 1) === h) {
+            end++
+          }
+        }
+
+        side(x(i), y(i), x(end), y(end), alongX ? '#528e9e' : '#659fac')
+        i = end
+      }
     }
 
-    for (let row = 0; row < NY; row++) {
-      side(view.nearX, row, view.nearX, row + 1, '#659fac')
-    }
-
+    edgeWalls(true, NX)
+    edgeWalls(false, NY)
     const { nearX, nearY } = view
     const base = [
       point(NX - nearX, nearY, 0),
@@ -360,7 +418,7 @@ function SurfacePlot({
 
     const liquidBoundary = (col: number, row: number) =>
       pt(
-        distances[row * (NX + 1) + col] > 0
+        grid.distances[grid.ids[row * (NX + 1) + col]] > 0
           ? point(col, row, relief + 8)
           : surfacePoint(col, row)
       )
@@ -471,7 +529,7 @@ function SurfacePlot({
       </>
     )
   }, [
-    distances,
+    grid,
     recipe.oxideNm,
     stage,
     heights,
@@ -494,18 +552,6 @@ function SurfacePlot({
       className="block w-full cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline focus-visible:outline-2"
     >
       {polygons}
-      {stage === 'etch' && (
-        <g fill="#205d80">
-          <text x="436" y="20" textAnchor="end" fontSize="14" fontWeight="600">
-            Buffered oxide etchant
-          </text>
-          <path
-            d={`M327 25 L302 31 L${pt(view.point(0.5, view.nearY === NY ? 0 : visibleDepth, relief + 19))}`}
-            stroke="#287da9"
-            fill="none"
-          />
-        </g>
-      )}
     </svg>
   )
 }
@@ -514,8 +560,31 @@ export function DieSurface({
   loading,
   ...props
 }: SurfaceProps & { loading?: number }) {
-  const [camera, setCamera] = useState(initialCamera)
+  const [dieCamera, setDieCamera] = useState(initialCamera)
+  const [bathCamera, setBathCamera] = useState(initialCamera)
+
+  return loading === undefined ? (
+    <OrbitViewport key="die" camera={dieCamera} setCamera={setDieCamera}>
+      <SurfacePlot {...props} camera={dieCamera} />
+    </OrbitViewport>
+  ) : (
+    <OrbitViewport key="bath" camera={bathCamera} setCamera={setBathCamera}>
+      <BathLoading progress={loading} camera={bathCamera} />
+    </OrbitViewport>
+  )
+}
+
+function OrbitViewport({
+  camera,
+  setCamera,
+  children
+}: {
+  camera: SpatialCamera
+  setCamera: (camera: SpatialCamera) => void
+  children: ReactNode
+}) {
   const drag = useRef<{
+    target: HTMLDivElement
     id: number
     x: number
     y: number
@@ -524,9 +593,29 @@ export function DieSurface({
     camera: SpatialCamera
   } | null>(null)
 
-  if (loading !== undefined) {
-    return <BathLoading progress={loading} />
-  }
+  const release = useCallback((id?: number) => {
+    const active = drag.current
+
+    if (!active || (id !== undefined && id !== active.id)) {
+      return
+    }
+
+    drag.current = null
+    if (active.target.hasPointerCapture(active.id)) {
+      active.target.releasePointerCapture(active.id)
+    }
+  }, [])
+
+  useEffect(() => {
+    const cancel = () => release()
+
+    window.addEventListener('blur', cancel)
+
+    return () => {
+      window.removeEventListener('blur', cancel)
+      cancel()
+    }
+  }, [release])
 
   return (
     <>
@@ -539,6 +628,7 @@ export function DieSurface({
           const box = event.currentTarget.getBoundingClientRect()
 
           drag.current = {
+            target: event.currentTarget,
             id: event.pointerId,
             x: event.clientX,
             y: event.clientY,
@@ -555,6 +645,15 @@ export function DieSurface({
             return
           }
 
+          if (
+            !(event.buttons & 1) ||
+            !event.currentTarget.hasPointerCapture(event.pointerId)
+          ) {
+            release(event.pointerId)
+
+            return
+          }
+
           setCamera(
             orbitSpatialCamera(
               start.camera,
@@ -564,11 +663,9 @@ export function DieSurface({
             )
           )
         }}
-        onLostPointerCapture={(event) => {
-          if (drag.current?.id === event.pointerId) {
-            drag.current = null
-          }
-        }}
+        onPointerUp={(event) => release(event.pointerId)}
+        onPointerCancel={(event) => release(event.pointerId)}
+        onLostPointerCapture={(event) => release(event.pointerId)}
         onKeyDown={(event) => {
           if (event.key === 'Home') {
             event.preventDefault()
@@ -590,12 +687,10 @@ export function DieSurface({
           }
 
           event.preventDefault()
-          setCamera((current) =>
-            orbitSpatialCamera(current, delta[0], delta[1], orbitLimits)
-          )
+          setCamera(orbitSpatialCamera(camera, delta[0], delta[1], orbitLimits))
         }}
       >
-        <SurfacePlot {...props} camera={camera} />
+        {children}
       </div>
       <div className="flex items-center justify-between gap-2 px-3 pb-2 text-xs text-sim-muted">
         <span>Drag or use arrow keys to rotate</span>

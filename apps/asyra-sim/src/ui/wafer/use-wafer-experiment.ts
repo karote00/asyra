@@ -53,6 +53,7 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
   const [baseline] = useState(() => runtime.getHistoryDepth())
   const [draft, setDraft] = useState<Partial<Record<RecipeField, string>>>({})
   const [selected, select] = useState('')
+  const [preview, setPreview] = useState(false)
   const [autoplayRun, requestPlayback] = useState('')
   const acknowledgePlayback = useCallback(() => requestPlayback(''), [])
   const [busy, setBusy] = useState(false)
@@ -162,6 +163,7 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
       if (active.current) {
         requestPlayback(result.id)
         await runtime.features.edit.retainWafer(result)
+        setPreview(false)
         select(result.id)
       }
     } catch (reason) {
@@ -191,6 +193,7 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
     await runtime.features.edit.editWafer(calibrated)
     if (active.current) {
       setDraft({})
+      setPreview(true)
     }
   }
 
@@ -203,14 +206,23 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
     run,
     runs,
     draft,
-    select,
+    preview,
+    setPreview,
+
+    select: (id: string) => {
+      setPreview(false)
+      select(id)
+    },
+
     execute,
     autoplayRun,
     acknowledgePlayback,
     canUndo: history > baseline,
 
-    edit: (key: RecipeField, value: string) =>
-      setDraft((prior) => ({ ...prior, [key]: value })),
+    edit: (key: RecipeField, value: string) => {
+      setPreview(true)
+      setDraft((prior) => ({ ...prior, [key]: value }))
+    },
 
     commit: () => {
       if (valid) {

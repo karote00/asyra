@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 47,
+  "revision": 50,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -300,7 +300,7 @@
       {
         "id": "wafer-transfer",
         "title": "Transfer patterned resist into wafer oxide",
-        "objective": "Freeze a material stack, reticle and site rate field. The process Worker owns transfer and endpoints. Read-only views evaluate immutable evidence at a time and site. Project storage rejects malformed or mixed process evidence. The default route completes the wafer journey. A newly retained run starts SDK-clock playback through the dry mask, schematic etchant supply and immersion, wet exposure, rinse and strip. Exposure stays at zero until wafer contact. The visible cut face and metrology share the same material field. A local camera orbits the die, preserving the planar wafer map, material state and playback. Reopened runs wait at their endpoint. Playback never dispatches a solve.",
+        "objective": "Freeze a material stack, reticle and site rate field. The process Worker owns transfer and endpoints. Read-only views evaluate immutable evidence at a time and site. Project storage rejects malformed or mixed process evidence. The default route completes the wafer journey. A newly retained run starts SDK-clock playback through the dry mask, schematic etchant supply and immersion, wet exposure, rinse and strip. Exposure stays at zero until wafer contact. The visible cut face and metrology share the same material field. A local camera orbits the die, preserving the planar wafer map, material state and playback. Reopened runs wait at their endpoint. Playback never dispatches a solve. The same site field supplies current recipe previews. Input can advance independently of surface drawing. Each equipment or die drag belongs to one visible scene. The legend stays fixed.",
         "owner": "Sim wafer oxide process",
         "required": true,
         "applicable": true,
@@ -354,6 +354,15 @@
             "selector": {
               "producer": "playwright",
               "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W05 orbits the die at fixed exposure and restores its cutaway camera\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-preview",
+            "title": "W06 previews the current recipe and confines each drag to its visible scene",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W06 previews the current recipe and confines each drag to its visible scene\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -1028,75 +1037,88 @@
         "criterionId": "wafer-journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "526c454cd7c1e8ab967f403e012fe7126e6d169975d1634d9c1c645cd2f5e1b3",
+        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
         "actor": "playwright",
-        "executionId": "216ea00a-11d1-4543-9402-0434a6f0bcc8",
+        "executionId": "52bc8470-9e6d-4d7f-b4e1-dec122c28072",
         "caseId": "7e9a39c4c085e81b169a8342fddf25ed01a3db095183bbd67eca6829e85c17f6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T13:09:47.001Z"
+        "at": "2026-11-30T14:08:03.508Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-geometry",
         "kind": "automated",
         "status": "passed",
-        "binding": "526c454cd7c1e8ab967f403e012fe7126e6d169975d1634d9c1c645cd2f5e1b3",
+        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
         "actor": "vitest",
-        "executionId": "f34bbb9a-9e73-4d26-a4c5-32b66d499618",
+        "executionId": "b98a5a25-9da6-4640-9fb4-1b4f4779c31e",
         "caseId": "0c3969bee579f197b03f203b1af5f0575dd639e111a79f0627f6fd5dddc427b7",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T13:09:11.862Z"
+        "at": "2026-11-30T14:07:30.483Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-evidence",
         "kind": "automated",
         "status": "passed",
-        "binding": "526c454cd7c1e8ab967f403e012fe7126e6d169975d1634d9c1c645cd2f5e1b3",
+        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
         "actor": "vitest",
-        "executionId": "f34bbb9a-9e73-4d26-a4c5-32b66d499618",
+        "executionId": "b98a5a25-9da6-4640-9fb4-1b4f4779c31e",
         "caseId": "c0584660fe2dcdcfb2d7d8cb8127f03331394dd0de1e939d1b838559eaaada3b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T13:09:11.863Z"
+        "at": "2026-11-30T14:07:30.484Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "f456050463b15900ce78edebd6e28d4bcd90540f2f85c249f7e18317074973d7",
+        "binding": "1c150b7fb98c2afbee94e9037ca776931bbdea6c6f4c68a237346e8c77da1952",
         "actor": "Implementation self-review",
-        "summary": "Reviewed live default, low, reverse and touch views of the same die. Confirmed camera-facing walls, cut-face visibility, projected etchant, reset and fixed thickness at half exposure. Camera motion reused the sampled mask and heights. Replayed fill, immersion, wet removal, rinse and strip.",
-        "at": "2026-11-30T13:10:25.796Z"
+        "summary": "Verified direct play and seek on a fresh recipe, independent retained results, responsive exposure input, orbitable equipment, gesture cancellation on scene changes and blur, fixed material legend and quantitative cut geometry. Reviewed the live bath and wet die and sampled 50 scrub updates at 4x CPU slowdown.",
+        "at": "2026-11-30T14:09:01.538Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-playback",
         "kind": "automated",
         "status": "passed",
-        "binding": "526c454cd7c1e8ab967f403e012fe7126e6d169975d1634d9c1c645cd2f5e1b3",
+        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
         "actor": "playwright",
-        "executionId": "216ea00a-11d1-4543-9402-0434a6f0bcc8",
+        "executionId": "52bc8470-9e6d-4d7f-b4e1-dec122c28072",
         "caseId": "fc9acbb01679ff08c4cb63d5dca2e9e4d72c4928bd5c0057fc7c9f13148a17e1",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T13:09:47.002Z"
+        "at": "2026-11-30T14:08:03.510Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-camera",
         "kind": "automated",
         "status": "passed",
-        "binding": "526c454cd7c1e8ab967f403e012fe7126e6d169975d1634d9c1c645cd2f5e1b3",
+        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
         "actor": "playwright",
-        "executionId": "216ea00a-11d1-4543-9402-0434a6f0bcc8",
+        "executionId": "52bc8470-9e6d-4d7f-b4e1-dec122c28072",
         "caseId": "99611df8747cd62f69505c9ae5d91c082d593a1ca92eb84712ada5691bf4e0a9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T13:09:47.002Z"
+        "at": "2026-11-30T14:08:03.510Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-preview",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
+        "actor": "playwright",
+        "executionId": "52bc8470-9e6d-4d7f-b4e1-dec122c28072",
+        "caseId": "25e646bd2c9a1820ca3755a3af82e5f78880f65f961f6ad67a139e2f45f678c6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T14:08:03.510Z"
       }
     ],
     "notes": [],

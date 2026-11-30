@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useState } from 'react'
 import { PlaybackClock } from '@asyra/simulation'
 
 export type ProcessStage = 'mask' | 'load' | 'etch' | 'rinse' | 'strip'
@@ -59,6 +59,8 @@ function timeAt(stage: ProcessStage, fraction: number) {
 export function useWaferPlayback(
   hasRun: boolean,
   autoStart: boolean,
+  speed: number,
+  setSpeed: (rate: number) => void,
   acknowledge: () => void
 ) {
   const [clock] = useState(
@@ -74,8 +76,7 @@ export function useWaferPlayback(
   const [frame, setFrame] = useState(() =>
     sample(hasRun && !autoStart ? stripTime : 0)
   )
-  const [playing, setPlaying] = useState(false),
-    [speed, setSpeed] = useState(1)
+  const [playing, setPlaying] = useState(false)
   const pause = useCallback(() => {
     clock.pause()
     setPlaying(false)
@@ -109,12 +110,12 @@ export function useWaferPlayback(
   useEffect(() => {
     if (autoStart && hasRun) {
       if (!document.hidden) {
-        playFrom(0, 1)
+        playFrom(0, speed)
       }
 
       acknowledge()
     }
-  }, [autoStart, hasRun, playFrom, acknowledge])
+  }, [autoStart, hasRun, playFrom, acknowledge, speed])
   useEffect(() => {
     const hide = () => {
       if (document.hidden) {
@@ -129,6 +130,7 @@ export function useWaferPlayback(
       document.removeEventListener('visibilitychange', hide)
     }
   }, [clock, pause])
+  const deferredFrame = useDeferredValue(frame)
   const playTime = frame.time
 
   function seek(stage: ProcessStage, fraction = 0) {
@@ -147,6 +149,7 @@ export function useWaferPlayback(
 
   return {
     ...frame,
+    materialFrame: deferredFrame.stage === frame.stage ? deferredFrame : frame,
     playing,
     speed,
     pause,

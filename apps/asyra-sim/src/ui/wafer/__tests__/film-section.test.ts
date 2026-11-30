@@ -79,6 +79,7 @@ it('reprojects a paused die without recomputing its mask distances or oxide heig
 
     expect(initialDistance).toBeGreaterThan(0)
     expect(initialHeight).toBeGreaterThan(0)
+    expect(initialHeight).toBeLessThan(initialDistance / 2)
 
     const front = () =>
       host.querySelector('[data-testid="oxide-interface"]')?.getAttribute('d')
@@ -103,7 +104,13 @@ it('reprojects a paused die without recomputing its mask distances or oxide heig
     expect(heights).toHaveBeenCalledTimes(initialHeight * 2)
     await render(-2, 300)
     expect(distance.mock.calls.length).toBeGreaterThan(initialDistance)
-    expect(heights).toHaveBeenCalledTimes(initialHeight * 3)
+    const resampled = heights.mock.calls.length
+
+    expect(resampled).toBeGreaterThan(initialHeight * 2)
+    await render(-2, 301)
+    expect(heights.mock.calls.length - resampled).toBe(
+      resampled - 2 * initialHeight
+    )
   } finally {
     await act(() => root.unmount())
     vi.restoreAllMocks()

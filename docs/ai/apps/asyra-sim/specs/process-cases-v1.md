@@ -109,7 +109,11 @@ using the saved field. The die inspection starts at an oblique cutaway. Pointer
 drag and arrow keys orbit the die through a full turn and lower the viewing
 angle toward the cut. Reset view restores its original camera. The wafer map,
 selected cut, exposure and saved field are independent of the inspection camera.
-Reopened runs start paused at their endpoint.
+The playback controls also preview the current recipe before its first retained
+run. Preview uses the same per-die rate field and leaves the saved history alone.
+A recipe edit switches inspection to the current recipe. The bath and die each
+own their camera and gestures end when their scene changes. A fixed legend
+identifies the etchant. Reopened runs start paused at their endpoint.
 
 ### External check of vertical oxide removal
 

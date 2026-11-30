@@ -6,7 +6,7 @@ import {
   type BlanketCoupon,
   fieldWidth,
   oxideRemaining,
-  waferSites,
+  waferTravelField,
   type EtchedDie,
   type WaferRecipe,
   type WaferRun
@@ -239,15 +239,21 @@ function WaferInspection({
   recipe,
   run,
   autoStart,
+  speed,
+  setSpeed,
+  sourceControl,
   acknowledge
 }: {
   recipe: WaferRecipe
   run?: WaferRun
   autoStart: boolean
+  speed: number
+  setSpeed: (rate: number) => void
+  sourceControl: React.ReactNode
   acknowledge: () => void
 }) {
   const sites = useMemo(
-    () => run?.sites ?? waferSites(recipe).map((s) => ({ ...s, travelNm: 0 })),
+    () => run?.sites ?? waferTravelField(recipe),
     [run, recipe]
   )
   const center = useMemo(
@@ -268,8 +274,14 @@ function WaferInspection({
     }
   }, [autoStart])
   const [choice, choose] = useState<number | null>(null)
-  const playback = useWaferPlayback(Boolean(run), autoStart, acknowledge)
-  const { stage, fraction: portion } = playback
+  const playback = useWaferPlayback(
+    Boolean(run),
+    autoStart,
+    speed,
+    setSpeed,
+    acknowledge
+  )
+  const { stage, fraction: portion } = playback.materialFrame
   const [cutaway, setCutaway] = useState(true)
   const [cut, setCut] = useState(recipe.mask[0].y + recipe.mask[0].h / 2)
   const index = choice !== null && choice < sites.length ? choice : center
@@ -307,8 +319,8 @@ function WaferInspection({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-3">
             <h2>Process playback</h2>
+            {sourceControl}
             <button
-              disabled={!run}
               className="bg-[#156454] text-white hover:bg-[#104e42]"
               onClick={playback.playing ? playback.pause : playback.play}
             >
@@ -345,7 +357,6 @@ function WaferInspection({
           ).map(([id, label]) => (
             <button
               key={id}
-              disabled={!run && id !== 'mask'}
               aria-pressed={stage === id}
               className="aria-pressed:bg-[#264457] aria-pressed:text-white"
               onClick={() => playback.seek(id)}
@@ -360,11 +371,10 @@ function WaferInspection({
             <input
               type="range"
               aria-label="Bath exposure"
-              disabled={!run}
               min="0"
               max="1"
               step="0.005"
-              value={portion}
+              value={playback.fraction}
               onChange={(e) => playback.seek('etch', Number(e.target.value))}
             />
           </label>
@@ -441,7 +451,7 @@ function WaferInspection({
           <div className="mt-3 rounded-lg bg-[#eef4f6]">
             <DieSurface
               stage={stage}
-              loading={playback.loading}
+              loading={playback.materialFrame.loading}
               recipe={recipe}
               travel={travel}
               cut={cutaway ? cut : undefined}
@@ -453,7 +463,7 @@ function WaferInspection({
               [resistColor, 'Photoresist'],
               [filmColor, 'Silicon dioxide'],
               [siliconColor, 'Silicon'],
-              [bathColor, 'Etchant']
+              [bathColor, 'Buffered oxide etchant']
             ].map(([color, label]) => (
               <span key={label} className="flex items-center gap-1.5">
                 <i
@@ -522,12 +532,14 @@ function Experiment({
   revision: number
 }) {
   const model = useWaferExperiment(runtime, revision)
+  const [speed, setSpeed] = useState(1)
 
   if (!model) {
     return <p>Opening wafer project…</p>
   }
 
   const { recipe, draft, run } = model
+  const inspected = model.preview ? undefined : run
 
   return (
     <main className="mx-auto grid max-w-[1500px] grid-cols-[minmax(255px,320px)_minmax(0,1fr)] items-start gap-5 px-[clamp(14px,3vw,44px)] py-6 max-[730px]:grid-cols-1">
@@ -595,7 +607,7 @@ function Experiment({
               disabled={model.busy || !model.valid}
               onClick={() => void model.execute()}
             >
-              Run wafer etch
+              Run wafer etch and save
             </button>
             {model.busy && <button onClick={model.cancel}>Cancel</button>}
             <button
@@ -658,11 +670,27 @@ function Experiment({
         </details>
       </aside>
       <WaferInspection
-        key={run?.id ?? 'loaded'}
-        run={run}
-        autoStart={Boolean(run && run.id === model.autoplayRun)}
+        key={inspected?.id ?? 'loaded'}
+        run={inspected}
+        speed={speed}
+        setSpeed={setSpeed}
+        sourceControl={
+          run ? (
+            <select
+              aria-label="Playback source"
+              value={inspected ? 'retained' : 'recipe'}
+              onChange={(e) => model.setPreview(e.target.value === 'recipe')}
+            >
+              <option value="recipe">Current recipe</option>
+              <option value="retained">Retained run</option>
+            </select>
+          ) : (
+            <span className="text-xs text-sim-muted">Current recipe</span>
+          )
+        }
+        autoStart={Boolean(inspected && inspected.id === model.autoplayRun)}
         acknowledge={model.acknowledgePlayback}
-        recipe={run?.source ?? recipe}
+        recipe={inspected?.source ?? recipe}
       />
     </main>
   )

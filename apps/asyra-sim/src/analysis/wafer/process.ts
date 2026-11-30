@@ -125,6 +125,13 @@ function travel(r: WaferRecipe, s: DieSite) {
   )
 }
 
+export function waferTravelField(recipe: WaferRecipe): EtchedDie[] {
+  return waferSites(recipe).map((site) => ({
+    ...site,
+    travelNm: travel(recipe, site)
+  }))
+}
+
 export function solveWafer(source: WaferRecipe, id: string): WaferRun {
   if (!validRecipe(source)) {
     throw new Error('Invalid wafer, mask or process settings')
@@ -136,10 +143,7 @@ export function solveWafer(source: WaferRecipe, id: string): WaferRun {
     version: 1,
     id,
     source: recipe,
-    sites: waferSites(recipe).map((s) => ({
-      ...s,
-      travelNm: travel(recipe, s)
-    }))
+    sites: waferTravelField(recipe)
   }
 }
 
