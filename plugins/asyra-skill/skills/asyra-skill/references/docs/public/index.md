@@ -2,23 +2,39 @@
 
 # Asyra Framework
 
-Asyra is infrastructure for building products around app-owned information and
-rules. A product may project that information as a design tool, whiteboard,
-BIM environment, simulation system, or another domain product. The Framework
-does not own the meaning of a building, manufacturing rule, chemical
-constraint, design object, or AI task. That meaning remains in your product.
+## Start with Asyra Design
 
-The same separation points toward future non-visible, machine-facing
-information products. That direction is documented as a roadmap, not as a
-supported Headless Core API in the current release.
+Choose the starting point that fits your project.
+
+- **An existing product** - [embed the Design SDK](#embed-the-design-sdk) to add the vector editor and built-in controls.
+- **An AI coding agent** - [install Asyra Skill](start/extend-with-ai.md) in the product you are working on. Ask it to add an autosaving board.
+- **A new design application** - [use the Design App CLI](start/create-design-app.md) to get the full editable application, including its tools and panels.
+
+### Embed the Design SDK
+
+In an existing React 19 project, install the SDK:
+
+```sh
+npm install @asyra/design
+```
+
+Use this component in the page that needs the editor:
+
+```tsx
+import { AsyraDesign } from '@asyra/design/react'
+
+export default function Board() {
+  return <AsyraDesign storageKey="my-board" />
+}
+```
+
+Draw a rectangle, wait for the local save, then reload the same page. Use a distinct, stable storage key for each board. The editor fills its parent or the viewport. The [Design SDK guide](../../sdk/design/README.md) includes plain JavaScript, custom sidebars, save status and debugging examples.
 
 ## Choose your path
 
-Begin with the small Generic Starter source if you want one editable Item path,
-use the complete Design product when you want a working design tool, or move
-to advanced composition when your product needs a different Framework assembly.
-The remaining Concepts, Extend, and Reference sections explain the owners
-behind each path.
+The Framework works with App-owned information and rules. Your product can use it to build a design tool, whiteboard, BIM environment or simulation. A non-visible Headless Core API is on the roadmap.
+
+For a smaller Framework example, explore Generic Starter. For custom rendering or domain-specific tools, use the composition guide below.
 
 ### Generic Starter source
 

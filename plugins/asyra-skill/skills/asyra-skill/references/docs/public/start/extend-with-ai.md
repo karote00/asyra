@@ -11,6 +11,10 @@ an agent must preserve canonical authority and the supported Feature/transaction
 route. It must not expose server credentials or treat future roadmap APIs as
 available contracts. Existing-product adoption starts with the assessment below.
 
+## Add a board to an existing product
+
+Install the Skill in your project using the instructions below, then open a new conversation in that project and ask: “Add a drawing board that saves automatically.” For an existing React product, the agent should install the Design SDK and give the board a stable storage key. Draw a shape and reload the same page to check its work. For a manual integration, follow [Embed the Design SDK](../index.md#embed-the-design-sdk).
+
 ## Use Asyra Skill with your coding agent
 
 Asyra Skill supplies shared development instructions and maintained reference
@@ -22,6 +26,8 @@ The host agent owns reasoning, implementation and verification. This development
 Skill is separate from the optional in-app `@asyra/ai-agent-runtime`.
 
 ## Install and update in your product
+
+For the published Skill, use the <a href="https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.19" target="_blank" rel="noopener noreferrer">0.1.19 release archives and checksums</a>. Choose the standalone Skill ZIP or plugin ZIP for your host. The GitHub install commands below follow the repository’s main branch and may install a newer candidate.
 
 Choose one installation route, then run its commands from your product root.
 The installer fetches the public GitHub source directly; maintainers do not need
