@@ -1,3 +1,5 @@
+import { WaferRunner } from '../analysis/wafer/runner'
+import type { WaferRecipe, WaferRun } from '../analysis/wafer/process'
 import { EtchingRunner } from '../analysis/etching/runner'
 import type { EtchingInput } from '../analysis/etching/model'
 import type { EtchingRun } from '../analysis/etching/result'
@@ -22,6 +24,7 @@ export type AnalysisFeatureApi = Record<string, unknown> & {
     snapshot: ExperimentSnapshot,
     options?: { signal?: AbortSignal }
   ): Promise<AnalysisResult>
+  runWafer(source: WaferRecipe): Promise<WaferRun>
   runEtching(
     input: EtchingInput,
     options?: { signal?: AbortSignal }
@@ -35,6 +38,7 @@ export function installAnalysisFeature(
   core: Core,
   service: AnalysisService
 ): AnalysisFeatureApi {
+  const wafer = new WaferRunner()
   const etching = new EtchingRunner()
   const api: AnalysisFeatureApi = {
     run: (snapshot, options) => {
@@ -46,6 +50,12 @@ export function installAnalysisFeature(
       >(FeatureNames.ANALYZE_EXPERIMENT, { snapshot: input }, options)
     },
 
+    runWafer: (source) =>
+      invokeFeatureTask<{ wafer: WaferRecipe }, WaferRun>(
+        FeatureNames.ANALYZE_EXPERIMENT,
+        { wafer: structuredClone(source) }
+      ),
+
     runEtching: (source, options) =>
       invokeFeatureTask<{ etching: EtchingInput }, EtchingRun>(
         FeatureNames.ANALYZE_EXPERIMENT,
@@ -55,7 +65,7 @@ export function installAnalysisFeature(
 
     cancel: () => cancelFeatureTask(FeatureNames.ANALYZE_EXPERIMENT),
 
-    isRunning: () => service.isRunning() || etching.running,
+    isRunning: () => service.isRunning() || etching.running || wafer.running,
 
     getProgress: () => service.getProgress()
   }
@@ -66,8 +76,12 @@ export function installAnalysisFeature(
     api,
 
     task: (input: unknown, { signal }) => {
-      if (service.isRunning() || etching.running) {
+      if (service.isRunning() || etching.running || wafer.running) {
         throw new Error('Analysis already running')
+      }
+
+      if (input && typeof input === 'object' && 'wafer' in input) {
+        return wafer.run(input.wafer as WaferRecipe, signal)
       }
 
       if (input && typeof input === 'object' && 'etching' in input) {
@@ -85,6 +99,7 @@ export function installAnalysisFeature(
     }
   })
   core.registerRuntimeCleanup(FeatureNames.ANALYZE_EXPERIMENT, () => {
+    wafer.dispose()
     etching.dispose()
 
     return service.dispose()

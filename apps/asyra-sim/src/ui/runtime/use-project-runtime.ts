@@ -23,7 +23,7 @@ const emptySubscribe = () => () => undefined
 export function useProjectRuntime(
   host: HTMLElement | null,
   onRuntime: (runtime: SimRuntime | null) => void,
-  example: 'robot' | 'etching' = 'robot'
+  example: 'robot' | 'etching' | 'wafer' = 'robot'
 ) {
   const [resources, setResources] = useState<{
     controller: RuntimeController
@@ -110,7 +110,7 @@ export function useProjectRuntime(
       const state = session.getState()
 
       if (!state.dirty && !state.busy && state.status === 'saved' && observed) {
-        const actual = observed.getEtchingInput() ? 'etching' : 'robot'
+        const actual = observed.getProcessExample()
 
         if (actual !== example) {
           url.searchParams.set('example', actual)

@@ -45,7 +45,7 @@ export function WorkbenchHeader() {
         Robot workcell experiments<span>Local workspace</span>
       </div>
 
-      <a href="?example=etching">Etching case</a>
+      <a href="?example=wafer">Etching case</a>
       {resources && (
         <ProjectControls
           session={resources.session}

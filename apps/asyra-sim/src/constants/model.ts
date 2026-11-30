@@ -1,5 +1,8 @@
+export const waferId = 'wafer:oxide-process'
 export const sectionId = 'etching:section'
 export const ComponentTypes = {
+  WAFER: 'wafer-substrate',
+  WAFER_RESULT: 'wafer-process-result',
   ETCHING: 'etching-section',
   ETCHING_RESULT: 'etching-result',
   BODY: 'sim-body',
@@ -8,6 +11,8 @@ export const ComponentTypes = {
   RUN_REFERENCE: 'sim-run-reference'
 } as const
 export const PropertyTypes = {
+  WAFER: 'wafer-recipe-properties',
+  WAFER_RESULT: 'wafer-result-properties',
   ETCHING: 'etching-section-properties',
   ETCHING_RESULT: 'etching-result-properties',
   BODY: 'sim-body-properties',
@@ -16,6 +21,8 @@ export const PropertyTypes = {
   RUN_REFERENCE: 'sim-run-reference-properties'
 } as const
 export const PropertyNames = {
+  WAFER: 'waferRecipe',
+  WAFER_RESULT: 'waferResult',
   ETCHING: 'section',
   ETCHING_RESULT: 'etchingResult',
   BODY: 'body',
@@ -24,6 +31,8 @@ export const PropertyNames = {
   RUN_REFERENCE: 'runReference'
 } as const
 export const PropertyFields = {
+  WAFER: 'processRecipe',
+  WAFER_RESULT: 'processEvidence',
   ETCHING: 'sectionInput',
   ETCHING_RESULT: 'etchingEvidence',
   BODY: 'bodyParameters',

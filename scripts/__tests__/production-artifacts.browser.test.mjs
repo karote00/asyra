@@ -116,6 +116,12 @@ test(
     const server = await appServer('asyra-sim', headers)
     const page = await browserPage(t, server.url, server.close)
 
+    await page.getByRole('button', { name: 'Run wafer etch' }).click()
+    await page.getByRole('button', { name: 'After strip' }).click()
+    await expect(page.getByTestId('site-material')).toHaveText(
+      'Exposed silicon'
+    )
+    await page.goto(new URL('?example=etching', server.url).href)
     await page.getByRole('button', { name: 'Run etching' }).click()
     await expect(
       page.getByRole('row', { name: /Maximum depth/ })

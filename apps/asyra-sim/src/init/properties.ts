@@ -1,3 +1,8 @@
+import {
+  defaultWafer,
+  validRecipe,
+  validWaferRun
+} from '../analysis/wafer/process'
 import { etchingDefaults, validEtchingInput } from '../analysis/etching/model'
 import { validEtchingRun } from '../analysis/etching/result'
 import type { Core } from '@asyra/core'
@@ -131,6 +136,19 @@ export function validCandidateParameters(
 
 export function installModelProperties(core: Core): void {
   const definitions = [
+    {
+      type: PropertyTypes.WAFER,
+      key: PropertyFields.WAFER,
+      defaultValue: defaultWafer,
+      validate: validRecipe
+    },
+    {
+      type: PropertyTypes.WAFER_RESULT,
+      key: PropertyFields.WAFER_RESULT,
+      defaultValue: null,
+
+      validate: (v: unknown) => v === null || validWaferRun(v)
+    },
     {
       type: PropertyTypes.ETCHING,
       key: PropertyFields.ETCHING,

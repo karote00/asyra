@@ -1,5 +1,6 @@
+import { waferRecipe, waferRunReader } from '../common-apis/wafer'
 import { inspectEtchingDocument } from '../storage/etching-evidence'
-import { sectionId } from '../constants'
+import { sectionId, waferId } from '../constants'
 import { sectionInput, createSectionRunReader } from '../common-apis/etching'
 import { ExperimentInputReader } from '../storage/experiment-input'
 import {
@@ -86,7 +87,7 @@ export async function bootstrap(
   provider?: RenderEngineProvider,
   snapshot?: ProjectSnapshot,
   prepared?: VisualAssetArchive,
-  example: 'robot' | 'etching' = 'robot'
+  example: 'robot' | 'etching' | 'wafer' = 'robot'
 ) {
   const experimentInputs = new ExperimentInputReader()
   const core = currentCore
@@ -357,6 +358,13 @@ export async function bootstrap(
         }
       },
       analysis: {
+        runWafer: () => {
+          assertAccepting()
+          live.cancel()
+
+          return analysis.runWafer(waferRecipe(core))
+        },
+
         runEtching: () => {
           assertAccepting()
           live.cancel()
@@ -443,6 +451,10 @@ export async function bootstrap(
       height,
       backgroundColor: 0x101f2a
     })
+    if (!snapshot && example === 'wafer') {
+      await features.edit.createWafer()
+    }
+
     if (!snapshot && example === 'etching') {
       await features.edit.createEtching()
     }
@@ -524,6 +536,19 @@ export async function bootstrap(
     views.selectCandidate(views.getSnapshot().candidates[0]?.id ?? null)
 
     return {
+      getProcessExample: (): 'robot' | 'etching' | 'wafer' => {
+        if (core.getElementData(waferId)) {
+          return 'wafer'
+        }
+
+        return core.getElementData(sectionId) ? 'etching' : 'robot'
+      },
+
+      getWaferRecipe: () =>
+        core.getElementData(waferId) ? waferRecipe(core) : null,
+
+      getWaferRuns: waferRunReader(core),
+
       getEtchingInput: () =>
         core.getElementData(sectionId) ? sectionInput(core) : null,
 

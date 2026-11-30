@@ -2,18 +2,18 @@
 
 ## Status and authority
 
-Proposed product contract, revised 2026-11-30. This is planning, not implemented behavior
-or numerical acceptance. The user selected self-authored implementations under
+Product contract, revised 2026-11-30. The process flow records accepted
+implementation evidence for individual steps. The user selected self-authored implementations under
 MIT, with no external solver code, experimental datasets, literature fixtures or
 new research dependency for these two cases. Existing Asyra dependencies remain.
 General mathematical knowledge may be independently derived and implemented;
 previously inspected third-party implementations must not be translated or copied.
 No third-party numerical code or data is imported by this plan.
 
-The first outcome is a verified synthetic etching experiment; the second is a
-complete synthetic lithography experiment. Neither predicts a named commercial
-material or certified manufacturing process. They extend the App without adding
-requirements to R0 or changing its release decision. The existing mechanical
+The first case transfers patterned resist openings into silicon dioxide on a
+silicon wafer. A separate synthetic section benchmark verifies directional
+front evolution. The second case covers lithography and remains planned.
+These cases are independent of the R0 release decision. The existing mechanical
 experiment remains supported. See [the plan](../plans/process-cases/plan.md).
 
 ## Shared user journey
@@ -30,7 +30,8 @@ PlaybackClock selects existing slices for display. Seeking, changing playback
 rate or pausing must select the same field and metrics at the same simulated
 time with zero additional solves. Each slice displays its actual simulated time.
 
-Every example displays "Synthetic material - model verification". A successful
+The synthetic section and optical benchmarks display "Synthetic material - model verification".
+The wafer experiment identifies the physical stack, its rate provenance and ideal stops. A successful
 run means complete execution under the stated model, not verified real-world
 accuracy. No KOH concentration/temperature controls, commercial resist names,
 yield claims, ASML-equivalence claims or calibrated-material badges are present.
@@ -71,6 +72,31 @@ at workbench acceptance. Specify both the working-memory ceiling and workload
 before implementing the corresponding solver.
 These are limits, not a promise that every admitted workload finishes. Invalid
 outputs, budgets and elapsed deadlines stop computation without fabricated data.
+
+## Wafer oxide pattern transfer
+
+The default process starts after resist development. Die centers form a square
+lattice inside a circular edge exclusion. A complete square die must fit inside
+the printable radius. Each carries the same mask cell, described by rectangles
+in micrometres in the local wafer plane. The saved method fixes the silicon
+substrate, thermal silicon dioxide and ideal adherent resist. The bath removes
+accessible oxide isotropically; rinse stops etching and an ideal strip exposes
+the resulting topography. No metal deposition is included.
+
+Measure a blanket oxide etch rate under matching bath conditions or enter an
+engineering assumption. A center and edge rate define a quadratic radial rate
+field sampled at die centers. Within each small mask cell the speed is constant.
+For lateral distance d to the union of mask openings, a material point at depth z
+is accessible at time t when d² + z² ≤ (v t)². Limit removal to the initial
+oxide thickness. Separate protected oxide, recessed oxide and exposed silicon.
+The continuous geometry includes rounded corners and merging fronts. The UI
+samples it for visualization. A reference measurement used to set a rate is
+calibration evidence; an independent measured remaining thickness checks the
+prediction. The two-coupon fit requires partial film loss at distinct radii;
+retain its reference and readings with the recipe. Export holdout residuals,
+bias and RMS under their own measurement reference. The stripped-wafer export
+contains the complete continuous-field run, material stack, units and method.
+Neither comparison certifies a production bath or across-wafer uniformity.
 
 ## Etching case
 

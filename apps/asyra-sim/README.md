@@ -1,15 +1,24 @@
 # Asyra Sim
 
-The default experiment models a masked 2D etch in a synthetic cubic material.
-Edit the opening, rates or duration, run the experiment, and inspect the stored
-section and measurements. Select a second run to compare at matching process
-times. Projects retain settings and results across reload, export and import.
-The model uses a self-authored directional front solver. Its analytical tests
-verify this model; production material rates require independent calibration.
-See the [process model and acceptance cases](../../docs/ai/apps/asyra-sim/specs/process-cases-v1.md).
+The default **Wafer oxide etch** experiment starts with patterned photoresist on
+thermal silicon dioxide on a silicon wafer. Edit the die pitch, film thickness,
+reticle openings, rates and exposure time, then select **Run wafer etch**.
+Inspect the wafer map, select a die and move between patterned resist, wet etch
+and the rinsed, stripped wafer. A local material map, surface and movable
+section show the same stored material field. **Export stripped wafer** saves
+the field and its input recipe for downstream use.
 
-Open **Robot arm example** for the original six-axis workcell. Existing project
-links with only a project ID still open their saved workcell.
+Default rates are engineering assumptions. **Fit rates from blanket wafers**
+accepts two partial oxide-loss measurements at different radii. The saved rate
+provenance retains their reference, radial scale, thicknesses and exposure
+times. **Compare measured oxide thickness** compares a separate, referenced
+measurement set with a retained run and exports each residual, RMS and bias.
+The model assumes constant bath conditions, isotropic oxide removal, ideal
+selectivity and one local process cell per patterned die.
+
+Open **Robot arm example** for the six-axis workcell. The directional section
+benchmark remains available at `?example=etching`. Saved project links reopen
+their original experiment. See the [process model and acceptance cases](../../docs/ai/apps/asyra-sim/specs/process-cases-v1.md).
 
 **Development checkpoint, not R0.** The current workbench can edit a synthetic
 six-axis model with complete original parts, navigate in 3D, Undo/Redo, and automatically

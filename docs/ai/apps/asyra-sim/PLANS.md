@@ -43,7 +43,8 @@
      acceptance, including the analytic mask opening and paired export/reopen.
      A separate optical feasibility gate precedes four-stage lithography with
      adjustable and timed source heads. Ideal mask transfer follows both cases.
-   - Milestone E implements the etching workbench and preserves the robot arm
+   - Milestone E opens a patterned wafer oxide process by default. It retains
+     the original directional section benchmark and robot arm
      example. The process flow tracks its numerical and browser evidence. The
      lithography and transfer criteria remain pending.
 

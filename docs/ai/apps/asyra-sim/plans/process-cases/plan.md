@@ -138,6 +138,25 @@ journeys. Compare recovered source identity, slices and measurements. Record
 peak working bytes and encoded project bytes for the same fixture. This
 completes Milestone E independently of the lithography proofs.
 
+### Wafer-scale process delivery
+
+Task 4 also owns the default wafer experiment. Start with a circular silicon wafer,
+a thermal oxide film and an already patterned resist. Repeat a rectangular mask
+layout at the centers of fully printable dies. Run buffered oxide etching, stop
+the bath and remove the resist to inspect the transferred pattern. Use a single
+saved rate field and 3D material removal law for wafer site endpoints, local
+surface, and a transverse section. Validate center/edge breakthrough, protected
+material, finite substrate stop, corner undercut and off-axis sections. Accept a
+separate measured film-thickness witness for comparison. Explicitly identify
+rate provenance and the limits of a transport-independent empirical model.
+
+The wafer Feature freezes the recipe and mask, computes a bounded per-die
+travel field in a module Worker, and retains it through project publications.
+Selection, stage and time only project this field. Import checks the envelope,
+layout and process evidence before replacing a document. The etching section
+benchmark and robot retain their existing project identities. Deliver through the
+normal default route, repeat a changed condition and reopen both runs.
+
 ## Lithography feasibility gate before Task 5
 
 Depends on Task 4. Sim numerical model preparation owns the small analysis

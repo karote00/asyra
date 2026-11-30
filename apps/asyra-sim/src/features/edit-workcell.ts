@@ -1,3 +1,5 @@
+import { createWafer, editWafer, retainWafer } from '../common-apis/wafer'
+import type { WaferRecipe, WaferRun } from '../analysis/wafer/process'
 import {
   createEtchingSection,
   editSection,
@@ -59,6 +61,20 @@ export function installEditingFeatures(
     )
 
   const api = {
+    createWafer: () => execute(() => createWafer(core)),
+
+    editWafer: (input: WaferRecipe) => {
+      const snapshot = structuredClone(input)
+
+      return execute(() => editWafer(core, snapshot))
+    },
+
+    retainWafer: (input: WaferRun) => {
+      const snapshot = structuredClone(input)
+
+      return execute(() => retainWafer(core, snapshot))
+    },
+
     createEtching: () => execute(() => createEtchingSection(core)),
 
     editEtching: (fields: Partial<EtchingInput>) => {

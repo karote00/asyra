@@ -6,7 +6,7 @@ const selected = (page: Page) =>
   page.getByRole('combobox', { name: 'Selected run', exact: true })
 
 async function open(page: Page) {
-  await page.goto('/')
+  await page.goto('/?example=etching')
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )

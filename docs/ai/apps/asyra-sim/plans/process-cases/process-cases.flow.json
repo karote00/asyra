@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 23,
+  "revision": 36,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -298,6 +298,63 @@
         "actions": []
       },
       {
+        "id": "wafer-transfer",
+        "title": "Transfer patterned resist into wafer oxide",
+        "objective": "Freeze a material stack, reticle and site rate field. The process Worker owns transfer and endpoints. Read-only views evaluate immutable evidence at a time and site. Project storage rejects malformed or mixed process evidence. The default route completes the wafer journey.",
+        "owner": "Sim wafer oxide process",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "nodeId": "etching-workbench",
+            "flowId": "sim-process-cases"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "wafer-geometry",
+            "title": "W01 transfers an editable mask across complete wafer dies and resolves depth, corners and silicon stop",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/wafer-process.test.ts\",\"title\":\"W01 transfers an editable mask across complete wafer dies and resolves depth, corners and silicon stop\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-evidence",
+            "title": "W02 rejects corrupt process evidence and compares independent thickness witnesses",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/wafer-process.test.ts\",\"title\":\"W02 rejects corrupt process evidence and compares independent thickness witnesses\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-journey",
+            "title": "W03 runs the patterned wafer, inspects two sites, strips resist and reopens immutable results",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W03 runs the patterned wafer, inspects two sites, strips resist and reopens immutable results\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "review",
+            "title": "Contract, handoff and evidence review accepted",
+            "kind": "manual"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-cases-v1.md",
+          "docs/ai/apps/asyra-sim/plans/process-cases/plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src",
+          "apps/asyra-sim/e2e"
+        ],
+        "actions": []
+      },
+      {
         "id": "lithography-feasibility",
         "title": "Prove lithography feasibility",
         "objective": "Use the accepted etching frame and opening to select synthetic optical scales. Derive wave, absorption, reaction, development and scan oracles. Measure optical approximation error, sampling and coupled Worker costs before implementing optics.",
@@ -306,8 +363,8 @@
         "applicable": true,
         "dependsOn": [
           {
-            "flowId": "sim-process-cases",
-            "nodeId": "etching-workbench"
+            "nodeId": "wafer-transfer",
+            "flowId": "sim-process-cases"
           }
         ],
         "criteria": [
@@ -867,11 +924,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
         "caseId": "aa10ad84bdd234a0f7d77f910a50393daa93ae7d4b9bc96a5be6acc5bebe9afe",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:47:06.725Z"
+        "at": "2026-11-30T10:13:23.879Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -880,11 +937,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
         "caseId": "70e8b9a2fcbec2a0ca6c4e655c224899cba8f90eb21dbd145e345fb7b873d406",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:47:06.725Z"
+        "at": "2026-11-30T10:13:23.880Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -893,11 +950,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
         "caseId": "f548b4894527b8041a5425b278024bb1667d9f79ed2ad0dddb9051c2210079a6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:47:06.725Z"
+        "at": "2026-11-30T10:13:23.880Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -906,11 +963,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
         "caseId": "6642ed7295d592d58acaa1298a2edbafe39b358b7fd3d092d571581ee11fcc7e",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:47:06.725Z"
+        "at": "2026-11-30T10:13:23.880Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -919,11 +976,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
         "caseId": "b8b053faa7412e6a6e2e4726f74331e3ea3dadc1120f625b5caa78afb06a1fa8",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:47:06.725Z"
+        "at": "2026-11-30T10:13:23.880Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -932,26 +989,88 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "2c93b5bb-8757-4529-9a27-a93d45ba8962",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
         "caseId": "b8bd8892418e1745959da76f41b72fdf0155e78f33daf75ffd839aa88c03fc54",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T08:47:06.725Z"
+        "at": "2026-11-30T10:13:23.880Z"
       },
       {
         "nodeId": "etching-workbench",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "c0c5c6738023e209f35c440620036d7b8921188a4626c0ba17f8a25e164895dc",
+        "binding": "e5fde60a319c668c6838488f8ab29c3cadd1da69c8ad80b1fa79c6e9c975bdb8",
         "actor": "Implementation self-review",
-        "summary": "Verified the hook-owned edit and analysis route, styled profile and comparison, portable recovery and robot project selection after the UI boundary review.",
-        "at": "2026-11-30T08:47:06.772Z"
+        "summary": "Reopened original section archives and confirmed the section edit, failure, retry and robot selection journeys on the wafer-enabled build.",
+        "at": "2026-11-30T10:13:58.408Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-journey",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b70438dc44ea3b58da8e8c242e4fe9d13e5b870f09d00f3718d5537a3c9cb36e",
+        "actor": "playwright",
+        "executionId": "5fa3e8e1-f335-4143-b758-8c6bba036262",
+        "caseId": "7e9a39c4c085e81b169a8342fddf25ed01a3db095183bbd67eca6829e85c17f6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T10:14:18.623Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-geometry",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b70438dc44ea3b58da8e8c242e4fe9d13e5b870f09d00f3718d5537a3c9cb36e",
+        "actor": "vitest",
+        "executionId": "7ffd37b5-5462-4ffc-adce-d23b6e98fb57",
+        "caseId": "0c3969bee579f197b03f203b1af5f0575dd639e111a79f0627f6fd5dddc427b7",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T10:13:59.479Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-evidence",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b70438dc44ea3b58da8e8c242e4fe9d13e5b870f09d00f3718d5537a3c9cb36e",
+        "actor": "vitest",
+        "executionId": "7ffd37b5-5462-4ffc-adce-d23b6e98fb57",
+        "caseId": "c0584660fe2dcdcfb2d7d8cb8127f03331394dd0de1e939d1b838559eaaada3b",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T10:13:59.480Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "8c9ecf7a609617dec906b2893fe19706f15297b364dbbac8d0fc165381bfbb3d",
+        "actor": "Implementation self-review",
+        "summary": "Reviewed the wafer, die and mask transfer at zero, intermediate and final time. Verified the same stored field drives metrology and export, separate calibration and holdout paths, Worker retirement, corruption rejection, original section recovery and the robot example. Default rates are assumptions.",
+        "at": "2026-11-30T10:14:18.671Z"
       }
     ],
     "notes": [],
     "progress": [],
     "sources": [],
-    "warnings": []
+    "warnings": [
+      {
+        "id": "unmapped-7ef16bc17f98914a32f22ac6",
+        "nodeId": "integration",
+        "kind": "unmapped",
+        "summary": "Execution contains unmapped failures; update the explicit contract before resolving",
+        "details": [
+          "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveValue\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel('Rate provenance')\nExpected: \u001b[32m\"Engineering assumption\"\u001b[39m\nReceived: \u001b[31m\"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveValue\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel('Rate provenance')\u001b[22m\n\u001b[2m    5 × locator resolved to <input maxlength=\"180\" value=\"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"/>\u001b[22m\n\u001b[2m      - unexpected value \"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"\u001b[22m\n\u001b[2m    - waiting for \"http://127.0.0.1:5417/?example=wafer&projectId=67f935ba-0a97-43b0-8c4d-c0d4a84524f5\" navigation to finish...\u001b[22m\n\u001b[2m    - navigated to \"http://127.0.0.1:5417/?example=wafer&projectId=67f935ba-0a97-43b0-8c4d-c0d4a84524f5\"\u001b[22m\n\u001b[2m    7 × locator resolved to <input maxlength=\"180\" value=\"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"/>\u001b[22m\n\u001b[2m      - unexpected value \"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"\u001b[22m\n\n\n  110 |   await page.getByLabel('Center rate (nm/min)').fill('140')\n  111 |   await page.getByLabel('Center rate (nm/min)').press('Tab')\n> 112 |   await expect(page.getByLabel('Rate provenance')).toHaveValue('Engineering assumption')\n      |                                                    ^\n  113 |   await page.getByRole('button',{name:'Projects',exact:true}).click()\n  114 |   const portable=page.waitForEvent('download')\n  115 |   await page.getByRole('button',{name:'Export project',exact:true}).click()\n    at /Users/asa/Desktop/workspace/asra/.worktrees/sim-process-plan-refresh/apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts:112:52"
+        ],
+        "criterionIds": [],
+        "executionId": "060ec6d8-834a-401e-81f8-3330d62a6605",
+        "binding": "6ad57e3b31ba7f03aeb3cc438af54e3ffba7854080a176fb5743b3512710f4a3"
+      }
+    ]
   }
 }

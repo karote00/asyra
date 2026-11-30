@@ -1,4 +1,4 @@
-import { sectionId } from '../constants'
+import { waferId, sectionId } from '../constants'
 import { inspectEtchingDocument } from './etching-evidence'
 import type { JournalEntry, PreparedPublication } from './publication-journal'
 import type { ModelLoadIssue } from '../common-apis/document'
@@ -170,13 +170,22 @@ function validateSnapshot(value: unknown): asserts value is ProjectSnapshot {
   inspectEtchingDocument(value.document)
 }
 
-function snapshotHasEtching({ document }: ProjectSnapshot) {
-  return (
+function projectVersion({ document }: ProjectSnapshot) {
+  if (
     record(document) &&
     record(document.sceneTree) &&
-    record(document.sceneTree.elements) &&
-    Object.hasOwn(document.sceneTree.elements, sectionId)
-  )
+    record(document.sceneTree.elements)
+  ) {
+    if (Object.hasOwn(document.sceneTree.elements, waferId)) {
+      return 3
+    }
+
+    if (Object.hasOwn(document.sceneTree.elements, sectionId)) {
+      return 2
+    }
+  }
+
+  return 1
 }
 
 export function encodeProject(snapshot: ProjectSnapshot): string {
@@ -184,7 +193,7 @@ export function encodeProject(snapshot: ProjectSnapshot): string {
   const text = JSON.stringify(
     {
       format: StorageFormats.PROJECT,
-      version: snapshotHasEtching(snapshot) ? 2 : 1,
+      version: projectVersion(snapshot),
       ...snapshot
     },
     (_key, value) => {
@@ -234,7 +243,8 @@ export function decodeProject(text: string): ProjectSnapshot {
     (value.format !== StorageFormats.PROJECT &&
       value.format !== LEGACY_PROJECT_FORMAT) ||
     (value.version !== 1 &&
-      (value.version !== 2 || value.format !== StorageFormats.PROJECT))
+      ((value.version !== 2 && value.version !== 3) ||
+        value.format !== StorageFormats.PROJECT))
   ) {
     throw new Error('Unsupported Asyra Sim project format or version')
   }
@@ -243,7 +253,7 @@ export function decodeProject(text: string): ProjectSnapshot {
   // before reference validation so legacy sources and runs cannot be skipped.
   value.document = migrateProjectDocument(value.document)
   validateSnapshot(value)
-  if ((value.version === 2) !== snapshotHasEtching(value)) {
+  if (value.version !== projectVersion(value)) {
     throw new Error('Inconsistent etching project version')
   }
 

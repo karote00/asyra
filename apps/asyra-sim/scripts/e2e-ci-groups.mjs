@@ -108,7 +108,8 @@ export const CI_E2E_GROUPS = [
     files: [
       'e2e/__tests__/trajectory-import.spec.ts',
       'e2e/__tests__/workbench-flow.spec.ts',
-      'e2e/__tests__/etching-workbench.spec.ts'
+      'e2e/__tests__/etching-workbench.spec.ts',
+      'e2e/__tests__/wafer-process.spec.ts'
     ]
   },
   {
