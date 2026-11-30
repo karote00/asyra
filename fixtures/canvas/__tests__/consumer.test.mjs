@@ -9,12 +9,17 @@ import { commonInventory } from './common-inventory.mjs'
 import { withDocumentServices } from '../services.mjs'
 import { root, withConsumer } from './packed-consumer.mjs'
 import './readme-quickstarts.mjs'
+import './readme-sidebar.mjs'
+import './guide-buttons.mjs'
 import './workspace-lifecycle.mjs'
+import './react-diagnostics.mjs'
+import './integration-diagnostics.mjs'
 import './inspector-items.mjs'
 import './workspace-components.mjs'
 import './workspace-extension-contracts.mjs'
 import './local-save-navigation.mjs'
 import './feature-parity.mjs'
+import './property-catalog.mjs'
 
 test('a standalone canvas binding preserves host pixels and owns only mount and disposal', async () => {
   await withConsumer(['sdk/canvas'], 'bare.js', async (page) => {
@@ -873,7 +878,7 @@ async function verifyCollaboration(development) {
               )
 
               target.id = 'peer-toolbar'
-              globalThis.editor.toolGroups.setTargets({
+              globalThis.editor.toolGroups.moveUITo({
                 'shared-tools': target.id
               })
             })
@@ -1211,7 +1216,7 @@ test('packed Design toolbar actions use the app selection, viewport, history and
 
       assert.deepEqual(
         errors,
-        commands.map((id) => 'Disabled Design feature: ' + id)
+        commands.map((id) => `Disabled Design feature: ${id} (action: ${id})`)
       )
     }
   )
@@ -2613,7 +2618,7 @@ test('packed Design keeps editing and Undo when the host drags its toolbar over 
         Object.keys(globalThis.editor.toolGroups).sort()
       )
 
-      assert.deepEqual(api, ['mount', 'setTargets'])
+      assert.deepEqual(api, ['mount', 'moveUITo'])
     }
   )
 })

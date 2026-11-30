@@ -252,6 +252,13 @@ test('website llms links resolve to documentation routes while repository links 
     ...source.matchAll(/^- \[([^\]]+)\]\(([^)]+)\)/gm)
   ]
 
+  assert.ok(llms.includes('[Design SDK](../../sdk/design/README.md)'))
+  assert.ok(
+    websiteLlms.includes(
+      '[Design SDK](https://raw.githubusercontent.com/karote00/asyra/main/sdk/design/README.md)'
+    )
+  )
+  assert.ok(fs.existsSync(path.join(repositoryRoot, 'sdk/design/README.md')))
   const websiteLinks = pageLinks(websiteLlms)
   const repositoryLinks = pageLinks(llms)
 

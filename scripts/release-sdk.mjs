@@ -7,14 +7,16 @@ import { createFrameworkPublishOrder } from './publish-framework-release.js'
 import { prepareSdkRelease } from './sdk-release-artifacts.mjs'
 import { readJson, sdkDirectory } from './sdk-package.mjs'
 
-export function readSdkRelease(root, group) {
+export function readSdkRelease(
+  root,
+  group,
+  directory = path.join(root, 'release-configs/sdk')
+) {
   if (!/^[a-z][a-z0-9-]*$/.test(group)) {
     throw new Error('Expected a named SDK release group')
   }
 
-  const config = readJson(
-    path.join(root, 'release-configs/sdk', group + '.json')
-  )
+  const config = readJson(path.join(directory, group + '.json'))
 
   if (!Object.keys(config.packages).length) {
     throw new Error('Empty SDK release group')
@@ -96,7 +98,7 @@ function registryIntegrity(spec, registryArgs, root) {
   return integrity
 }
 
-export function releaseSdk(root, argv) {
+export function releaseSdk(root, argv, groupDirectory) {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -150,7 +152,7 @@ export function releaseSdk(root, argv) {
     '--registry=' + registry.href,
     '--@asyra:registry=' + registry.href
   ]
-  const { config, ordered } = readSdkRelease(root, group)
+  const { config, ordered } = readSdkRelease(root, group, groupDirectory)
 
   for (const [name, version] of Object.entries(config.requires ?? {})) {
     const spec = name + '@' + version

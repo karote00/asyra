@@ -6,7 +6,19 @@ import type {
   WorkspaceFeature,
   WorkspaceTool
 } from './features.js'
-import type { common, InspectorItem, WorkspaceNode } from './common.js'
+import type {
+  DeclaredNodes,
+  NodeDefinition,
+  InstalledNode,
+  NodeCatalog,
+  NodeValues
+} from './element-properties.js'
+import type { WorkspaceCommon } from './workspace-common.js'
+import type {
+  EditableDesignProperties,
+  InspectorItem,
+  WorkspaceNode
+} from './common.js'
 import type { WorkspaceEditingTools } from './workspace-tools.js'
 
 export interface Rectangle {
@@ -25,9 +37,12 @@ export interface DesignTools<Tool extends string = DesignTool> {
   redo(): Promise<void>
   save(): Promise<unknown>
 }
-export interface WorkspaceTools
-  extends DesignTools<WorkspaceTool>, WorkspaceEditingTools {
-  readonly common: typeof common
+export interface WorkspaceTools<
+  Catalog extends NodeCatalog = DeclaredNodes<string>,
+  Feature extends string = string
+>
+  extends DesignTools<WorkspaceTool>, WorkspaceEditingTools<Catalog, Feature> {
+  readonly common: WorkspaceCommon<Catalog>
   drawOval(bounds: Rectangle): string
   select(ids: readonly string[]): void
   deleteSelectedElement(): void
@@ -38,25 +53,31 @@ export interface WorkspaceTools
   updateElement(edit: {
     elementId: string
     name?: string
-    properties?: Record<string, string | number>
+    properties?: EditableDesignProperties
     fillColor?: string
     strokeColor?: string
   }): boolean
 }
 
-type ToolsFor<Tool extends string> = WorkspaceTool extends Tool
-  ? WorkspaceTools
+type ToolsFor<
+  Tool extends string,
+  Catalog extends NodeCatalog,
+  Feature extends string
+> = WorkspaceTool extends Tool
+  ? WorkspaceTools<Catalog, Feature>
   : DesignTools<Tool>
 
 export interface DesignAction<
   Tool extends string = WorkspaceTool,
   Id extends string = string,
-  GroupId extends string = string
+  GroupId extends string = string,
+  ActionId extends string = Id,
+  Catalog extends NodeCatalog = NodeCatalog
 > {
   label: string
   run(
     tools: WorkspaceTool extends Tool
-      ? DesignEditor<Id, WorkspaceTool, GroupId>
+      ? DesignEditor<Id, WorkspaceTool, GroupId, ActionId, Catalog>
       : DesignTools<Tool>
   ): void | Promise<void>
 }
@@ -90,7 +111,9 @@ export type ToolPlacement =
   'properties.top' | 'toolbar.top' | 'selectionMenu' | 'manual'
 export interface ToolGroup<
   Id extends string = string,
-  GroupId extends string = string
+  GroupId extends string = string,
+  ActionId extends string = Id,
+  Catalog extends NodeCatalog = NodeCatalog
 > {
   readonly id: GroupId
   readonly label?: string
@@ -98,7 +121,7 @@ export interface ToolGroup<
   readonly placement: ToolPlacement
   mount(context: {
     container: HTMLElement
-    editor: DesignEditor<Id, WorkspaceTool, GroupId>
+    editor: DesignEditor<Id, WorkspaceTool, GroupId, ActionId, Catalog>
     // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- Mount callbacks may omit cleanup entirely.
   }): void | (() => void)
 }
@@ -143,8 +166,7 @@ export type GetWorkspaceUI<
   GroupId extends string = string
 > = <Id extends WorkspaceComponentId<Extension, GroupId>>(
   id: Id
-) => ComponentHandle &
-  (Id extends InspectorRowId
+) => ComponentHandle & { readonly id: Id } & (Id extends InspectorRowId
     ? InspectorTemplate<InspectorFields[Id]>
     : Id extends 'toolbarActions'
       ? ComponentGroup<ActionComponent<Extension>>
@@ -170,10 +192,12 @@ export interface InspectorRow {
 }
 export type WorkspaceUIGroup<
   Id extends string = string,
-  GroupId extends string = string
-> = ToolGroup<Id, GroupId> | InspectorRow
+  GroupId extends string = string,
+  ActionId extends string = Id,
+  Catalog extends NodeCatalog = NodeCatalog
+> = ToolGroup<Id, GroupId, ActionId, Catalog> | InspectorRow
 
-type UITargets<Id extends string, GroupId extends string> = Readonly<
+type UIHostIds<Id extends string, GroupId extends string> = Readonly<
   Partial<Record<WorkspaceComponentId<Id, GroupId>, string>>
 >
 
@@ -181,8 +205,8 @@ export interface ToolGroups<
   Id extends string = string,
   GroupId extends string = string
 > {
-  /** Replace external targets. Removed entries return to their default placements. */
-  setTargets(targets: UITargets<Id, GroupId>): void
+  /** Move registered controls to host element IDs. Pass the full map; omitted controls return to their default placements. */
+  moveUITo(targets: UIHostIds<Id, GroupId>): void
   mount(
     id: WorkspaceComponentId<Id, GroupId>,
     container: HTMLElement
@@ -191,21 +215,31 @@ export interface ToolGroups<
 
 export type { WorkspaceNode }
 
-interface NodeDefinition<Id extends string> {
-  readonly id: Id
-  readonly node: WorkspaceNode
-}
-type Widen<T> = T extends string ? string : T extends number ? number : boolean
-type NodeValues<Node extends WorkspaceNode> = {
-  [K in keyof NonNullable<Node['fields']>]?: Widen<
-    NonNullable<Node['fields']>[K]
-  >
-}
+// A configured board validates edits against the registered definition, even if a caller
+// passes a structurally compatible object with additional fields.
+type BoardNode<
+  Id extends string,
+  Catalog extends NodeCatalog
+> = NodeCatalog extends Catalog
+  ? NodeDefinition<Id>
+  : InstalledNode<Catalog> & NodeDefinition<Id>
+type BoardNodeValues<
+  Id extends string,
+  Catalog extends NodeCatalog,
+  Node extends NodeDefinition<Id>
+> = NodeCatalog extends Catalog
+  ? NodeValues<Node['node']>
+  : Extract<InstalledNode<Catalog>, { id: Node['id'] }> extends {
+        node: infer Schema extends WorkspaceNode
+      }
+    ? NodeValues<Schema>
+    : never
 
 export type WorkspaceExtension<
   Id extends string = string,
   GroupId extends string = string,
-  OwnerId extends string = Id
+  OwnerId extends string = Id,
+  Catalog extends NodeCatalog = DeclaredNodes<OwnerId>
 > = (
   | { readonly id: OwnerId; readonly node: WorkspaceNode }
   | { readonly id?: OwnerId; readonly node?: never }
@@ -213,31 +247,66 @@ export type WorkspaceExtension<
   actions?: Partial<
     Record<
       Id,
-      DesignAction<WorkspaceTool, NoInfer<Id | OwnerId>, NoInfer<GroupId>>
+      DesignAction<
+        WorkspaceTool,
+        NoInfer<Id | OwnerId>,
+        NoInfer<GroupId>,
+        NoInfer<Id>,
+        NoInfer<Catalog>
+      >
     >
   >
-  ui?: readonly WorkspaceUIGroup<NoInfer<Id | OwnerId>, GroupId>[]
+  ui?: readonly WorkspaceUIGroup<
+    NoInfer<Id | OwnerId>,
+    GroupId,
+    NoInfer<Id>,
+    NoInfer<Catalog>
+  >[]
 }
 
 export interface WorkspaceOptions<
   Id extends string = never,
   GroupId extends string = string,
   OwnerId extends string = Id,
-  StandaloneId extends string = Id
-> extends DesignOptions<Id | OwnerId | StandaloneId> {
+  StandaloneId extends string = Id,
+  Catalog extends NodeCatalog = DeclaredNodes<OwnerId>
+> extends Omit<
+  DesignOptions<Id | OwnerId | StandaloneId>,
+  'toolbar' | 'actions'
+> {
+  toolbar?: DesignOptions<NoInfer<Id>>['toolbar']
+  actions?: Partial<
+    Record<
+      Id,
+      DesignAction<
+        WorkspaceTool,
+        NoInfer<Id | OwnerId | StandaloneId>,
+        NoInfer<GroupId | StandaloneId>,
+        NoInfer<Id>,
+        NoInfer<Catalog>
+      >
+    >
+  >
+
   /** Automatically restore and save committed edits in this browser under a stable board key. */
   storageKey?: string
-  extensions?: readonly WorkspaceExtension<Id, GroupId, OwnerId>[]
+  // Infer the owner from its declaration; callbacks consume the inferred ID.
+  extensions?: readonly (WorkspaceExtension<
+    Id,
+    GroupId,
+    NoInfer<OwnerId>,
+    NoInfer<Catalog>
+  > & { readonly id?: OwnerId })[] &
+    Catalog
   /** Standalone UI groups in their default placements, in display order. */
   ui?: readonly (WorkspaceUIGroup<
     NoInfer<Id | OwnerId | StandaloneId>,
-    StandaloneId
+    StandaloneId,
+    NoInfer<Id>,
+    NoInfer<Catalog>
   > & { readonly id: StandaloneId })[]
-  /** Optional host-document element IDs, keyed by installed UI group ID. */
-  uiTargets?: UITargets<
-    NoInfer<Id | OwnerId | StandaloneId>,
-    NoInfer<GroupId | StandaloneId>
-  >
+  /** Move registered controls into existing host elements, keyed by component ID with an HTML element ID as the value. */
+  moveUITo?: UIHostIds<NoInfer<Id>, NoInfer<GroupId | StandaloneId>>
   panels?: { layers?: boolean; properties?: boolean }
   /** Changing the service, file or actor on a declarative host opens a new editor session. */
   collaboration?: { fileId: string; endpoint: string; actorId?: string }
@@ -251,26 +320,28 @@ export type WorkspacePresentation<Id extends string = never> = Pick<
 export type DesignEditor<
   Id extends string = never,
   Tool extends string = WorkspaceTool,
-  GroupId extends string = string extends Id ? string : never
-> = ToolsFor<Tool> &
+  GroupId extends string = string extends Id ? string : never,
+  ActionId extends string = Id,
+  Catalog extends NodeCatalog = DeclaredNodes<Id>
+> = ToolsFor<Tool, Catalog, WorkspaceFeature | Id> &
   (WorkspaceTool extends Tool
     ? {
-        createNode<Node extends NodeDefinition<Id>>(
+        createNode<Node extends BoardNode<Id, Catalog>>(
           type: Node,
           bounds: Rectangle,
-          fields?: NodeValues<NoInfer<Node['node']>>
+          fields?: BoardNodeValues<Id, Catalog, NoInfer<Node>>
         ): string | null
         /** Edit only when every selected element has the supplied node type. */
-        updateSelectedNodes<Node extends NodeDefinition<Id>>(
+        updateSelectedNodes<Node extends BoardNode<Id, Catalog>>(
           type: Node,
-          fields: NodeValues<NoInfer<Node['node']>>
+          fields: BoardNodeValues<Id, Catalog, NoInfer<Node>>
         ): boolean
         /** Replace toolbar and panel settings on the mounted workspace. */
-        setPresentation(options: WorkspacePresentation<Id>): void
+        setPresentation(options: WorkspacePresentation<ActionId>): void
         /** All named components and registered action buttons owned by this container editor. */
-        readonly uiKeys: readonly WorkspaceComponentId<Id, GroupId>[]
-        readonly getUI: GetWorkspaceUI<Id, GroupId>
-        readonly toolGroups: ToolGroups<Id, GroupId>
+        readonly uiKeys: readonly WorkspaceComponentId<ActionId, GroupId>[]
+        readonly getUI: GetWorkspaceUI<ActionId, GroupId>
+        readonly toolGroups: ToolGroups<ActionId, GroupId>
       }
     : unknown) & {
     /** All feature IDs registered with this editor, including currently disabled IDs. */
@@ -283,6 +354,6 @@ export type DesignEditor<
     isFeatureEnabled(
       id: NonNullable<DesignOptions<Id, Tool>['disabledFeatures']>[number]
     ): boolean
-    runAction(id: Command<Tool> | Id): Promise<void>
+    runAction(id: Command<Tool> | ActionId): Promise<void>
     destroy(): Promise<void>
   }

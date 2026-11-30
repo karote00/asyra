@@ -1,7 +1,10 @@
 import { expect } from '@playwright/test'
 
 // Exercise the real toolbar, pointer input and storage adapter on the host page.
-export async function verifyAutosavedRectangle(page) {
+export async function verifyAutosavedRectangle(
+  page,
+  { checkHistory = false } = {}
+) {
   const board = page.locator('asyra-design')
   const frame = board.locator('iframe')
 
@@ -36,6 +39,16 @@ export async function verifyAutosavedRectangle(page) {
     )
 
   const drawn = await geometry()
+
+  if (checkHistory) {
+    const controls = board.frameLocator('iframe')
+
+    await controls.locator('[data-toolbar-action="undo"]').click()
+    await expect.poll(findRectangle).toBeFalsy()
+    await controls.locator('[data-toolbar-action="redo"]').click()
+    await expect.poll(findRectangle).toBe(id)
+    await expect.poll(geometry).toEqual(drawn)
+  }
 
   expect(drawn.width).toBeGreaterThan(0)
   expect(drawn.height).toBeGreaterThan(0)

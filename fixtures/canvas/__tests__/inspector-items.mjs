@@ -240,7 +240,7 @@ test('packed Design JS composes a registered number at a row index and edits its
         const editor = await globalThis.createDesign(globalThis.host, {
           extensions: [marker],
           hideUI: true,
-          uiTargets: { positionRow: 'geometry' }
+          moveUITo: { positionRow: 'geometry' }
         })
         const row = editor.getUI('positionRow')
         const field = globalThis.numberField(marker, 'abc', { label: 'Z' })

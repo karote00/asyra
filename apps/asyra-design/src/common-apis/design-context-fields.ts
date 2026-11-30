@@ -14,7 +14,7 @@ export interface DesignContextQuery {
     locked?: boolean
   }
   elementIds?: string[]
-  fields?: string[]
+  fields?: DesignContextField[]
   parentId?: string
   offset?: number
   limit?: number
@@ -39,4 +39,6 @@ export const designContextFields = Object.freeze([
   'letterSpacing',
   'fills',
   'strokes'
-])
+] as const)
+
+export type DesignContextField = (typeof designContextFields)[number]

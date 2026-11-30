@@ -16,7 +16,7 @@ export async function withConsumer(
   packages,
   entry,
   assertions,
-  { development = false, firstInstall = false } = {}
+  { development = false, firstInstall = false, prepare } = {}
 ) {
   const scratch = path.join(root, 'tmp/native-canvas')
 
@@ -176,6 +176,30 @@ export async function withConsumer(
     await cp(path.join(fixture, entry), destination)
   }
 
+  if (entry === 'hydrated-board.js') {
+    const markup = execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `
+      import { createElement } from 'react'
+      import { renderToString } from 'react-dom/server'
+      import { Board } from './main.js'
+      process.stdout.write(renderToString(createElement(Board)))
+    `
+      ],
+      { cwd, encoding: 'utf8' }
+    )
+
+    await writeFile(
+      path.join(cwd, 'index.html'),
+      '<!doctype html><main>' +
+        markup +
+        '</main><script type="module" src="./main.js"></script>'
+    )
+  }
+
   await writeFile(
     path.join(cwd, 'consumer.ts'),
     [
@@ -191,12 +215,14 @@ export async function withConsumer(
     ].join('\n')
   )
   const designTypeTests = packages.includes('sdk/design')
-    ? ['design.ts', 'extensions.ts']
+    ? ['design.ts', 'extensions.ts', 'property-catalog.ts']
     : []
 
   for (const file of designTypeTests) {
     await cp(path.join(fixture, 'types', file), path.join(cwd, file))
   }
+
+  await prepare?.(cwd)
 
   execFileSync(
     process.execPath,
@@ -222,6 +248,7 @@ export async function withConsumer(
       ...(entry === 'ui-react.js'
         ? ['--jsx', 'react-jsx', 'examples/PositionBoard.tsx']
         : []),
+      ...(entry === 'react.js' ? ['examples/TicketScope.tsx'] : []),
       ...(entry === 'react.js' || firstBoard
         ? ['--jsx', 'react-jsx', 'examples/DesignBoard.tsx']
         : [])

@@ -70,10 +70,10 @@ API usage alone is insufficient. Record actual loaded Skill location and bundle
 version. The packaging relocation test proves relative resource resolution, not
 that the host or model always uses the correct path.
 
-Current candidate: 0.1.18, with public display name **Asyra Skill** and unified
+Current candidate: 0.1.19, with public display name **Asyra Skill** and unified
 installation identity `asyra-skill`. See the [capability guidance plan](capability-guidance-plan.md)
 and [support evidence](support-evidence.md). Previous native loading trials are
-versioned historical observations, not acceptance of this candidate. A plugin
+versioned historical observations. The [Design SDK cold-start trials](../../sdk/cold-start-dx.md) measure consumer outcomes and record which resources the agent opened. A plugin
 is an installation wrapper; the host agent owns execution and product quality.
 
 The standalone export generates current guide bytes and a matching bundle record

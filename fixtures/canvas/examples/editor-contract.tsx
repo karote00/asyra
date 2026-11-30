@@ -1,3 +1,5 @@
+import { useDesignEditor as useTicketEditor } from './TicketScope'
+import { useDesignEditor } from '@asyra/design/react'
 import { createDesign } from '@asyra/design'
 import { Board } from './DesignBoard'
 
@@ -48,7 +50,7 @@ const configured = (
   />
 )
 // @ts-expect-error The built-in group ID is positionRow.
-const invalidTarget = <Board uiTargets={{ positonRow: 'tools' }} />
+const invalidTarget = <Board moveUITo={{ positonRow: 'tools' }} />
 const plain = (
   <Board
     onMount={(editor) => {
@@ -59,3 +61,30 @@ const plain = (
 )
 
 export { configured, invalidTarget, plain }
+
+export function useTicketCommands() {
+  const editor = useTicketEditor()
+
+  editor?.runAction('addTicket')
+  editor?.runAction('undo')
+  editor?.setDisabledFeatures(['ticket'])
+  // @ts-expect-error The owner is a feature, not a command.
+  editor?.runAction('ticket')
+  // @ts-expect-error This action was not registered.
+  editor?.runAction('addTickte')
+  const builtin = useDesignEditor()
+
+  // @ts-expect-error Built-in hooks only promise built-in commands.
+  builtin?.runAction('undoo')
+}
+
+export const fieldBoard = (
+  <Board
+    options={{ extensions: [marker] }}
+    onMount={(editor) => {
+      editor.getElementProperties('id', ['abc'])?.abc?.toFixed()
+      // @ts-expect-error React infers the installed fields.
+      editor.getElementProperties('id', ['abbc'])
+    }}
+  />
+)

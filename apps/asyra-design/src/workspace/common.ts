@@ -185,3 +185,10 @@ export type {
   SelectedVectorSegmentState,
   PathEditingContinuationState
 } from '../common-apis/system-context'
+
+export type { ComputedAttrs } from '@asyra/utils'
+export type { VectorTopology, VectorPathStyle } from '@asyra/core'
+export type { PrimaryToolType } from '../constants/tools'
+export type { DesignContextField } from '../common-apis/design-context-fields'
+export type { EditableDesignProperties } from '../common-apis/design-edit'
+export type { Unit } from '@asyra/utils'

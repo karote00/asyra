@@ -218,6 +218,9 @@ const serializeLlms = ({ contentIndex, website = false }) => {
   const starterHref = website
     ? '/docs#generic-starter-source'
     : 'index.md#generic-starter-source'
+  const designGuide = website
+    ? 'https://raw.githubusercontent.com/karote00/asyra/main/sdk/design/README.md'
+    : '../../sdk/design/README.md'
   const lines = [
     '# Asyra Framework',
     '',
@@ -226,6 +229,8 @@ const serializeLlms = ({ contentIndex, website = false }) => {
     `This index contains ${contentIndex.pages.length} public Markdown pages.`,
     'Current: browser/Core composition, official 2D Preset, and engine-neutral CUSTOM composition.',
     'Future: Headless Core and Core Kernel for non-visible and machine-facing products; no current public API or delivery date.',
+    '',
+    `Embed a drawing board, move inspector controls into a sidebar, or build a ticket editor with the [Design SDK](${designGuide}). For an installed version, use node_modules/@asyra/design/README.md and its public declarations.`,
     '',
     `Create a Generic Starter project with \`npx create-asyra-app@0.1.0 my-app --package-manager=npm\` on Node.js 24; npm and Yarn are supported. See [Starter source and onboarding](${starterHref}).`,
     'Use create-asyra-design-app for a ready-to-use design-tool product, or install @asyra/core for advanced composition. Use Extend for app-owned product behavior, and Customize when replacing Framework composition or providers.',

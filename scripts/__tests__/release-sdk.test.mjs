@@ -7,12 +7,20 @@ import { readJson, stageSdkPackage } from '../sdk-package.mjs'
 
 const root = path.resolve(import.meta.dirname, '../..')
 
-test('release groups distinguish jointly published packages from registry prerequisites', () => {
+test('Design and Simulation releases target their own SDK and pin the published Canvas prerequisite', () => {
   const design = readSdkRelease(root, 'design')
 
   assert.deepEqual(
     design.ordered.map((pkg) => pkg.name),
-    ['@asyra/canvas', '@asyra/design']
+    ['@asyra/design']
+  )
+  assert.deepEqual(design.config.requires, {
+    '@asyra/canvas': readJson(path.join(root, 'sdk/canvas/package.json'))
+      .version
+  })
+  assert.equal(
+    design.config.packages['@asyra/design'],
+    design.ordered[0].version
   )
   const simulation = readSdkRelease(root, 'simulation')
 

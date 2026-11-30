@@ -98,7 +98,7 @@ and independent documents with two editors in a packed plain JavaScript consumer
 Each editor exposes its own accepted IDs through the read-only `features` property, including disabled features, host actions and registered extensions, from the same registry used for validation.
 
 The SDK mounts each registered group in declaration order at its default outlet,
-a host element named by `uiTargets`, or a temporary manual target. Clearing an
+a host element named by `moveUITo`, or a temporary manual target. Clearing an
 explicit target restores the default. Each editor owns its mounts and cleans
 them up on disposal. Live feature admission updates commands and visible groups.
 
@@ -119,7 +119,7 @@ activation, restore the previous policy before allowing a retry.
 
 React reports each ready editor through `onMount`. Design exports framework-independent
 Position and Dimension definitions from `@asyra/design/inspector-rows`. The host lists
-standalone groups in `ui` and supplies optional HTML element IDs in `uiTargets`.
+standalone groups in `ui` and supplies optional HTML element IDs in `moveUITo`.
 Position and Dimension each own one app-rendered control surface per editor. Installed rows move between the original panel and external targets without duplication. Target changes preserve the editor and document history. React consumers install Design as one direct dependency and can enable browser persistence with a storageKey prop.
 The app registers an extension's stable component type, scalar property schema
 and preset render strategy before validating a local or supplied document.
@@ -193,6 +193,16 @@ The embed step gives each React provider one board host. Sibling controls read
 the nearest provider across files. The browser host owns startup, replacement
 and disposal. Its current editor is the provider snapshot, including null while
 loading or after release. Document edits do not publish editor identities.
+A configured React board and its hook share the action catalog from one
+registration. The hook verifies the nearest ready board belongs to that
+definition. The browser host delivers active startup errors to React and keeps
+browser error reporting when unhandled. Action admission reports the disabled
+owner and attempted action from its existing registration.
+The React adapter mounts after hydration with the caller's settings. Equivalent
+failed target settings do not trigger another startup. A configured board can
+select a document per instance. Catalog definitions are fixed for a session;
+replacement requires a new mount, while feature availability stays live.
+Document preflight and action registration preserve the owner's diagnostic.
 Keep standalone mounting and onMount for product-owned cross-board controls.
 Verify independent and nested providers, replacement, consumer cleanup and
 unmount in a Strict Mode React application installed from the SDK tarball.
@@ -209,3 +219,18 @@ document reports its own writes and retries the latest state. Preserve collabora
 recovery, hidden chrome, exclusive placement, history and independent editors.
 Verify the declarations and actual interactions in separately packed JS and React
 consumers, including disabled controls and a failed IndexedDB write.
+
+The packed declarations carry the installed node schemas into property reads, common
+commands, callbacks and configured React hooks. Use the editor's field catalog for
+completion and the requested keys for result projection. Document IDs and host-owned
+strings remain dynamic. The packed consumer checks valid and invalid TypeScript calls,
+language-service completions and a real custom-node read. It also exercises standalone
+extension actions, settings with erased field schemas, and keyed fill and stroke edits.
+
+| Public surface | Name owner and inference boundary |
+| --- | --- |
+| Canvas and Simulation | Canvas accepts a host canvas and infers the tool session. Simulation takes playback times and callbacks. Neither accepts a named field or command catalog. |
+| Design editor and React | Registrations supply feature, action, UI, node and scalar field names. React props, configured hooks and mount callbacks share the board configuration. |
+| Element reads and writes | Computed fields, high-level geometry and text edits, and bounded design-context columns each follow their own owner. An arbitrary element ID cannot determine which installed node is present. |
+| Common APIs and observations | Use registered element types, vector record fields, snapshot keys, raw tool IDs and per-editor feature IDs where the SDK owns the source. Custom data sources supplied to a reader or inspection adapter own their data. |
+| Host, storage and user values | DOM targets, room and storage keys, record IDs, render layer names registered at runtime, CSS cursors and colors, text, names and opaque metadata are supplied by the host or document. |

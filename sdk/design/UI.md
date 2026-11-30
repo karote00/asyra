@@ -1,50 +1,49 @@
 # Place and compose Design components
 
-A container editor owns a catalog of live UI components. Inspect
-`editor.uiKeys` or use completion inside `editor.getUI('…')`. A component
-handle stays bound to that editor for its lifetime.
-
-Installed extension panels and action buttons also appear in `editor.uiKeys`.
-Use their exact IDs with either placement API. For example, with a group named
-`reviewPanel`, use `uiTargets: { reviewPanel: 'details', penToolIcon: 'tools' }`
-when mounting the board. To temporarily move the panel later, call
-`const release = editor.getUI('reviewPanel').mount(element)`. Calling
-`release()` restores its configured target. Clearing the target restores its
-declared placement. Target IDs refer to elements in the host document.
-
 ## Put a control in your own layout
 
-In React, place one board and its controls inside a `DesignEditorProvider`.
-Any descendant can render the named controls exported as `UI` in its own file.
+For a React sidebar that opens and closes, render `<UI.PositionRow />` inside
+the sidebar. Keep the board and provider mounted. The sidebar can live in
+its own file and use the editor supplied by the nearest provider.
 
 ```tsx
 // BoardScreen.tsx
 import { AsyraDesign, DesignEditorProvider } from '@asyra/design/react'
-import { PenToolbar } from './PenToolbar'
+import { PositionSidebar } from './PositionSidebar'
 
-export function BoardScreen() {
+export function BoardScreen({ sidebarOpen }: { sidebarOpen: boolean }) {
   return (
     <DesignEditorProvider>
-      <PenToolbar />
-      <AsyraDesign hideUI />
+      <AsyraDesign />
+      {sidebarOpen && <PositionSidebar />}
     </DesignEditorProvider>
   )
 }
 ```
 
 ```tsx
-// PenToolbar.tsx
+// PositionSidebar.tsx
 import { UI } from '@asyra/design/react'
 
-export function PenToolbar() {
-  return <aside><UI.PenToolIcon /></aside>
+export function PositionSidebar() {
+  return <aside aria-label="Position"><UI.PositionRow /></aside>
 }
 ```
+
+Select a shape to see its coordinates. Opening the sidebar moves the Position
+row there. Closing it releases the placement and returns the row to the visible
+inspector. Undo follows the edit across both locations. See the
+[working toggle in the README](README.md#show-position-in-a-react-sidebar).
 
 The JSX name is the registered ID with its first letter capitalized. For example,
 `penToolIcon`, `positionRow` and `layers` correspond to `UI.PenToolIcon`,
 `UI.PositionRow` and `UI.Layers`. Type `UI.` for completion. Each component
 mounts when its provider has a ready editor.
+
+For a toolbar that calls registered actions, import the zero-argument hook and
+board from the same product module created with `createDesignBoard(options)`.
+The [React configuration example](README.md#access-the-editor) shows the
+module boundary and how to display an asynchronous mount error.
 
 The nearest provider supplies the editor. Its snapshot starts at `null`,
 becomes the ready editor, and returns to `null` during document replacement
@@ -73,6 +72,124 @@ useEffect(() => {
 Here `register` stores the live instance by board ID and returns a function
 that removes that registration. The shared toolbar can operate on one ID or
 iterate over the currently registered boards.
+
+## Add a custom React button
+
+Both examples add one undoable rectangle and log its ID in the browser console.
+Choose how to handle the click independently of how the icon looks.
+
+### Call the editor from one button
+
+Use this for an operation local to a component. The button reads the editor from
+the nearest provider and calls its drawing API directly.
+
+```tsx
+import { AsyraDesign, DesignEditorProvider, useDesignEditor } from '@asyra/design/react'
+
+function AddCardButton() {
+  const editor = useDesignEditor()
+
+  return (
+    <button type="button" aria-label="Add card" disabled={!editor} onClick={() => {
+      if (!editor) return
+      const id = editor.drawRectangle({ x: 40, y: 40, width: 160, height: 80 })
+      console.log('Card created:', id)
+    }}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+        <rect x="2" y="4" width="20" height="16" rx="2" />
+        <path d="M8 12h8m-4-4v8" />
+      </svg>
+    </button>
+  )
+}
+
+export default function App() {
+  return (
+    <DesignEditorProvider>
+      <aside><AddCardButton /></aside>
+      <AsyraDesign />
+    </DesignEditorProvider>
+  )
+}
+```
+
+### Register a command shared by several controls
+
+Use a named action when other controls will call `runAction('addCard')` or the
+product needs to disable `addCard` or its owner `cardTools`. The board and
+its typed hook come from the same definition. This example uses an image you
+supply at `/icons/add-card.png` (in Vite, `public/icons/add-card.png`).
+
+```tsx
+import { createDesignBoard, DesignEditorProvider } from '@asyra/design/react'
+
+const { Board, useDesignEditor } = createDesignBoard({
+  extensions: [{
+    id: 'cardTools',
+    actions: {
+      addCard: {
+        label: 'Add card',
+        run(editor) {
+          const id = editor.drawRectangle({ x: 40, y: 40, width: 160, height: 80 })
+          console.log('Card created:', id)
+        }
+      }
+    }
+  }]
+})
+
+function AddCardButton() {
+  const editor = useDesignEditor()
+
+  return (
+    <button type="button" aria-label="Add card" disabled={!editor}
+      onClick={() => editor?.runAction('addCard')}>
+      <img src="/icons/add-card.png" alt="" width="20" height="20" />
+    </button>
+  )
+}
+
+export default function App() {
+  return (
+    <DesignEditorProvider>
+      <aside><AddCardButton /></aside>
+      <Board toolbar={false} />
+    </DesignEditorProvider>
+  )
+}
+```
+
+The second example hides the entire built-in toolbar and shows the sidebar
+button. Rendering `<Board />` alone instead gives this action an automatic
+text button labeled **Add card** in the top toolbar. A custom `toolbar` list
+controls which actions appear. An action requires a nonempty string `label`;
+the built-in button displays that text. Your JSX controls what the sidebar
+button displays. Keep its accessible name on the button with `aria-label`;
+either example can use the inline SVG or an `<img>` pointing to an SVG, PNG,
+JPEG, GIF or WebP file.
+
+JSX places a product-owned button directly in its parent. For an icon shipped
+with a reusable extension and displayed in the built-in toolbar, register a
+[UI group](README.md#mount-extension-ui) with `placement: 'toolbar.top'` and
+mount your icon button there. An extension with its own UI group supplies its
+own default controls. Use `moveUITo` when you want to **move** registered UI
+to another host element.
+
+## Move UI into an existing container
+
+If your product already renders a toolbar container, give it an ID and pass
+`moveUITo={{ positionRow: 'my-toolbar' }}` to the board. The element with
+`id="my-toolbar"` must exist when the mapping is applied. If the container
+appears later, supply the mapping when it appears. Removing the mapping returns
+the row to its usual inspector. See the [React and JavaScript setup](README.md#move-a-row-into-an-existing-container).
+
+Installed extension panels and action buttons also appear in `editor.uiKeys`.
+Use their exact IDs with either placement API. For example, with a group named
+`reviewPanel`, use `moveUITo: { reviewPanel: 'details', penToolIcon: 'tools' }`
+when mounting the board. To temporarily move the panel later, call
+`const release = editor.getUI('reviewPanel').mount(element)`. Calling
+`release()` restores its configured target. Clearing the target restores its
+declared placement. Target IDs refer to elements in the host document.
 
 In plain JavaScript, supply the host element directly. The Pen control keeps
 its native icon, active state, feature policy and command handler.
@@ -107,6 +224,10 @@ for a repeated control places the currently rendered instances together.
 Document element, fill and stroke IDs identify individual records.
 
 ## Discover and edit a section
+
+A container editor owns a catalog of live UI components. Inspect
+`editor.uiKeys` or use completion inside `editor.getUI('…')`. A component
+handle stays bound to that editor for its lifetime.
 
 ```js
 const tools = editor.getUI('drawingTools')
@@ -221,7 +342,7 @@ setting `hideUI` removes the built-in panel from that document.
 
 ## Debug a moved row
 
-Given `uiTargets: { positionRow: 'my-toolbar' }`, `positionRow` identifies
+Given `moveUITo: { positionRow: 'my-toolbar' }`, `positionRow` identifies
 the control and `my-toolbar` is the HTML ID of a host container. Inspect that
 container in the host document:
 

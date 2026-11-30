@@ -19,7 +19,11 @@ export async function openLocalDocument(key: string) {
     }
 
     state = next
-    for (const listener of listeners) {
+    for (const listener of [...listeners]) {
+      if (!listeners.has(listener)) {
+        continue
+      }
+
       try {
         listener(next)
       } catch (error) {
@@ -111,10 +115,17 @@ export async function openLocalDocument(key: string) {
     clear,
 
     observe(listener: (value: LocalSaveState) => void) {
-      listeners.add(listener)
-      listener(state)
+      const notify = (value: LocalSaveState) => listener(value)
 
-      return () => listeners.delete(listener)
+      listeners.add(notify)
+      try {
+        notify(state)
+      } catch (error) {
+        listeners.delete(notify)
+        throw error
+      }
+
+      return () => listeners.delete(notify)
     },
 
     retry(session: Session) {

@@ -3,11 +3,6 @@
 Embed a vector editor with drawing tools, layers, a property inspector and Undo/Redo.
 Use the built-in workspace or mount its controls in your own product.
 
-- [Draw your first board in React](#draw-your-first-board-in-react) or [mount it with JavaScript](#javascript).
-- [Find an editing command or feature switch](./FEATURES.md).
-- [Move, compose and debug UI components](./UI.md).
-- [Read the release notes and integration requirements](./RELEASE_NOTES.md).
-
 ## Draw your first board in React
 
 In an existing React 19 project, install the Design SDK:
@@ -26,10 +21,145 @@ export default function App() {
 }
 ```
 
-Choose Rectangle, drag on the board, then refresh. Your drawing reopens.
-Use a distinct key for each board. For a temporary board, use
-`<AsyraDesign />`. The editor fills its parent or the viewport and loads its
-own styles. Canvas is installed as a dependency of Design.
+Choose what you want to build. Each React example can replace `App.tsx` in the same project.
+
+- [Save a drawing and reopen it](#save-a-drawing-and-reopen-it) with the one-line board above.
+- [Build a custom sidebar](#show-position-in-a-react-sidebar) with the existing Position controls and Undo.
+- [Build an editor for your product](#build-an-editor-for-your-product) with a ticket node and your own toolbar.
+
+Using plain JavaScript? Start with [mounting a board in a container](#javascript).
+
+## Save a drawing and reopen it
+
+Run the `App.tsx` above. Choose Rectangle, drag to draw, then try Undo and Redo.
+Reload the page. The same rectangle should reappear. The SDK loads its own
+styles and fills its parent or the viewport. Give each local board a stable,
+distinct `storageKey`. Omit the key for a temporary board.
+
+**If the board reopens empty**, open DevTools in the host page after the toolbar
+appears. In this single-board example, paste the following into the Console,
+then draw again:
+
+```javascript
+const editor = document.querySelector('asyra-design').editor
+const stop = editor.observe('localSave', state => console.log('Local save:', state))
+```
+
+Wait for `saved` before reloading. A `null` status means this board has no local
+save key or uses collaboration. On `failed`, call `await editor.retrySaving()`
+and check the status again. If you see `saved` and still open an empty board,
+check that the page's origin and storage key match the previous session.
+Call `stop()` when done. See [document and collaboration settings](#document-and-collaboration-settings).
+
+## Show Position in a React sidebar
+
+Keep the board mounted and render `<UI.PositionRow />` wherever the sidebar
+belongs. The provider connects the row to the same editor as the board.
+
+```tsx
+import { useState } from 'react'
+import { AsyraDesign, DesignEditorProvider, UI } from '@asyra/design/react'
+
+export default function DrawingBoard() {
+  const [open, setOpen] = useState(false)
+
+  return (
+    <DesignEditorProvider>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        {open ? 'Close sidebar' : 'Open sidebar'}
+      </button>
+      <div style={{ display: 'flex', height: '70vh' }}>
+        <main style={{ flex: 1, minWidth: 0 }}>
+          <AsyraDesign />
+        </main>
+        {open && <aside aria-label="Position"><UI.PositionRow /></aside>}
+      </div>
+    </DesignEditorProvider>
+  )
+}
+```
+
+Select a shape and open the sidebar. Position moves out of the built-in
+inspector. Change X, close the sidebar and use Undo. The row is back in the
+inspector and shows the restored value. The selection and history belong to
+the board throughout.
+
+Type `UI.` to browse built-in React controls. In plain JavaScript, use
+`components.positionRow.mount(editor, container)` from `@asyra/design/ui`.
+See [the UI guide](UI.md) for a sidebar in a separate file, placement cleanup
+and DevTools inspection.
+
+**If the sidebar is empty**, select one rectangle, open the sidebar, then inspect
+the host page's `aside` in DevTools. Look for `[data-inspector-row="positionRow"]`
+and expand its open shadow root to see X and Y. If the row is still inside the
+board's iframe, check that the board and sidebar share one `DesignEditorProvider`.
+See [Debug a moved row](UI.md#debug-a-moved-row).
+
+## Build an editor for your product
+
+This ticket editor uses the SDK for the document, history and autosave. Your
+product owns the controls. Replace `App.tsx` with this example:
+
+```tsx
+import { createDesignBoard, DesignEditorProvider } from '@asyra/design/react'
+
+const ticket = {
+  id: 'ticket',
+  node: { name: 'Ticket', fields: { status: 'open' } }
+} as const
+
+const { Board, useDesignEditor } = createDesignBoard({
+  extensions: [ticket],
+  actions: {
+    addTicket: {
+      label: 'Add ticket',
+      run(editor) {
+        const id = editor.createNode(ticket, { x: 40, y: 40, width: 160, height: 80 })
+        if (id) {
+          editor.select([id])
+          console.log('Created ticket', id, editor.getElementProperties(id, ['status']))
+        }
+      }
+    }
+  }
+})
+
+function Toolbar() {
+  const editor = useDesignEditor()
+  return <nav aria-label="Ticket tools">
+    <button disabled={!editor} onClick={() => editor?.runAction('addTicket')}>Add ticket</button>
+    <button disabled={!editor} onClick={() => editor?.undo()}>Undo</button>
+  </nav>
+}
+
+export default function App() {
+  return <DesignEditorProvider>
+    <Toolbar />
+    <main style={{ height: '70vh' }}>
+      <Board hideUI storageKey="tickets" />
+    </main>
+  </DesignEditorProvider>
+}
+```
+
+Click **Add ticket** once. The ticket appears selected, and the Console shows
+its ID and `{ status: 'open' }`. Click **Undo** and the ticket disappears.
+When you split this example into files, export the configured `Board` and
+`useDesignEditor` together so the toolbar retains the `addTicket` type hint.
+
+**If the button stays disabled**, the hook is waiting for its board. Check the
+provider around both components. To see a startup failure, add
+`onMountError={error => console.error(error.message)}` to `Board`. To debug a
+click, put a breakpoint in `addTicket.run` and inspect the returned ID and
+properties. Keep the same node ID and definition when reopening saved tickets.
+See [custom node fields](#store-a-domain-node) and [feature availability](#disable-editing-features-or-hide-the-built-in-ui).
+
+## Integration reference
+
+Find [editing commands and feature switches](./FEATURES.md), the
+[UI composition guide](./UI.md) and [release notes](./RELEASE_NOTES.md).
+Server-rendered React pages mount the editor after hydration. Reserve space on
+the parent for a stable layout.
 
 ### Access the editor
 
@@ -45,6 +175,54 @@ a replacement when the board key changes.
 
 ```tsx
 <AsyraDesign onMount={editor => editor.zoomFit()} />
+```
+
+For built-in commands, import `useDesignEditor` directly. For custom actions,
+define the board once at module scope. Its hook infers action names from the
+same options used to mount it. Each mounted instance still has its own provider.
+
+```tsx
+// ticket-board.ts
+import { createDesignBoard } from '@asyra/design/react'
+
+export const { Board, useDesignEditor } = createDesignBoard({
+  extensions: [{
+    id: 'ticket',
+    actions: {
+      addTicket: {
+        label: 'Add ticket',
+        run(editor) { editor.drawRectangle({ x: 40, y: 40, width: 160, height: 80 }) }
+      }
+    }
+  }]
+})
+```
+
+```tsx
+// TicketToolbar.tsx
+import { useDesignEditor } from './ticket-board'
+
+export function TicketToolbar() {
+  const editor = useDesignEditor()
+  return <button disabled={!editor} onClick={() => editor?.runAction('addTicket')}>Add ticket</button>
+}
+```
+
+Render `<TicketToolbar />` and the exported `<Board />` under the same
+`<DesignEditorProvider>`. TypeScript completes `addTicket` and flags a typo in
+the toolbar file. The hook returns `null` while the board is starting.
+Pass `onMountError={error => setMessage(error.message)}` to either React
+board to display a startup error. For example, a missing UI target names both
+the row and the requested host. Correct the options to retry, and clear the
+message in `onMount`. Without a handler the browser reports the error.
+
+The configured `Board` also accepts a per-instance document or collaboration
+session. Both instances share action types and registrations. Give each board
+with sibling controls its own provider.
+
+```tsx
+<Board options={{ document: ticketSnapshot }} />
+<Board storageKey="another-ticket" />
 ```
 
 ### Local autosave
@@ -164,11 +342,27 @@ on disposal. In TypeScript, a known container such as an `HTMLDivElement`
 exposes the workspace methods. With a general `HTMLElement`, narrow the
 returned editor with `'toolGroups' in editor` before calling workspace methods.
 
+For example, narrow a DOM lookup before mounting the full workspace:
+
+```ts
+import { createDesign } from '@asyra/design'
+
+const host = document.getElementById('board')
+if (!(host instanceof HTMLDivElement)) throw new Error('Expected <div id="board">')
+const editor = await createDesign(host)
+editor.getUI('positionRow')
+```
+
 If the host moves during initialization, retry mounting after the move settles.
 If a resource fails to load during a reset, retry `await editor.reset()` on the
 same editor. Feature changes issued during a reset apply to the reopened session.
 
 ## Customize the tools
+
+For a React button used in one place, its `onClick` can call an editor method
+directly. Register a named action when several controls should share the command
+or the host needs to disable it by ID. Either button can display inline SVG or
+an image. See [two complete React icon button examples](UI.md#add-a-custom-react-button).
 
 Pass an ordered toolbar list to choose the built-in controls and add your own
 named actions. A callback receives the same Design tools as the host. For
@@ -204,17 +398,7 @@ reserved. Use a unique action ID such as `insertBadge` and include that ID in
 the toolbar. Reusing a built-in ID (including `group` or `fills`), or another
 action's ID, fails at startup.
 
-### Add UI to a workspace
-
-Place a built-in control directly in your layout. In React, render
-`<UI.PenToolIcon />` from `@asyra/design/react` inside the board's
-`DesignEditorProvider`. In plain JavaScript, import `components` from
-`@asyra/design/ui` and call `components.penToolIcon.mount(editor, container)`.
-Type `UI.` or `components.` to browse the built-in controls. Use
-`editor.uiKeys` and `editor.getUI(id)` for the current editor's actions,
-group items and ordering.
-See [Place and compose Design components](UI.md) for complete examples and
-DevTools lookups.
+### Move a row into an existing container
 
 Move a built-in row by naming its host element. Position moves into the
 toolbar below. Dimension stays in its usual place.
@@ -225,10 +409,16 @@ import { AsyraDesign } from '@asyra/design/react'
 export function Board() {
   return <>
     <aside id="my-toolbar" />
-    <AsyraDesign uiTargets={{ positionRow: 'my-toolbar' }} />
+    <AsyraDesign moveUITo={{ positionRow: 'my-toolbar' }} />
   </>
 }
 ```
+
+The target is an HTML element ID (use `my-toolbar` without a leading `#`).
+In DevTools, inspect `#my-toolbar [data-inspector-row="positionRow"]` in
+the host document and expand the row's **open shadow root** to see its
+`data-inspector-field` inputs. A document-level `querySelector` stops at
+that boundary. See [Debug a moved row](UI.md#debug-a-moved-row).
 
 For explicit group ordering, import the row definitions from Design.
 They describe the controls and their fields. Use the same definitions in a
@@ -240,11 +430,11 @@ import { positionRow, dimensionRow } from '@asyra/design/inspector-rows'
 
 const editor = await createDesign(container, {
   ui: [positionRow, dimensionRow],
-  uiTargets: { [positionRow.id]: 'my-toolbar' }
+  moveUITo: { [positionRow.id]: 'my-toolbar' }
 })
 ```
 
-React accepts `hideUI`, `disabledFeatures`, `uiTargets`, `toolbar`,
+React accepts `hideUI`, `disabledFeatures`, `moveUITo`, `toolbar`,
 `panels` and `storageKey` directly. A direct prop overrides the same key in
 `options`. Change presentation or feature props to update the current board.
 Changing `storageKey` opens the corresponding board instead. In plain JS,
@@ -252,10 +442,16 @@ Changing `storageKey` opens the corresponding board instead. In plain JS,
 presentation settings; omitted keys return to their defaults.
 
 Each row has one set of controls and follows the current selection.
-Changing `uiTargets` moves the rows on the mounted React board. Remove an
+Changing `moveUITo` moves the rows on the mounted React board. Remove an
 entry to return that row to the inspector. In JavaScript use the same
-initial options and call `editor.toolGroups.setTargets(targets)` for later
-changes. Each target must already exist in the host document. An unknown
+initial options and pass the full map for later changes:
+
+```js
+editor.toolGroups.moveUITo({ positionRow: 'my-toolbar' })
+editor.toolGroups.moveUITo({}) // Return Position to the inspector.
+```
+
+Each target must already exist in the host document. An unknown
 group or missing element reports its ID. With `hideUI: true`, external
 controls stay available and default inspector slots are hidden.
 
@@ -268,8 +464,7 @@ for edits from either location.
 
 Call `editor.getUI('positionRow')` on a container editor, including the editor
 received by React's `onMount`. Its `items` exposes X and Y; Dimension exposes
-width and height. Both rows work in their default position without installing
-the optional UI package.
+width and height. Both rows ship with Design and work in their default position.
 
 Bind a numeric field to a registered node and insert it between X and Y.
 The SDK reads the selected node, applies edits and follows Undo and Redo.
@@ -311,7 +506,7 @@ removeZ()
 ```
 
 The template owns the grid, spacing, label and number input. Moving Position
-with `uiTargets` moves all its current controls together. For a different
+with `moveUITo` moves all its current controls together. For a different
 layout or a custom DOM component, use a [host-mounted UI group](#mount-extension-ui).
 
 A numeric descriptor connects the control to your model. For a board with
@@ -448,7 +643,7 @@ const extension = {
 }
 const editor = await createDesign(host, {
   extensions: [extension],
-  uiTargets: { navigation: 'my-toolbar' }
+  moveUITo: { navigation: 'my-toolbar' }
 })
 ```
 
@@ -461,7 +656,7 @@ An extension can declare a unique feature ID. Pass that ID in `disabledFeatures`
 Built-in outlets are `properties.top`, `toolbar.top` and `selectionMenu`
 (visible with a selection). Create the target element in the host document
 before opening the board. To change it later, call
-`editor.toolGroups.setTargets({ navigation: 'other-toolbar' })`. Passing
+`editor.toolGroups.moveUITo({ navigation: 'other-toolbar' })`. Passing
 `{}` restores each group's declared placement. To bind a DOM element directly,
 use `const release = editor.toolGroups.mount('navigation', element)` and call
 `release()` when finished. A group with `placement: 'manual'` waits for a
@@ -508,6 +703,45 @@ Observations survive reset, and unsubscribe or destroy releases them.
 For a one-time read of the current interaction state, call
 `editor.common.systemContext.getSnapshot()` on the workspace editor.
 
+### TypeScript field completion
+
+Declare node definitions with `as const satisfies WorkspaceExtension` to preserve their
+field names in reusable modules. Inline registrations work too. Both `createDesign`
+and a configured React board's `onMount` and `useDesignEditor()` infer the installed fields.
+
+```ts
+const ticket = {
+  id: 'ticket',
+  node: { name: 'Ticket', fields: { estimate: 0, approved: false } }
+} as const satisfies WorkspaceExtension
+
+const editor = await createDesign(host, { extensions: [ticket] })
+const values = editor.getElementProperties(id, ['width', 'estimate', 'approved'])
+values?.estimate?.toFixed() // number when present on this element
+```
+
+| API | Names available in the editor |
+| --- | --- |
+| `getElementProperties(id, fields)` | Built-in computed fields and fields declared by installed nodes. The result contains the requested keys. Omit the list to read all available fields. |
+| `updateElement` and `common.design.editDesignElement` | Geometry and text fields accepted by the Design edit command. Use `updateSelectedNodes` for a specific custom node. |
+| `common.element` | Installed element types, node-specific creation fields, computed property updates and typed fill, stroke and vector record patches. |
+| `common.design.readDesignContext` | The context reader's supported columns. Use `getElementProperties` for custom node data. |
+| `observe`, `features`, actions and UI | Each board's registered observations, features, commands and controls. |
+| Host and document identifiers | DOM IDs, storage keys, room IDs, element IDs and user content are supplied at runtime. |
+
+A field can be absent on a particular element. If installed nodes declare the same
+field with different scalar types, narrow its value before using it. Annotating a
+registration as a broad dictionary discards the literal names available to TypeScript.
+A settings variable annotated as `WorkspaceOptions<'ticket'>` retains the node ID.
+Its custom fields can be read by name and their values have type `unknown`.
+Use `const settings = { extensions: [ticket] } satisfies WorkspaceOptions<'ticket'>`
+to preserve field completion and spelling checks when sharing settings across files.
+
+An independent `WorkspaceExtension<'addTicket', never, 'ticket'>` can create its own
+`ticket` inside an action. If the action also needs the exact field names and types, use
+`satisfies WorkspaceExtension<'addTicket', never, 'ticket', readonly [typeof ticket]>`
+to give those action callbacks the same field checks before a host installs the extension.
+
 Text creation, marquee bounds and path anchors use workspace coordinates.
 `moveElements` takes absolute element positions in their parent.
 `zoomTo(scale, center)` and gradient handle commands take pixel coordinates
@@ -541,6 +775,15 @@ during unrelated renders. Wait for `design-ready` or read the current
 element's `editor` after readiness before sending commands. A feature-only
 update keeps the live editor. For two empty boards with no snapshot or room
 identity, give the React component a different `key={boardId}`.
+
+Register extensions, actions and UI definitions at mount. Keep those definitions
+stable across renders, for example by declaring them at module scope.
+Use `disabledFeatures` to switch their availability immediately. To install a
+different catalog, save your edits and mount a fresh board with a new React
+`key` and the saved document or the same storage key. Changing the catalog on
+the running board produces a console warning and retains its installed catalog.
+Supply the original node definitions when reopening a custom-node document.
+An unregistered type in the load error identifies the definition to restore.
 
 For a shared document, supply its service and identity at startup:
 

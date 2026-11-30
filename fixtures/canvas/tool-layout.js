@@ -94,7 +94,7 @@ globalThis.ready = (async () => {
 
   const editor = await createDesign(document.querySelector('main'), {
     ui: [positionRow],
-    uiTargets: targets()
+    moveUITo: targets()
   })
 
   globalThis.editor = editor
@@ -108,13 +108,13 @@ globalThis.ready = (async () => {
   reflect()
   profile.onchange = () => {
     preference = readPreference()
-    editor.toolGroups.setTargets(targets())
+    editor.toolGroups.moveUITo(targets())
     reflect()
   }
 
   placement.onchange = () => {
     preference.hosted = placement.value === 'manual'
-    editor.toolGroups.setTargets(targets())
+    editor.toolGroups.moveUITo(targets())
     reflect()
     save()
   }

@@ -1,6 +1,8 @@
 import { mountWorkspace } from './workspace.js'
 import type { DesignEditor, WorkspaceTool, WorkspaceOptions } from './index.js'
 
+import { sameCatalog, sameMountOptions } from './mount-options.js'
+
 export const designTag = 'asyra-design'
 
 export interface DesignElement extends HTMLElement {
@@ -45,6 +47,10 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
 
     #startup?: AbortController
 
+    #failedOptions?: WorkspaceOptions<string>
+
+    #warnedCatalog = false
+
     #work = Promise.resolve()
 
     constructor() {
@@ -83,17 +89,40 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
     set options(value: WorkspaceOptions<string> | undefined) {
       const previous = this.#options
 
-      this.#options = value
       const room = previous?.collaboration
       const nextRoom = value?.collaboration
 
-      if (
+      const replacesDocument =
         previous?.document !== value?.document ||
         previous?.storageKey !== value?.storageKey ||
         room?.fileId !== nextRoom?.fileId ||
         room?.endpoint !== nextRoom?.endpoint ||
         room?.actorId !== nextRoom?.actorId
+
+      if (
+        !replacesDocument &&
+        (this.#editor || this.#startup) &&
+        !sameCatalog(previous, value)
       ) {
+        if (!this.#warnedCatalog) {
+          globalThis.console.warn(
+            'Design extensions, actions and UI definitions are installed at mount. Use a new React key or remount the host to replace them. Use disabledFeatures to toggle installed features.'
+          )
+          this.#warnedCatalog = true
+        }
+
+        value = {
+          ...value,
+          extensions: previous?.extensions,
+          actions: previous?.actions,
+          ui: previous?.ui
+        }
+      } else {
+        this.#warnedCatalog = false
+      }
+
+      this.#options = value
+      if (replacesDocument) {
         this.#startup?.abort()
         const closing = this.#release()
 
@@ -112,8 +141,8 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
         this.#editor.setPresentation(value ?? {})
       }
 
-      if (this.#editor && previous?.uiTargets !== value?.uiTargets) {
-        this.#editor.toolGroups.setTargets(value?.uiTargets ?? {})
+      if (this.#editor && previous?.moveUITo !== value?.moveUITo) {
+        this.#editor.toolGroups.moveUITo(value?.moveUITo ?? {})
       }
 
       if (
@@ -165,6 +194,7 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
 
     async #syncConnection() {
       if (!this.isConnected) {
+        this.#failedOptions = undefined
         await this.#release()
 
         return
@@ -177,6 +207,14 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
       const startup = new globalThis.AbortController()
       const initial = this.options ?? {}
 
+      if (
+        this.#failedOptions &&
+        sameMountOptions(this.#failedOptions, initial)
+      ) {
+        return
+      }
+
+      this.#failedOptions = undefined
       this.#startup = startup
       try {
         const editor = await mountWorkspace(this.#host, initial, startup.signal)
@@ -194,8 +232,8 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
             editor.setPresentation(this.options ?? {})
           }
 
-          if (initial.uiTargets !== this.options?.uiTargets) {
-            editor.toolGroups.setTargets(this.options?.uiTargets ?? {})
+          if (initial.moveUITo !== this.options?.moveUITo) {
+            editor.toolGroups.moveUITo(this.options?.moveUITo ?? {})
           }
 
           startup.signal.throwIfAborted()
@@ -210,7 +248,21 @@ if (globalThis.customElements && !globalThis.customElements.get(designTag)) {
         )
       } catch (error) {
         if (!startup.signal.aborted) {
-          throw error
+          this.#failedOptions = initial
+          const reason =
+            error instanceof Error
+              ? error
+              : new Error(String(error), { cause: error })
+          const unhandled = this.dispatchEvent(
+            new globalThis.CustomEvent('design-mount-error', {
+              detail: reason,
+              cancelable: true
+            })
+          )
+
+          if (unhandled) {
+            throw reason
+          }
         }
       } finally {
         this.#startup = undefined

@@ -244,9 +244,12 @@ export async function mountWorkspace(
       if (key === 'disabledFeatures') {
         current()
         listener([...disabled])
-        availabilityListeners.add(listener)
 
-        return () => availabilityListeners.delete(listener)
+        const notify: Observer = (value) => listener(value)
+
+        availabilityListeners.add(notify)
+
+        return () => availabilityListeners.delete(notify)
       }
 
       const entry = { key, listener, detach: current().observe(key, listener) }

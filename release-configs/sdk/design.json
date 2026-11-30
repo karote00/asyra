@@ -1,6 +1,8 @@
 {
   "packages": {
-    "@asyra/canvas": "0.1.0",
-    "@asyra/design": "0.1.0"
+    "@asyra/design": "0.2.0"
+  },
+  "requires": {
+    "@asyra/canvas": "0.1.0"
   }
 }

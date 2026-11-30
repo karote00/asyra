@@ -1,3 +1,4 @@
+import type { NodeCatalog } from './element-properties.js'
 import { createCanvas, type CanvasBinding } from '@asyra/canvas'
 import {
   canvasFeatures,
@@ -110,28 +111,43 @@ export function createDesign<
   Host extends HTMLElement = HTMLElement,
   GroupId extends string = never,
   OwnerId extends string = never,
-  StandaloneId extends string = never
+  StandaloneId extends string = never,
+  const Catalog extends NodeCatalog = NodeCatalog
 >(
   target: Host & { getContext?: never },
   options: Omit<
     WorkspaceOptions<
-      Extensions[number] | Id | OwnerId,
+      Extensions[number] | Id,
       GroupId,
       OwnerId,
-      StandaloneId
+      StandaloneId,
+      Catalog
     >,
     'extensions' | 'actions'
   > & {
-    extensions: readonly [
-      ...{
-        [Index in keyof Extensions]: WorkspaceExtension<
-          Extensions[Index],
-          GroupId,
-          OwnerId
+    extensions: Catalog &
+      readonly [
+        ...{
+          [Index in keyof Extensions]: WorkspaceExtension<
+            Extensions[Index],
+            GroupId,
+            OwnerId,
+            NoInfer<Catalog>
+          >
+        }
+      ]
+    actions?: Partial<
+      Record<
+        Id,
+        import('./editor-types.js').DesignAction<
+          WorkspaceTool,
+          NoInfer<Extensions[number] | Id | OwnerId | StandaloneId>,
+          NoInfer<GroupId | StandaloneId>,
+          NoInfer<Extensions[number] | Id>,
+          NoInfer<Catalog>
         >
-      }
-    ]
-    actions?: DesignOptions<Id>['actions']
+      >
+    >
   }
 ): Promise<
   HTMLCanvasElement extends Host
@@ -139,12 +155,16 @@ export function createDesign<
       | DesignEditor<
           Extensions[number] | Id | OwnerId | StandaloneId,
           WorkspaceTool,
-          GroupId | StandaloneId
+          GroupId | StandaloneId,
+          Extensions[number] | Id,
+          Catalog
         >
     : DesignEditor<
         Extensions[number] | Id | OwnerId | StandaloneId,
         WorkspaceTool,
-        GroupId | StandaloneId
+        GroupId | StandaloneId,
+        Extensions[number] | Id,
+        Catalog
       >
 >
 export function createDesign<
@@ -152,22 +172,27 @@ export function createDesign<
   Host extends HTMLElement = HTMLElement,
   GroupId extends string = never,
   OwnerId extends string = never,
-  StandaloneId extends string = never
+  StandaloneId extends string = never,
+  const Catalog extends NodeCatalog = NodeCatalog
 >(
   target: Host & { getContext?: never },
-  options?: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId>
+  options?: WorkspaceOptions<Id, GroupId, OwnerId, StandaloneId, Catalog>
 ): Promise<
   HTMLCanvasElement extends Host
     ? | DesignEditor<Id, DesignTool>
       | DesignEditor<
           Id | OwnerId | StandaloneId,
           WorkspaceTool,
-          GroupId | StandaloneId
+          GroupId | StandaloneId,
+          Id,
+          Catalog
         >
     : DesignEditor<
         Id | OwnerId | StandaloneId,
         WorkspaceTool,
-        GroupId | StandaloneId
+        GroupId | StandaloneId,
+        Id,
+        Catalog
       >
 >
 export async function createDesign(

@@ -16,7 +16,7 @@ export function CustomToolbar({
       <main>
         <Board
           hideUI
-          uiTargets={{ rectangleToolIcon: 'rectangle-slot' }}
+          moveUITo={{ rectangleToolIcon: 'rectangle-slot' }}
           onMount={onMount}
         />
         <section id="rectangle-slot" />

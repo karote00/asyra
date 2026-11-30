@@ -46,11 +46,8 @@ the candidate changes what a host installs, configures or observes.
    in development and production. The other packed consumers exercise plain
    JavaScript, custom UI and the public declarations.
 2. Set each target version in the [Design release group](../../../release-configs/sdk/design.json).
-   The first release publishes Canvas followed by Design, both at `0.1.0`.
-   For a later Design-only release, move Canvas into `requires` with its
-   published version and bump Design in `packages`. Each named group has its
-   own file under `release-configs/sdk/`. The Simulation group demonstrates
-   publishing one SDK against an existing Canvas.
+   The Design 0.2.0 group publishes only Design and requires the published
+   Canvas 0.1.0. Each SDK group selects its own versions and prerequisites.
 3. Preview against the intended registry. The command builds the group,
    stages the target package versions, and replaces workspace dependencies
    with exact versions in the tarballs. Build-only dependencies stay out of
@@ -58,7 +55,8 @@ the candidate changes what a host installs, configures or observes.
    during and after publication. The plan lists pending and verified versions,
    checks prerequisites, and prints the directory containing the archives and
    their SHA-512 receipt. It makes no registry writes.
-4. After authorization, publish the same group to the same registry. Each
+4. Apply the [AI cold-start DX acceptance](cold-start-dx.md) to the candidate Canvas and Design archives. Record first submissions, human hints, browser results and independent recovery for all three product tasks.
+5. After authorization, publish the same group to the same registry. Each
    successful write is verified against the registry. If a later package
    fails, rerun the command from the same revision and working tree. It reuses
    the retained archives and skips versions with matching integrity. An

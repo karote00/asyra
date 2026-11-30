@@ -1,6 +1,6 @@
 {
   "name": "@asyra/design",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Embeddable Design workspace and 2D tools for canvas bindings",
   "license": "MIT",
   "type": "module",
