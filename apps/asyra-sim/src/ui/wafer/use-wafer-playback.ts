@@ -8,7 +8,8 @@ const loadDuration = 4
 const bathStart = loadStart + loadDuration
 const bathDuration = 10
 const rinseStart = bathStart + bathDuration
-const stripTime = rinseStart + 2
+const stripStart = rinseStart + 2
+const endTime = stripStart + 2
 const framesPerSecond = 24
 
 function sample(time: number) {
@@ -35,9 +36,16 @@ function sample(time: number) {
 
   return {
     time,
-    stage: time < stripTime ? ('rinse' as const) : ('strip' as const),
+    stage: time < stripStart ? ('rinse' as const) : ('strip' as const),
     fraction: 1
   }
+}
+
+// Layer removal is a presentation of rinse and strip at the frozen oxide endpoint.
+function remainingOpacity(time: number, start: number, end: number) {
+  const t = Math.max(0, Math.min(1, (time - start) / (end - start)))
+
+  return 1 - t * t * (3 - 2 * t)
 }
 
 function timeAt(stage: ProcessStage, fraction: number) {
@@ -53,7 +61,7 @@ function timeAt(stage: ProcessStage, fraction: number) {
     return bathStart + fraction * bathDuration
   }
 
-  return stage === 'rinse' ? rinseStart : stripTime
+  return stage === 'rinse' ? rinseStart : endTime
 }
 
 export function useWaferPlayback(
@@ -74,7 +82,7 @@ export function useWaferPlayback(
       })
   )
   const [frame, setFrame] = useState(() =>
-    sample(hasRun && !autoStart ? stripTime : 0)
+    sample(hasRun && !autoStart ? endTime : 0)
   )
   const [playing, setPlaying] = useState(false)
   const pause = useCallback(() => {
@@ -89,7 +97,7 @@ export function useWaferPlayback(
 
       clock.play(
         from / rate,
-        stripTime / rate,
+        endTime / rate,
         (time) => {
           const tick = Math.floor(time * rate * framesPerSecond)
 
@@ -99,7 +107,7 @@ export function useWaferPlayback(
           }
         },
         () => {
-          setFrame(sample(stripTime))
+          setFrame(sample(endTime))
           setPlaying(false)
         }
       )
@@ -131,6 +139,8 @@ export function useWaferPlayback(
     }
   }, [clock, pause])
   const deferredFrame = useDeferredValue(frame)
+  const materialFrame =
+    deferredFrame.stage === frame.stage ? deferredFrame : frame
   const playTime = frame.time
 
   function seek(stage: ProcessStage, fraction = 0) {
@@ -149,13 +159,20 @@ export function useWaferPlayback(
 
   return {
     ...frame,
-    materialFrame: deferredFrame.stage === frame.stage ? deferredFrame : frame,
+    materialFrame,
+    etchantOpacity: remainingOpacity(
+      materialFrame.time,
+      rinseStart,
+      stripStart
+    ),
+    resistOpacity: remainingOpacity(materialFrame.time, stripStart, endTime),
+    finished: materialFrame.time === endTime,
     playing,
     speed,
     pause,
     seek,
     changeSpeed,
 
-    play: () => playFrom(playTime === stripTime ? 0 : playTime, speed)
+    play: () => playFrom(playTime === endTime ? 0 : playTime, speed)
   }
 }

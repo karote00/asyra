@@ -168,7 +168,10 @@ function resistLayer(
   }
 
   return (
-    <g aria-label="Patterned photoresist">
+    <g
+      aria-label="Patterned photoresist"
+      opacity="var(--wafer-resist-opacity, 1)"
+    >
       <path
         d={walls.join('')}
         fill="#c58d46"
@@ -190,6 +193,7 @@ interface SurfaceProps {
   recipe: WaferRecipe
   travel: number
   stage: ProcessStage
+  stripped: boolean
   cut?: number
   section: FilmSection
 }
@@ -198,10 +202,12 @@ function SurfacePlot({
   recipe,
   travel,
   stage,
+  stripped,
   cut,
   section,
   camera
 }: SurfaceProps & { camera: SpatialCamera }) {
+  const wet = stage === 'etch' || stage === 'rinse'
   const visibleDepth =
     (fieldHeight / 2 - (cut ?? -fieldHeight / 2)) / fieldHeight
   const grid = useMemo(() => {
@@ -466,7 +472,7 @@ function SurfacePlot({
               }
               fill="#538e9f"
             />
-            {stage === 'etch' && (
+            {wet && (
               <path
                 d={
                   interfacePath +
@@ -477,7 +483,8 @@ function SurfacePlot({
                   'Z'
                 }
                 fill={bathColor}
-                opacity=".8"
+                fillOpacity=".8"
+                opacity="var(--wafer-etchant-opacity, 1)"
               />
             )}
             <path
@@ -490,9 +497,12 @@ function SurfacePlot({
             />
           </g>
         )}
-        {stage !== 'strip' && resist}
-        {stage === 'etch' && (
-          <g aria-label="Etchant bath">
+        {!stripped && resist}
+        {wet && (
+          <g
+            aria-label="Etchant bath"
+            opacity="var(--wafer-etchant-opacity, 1)"
+          >
             <polygon
               points={liquidSurface.map(pt).join(' ')}
               fill={bathColor}
@@ -533,7 +543,8 @@ function SurfacePlot({
   }, [
     grid,
     recipe.oxideNm,
-    stage,
+    wet,
+    stripped,
     heights,
     rows,
     view,

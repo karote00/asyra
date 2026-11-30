@@ -116,7 +116,11 @@ The playback controls also preview the current recipe before its first retained
 run. Preview uses the same per-die rate field and leaves the saved history alone.
 While an explicit save is pending, its playback controls show the saving state.
 They accept input once the retained result owns playback. A recipe edit switches inspection to the current recipe. The bath and die share one inspection camera. Active gestures end at the scale handoff. A fixed legend
-identifies the etchant. Reopened runs start paused at their endpoint.
+identifies the etchant. Its switch controls visibility in the bath, die and section.
+The viewer keeps that choice through stage changes, replay and source selection.
+During rinse the liquid fades, then during strip the resist fades. Both follow the
+playback clock, including pause and speed, at the final modeled oxide thickness.
+Playback holds the stripped surface at the current angle until the next user action. Reopened runs start paused at their endpoint.
 
 ### External check of vertical oxide removal
 

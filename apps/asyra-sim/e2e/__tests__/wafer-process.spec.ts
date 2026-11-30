@@ -570,6 +570,11 @@ test('previews edited rates and durations without altering a retained result', a
   page
 }) => {
   await page.goto('/?example=wafer')
+  const etchant = page.getByRole('switch', {
+    name: 'Show buffered oxide etchant'
+  })
+
+  await etchant.click()
   await openTools(page, 'Recipe and saved runs')
   await page.getByRole('button', { name: 'Run wafer etch and save' }).click()
   const source = page.getByRole('combobox', { name: 'Playback source' })
@@ -581,12 +586,134 @@ test('previews edited rates and durations without altering a retained result', a
   await duration.fill('60')
   await duration.press('Tab')
   await expect(source).toHaveValue('recipe')
+  await expect(etchant).not.toBeChecked()
   await slider.fill('0.5')
   await expect(page.getByText('450 nm', { exact: true })).toBeVisible()
   await source.selectOption('retained')
+  await expect(etchant).not.toBeChecked()
   await slider.fill('0.5')
   await expect(page.getByText('233.33 nm', { exact: true })).toBeVisible()
   await expect(
     page.getByLabel('Retained wafer run').locator('option')
   ).toHaveCount(1)
+})
+
+test('W07 follows rinse and strip continuously and holds the final view', async ({
+  page
+}, info) => {
+  await page.goto('/?example=wafer')
+  const slider = page.getByRole('slider', { name: 'Bath exposure' })
+
+  await slider.fill('1')
+  const plot = page.getByRole('img', {
+    name: 'Three-dimensional material topography'
+  })
+  const front = plot.getByTestId('oxide-interface')
+
+  await plot.press('ArrowLeft')
+  const bounds = await plot.boundingBox()
+  const shape = await front.getAttribute('d')
+  const liquid = plot.getByLabel('Etchant bath')
+  const mask = plot.getByLabel('Patterned photoresist')
+
+  const opacity = async (element: typeof mask) =>
+    element.evaluate((el) => Number(getComputedStyle(el).opacity))
+
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 1000))
+  await page.getByRole('button', { name: 'Resume process' }).click()
+  await page.clock.runFor(850)
+  await expect(liquid).toHaveCount(1)
+  const rinse = await opacity(liquid)
+
+  expect(rinse).toBeGreaterThan(0)
+  expect(rinse).toBeLessThan(1)
+  await page.getByRole('button', { name: 'Pause process' }).click()
+  await page.clock.runFor(500)
+  expect(await opacity(liquid)).toBe(rinse)
+  await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
+    '320 s of wet etching'
+  )
+  const wet = page.getByRole('switch', { name: 'Show buffered oxide etchant' })
+
+  await wet.click()
+  expect(await opacity(liquid)).toBe(0)
+  await wet.click()
+  expect(await opacity(liquid)).toBe(rinse)
+  await page.getByLabel('Playback speed').selectOption('2')
+  await page.getByRole('button', { name: 'Resume process' }).click()
+  await page.clock.runFor(1000)
+  const stripping = await opacity(mask)
+
+  expect(stripping).toBeGreaterThan(0)
+  expect(stripping).toBeLessThan(1)
+  await page.clock.runFor(1200)
+  await expect(
+    page.getByRole('button', { name: 'Replay process' })
+  ).toBeVisible()
+  await expect(mask).toHaveCount(0)
+  await expect(liquid).toHaveCount(0)
+
+  await page.clock.runFor(4000)
+  await expect(front).toHaveAttribute('d', shape ?? '')
+  expect(await plot.boundingBox()).toEqual(bounds)
+  await plot.screenshot({ path: info.outputPath('held-endpoint.png') })
+  await wet.click()
+  await page.getByRole('button', { name: 'Replay process' }).click()
+  await expect(page.getByTestId('etchant-level')).toHaveCSS('opacity', '0')
+})
+
+test('touch inspection hides etchant in the bath, cutaway and section without changing exposure', async ({
+  browser
+}, info) => {
+  const context = await browser.newContext({
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+    baseURL: info.project.use.baseURL
+  })
+
+  try {
+    const page = await context.newPage()
+
+    await page.goto('/?example=wafer')
+    const toggle = page.getByRole('switch', {
+      name: 'Show buffered oxide etchant'
+    })
+
+    await expect(toggle).toBeChecked()
+    await toggle.tap()
+    await expect(toggle).not.toBeChecked()
+    const level = page.getByTestId('etchant-level')
+
+    await expect(level).toHaveCSS('opacity', '0')
+    await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
+    const plot = page.getByRole('img', {
+      name: 'Three-dimensional material topography'
+    })
+    const front = plot.getByTestId('oxide-interface')
+    const shape = await front.getAttribute('d')
+
+    await expect(plot.getByLabel('Etchant bath')).toHaveCSS('opacity', '0')
+    await openTools(page, 'Inspect and measure')
+    const section = page.getByRole('img', {
+      name: 'Modeled section through the selected die'
+    })
+
+    await expect(section.getByLabel('Etchant in section')).toHaveCSS(
+      'opacity',
+      '0'
+    )
+    await toggle.tap()
+    await expect(section.getByLabel('Etchant in section')).toHaveCSS(
+      'opacity',
+      '1'
+    )
+    await expect(plot.getByLabel('Etchant bath')).toHaveCSS('opacity', '1')
+    await expect(front).toHaveAttribute('d', shape ?? '')
+    await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
+      '160 s of wet etching'
+    )
+  } finally {
+    await context.close()
+  }
 })

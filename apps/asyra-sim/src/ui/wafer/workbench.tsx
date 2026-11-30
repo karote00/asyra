@@ -1,4 +1,4 @@
-import { useEffect, useRef, useMemo, useState } from 'react'
+import { type CSSProperties, useEffect, useRef, useMemo, useState } from 'react'
 import type { SimRuntime } from '../../init/bootstrap'
 import {
   compareWitness,
@@ -243,6 +243,8 @@ function WaferInspection({
   speed,
   setSpeed,
   sourceControl,
+  showEtchant,
+  setShowEtchant,
   acknowledge
 }: {
   recipe: WaferRecipe
@@ -251,6 +253,8 @@ function WaferInspection({
   saving: boolean
   speed: number
   setSpeed: (rate: number) => void
+  showEtchant: boolean
+  setShowEtchant: (show: boolean) => void
   sourceControl: React.ReactNode
   acknowledge: () => void
 }) {
@@ -297,7 +301,7 @@ function WaferInspection({
     playLabel = 'Saving run…'
   } else if (playback.playing) {
     playLabel = 'Pause process'
-  } else if (stage === 'strip') {
+  } else if (playback.finished) {
     playLabel = 'Replay process'
   }
 
@@ -329,11 +333,20 @@ function WaferInspection({
         : 'Moving in to the die',
     etch: 'Etching the oxide',
     rinse: 'Rinsing the wafer',
-    strip: 'Pattern after resist strip'
+    strip: playback.finished ? 'Etch complete' : 'Removing photoresist'
   }[stage]
 
   return (
-    <div ref={player} className="min-w-0">
+    <div
+      ref={player}
+      className="min-w-0"
+      style={
+        {
+          '--wafer-etchant-opacity': showEtchant ? playback.etchantOpacity : 0,
+          '--wafer-resist-opacity': playback.resistOpacity
+        } as CSSProperties
+      }
+    >
       <section
         className="rounded-xl border border-sim-divider bg-sim-surface p-[clamp(12px,2vw,24px)]"
         aria-label="Process viewer"
@@ -365,6 +378,7 @@ function WaferInspection({
             site={site}
             stage={stage}
             loading={playback.materialFrame.loading}
+            stripped={playback.finished}
             recipe={recipe}
             travel={travel}
             cut={cutaway ? cut : undefined}
@@ -375,8 +389,7 @@ function WaferInspection({
           {[
             [resistColor, 'Photoresist'],
             [filmColor, 'Silicon dioxide'],
-            [siliconColor, 'Silicon'],
-            [bathColor, 'Buffered oxide etchant']
+            [siliconColor, 'Silicon']
           ].map(([color, label]) => (
             <span key={label} className="flex items-center gap-1.5">
               <i
@@ -386,6 +399,28 @@ function WaferInspection({
               {label}
             </span>
           ))}
+          <button
+            type="button"
+            role="switch"
+            aria-label="Show buffered oxide etchant"
+            aria-checked={showEtchant}
+            onClick={() => setShowEtchant(!showEtchant)}
+            className="inline-flex min-h-9 touch-manipulation items-center gap-2 rounded-md bg-transparent px-2 text-[11px] font-medium"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex h-4 w-7 items-center rounded-full p-0.5"
+              style={{ backgroundColor: showEtchant ? bathColor : '#84929c' }}
+            >
+              <span
+                className={
+                  'size-3 rounded-full bg-white shadow-sm ' +
+                  (showEtchant ? 'translate-x-3' : '')
+                }
+              />
+            </span>
+            Buffered oxide etchant
+          </button>
         </div>
         <fieldset
           disabled={saving || autoStart}
@@ -576,6 +611,7 @@ function Experiment({
 }) {
   const model = useWaferExperiment(runtime, revision)
   const [speed, setSpeed] = useState(1)
+  const [showEtchant, setShowEtchant] = useState(true)
 
   if (!model) {
     return <p>Opening wafer project…</p>
@@ -590,6 +626,8 @@ function Experiment({
         key={inspected?.id ?? 'loaded'}
         run={inspected}
         saving={model.busy}
+        showEtchant={showEtchant}
+        setShowEtchant={setShowEtchant}
         speed={speed}
         setSpeed={setSpeed}
         sourceControl={

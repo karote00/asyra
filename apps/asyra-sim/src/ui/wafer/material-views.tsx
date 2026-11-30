@@ -164,19 +164,17 @@ export function MaskMap({
         onCut(11 - ((e.clientY - box.top) * 22) / box.height)
       }}
     >
-      <rect
-        x={-16}
-        y={-11}
-        width={32}
-        height={22}
-        fill={stage === 'strip' ? filmColor : resistColor}
-      />
-      {stage === 'strip' && regions(topRadius, '#5594a4')}
-      {stage !== 'strip' && regions(0, filmColor)}
-      {travel >= oxideNm &&
-        stage === 'strip' &&
-        regions(baseRadius, siliconColor)}
-      {travel >= oxideNm && stage !== 'strip' && regions(0, siliconColor)}
+      {stage === 'strip' && (
+        <>
+          <rect x={-16} y={-11} width={32} height={22} fill={filmColor} />
+          {regions(topRadius, '#5594a4')}
+          {travel >= oxideNm && regions(baseRadius, siliconColor)}
+        </>
+      )}
+      <g opacity="var(--wafer-resist-opacity, 1)">
+        <rect x={-16} y={-11} width={32} height={22} fill={resistColor} />
+        {regions(0, travel >= oxideNm ? siliconColor : filmColor)}
+      </g>
       <path
         d={`M -16 ${-cut} H 16`}
         stroke="white"
@@ -233,11 +231,16 @@ export function SectionPlot({
     >
       <rect x="0" y="60" width="400" height="18" fill={siliconColor} />
       <polygon points={`0,60 ${points} 400,60`} fill={filmColor} />
-      {stage === 'etch' && (
-        <polygon points={`0,16 ${points} 400,16`} fill={bathColor} />
+      {(stage === 'etch' || stage === 'rinse') && (
+        <polygon
+          aria-label="Etchant in section"
+          points={`0,16 ${points} 400,16`}
+          fill={bathColor}
+          opacity="var(--wafer-etchant-opacity, 1)"
+        />
       )}
-      {stage !== 'strip' &&
-        covered.map(([a, b]) => (
+      <g opacity="var(--wafer-resist-opacity, 1)">
+        {covered.map(([a, b]) => (
           <rect
             key={a}
             x={a}
@@ -247,6 +250,7 @@ export function SectionPlot({
             fill={resistColor}
           />
         ))}
+      </g>
     </svg>
   )
 }

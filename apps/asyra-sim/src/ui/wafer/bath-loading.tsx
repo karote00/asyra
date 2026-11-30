@@ -102,6 +102,7 @@ export function BathLoading({
               fill={bathColor}
               fillOpacity=".45"
               data-testid="etchant-level"
+              opacity="var(--wafer-etchant-opacity, 1)"
             />
             <path
               aria-label="Bath vessel"
@@ -175,17 +176,20 @@ export function BathLoading({
               points={face(-nearX, nearZ, nearX, nearZ, 52)}
               fill={bathColor}
               fillOpacity=".34"
+              opacity="var(--wafer-etchant-opacity, 1)"
             />
             <polygon
               points={face(nearX, -nearZ, nearX, nearZ, 52)}
               fill={bathColor}
               fillOpacity=".24"
+              opacity="var(--wafer-etchant-opacity, 1)"
             />
             {height < 52 && (
               <polygon
                 points={vessel(52)}
                 fill={bathColor}
-                opacity={0.19 * Math.min(1, (52 - height) / 8)}
+                fillOpacity={0.19 * Math.min(1, (52 - height) / 8)}
+                opacity="var(--wafer-etchant-opacity, 1)"
               />
             )}
             <path
