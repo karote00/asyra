@@ -608,3 +608,12 @@ uses the App root without reading a server address; development and preview keep
 strict APP_URL validation. The environment suite, complete App units, lint,
 typecheck, naming and an actual production build with empty APP_URL pass.
 This changes build admission only, not a runtime Inspector owner or product flow.
+
+The CI browser harness now owns its Vite process and an explicit test address,
+refuses occupied ports and closes the process after the suite. Local visual
+review continues to use the configured running server. A permanent regression
+first detected the absent CI server contract. All 74 App tests, lint, types and
+naming pass. The complete owned-server rehearsal passes 32 browser cases with
+zero skips/retries and no remaining listener on its temporary port. One earlier
+sharing-dialog assertion failed during the first rehearsal; the unchanged oracle
+passes both alone and in the final stable-source full run. No retry was added.

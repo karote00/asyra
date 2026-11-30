@@ -3,9 +3,10 @@ import { loadEnv } from 'vite'
 
 export const APP_ROOT = fileURLToPath(new URL('.', import.meta.url))
 
-export function appEnvironment(mode = 'development') {
-  const value = process.env.APP_URL ?? loadEnv(mode, APP_ROOT, '').APP_URL
-
+export function appEnvironment(
+  mode = 'development',
+  value = process.env.APP_URL ?? loadEnv(mode, APP_ROOT, '').APP_URL
+) {
   if (!value) {
     throw new Error(
       'Missing APP_URL. Copy apps/asyra-whiteboard/.env.example to .env and set APP_URL.'
