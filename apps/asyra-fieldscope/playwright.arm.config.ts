@@ -2,7 +2,7 @@ import { defineConfig } from '@playwright/test'
 import config from './playwright.config'
 
 export default defineConfig(config, {
-  testMatch: 'arm-bench.spec.ts',
+  testMatch: ['arm-bench.spec.ts', 'whole-robot.spec.ts'],
   reporter: [
     ['line'],
     [

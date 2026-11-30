@@ -73,6 +73,12 @@ export function Workbench() {
             >
               {t('bench.title')}
             </a>
+            <a
+              className="rounded-lg bg-[#2e5741] px-3 py-2 text-white"
+              href="?workspace=robot"
+            >
+              {t('machine.title')}
+            </a>
             <ReferenceLibrary />
             <LanguageSelector />
             <span className="hidden text-[#8d968d] sm:inline">

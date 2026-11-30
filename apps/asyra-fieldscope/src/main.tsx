@@ -1,16 +1,24 @@
 import { createRoot } from 'react-dom/client'
 import { lazy, Suspense } from 'react'
-const Workspace =
-  new URLSearchParams(location.search).get('workspace') === 'arm'
-    ? lazy(() =>
-        import('./ui/arm-bench').then((m) => ({ default: m.ArmBench }))
-      )
-    : lazy(() =>
-        import('./ui/workbench').then((m) => ({ default: m.Workbench }))
-      )
-
 import './ui/styles.css'
 import { LocaleProvider } from './ui/i18n/locale'
+
+const Workspace = lazy(() => {
+  switch (new URLSearchParams(location.search).get('workspace')) {
+    case 'robot':
+      return import('./ui/harvester').then((module) => ({
+        default: module.Harvester
+      }))
+    case 'arm':
+      return import('./ui/arm-bench').then((module) => ({
+        default: module.ArmBench
+      }))
+    default:
+      return import('./ui/workbench').then((module) => ({
+        default: module.Workbench
+      }))
+  }
+})
 
 const host = document.getElementById('root')
 

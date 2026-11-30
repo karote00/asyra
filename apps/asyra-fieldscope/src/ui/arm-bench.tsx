@@ -15,7 +15,7 @@ const joints: readonly [keyof JointAngles, number][] = [
   ['wrist', 180]
 ]
 
-function Dial({
+export function Dial({
   label,
   value,
   min,

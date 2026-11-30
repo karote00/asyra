@@ -20,7 +20,7 @@ function cylinder(radius: number, length: number, material: THREE.Material) {
   )
 }
 
-function makeGripper() {
+export function makeGripper() {
   const group = new THREE.Group()
   const shell = metal(0xeee9dc)
   const pads = metal(0x95bd37, 0.12)
@@ -112,7 +112,7 @@ function makeGripper() {
   return { group, fingers }
 }
 
-function release(root: THREE.Object3D) {
+export function release(root: THREE.Object3D) {
   const materials = new Set<THREE.Material>()
 
   root.traverse((o) => {

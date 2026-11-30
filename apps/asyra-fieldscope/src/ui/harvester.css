@@ -1,0 +1,55 @@
+.harvester .bench-body {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 312px);
+}
+.harvester .bench-stage {
+  min-height: 555px;
+  position: sticky;
+  top: 12px;
+  height: calc(100vh - 210px);
+  max-height: 850px;
+}
+.harvester .bench-panel section {
+  padding: 14px 18px;
+}
+.harvester .bench-dial {
+  margin: 8px 0;
+}
+.harvester .bench-panel h2 {
+  margin-bottom: 8px;
+}
+.harvester button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.harvester .bench-actions [aria-pressed='false'],
+.machine-tabs [aria-pressed='false'] {
+  background: #ebf0e8;
+  color: #365440;
+}
+.machine-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.machine-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+.machine-select select {
+  border: 1px solid #cad4c6;
+  padding: 5px 12px;
+  border-radius: 6px;
+}
+@media (max-width: 760px) {
+  .harvester .bench-body {
+    grid-template-columns: 1fr;
+  }
+  .harvester .bench-stage {
+    position: relative;
+    top: 0;
+    height: 310px;
+    min-height: 310px;
+  }
+}

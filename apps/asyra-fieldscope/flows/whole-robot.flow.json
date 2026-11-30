@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "projectId": "fieldscope",
+  "flowId": "whole-robot",
+  "revision": 3,
+  "definition": {
+    "title": "Whole robot operation",
+    "purpose": "Manually commission the joints and harvest one simulated tomato",
+    "nodes": [
+      {
+        "id": "operation",
+        "title": "Walk, articulate and harvest",
+        "objective": "Drive four feet and four independent tool sockets, capture the fruit and sever only its supported pedicel.",
+        "owner": "Whole robot simulator",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "walk",
+            "kind": "automated",
+            "title": "walks and operates independent joints",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/whole-robot.spec.ts\",\"title\":\"walks and operates independent joints\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "cut",
+            "kind": "automated",
+            "title": "grasps cuts transports and releases one fruit",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/whole-robot.spec.ts\",\"title\":\"grasps cuts transports and releases one fruit\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "design/arm-study/PLAN.md"
+        ],
+        "implementationRefs": [
+          "src/domain/harvester-session.ts",
+          "src/engine/harvester-view.ts",
+          "src/ui/harvester.tsx",
+          "e2e/whole-robot.spec.ts"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": []
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "operation",
+        "criterionId": "walk",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "6eef3c583d0c37183688da053cf6d31b3bbbdc746ed4b661b9caf76511a41c37",
+        "actor": "playwright",
+        "executionId": "2b1e715e-368d-4f09-bc33-7b540d714659",
+        "caseId": "fe2ad8011e1b695319ac41ac0d1fabab552b7ef4589c3c648c89d3a697290ea6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:08:29.577Z"
+      },
+      {
+        "nodeId": "operation",
+        "criterionId": "cut",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "6eef3c583d0c37183688da053cf6d31b3bbbdc746ed4b661b9caf76511a41c37",
+        "actor": "playwright",
+        "executionId": "2b1e715e-368d-4f09-bc33-7b540d714659",
+        "caseId": "e993a29a85957de8f44bb20aed443b83846dc1830e91c4042827fe3b00ce818b",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:08:29.577Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}

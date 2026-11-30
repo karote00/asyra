@@ -1,0 +1,62 @@
+import { test, expect } from '@playwright/test'
+test('walks and operates independent joints', async ({ page }, info) => {
+  await page.goto('/?workspace=robot')
+  await page.getByRole('button', { name: '前進', exact: true }).click()
+  await expect(page.locator('.bench-caption')).not.toContainText('0.00 m')
+  await page.waitForFunction(
+    () =>
+      parseFloat(
+        document.querySelector('.bench-caption b')?.textContent ?? '0'
+      ) > 0.1
+  )
+  await page.getByRole('button', { name: '停止', exact: true }).click()
+  const distance = await page.locator('.bench-caption b').innerText()
+
+  await page.getByRole('button', { name: '腿部', exact: true }).click()
+  const canvas = page.locator('.bench-stage canvas')
+  const original = await canvas.screenshot()
+
+  for (let i = 0; i < 4; i++) {
+    await page.getByLabel('部位').selectOption(String(i))
+    for (const [key, value] of [
+      ['髖部外展', '6'],
+      ['髖部前後擺', '-28'],
+      ['膝關節', '72'],
+      ['踝關節', '-35']
+    ]) {
+      await page.getByRole('slider', { name: key }).fill(value)
+      await expect(page.getByRole('slider', { name: key })).toHaveValue(value)
+    }
+  }
+
+  expect((await canvas.screenshot()).equals(original)).toBe(false)
+  await page.screenshot({ path: info.outputPath('legs.png') })
+  await expect(page.locator('.bench-caption b')).toHaveText(distance)
+  await page.getByRole('button', { name: '手臂', exact: true }).click()
+  for (let i = 0; i < 4; i++) {
+    await page.getByLabel('部位').selectOption(String(i))
+    await page.getByRole('slider', { name: '腕部旋轉' }).fill(String(i * 15))
+  }
+
+  await page.getByLabel('部位').selectOption('1')
+  await expect(page.getByRole('slider', { name: '腕部旋轉' })).toHaveValue('15')
+  await page.screenshot({ path: info.outputPath('robot.png') })
+})
+test('grasps cuts transports and releases one fruit', async ({
+  page
+}, info) => {
+  await page.goto('/?workspace=robot')
+  await page.getByRole('button', { name: '對準作物' }).click()
+  await page.getByRole('slider', { name: '夾指閉合' }).fill('100')
+  await expect(page.locator('.bench-caption')).toContainText('果實已托住')
+  await page.getByLabel('部位').selectOption('1')
+  await page.getByRole('button', { name: '對準作物' }).click()
+  await page.getByRole('button', { name: '作物近照' }).click()
+  await page.getByRole('slider', { name: '剪刃閉合' }).fill('100')
+  await expect(page.locator('.bench-caption')).toContainText('果梗已切斷')
+  await page.screenshot({ path: info.outputPath('cut.png') })
+  await page.getByLabel('部位').selectOption('0')
+  await page.getByRole('button', { name: '移至果籃' }).click()
+  await page.getByRole('slider', { name: '夾指閉合' }).fill('0')
+  await expect(page.locator('.bench-caption')).toContainText('已放入果籃')
+})
