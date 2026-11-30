@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "whole-robot",
-  "revision": 36,
+  "revision": 37,
   "definition": {
     "title": "Whole robot operation",
     "purpose": "Manually commission the joints and harvest one simulated tomato",
@@ -168,11 +168,11 @@
         "status": "passed",
         "binding": "2b1bf270c25721204f3a277290d5d188863d5840de5ec73c2ee68645dcdd91ba",
         "actor": "playwright",
-        "executionId": "8971958b-c664-41a9-a5dc-d0e08fde6e78",
+        "executionId": "751b5446-2e44-4831-83be-c67da6e356c5",
         "caseId": "df9f5e9b69d3c7813bf485a9f1d119d9e1080d83dc1117d2c4a6657cf65c1520",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T13:37:42.602Z"
+        "at": "2026-11-30T13:56:47.930Z"
       }
     ],
     "notes": [],

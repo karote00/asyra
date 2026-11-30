@@ -5,10 +5,14 @@ test('withholds greenhouse operation when the edited soil lanes cannot fit the g
 }) => {
   test.setTimeout(60_000)
   await page.goto('/')
-  const machine = page.getByRole('img', { name: '四足採收機器人' })
+  const machine = page
+    .getByTestId('scene')
+    .getByRole('img', { name: '四足採收機器人' })
 
-  await expect(machine).toBeVisible()
-  await page.getByText('第 3 棟行間土帶', { exact: true }).waitFor()
+  await expect(page.getByText('空間模型已就緒')).toBeVisible()
+  await expect(page.getByText('第 3 棟行間土帶', { exact: true })).toBeVisible()
+  // The bench also waits for the first GPU draw before testing controls.
+  await machine.waitFor({ state: 'visible', timeout: 30_000 })
   for (const i of [3, 5]) {
     const width = page.getByLabel('第 ' + i + ' 項寬度', { exact: true })
 
@@ -33,5 +37,5 @@ test('withholds greenhouse operation when the edited soil lanes cannot fit the g
     '1.8'
   )
   await expect(page.getByText('第 3 棟行間土帶', { exact: true })).toBeVisible()
-  await expect(machine).toBeVisible()
+  await machine.waitFor({ state: 'visible', timeout: 30_000 })
 })
