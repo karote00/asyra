@@ -1,11 +1,15 @@
 import { createRoomService } from './server/rooms'
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
-import { appEnvironment } from './app-environment'
+import { APP_ROOT, appEnvironment } from './app-environment'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-export default defineConfig(({ mode }) => {
-  const { root, url } = appEnvironment(mode)
+export default defineConfig(({ command, mode }) => {
+  const root = APP_ROOT
+  const address = command === 'serve' ? appEnvironment(mode).url : undefined
+  const server = address
+    ? { host: address.hostname, port: Number(address.port), strictPort: true }
+    : undefined
 
   return {
     root,
@@ -29,8 +33,8 @@ export default defineConfig(({ mode }) => {
       }
     ],
     base: './',
-    server: { host: url.hostname, port: Number(url.port), strictPort: true },
-    preview: { host: url.hostname, port: Number(url.port), strictPort: true },
+    server,
+    preview: server,
     build: { target: 'es2022', outDir: 'dist/frontend' }
   }
 })

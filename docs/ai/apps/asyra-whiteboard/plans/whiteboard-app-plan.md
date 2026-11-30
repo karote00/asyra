@@ -597,3 +597,14 @@ registry correction; its complete classification suite passed. Executable skill 
 remain unrecognized. The App UI/UX/DX acceptance is delegated agent acceptance,
 not a claim that Asa manually reviewed these screens. SDK v0.1.0 extraction is
 in progress in its separate worktree/PR. This App delivery does not publish SDKs.
+
+### A7 clean-CI configuration correction
+
+PR #385 exposed a build-only configuration defect: the aggregate Design browser
+jobs also build Whiteboard, whose Vite configuration required a development
+APP_URL even when emitting portable static assets. Two permanent environment
+cases first failed for missing/invalid server addresses. Build configuration now
+uses the App root without reading a server address; development and preview keep
+strict APP_URL validation. The environment suite, complete App units, lint,
+typecheck, naming and an actual production build with empty APP_URL pass.
+This changes build admission only, not a runtime Inspector owner or product flow.

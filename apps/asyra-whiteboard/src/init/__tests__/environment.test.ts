@@ -4,6 +4,19 @@ import config from '../../../vite.config'
 
 afterEach(() => vi.unstubAllEnvs())
 
+it.each(['', 'not-a-url'])(
+  'builds portable assets without a development server address (%s)',
+  (value) => {
+    vi.stubEnv('APP_URL', value)
+    const result = config({ command: 'build', mode: 'production' })
+
+    expect(result.base).toBe('./')
+    expect(result.build?.outDir).toBe('dist/frontend')
+    expect(result.server).toBeUndefined()
+    expect(result.preview).toBeUndefined()
+  }
+)
+
 it.each([
   'not-a-url',
   'https://localhost:5198',
