@@ -387,13 +387,15 @@ yarn release:create-app --prod=asyra-design
 yarn release:full --prod=asyra-design
 ```
 
-`release:validate --framework` runs the shared installation, graph, Framework
-build, lint, formal tests, and workspace dependency gates. It stops before
-app-specific browser E2E and template gates. `release:validate --prod=<app>`
-adds the selected app's browser E2E, template synchronization, and generated
-template production build after those shared gates.
+`release:validate --framework` runs clean, build, lint and workspace tests for
+the fixed public Framework package allowlist. It also checks release inventory,
+publisher contracts and clean-consumer contracts. The immutable install,
+security audit, generated Turbo graph check and dependency declaration check
+use the shared repository configuration. Framework validation can run in a
+clean checkout with no SDK build output. SDK builds and product tests belong
+to their own SDK release workflow.
 
-The full validation runs, in order:
+The App validation path (`release:validate --prod=<app>`) runs, in order:
 
 1. copy repository sources and version-controlled environment defaults into an
    ignored project-local isolated workspace, excluding `.git`, dependencies,
