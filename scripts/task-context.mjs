@@ -24,7 +24,7 @@ function text(value, field) {
 export function documentPath(value, field = 'plan.path') {
   text(value, field)
   requireValue(
-    /^docs\/ai\/(framework|knowledge|apps\/[a-z0-9-]+|tools\/[a-z0-9-]+)\//.test(
+    /^docs\/ai\/(framework|knowledge|sdk|apps\/[a-z0-9-]+|tools\/[a-z0-9-]+)\//.test(
       value
     ) &&
       value.endsWith('.md') &&
@@ -66,7 +66,7 @@ export function validateContext(input) {
   } else {
     documentPath(input.plan?.path)
     requireValue(
-      /^docs\/ai\/(framework|knowledge|apps\/[a-z0-9-]+|tools\/[a-z0-9-]+)\/plans\/(?!completed\/)/.test(
+      /^docs\/ai\/(framework|knowledge|sdk|apps\/[a-z0-9-]+|tools\/[a-z0-9-]+)\/plans\/(?!completed\/)/.test(
         input.plan.path
       ),
       'plan.path must identify the original active plan'

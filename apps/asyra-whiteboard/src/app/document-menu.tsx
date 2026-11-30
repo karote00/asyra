@@ -14,10 +14,12 @@ import { Dialog } from './dialog'
 
 export function DocumentMenu({
   session,
-  controller
+  controller,
+  embedded = false
 }: {
   session: ReturnType<typeof createSession>
   controller: BoardController
+  embedded?: boolean
 }) {
   const anchor = useRef<HTMLDivElement>(null)
   const importInput = useRef<HTMLInputElement>(null)
@@ -69,43 +71,47 @@ export function DocumentMenu({
         />
         {!session.readOnly && (
           <>
-            <IconButton
-              icon="share"
-              label="Share board"
-              aria-haspopup="dialog"
-              aria-expanded={sharing}
-              disabled={busy}
-              onClick={() => setSharing(true)}
-            />
-            <IconButton
-              icon="import"
-              label="Import board"
-              disabled={busy}
-              onClick={() => importInput.current?.click()}
-            />
-            <input
-              ref={importInput}
-              aria-label="Import JSON"
-              type="file"
-              accept=".json,application/json"
-              disabled={busy}
-              className="hidden"
-              onChange={(event) => {
-                const file = event.target.files?.[0]
+            {!embedded && (
+              <>
+                <IconButton
+                  icon="share"
+                  label="Share board"
+                  aria-haspopup="dialog"
+                  aria-expanded={sharing}
+                  disabled={busy}
+                  onClick={() => setSharing(true)}
+                />
+                <IconButton
+                  icon="import"
+                  label="Import board"
+                  disabled={busy}
+                  onClick={() => importInput.current?.click()}
+                />
+                <input
+                  ref={importInput}
+                  aria-label="Import JSON"
+                  type="file"
+                  accept=".json,application/json"
+                  disabled={busy}
+                  className="hidden"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0]
 
-                event.target.value = ''
-                if (file) {
-                  void run(async () => {
-                    const id = await importDocument(file)
-                    const url = new URL(location.href)
+                    event.target.value = ''
+                    if (file) {
+                      void run(async () => {
+                        const id = await importDocument(file)
+                        const url = new URL(location.href)
 
-                    url.search = ''
-                    url.searchParams.set('board', id)
-                    location.assign(url)
-                  })
-                }
-              }}
-            />
+                        url.search = ''
+                        url.searchParams.set('board', id)
+                        location.assign(url)
+                      })
+                    }
+                  }}
+                />
+              </>
+            )}
             <IconButton
               icon="image"
               label="Insert image"

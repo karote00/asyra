@@ -1,8 +1,7 @@
 # Whiteboard SDK Extraction Plan
 
-Status: planned, not implemented. Updated: 2026-12-01.
-The App passed delegated UI/UX/DX acceptance. Asa authorized its integration
-and a separate Whiteboard SDK v0.1.0 worktree/PR on 2026-12-01.
+Status: SDK v0.1.0 implementation in progress. Updated: 2026-12-01.
+The App completed delegated acceptance; its separate main integration is running.
 
 The App owns canonical whiteboard behavior. This SDK owns embedding, typed host
 extensions, UI composition, provider adapters, isolated instances, packaging,
@@ -61,43 +60,155 @@ Recheck current terms before making any competitive price comparison.
 
 ## P3 - Extract and prove the SDK
 
-Depends on P2 and P0 embedding/extension decisions. Allowed scope: App public
-workspace seam, `sdk/whiteboard`, dedicated clean-consumer fixtures and direct
-SDK build/release declarations. Keep runtime behavior in one App/domain source.
-Expose typed commands, custom schema registration, UI slots, scoped observations,
-read-only mode, host storage/assets and awaited lifecycle. App consumes the same
-composition; SDK bundle excludes App backend, AI and development diagnostics.
+Status: in progress. Owner: Whiteboard task owner. Version: `0.1.0`.
+Asa authorized implementation, a separate worktree/PR, and merging after all
+required CI passes on 2026-12-01. The accepted App source is `c20541de`;
+SDK development uses that source while App integration runs. Rebase this branch
+onto the merged App main before delivery. App and SDK retain separate PRs.
 
-Cases: C6, C7, C9, C11 and local product preservation. Test React hydration and
-Strict Mode, JavaScript mount, two boards, host CSS/focus/CSP, unknown extensions,
-packed declaration inference, lazy UI imports and uninstall/remount behavior.
-Use independent installed archives rather than workspace aliases for acceptance.
-Exit: developer beta installed in two representative host fixtures with explicit
-support limits. Do not freeze API merely because an export compiles.
+### Bounded contract
 
-## P5 - Qualify commercial release
+Deliver `@asyra/whiteboard` with a plain JavaScript mount, optional React binding,
+typed editing and observations, schema-defined custom nodes, configurable UI,
+local autosave, host storage/assets and ordered publication handoffs. The App
+public workspace owns the actual session, Features, rendering and UI. The SDK
+only owns host embedding, lifecycle and distribution; do not fork board logic.
 
-Depends on P3/P4, customer validation and approved commercial terms. Allowed
-implementation scope is fixed from pilot findings; no unrestricted polish stage.
+Allowed owners: `apps/asyra-whiteboard` public workspace and its direct App
+consumers/tests; `sdk/whiteboard`; `fixtures/whiteboard`; this plan and its flow;
+SDK public documentation/indexes; direct workspace/build/CI/release declarations.
+The task-context owner-path validator and regression are included because the
+existing SDK plan namespace must be usable in the required PR association.
+No changes to Design or Framework runtime semantics, new external dependencies,
+license enforcement, registry publication, managed backend, pricing, customer
+outreach, arbitrary custom rendering engines, general CRDT or selective Undo.
+Existing declared dependencies and their tools suffice.
 
-Run C1-C12 on one exact source. Publish a support/browser matrix, extension and
-migration guide, storage/collaboration examples, error diagnostics and measured
-performance/bundle reports. Inventory all bundled assets and licenses. Establish
-security reporting, versioning, support ownership and upgrade/deprecation policy.
+Preserve existing App cases, document identities/version, ordinary Undo,
+geometry, binding work counts, responsive UI, local recovery and ordered room
+collaboration. The fixed discovery set is the current App session/controller,
+projection, persistence/admission, UI composition and their tests; Design public
+workspace/build/packed-consumer implementation; SDK release and CI registration.
+After the first implementation edit, inspect only these owners, direct consumers,
+formal failures and the final diff.
 
-Exercise 100, 1,000 and 10,000-element mixed boards as proposed workload tiers,
-plus high-degree bindings, long strokes and large images. They are test inputs,
-not supported-limit claims. Set numeric p95 latency, memory and bundle budgets
-from P1/P2 measurements before optimization and preserve them as formal gates.
-Require zero unrelated binding rebuilds on camera motion and unrelated field
-edits, and bounded affected-target work with correct invalidation. Run guarded
-7076/release gates only where the changed shared owners require them, at completed
-milestones after focused proofs. Do not claim a universal FPS or user-count limit.
+### Product and developer contract
 
-Exit: packed consumer tests, applicable lint/typecheck/build, visual/device checks,
-resource gates and Design preservation pass; terms and support are reviewed.
-Publication still requires explicit user authorization. No release date is
-promised before P0 risks and pilot scope are resolved.
+- `createBoard(container, options)` returns an awaited editor; invalid detached
+  or occupied containers fail explicitly. Each instance owns a same-origin iframe
+  realm, as Design does, isolating framework singletons, CSS, focus and history.
+  No cross-origin frame or sandbox escape contract is offered. Host CSP must allow
+  the emitted same-origin script/style assets and the documented canvas styles.
+- React `Board` mounts only in an effect and awaits cleanup before reuse. SSR import,
+  hydration, Strict Mode, early unmount and repeated destroy must be safe. Host
+  rendering never imports the bundled workspace at module evaluation time.
+- App `mountWorkspace` composes one session/controller/resize observer and UI;
+  standalone App supplies URL/room bootstrap. Embedded mode has host-owned
+  document replacement and no App sharing/backend navigation. Default tools,
+  selection, property panels, image insertion and exports reuse App components.
+  UI flags and host action slots provide a supported path to custom controls.
+- Public editing calls use the App Feature/common API. Selection, tool, title,
+  save status, membership and individual-node observation reuse their scoped
+  projections. Camera movement and unrelated field edits never serialize a full
+  document or rebuild unrelated geometry. Subscribers receive cleanup functions.
+- Custom nodes use stable host-defined IDs, scalar field defaults and a supported
+  builtin shape/style. Persist `nodeType` and `fields` in the existing board
+  property schema; no SDK-side editable model. Registration validates duplicate,
+  reserved and malformed IDs/fields before startup. Fields are typed and validated
+  in canonical commands, clipboard, load and remote apply. Type identity is
+  immutable after creation. Unknown schemas reject startup/import before mutation;
+  original input and saved data stay recoverable. Arbitrary React canvas nodes
+  and custom geometry/renderers are outside v0.1.0.
+- Storage consumes one initial checkpoint and ordered document publications using
+  the existing App journal. Default `storageKey` uses local IndexedDB; an explicit
+  host journal is mutually exclusive with that key. No key means temporary state.
+  Asset repository acknowledgements precede node references. Flush/retry/destroy
+  expose failures and drain actual work. Provider callbacks are owned by one mount.
+- Collaboration exposes admitted publication receive and document publication
+  subscription. Hosts own authentication, server ordering, durable outbox,
+  acknowledgement and replay deduplication. This is an adapter seam, not a turnkey
+  backend or CRDT guarantee. Received events do not echo or enter local Undo.
+- Export/import use the App portable document and assets. Replacement validates
+  first, waits for old teardown and rejects late callbacks; failure is observable.
+  No silent clearing of local documents or destructive recovery fallback.
+- Packaged declarations contain no private App paths or unresolved workspace
+  dependencies. Runtime assets are bundled once per distribution, evaluated once
+  per mounted frame and removed on disposal. React remains an optional peer.
+  v0.1.0 retains the repository MIT license and includes third-party notices.
+
+### Reviewed owner steps and handoffs
+
+The architecture is recorded in [the SDK flow](whiteboard/whiteboard.flow.json).
+Review conclusion: the existing App Feature API, projection, journal and assets
+supply the canonical paths. Design demonstrates supported iframe isolation and
+Vite asset emission; only these concepts are reused. App URL bootstrap must move
+outside reusable composition before SDK embedding. Existing admission rejects
+unknown metadata, so custom schema support belongs in App commands/admission,
+not a permissive SDK wrapper. The public type rollup uses the already-declared
+API Extractor, keeping exact App types without publishing private dependencies.
+
+1. **Workspace**: extract runtime mounting and shared UI; App bootstraps the same
+   workspace. Inputs are attached host, opened session options and UI settings;
+   output is ready session/API or startup error. Owner awaits cleanup on failure.
+   Proof: existing App unit/E2E plus mount failure and teardown tests.
+2. **Extensions**: admit definitions and node values before canonical changes;
+   reuse scalar defaults for inference. Proof: create/edit/copy/Undo/save/load,
+   invalid and unknown fields, atomic rejection and unrelated-work counts.
+3. **Host adapters**: connect journal/assets/publications to the ready workspace;
+   retain ordered queues and scoped observations. Proof: pending writes, retry,
+   close failures, incoming non-echo, assets, two documents and replacement.
+4. **Bindings**: JS and React own frame/host lifetimes, commands and UI options.
+   Proof: Strict Mode/hydration, two boards, host CSS/input isolation, cleanup,
+   invalid targets/options, hidden UI, actions and asynchronous cancellation.
+5. **Package**: build public App entry into portable assets and standalone types;
+   pack `0.1.0`, inventory contents/notices and register release/CI ownership.
+   Proof: clean installed archives in dev and production, no workspace imports,
+   SSR root/React import, declaration inference and runtime bundle budget.
+6. **Journeys**: independently installed JS/React fixtures exercise the five roles
+   below using only public package imports. Preserve source, assertions, browser
+   screenshots and result summaries as formal reproducible verification.
+
+No speculative caches are added. Existing projection/asset owners retain their
+valid lifetimes. SDK observations do not create snapshot caches. Tests count
+canonical saves, asset writes and per-node notifications alongside correctness.
+
+### Five role acceptance
+
+| Role | Public-only task | Acceptance |
+| --- | --- | --- |
+| Non-programmer | Follow a plain-language launch recipe and edit the ready example through labeled UI; give the packaged brief to an AI assistant | No hand-written application code required for the example; draw, rename, change fill/border, Undo and reload restore the same node; errors name the remedy |
+| Beginner | Copy the documented React quickstart with a storage key | Typecheck/build succeed; visible nonzero board, editing and reload recovery in development and production; no private imports or hidden setup |
+| Advanced | Add a typed ticket node, action and inspector/control using public observations | Fields infer their scalar types; invalid fields/types fail compilation/runtime; edits, clipboard, Undo and reload preserve metadata |
+| Expert | Supply host journal/assets, mount two boards, receive publications and replace/dispose | Independent history/input; ordered durable writes; no inbound echo; failures surface; no callbacks or resources after awaited teardown |
+| AI | Implement the packaged product brief from `llms.txt`, examples and public declarations; execute the same consumer checks | Public-only source, no invented APIs, explicit save/error/cleanup paths, typed custom node and observable UI; machine-readable commands and expected outcomes |
+
+These are reproducible role-oriented integration tests and an agent-authored
+public API exercise, not recruited human usability research or independent
+cold-start model success rates. Report that limit. The AI task has no privileged
+runtime APIs; tests inspect behavior and installed artifacts. Do not spawn
+subagents without Asa's separate explicit request.
+
+### Required gates and exit
+
+App unit/integration/E2E preservation including mixed 100/1,000/10,000 workloads;
+new owner tests; SDK JS/React clean-consumer development/production browser cases;
+SSR/declarations; scope-sensitive local validation; naming, lint, build, dependency
+and security checks; flow admission and current criterion evidence; exact-head CI.
+Use one browser worker and the existing process/resource guards. Archive size
+budget: 8 MiB gzip for the embedded runtime; loader and React binding each 30 KiB
+uncompressed. These are v0.1.0 packaging bounds, not runtime FPS claims.
+
+Exit only after the reviewed App-preserving SDK implementation and all five
+journeys pass on the same source, documentation and release group specify 0.1.0,
+the independent PR passes every required CI check and is merged. Failure in any
+required case remains open. Do not substitute compile-only or workspace-linked
+checks for installed consumer behavior.
+
+## Commercial follow-up
+
+Customer research, pricing, optional commercial terms, support commitments and
+registry publication remain distinct later decisions. This engineering milestone
+makes no claim that those business activities are completed or authorized.
 
 ## Collaboration extraction prerequisite
 
@@ -105,3 +216,21 @@ The App milestone uses Design-equivalent ordered publications, approved by Asa
 on 2026-11-30. Ordinary local Undo can overwrite later remote field edits.
 Evaluate selective Undo and general CRDT conflict merging separately before
 making stronger SDK guarantees; transport reuse alone does not supply either.
+
+## Current execution - Workspace owner
+
+Inputs: attached container and opened App document session; output: one ready
+workspace with the existing UI and an awaited destroy. Allowed changes are the
+workspace composition, App entry/view, document action presentation and direct
+mount tests. Preserve all App interactions and URL/room behavior. Extract the
+existing lifecycle without changing canonical editing. Test failed startup,
+resize ownership, disposal and existing App suites before advancing.
+
+Workspace result: 73 tests, all 32 browser cases (55 seconds), production build,
+types, lint and naming passed. Desktop and 320px screenshots were inspected.
+A first collaboration run observed an empty local selection label during image
+synchronization; the accepted App baseline, focused recheck and full 32-case run
+passed without a runtime or assertion change. Retain that first failure alongside
+the qualification logs; do not infer a new selection guarantee from this test.
+The SDK task-context path regression failed before the validator change and the
+complete task-context test suite passed afterward.
