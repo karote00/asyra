@@ -163,6 +163,52 @@ test('primary Start building CTAs route to Start with Asyra Design', async ({
 })
 
 for (const width of [1440, 390]) {
+  test(`Framework resources form a separate full-width navigation below all three entry points at ${width}px`, async ({
+    page
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/#start-building')
+    const start = page.getByRole('region', {
+      name: 'Choose your starting point.'
+    })
+    const resources = start.getByRole('navigation', {
+      name: 'Framework resources'
+    })
+
+    await expect(
+      resources.getByRole('heading', { name: 'Framework resources' })
+    ).toBeVisible()
+    for (const name of [
+      'Generic Starter source',
+      'Framework composition guide',
+      'Runtime Atlas'
+    ]) {
+      await expect(resources.getByRole('link', { name })).toBeVisible()
+    }
+
+    const heading = await start.getByRole('heading', { level: 2 }).boundingBox()
+    const band = await resources.boundingBox()
+    const links = await Promise.all(
+      ['Embed a board', 'Get Asyra Skill', 'Create a design app'].map((name) =>
+        start.getByRole('link', { name }).boundingBox()
+      )
+    )
+
+    if (!heading || !band || links.some((link) => !link)) {
+      throw new Error('Missing onboarding layout')
+    }
+
+    expect(Math.abs(band.x - heading.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(band.width - heading.width)).toBeLessThanOrEqual(1)
+    for (const link of links) {
+      if (link) {
+        expect(band.y - (link.y + link.height)).toBeGreaterThanOrEqual(24)
+      }
+    }
+  })
+}
+
+for (const width of [1440, 390]) {
   test(`entry cards route to maintained guidance at ${width}px`, async ({
     page
   }, testInfo) => {
@@ -201,9 +247,7 @@ for (const width of [1440, 390]) {
         .first()
     ).toBeVisible()
     await page.goBack()
-    await section
-      .getByRole('link', { name: 'Explore Generic Starter source' })
-      .click()
+    await section.getByRole('link', { name: 'Generic Starter source' }).click()
     await expect(page).toHaveURL(/\/docs#generic-starter-source$/)
     await expect(
       page.getByRole('heading', { name: 'Generic Starter source' })
@@ -252,7 +296,7 @@ test('entry routes and status remain present with reduced motion and no JavaScri
   await expect(page.locator('#start-building')).toContainText('Design SDK')
   await page
     .locator('#start-building')
-    .getByRole('link', { name: 'Explore Generic Starter source' })
+    .getByRole('link', { name: 'Generic Starter source' })
     .click()
   await expect(page).toHaveURL(/\/docs#generic-starter-source$/)
   await expect(

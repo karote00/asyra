@@ -760,9 +760,9 @@ export function SpatialStory({
             </p>
             <a
               href="/docs/start/custom-composition"
-              className="mt-8 inline-flex items-center gap-12 border-b border-current pb-3 text-sm"
+              className="mt-8 inline-flex items-center gap-2 border-b border-current pb-3 text-sm"
             >
-              Explore the framework <span>↗</span>
+              Explore the framework <span aria-hidden="true">↗</span>
             </a>
           </div>
         </section>

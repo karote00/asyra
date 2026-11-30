@@ -253,28 +253,42 @@ export function HomeResources() {
               </a>
             </article>
           </div>
-          <div className="mt-8 flex flex-wrap gap-x-6">
-            <a
-              className="inline-flex min-h-11 items-center underline"
-              href="/docs#generic-starter-source"
-            >
-              Explore Generic Starter source →
-            </a>
-            <a
-              data-site-cta=""
-              className="inline-flex min-h-11 items-center underline"
-              href="/docs/start/custom-composition"
-            >
-              Framework composition guide →
-            </a>
-          </div>
-          <a
-            data-site-cta=""
-            href="/atlas"
-            className="mt-10 inline-flex min-h-11 items-center border-b border-current pb-2 text-base"
+          <nav
+            aria-label="Framework resources"
+            className="mt-12 border-y border-[#183f35]/30 bg-[#dce3d3] px-5 py-4 sm:px-6 lg:mt-16 lg:flex lg:items-center lg:justify-between lg:gap-8"
           >
-            Inspect Runtime Atlas →
-          </a>
+            <h3 className="m-0 font-serif text-[22px] leading-tight">
+              Framework resources
+            </h3>
+            <ul className="m-0 mt-2 list-none p-0 sm:flex sm:flex-wrap sm:gap-x-6 lg:mt-0">
+              <li>
+                <a
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                  href="/docs#generic-starter-source"
+                >
+                  Generic Starter source →
+                </a>
+              </li>
+              <li>
+                <a
+                  data-site-cta=""
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                  href="/docs/start/custom-composition"
+                >
+                  Framework composition guide →
+                </a>
+              </li>
+              <li>
+                <a
+                  data-site-cta=""
+                  className="inline-flex min-h-11 items-center underline underline-offset-4"
+                  href="/atlas"
+                >
+                  Runtime Atlas →
+                </a>
+              </li>
+            </ul>
+          </nav>
         </div>
       </section>
     </>

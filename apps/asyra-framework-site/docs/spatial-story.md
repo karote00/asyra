@@ -69,8 +69,8 @@ These screens show current modeled scenes, not connected or calibrated
 equipment. Each case also links to direct source/test evidence. Preserve
 product maturity limits, open external links in a new tab, and keep the three
 Design SDK, Skill and editable Design App routes together. The header and
-closing Start building links open the Design onboarding section. Generic Starter
-and Framework composition remain secondary links.
+closing Start building links open the Design onboarding section. A separate, full-width Framework resources navigation below all three entries
+groups Generic Starter, Framework composition and Runtime Atlas on every viewport.
 When Asyra FieldScope and Asyra Sim appear side by side, their summary areas and
 slider frames align, and both cards fill the same row height. Summary copy uses
 the full card width and wraps only when the available width requires it.
