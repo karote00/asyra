@@ -695,7 +695,25 @@ function OrbitViewport({
       <div className="flex items-center justify-between gap-2 px-3 pb-2 text-xs text-sim-muted">
         <span>Drag or use arrow keys to rotate</span>
         <button
+          className="touch-manipulation"
           disabled={camera === initialCamera}
+          onPointerUp={(event) => {
+            const button = event.currentTarget
+
+            if (
+              event.pointerType === 'touch' &&
+              event.isPrimary &&
+              button.hasPointerCapture(event.pointerId) &&
+              button.contains(
+                button.ownerDocument.elementFromPoint(
+                  event.clientX,
+                  event.clientY
+                )
+              )
+            ) {
+              setCamera(initialCamera)
+            }
+          }}
           onClick={() => setCamera(initialCamera)}
         >
           Reset view

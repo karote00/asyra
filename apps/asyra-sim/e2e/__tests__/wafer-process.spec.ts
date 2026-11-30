@@ -403,7 +403,17 @@ test.describe('Touch die inspection', () => {
 
     await expect(reset).toBeEnabled()
     await plot.screenshot({ path: info.outputPath('die-touch.png') })
+    // A native touch release must reset the camera even if the browser delays
+    // or suppresses the synthesized click after a drag.
+    await reset.evaluate((button) =>
+      button.addEventListener(
+        'click',
+        (event) => event.stopImmediatePropagation(),
+        { capture: true, once: true }
+      )
+    )
     await reset.tap()
+    await expect(reset).toBeDisabled()
     await toggle.tap()
     await expect(front).toHaveAttribute('d', before ?? '')
   })

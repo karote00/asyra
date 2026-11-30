@@ -325,7 +325,7 @@ function WaferInspection({
         <fieldset
           disabled={saving || autoStart}
           aria-busy={saving}
-          className="min-w-0"
+          className="m-0 min-w-0 border-0 p-0"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-3">
@@ -447,7 +447,7 @@ function WaferInspection({
               {stage !== 'load' && (
                 <button
                   aria-pressed={cutaway}
-                  className="aria-pressed:bg-[#264457] aria-pressed:text-white"
+                  className="touch-manipulation aria-pressed:bg-[#264457] aria-pressed:text-white"
                   onClick={() => setCutaway((value) => !value)}
                 >
                   Cutaway
