@@ -343,3 +343,12 @@ shipping `dist` and Markdown, rejecting an SDK that also ships examples and
 ownership from explicit package files; published build inputs, ambiguous globs
 and ordinary source/example imports still require production dependencies. No
 App dependency is added to the consumer archive and no package is exempted by name.
+
+The shared gate also detected the SDK overview's stale offline Skill copy. Its
+direct bundle consumer now includes the Whiteboard guide/version and a permanent
+SDK-route assertion; generated files use the maintained generator. The source
+candidate is Skill 0.1.21; no installed Skill or registry release changes.
+The existing host-owned inbound durability contract is now explicit in the
+public guide. The expert installed-consumer case persists a received publication,
+reopens from its host journal and verifies recovery without echo or local Undo.
+No runtime sync semantics or generic CRDT behavior is added by this clarification.

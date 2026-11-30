@@ -206,7 +206,7 @@ for (const development of [true, false]) {
 }
 
 test(
-  'expert isolates histories and host input, applies publications without echo and preserves invalid replacement',
+  'expert isolates histories, durably receives ordered publications without echo and preserves invalid replacement',
   { timeout },
   async () => {
     await withConsumer('readme', async (page) => {
@@ -214,10 +214,40 @@ test(
       const result = await page.evaluate(async () => {
         const { editor, createBoard } = globalThis.fixture
         const id = editor.create('note', { text: 'First' })
+        let checkpoint
+        const publications = new Map()
+
+        const journal = () => ({
+          read: async () => ({
+            checkpoint,
+            records: [...publications.values()].map(
+              (publication, sequence) => ({
+                sequence: sequence + 1,
+                publication
+              })
+            )
+          }),
+
+          initialize: async (value) => {
+            checkpoint = globalThis.structuredClone(value)
+          },
+
+          append: async (publication) => {
+            publications.set(
+              publication.publicationId,
+              globalThis.structuredClone(publication)
+            )
+          },
+
+          close: async () => undefined
+        })
+
+        const storage = journal()
         const second = await createBoard(
           globalThis.document.querySelector('#second'),
           {
             document: await editor.getDocument(),
+            storage,
             ui: { hideUI: true }
           }
         )
@@ -230,6 +260,8 @@ test(
           outgoing = publication
         })
         editor.update([id], { text: 'Shared' })
+        // The host owns inbound durability before delivering a server message.
+        await storage.append(outgoing)
         await second.applyPublication(outgoing)
         await second.undo()
         const received = second.getNode(id).text
@@ -251,9 +283,14 @@ test(
 
         const preserved = editor.getNode(id).text
 
-        globalThis.fixture.second = second
+        await second.destroy()
+        globalThis.fixture.second = await createBoard(
+          globalThis.document.querySelector('#second'),
+          { storage: journal(), ui: { hideUI: true } }
+        )
+        const recovered = globalThis.fixture.second.getNode(id).text
 
-        return { echo, received, independent, rejected, preserved }
+        return { echo, received, independent, rejected, preserved, recovered }
       })
 
       assert.deepEqual(result, {
@@ -261,7 +298,8 @@ test(
         received: 'Shared',
         independent: true,
         rejected: true,
-        preserved: 'First'
+        preserved: 'First',
+        recovered: 'Shared'
       })
       await page.evaluate(() => {
         const input = globalThis.document.createElement('input')

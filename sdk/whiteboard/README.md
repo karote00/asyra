@@ -177,6 +177,23 @@ network-delivery guarantee. There is no included collaboration server or general
 CRDT merge. Ordinary Undo can overwrite a later remote edit to the same field,
 matching the first Whiteboard App release.
 
+The SDK journal automatically records local edits. `applyPublication` only
+applies an incoming message: it does not append that message to `storage` or
+`storageKey`. The transport must acknowledge durable inbound storage before
+delivery and supply the authoritative checkpoint/ordered records when reopening.
+For a receiving client with a host journal, the handoff is:
+
+```js
+await journal.append(publication) // host-owned durable, deduplicated server log
+await editor.applyPublication(publication)
+```
+
+Keep optimistic local edits/outbox separate from the authoritative server log
+when the server can reorder them. Do not use a local-only `storageKey` as the
+recovery authority for a collaborative room; reopen from the server checkpoint
+and ordered stream. The installed expert fixture verifies inbound recovery and
+non-echo through a host journal.
+
 ## Replace a document safely
 
 ```js

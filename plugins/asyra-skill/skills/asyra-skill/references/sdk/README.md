@@ -6,6 +6,7 @@ Choose an SDK based on what your application needs to do.
 
 | I want to… | Start here |
 | --- | --- |
+| Embed a whiteboard with sticky notes, arrows, editable styles and typed domain nodes | [Whiteboard SDK](whiteboard/README.md). JavaScript or React, local autosave, custom controls and host-owned persistence/collaboration handoffs. |
 | Embed a vector editor with drawing tools, layers, a property inspector and Undo/Redo | [Design SDK](design/README.md). Mount the ready-made React component or use JavaScript to attach the editor to a container. Design includes Canvas as a dependency. |
 | Play a simulation and display a sample at each time step | [Simulation SDK](simulation/README.md). Attach playback tools to a Canvas binding. Your application supplies the model and renders each sample. |
 | Build my own tools on a canvas my application already owns | [Canvas SDK](canvas/README.md). Bind the existing HTML canvas with `createCanvas`, mount a tool session and release it when the view closes. Binding preserves existing pixels and registers no drawing tools. |
