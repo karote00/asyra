@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom'
+import type { HarvestContact } from '../engine/harvester-contact'
 import type { MessageKey } from './i18n/messages'
 import type { FarmRuntime } from '../runtime/bootstrap'
 import type { HarvestStation } from '../engine/harvester-field'
@@ -63,6 +64,25 @@ function obstacleMessage(key: string) {
   )
 }
 
+const movingParts: Record<string, MessageKey> = {
+  Shoulder: 'bench.shoulder',
+  Elbow: 'bench.elbow',
+  Forearm: 'bench.forearm',
+  Wrist_roll: 'bench.wrist',
+  Gripper: 'bench.gripper',
+  Blade_pivot: 'bench.shears',
+  Detachable_shears: 'bench.shears'
+}
+const cropParts: Record<string, MessageKey> = {
+  stems: 'machine.stems',
+  foliage: 'machine.foliage',
+  veins: 'machine.foliage',
+  green: 'machine.cropFruit',
+  turning: 'machine.cropFruit',
+  ripe: 'machine.cropFruit',
+  flowers: 'machine.flowers'
+}
+
 function fruitState(fruit: Session['fruit']) {
   if (fruit.placed) {
     return 'placed'
@@ -87,7 +107,11 @@ export function Harvester(
   const { t } = useTranslation()
 
   return props.station ? (
-    <OperatingHarvester {...props} station={props.station} />
+    <OperatingHarvester
+      key={String(props.station.fixedStance)}
+      {...props}
+      station={props.station}
+    />
   ) : (
     <p>{t('machine.noLane')}</p>
   )
@@ -110,6 +134,9 @@ function OperatingHarvester({
     [out, setOut] = useState(false),
     [blocked, setBlocked] = useState<string | null>(null),
     [moving, setMoving] = useState(false)
+  const [indication, setIndication] = useState<
+    HarvestContact | 'reached' | null
+  >(null)
   const [part, setPart] = useState<ReviewPart | null>(null)
   const current = useRef(s)
   const animation = useRef(0)
@@ -130,13 +157,16 @@ function OperatingHarvester({
       })
       .catch(() => {
         if (active) {
-          setStatus('error')
+          if (active) {
+            setStatus('error')
+          }
         }
       })
 
     return () => {
       active = false
       cancelAnimationFrame(animation.current)
+      view.current?.clearIndicator()
       view.current = null
     }
   }, [runtime, station])
@@ -155,7 +185,13 @@ function OperatingHarvester({
     view.current?.update(next)
   }
 
+  function clearIndication() {
+    view.current?.clearIndicator()
+    setIndication(null)
+  }
+
   function update(fn: (next: Session) => void) {
+    clearIndication()
     const next = structuredClone(current.current)
 
     fn(next)
@@ -173,13 +209,14 @@ function OperatingHarvester({
     return true
   }
 
-  function play(path: Session[]) {
+  function play(path: Session[], arrived?: () => void) {
     setMoving(true)
     setBlocked(null)
 
     const run = (n: number) => {
       if (n === path.length) {
         setMoving(false)
+        arrived?.()
 
         return
       }
@@ -259,7 +296,20 @@ function OperatingHarvester({
     }
 
     const start = current.current
-    const path = operation.clearance.plan(start, index, tray)
+
+    clearIndication()
+    const inspecting =
+      !tray &&
+      arm.tool === 'gripper' &&
+      (arm.stroke === 0 || station.fixedStance) &&
+      f.holder === null &&
+      !f.cut
+    const result = inspecting
+      ? operation.clearance.approach(start, index, station.fixedStance)
+      : undefined
+    const path = result
+      ? result.path
+      : operation.clearance.plan(start, index, tray)
 
     setOut(!path)
     if (path) {
@@ -268,13 +318,31 @@ function OperatingHarvester({
         setDetail(false)
       }
 
-      play(path)
+      play(
+        path,
+        inspecting && station.fixedStance
+          ? () => {
+              operation.showApproach(index)
+              setIndication('reached')
+              setDetail(true)
+            }
+          : undefined
+      )
     } else {
-      setBlocked('path')
+      const contact = result?.contact
+
+      if (contact) {
+        operation.showApproach(index, contact)
+        setIndication(contact)
+        setDetail(true)
+      }
+
+      setBlocked(contact?.layer ?? 'path')
     }
   }
 
   function releaseFruit(value: number) {
+    clearIndication()
     const start = current.current
 
     const released = structuredClone(start)
@@ -330,6 +398,44 @@ function OperatingHarvester({
               <figcaption>{t('machine.reference')}</figcaption>
             </figure>
           )}
+          {indication && !part && (
+            <div
+              className="machine-indication"
+              role={indication === 'reached' ? 'status' : 'alert'}
+              data-target={selected?.id}
+              data-kind={indication === 'reached' ? 'reached' : 'contact'}
+              data-source={
+                indication === 'reached' ? undefined : indication.source
+              }
+              data-triangle={
+                indication === 'reached' ? undefined : indication.triangleIndex
+              }
+            >
+              <strong>
+                {t(
+                  indication === 'reached'
+                    ? 'machine.approached'
+                    : 'machine.predictedContact'
+                )}
+              </strong>
+              {indication !== 'reached' && (
+                <span>
+                  {t('machine.contactPair', {
+                    part: indication.part.startsWith('Finger-')
+                      ? t('machine.finger', {
+                          n: Number(indication.part.slice(7)) + 1
+                        })
+                      : t(movingParts[indication.part] ?? 'machine.arm'),
+                    obstacle: t(
+                      cropParts[indication.component ?? ''] ??
+                        obstacleMessage(indication.layer)
+                    )
+                  })}
+                </span>
+              )}
+              <small>{selected?.id}</small>
+            </div>
+          )}
           <div className="bench-caption" role="status">
             {t('machine.distance')} <b>{(s.phase * stride).toFixed(2)} m</b>{' '}
             {station.target
@@ -343,7 +449,7 @@ function OperatingHarvester({
         stage
       )}
       <fieldset className="bench-panel" disabled={status !== 'ready'}>
-        {blocked && (
+        {blocked && !indication && (
           <p role="alert" className="machine-blocked">
             {t('machine.obstruction', {
               obstacle: t(obstacleMessage(blocked))
@@ -361,6 +467,7 @@ function OperatingHarvester({
                 const next = view.current?.chooseFruit(event.target.value)
 
                 if (next) {
+                  clearIndication()
                   commit(next)
                   setBlocked(null)
                   setOut(false)
@@ -415,7 +522,20 @@ function OperatingHarvester({
         </section>
         <fieldset disabled={!!part}>
           <section>
-            <h2>{t('machine.walk')}</h2>
+            <h2>
+              {t(station.fixedStance ? 'machine.stationary' : 'machine.walk')}
+            </h2>
+            <button
+              className="bench-secondary"
+              disabled={locked || f.cut || f.holder !== null}
+              onClick={() => runtime.setFixedStance(!station.fixedStance)}
+            >
+              {t(
+                station.fixedStance
+                  ? 'machine.mobileStation'
+                  : 'machine.startFixed'
+              )}
+            </button>
             <div className="bench-actions">
               {(
                 [
@@ -426,7 +546,11 @@ function OperatingHarvester({
               ).map(([k, d]) => (
                 <button
                   aria-pressed={direction === d}
-                  disabled={moving || (d !== 0 && f.holder !== null)}
+                  disabled={
+                    station.fixedStance ||
+                    moving ||
+                    (d !== 0 && f.holder !== null)
+                  }
                   key={k}
                   onClick={() => drive(d)}
                 >
@@ -440,6 +564,7 @@ function OperatingHarvester({
               {(['arm', 'leg'] as const).map((k) => (
                 <button
                   key={k}
+                  disabled={station.fixedStance && k === 'leg'}
                   aria-pressed={k === mode}
                   onClick={() => setMode(k)}
                 >
@@ -452,6 +577,8 @@ function OperatingHarvester({
               <select
                 value={index}
                 onChange={(e) => {
+                  clearIndication()
+                  setBlocked(null)
                   select(+e.target.value)
                   setOut(false)
                 }}
@@ -571,6 +698,7 @@ function OperatingHarvester({
             <button
               className="bench-secondary"
               onClick={() => {
+                clearIndication()
                 cancelAnimationFrame(animation.current)
                 setMoving(false)
                 setPart(null)

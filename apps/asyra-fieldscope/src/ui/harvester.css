@@ -127,3 +127,27 @@
 .operating-field .machine-select select {
   max-width: 62%;
 }
+
+.machine-indication {
+  position: absolute;
+  z-index: 2;
+  top: 3.25rem;
+  left: 0.8rem;
+  max-width: calc(100% - 1.6rem);
+  display: grid;
+  gap: 0.25rem;
+  background: rgb(249 252 247 / 96%);
+  color: #203c30;
+  border-left: 4px solid #008365;
+  border-radius: 0.35rem;
+  box-shadow: 0 2px 12px #18271830;
+  padding: 0.55rem 0.8rem;
+  pointer-events: none;
+  font-size: 0.85rem;
+}
+.machine-indication[data-kind='contact'] {
+  border-color: #d64d1f;
+}
+.machine-indication small {
+  color: #526058;
+}

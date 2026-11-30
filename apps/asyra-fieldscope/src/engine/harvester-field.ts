@@ -19,7 +19,8 @@ import type { HarvestTarget, Point } from '../domain/harvester-session'
 export function selectHarvestStation(
   scene: PreparedScene,
   config: FarmConfiguration,
-  view: ViewState
+  view: ViewState,
+  fixedStance = false
 ) {
   const site = configurationSite(config)
   const rows = createPlantingRows(config)
@@ -63,7 +64,9 @@ export function selectHarvestStation(
     return undefined
   }
 
-  const nearZ = Math.max(from, Math.min(until, site.postSpacing / 2))
+  const nearZ = fixedStance
+    ? from
+    : Math.max(from, Math.min(until, site.postSpacing / 2))
   const origin: Point = [lane.x, 0, nearZ]
   let selected: SceneFruit | undefined
   let target: HarvestTarget | null = null
@@ -86,7 +89,9 @@ export function selectHarvestStation(
       }
 
       const [x, y, z] = fruit.position
-      const stopZ = Math.min(until, Math.max(from, z + 0.22))
+      const stopZ = fixedStance
+        ? from
+        : Math.min(until, Math.max(from, z + 0.22))
       const cost = Math.hypot(
         (x - lane.x) * 3,
         (y - 1.02) * 2.4,
@@ -133,6 +138,7 @@ export function selectHarvestStation(
 
   return {
     cameraDepth,
+    fixedStance,
     bay: lane.strip.bay,
     origin,
     selected,

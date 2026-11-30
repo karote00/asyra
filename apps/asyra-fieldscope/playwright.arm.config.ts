@@ -5,6 +5,7 @@ export default defineConfig(config, {
   testMatch: [
     'arm-bench.spec.ts',
     'whole-robot.spec.ts',
+    'harvester-approach.spec.ts',
     'harvester-lane-history.spec.ts'
   ],
   reporter: [

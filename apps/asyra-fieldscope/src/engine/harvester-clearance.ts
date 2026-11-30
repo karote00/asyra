@@ -1,8 +1,14 @@
 import * as T from 'three'
+import {
+  isHarvestJoint,
+  intersectingSurface,
+  type HarvestContact
+} from './harvester-contact'
 import { OBB } from 'three/examples/jsm/math/OBB.js'
 import {
   aim,
   initialSession,
+  gripperEntry,
   armLimits,
   stride,
   lengths,
@@ -36,15 +42,6 @@ const materialLayers = new Set([
   'clips',
   'steel',
   'barriers'
-])
-const joints = new Set([
-  'Shoulder',
-  'Elbow',
-  'Forearm',
-  'Wrist_roll',
-  'Detachable_shears',
-  'Blade_pivot',
-  'Gripper'
 ])
 
 const shapeTrees = new WeakMap<Triangles, Node>()
@@ -120,12 +117,7 @@ function armCells(root: T.Object3D) {
 
     let owner: T.Object3D = mesh
 
-    while (
-      owner.parent &&
-      owner !== root &&
-      !joints.has(owner.name) &&
-      !owner.name.startsWith('Finger-')
-    ) {
+    while (owner.parent && owner !== root && !isHarvestJoint(owner.name)) {
       owner = owner.parent
     }
 
@@ -191,8 +183,19 @@ function obstacleIndex(scene: PreparedScene, station: HarvestStation) {
     root: Node
     labels?: Map<number, Contact>
     layer: string
+    source: string
+    instance?: [number, number, number]
+    component?: string
   }[] = []
   const origin = new T.Vector3(...station.origin)
+
+  const components = new Map<string, string>()
+
+  for (const model of new Set(scene.fruits.map((fruit) => fruit.model))) {
+    model.parts.forEach((part, index) =>
+      components.set(model.species + '-' + model.variant + '-' + index, part.id)
+    )
+  }
 
   for (const item of scene.meshes) {
     const d = item.descriptor
@@ -282,6 +285,9 @@ function obstacleIndex(scene: PreparedScene, station: HarvestStation) {
         shape,
         root,
         layer: item.layer,
+        source: item.id,
+        instance: instance && [...instance.position],
+        component: components.get(item.id),
         labels:
           instance &&
           fruit &&
@@ -316,7 +322,8 @@ function obstacleIndex(scene: PreparedScene, station: HarvestStation) {
     box: T.Box3,
     inverse: T.Matrix4,
     name: string,
-    cut: boolean
+    cut: boolean,
+    report?: (contact: HarvestContact) => void
   ) => {
     for (let z = Math.floor(bounds.min.z); z <= Math.floor(bounds.max.z); z++) {
       for (const obstacle of depth.get(z) ?? []) {
@@ -365,6 +372,29 @@ function obstacleIndex(scene: PreparedScene, station: HarvestStation) {
               .fromArray(positions, indices[i + 2] * 3)
               .applyMatrix4(transform)
             if (box.intersectsTriangle(triangle)) {
+              if (report) {
+                const frame = inverse.clone().invert()
+                const point = intersectingSurface(box, triangle, frame)
+
+                if (point) {
+                  report({
+                    part: name,
+                    source: obstacle.source,
+                    component: obstacle.component,
+                    layer: obstacle.layer,
+                    instance: obstacle.instance,
+                    triangleIndex: i / 3,
+                    triangle: [triangle.a, triangle.b, triangle.c].map((v) =>
+                      v.clone().applyMatrix4(frame).toArray()
+                    ),
+                    point,
+                    min: box.min.toArray(),
+                    max: box.max.toArray(),
+                    transform: frame.toArray()
+                  })
+                }
+              }
+
               return true
             }
           }
@@ -430,6 +460,7 @@ export function createHarvestClearance(
   station: HarvestStation,
   rig: ReturnType<typeof assembleHarvester>
 ) {
+  let report: ((contact: HarvestContact) => void) | undefined
   const field = obstacleIndex(scene, station)
   const arms = Array.from({ length: 4 }, (_, i) => {
     const arm = rig.machine.getObjectByName('arm-' + i)
@@ -624,7 +655,8 @@ export function createHarvestClearance(
           cell.box,
           cell.inverse,
           cell.name,
-          session.fruit.cut
+          session.fruit.cut,
+          padding === 0 ? report : undefined
         )
 
         if (obstacle) {
@@ -818,5 +850,101 @@ export function createHarvestClearance(
     }
   }
 
-  return { check, plan, park }
+  function approach(start: Session, i: number, fixedStance = true) {
+    let contact: HarvestContact | undefined
+    let path: Session[] | undefined
+    const hand = start.arms[i]
+    const target = start.target
+
+    if (
+      !target ||
+      hand.tool !== 'gripper' ||
+      hand.stroke ||
+      start.fruit.cut ||
+      start.fruit.holder !== null
+    ) {
+      return { path, contact }
+    }
+
+    report = (found) => {
+      contact = found
+      report = undefined
+    }
+
+    try {
+      if (!fixedStance) {
+        const mobilePath = plan(start, i, false)
+
+        return { path: mobilePath, contact: mobilePath ? undefined : contact }
+      }
+
+      aim(structuredClone(start), i, false, (goal) => {
+        const wrist = toolPoint(goal, i, [0, 0, 0])
+
+        if (
+          wrist[1] >= start.fruit.position[1] - target.halfHeight ||
+          occupied(goal, 0, [i])
+        ) {
+          return false
+        }
+
+        // First stage the open hand below the fruit, toward the clear lane.
+        for (const inward of [0.14, 0.08, 0.04]) {
+          for (const down of [0.04, 0.08]) {
+            const entry = gripperEntry(goal, i, inward, down)
+
+            if (!entry || check(entry, goal)) {
+              continue
+            }
+
+            const steps: Session[] = []
+            let from = start
+            let clear = !check(from, entry)
+
+            // Orient the distal joints before extending the shoulder from the aisle.
+            for (const joint of [
+              'wrist',
+              'tilt',
+              'forearm',
+              'elbow'
+            ] as const) {
+              if (clear) {
+                break
+              }
+
+              if (from.arms[i][joint] === entry.arms[i][joint]) {
+                continue
+              }
+
+              const next = structuredClone(from)
+
+              next.arms[i][joint] = entry.arms[i][joint]
+              if (check(from, next)) {
+                continue
+              }
+
+              steps.push(next)
+              from = next
+              clear = !check(from, entry)
+            }
+
+            if (clear) {
+              path = [...steps, entry, goal]
+
+              return true
+            }
+          }
+        }
+
+        return false
+      })
+
+      return { path, contact: path ? undefined : contact }
+    } finally {
+      report = undefined
+      rig.update(start)
+    }
+  }
+
+  return { check, plan, park, approach }
 }

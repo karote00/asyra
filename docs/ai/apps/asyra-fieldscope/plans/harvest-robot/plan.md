@@ -153,6 +153,7 @@ are not reinterpreted as a passing runtime admission.
    overrun behavior.
    W3a completes explicit selection, stowed fast screening and selected
    projection. Candidate-local stepping/contact classification remains pending.
+   The [fixed-stance fruit approach](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md#w3---fixed-stance-fruit-approach) is the first manual local-avoidance slice for the installed gripper. Its two planted-fruit cases exercise one fixed base pose, an admitted approach and an obstruction shown at its source.
 4. **Observation and same-side harvest.** Add greenhouse film/weather/time,
    illumination, shadow, glare, occlusion, depth, calibration and confidence to
    observation evidence. The preferred four-arm robot has two independent

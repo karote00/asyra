@@ -433,3 +433,52 @@ export function aim(
 
   return false
 }
+
+/** Retract radially and lower the open hand while preserving its proposed support orientation. */
+export function gripperEntry(
+  goal: Session,
+  i: number,
+  inward: number,
+  down: number
+) {
+  const arm = goal.arms[i]
+  const first = arm.shoulder * rad
+  const second = (arm.shoulder + arm.elbow) * rad
+  const x =
+    lengths[0] * Math.cos(first) + lengths[1] * Math.cos(second) - inward
+  const y = lengths[0] * Math.sin(first) + lengths[1] * Math.sin(second) - down
+  const cosine =
+    (x * x + y * y - lengths[0] ** 2 - lengths[1] ** 2) /
+    (2 * lengths[0] * lengths[1])
+
+  if (Math.abs(cosine) > 1) {
+    return
+  }
+
+  const elbow = Math.sign(arm.elbow) * Math.acos(cosine)
+  const shoulder =
+    (Math.atan2(y, x) -
+      Math.atan2(
+        lengths[1] * Math.sin(elbow),
+        lengths[0] + lengths[1] * Math.cos(elbow)
+      )) /
+    rad
+  const forearm =
+    ((arm.shoulder + arm.elbow + arm.forearm - shoulder - elbow / rad + 540) %
+      360) -
+    180
+
+  if (
+    Math.abs(shoulder) > armLimits.shoulder ||
+    Math.abs(elbow / rad) > armLimits.elbow ||
+    Math.abs(forearm) > armLimits.forearm
+  ) {
+    return
+  }
+
+  const entry = structuredClone(goal)
+
+  Object.assign(entry.arms[i], { shoulder, elbow: elbow / rad, forearm })
+
+  return entry
+}
