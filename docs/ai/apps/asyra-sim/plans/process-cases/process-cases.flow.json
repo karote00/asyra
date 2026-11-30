@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 54,
+  "revision": 57,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -300,7 +300,7 @@
       {
         "id": "wafer-transfer",
         "title": "Transfer patterned resist into wafer oxide",
-        "objective": "Freeze a material stack, reticle and site rate field. The process Worker owns transfer and endpoints. Read-only views evaluate immutable evidence at a time and site. Project storage rejects malformed or mixed process evidence. The default route completes the wafer journey. A newly retained run starts SDK-clock playback through the dry mask, schematic etchant supply and immersion, wet exposure, rinse and strip. Exposure stays at zero until wafer contact. The visible cut face and metrology share the same material field. A local camera orbits the die, preserving the planar wafer map, material state and playback. Reopened runs wait at their endpoint. Playback never dispatches a solve. The same site field supplies current recipe previews. Input can advance independently of surface drawing. Each equipment or die drag belongs to one visible scene. The legend stays fixed.",
+        "objective": "Freeze a material stack, reticle and site rate field. The process Worker owns transfer and endpoints. Read-only views evaluate immutable evidence at a time and site. Project storage rejects malformed or mixed process evidence. The default route completes the wafer journey. A newly retained run starts SDK-clock playback through the dry mask, immersion into a prepared bath and a continuous zoom to the selected die, wet exposure, rinse and strip. The first viewport centers playback. Recipe, history, map and section open on demand. A single camera follows the selected site and holds its orientation while immersion and approach complete at zero modeled exposure. The visible cut face and metrology share the same material field. A local camera orbits the die, preserving the planar wafer map, material state and playback. Reopened runs wait at their endpoint. Playback never dispatches a solve. The same site field supplies current recipe previews. Input can advance independently of surface drawing. A handoff ends the active drag and preserves orientation. The legend stays fixed.",
         "owner": "Sim wafer oxide process",
         "required": true,
         "applicable": true,
@@ -1037,88 +1037,88 @@
         "criterionId": "wafer-journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
+        "binding": "c6f597417addca95f69e7c7652f5f3324630940f8c24126a8694fc8379250e82",
         "actor": "playwright",
-        "executionId": "a328477f-3255-4746-9db1-6c3296bb7b7a",
+        "executionId": "7bee224b-3825-432f-90d1-b0015f025115",
         "caseId": "7e9a39c4c085e81b169a8342fddf25ed01a3db095183bbd67eca6829e85c17f6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T15:09:22.536Z"
+        "at": "2026-11-30T16:02:57.342Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-geometry",
         "kind": "automated",
         "status": "passed",
-        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
+        "binding": "c6f597417addca95f69e7c7652f5f3324630940f8c24126a8694fc8379250e82",
         "actor": "vitest",
-        "executionId": "b98a5a25-9da6-4640-9fb4-1b4f4779c31e",
+        "executionId": "fc1cab21-f299-484c-bc5a-dce24e1f5f51",
         "caseId": "0c3969bee579f197b03f203b1af5f0575dd639e111a79f0627f6fd5dddc427b7",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T14:07:30.483Z"
+        "at": "2026-11-30T15:58:30.838Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-evidence",
         "kind": "automated",
         "status": "passed",
-        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
+        "binding": "c6f597417addca95f69e7c7652f5f3324630940f8c24126a8694fc8379250e82",
         "actor": "vitest",
-        "executionId": "b98a5a25-9da6-4640-9fb4-1b4f4779c31e",
+        "executionId": "fc1cab21-f299-484c-bc5a-dce24e1f5f51",
         "caseId": "c0584660fe2dcdcfb2d7d8cb8127f03331394dd0de1e939d1b838559eaaada3b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T14:07:30.484Z"
+        "at": "2026-11-30T15:58:30.839Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "21c2b469ebf765468e13701c166a17f84465d98f088253b7acfd52e309f5a151",
+        "binding": "053ddd7453b3d78b1f0e75d6757544fb5dcbdad53dabf3729ef05e1b60114875",
         "actor": "Implementation self-review",
-        "summary": "Verified direct play and seek on a fresh recipe, independent retained results, responsive exposure input, orbitable equipment, gesture cancellation on scene changes and blur, fixed material legend and quantitative cut geometry. Reviewed the live bath and wet die and sampled 50 scrub updates at 4x CPU slowdown. A delayed Worker proves the save handoff enables seeking only after retained playback takes ownership. Verified touch reset immediately after a drag when the browser suppresses the synthesized click.",
-        "at": "2026-11-30T15:09:38.254Z"
+        "summary": "Reviewed the prepared bath, descent, anchored zoom and oxide removal in the live desktop and phone layouts. Verified one preview viewport, invariant orbit through the handoff, pointer release, quantitative exposure, manual inspection, recipe editing and saved-run controls.",
+        "at": "2026-11-30T16:02:57.388Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-playback",
         "kind": "automated",
         "status": "passed",
-        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
+        "binding": "c6f597417addca95f69e7c7652f5f3324630940f8c24126a8694fc8379250e82",
         "actor": "playwright",
-        "executionId": "a328477f-3255-4746-9db1-6c3296bb7b7a",
+        "executionId": "7bee224b-3825-432f-90d1-b0015f025115",
         "caseId": "fc9acbb01679ff08c4cb63d5dca2e9e4d72c4928bd5c0057fc7c9f13148a17e1",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T15:09:22.537Z"
+        "at": "2026-11-30T16:02:57.343Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-camera",
         "kind": "automated",
         "status": "passed",
-        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
+        "binding": "c6f597417addca95f69e7c7652f5f3324630940f8c24126a8694fc8379250e82",
         "actor": "playwright",
-        "executionId": "a328477f-3255-4746-9db1-6c3296bb7b7a",
+        "executionId": "7bee224b-3825-432f-90d1-b0015f025115",
         "caseId": "99611df8747cd62f69505c9ae5d91c082d593a1ca92eb84712ada5691bf4e0a9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T15:09:22.537Z"
+        "at": "2026-11-30T16:02:57.343Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-preview",
         "kind": "automated",
         "status": "passed",
-        "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
+        "binding": "c6f597417addca95f69e7c7652f5f3324630940f8c24126a8694fc8379250e82",
         "actor": "playwright",
-        "executionId": "a328477f-3255-4746-9db1-6c3296bb7b7a",
+        "executionId": "7bee224b-3825-432f-90d1-b0015f025115",
         "caseId": "25e646bd2c9a1820ca3755a3af82e5f78880f65f961f6ad67a139e2f45f678c6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T15:09:22.537Z"
+        "at": "2026-11-30T16:02:57.343Z"
       }
     ],
     "notes": [],

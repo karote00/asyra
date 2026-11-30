@@ -99,9 +99,12 @@ bias and RMS under their own measurement reference. The stripped-wafer export
 contains the complete continuous-field run, material stack, units and method.
 Neither comparison certifies a production bath or across-wafer uniformity.
 
-A newly retained wafer run plays from dry patterned resist through a schematic bath fill and wafer immersion.
-The inlet supplies labeled etchant and the liquid level rises before the wafer
-lowers to the surface. Exposure stays at zero until contact. Playback then follows continuous wet
+The wafer workspace opens with one process viewer and playback controls. Recipe,
+saved run tools, wafer map and section measurements are available on demand.
+Playback begins with a patterned wafer above a prepared etchant bath. The holder
+lowers the wafer beneath the surface. The view then moves continuously toward
+the selected die with a fixed orientation. The local material field resolves in
+place. Model exposure begins once the approach is complete and follows wet
 etch exposure and rinse, to the stripped surface. The die cutaway exposes the
 oxide interface under the mask. Bath exposure determines removal. Rinse holds
 the endpoint and strip reveals it. Pause, scrub, resume, change speed or replay
@@ -112,8 +115,7 @@ selected cut, exposure and saved field are independent of the inspection camera.
 The playback controls also preview the current recipe before its first retained
 run. Preview uses the same per-die rate field and leaves the saved history alone.
 While an explicit save is pending, its playback controls show the saving state.
-They accept input once the retained result owns playback. A recipe edit switches inspection to the current recipe. The bath and die each
-own their camera and gestures end when their scene changes. A fixed legend
+They accept input once the retained result owns playback. A recipe edit switches inspection to the current recipe. The bath and die share one inspection camera. Active gestures end at the scale handoff. A fixed legend
 identifies the etchant. Reopened runs start paused at their endpoint.
 
 ### External check of vertical oxide removal

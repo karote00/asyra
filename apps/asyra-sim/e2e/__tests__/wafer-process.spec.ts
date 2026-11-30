@@ -1,5 +1,14 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
+
+async function openTools(page: Page, name: string) {
+  const summary = page.locator('summary').getByText(name, { exact: true })
+  const details = summary.locator('xpath=ancestor::details[1]')
+
+  if (!(await details.evaluate((element) => element.hasAttribute('open')))) {
+    await summary.click()
+  }
+}
 
 test('W03 runs the patterned wafer, inspects two sites, strips resist and reopens immutable results', async ({
   page
@@ -11,6 +20,7 @@ test('W03 runs the patterned wafer, inspects two sites, strips resist and reopen
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
+  await openTools(page, 'Recipe and saved runs')
   await page.getByRole('button', { name: 'Run wafer etch' }).click()
   const runs = page.getByRole('combobox', { name: 'Retained wafer run' })
 
@@ -19,11 +29,18 @@ test('W03 runs the patterned wafer, inspects two sites, strips resist and reopen
 
   await page.getByRole('button', { name: 'After strip' }).click()
   await expect(page.getByTestId('site-material')).toHaveText('Exposed silicon')
+  await openTools(page, 'Inspect and measure')
   await page
     .getByLabel('Inspect die', { exact: true })
     .selectOption({ index: 0 })
   await expect(page.getByTestId('site-material')).toHaveText('Residual oxide')
+  await page.getByRole('button', { name: 'Immerse wafer' }).click()
+  const selected = page.getByLabel('Selected die', { exact: true })
+  const outerSite = await selected.getAttribute('y')
+
   await page.getByRole('button', { name: 'Center die' }).click()
+  await expect(selected).not.toHaveAttribute('y', outerSite ?? '')
+  await page.getByRole('button', { name: 'After strip' }).click()
   await page.screenshot({
     path: info.outputPath('wafer-pattern-transfer.png'),
     fullPage: true
@@ -57,6 +74,7 @@ test('W03 runs the patterned wafer, inspects two sites, strips resist and reopen
   expect(state.run.sites).toHaveLength(57)
   expect(state.stage).toBe('after-strip')
   await page.getByLabel('Etch time (s)', { exact: true }).fill('60')
+  await openTools(page, 'Recipe and saved runs')
   await page.getByRole('button', { name: 'Run wafer etch' }).click()
   await expect(runs.locator('option')).toHaveCount(2)
   await expect(page.getByTestId('site-material')).toHaveText('Residual oxide')
@@ -64,6 +82,7 @@ test('W03 runs the patterned wafer, inspects two sites, strips resist and reopen
     'Saved locally'
   )
   await page.reload()
+  await openTools(page, 'Recipe and saved runs')
   await expect(runs.locator('option')).toHaveCount(2)
   await runs.selectOption(first)
   await page.getByRole('button', { name: 'After strip' }).click()
@@ -74,6 +93,7 @@ test('calibrates a recipe from two partial losses and exports independent point 
   page
 }) => {
   await page.goto('/')
+  await openTools(page, 'Recipe and saved runs')
   await page.getByText('Fit rates from blanket wafers').click()
   await page
     .getByLabel('Measurement reference', { exact: true })
@@ -83,7 +103,9 @@ test('calibrates a recipe from two partial losses and exports independent point 
     .fill('0,500,300,120\n24,500,310,120')
   await page.getByRole('button', { name: 'Apply measured rates' }).click()
   await expect(page.getByLabel('Edge rate (nm/min)')).toHaveValue('80')
+  await openTools(page, 'Recipe and saved runs')
   await page.getByRole('button', { name: 'Run wafer etch' }).click()
+  await openTools(page, 'Inspect and measure')
   await page.getByText('Compare measured oxide thickness').click()
   await page.getByLabel('Holdout reference').fill('Independent test B')
   await page.getByLabel('Film thickness measurements').fill('0,0,-9,-5,60,397')
@@ -161,6 +183,7 @@ test('calibrates a recipe from two partial losses and exports independent point 
     .getByRole('button', { name: 'Import and replace current project' })
     .click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
+  await openTools(page, 'Recipe and saved runs')
   await expect(page.getByLabel('Retained wafer run')).toHaveValue(report.runId)
 })
 
@@ -182,45 +205,34 @@ test('W04 animates wafer removal, pauses the moving interface and replays the re
   const maskShape = () =>
     resist.evaluateAll((paths) => paths.map((p) => p.getAttribute('d')))
 
-  await expect(resist.first()).toBeVisible()
+  const bath = page.getByRole('img', { name: 'Wafer immersion' })
+
+  await expect(bath).toBeInViewport()
+  await page.getByRole('button', { name: 'Wet etch', exact: true }).click()
   const initialMask = await maskShape()
 
+  expect(initialMask.length).toBeGreaterThan(0)
+  await openTools(page, 'Recipe and saved runs')
   await page.getByRole('button', { name: 'Run wafer etch' }).click()
   const pause = page.getByRole('button', { name: 'Pause process' })
   const output = page.getByLabel('Wet etch time', { exact: true })
   const front = page.getByTestId('oxide-interface')
 
   await expect(pause).toBeVisible()
-  const loading = page.getByRole('button', { name: 'Fill bath and immerse' })
-  const bath = page.getByRole('img', {
-    name: 'Etchant supply and wafer immersion'
-  })
-
-  await expect(loading).toHaveAttribute('aria-pressed', 'true')
   await expect(
-    page.getByText('Buffered oxide etchant', { exact: true })
-  ).toBeVisible()
-  const level = bath.getByTestId('etchant-level')
-  const firstLevel = await level.getAttribute('points')
+    page.getByRole('button', { name: 'Immerse wafer' })
+  ).toHaveAttribute('aria-pressed', 'true')
+  const holder = bath.getByLabel('Wafer holder')
+  const position = await holder.getAttribute('transform')
 
-  await expect(bath.getByLabel('Incoming etchant')).toBeVisible()
-  await expect.poll(() => level.getAttribute('points')).not.toBe(firstLevel)
+  await expect.poll(() => holder.getAttribute('transform')).not.toBe(position)
   await pause.click()
-  const pausedLevel = await level.getAttribute('points')
+  const held = await holder.getAttribute('transform')
 
   await page.waitForTimeout(180)
-  expect(await level.getAttribute('points')).toBe(pausedLevel)
+  expect(await holder.getAttribute('transform')).toBe(held)
   await expect(output).toHaveText('0 s of wet etching')
-  await expect(page.getByText('500 nm', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Resume process' }).click()
-  await expect(bath.getByText('Lowering wafer')).toBeVisible()
-  const wafer = bath.getByLabel('Wafer holder')
-  const firstPosition = await wafer.getAttribute('transform')
-
-  await expect
-    .poll(() => wafer.getAttribute('transform'))
-    .not.toBe(firstPosition)
-  await expect(output).toHaveText('0 s of wet etching')
   await expect(
     page.getByRole('button', { name: 'Wet etch', exact: true })
   ).toHaveAttribute('aria-pressed', 'true')
@@ -295,6 +307,7 @@ test('W05 orbits the die at fixed exposure and restores its cutaway camera', asy
   const slider = page.getByRole('slider', { name: 'Bath exposure' })
 
   await expect(slider).toBeEnabled()
+  await openTools(page, 'Recipe and saved runs')
   await page.getByRole('button', { name: 'Run wafer etch' }).click()
   try {
     await expect(
@@ -307,13 +320,15 @@ test('W05 orbits the die at fixed exposure and restores its cutaway camera', asy
 
   await slider.fill('0.5')
   const panel = page
-    .getByRole('heading', { name: 'Die topography' })
+    .getByRole('heading', { name: 'Etching the oxide' })
     .locator('xpath=ancestor::section[1]')
   const plot = panel.getByRole('img', {
     name: 'Three-dimensional material topography'
   })
   const reset = panel.getByRole('button', { name: 'Reset view' })
   const face = page.getByTestId('oxide-interface')
+
+  await openTools(page, 'Inspect and measure')
   const map = page.getByRole('img', { name: 'Wafer map of printable dies' })
   const before = await face.getAttribute('d')
   const tiles = await map.innerHTML()
@@ -363,6 +378,15 @@ test.describe('Touch die inspection', () => {
     page
   }, info) => {
     await page.goto('/?example=wafer')
+    await expect(
+      page.getByRole('img', { name: 'Wafer immersion' })
+    ).toBeInViewport({ ratio: 0.95 })
+    await expect(
+      page.getByRole('button', { name: 'Play process' })
+    ).toBeInViewport()
+    await expect(page.getByLabel('Etch time (s)')).toBeHidden()
+    await page.screenshot({ path: info.outputPath('mobile-opening.png') })
+    await page.getByRole('button', { name: 'Wet etch', exact: true }).tap()
     const plot = page.getByRole('img', {
       name: 'Three-dimensional material topography'
     })
@@ -432,14 +456,18 @@ test('W06 previews the current recipe and confines each drag to its visible scen
   const reset = page.getByRole('button', { name: 'Reset view' })
 
   await expect(play).toBeEnabled()
+  await expect(page.getByLabel('Inspect die')).toBeHidden()
+  await expect(page.getByLabel('Etch time (s)')).toBeHidden()
+  await expect(play).toBeInViewport()
+  await page.screenshot({ path: info.outputPath('desktop-opening.png') })
   await speed.selectOption('0.5')
   await play.click()
   await expect(
     page.getByRole('button', { name: 'Pause process' })
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Fill bath and immerse' }).click()
+  await page.getByRole('button', { name: 'Immerse wafer' }).click()
   const bath = page.getByRole('img', {
-    name: 'Etchant supply and wafer immersion'
+    name: 'Wafer immersion'
   })
 
   await bath.scrollIntoViewIfNeeded()
@@ -458,20 +486,56 @@ test('W06 previews the current recipe and confines each drag to its visible scen
   await page.mouse.down()
   await page.mouse.move(x + 80, y - 20, { steps: 4 })
   await expect(shape).not.toHaveAttribute('d', before ?? '')
-  await bath.screenshot({ path: info.outputPath('bath-orbit.png') })
   await page.mouse.up()
-  await speed.selectOption('2')
+  const rotated = await shape.getAttribute('d')
+
+  await speed.selectOption('1')
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 80))
   await page.getByRole('button', { name: 'Resume process' }).click()
   await page.mouse.move(x, y)
   await page.mouse.down()
-  await page
-    .getByRole('img', { name: 'Three-dimensional material topography' })
-    .waitFor()
+  const viewport = await bath.elementHandle()
+
+  await page.clock.runFor(2100)
+  const detail = bath.getByLabel('Die magnification')
+
+  const scale = () =>
+    detail.evaluate(
+      (g) =>
+        (g as unknown as SVGGraphicsElement).transform.baseVal.getItem(1).matrix
+          .a
+    )
+
+  const early = await scale()
+
+  await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
+    '0 s of wet etching'
+  )
+  await page.clock.runFor(400)
+  expect(await scale()).toBeGreaterThan(early)
+  expect(await shape.getAttribute('d')).toBe(rotated)
+  await bath.screenshot({ path: info.outputPath('zoom-to-die.png') })
+  await page.clock.runFor(950)
+  expect(
+    await viewport?.evaluate(
+      (svg) =>
+        svg ===
+        document.querySelector(
+          'svg[aria-label="Three-dimensional material topography"]'
+        )
+    )
+  ).toBe(true)
+  const front = page.getByTestId('oxide-interface')
+
+  await slider.fill('0.5')
+  const still = await front.getAttribute('d')
+
   await page.mouse.move(x + 100, y + 10)
   await page.mouse.up()
-  await page.mouse.move(x + 115, y + 15)
-  await expect(reset).toBeDisabled()
-  await slider.fill('0.5')
+  await expect(front).toHaveAttribute('d', still ?? '')
+  await expect(reset).toBeEnabled()
+  await reset.click()
   const die = page.getByRole('img', {
     name: 'Three-dimensional material topography'
   })
@@ -482,7 +546,7 @@ test('W06 previews the current recipe and confines each drag to its visible scen
   ).toBeVisible()
   await expect(page.getByText('233.33 nm', { exact: true })).toBeVisible()
   await page
-    .getByRole('heading', { name: 'Die topography' })
+    .getByRole('heading', { name: 'Etching the oxide' })
     .locator('xpath=ancestor::section[1]')
     .screenshot({ path: info.outputPath('wet-die.png') })
   const baseline = await page.getByTestId('oxide-interface').getAttribute('d')
@@ -506,6 +570,7 @@ test('previews edited rates and durations without altering a retained result', a
   page
 }) => {
   await page.goto('/?example=wafer')
+  await openTools(page, 'Recipe and saved runs')
   await page.getByRole('button', { name: 'Run wafer etch and save' }).click()
   const source = page.getByRole('combobox', { name: 'Playback source' })
   const slider = page.getByRole('slider', { name: 'Bath exposure' })

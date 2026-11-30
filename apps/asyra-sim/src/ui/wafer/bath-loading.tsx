@@ -1,156 +1,224 @@
+import { useMemo, type ReactNode } from 'react'
 import type { SpatialCamera } from '@asyra/preset/spatial'
+import type { EtchedDie, WaferRecipe } from '../../analysis/wafer/process'
 import { bathColor, resistColor, siliconColor } from './material-views'
 import { cameraAxes } from './wafer-camera'
 
-/** Supply, vessel and carrier share an equipment-scale orthographic view. */
+function ease(value: number) {
+  const t = Math.max(0, Math.min(1, value))
+
+  return t * t * (3 - 2 * t)
+}
+
+/** The full wafer and its selected die share a projected anchor and orbit. */
 export function BathLoading({
   progress,
-  camera
+  camera,
+  recipe,
+  site,
+  children
 }: {
   progress: number
   camera: SpatialCamera
+  recipe: WaferRecipe
+  site: Pick<EtchedDie, 'x' | 'y'>
+  children: ReactNode
 }) {
   const { sinYaw, cosYaw, sinTilt, cosTilt } = cameraAxes(camera)
-  const fill = Math.min(1, progress / 0.6)
-  const water = 56 * Math.max(0, (fill - 0.08) / 0.92)
-  const descent = Math.max(0, (progress - 0.6) / 0.4)
-  const waferHeight = 112 - 56 * descent
-  const scale = Math.min(
-    1,
-    193 /
-      (sinTilt * (300 * Math.abs(sinYaw) + 110 * Math.abs(cosYaw)) +
-        cosTilt * 145)
-  )
+  const descent = ease(progress / 0.47)
+  const approach = ease((progress - 0.5) / 0.5)
+  const height = 119 - 87 * descent
+  const radius = 70
+  const unit = (2 * radius) / recipe.diameterMm
+  const tile = recipe.pitchMm * unit
+  const dieScale = (tile * 0.84) / 336
+  const zoom = (1 / dieScale) ** approach
 
-  const project = (x: number, z: number, h: number) => [
-    233 + scale * (x * cosYaw - z * sinYaw),
-    142 + scale * ((x * sinYaw + z * cosYaw) * sinTilt - (h - 70) * cosTilt)
-  ]
+  // An affine wafer plane keeps its grid, carrier and selected site coincident.
+  const a = cosYaw,
+    b = sinYaw * sinTilt,
+    c = -sinYaw,
+    d = cosYaw * sinTilt
 
-  const pt = (x: number, z: number, h: number) => project(x, z, h).join(',')
+  const y = (h: number) => 175 - h * cosTilt
 
-  const ring = (height: number) =>
+  const project = (x: number, z: number, h: number) =>
+    [233 + a * x + c * z, y(h) + b * x + d * z].join(',')
+
+  const plane = (h: number) => `matrix(${a} ${b} ${c} ${d} 233 ${y(h)})`
+
+  const face = (x: number, z: number, u: number, v: number, h: number) =>
     [
-      pt(-150, -55, height),
-      pt(150, -55, height),
-      pt(150, 55, height),
-      pt(-150, 55, height)
+      project(x, z, 0),
+      project(u, v, 0),
+      project(u, v, h),
+      project(x, z, h)
     ].join(' ')
 
-  const corners = [
-    [-150, -55],
-    [150, -55],
-    [150, 55],
-    [-150, 55]
-  ]
-  const nearX = sinYaw >= 0 ? 150 : -150,
-    nearZ = cosYaw >= 0 ? 55 : -55
-  const rim = corners
-    .map(([x, z]) => 'M' + pt(x, z, 0) + 'L' + pt(x, z, 77))
-    .join('')
-  const spout = project(-107, -8, 132)
-  const streamHeight =
-    (132 - water) * Math.min(1, fill / 0.08) * cosTilt * scale
-  const wafer = Array.from({ length: 64 }, (_, i) => {
-    const angle = (i * 2 * Math.PI) / 64
+  const vessel = (h: number) =>
+    [
+      project(-106, -79, h),
+      project(106, -79, h),
+      project(106, 79, h),
+      project(-106, 79, h)
+    ].join(' ')
 
-    return pt(25 + 46 * Math.cos(angle), 46 * Math.sin(angle), 0)
-  }).join(' ')
+  const nearX = sinYaw >= 0 ? 106 : -106,
+    nearZ = cosYaw >= 0 ? 79 : -79
+  const sx = site.x * unit,
+    sz = -site.y * unit
+  const ax = 233 + a * sx + c * sz,
+    ay = y(height) + b * sx + d * sz
+  const cx = ax + (233 - ax) * approach,
+    cy = ay + (143 - ay) * approach
+  const fade = ease((approach - 0.48) / 0.49)
+  const vesselOpacity = 1 - ease(approach / 0.48)
+  const detailSize = dieScale * zoom
+  const grid = useMemo(() => {
+    const lines = []
+
+    for (let n = 0.5; n * tile < radius; n++) {
+      for (const offset of [-n * tile, n * tile]) {
+        const end = Math.sqrt(radius ** 2 - offset ** 2)
+
+        lines.push(`M${offset},${-end}v${2 * end}M${-end},${offset}h${2 * end}`)
+      }
+    }
+
+    return lines.join('')
+  }, [tile])
 
   return (
-    <svg
-      viewBox="0 0 466 260"
-      role="img"
-      aria-label="Etchant supply and wafer immersion"
-      tabIndex={0}
-      aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
-      className="block w-full cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline focus-visible:outline-2"
-    >
-      <text x="18" y="24" fill="#243850" fontSize="15" fontWeight="600">
-        {fill < 1 ? 'Filling bath' : 'Lowering wafer'}
-      </text>
-      <polygon points={ring(0)} fill="#dce8ec" />
-      <polygon
-        points={ring(water)}
-        data-testid="etchant-level"
-        fill={bathColor}
-        fillOpacity=".60"
-      />
-      <polygon
-        points={[
-          pt(-nearX, nearZ, 0),
-          pt(nearX, nearZ, 0),
-          pt(nearX, nearZ, water),
-          pt(-nearX, nearZ, water)
-        ].join(' ')}
-        fill={bathColor}
-        fillOpacity=".6"
-      />
-      <polygon
-        points={[
-          pt(nearX, -nearZ, 0),
-          pt(nearX, nearZ, 0),
-          pt(nearX, nearZ, water),
-          pt(nearX, -nearZ, water)
-        ].join(' ')}
-        fill={bathColor}
-        fillOpacity=".42"
-      />
-      <path
-        d={
-          'M' +
-          pt(-159, -8, 144) +
-          'L' +
-          pt(-107, -8, 144) +
-          'L' +
-          spout.join(',')
-        }
-        fill="none"
-        stroke="#576d7a"
-        strokeWidth="9"
-        strokeLinejoin="round"
-      />
-      {fill < 1 && (
-        <rect
-          aria-label="Incoming etchant"
-          x={spout[0] - 2}
-          y={spout[1]}
-          width="4"
-          height={streamHeight}
-          rx="2"
-          fill="#3287c4"
-        />
+    <>
+      {approach < 1 && (
+        <g
+          opacity={1 - fade}
+          transform={`translate(${cx} ${cy}) scale(${zoom}) translate(${-ax} ${-ay})`}
+        >
+          <g opacity={vesselOpacity}>
+            <polygon points={vessel(0)} fill="#d5e4e9" />
+            <polygon
+              points={vessel(52)}
+              fill={bathColor}
+              fillOpacity=".45"
+              data-testid="etchant-level"
+            />
+            <path
+              aria-label="Bath vessel"
+              d={
+                'M' +
+                vessel(0) +
+                'ZM' +
+                project(nearX, -nearZ, 72) +
+                'L' +
+                project(-nearX, -nearZ, 72) +
+                'L' +
+                project(-nearX, nearZ, 72) +
+                [
+                  [-nearX, -nearZ],
+                  [-nearX, nearZ],
+                  [nearX, -nearZ]
+                ]
+                  .map(
+                    ([x, z]) => 'M' + project(x, z, 0) + 'L' + project(x, z, 72)
+                  )
+                  .join('')
+              }
+              stroke="#66818c"
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+          </g>
+          <g
+            aria-label="Wafer holder"
+            transform={`translate(0 ${-height * cosTilt})`}
+          >
+            <circle transform={plane(-2.8)} r={radius} fill={siliconColor} />
+            <g transform={plane(0)}>
+              <circle
+                r={radius}
+                fill={resistColor}
+                stroke="#956d3e"
+                strokeWidth=".8"
+              />
+              <path d={grid} fill="none" stroke="#986c38" strokeWidth=".65" />
+              <rect
+                aria-label="Selected die"
+                x={sx - tile * 0.42}
+                y={sz - tile * 0.42}
+                width={tile * 0.84}
+                height={tile * 0.84}
+                fill="#ffe1a3"
+                stroke="#694b2c"
+                strokeWidth="1.2"
+              />
+            </g>
+            <path
+              d={
+                'M' +
+                project(63, 0, 0) +
+                'L' +
+                project(78, 0, 0) +
+                'L' +
+                project(78, 0, 26)
+              }
+              stroke="#4e6573"
+              strokeWidth="3"
+              strokeLinejoin="round"
+              fill="none"
+            />
+          </g>
+          <g opacity={vesselOpacity}>
+            <polygon
+              points={face(-nearX, nearZ, nearX, nearZ, 52)}
+              fill={bathColor}
+              fillOpacity=".34"
+            />
+            <polygon
+              points={face(nearX, -nearZ, nearX, nearZ, 52)}
+              fill={bathColor}
+              fillOpacity=".24"
+            />
+            {height < 52 && (
+              <polygon
+                points={vessel(52)}
+                fill={bathColor}
+                opacity={0.19 * Math.min(1, (52 - height) / 8)}
+              />
+            )}
+            <path
+              d={
+                'M' +
+                project(-nearX, nearZ, 72) +
+                'L' +
+                project(nearX, nearZ, 72) +
+                'L' +
+                project(nearX, -nearZ, 72) +
+                'M' +
+                project(nearX, nearZ, 72) +
+                'L' +
+                project(nearX, nearZ, 0)
+              }
+              stroke="#66818c"
+              fill="none"
+              vectorEffect="non-scaling-stroke"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+          </g>
+        </g>
       )}
-      <g
-        aria-label="Wafer holder"
-        transform={`translate(0 ${-waferHeight * cosTilt * scale})`}
-      >
-        <polygon
-          points={wafer}
-          fill={siliconColor}
-          transform={`translate(0 ${3 * scale * cosTilt})`}
-        />
-        <polygon
-          points={wafer}
-          fill={resistColor}
-          stroke="#b98649"
-          strokeWidth="1"
-        />
-        <path
-          d={'M' + pt(70, 0, 0) + 'L' + pt(78, 0, 0) + 'L' + pt(78, 0, 38)}
-          stroke="#536a77"
-          strokeWidth="4"
-          fill="none"
-        />
-      </g>
-      <path
-        aria-label="Bath vessel"
-        d={'M' + ring(0) + 'ZM' + ring(77) + 'Z' + rim}
-        fill="none"
-        stroke="#607b88"
-        strokeWidth="2"
-        strokeLinejoin="round"
-      />
-    </svg>
+      {approach > 0 && (
+        <g
+          aria-label="Die magnification"
+          opacity={ease(approach / 0.48)}
+          transform={`translate(${cx} ${cy}) scale(${detailSize}) translate(-233 -143)`}
+        >
+          {children}
+        </g>
+      )}
+    </>
   )
 }

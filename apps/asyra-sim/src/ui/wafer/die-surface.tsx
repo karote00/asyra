@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -14,6 +15,7 @@ import {
   fieldWidth,
   maskDistance,
   oxideRemaining,
+  type EtchedDie,
   type WaferRecipe
 } from '../../analysis/wafer/process'
 import {
@@ -542,34 +544,44 @@ function SurfacePlot({
     resist
   ])
 
-  return (
-    <svg
-      viewBox="0 0 466 260"
-      role="img"
-      aria-label="Three-dimensional material topography"
-      tabIndex={0}
-      aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
-      className="block w-full cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline focus-visible:outline-2"
-    >
-      {polygons}
-    </svg>
-  )
+  return polygons
 }
 
 export function DieSurface({
   loading,
+  site,
   ...props
-}: SurfaceProps & { loading?: number }) {
-  const [dieCamera, setDieCamera] = useState(initialCamera)
-  const [bathCamera, setBathCamera] = useState(initialCamera)
+}: SurfaceProps & { loading?: number; site: Pick<EtchedDie, 'x' | 'y'> }) {
+  const [camera, setCamera] = useState(initialCamera)
+  const equipment = props.stage === 'mask' || props.stage === 'load'
 
-  return loading === undefined ? (
-    <OrbitViewport key="die" camera={dieCamera} setCamera={setDieCamera}>
-      <SurfacePlot {...props} camera={dieCamera} />
-    </OrbitViewport>
-  ) : (
-    <OrbitViewport key="bath" camera={bathCamera} setCamera={setBathCamera}>
-      <BathLoading progress={loading} camera={bathCamera} />
+  return (
+    <OrbitViewport camera={camera} setCamera={setCamera} equipment={equipment}>
+      <svg
+        viewBox="0 0 466 260"
+        role="img"
+        aria-label={
+          equipment
+            ? 'Wafer immersion'
+            : 'Three-dimensional material topography'
+        }
+        tabIndex={0}
+        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
+        className="block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline focus-visible:outline-2"
+      >
+        <BathLoading
+          progress={equipment ? (loading ?? 0) : 1}
+          camera={camera}
+          recipe={props.recipe}
+          site={site}
+        >
+          <SurfacePlot
+            {...props}
+            stage={equipment ? 'etch' : props.stage}
+            camera={camera}
+          />
+        </BathLoading>
+      </svg>
     </OrbitViewport>
   )
 }
@@ -577,10 +589,12 @@ export function DieSurface({
 function OrbitViewport({
   camera,
   setCamera,
+  equipment,
   children
 }: {
   camera: SpatialCamera
   setCamera: (camera: SpatialCamera) => void
+  equipment: boolean
   children: ReactNode
 }) {
   const drag = useRef<{
@@ -606,6 +620,8 @@ function OrbitViewport({
     }
   }, [])
 
+  useLayoutEffect(() => () => release(), [equipment, release])
+
   useEffect(() => {
     const cancel = () => release()
 
@@ -620,6 +636,7 @@ function OrbitViewport({
   return (
     <>
       <div
+        className="h-[clamp(185px,62vw,320px)] sm:h-[clamp(215px,43dvh,440px)]"
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0) {
             return

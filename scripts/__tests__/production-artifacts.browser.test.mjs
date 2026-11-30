@@ -116,6 +116,7 @@ test(
     const server = await appServer('asyra-sim', headers)
     const page = await browserPage(t, server.url, server.close)
 
+    await page.getByText('Recipe and saved runs', { exact: true }).click()
     await page.getByRole('button', { name: 'Run wafer etch' }).click()
     await page.getByRole('button', { name: 'After strip' }).click()
     await expect(page.getByTestId('site-material')).toHaveText(

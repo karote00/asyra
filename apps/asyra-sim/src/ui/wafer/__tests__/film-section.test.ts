@@ -66,6 +66,7 @@ it('reprojects a paused die without recomputing its mask distances or oxide heig
           recipe,
           travel,
           stage: 'etch',
+          site: { x: 0, y: 0 },
           cut,
           section
         })

@@ -284,6 +284,7 @@ function WaferInspection({
     acknowledge
   )
   const { stage, fraction: portion } = playback.materialFrame
+  const [inspectOpen, setInspectOpen] = useState(false)
   const [cutaway, setCutaway] = useState(true)
   const [cut, setCut] = useState(recipe.mask[0].y + recipe.mask[0].h / 2)
   const index = choice !== null && choice < sites.length ? choice : center
@@ -319,9 +320,73 @@ function WaferInspection({
     [sites]
   )
 
+  const equipment = stage === 'mask' || stage === 'load'
+  const sceneTitle = {
+    mask: 'Wafer above the bath',
+    load:
+      (playback.materialFrame.loading ?? 0) < 0.5
+        ? 'Immersing the wafer'
+        : 'Moving in to the die',
+    etch: 'Etching the oxide',
+    rinse: 'Rinsing the wafer',
+    strip: 'Pattern after resist strip'
+  }[stage]
+
   return (
-    <div ref={player} className="min-w-0 grid gap-4">
-      <section className={panel}>
+    <div ref={player} className="min-w-0">
+      <section
+        className="rounded-xl border border-sim-divider bg-sim-surface p-[clamp(12px,2vw,24px)]"
+        aria-label="Process viewer"
+      >
+        <div className="mb-3 flex min-h-10 items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-semibold">{sceneTitle}</h2>
+            <p className="mt-1 text-xs text-sim-muted">
+              {equipment
+                ? `Ø ${recipe.diameterMm} mm wafer`
+                : '32 × 22 µm mask field'}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {sourceControl}
+            {!equipment && (
+              <button
+                aria-pressed={cutaway}
+                className="touch-manipulation text-xs aria-pressed:bg-[#264457] aria-pressed:text-white"
+                onClick={() => setCutaway((value) => !value)}
+              >
+                Cutaway
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="overflow-hidden rounded-lg bg-[#eef4f6]">
+          <DieSurface
+            site={site}
+            stage={stage}
+            loading={playback.materialFrame.loading}
+            recipe={recipe}
+            travel={travel}
+            cut={cutaway ? cut : undefined}
+            section={section}
+          />
+        </div>
+        <div className="mt-2 mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-sim-secondary">
+          {[
+            [resistColor, 'Photoresist'],
+            [filmColor, 'Silicon dioxide'],
+            [siliconColor, 'Silicon'],
+            [bathColor, 'Buffered oxide etchant']
+          ].map(([color, label]) => (
+            <span key={label} className="flex items-center gap-1.5">
+              <i
+                className="inline-block size-2.5 rounded-sm"
+                style={{ background: color }}
+              />
+              {label}
+            </span>
+          ))}
+        </div>
         <fieldset
           disabled={saving || autoStart}
           aria-busy={saving}
@@ -329,12 +394,13 @@ function WaferInspection({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-3">
-              <h2>Process playback</h2>
-              {sourceControl}
               <button
                 className="bg-[#156454] text-white hover:bg-[#104e42]"
                 onClick={playback.playing ? playback.pause : playback.play}
               >
+                <span aria-hidden="true" className="mr-2">
+                  {playback.playing ? 'Ⅱ' : '▶'}
+                </span>
                 {playLabel}
               </button>
               <label className="flex-row items-center gap-1.5">
@@ -352,27 +418,34 @@ function WaferInspection({
                 </select>
               </label>
             </div>
-            <output aria-label="Wet etch time" aria-live="off">
-              {fmt(recipe.seconds * portion)} s of wet etching
-            </output>
+            <div className="flex flex-wrap items-center gap-x-3 text-xs tabular-nums text-sim-secondary">
+              <output aria-label="Wet etch time" aria-live="off">
+                {fmt(recipe.seconds * portion)} s of wet etching
+              </output>
+              <span>
+                <strong>{fmt(remaining)} nm</strong> oxide remaining
+              </span>
+            </div>
           </div>
-          <div className="my-3 flex flex-wrap gap-2">
+          <div className="my-3 flex flex-wrap gap-x-1 gap-y-1 border-b border-sim-divider">
             {(
               [
-                ['mask', 'Patterned resist'],
-                ['load', 'Fill bath and immerse'],
-                ['etch', 'Wet etch'],
-                ['rinse', 'Rinse'],
-                ['strip', 'After strip']
+                ['mask', 'Patterned resist', 'Resist'],
+                ['load', 'Immerse wafer', 'Immerse'],
+                ['etch', 'Wet etch', 'Etch'],
+                ['rinse', 'Rinse', 'Rinse'],
+                ['strip', 'After strip', 'Strip']
               ] as const
-            ).map(([id, label]) => (
+            ).map(([id, label, short]) => (
               <button
                 key={id}
+                aria-label={label}
                 aria-pressed={stage === id}
-                className="aria-pressed:bg-[#264457] aria-pressed:text-white"
+                className="rounded-none border-0 border-b-2 border-transparent bg-transparent px-2 py-1.5 text-xs text-sim-muted aria-pressed:border-[#156454] aria-pressed:font-semibold aria-pressed:text-[#145949]"
                 onClick={() => playback.seek(id)}
               >
-                {label}
+                <span className="sm:hidden">{short}</span>
+                <span className="max-sm:hidden">{label}</span>
               </button>
             ))}
           </div>
@@ -391,7 +464,88 @@ function WaferInspection({
             </label>
           }
         </fieldset>
-        <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-sim-divider pt-3">
+      </section>
+      <details
+        className="mt-3"
+        onToggle={(event) => setInspectOpen(event.currentTarget.open)}
+      >
+        <summary className="mb-0 py-2 text-sm">
+          <strong>Inspect and measure</strong>
+        </summary>
+        {inspectOpen && (
+          <div className="grid gap-5 py-4 md:grid-cols-[minmax(175px,0.65fr)_minmax(0,1.35fr)]">
+            <section className="min-w-0">
+              <h2>Wafer map</h2>
+              <p className="mt-1 mb-3 text-xs text-sim-muted">
+                Ø {recipe.diameterMm} mm - {sites.length} patterned dies
+              </p>
+              <WaferMap
+                recipe={recipe}
+                sites={sites}
+                index={index}
+                onSite={choose}
+                started={portion > 0}
+                clearAbove={sortedTravel[openCount - 1] ?? Infinity}
+              />
+              <label className="mt-2">
+                Inspect die
+                <select
+                  aria-label="Inspect die"
+                  value={index}
+                  onChange={(e) => choose(Number(e.target.value))}
+                >
+                  {options}
+                </select>
+              </label>
+              <button className="mt-2" onClick={() => choose(center)}>
+                Center die
+              </button>
+              <p className="mt-2 text-xs text-sim-muted">
+                {openCount} / {sites.length} dies cleared at their mask
+                openings. Green indicates exposed silicon.
+              </p>
+            </section>
+            <section className="min-w-0">
+              <h2>Mask transfer and section</h2>
+              <div className="mt-3 grid grid-cols-[0.8fr_1.2fr] items-center gap-5 max-[720px]:grid-cols-1">
+                <div className="aspect-[32/22] overflow-hidden rounded border border-sim-divider">
+                  <MaskMap
+                    recipe={recipe}
+                    travel={travel}
+                    stage={stage}
+                    cut={cut}
+                    onCut={setCut}
+                  />
+                </div>
+                <div>
+                  <label>
+                    Section Y (µm)
+                    <input
+                      aria-label="Section Y"
+                      type="range"
+                      min="-11"
+                      max="11"
+                      step=".05"
+                      value={cut}
+                      onChange={(e) => setCut(Number(e.target.value))}
+                    />
+                  </label>
+                  <SectionPlot
+                    recipe={recipe}
+                    section={section}
+                    stage={stage}
+                    cut={cut}
+                  />
+                  <p className="text-xs text-sim-muted">
+                    {fieldWidth} µm across at Y = {fmt(cut)} µm - initial oxide{' '}
+                    {recipe.oxideNm} nm
+                  </p>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+        <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-sim-divider pt-3">
           <div>
             <dt className="text-xs text-sim-muted">Opening material</dt>
             <dd data-testid="site-material">
@@ -399,139 +553,16 @@ function WaferInspection({
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-sim-muted">Oxide at opening</dt>
-            <dd>{fmt(remaining)} nm</dd>
-          </div>
-          <div>
             <dt className="text-xs text-sim-muted">Top lateral travel</dt>
             <dd>{fmt(travel)} nm</dd>
           </div>
         </dl>
-      </section>
-      <div className="grid grid-cols-[minmax(180px,0.7fr)_minmax(0,1.6fr)] gap-4 max-[850px]:grid-cols-1">
-        <section className={panel}>
-          <h2>Wafer map</h2>
-          <p className="mt-1 mb-3 text-xs text-sim-muted">
-            Ø {recipe.diameterMm} mm - {sites.length} patterned dies
-          </p>
-          <WaferMap
-            recipe={recipe}
-            sites={sites}
-            index={index}
-            onSite={choose}
-            started={portion > 0}
-            clearAbove={sortedTravel[openCount - 1] ?? Infinity}
-          />
-          <label className="mt-2">
-            Inspect die
-            <select
-              aria-label="Inspect die"
-              value={index}
-              onChange={(e) => choose(Number(e.target.value))}
-            >
-              {options}
-            </select>
-          </label>
-          <button className="mt-2" onClick={() => choose(center)}>
-            Center die
-          </button>
-          <p className="mt-2 text-xs text-sim-muted">
-            {openCount} / {sites.length} dies cleared at their mask openings.
-            Green indicates exposed silicon.
-          </p>
-        </section>
-        <section className={panel + ' max-[850px]:-order-1'}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2>{stage === 'load' ? 'Etch bath' : 'Die topography'}</h2>
-              {stage !== 'load' && (
-                <button
-                  aria-pressed={cutaway}
-                  className="touch-manipulation aria-pressed:bg-[#264457] aria-pressed:text-white"
-                  onClick={() => setCutaway((value) => !value)}
-                >
-                  Cutaway
-                </button>
-              )}
-            </div>
-            <span className="text-xs text-sim-muted">
-              {stage === 'load'
-                ? 'Equipment schematic'
-                : '32 × 22 µm mask field'}
-            </span>
-          </div>
-          <div className="mt-3 rounded-lg bg-[#eef4f6]">
-            <DieSurface
-              stage={stage}
-              loading={playback.materialFrame.loading}
-              recipe={recipe}
-              travel={travel}
-              cut={cutaway ? cut : undefined}
-              section={section}
-            />
-          </div>
-          <div className="my-3 flex flex-wrap gap-4 text-xs">
-            {[
-              [resistColor, 'Photoresist'],
-              [filmColor, 'Silicon dioxide'],
-              [siliconColor, 'Silicon'],
-              [bathColor, 'Buffered oxide etchant']
-            ].map(([color, label]) => (
-              <span key={label} className="flex items-center gap-1.5">
-                <i
-                  className="inline-block size-2.5 rounded-sm"
-                  style={{ background: color }}
-                />
-                {label}
-              </span>
-            ))}
-          </div>
-          <p className="text-xs text-sim-muted">
-            Vertical relief is exaggerated. The blue bath and resist thickness
-            are schematic.
-          </p>
-        </section>
-      </div>
-
-      <section className={panel}>
-        <h2>Mask transfer and section</h2>
-        <div className="mt-3 grid grid-cols-[0.8fr_1.2fr] items-center gap-5 max-[720px]:grid-cols-1">
-          <div className="aspect-[32/22] overflow-hidden rounded border border-sim-divider">
-            <MaskMap
-              recipe={recipe}
-              travel={travel}
-              stage={stage}
-              cut={cut}
-              onCut={setCut}
-            />
-          </div>
-          <div>
-            <label>
-              Section Y (µm)
-              <input
-                aria-label="Section Y"
-                type="range"
-                min="-11"
-                max="11"
-                step=".05"
-                value={cut}
-                onChange={(e) => setCut(Number(e.target.value))}
-              />
-            </label>
-            <SectionPlot
-              recipe={recipe}
-              section={section}
-              stage={stage}
-              cut={cut}
-            />
-            <p className="text-xs text-sim-muted">
-              {fieldWidth} µm across at Y = {fmt(cut)} µm - initial oxide{' '}
-              {recipe.oxideNm} nm
-            </p>
-          </div>
-        </div>
-      </section>
-      {run && <WitnessPanel run={run} site={site} />}
+        <p className="mt-2 text-xs text-sim-muted">
+          Vertical relief is exaggerated. The liquid and resist thicknesses are
+          schematic.
+        </p>
+        {run && <WitnessPanel run={run} site={site} />}
+      </details>
     </div>
   )
 }
@@ -554,133 +585,7 @@ function Experiment({
   const inspected = model.preview ? undefined : run
 
   return (
-    <main className="mx-auto grid max-w-[1500px] grid-cols-[minmax(255px,320px)_minmax(0,1fr)] items-start gap-5 px-[clamp(14px,3vw,44px)] py-6 max-[730px]:grid-cols-1">
-      <aside className="grid gap-4">
-        <section className={panel}>
-          <h2>Process recipe</h2>
-          <p className="my-2 text-xs leading-relaxed text-sim-secondary">
-            Buffered oxide etch through patterned resist on thermal SiO₂ / Si.
-            Rinse stops removal; strip reveals the transferred pattern.
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            {recipeFields.map(([key, label]) => (
-              <label key={key}>
-                {label}
-                <input
-                  disabled={model.busy}
-                  type="number"
-                  step="any"
-                  value={draft[key] ?? recipe[key]}
-                  onChange={(e) => model.edit(key, e.target.value)}
-                  onBlur={model.commit}
-                />
-              </label>
-            ))}
-          </div>
-          <label className="mt-3">
-            Rate provenance
-            <input
-              disabled={model.busy}
-              maxLength={180}
-              value={draft.rateSource ?? recipe.rateSource}
-              onChange={(e) => model.edit('rateSource', e.target.value)}
-              onBlur={model.commit}
-            />
-          </label>
-          <CalibrationPanel
-            apply={model.calibrate}
-            disabled={model.busy || !model.valid}
-          />
-          <details className="my-4">
-            <summary className="cursor-pointer font-semibold">
-              Reticle layout
-            </summary>
-            <label className="mt-2">
-              Mask openings (x, y, width, height in µm)
-              <textarea
-                aria-label="Mask openings"
-                rows={7}
-                disabled={model.busy}
-                value={draft.mask ?? maskText(recipe.mask)}
-                onChange={(e) => model.edit('mask', e.target.value)}
-                onBlur={model.commit}
-              />
-            </label>
-          </details>
-          {!model.valid && (
-            <p role="alert">
-              Invalid recipe or mask. Use 100, 150, 200 or 300 mm wafers, 5–20
-              mm die pitch and openings inside the 32 × 22 µm field.
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            <button
-              className="bg-[#156454] text-white hover:bg-[#104e42]"
-              disabled={model.busy || !model.valid}
-              onClick={() => void model.execute()}
-            >
-              Run wafer etch and save
-            </button>
-            {model.busy && <button onClick={model.cancel}>Cancel</button>}
-            <button
-              disabled={model.busy || !model.canUndo}
-              onClick={() => model.history('undo')}
-            >
-              Undo
-            </button>
-            <button disabled={model.busy} onClick={() => model.history('redo')}>
-              Redo
-            </button>
-          </div>
-          {model.error && <p role="alert">{model.error}</p>}
-        </section>
-        {run && (
-          <section className={panel}>
-            <label>
-              Retained wafer run
-              <select
-                aria-label="Retained wafer run"
-                value={run.id}
-                onChange={(e) => model.select(e.target.value)}
-              >
-                {model.runs.map((r, i) => (
-                  <option value={r.id} key={r.id}>
-                    Run {i + 1} - {r.source.seconds} s
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="mt-2 text-xs text-sim-secondary">
-              {run.source.oxideNm} nm oxide - {run.source.centerRate} to{' '}
-              {run.source.edgeRate} nm/min - {run.source.rateSource}
-            </p>
-            <button
-              className="mt-3"
-              onClick={() =>
-                downloadText(
-                  'wafer-material-state.json',
-                  JSON.stringify(waferMaterialState(run)),
-                  'application/json'
-                )
-              }
-            >
-              Export stripped wafer
-            </button>
-          </section>
-        )}
-        <details className={panel}>
-          <summary className="cursor-pointer font-semibold">
-            Model assumptions
-          </summary>
-          <p className="mt-2 text-xs leading-relaxed">
-            Reaction-limited isotropic oxide removal at constant bath
-            conditions. Center and edge rates interpolate radially at die
-            centers. A 2 mm exclusion surrounds complete dies. Silicon and
-            intact resist are ideal stops. Each die contains the same patterned
-            process cell.
-          </p>
-        </details>
-      </aside>
+    <main className="mx-auto grid max-w-[1020px] gap-2 px-[clamp(12px,3vw,36px)] py-[clamp(12px,2vw,24px)]">
       <WaferInspection
         key={inspected?.id ?? 'loaded'}
         run={inspected}
@@ -697,14 +602,146 @@ function Experiment({
               <option value="recipe">Current recipe</option>
               <option value="retained">Retained run</option>
             </select>
-          ) : (
-            <span className="text-xs text-sim-muted">Current recipe</span>
-          )
+          ) : null
         }
         autoStart={Boolean(inspected && inspected.id === model.autoplayRun)}
         acknowledge={model.acknowledgePlayback}
         recipe={inspected?.source ?? recipe}
       />
+      <details>
+        <summary className="mb-0 py-2 text-sm">
+          <strong>Recipe and saved runs</strong>
+        </summary>
+        <div className="grid gap-5 py-4 md:grid-cols-[1.3fr_1fr]">
+          <section className="min-w-0">
+            <h2>Process recipe</h2>
+            <p className="my-2 text-xs leading-relaxed text-sim-secondary">
+              Buffered oxide etch through patterned resist on thermal SiO₂ / Si.
+              Rinse stops removal; strip reveals the transferred pattern.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              {recipeFields.map(([key, label]) => (
+                <label key={key}>
+                  {label}
+                  <input
+                    disabled={model.busy}
+                    type="number"
+                    step="any"
+                    value={draft[key] ?? recipe[key]}
+                    onChange={(e) => model.edit(key, e.target.value)}
+                    onBlur={model.commit}
+                  />
+                </label>
+              ))}
+            </div>
+            <label className="mt-3">
+              Rate provenance
+              <input
+                disabled={model.busy}
+                maxLength={180}
+                value={draft.rateSource ?? recipe.rateSource}
+                onChange={(e) => model.edit('rateSource', e.target.value)}
+                onBlur={model.commit}
+              />
+            </label>
+            <CalibrationPanel
+              apply={model.calibrate}
+              disabled={model.busy || !model.valid}
+            />
+            <details className="my-4">
+              <summary className="cursor-pointer font-semibold">
+                Reticle layout
+              </summary>
+              <label className="mt-2">
+                Mask openings (x, y, width, height in µm)
+                <textarea
+                  aria-label="Mask openings"
+                  rows={7}
+                  disabled={model.busy}
+                  value={draft.mask ?? maskText(recipe.mask)}
+                  onChange={(e) => model.edit('mask', e.target.value)}
+                  onBlur={model.commit}
+                />
+              </label>
+            </details>
+            {!model.valid && (
+              <p role="alert">
+                Invalid recipe or mask. Use 100, 150, 200 or 300 mm wafers, 5–20
+                mm die pitch and openings inside the 32 × 22 µm field.
+              </p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <button
+                className="bg-[#156454] text-white hover:bg-[#104e42]"
+                disabled={model.busy || !model.valid}
+                onClick={() => void model.execute()}
+              >
+                Run wafer etch and save
+              </button>
+              {model.busy && <button onClick={model.cancel}>Cancel</button>}
+              <button
+                disabled={model.busy || !model.canUndo}
+                onClick={() => model.history('undo')}
+              >
+                Undo
+              </button>
+              <button
+                disabled={model.busy}
+                onClick={() => model.history('redo')}
+              >
+                Redo
+              </button>
+            </div>
+            {model.error && <p role="alert">{model.error}</p>}
+          </section>
+          {run && (
+            <section className="min-w-0">
+              <label>
+                Retained wafer run
+                <select
+                  aria-label="Retained wafer run"
+                  value={run.id}
+                  onChange={(e) => model.select(e.target.value)}
+                >
+                  {model.runs.map((r, i) => (
+                    <option value={r.id} key={r.id}>
+                      Run {i + 1} - {r.source.seconds} s
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="mt-2 text-xs text-sim-secondary">
+                {run.source.oxideNm} nm oxide - {run.source.centerRate} to{' '}
+                {run.source.edgeRate} nm/min - {run.source.rateSource}
+              </p>
+              <button
+                className="mt-3"
+                onClick={() =>
+                  downloadText(
+                    'wafer-material-state.json',
+                    JSON.stringify(waferMaterialState(run)),
+                    'application/json'
+                  )
+                }
+              >
+                Export stripped wafer
+              </button>
+            </section>
+          )}
+          <details className="md:col-span-full">
+            <summary className="cursor-pointer font-semibold">
+              Model assumptions
+            </summary>
+            <p className="mt-2 text-xs leading-relaxed">
+              Reaction-limited isotropic oxide removal at constant bath
+              conditions. Center and edge rates interpolate radially at die
+              centers. A 2 mm exclusion surrounds complete dies. Silicon and
+              intact resist are ideal stops. Each die contains the same
+              patterned process cell.
+            </p>
+          </details>
+        </div>
+      </details>
     </main>
   )
 }
@@ -718,15 +755,18 @@ export function WaferWorkbench() {
   )
 
   return (
-    <div className="min-h-dvh bg-sim-page text-sim-text [&_h2]:text-base">
-      <header className="flex flex-wrap items-center gap-4 border-b border-sim-divider bg-sim-surface px-[clamp(14px,3vw,44px)] py-4">
+    <div className="min-h-dvh bg-sim-page text-sim-text">
+      <header className="flex flex-wrap items-center gap-4 border-b border-sim-divider bg-sim-surface px-[clamp(14px,3vw,44px)] py-3">
         <div className="mr-auto">
           <p className="text-xs font-semibold text-sim-muted">Asyra Sim</p>
           <h1 className="text-2xl font-semibold tracking-tight">
             Wafer oxide etch
           </h1>
         </div>
-        <a href="?example=robot" className="underline">
+        <a
+          href="?example=robot"
+          className="text-xs text-sim-secondary underline"
+        >
           Robot arm example
         </a>
         {resources && (
