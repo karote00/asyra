@@ -25,7 +25,7 @@ export function makeGripper() {
   const shell = metal(0xeee9dc)
   const pads = metal(0x95bd37, 0.12)
   const graphite = metal(0x303530)
-  const palm = cylinder(0.069, 0.09, graphite)
+  const palm = cylinder(0.049, 0.084, graphite)
 
   palm.rotation.z = Math.PI / 2
   palm.position.x = 0.045
@@ -33,7 +33,7 @@ export function makeGripper() {
   for (const [x, r, l, m] of [
     [0.012, 0.053, 0.018, metal(0x92958a)],
     [0.026, 0.054, 0.008, pads],
-    [0.068, 0.07, 0.016, graphite]
+    [0.068, 0.053, 0.016, graphite]
   ] as const) {
     const collar = cylinder(r, l, m)
 
@@ -42,6 +42,19 @@ export function makeGripper() {
     group.add(collar)
   }
 
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4
+    const bolt = cylinder(0.004, 0.003, graphite)
+
+    bolt.rotation.z = Math.PI / 2
+    bolt.position.set(0.002, 0.041 * Math.cos(a), 0.041 * Math.sin(a))
+    group.add(bolt)
+  }
+
+  const bore = cylinder(0.019, 0.002, graphite)
+
+  bore.rotation.z = Math.PI / 2
+  group.add(bore)
   const fingers: THREE.Group[] = []
 
   for (let i = 0; i < 3; i++) {
@@ -69,43 +82,53 @@ export function makeGripper() {
       finger.add(rim, cap)
     }
 
-    const shape = new THREE.Shape()
+    function plate(outline: THREE.Shape, depth: number, mat: THREE.Material) {
+      const g = new THREE.ExtrudeGeometry(outline, {
+        depth,
+        bevelSize: 0.0025,
+        bevelThickness: 0.0025,
+        bevelSegments: 3,
+        curveSegments: 24
+      })
 
-    shape.moveTo(-0.013, -0.012)
-    shape.bezierCurveTo(0.035, -0.002, 0.099, 0.038, 0.169, 0.011)
-    shape.quadraticCurveTo(0.186, 0.012, 0.18, 0.029)
-    shape.bezierCurveTo(0.134, 0.073, 0.051, 0.062, -0.015, 0.014)
-    shape.closePath()
-    const body = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(shape, {
-        depth: 0.027,
-        bevelSize: 0.004,
-        bevelThickness: 0.003,
-        bevelSegments: 3
-      }),
-      shell
-    )
+      g.translate(0, 0, -depth / 2)
+      finger.add(new THREE.Mesh(g, mat))
+    }
 
-    body.position.z = -0.0135
-    finger.add(body)
+    const spine = new THREE.Shape()
+
+    spine.moveTo(0.002, -0.018)
+    spine.bezierCurveTo(0.055, 0.011, 0.112, 0.031, 0.167, -0.006)
+    spine.quadraticCurveTo(0.187, -0.013, 0.181, 0.015)
+    spine.bezierCurveTo(0.162, 0.066, 0.065, 0.075, -0.011, 0.02)
+    spine.quadraticCurveTo(-0.026, 0, 0.002, -0.018)
+    plate(spine, 0.052, graphite)
+    const cowl = new THREE.Shape()
+
+    cowl.moveTo(0.016, 0.028)
+    cowl.bezierCurveTo(0.068, 0.065, 0.145, 0.067, 0.173, 0.024)
+    cowl.quadraticCurveTo(0.186, 0.013, 0.179, 0.036)
+    cowl.bezierCurveTo(0.143, 0.085, 0.057, 0.078, 0.009, 0.042)
+    cowl.quadraticCurveTo(0.003, 0.03, 0.016, 0.028)
+    plate(cowl, 0.055, shell)
     const pad = new THREE.Shape()
 
-    pad.moveTo(0.024, 0.001)
-    pad.bezierCurveTo(0.072, 0.02, 0.12, 0.029, 0.167, 0.008)
-    pad.quadraticCurveTo(0.177, 0.009, 0.168, 0.017)
-    pad.bezierCurveTo(0.116, 0.04, 0.065, 0.028, 0.023, 0.009)
-    pad.closePath()
-    const contact = new THREE.Mesh(
-      new THREE.ExtrudeGeometry(pad, {
-        depth: 0.033,
-        bevelSize: 0.002,
-        bevelThickness: 0.002
-      }),
-      pads
-    )
+    pad.moveTo(0.023, -0.007)
+    pad.bezierCurveTo(0.063, 0.007, 0.117, 0.031, 0.159, 0.001)
+    pad.quadraticCurveTo(0.177, -0.007, 0.173, 0.009)
+    pad.bezierCurveTo(0.143, 0.046, 0.069, 0.05, 0.018, 0.013)
+    pad.quadraticCurveTo(0.009, -0.001, 0.023, -0.007)
+    plate(pad, 0.057, pads)
+    for (const x of [0.032, 0.156]) {
+      for (const side of [-1, 1]) {
+        const screw = cylinder(0.0034, 0.002, graphite)
 
-    contact.position.z = -0.0165
-    finger.add(contact)
+        screw.rotation.x = Math.PI / 2
+        screw.position.set(x, x < 0.1 ? 0.05 : 0.046, side * 0.03)
+        finger.add(screw)
+      }
+    }
+
     fingers.push(finger)
   }
 
@@ -116,6 +139,10 @@ export function release(root: THREE.Object3D) {
   const materials = new Set<THREE.Material>()
 
   root.traverse((o) => {
+    if (o instanceof THREE.InstancedMesh) {
+      o.dispose()
+    }
+
     if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) {
       o.geometry.dispose()
       for (const m of [o.material].flat()) {

@@ -22,22 +22,30 @@ export type Tool = 'gripper' | 'shears' | 'empty'
 export type Arm = Record<ArmJoint, number> & { tool: Tool; stroke: number }
 export type Leg = Record<LegJoint, number>
 export type Point = [number, number, number]
-export const fruitHome: Point = [1.4, 0.79, -0.05]
-export const cutSite: Point = [fruitHome[0], fruitHome[1] + 0.099, fruitHome[2]]
-export const trayHeight = 0.94
+export interface HarvestTarget {
+  center: Point
+  cutSite: Point
+  radius: number
+}
+export const trayHeight = 0.766
 export const lengths = [0.411, 0.408, 0.381] as const
 const rad = Math.PI / 180
-const fruitRadius = 0.049
-const gripX = 0.205
-const cutterX = 0.281
+
+export const fingerAngle = (stroke: number) => 10 - 0.44 * stroke
+
+export const harvestToolScale = 0.52
+const gripX = 0.205 * harvestToolScale
+const cutterX = 0.281 * harvestToolScale
+export const thighLength = 0.32
+export const shinLength = 0.205
 export const stride = 0.27
 
 export function armBase(i: number): Point {
-  return [i < 2 ? 0.31 : -0.31, 0.72, i % 2 === 0 ? -0.29 : 0.29]
+  return [i < 2 ? 0.31 : -0.31, 0.635, i % 2 === 0 ? -0.135 : 0.135]
 }
 
 export function legBase(i: number): Point {
-  return [i < 2 ? 0.27 : -0.27, 0.51, i % 2 === 0 ? -0.4 : 0.4]
+  return [i < 2 ? 0.31 : -0.31, 0.635, i % 2 === 0 ? -0.4 : 0.4]
 }
 
 export function gait(phase: number, i: number): Leg {
@@ -46,13 +54,23 @@ export function gait(phase: number, i: number): Leg {
   const t = swing ? p / 0.25 : (p - 0.25) / 0.75
   const dz = swing ? stride * (-0.375 + 0.75 * t) : stride * (0.375 - 0.75 * t)
   const height = 0.463 - (swing ? 0.07 * Math.sin(Math.PI * t) : 0)
-  const knee = (2 * Math.acos(Math.hypot(height, dz) / (0.27 * 2))) / rad
-  const hip = Math.atan2(-dz, height) / rad - knee / 2
+  const bend = Math.acos(
+    (height * height + dz * dz - thighLength ** 2 - shinLength ** 2) /
+      (2 * thighLength * shinLength)
+  )
+  const knee = bend / rad
+  const hip =
+    (Math.atan2(-dz, height) -
+      Math.atan2(
+        shinLength * Math.sin(bend),
+        thighLength + shinLength * Math.cos(bend)
+      )) /
+    rad
 
   return { spread: 0, hip, knee, ankle: -hip - knee }
 }
 
-export function initialSession() {
+export function initialSession(target: HarvestTarget | null) {
   return {
     arms: stations.map((_, i): Arm => ({
       yaw: (i < 2 ? 0 : 135) * (i % 2 === 0 ? 1 : -1),
@@ -65,8 +83,9 @@ export function initialSession() {
     })),
     legs: stations.map((_, i) => gait(0, i)),
     phase: 0,
+    target,
     fruit: {
-      position: [...fruitHome] as Point,
+      position: target ? ([...target.center] as Point) : ([0, 0, 0] as Point),
       cut: false,
       holder: null as number | null,
       placed: false
@@ -200,12 +219,16 @@ export function actuate(s: Session, i: number, value: number) {
   const old = a.stroke
 
   a.stroke = Math.min(100, Math.max(0, value))
+  if (!s.target) {
+    return
+  }
+
   if (a.tool === 'gripper') {
-    const [x, y, z] = local(s, i, f.position)
+    const [x, y, z] = local(s, i, f.position).map((v) => v / harvestToolScale)
 
     // The three finger inner radius at the fruit section contracts with stroke.
     const aperture = (stroke: number) =>
-      0.054 + 0.02 + (x - 0.082) * Math.sin((8 - 0.25 * stroke) * rad)
+      0.054 + 0.014 + (x - 0.082) * Math.sin(fingerAngle(stroke) * rad)
 
     if (
       !f.cut &&
@@ -213,22 +236,32 @@ export function actuate(s: Session, i: number, value: number) {
       x > 0.17 &&
       x < 0.225 &&
       Math.hypot(y, z) < 0.012 &&
-      aperture(old) > fruitRadius &&
-      aperture(a.stroke) <= fruitRadius
+      aperture(old) * harvestToolScale > s.target.radius &&
+      aperture(a.stroke) * harvestToolScale <= s.target.radius
     ) {
       f.holder = i
+    }
+
+    if (f.holder === i && a.stroke > old) {
+      const angle =
+        Math.asin((s.target.radius / harvestToolScale - 0.068) / (x - 0.082)) /
+        rad
+
+      a.stroke = Math.min(a.stroke, Math.ceil((10 - angle) / 0.44))
     }
 
     if (f.holder === i && a.stroke < 35) {
       if (f.cut) {
         f.placed = inBasket(s, f.position)
-        f.position[1] = f.placed ? trayHeight : fruitRadius
+        f.position[1] = f.placed ? trayHeight : s.target.radius
       }
 
       f.holder = null
     }
   } else if (!f.cut && f.holder !== null && a.stroke > old) {
-    const [x, y, z] = local(s, i, cutSite)
+    const [x, y, z] = local(s, i, s.target.cutSite).map(
+      (v) => v / harvestToolScale
+    )
 
     const edge = (stroke: number) =>
       0.001 - (x - 0.152) * Math.tan((15 * rad * stroke) / 100)
@@ -250,7 +283,11 @@ export function actuate(s: Session, i: number, value: number) {
 export function aim(s: Session, i: number, tray = false) {
   const a = s.arms[i]
 
-  if (a.tool === 'empty' || (s.fruit.holder === i && !s.fruit.cut)) {
+  if (
+    !s.target ||
+    a.tool === 'empty' ||
+    (s.fruit.holder === i && !s.fruit.cut)
+  ) {
     return false
   }
 
@@ -259,7 +296,7 @@ export function aim(s: Session, i: number, tray = false) {
   if (tray) {
     target = [0, trayHeight + 0.07, s.phase * stride - 0.12]
   } else if (a.tool === 'shears') {
-    target = cutSite
+    target = s.target.cutSite
   }
 
   const base = armBase(i),
@@ -267,7 +304,9 @@ export function aim(s: Session, i: number, tray = false) {
     dz = target[2] - base[2] - s.phase * stride
   const roll = a.tool === 'shears' ? 90 : 0
   const contact = rotateX(
-    a.tool === 'shears' ? [cutterX, -0.018, 0.01] : [gripX, 0, 0],
+    a.tool === 'shears'
+      ? [cutterX, -0.018 * harvestToolScale, 0.01 * harvestToolScale]
+      : [gripX, 0, 0],
     roll * rad
   )
   const distance = Math.hypot(dx, dz)

@@ -7,18 +7,9 @@ import { LocaleProvider } from './ui/i18n/locale'
 const ArmBench = lazy(() =>
   import('./ui/arm-bench').then((module) => ({ default: module.ArmBench }))
 )
-const Harvester = lazy(() =>
-  import('./ui/harvester').then((module) => ({ default: module.Harvester }))
-)
 
 function workspace() {
   switch (new URLSearchParams(location.search).get('workspace')) {
-    case 'robot':
-      return (
-        <Suspense>
-          <Harvester />
-        </Suspense>
-      )
     case 'arm':
       return (
         <Suspense>

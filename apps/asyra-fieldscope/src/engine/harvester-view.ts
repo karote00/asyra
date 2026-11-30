@@ -6,16 +6,18 @@ import { makeGripper, release } from './arm-bench-view'
 import armURL from '../../design/arm-study/arm.glb?url'
 import {
   armBase,
-  legBase,
-  cutSite,
-  fruitHome,
-  stations,
+  fingerAngle,
+  harvestToolScale,
   stride,
   type Session,
   type Point
 } from '../domain/harvester-session'
-import { fruitSkinColor } from '../domain/crop-fruit'
+import { assembleChassis } from './harvester-body'
+import { mountHarvestField, type selectHarvestStation } from './harvester-field'
+import type { PreparedScene } from '../render-app/site-geometry'
+import type { ViewState } from '../render-app/site-projection'
 
+export type ReviewPart = 'chassis' | 'arm' | 'shears' | 'gripper' | 'leg'
 const rad = Math.PI / 180
 
 function group(parent: T.Object3D, p: Point = [0, 0, 0]) {
@@ -29,6 +31,9 @@ function group(parent: T.Object3D, p: Point = [0, 0, 0]) {
 
 export function createHarvesterView(
   host: HTMLElement,
+  farm: PreparedScene,
+  layers: ViewState,
+  station: ReturnType<typeof selectHarvestStation>,
   ready: () => void,
   error: () => void
 ) {
@@ -40,34 +45,144 @@ export function createHarvesterView(
   host.append(renderer.domElement)
   const scene = new T.Scene()
 
-  scene.background = new T.Color(0xe6ebe2)
+  const gl = renderer.getContext()
+  const debug = gl.getExtension('WEBGL_debug_renderer_info')
+  const software =
+    debug &&
+    /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
+      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
+    )
+  const far = software ? 6 : 11
+
+  scene.background = new T.Color(0xd8e4dd)
+  scene.fog = new T.Fog(0xd8e4dd, far * 0.45, far)
   const studio = new RoomEnvironment(),
     gen = new T.PMREMGenerator(renderer),
     env = gen.fromScene(studio)
 
   scene.environment = env.texture
-  scene.environmentIntensity = 0.68
+  scene.environmentIntensity = 0.43
   studio.dispose()
   gen.dispose()
   scene.add(new T.HemisphereLight(0xfffae7, 0x91a18d, 1.6))
   const sun = new T.DirectionalLight(0xfff0cb, 2.2)
 
-  sun.position.set(2, 5, 3)
+  renderer.shadowMap.enabled = !software
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  sun.castShadow = true
+  sun.shadow.mapSize.set(1024, 1024)
+  Object.assign(sun.shadow.camera, {
+    left: -2.3,
+    right: 2.3,
+    top: 2.3,
+    bottom: -2.3,
+    near: 0.1,
+    far: 12
+  })
+  sun.shadow.normalBias = 0.002
+  sun.position.set(-2, 4, -2.5)
+  scene.add(sun.target)
   scene.add(sun)
-  const cam = new T.PerspectiveCamera(35, 1, 0.015, 80),
+  const cam = new T.PerspectiveCamera(35, 1, 0.015, far),
     orbit = new OrbitControls(cam, renderer.domElement)
   const machine = group(scene)
+  let assembled = false
   let disposed = false
   let cropView = false
-  const cropCenter = new T.Vector3(...fruitHome)
+  const cropCenter = new T.Vector3(
+    ...(station.target?.center ?? ([0, 0, 0] as Point))
+  )
+
+  const review = new T.Scene()
+
+  review.background = new T.Color(0xf1f0eb)
+  review.environment = env.texture
+  review.environmentIntensity = 0.55
+  review.add(new T.HemisphereLight(0xffffff, 0xb5afa0, 1.5))
+  const key = new T.DirectionalLight(0xfff6e4, 2.6)
+
+  key.position.set(-2, 4, 2)
+  review.add(key)
+  const specimens = new Map<ReviewPart, T.Object3D>()
+  let specimen: T.Object3D | undefined
 
   function draw() {
-    if (!disposed) {
-      renderer.render(scene, cam)
+    if (assembled && !disposed) {
+      renderer.render(specimen ? review : scene, cam)
     }
   }
 
+  function cropSightline() {
+    // Pick an aisle-side view through the actual foliage, support and tool meshes.
+    const ray = new T.Raycaster()
+
+    ray.near = (station.target?.radius ?? 0.015) * 1.65
+    ray.far = 0.35
+    scene.updateMatrixWorld(true)
+    const candidates: T.Mesh[] = []
+    const bound = new T.Sphere()
+
+    scene.traverse((o) => {
+      if (!(o instanceof T.Mesh) || !o.visible) {
+        return
+      }
+
+      if (o instanceof T.InstancedMesh) {
+        if (!o.boundingSphere) {
+          o.computeBoundingSphere()
+        }
+
+        if (!o.boundingSphere) {
+          return
+        }
+
+        bound.copy(o.boundingSphere)
+      } else {
+        if (!o.geometry.boundingSphere) {
+          o.geometry.computeBoundingSphere()
+        }
+
+        bound.copy(o.geometry.boundingSphere)
+      }
+
+      bound.applyMatrix4(o.matrixWorld)
+      if (bound.distanceToPoint(cropCenter) < ray.far) {
+        candidates.push(o)
+      }
+    })
+    let best = new T.Vector3(-0.14, 0.12, -0.22),
+      clearance = -1
+
+    for (const tilt of [0.35, 0.8, -0.18, 1.5]) {
+      for (const azimuth of [-2.2, 2.2, -1.6, 1.6, Math.PI, -0.8, 0.8, 0]) {
+        const direction = new T.Vector3(
+          Math.cos(azimuth),
+          tilt,
+          Math.sin(azimuth)
+        ).normalize()
+
+        ray.set(cropCenter, direction)
+        const hit = ray.intersectObjects(candidates, false)[0]
+
+        if (!hit) {
+          return direction.multiplyScalar(0.34)
+        }
+
+        if (hit.distance > clearance) {
+          clearance = hit.distance
+          best = direction.multiplyScalar(
+            Math.min(0.34, Math.max(0.13, hit.distance - 0.025))
+          )
+        }
+      }
+    }
+
+    return best
+  }
+
   function focus(detail: boolean) {
+    specimen?.removeFromParent()
+    specimen = undefined
     cropView = detail
     const pos = detail
       ? cropCenter
@@ -76,11 +191,7 @@ export function createHarvesterView(
     orbit.target.copy(pos)
     cam.position
       .copy(pos)
-      .add(
-        detail
-          ? new T.Vector3(0.78, 0.32, 0.66)
-          : new T.Vector3(2.9, 1.72, 3.55)
-      )
+      .add(detail ? cropSightline() : new T.Vector3(-0.82, 1.15, -2.92))
     orbit.update()
     draw()
   }
@@ -101,197 +212,12 @@ export function createHarvesterView(
   })
 
   resize.observe(host)
-  const grid = new T.GridHelper(18, 90, 0xacbdaf, 0xc3cfc0)
+  const { legs, chassis } = assembleChassis(machine)
 
-  scene.add(grid)
+  specimens.set('chassis', chassis.clone(true))
+  const fruit = mountHarvestField(scene, farm, layers, station)
 
-  const mat = (c: number, m = 0) =>
-    new T.MeshStandardMaterial({ color: c, metalness: m, roughness: 0.46 })
-
-  const cream = mat(0xeae7d9, 0.32),
-    graphite = mat(0x323834, 0.46),
-    rim = mat(0xa9bb41, 0.4),
-    rubber = mat(0x272a27),
-    alloy = mat(0x818880, 0.68),
-    green = mat(0x397549),
-    stem = mat(0x58904b)
-
-  function mesh(
-    p: T.Object3D,
-    geo: T.BufferGeometry,
-    m: T.Material,
-    loc: Point
-  ) {
-    const o = new T.Mesh(geo, m)
-
-    o.position.set(...loc)
-    p.add(o)
-
-    return o
-  }
-
-  function box(p: T.Object3D, d: Point, loc: Point, m: T.Material) {
-    return mesh(p, new T.BoxGeometry(...d), m, loc)
-  }
-
-  function rod(
-    p: T.Object3D,
-    a: Point,
-    b: Point,
-    r: number,
-    m: T.Material,
-    r2 = r
-  ) {
-    const av = new T.Vector3(...a),
-      bv = new T.Vector3(...b),
-      v = bv.clone().sub(av)
-    const o = mesh(
-      p,
-      new T.CylinderGeometry(r2, r, v.length(), 20),
-      m,
-      av.addScaledVector(v, 0.5).toArray() as Point
-    )
-
-    o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize())
-
-    return o
-  }
-
-  function ball(
-    p: T.Object3D,
-    loc: Point,
-    r: number,
-    m: T.Material,
-    scale: Point = [1, 1, 1]
-  ) {
-    const o = mesh(p, new T.SphereGeometry(r, 28, 18), m, loc)
-
-    o.scale.set(...scale)
-
-    return o
-  }
-
-  box(machine, [0.6, 0.2, 1], [0, 0.63, 0], graphite)
-  box(machine, [0.59, 0.09, 0.96], [0, 0.68, 0], cream)
-  for (const side of [-1, 1]) {
-    box(machine, [0.028, 0.073, 0.89], [side * 0.294, 0.624, 0], cream)
-    box(machine, [0.035, 0.019, 0.28], [side * 0.309, 0.627, 0], rim)
-  }
-
-  box(machine, [0.52, 0.026, 0.79], [0, 0.878, 0], alloy)
-  for (const x of [-0.26, 0.26]) {
-    for (const y of [0.89, 1]) {
-      box(machine, [0.016, 0.016, 0.82], [x, y, 0], graphite)
-    }
-
-    for (let z = -0.39; z <= 0.4; z += 0.078) {
-      box(machine, [0.012, 0.11, 0.012], [x, 0.95, z], alloy)
-    }
-  }
-
-  for (const z of [-0.405, 0.405]) {
-    for (const y of [0.89, 1]) {
-      box(machine, [0.53, 0.016, 0.015], [0, y, z], graphite)
-    }
-  }
-
-  for (const x of [-0.18, 0.18]) {
-    box(machine, [0.05, 0.148, 0.6], [x, 0.806, 0], graphite)
-  }
-
-  const legs = stations.map((_, i) => {
-    const base = legBase(i),
-      sign = i < 2 ? 1 : -1
-    const spread = group(machine, base)
-
-    rod(spread, [0, 0, 0], [sign * 0.102, 0, 0], 0.06, graphite)
-    const hip = group(spread, [sign * 0.1, 0, 0]),
-      knee = group(hip, [0, -0.27, 0]),
-      ankle = group(knee, [0, -0.27, 0])
-
-    for (const [joint, scale] of [
-      [hip, 1],
-      [knee, 0.82]
-    ] as const) {
-      rod(
-        joint,
-        [0, -0.022, 0],
-        [0, -0.25, 0],
-        0.059 * scale,
-        cream,
-        0.041 * scale
-      )
-      rod(joint, [-0.059, 0, 0], [0.059, 0, 0], 0.058 * scale, graphite)
-      rod(joint, [sign * 0.059, 0, 0], [sign * 0.065, 0, 0], 0.036 * scale, rim)
-    }
-
-    rod(ankle, [-0.041, 0, 0], [0.041, 0, 0], 0.043, graphite)
-    box(ankle, [0.115, 0.037, 0.164], [0, -0.028, 0], rubber)
-
-    return { spread, hip, knee, ankle }
-  })
-  const [fx, fy, fz] = fruitHome
-  const vine = group(scene)
-
-  rod(
-    vine,
-    [fx + 0.18, 0, fz - 0.15],
-    [fx + 0.18, 1.23, fz - 0.15],
-    0.012,
-    green,
-    0.005
-  )
-  rod(
-    vine,
-    [fx + 0.18, 1.1, fz - 0.15],
-    [fx, fy + 0.16, fz],
-    0.008,
-    stem,
-    0.004
-  )
-  rod(vine, [fx, fy + 0.16, fz], cutSite, 0.004, stem)
-  for (let i = 0; i < 7; i++) {
-    const p: Point = [fx + 0.18, 0.22 + i * 0.13, fz - 0.15],
-      side = i % 2 === 0 ? 1 : -1
-
-    rod(vine, p, [p[0] + side * 0.123, p[1] + 0.032, p[2]], 0.004, green)
-    const leaf = ball(
-      vine,
-      [p[0] + side * 0.15, p[1] + 0.034, p[2]],
-      0.072,
-      green,
-      [1.15, 0.13, 0.55]
-    )
-
-    leaf.rotation.z = side * 0.35
-  }
-
-  const fruit = group(scene, fruitHome),
-    skin = fruitSkinColor(0.54, 0, 0.98, false, 0)
-
-  ball(
-    fruit,
-    [0, 0, 0],
-    0.049,
-    new T.MeshStandardMaterial({
-      color: new T.Color(...skin),
-      roughness: 0.45
-    }),
-    [1, 0.92, 1]
-  )
-  rod(fruit, [0, 0.04, 0], [0, cutSite[1] - fy, 0], 0.004, stem)
-  for (let i = 0; i < 5; i++) {
-    const a = (i * Math.PI * 2) / 5
-
-    rod(
-      fruit,
-      [0, 0.046, 0],
-      [Math.cos(a) * 0.027, 0.039, Math.sin(a) * 0.027],
-      0.004,
-      green,
-      0.001
-    )
-  }
+  fruit.position.copy(cropCenter)
 
   let apply: ((s: Session) => void) | undefined
   const armParts: ((s: Session) => void)[] = []
@@ -308,7 +234,6 @@ export function createHarvesterView(
       for (let i = 0; i < 4; i++) {
         const base = group(machine, armBase(i))
 
-        rod(base, [0, -0.059, 0], [0, 0.012, 0], 0.076, graphite)
         const turning = group(base),
           arm = i === 3 ? template : template.clone(true)
 
@@ -333,6 +258,29 @@ export function createHarvesterView(
           blade = part('Blade_pivot')
         const grip = makeGripper()
 
+        if (i === 0) {
+          const bare = arm.clone(true)
+
+          bare.getObjectByName('Detachable_shears')?.removeFromParent()
+          specimens.set('arm', bare)
+          specimens.set('shears', shears.clone(true))
+          const hand = grip.group.clone(true)
+
+          hand.rotation.z = -Math.PI / 2
+          specimens.set('gripper', hand)
+          const leg = legs[2]
+
+          leg.hip.rotation.x = -0.52
+          leg.knee.rotation.x = 1.14
+          leg.ankle.rotation.x = -0.62
+          const limb = leg.spread.clone(true)
+
+          limb.position.set(0, 0, 0)
+          specimens.set('leg', limb)
+        }
+
+        grip.group.scale.setScalar(harvestToolScale)
+        shears.scale.setScalar(harvestToolScale)
         socket.add(grip.group)
         armParts.push((s) => {
           const a = s.arms[i]
@@ -346,7 +294,7 @@ export function createHarvesterView(
           shears.visible = a.tool === 'shears'
           blade.rotation.z = (-15 * rad * a.stroke) / 100
           for (const f of grip.fingers) {
-            f.rotation.z = (8 - (25 * a.stroke) / 100) * rad
+            f.rotation.z = fingerAngle(a.stroke) * rad
           }
         })
       }
@@ -363,6 +311,8 @@ export function createHarvesterView(
         cam.position.add(shift)
         orbit.target.add(shift)
         cropCenter.set(...s.fruit.position)
+        sun.position.z = s.phase * stride - 2.5
+        sun.target.position.z = s.phase * stride
         machine.position.z = s.phase * stride
         legs.forEach((l, i) => {
           const a = s.legs[i]
@@ -377,6 +327,12 @@ export function createHarvesterView(
         draw()
       }
 
+      machine.traverse((o) => {
+        if (o instanceof T.Mesh) {
+          o.castShadow = true
+        }
+      })
+      assembled = true
       ready()
     })
     .catch(() => {
@@ -391,6 +347,37 @@ export function createHarvesterView(
     },
 
     focus,
+
+    inspect(part: ReviewPart) {
+      specimen?.removeFromParent()
+      specimen = specimens.get(part)
+      if (!specimen) {
+        return
+      }
+
+      review.add(specimen)
+      const bounds = new T.Box3().setFromObject(specimen)
+
+      bounds.getCenter(orbit.target)
+      const size = bounds.getSize(new T.Vector3())
+      const direction = {
+        chassis: [1.24, 0.85, -0.89],
+        arm: [0.85, 0.75, 1.5],
+        shears: [0.72, 0.7, 1.4],
+        gripper: [0.32, 0.78, 1.2],
+        leg: [-1, 0.25, 0.38]
+      }[part]
+      const span = Math.max(size.y, size.z / cam.aspect, size.x / cam.aspect)
+      const distance =
+        (span * 0.65) / Math.tan((cam.fov * Math.PI) / 360) +
+        Math.min(size.x, size.z) * 0.55
+
+      cam.position
+        .copy(orbit.target)
+        .addScaledVector(new T.Vector3(...direction).normalize(), distance)
+      orbit.update()
+      draw()
+    },
 
     dispose() {
       disposed = true

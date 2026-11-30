@@ -108,6 +108,11 @@ for i,(length, h) in enumerate(zip(lengths,(.052,.046,.042))):
     if i == 0:
         profile('Shoulder cheek',joint,[(-.061,.023),(-.035,.042),(-.017,.027),(-.023,.006),(-.021,-.011),(-.049,-.023),(-.063,-.008)],.010,ivory,.004,-.052)
         profile('Inspection inset',joint,[(.080,-.006),(.132,-.006),(.145,-.019),(.074,-.019)],.002,inset,.001,-.85*h)
+    # Two narrow shell breaks and mirrored fasteners remain visible from either arm side.
+    for side in [-1,1]:
+        for u in [.19,.79]:
+            pin('Countersunk link seat', joint,(u*length,side*.87*h,.015),.0045,.003,'y',inset)
+            pin('Fastener core',joint,(u*length,side*(.87*h+.002),.015),.002,.002,'y',black)
     if i == 1:
         profile('Service hatch',joint,[(.20,.003),(.28,.003),(.28,-.014),(.20,-.014)],.0015,steel,.001,-.85*h)
     for u in [.16,.88]:
@@ -145,10 +150,21 @@ profile('Blade bevel',blade,[(.026,.005),(.088,.009),(.151,.009),(.203,.001),(.1
 profile('Blade linkage',blade,[(-.02,.018),(.006,.03),(.055,.03),(.069,.024),(.062,.012),(.011,.013)],.021,black,.003)
 profile('Link inset',blade,[(.005,.022),(.015,.026),(.046,.025),(.048,.017),(.012,.017)],.002,lime,.001,-.012)
 
+# Exposed service side of the shear gearbox and pivoted link.
+for side in [-1,1]:
+    for x,z,r in [(.091,0,.032),(.152,.001,.022)]:
+        for offset,scale,m in [(.038,1,black),(.043,.81,lime if x<.1 else inset),(.046,.67,black),(.049,.25,steel)]:
+            pin('Actuator journal',tool,(x,side*offset,z),r*scale,.004,'y',m)
+    profile('Fixed jaw grip panel',tool,[(.164,-.018),(.175,-.010),(.213,-.016),(.284,-.027),(.330,-.046),(.331,-.050),(.322,-.053),(.260,-.046),(.190,-.037),(.164,-.029)],.0035,lime,.0025,side*.0155)
+    for x in [.007,.049]:
+        pin('Link pin',blade,(x,side*.014,.021),.005,.004,'y',inset)
+for i in range(6):
+    ang=i*math.tau/6
+    pin('Drive lid recess',tool,(.082+.017*math.cos(ang),.017*math.sin(ang),.057),.003,.001,'z',inset)
 bpy.context.view_layer.update()
 assert abs((wrist.matrix_world.translation-robot.matrix_world.translation).length-1.2)<1e-5
 assert tool.parent == mount and blade.parent == tool
-bpy.ops.export_scene.gltf(filepath=str(OUT/'arm.glb'),export_format='GLB',export_yup=True)
+bpy.ops.export_scene.gltf(filepath=str(OUT/'arm.glb'),export_format='GLB',export_yup=True,export_apply=True)
 scene.render.engine='CYCLES'
 scene.cycles.samples=10
 scene.cycles.use_denoising=True

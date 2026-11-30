@@ -6,7 +6,14 @@ import {
   useFarmConfiguration
 } from './configuration-editor'
 import { configurationSite } from '../domain/farm-configuration'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import core from '@asyra/core'
 import { bootstrap, type FarmRuntime } from '../runtime/bootstrap'
 import { createWorkbenchInputKeyCombinations } from '../runtime/input-shortcuts'
@@ -54,13 +61,43 @@ function Brand() {
   )
 }
 
+const Harvester = lazy(() =>
+  import('./harvester').then((module) => ({ default: module.Harvester }))
+)
+
+const robotRoute = () =>
+  new URLSearchParams(location.search).get('workspace') === 'robot'
+
 export function Workbench() {
   const { t } = useTranslation()
   const [runtime, setRuntime] = useState<FarmRuntime | null>(null)
 
+  const [operating, setOperating] = useState(robotRoute)
+
+  useEffect(() => {
+    const sync = () => setOperating(robotRoute())
+
+    window.addEventListener('popstate', sync)
+
+    return () => window.removeEventListener('popstate', sync)
+  }, [])
+
+  function navigate(active: boolean) {
+    const url = new URL(location.href)
+
+    if (active) {
+      url.searchParams.set('workspace', 'robot')
+    } else {
+      url.searchParams.delete('workspace')
+    }
+
+    history.pushState(null, '', url)
+    setOperating(active)
+  }
+
   return (
     <ConfigurationRuntime.Provider value={runtime}>
-      <div className="min-h-screen">
+      <div className="min-h-screen" hidden={operating && !!runtime}>
         <header className="flex min-h-20 flex-wrap items-center justify-between gap-4 border-b border-[#dce1d6] bg-[#fafbf7] px-5 py-4 lg:px-8">
           <Brand />
           <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -76,6 +113,19 @@ export function Workbench() {
             <a
               className="rounded-lg bg-[#2e5741] px-3 py-2 text-white"
               href="?workspace=robot"
+              onClick={(event) => {
+                if (
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                ) {
+                  return
+                }
+
+                event.preventDefault()
+                navigate(true)
+              }}
             >
               {t('machine.title')}
             </a>
@@ -116,6 +166,11 @@ export function Workbench() {
           </footer>
         </main>
       </div>
+      {operating && runtime && (
+        <Suspense>
+          <Harvester runtime={runtime} leave={() => navigate(false)} />
+        </Suspense>
+      )}
     </ConfigurationRuntime.Provider>
   )
 }

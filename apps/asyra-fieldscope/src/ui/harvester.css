@@ -53,3 +53,24 @@
     min-height: 310px;
   }
 }
+.machine-reference {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  margin: 0;
+  width: clamp(110px, 29%, 285px);
+  background: #fff;
+  border: 1px solid #ced5cd;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.machine-reference img {
+  width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+}
+.machine-reference figcaption {
+  font-size: 12px;
+  padding: 4px 8px;
+  color: #475b4c;
+}

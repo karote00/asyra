@@ -1,19 +1,29 @@
 import { it, expect } from 'vitest'
 import {
   initialSession,
+  shinLength,
+  thighLength,
+  harvestToolScale,
   aim,
   actuate,
   advance,
   poseArm,
   equip,
   toolPoint,
-  fruitHome,
   inBasket,
   gait,
+  type Point,
   stride
 } from '../harvester-session'
+const fruitHome: Point = [1.2, 0.9, 0]
+const target = {
+  center: fruitHome,
+  radius: 0.013,
+  cutSite: [1.2, 0.93, 0] as Point
+}
+
 it('requires a local closing stroke on a supported pedicel and carries only a separated fruit', () => {
-  const s = initialSession()
+  const s = initialSession(target)
 
   expect(aim(s, 1)).toBe(true)
   actuate(s, 1, 100)
@@ -22,11 +32,12 @@ it('requires a local closing stroke on a supported pedicel and carries only a se
   expect(s.fruit.holder).toBeNull()
   actuate(s, 0, 0)
   expect(aim(s, 0)).toBe(true)
-  toolPoint(s, 0, [0.205, 0, 0]).forEach((v, k) =>
+  toolPoint(s, 0, [0.205 * harvestToolScale, 0, 0]).forEach((v, k) =>
     expect(v).toBeCloseTo(fruitHome[k], 6)
   )
   actuate(s, 0, 100)
   expect(s.fruit.holder).toBe(0)
+  expect(s.arms[0].stroke).toBeLessThan(100)
   equip(s, 0, 'empty')
   expect(s.arms[0].tool).toBe('gripper')
   actuate(s, 1, 0)
@@ -54,8 +65,8 @@ it('keeps stance feet stationary and lifts at most one swing foot', () => {
       b = ((l.hip + l.knee) * Math.PI) / 180
 
     return [
-      stride * t - 0.27 * (Math.sin(a) + Math.sin(b)),
-      0.51 - 0.27 * (Math.cos(a) + Math.cos(b))
+      stride * t - thighLength * Math.sin(a) - shinLength * Math.sin(b),
+      0.51 - thighLength * Math.cos(a) - shinLength * Math.cos(b)
     ]
   }
 
@@ -78,7 +89,7 @@ it('keeps stance feet stationary and lifts at most one swing foot', () => {
     expect(stance).toBeGreaterThanOrEqual(3)
   }
 
-  const s = initialSession()
+  const s = initialSession(target)
 
   advance(s, 1)
   expect(s.phase).toBe(1)
