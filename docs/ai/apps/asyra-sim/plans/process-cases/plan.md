@@ -3,9 +3,10 @@
 ## Status and task association
 
 Created 2026-11-07. Revised 2026-11-30 against main at `9ecf4c9af`.
-Milestone E implements the synthetic etching workbench. Lithography and the
-geometry transfer remain planned. Each case uses self-authored MIT numerical code and
-synthetic parameters. Existing App dependencies supply the runtime.
+Milestone E delivers the patterned wafer oxide experiment and the directional
+section benchmark. Lithography and its handoff remain planned. Each case uses
+self-authored MIT numerical code. The wafer spec records public measurement
+comparisons and the terms for including data in the MIT project.
 
 This plan owns the process experiments. The coordinating agent in this user-owned
 chat owns closeout with user product acceptance. R0 and M6 retain their existing

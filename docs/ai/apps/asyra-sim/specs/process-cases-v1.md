@@ -3,12 +3,13 @@
 ## Status and authority
 
 Product contract, revised 2026-11-30. The process flow records accepted
-implementation evidence for individual steps. The user selected self-authored implementations under
-MIT, with no external solver code, experimental datasets, literature fixtures or
-new research dependency for these two cases. Existing Asyra dependencies remain.
-General mathematical knowledge may be independently derived and implemented;
-previously inspected third-party implementations must not be translated or copied.
-No third-party numerical code or data is imported by this plan.
+implementation evidence for individual steps. The numerical implementations are original Asyra code under MIT. Public
+measurements may be used for comparison. Before distributing any external
+data file with Asyra, verify that its source grants redistribution, modification
+and commercial use consistent with the project's MIT distribution, and retain
+its provenance and applicable notices. Keep the original license of external
+material explicit. The wafer case ships original example inputs and has no
+third-party solver or bundled experimental dataset.
 
 The first case transfers patterned resist openings into silicon dioxide on a
 silicon wafer. A separate synthetic section benchmark verifies directional
@@ -97,6 +98,33 @@ retain its reference and readings with the recipe. Export holdout residuals,
 bias and RMS under their own measurement reference. The stripped-wafer export
 contains the complete continuous-field run, material stack, units and method.
 Neither comparison certifies a production bath or across-wafer uniformity.
+
+### External check of vertical oxide removal
+
+At implementation revision `f34aeaed1`, run the default wafer for 60 s and
+select the center die after strip. The opening retains 400 nm of the original
+500 nm film, giving a modeled vertical rate of 100 nm/min. The two reported
+measurements below were checked after fixing that input. Differences are model
+minus measurement.
+
+- Liang et al. measured 85 nm/min for thermally oxidized silicon dioxide in
+  their room-temperature buffered bath. The model is 15 nm/min higher
+  (17.6%). The comparison uses the thermal control in Table 2.
+  <a href="https://doi.org/10.3390/coatings12101411" target="_blank" rel="noopener noreferrer">Liang et al., Coatings (2022), section 3.2.3</a>.
+- Kirchner et al. measured a vertical rate of 1.8 ± 0.2 nm/s for wet thermal
+  oxide in their buffered bath across multiple sites and samples. Converted to
+  nm/min, this is 108 ± 12. The model is 8 nm/min lower, within that reported
+  range. Their Ti/Au mask enhanced lateral etching. This comparison uses only
+  vertical removal in the opening.
+  <a href="https://doi.org/10.1002/smll.202002290" target="_blank" rel="noopener noreferrer">Kirchner et al., Small (2020), Table 1 and accompanying measurements</a>.
+
+The studies used different baths. Each comparison checks the scale of an assumed
+rate; neither supplies a radial rate map or a resist-masked profile for this
+recipe. A facility-specific accuracy claim requires matched material, bath and
+independent measurements. The publications are © their respective authors and
+carry <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+This document cites individual measured facts and gives Asyra's own conversions
+and comparisons. The articles, tables, images and raw datasets remain external.
 
 ## Etching case
 
