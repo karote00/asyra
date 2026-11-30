@@ -561,7 +561,7 @@ The single subdivided shell carries both arms, the back and the seat deck.
 The rounded arm ends continue down to the front rail. The cushion cheeks
 follow the inside arm surfaces and the front rail supports the cushion nose.
 The cushion and four tapered feet are separately editable. The saved study
-measures 743 × 733 × 686 mm across its evaluated surfaces. These are the
+measures 743 × 736 × 685 mm across its evaluated surfaces. These are the
 dimensions of the photographic study. The live asset retains its own dimensions.
 
 The right and three-quarter cameras were estimated by reflecting the near
@@ -573,19 +573,19 @@ file. The front, rear and overhead cameras retain the preceding poses.
 
 | Photograph | Whole-chair silhouette IoU | Exposed cushion IoU |
 | --- | ---: | ---: |
-| Front | 95.5% | 90.4% |
-| Right | 93.9% | 63.2% |
-| Rear | 93.7% | — |
-| Overhead | 91.3% | 94.9% |
-| Three-quarter | 92.7% | 93.5% |
+| Front | 96.1% | 89.3% |
+| Right | 94.1% | 63.1% |
+| Rear | 94.0% | — |
+| Overhead | 91.0% | 94.6% |
+| Three-quarter | 92.7% | 93.2% |
 
 IoU divides the overlapping area of two masks by their union. Each image uses
 one translation and a single uniform scale for the entire chair. The cushion
 uses that same registration, including where the arm occludes it. On the right
 the exposed cushion is a narrow strip. The comparison measures its position
-and width together. The mean near/far crown distances are 5.2/5.0 pixels on the
-right and 9.1/6.4 pixels in three-quarter at a registered chair height of 480
-pixels. The lower side-panel shading cue measures 2.9 and 20.7 pixels
+and width together. The mean near/far crown distances are 5.1/5.2 pixels on the
+right and 8.4/4.7 pixels in three-quarter at a registered chair height of 480
+pixels. The lower side-panel shading cue measures 2.2 and 16.2 pixels
 respectively using the existing surface-normal estimator.
 
 The following camera calibration comparison predates the cushion revision.
@@ -600,26 +600,39 @@ The saved six meshes have closed control surfaces and smooth shading. All
 four feet meet the floor. At a height of 290 mm, 64 side-clearance measurements
 over 385 mm of cushion depth range from 1.30 to 2.22 mm.
 
-The upper rim flows into both shoulders. The rear outline in plan follows a
-single outward curve, and the inner lining widens its turn into each arm.
-Across a 500 mm span, the largest heading change of the upper silhouette
-decreased from 21.09° to 9.96° per 10 mm of width. The rear outline turns
-by at most 5.74° over the same interval. The lining is checked separately on
-both sides at heights of 500, 540 and 580 mm, using 10 mm steps along its
-surface. At 500 mm the largest turn decreased from 29.96° to 17.72°.
+The arm roll continues from the base of one front arm, around the upper back
+and down the opposite arm. Two curved side darts meet that roll and descend
+toward the lower side returns. Each inside shoulder has a separate join from
+the crest to the cushion. Three editable Blender curve objects drive local
+compression of the subdivided shell and the fine groove in the clay material.
+The cushion and foot control coordinates and transforms match the preceding
+white study exactly.
 
-The revised rear and overhead silhouettes have more overlap with the photos.
-The frontal silhouette has slightly less (95.5% versus 96.0%), especially at
-the shoulders. The comparison uses the same five saved camera poses.
+Across 500 mm of back width the peak heading change per 10 mm is 12.34° at
+the crest and 4.46° at the outer rear contour in plan. The preceding study
+measured 9.96° and 5.74°. The lining reaches a peak of 21.19° over 10 mm at
+500 mm height. The same five cameras show better frontal, side and rear mask
+overlap, similar oblique overlap and slightly less overhead overlap.
 
-[Reference, accepted cushion checkpoint and revised backrest in five views](../lounge-furnishings/review/armchair-backrest-five-views.jpg)
+The photographic seam check registers the whole chair, then measures the
+mean distance from hand-traced stitch landmarks to the corresponding
+projected guide. With chair height set to 480 pixels, the rear cross seam
+measures 5.8 pixels. The right outer roll and dart measure 8.2 and 7.9 pixels.
+In the oblique view they measure 9.5 and 9.7 pixels. The inner join has the
+largest residual, 22.9 pixels overhead and 23.4 pixels obliquely. The turn
+of the inner shoulder and the placement of that join remain visibly different
+from the photographs. Mask overlap alone does not measure this discrepancy.
+
+[Photographic seam landmarks](../lounge-furnishings/review/armchair-seam-traces.json) |
+[Original, previous and revised white model at the same five angles](../lounge-furnishings/review/armchair-tailoring-five-views.jpg) |
+[Previous backrest comparison](../lounge-furnishings/review/armchair-backrest-five-views.jpg)
 
 The earlier cushion had a shallow reversal at the center rear and abrupt turns
 at the back corners. The revised cushion and inside back lining follow the same
 rounded rear contour. Ninety radial clearance measurements at 290 and 310 mm
 height now range from 1.55 to 3.49 mm. The preceding maximum was 13.53 mm.
 Across the central 305 columns of the overhead photograph, the mean vertical
-error of the rear edge is 1.68 pixels and the 95th percentile is 3 pixels.
+error of the rear edge is 0.97 pixels and the 95th percentile is 6 pixels.
 
 The removable cushion has a continuous convex crown that turns into its front
 face. To check for a trough, take three vertical rays along each of 748 short

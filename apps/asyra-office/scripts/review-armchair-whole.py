@@ -4,11 +4,86 @@ In Blender, --sample writes surface evidence, --verify rechecks it and --render
 captures the five saved cameras. In the image-review Python environment,
 --photos scores the source masks and --sheet pairs the photographs and renders.
 """
+import json
 from pathlib import Path
 from runpy import run_path
 import sys
 
 import numpy as np
+
+
+def check_seams(scene, graph, upholstery, surface):
+    material = upholstery.data.materials[0]
+    nodes = material.node_tree.nodes
+    shader = next(node for node in nodes if node.type == 'BSDF_PRINCIPLED')
+    normals = shader.inputs['Normal'].links
+    if not normals or normals[0].from_node.type != 'BUMP' or not normals[0].from_node.inputs['Height'].is_linked:
+        raise ValueError('The shell has no pressed upholstery seams')
+
+    group = upholstery.modifiers['Seam compression'].node_group
+    curves = {node.inputs['Object'].default_value.name: node.inputs['Object'].default_value
+              for node in group.nodes if node.type == 'OBJECT_INFO'}
+    def paths(name, count):
+        guide = curves[name]
+        if guide.type != 'CURVE' or len(guide.data.splines) != count:
+            raise ValueError(f'{name}: incorrect number of seam paths')
+        lines = [np.array([guide.matrix_world @ point.co.to_3d() for point in spline.points])
+                 for spline in guide.data.splines]
+        for line in lines:
+            if max(surface.find_nearest(p)[3] for p in line[::4]) > .003:
+                raise ValueError(f'{name}: seam leaves the upholstered surface')
+        if count == 2 and not np.allclose(lines[0] * [-1, 1, 1], lines[1], atol=.001):
+            raise ValueError(f'{name}: the two sides do not match')
+        return lines
+
+    roll, = paths('Outside roll and rear crown seam', 1)
+    if min(roll[0, 0], -roll[-1, 0]) < .28 or max(roll[[0, -1], 2]) > .16:
+        raise ValueError('The outer roll must reach the bottom return of both arm fronts')
+    if not np.any((abs(roll[:, 0]) < .005) & (roll[:, 1] > .28) & (roll[:, 2] > .60)):
+        raise ValueError('The roll no longer continues across the back')
+    darts = paths('Outer panel darts', 2)
+    for dart in darts:
+        if np.linalg.norm(roll - dart[0], axis=1).min() > .003 or dart[-1, 2] > .16:
+            raise ValueError('A side dart misses the roll or the lower return')
+    linings = paths('Inside shoulder joins', 2)
+    for lining in linings:
+        if lining[0, 2] - lining[-1, 2] < .15 or lining[-1, 2] > .35:
+            raise ValueError('An inside join stops above the cushion')
+        for point in lining[::6]:
+            normal = surface.find_nearest(point)[1]
+            if normal.x * np.sign(point[0]) > .25 and normal.z < .6:
+                raise ValueError('An inside join crossed onto the outside arm panel')
+
+    # Register all guides with the whole chair. Independent centering of a
+    # stitch line would erase the placement error that this check measures.
+    vertices = []
+    for obj in scene.objects:
+        if obj.type == 'MESH':
+            mesh = obj.evaluated_get(graph).data
+            xyz = np.empty((len(mesh.vertices), 3), dtype=np.float32)
+            mesh.vertices.foreach_get('co', xyz.ravel())
+            world = np.asarray(obj.matrix_world)
+            vertices.append(xyz @ world[:3, :3].T + world[:3, 3])
+    body = np.vstack(vertices)
+    segments = {'outside': roll[roll[:, 0] > 0], 'rear': roll[roll[:, 1] > .28],
+                'dart': darts[0], 'inside': linings[0]}
+    fixture = (Path(__file__).resolve().parents[3] / 'assets/asyra-office/models/'
+               'lounge-furnishings/review/armchair-seam-traces.json')
+    for view, targets in json.loads(fixture.read_text())['views'].items():
+        camera = np.asarray(scene.objects[view.title() + ' review'].matrix_world.inverted())
+        def project(points):
+            local = points @ camera[:3, :3].T + camera[:3, 3]
+            return local[:, :2] / -local[:, 2:3] * [1, -1]
+        frame = project(body)
+        scale = 480 / np.ptp(frame[:, 1])
+        offset = [300 - scale*(frame[:, 0].min()+frame[:, 0].max())/2, 10 - scale*frame[:, 1].min()]
+        for name, target in targets.items():
+            line = project(segments[name]) * scale + offset
+            distances = np.linalg.norm(np.asarray(target['points'])[:, None] - line, axis=2)
+            error = distances.min(axis=1).mean()
+            print(f'{view} {name} seam: mean photographic landmark distance {error:.2f} px')
+            if error > target['maxMeanPixels']:
+                raise ValueError(f'{view} {name} seam misses the photographic landmarks')
 
 
 def sample(output, verify=False):
@@ -38,6 +113,7 @@ def sample(output, verify=False):
                 raise ValueError(f'{name}: ground contact at {floor:.5f} m')
 
     shell, seat = [BVHTree.FromObject(scene.objects[name], graph) for name in review['PARTS'][:2]]
+    check_seams(scene, graph, scene.objects[review['PARTS'][0]], shell)
     # Measure the shell from the front, overhead and inside the shoulders.
     # The projected edges must turn progressively in both camera directions.
     back_stations = np.linspace(-.25, .25, 51)
