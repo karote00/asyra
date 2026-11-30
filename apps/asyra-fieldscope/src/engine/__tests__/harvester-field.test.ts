@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
 import { SiteGeometry } from '../../render-app/site-geometry'
 import { buildSiteMeshes, INITIAL_VIEW } from '../../render-app/site-projection'
-import { selectHarvestStation, mountHarvestField } from '../harvester-field'
+import { selectHarvestStation, separateHarvestFruit } from '../harvester-field'
 import { release } from '../arm-bench-view'
 
 it('moves exactly the retained source triangles of one planted Yu-Nu fruit and respects crop visibility', () => {
@@ -29,7 +29,9 @@ it('moves exactly the retained source triangles of one planted Yu-Nu fruit and r
     fruit.position
   )
   const world = new T.Scene()
-  const carried = mountHarvestField(world, site, INITIAL_VIEW, station)
+  const { moving: carried } = separateHarvestFruit(site, station)
+
+  world.add(carried)
   const actual = carried.children.flatMap((part) =>
     part instanceof T.Mesh ? [Array.from(part.geometry.index.array)] : []
   )

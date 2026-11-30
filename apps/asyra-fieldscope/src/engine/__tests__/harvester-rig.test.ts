@@ -8,6 +8,7 @@ import {
   advance,
   initialSession,
   stride,
+  toolPoint,
   walkingFootprint
 } from '../../domain/harvester-session'
 import { SiteGeometry } from '../../render-app/site-geometry'
@@ -131,6 +132,26 @@ it('installs only the articulated assembly and frames all four tool sockets on g
     expect(mount.getObjectByName('Detachable_shears')?.visible).toBe(
       arm.tool === 'shears'
     )
+    const selectedTools = ['Gripper', 'Detachable_shears']
+
+    for (const name of selectedTools) {
+      const tool = mount.getObjectByName(name)
+
+      expect(
+        tool?.parent?.uuid,
+        name + ' must mount directly on the reviewed socket'
+      ).toBe(socket.uuid)
+      expect(tool?.position.toArray()).toEqual([0, 0, 0])
+      expect(tool?.scale.toArray()).toEqual([0.52, 0.52, 0.52])
+    }
+
+    const contactOrigin = new Vector3(...toolPoint(pose, i, [0, 0, 0])).add(
+      new Vector3(...station.origin)
+    )
+
+    expect(
+      socket.getWorldPosition(new Vector3()).distanceTo(contactOrigin)
+    ).toBeLessThan(1e-6)
     const ndc = socket.getWorldPosition(new Vector3()).project(view)
 
     expect(

@@ -74,3 +74,56 @@
   padding: 4px 8px;
   color: #475b4c;
 }
+.scene-workspace.operating-field {
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+}
+.operating-field .workspace-canvas.bench-stage {
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+  height: auto;
+  position: relative;
+  top: 0;
+}
+.operating-field .bench-panel {
+  grid-column: 2;
+  grid-row: 2;
+  overflow: auto;
+  height: 610px;
+  border-radius: 0;
+}
+.operating-field .bench-view-label {
+  pointer-events: auto;
+  left: auto;
+  right: 12px;
+}
+.operating-field .bench-caption {
+  bottom: 53px;
+}
+.machine-specimen {
+  position: absolute;
+  inset: 0;
+  background: #f1f0eb;
+}
+.operating-field .workspace-toolbar > button {
+  display: none;
+}
+@media (max-width: 760px) {
+  .scene-workspace.operating-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .operating-field .bench-panel {
+    grid-column: 1;
+    grid-row: 3;
+    height: auto;
+  }
+}
+.machine-blocked {
+  padding: 10px 14px;
+  background: #fff2d9;
+  color: #764710;
+  font-size: 14px;
+}
+.operating-field .machine-select select {
+  max-width: 62%;
+}

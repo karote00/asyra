@@ -1,0 +1,211 @@
+import { readFile } from 'node:fs/promises'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { expect, it } from 'vitest'
+import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
+import { advance, initialSession } from '../../domain/harvester-session'
+import { SiteGeometry } from '../../render-app/site-geometry'
+import { INITIAL_VIEW, buildSiteMeshes } from '../../render-app/site-projection'
+import { assembleHarvester } from '../harvester-rig'
+import { selectHarvestStation } from '../harvester-field'
+import { createHarvestClearance } from '../harvester-clearance'
+
+async function fixture() {
+  const bytes = await readFile(
+    new URL('../../../design/arm-study/arm.glb', import.meta.url)
+  )
+  const { scene } = await new GLTFLoader().parseAsync(
+    Uint8Array.from(bytes).buffer,
+    ''
+  )
+  const rig = assembleHarvester(scene)
+  const geometry = new SiteGeometry()
+  const site = geometry.prepareScene(
+    DEFAULT_CONFIGURATION,
+    buildSiteMeshes(DEFAULT_CONFIGURATION, geometry)
+  )
+  const station = selectHarvestStation(
+    site,
+    DEFAULT_CONFIGURATION,
+    INITIAL_VIEW
+  )
+
+  if (!station) {
+    throw new Error('Expected in-bay operating station')
+  }
+
+  return { rig, site, station }
+}
+
+it('keeps blocked crop approaches on their last accepted pose and admits folded travel', async () => {
+  const { site, rig, station } = await fixture()
+  const guard = createHarvestClearance(site, station, rig)
+  const state = initialSession(station.target)
+  const walk = structuredClone(state)
+
+  advance(walk, 0.6, station.travel)
+  expect(guard.check(state, walk)).toBeNull()
+  rig.update(state)
+  const start = structuredClone(state)
+
+  expect(guard.plan(state, 0, false)).toBeUndefined()
+  expect(state).toEqual(start)
+  expect(
+    rig.machine.getObjectByName('arm-0')?.getObjectByName('Shoulder')?.rotation
+      .z
+  ).toBeCloseTo((state.arms[0].shoulder * Math.PI) / 180)
+})
+
+it('blocks a thin net crossed between two disjoint walking endpoints in either direction', async () => {
+  const { site, rig, station } = await fixture()
+  const mesh = site.meshes.find((m) => m.layer === 'net')
+
+  if (!mesh) {
+    throw new Error('Missing net geometry')
+  }
+
+  const barrier = {
+    ...mesh,
+    descriptor: {
+      ...mesh.descriptor,
+      position: station.origin,
+      rotation: [0, 0, 0, 1] as const,
+      instances: undefined,
+      shape: {
+        kind: 'triangles' as const,
+        positions: [-2, 0, 2, 2, 0, 2, 2, 3, 2, -2, 3, 2],
+        indices: [0, 1, 2, 0, 2, 3]
+      }
+    }
+  }
+  const guard = createHarvestClearance(
+    { ...site, meshes: [barrier] },
+    station,
+    rig
+  )
+  const start = initialSession(null)
+  const end = structuredClone(start)
+
+  advance(end, 16, station.travel)
+  expect(guard.check(start, end)).toBe('net')
+  expect(guard.check(end, start)).toBe('net')
+})
+
+it('withholds the cutter when the reviewed gripper occupies the short-stem cutting corridor', async () => {
+  const { rig, site, station } = await fixture()
+  const { actuate } = await import('../../domain/harvester-session')
+  const source = {
+    center: [1.12, 1.06, 0] as [number, number, number],
+    cutSite: [1.12, 1.095, 0] as [number, number, number],
+    radius: 0.013,
+    halfHeight: 0.022
+  }
+  const guard = createHarvestClearance({ ...site, meshes: [] }, station, rig)
+  const held = guard.plan(initialSession(source), 0, false)?.at(-1)
+
+  if (!held) {
+    throw new Error('Missing support pose')
+  }
+
+  actuate(held, 0, 100)
+  expect(held.fruit.holder).toBe(0)
+  const before = structuredClone(held)
+
+  expect(guard.plan(held, 1, false)).toBeUndefined()
+  expect(held).toEqual(before)
+})
+
+it('retains the wrist attachment and deposits a supported load in a clear work envelope', async () => {
+  const { rig, site, station } = await fixture()
+  const { actuate, aim, equip, inBasket, poseArm, trayHeight } =
+    await import('../../domain/harvester-session')
+  const source = {
+    center: [0.18, 1.23, 0.16] as [number, number, number],
+    cutSite: [0.18, 1.33, 0.16] as [number, number, number],
+    radius: 0.013,
+    halfHeight: 0.022
+  }
+  const guard = createHarvestClearance({ ...site, meshes: [] }, station, rig)
+  const initial = initialSession(source)
+  const grip = guard.plan(initial, 0, false)?.at(-1)
+
+  expect(grip, 'gripper approach').toBeDefined()
+  if (!grip) {
+    throw new Error('Missing grip pose')
+  }
+
+  const held = structuredClone(grip)
+
+  actuate(held, 0, 100)
+  expect(guard.check(grip, held)).toBeNull()
+  expect(held.fruit.holder).toBe(0)
+  equip(held, 0, 'empty')
+  expect(held.arms[0].tool).toBe('gripper')
+  const cutter = guard.plan(held, 1, false)?.at(-1)
+
+  expect(cutter, 'separate cutting corridor').toBeDefined()
+  if (!cutter) {
+    throw new Error('Missing cutter pose')
+  }
+
+  const cut = structuredClone(cutter)
+
+  actuate(cut, 1, 100)
+  expect(guard.check(cutter, cut)).toBeNull()
+  expect(cut.fruit.cut).toBe(true)
+  const over = guard.plan(cut, 0, true)?.at(-1)
+
+  expect(over, 'loaded transfer').toBeDefined()
+  if (!over) {
+    throw new Error('Missing over pose')
+  }
+
+  expect(inBasket(over, over.fruit.position)).toBe(true)
+  const atRim = structuredClone(over)
+
+  actuate(atRim, 0, 0)
+  expect(guard.check(over, atRim)).toBe('basket')
+
+  // Lift the mounted gripper clear of the rim before opening its fingers.
+  const lifted = structuredClone(over)
+
+  poseArm(lifted, 0, 'elbow', over.arms[0].elbow + 4)
+  expect(guard.check(over, lifted)).toBeNull()
+  expect(inBasket(lifted, lifted.fruit.position)).toBe(true)
+  const released = structuredClone(lifted)
+
+  actuate(released, 0, 0)
+  expect(guard.check(lifted, released)).toBeNull()
+  expect(released.fruit.placed).toBe(true)
+  expect(released.fruit.position[1]).toBeCloseTo(trayHeight + source.halfHeight)
+  expect(released.fruit.holder).toBeNull()
+  expect(released.arms[0].tool).toBe('gripper')
+  expect(aim(released, 0, true)).toBe(false)
+})
+
+it('stops a closing blade inside the other mounted tool even when the pedicel is supported', async () => {
+  const { rig, site, station } = await fixture()
+  const { actuate, aim } = await import('../../domain/harvester-session')
+  const point: [number, number, number] = [1.08, 1.1, 0]
+  const state = initialSession({
+    center: point,
+    cutSite: point,
+    radius: 0.013,
+    halfHeight: 0.022
+  })
+  const guard = createHarvestClearance({ ...site, meshes: [] }, station, rig)
+
+  expect(aim(state, 0)).toBe(true)
+  actuate(state, 0, 100)
+  expect(state.fruit.holder).toBe(0)
+  const collision = aim(state, 1, false, (pose) => {
+    const command = structuredClone(pose)
+
+    actuate(command, 1, 100)
+
+    return guard.check(pose, command) === 'arm'
+  })
+
+  expect(collision).toBe(true)
+  expect(state.fruit.cut).toBe(false)
+  expect(state.arms[1].stroke).toBe(0)
+})

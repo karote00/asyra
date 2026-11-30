@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {
   armBase,
+  basket,
+  trayHeight,
   legBase,
   thighLength,
   shinLength,
@@ -180,6 +182,36 @@ export function assembleChassis(machine: T.Group) {
     panel(chassis, [0, 0.751, z], [0.39, 0.026, 0.016], 0.004, graphite)
   }
 
+  const receivingTray = new T.Group()
+
+  receivingTray.name = 'receiving-basket'
+  chassis.add(receivingTray)
+  panel(
+    receivingTray,
+    [0, trayHeight - 0.014, 0],
+    [2 * basket.halfWidth + 0.014, 0.028, 2 * basket.halfLength + 0.014],
+    0.009,
+    lid
+  )
+  const wallY = trayHeight + basket.wallHeight / 2
+
+  for (const side of [-1, 1]) {
+    panel(
+      receivingTray,
+      [side * (basket.halfWidth + 0.0035), wallY, 0],
+      [0.007, basket.wallHeight, 2 * basket.halfLength + 0.014],
+      0.003,
+      ivory
+    )
+    panel(
+      receivingTray,
+      [0, wallY, side * (basket.halfLength + 0.0035)],
+      [2 * basket.halfWidth, basket.wallHeight, 0.007],
+      0.003,
+      ivory
+    )
+  }
+
   function group(p: T.Object3D, pos: Point) {
     const g = new T.Group()
 
@@ -233,7 +265,16 @@ export function assembleChassis(machine: T.Group) {
   const legs = stations.map((_, i) => {
     const side = i < 2 ? 1 : -1,
       fore = i % 2 === 0 ? -1 : 1
-    const port = group(chassis, armBase(i))
+    const mount = armBase(i)
+
+    panel(
+      chassis,
+      [mount[0], (mount[1] + 0.73) / 2, mount[2]],
+      [0.073, mount[1] - 0.73, 0.085],
+      0.012,
+      graphite
+    )
+    const port = group(chassis, mount)
 
     hub(port, side, 0.051, 0.05)
     const spread = group(machine, legBase(i))

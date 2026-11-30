@@ -58,22 +58,30 @@ test('walks and operates independent joints', async ({
   await page.getByRole('link', { name: '返回溫室' }).click()
   await expect(page.getByText('空間模型已就緒')).toBeVisible()
 })
-test('grasps cuts transports and releases one fruit', async ({
+test('keeps an obstructed fruit attached through attempted grasp and cutting commands', async ({
   directConsole: page
-}, info) => {
+}) => {
+  const caption = page.locator('.bench-caption')
+  const fruit = await page
+    .getByRole('combobox', { name: '目標果實' })
+    .inputValue()
+
   await page.getByRole('button', { name: '對準作物' }).click()
+  await expect(page.getByRole('alert')).toContainText('動作受阻')
   await page.getByRole('slider', { name: '夾指閉合' }).fill('100')
-  await expect(page.locator('.bench-caption')).toContainText('果實已托住')
+  await expect(caption).toContainText('果實連接果梗')
   await page.getByLabel('部位').selectOption('1')
   await page.getByRole('button', { name: '對準作物' }).click()
-  await page.getByRole('button', { name: '作物近照' }).click()
   await page.getByRole('slider', { name: '剪刃閉合' }).fill('100')
-  await expect(page.locator('.bench-caption')).toContainText('果梗已切斷')
-  await page.screenshot({ path: info.outputPath('cut.png') })
+  await expect(caption).toContainText('果實連接果梗')
   await page.getByLabel('部位').selectOption('0')
-  await page.getByRole('button', { name: '移至果籃' }).click()
-  await page.getByRole('slider', { name: '夾指閉合' }).fill('0')
-  await expect(page.locator('.bench-caption')).toContainText('已放入果籃')
+  await expect(page.getByRole('button', { name: '移至果籃' })).toHaveCount(0)
+  await expect(page.getByRole('combobox', { name: '目標果實' })).toHaveValue(
+    fruit
+  )
+  await expect(
+    page.getByRole('button', { name: '前進', exact: true })
+  ).toBeEnabled()
 })
 
 test('compares five assembled components with their selected drawings', async ({
@@ -137,4 +145,51 @@ test('opens the planted greenhouse with the articulated harvester', async ({
 
   await expect(scene.getByRole('img', { name: '四足採收機器人' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('greenhouse-harvester.png') })
+})
+
+test('operates on the same navigable greenhouse canvas', async ({ page }) => {
+  await page.goto('/')
+  const viewport = page.getByTestId('scene')
+  const canvas = await viewport.locator('canvas').elementHandle()
+
+  await page.getByRole('link', { name: '整機操作台' }).click()
+  await page.locator('.harvester .bench-panel:not(:disabled)').waitFor()
+  await expect(viewport).toBeVisible()
+  expect(
+    await viewport
+      .locator('canvas')
+      .evaluate((el, original) => el === original, canvas)
+  ).toBe(true)
+  await viewport.focus()
+  const before = await viewport.screenshot()
+
+  await page.keyboard.down('w')
+  await page.waitForTimeout(180)
+  await page.keyboard.up('w')
+  expect((await viewport.screenshot()).equals(before)).toBe(false)
+})
+
+test('holds the last safe greenhouse pose when the selected tomato has no clear approach', async ({
+  directConsole: page
+}, info) => {
+  const before = await page
+    .locator('.bench-panel input[type=range]')
+    .evaluateAll((inputs) =>
+      inputs.map((input) => (input as HTMLInputElement).value)
+    )
+
+  await page.getByRole('button', { name: '對準作物' }).click()
+  await expect(page.getByRole('alert')).toContainText('動作受阻')
+  expect(
+    await page
+      .locator('.bench-panel input[type=range]')
+      .evaluateAll((inputs) =>
+        inputs.map((input) => (input as HTMLInputElement).value)
+      )
+  ).toEqual(before)
+  await expect(page.locator('.bench-caption')).toContainText('果實連接果梗')
+  await page.getByTestId('scene').scrollIntoViewIfNeeded()
+  await page
+    .locator('.scene-workspace')
+    .screenshot({ path: info.outputPath('blocked-harvest.png') })
 })

@@ -97,7 +97,7 @@ export function Workbench() {
 
   return (
     <ConfigurationRuntime.Provider value={runtime}>
-      <div className="min-h-screen" hidden={operating && !!runtime}>
+      <div className="min-h-screen">
         <header className="flex min-h-20 flex-wrap items-center justify-between gap-4 border-b border-[#dce1d6] bg-[#fafbf7] px-5 py-4 lg:px-8">
           <Brand />
           <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -112,7 +112,7 @@ export function Workbench() {
             </a>
             <a
               className="rounded-lg bg-[#2e5741] px-3 py-2 text-white"
-              href="?workspace=robot"
+              href={operating ? './' : '?workspace=robot'}
               onClick={(event) => {
                 if (
                   event.metaKey ||
@@ -124,10 +124,10 @@ export function Workbench() {
                 }
 
                 event.preventDefault()
-                navigate(true)
+                navigate(!operating)
               }}
             >
-              {t('machine.title')}
+              {t(operating ? 'bench.return' : 'machine.title')}
             </a>
             <ReferenceLibrary />
             <LanguageSelector />
@@ -156,7 +156,7 @@ export function Workbench() {
               <FarmMetrics />
             </div>
           </div>
-          <SceneWorkspace onReady={setRuntime} />
+          <SceneWorkspace onReady={setRuntime} operating={operating} />
           <div className="mt-6">
             <CrossSection />
           </div>
@@ -166,16 +166,6 @@ export function Workbench() {
           </footer>
         </main>
       </div>
-      {operating && runtime && (
-        <Suspense>
-          <Harvester
-            farm={runtime.getScene()}
-            layers={runtime.getView()}
-            station={runtime.getHarvestStation()}
-            leave={() => navigate(false)}
-          />
-        </Suspense>
-      )}
     </ConfigurationRuntime.Provider>
   )
 }
@@ -233,20 +223,24 @@ function Metric({
 }
 
 function SceneWorkspace({
-  onReady
+  onReady,
+  operating
 }: {
+  operating: boolean
   onReady: (runtime: FarmRuntime) => void
 }) {
   const { t } = useTranslation()
   const host = useRef<HTMLDivElement>(null)
+  const [stage, setStage] = useState<HTMLDivElement | null>(null)
   const [machineState, setMachineState] = useState<
     'loading' | 'ready' | 'error'
   >('loading')
   const [runtime, setRuntime] = useState<FarmRuntime | null>(null)
-  const bay = useSyncExternalStore(
+  const station = useSyncExternalStore(
     runtime?.subscribeConfiguration ?? (() => () => undefined),
-    () => runtime?.getHarvestStation()?.bay
+    () => runtime?.getHarvestStation()
   )
+  const bay = station?.bay
   const [error, setError] = useState<unknown>(null)
   const [leftOpen, setLeftOpen] = useState(() => window.innerWidth >= 1100)
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1100)
@@ -397,7 +391,11 @@ function SceneWorkspace({
 
   return (
     <div
-      className="scene-workspace"
+      className={
+        operating
+          ? 'scene-workspace harvester operating-field'
+          : 'scene-workspace'
+      }
       data-left-open={leftOpen}
       data-right-open={rightOpen}
     >
@@ -432,6 +430,7 @@ function SceneWorkspace({
         />
       </div>
       <div
+        hidden={operating}
         id="layer-panel"
         className="workspace-panel workspace-panel-left"
         inert={!leftOpen}
@@ -445,7 +444,13 @@ function SceneWorkspace({
           )}
         </div>
       </div>
-      <div className="workspace-canvas relative min-w-0 bg-[#e8ede4]">
+      <div
+        ref={setStage}
+        className={
+          'workspace-canvas relative min-w-0 bg-[#e8ede4]' +
+          (operating ? ' bench-stage' : '')
+        }
+      >
         <div className="pointer-events-none absolute left-5 top-5 z-10">
           <div className="mb-1 text-xs font-semibold text-[#4f624b]">
             {t('scene.name')}
@@ -618,6 +623,7 @@ function SceneWorkspace({
       </div>
       <div
         id="configuration-panel"
+        hidden={operating}
         className="workspace-panel workspace-panel-right"
         inert={!rightOpen}
         aria-hidden={!rightOpen}
@@ -630,6 +636,11 @@ function SceneWorkspace({
           )}
         </div>
       </div>
+      {operating && runtime && stage && (
+        <Suspense>
+          <Harvester runtime={runtime} station={station} stage={stage} />
+        </Suspense>
+      )}
     </div>
   )
 }

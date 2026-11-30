@@ -8,20 +8,8 @@ const ArmBench = lazy(() =>
   import('./ui/arm-bench').then((module) => ({ default: module.ArmBench }))
 )
 
-const InitialHarvester = lazy(() =>
-  import('./ui/harvester').then((module) => ({
-    default: module.InitialHarvester
-  }))
-)
-
 function workspace() {
   switch (new URLSearchParams(location.search).get('workspace')) {
-    case 'robot':
-      return (
-        <Suspense>
-          <InitialHarvester />
-        </Suspense>
-      )
     case 'arm':
       return (
         <Suspense>

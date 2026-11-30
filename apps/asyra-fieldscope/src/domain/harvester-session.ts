@@ -12,6 +12,7 @@ export const armLimits = {
   shoulder: 110,
   elbow: 172,
   forearm: 165,
+  tilt: 100,
   wrist: 180
 }
 export const legLimits = { spread: 45, hip: 95, knee: 135, ankle: 95 }
@@ -26,15 +27,22 @@ export interface HarvestTarget {
   center: Point
   cutSite: Point
   radius: number
+  halfHeight: number
 }
-export const trayHeight = 0.766
+export const trayHeight = 0.782
+export const basket = {
+  halfWidth: 0.16,
+  halfLength: 0.17,
+  wallHeight: 0.044
+} as const
 export const lengths = [0.411, 0.408, 0.381] as const
+export const socketOffset = 0.066
 const rad = Math.PI / 180
 
 export const fingerAngle = (stroke: number) => 10 - 0.44 * stroke
 
 export const harvestToolScale = 0.52
-const gripX = 0.205 * harvestToolScale
+export const gripX = 0.205 * harvestToolScale
 const cutterX = 0.281 * harvestToolScale
 export const thighLength = 0.32
 export const shinLength = 0.205
@@ -43,7 +51,11 @@ export const stride = 0.27
 export const walkingFootprint = { halfWidth: 0.48, halfLength: 0.86 } as const
 
 export function armBase(i: number): Point {
-  return [i < 2 ? 0.31 : -0.31, 0.635, i % 2 === 0 ? -0.135 : 0.135]
+  return [
+    i < 2 ? 0.205 : -0.205,
+    i % 2 === 0 ? 0.83 : 1.1,
+    i % 2 === 0 ? -0.28 : 0.28
+  ]
 }
 
 export function legBase(i: number): Point {
@@ -75,10 +87,11 @@ export function gait(phase: number, i: number): Leg {
 export function initialSession(target: HarvestTarget | null) {
   return {
     arms: stations.map((_, i): Arm => ({
-      yaw: (i < 2 ? 0 : 135) * (i % 2 === 0 ? 1 : -1),
-      shoulder: 58,
-      elbow: -115,
-      forearm: 42,
+      yaw: i % 2 === 0 ? 90 : -90,
+      shoulder: 78,
+      elbow: -145,
+      forearm: 105,
+      tilt: 0,
       wrist: 0,
       tool: i % 2 === 0 ? 'gripper' : 'shears',
       stroke: 0
@@ -99,8 +112,9 @@ export type Session = ReturnType<typeof initialSession>
 
 export function inBasket(s: Session, p: Point) {
   return (
-    Math.abs(p[0]) < 0.22 &&
-    Math.abs(p[2] - s.phase * stride) < 0.36 &&
+    Math.abs(p[0]) + (s.target?.radius ?? 0) < basket.halfWidth &&
+    Math.abs(p[2] - s.phase * stride) + (s.target?.radius ?? 0) <
+      basket.halfLength &&
     p[1] >= trayHeight &&
     p[1] < trayHeight + 0.13
   )
@@ -143,9 +157,11 @@ function frame(s: Session, i: number) {
 
   for (const [k, v] of [a.shoulder, a.elbow, a.forearm].entries()) {
     angle += v * rad
-    end = sum(end, rotateZ([lengths[k] + (k === 2 ? 0.066 : 0), 0, 0], angle))
+    end = sum(end, rotateZ([lengths[k], 0, 0], angle))
   }
 
+  angle += a.tilt * rad
+  end = sum(end, rotateZ([socketOffset, 0, 0], angle))
   const base = armBase(i)
 
   base[2] += stride * s.phase
@@ -215,7 +231,7 @@ export function advance(
 export function equip(s: Session, i: number, tool: Tool) {
   const a = s.arms[i]
 
-  if (s.fruit.holder === i || (tool === 'empty') === (a.tool === 'empty')) {
+  if (s.fruit.holder !== null || (tool === 'empty') === (a.tool === 'empty')) {
     return
   }
 
@@ -265,10 +281,14 @@ export function actuate(s: Session, i: number, value: number) {
       a.stroke = Math.min(a.stroke, Math.ceil((10 - angle) / 0.44))
     }
 
-    if (f.holder === i && a.stroke < 35) {
+    if (
+      f.holder === i &&
+      a.stroke < old &&
+      aperture(a.stroke) * harvestToolScale > s.target.radius
+    ) {
       if (f.cut) {
         f.placed = inBasket(s, f.position)
-        f.position[1] = f.placed ? trayHeight : s.target.radius
+        f.position[1] = (f.placed ? trayHeight : 0) + s.target.halfHeight
       }
 
       f.holder = null
@@ -295,11 +315,17 @@ export function actuate(s: Session, i: number, value: number) {
   }
 }
 
-export function aim(s: Session, i: number, tray = false) {
+export function aim(
+  s: Session,
+  i: number,
+  tray = false,
+  accept: (pose: Session) => boolean = () => true
+) {
   const a = s.arms[i]
 
   if (
     !s.target ||
+    (tray && (!s.fruit.cut || s.fruit.holder !== i)) ||
     a.tool === 'empty' ||
     (s.fruit.holder === i && !s.fruit.cut)
   ) {
@@ -317,62 +343,91 @@ export function aim(s: Session, i: number, tray = false) {
   const base = armBase(i),
     dx = target[0] - base[0],
     dz = target[2] - base[2] - s.phase * stride
-  const roll = a.tool === 'shears' ? 90 : 0
-  const contact = rotateX(
-    a.tool === 'shears'
-      ? [cutterX, -0.018 * harvestToolScale, 0.01 * harvestToolScale]
-      : [gripX, 0, 0],
-    roll * rad
-  )
-  const distance = Math.hypot(dx, dz)
 
-  if (distance <= Math.abs(contact[2])) {
-    return false
-  }
+  for (const roll of a.tool === 'shears'
+    ? [90, -90, 0, 180, 45, -45]
+    : [0, 60, 30, 90]) {
+    const contact = rotateX(
+      a.tool === 'shears'
+        ? [cutterX, -0.018 * harvestToolScale, 0.01 * harvestToolScale]
+        : [gripX, 0, 0],
+      roll * rad
+    )
+    const distance = Math.hypot(dx, dz)
 
-  const yaw = (-Math.atan2(dz, dx) + Math.asin(contact[2] / distance)) / rad
-
-  for (const pitch of [0, -35, -65, 35, 65, 95]) {
-    const tip = rotateZ(sum([lengths[2] + 0.066, 0, 0], contact), pitch * rad)
-    const x = Math.sqrt(distance * distance - contact[2] ** 2) - tip[0],
-      y = target[1] - base[1] - tip[1]
-    const c =
-      (x * x + y * y - lengths[0] ** 2 - lengths[1] ** 2) /
-      (2 * lengths[0] * lengths[1])
-
-    if (Math.abs(c) > 1) {
-      continue
+    if (distance <= Math.abs(contact[2])) {
+      return false
     }
 
-    for (const sign of [-1, 1]) {
-      const elbow = sign * Math.acos(c),
-        shoulder =
-          (Math.atan2(y, x) -
-            Math.atan2(
-              lengths[1] * Math.sin(elbow),
-              lengths[0] + lengths[1] * c
-            )) /
-          rad
-      const candidate = {
-        yaw: ((yaw + 540) % 360) - 180,
-        shoulder,
-        elbow: elbow / rad,
-        forearm: pitch - shoulder - elbow / rad,
-        wrist: roll
-      }
+    const yaw = (-Math.atan2(dz, dx) + Math.asin(contact[2] / distance)) / rad
 
-      if (
-        Object.entries(candidate).some(
-          ([j, v]) => Math.abs(v) > armLimits[j as ArmJoint]
+    const gripPitches = [
+      55, 75, 35, 15, 0, -20, -40, -65, 95, -85, 110, -110, 45, 25, 65, -10,
+      -30, -50, -75, 85
+    ]
+    const shearPitches = [
+      -30, -50, -15, 0, -65, 20, -80, 40, 60, 80, 100, -100, 10, -40, -60
+    ]
+    const pitches = a.tool === 'gripper' ? gripPitches : shearPitches
+
+    for (const pitch of tray ? [-75, -65, -50, -40] : pitches) {
+      for (const tilt of [0, 45, -45, 80, -80, 100, -100]) {
+        const forearmPitch = pitch - tilt
+        const tip = sum(
+          rotateZ([lengths[2], 0, 0], forearmPitch * rad),
+          rotateZ(sum([socketOffset, 0, 0], contact), pitch * rad)
         )
-      ) {
-        continue
+        const x = Math.sqrt(distance * distance - contact[2] ** 2) - tip[0],
+          y = target[1] - base[1] - tip[1]
+        const c =
+          (x * x + y * y - lengths[0] ** 2 - lengths[1] ** 2) /
+          (2 * lengths[0] * lengths[1])
+
+        if (Math.abs(c) > 1) {
+          continue
+        }
+
+        for (const sign of [-1, 1]) {
+          const elbow = sign * Math.acos(c),
+            shoulder =
+              (Math.atan2(y, x) -
+                Math.atan2(
+                  lengths[1] * Math.sin(elbow),
+                  lengths[0] + lengths[1] * c
+                )) /
+              rad
+          const candidate = {
+            yaw: ((yaw + 540) % 360) - 180,
+            shoulder,
+            elbow: elbow / rad,
+            forearm:
+              ((forearmPitch - shoulder - elbow / rad + 540) % 360) - 180,
+            tilt,
+            wrist: roll
+          }
+
+          if (
+            Object.entries(candidate).some(
+              ([j, v]) => Math.abs(v) > armLimits[j as ArmJoint]
+            )
+          ) {
+            continue
+          }
+
+          const proposed = structuredClone(s)
+
+          Object.assign(proposed.arms[i], candidate)
+          follow(proposed)
+          if (!accept(proposed)) {
+            continue
+          }
+
+          Object.assign(a, candidate)
+          follow(s)
+
+          return true
+        }
       }
-
-      Object.assign(a, candidate)
-      follow(s)
-
-      return true
     }
   }
 

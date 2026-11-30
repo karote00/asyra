@@ -97,6 +97,10 @@ export function assembleHarvester(
       specimens.set('leg', limb)
     }
 
+    grip.group.name = 'Gripper'
+    grip.fingers.forEach((finger, n) => {
+      finger.name = 'Finger-' + n
+    })
     grip.group.scale.setScalar(harvestToolScale)
     shears.scale.setScalar(harvestToolScale)
     socket.add(grip.group)
@@ -107,6 +111,8 @@ export function assembleHarvester(
       shoulder.rotation.z = a.shoulder * rad
       elbow.rotation.z = a.elbow * rad
       forearm.rotation.z = a.forearm * rad
+      wrist.rotation.order = 'ZYX'
+      wrist.rotation.z = a.tilt * rad
       wrist.rotation.x = a.wrist * rad
       grip.group.visible = a.tool === 'gripper'
       shears.visible = a.tool === 'shears'

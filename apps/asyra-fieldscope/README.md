@@ -15,7 +15,8 @@ for a 7m total. Interior adjoining margins combine into 0.7m passages;
 post placement affects usable clearance. The workspace models cucumber and
 tomato crops. The greenhouse opens on the four-legged harvester beside the crop row.
 Open the robot console to walk, position each arm and leg, exchange tools and
-harvest a simulated fruit. The arm bench isolates the same wrist and tools for
+operate the gripper and shears. The default tomato has an obstructed approach.
+The console reports the obstruction and leaves the tomato attached. The arm bench isolates the same wrist and tools for
 inspection. All controls operate locally in simulation.
 
 ## Cloudflare Pages deployment

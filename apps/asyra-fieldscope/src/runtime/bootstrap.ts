@@ -1,9 +1,19 @@
 import { orbitSpatialCamera, zoomSpatialCamera } from '@asyra/preset/spatial'
 import { SpatialBoundsOwner } from '@asyra/preset/spatial'
-import { Group } from 'three'
+import { Group, type Object3D } from 'three'
+import { initialSession, type Session } from '../domain/harvester-session'
+import { createHarvestClearance } from '../engine/harvester-clearance'
 import { createGreenhouseDriver } from '../engine/greenhouse-driver'
-import { loadParkedHarvester } from '../engine/harvester-rig'
-import { selectHarvestStation } from '../engine/harvester-field'
+import {
+  loadParkedHarvester,
+  loadHarvesterRig,
+  type ReviewPart
+} from '../engine/harvester-rig'
+import {
+  selectHarvestStation,
+  separateHarvestFruit,
+  harvestCandidates
+} from '../engine/harvester-field'
 import { release } from '../engine/arm-bench-view'
 import { createSceneDemandWorkspace } from './scene-demand-workspace'
 import { SiteGeometry } from '../render-app/site-geometry'
@@ -110,7 +120,21 @@ export async function bootstrap(
     silent: true
   })
 
-  const placeHarvester = () => {
+  let operation: Awaited<ReturnType<typeof installOperation>> | undefined
+  let pending: ReturnType<typeof installOperation> | undefined
+  let parked: Group | undefined
+
+  const placeHarvester = (): ReturnType<typeof selectHarvestStation> => {
+    pending = undefined
+    if (operation) {
+      operation.dispose()
+      operation = undefined
+    }
+
+    if (parked) {
+      parked.visible = true
+    }
+
     const station = selectHarvestStation(geometry.getScene(), config, view)
 
     installation.visible = !!station
@@ -153,9 +177,9 @@ export async function bootstrap(
 
   core.registerRenderLayer(layer.registration)
 
-  const submitScene = () =>
+  const submitScene = (): void =>
     layer.submit({
-      meshes: projectView(meshes, view),
+      meshes: projectView(operation?.meshes ?? meshes, view),
       camera: fitCamera(camera, aspect)
     })
 
@@ -185,6 +209,129 @@ export async function bootstrap(
     }
 
     layer.submitCamera(fitCamera(next, aspect))
+  }
+
+  async function installOperation() {
+    const source = station
+
+    if (!source) {
+      throw new Error('No harvesting lane')
+    }
+
+    const specimens = new Map<ReviewPart, Object3D>()
+    const rig = await loadHarvesterRig(specimens)
+
+    if (closed || source !== station) {
+      release(rig.machine)
+      throw new Error('Harvest station changed')
+    }
+
+    const farm = geometry.getScene()
+    const candidates = harvestCandidates(farm, source)
+    let active = source
+    let split = separateHarvestFruit(farm, active)
+    let clearance = createHarvestClearance(farm, active, rig)
+    let session = initialSession(source.target)
+
+    rig.update(session)
+    if (parked) {
+      parked.visible = false
+    }
+
+    installation.add(rig.machine, split.moving)
+    const controller = {
+      get meshes() {
+        return split.meshes
+      },
+
+      get clearance() {
+        return clearance
+      },
+
+      candidates,
+
+      getTarget: () => active,
+
+      chooseFruit(id: string) {
+        if (session.fruit.cut || session.fruit.holder !== null) {
+          return session
+        }
+
+        const target = candidates.find(
+          (candidate) => candidate.selected?.id === id
+        )
+
+        if (!target || target.selected === active.selected) {
+          return session
+        }
+
+        const replacement = separateHarvestFruit(farm, target)
+
+        split.moving.removeFromParent()
+        release(split.moving)
+        split = replacement
+        installation.add(replacement.moving)
+        active = target
+        clearance = createHarvestClearance(farm, active, rig)
+        const fresh = initialSession(active.target)
+
+        session = { ...session, target: fresh.target, fruit: fresh.fruit }
+        submitScene()
+
+        return session
+      },
+
+      specimens,
+
+      getSession: () => session,
+
+      update(next: Session) {
+        session = next
+        rig.update(next)
+        split.moving.position.set(...next.fruit.position)
+        invalidate()
+      },
+
+      focus(detail: boolean) {
+        if (!detail) {
+          publishCamera(
+            cameraPreset('inside', config, {
+              ...source,
+              origin: [
+                source.origin[0],
+                source.origin[1],
+                source.origin[2] + rig.machine.position.z
+              ]
+            })
+          )
+
+          return
+        }
+
+        const [x, y, z] = session.fruit.position.map(
+          (v, i) => v + source.origin[i]
+        )
+
+        publishCamera({
+          ...camera,
+          target: [x, y, z],
+          position: [x - 0.23, y + 0.12, z + 0.2],
+          fov: 43
+        })
+      },
+
+      dispose() {
+        for (const object of [rig.machine, split.moving]) {
+          object.removeFromParent()
+          release(object)
+        }
+      }
+    }
+
+    operation = controller
+    submitScene()
+
+    return controller
   }
 
   const readConfiguration = () => {
@@ -593,6 +740,8 @@ export async function bootstrap(
           return 'closed' as const
         }
 
+        parked = machine
+        machine.visible = !operation
         installation.add(machine)
         invalidate()
 
@@ -621,6 +770,8 @@ export async function bootstrap(
       subscribeSceneDemand: sceneDemandWorkspace.subscribe,
 
       getHarvestStation: () => station,
+
+      operate: () => (pending ??= installOperation()),
 
       getConfiguration: () => config,
 

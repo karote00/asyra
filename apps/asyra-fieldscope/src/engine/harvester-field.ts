@@ -11,7 +11,6 @@ import {
   initialSession,
   walkingFootprint
 } from '../domain/harvester-session'
-import { SurfaceTextureStore } from './surface-textures'
 import type { SpatialShape } from './spatial-contract'
 import type { PreparedScene, SceneFruit } from '../render-app/site-geometry'
 import type { ViewState } from '../render-app/site-projection'
@@ -87,8 +86,12 @@ export function selectHarvestStation(
       }
 
       const [x, y, z] = fruit.position
-      const stopZ = Math.min(until, Math.max(from, z - 0.25))
-      const cost = Math.hypot(x - lane.x - 1.12, y - 0.88, z - nearZ)
+      const stopZ = Math.min(until, Math.max(from, z + 0.22))
+      const cost = Math.hypot(
+        (x - lane.x) * 3,
+        (y - 1.02) * 2.4,
+        (z - nearZ) * 0.32
+      )
 
       if (cost >= score) {
         continue
@@ -100,6 +103,7 @@ export function selectHarvestStation(
       transform.setPosition(...fruit.plant.position)
       const candidate: HarvestTarget = {
         radius: fruit.source.radius,
+        halfHeight: fruit.source.length / 2,
         center: new T.Vector3(x, y, z).sub(offset).toArray(),
         cutSite: new T.Vector3(...stem.position)
           .applyMatrix4(transform)
@@ -141,6 +145,70 @@ export type HarvestStation = NonNullable<
   ReturnType<typeof selectHarvestStation>
 >
 
+/** Ripe fruit exposed to the same lane, in reach of the parked shoulders. */
+export function harvestCandidates(
+  scene: PreparedScene,
+  station: HarvestStation
+) {
+  const first = station.selected
+
+  if (!first) {
+    return []
+  }
+
+  const origin = new T.Vector3(...station.origin)
+
+  return scene.fruits
+    .flatMap((selected) => {
+      const cut = selected.source.cutSite
+
+      if (
+        selected.plant.position[0] !== first.plant.position[0] ||
+        selected.source.maturity !== 'ripe' ||
+        selected.source.occlusion !== 'clear' ||
+        cut?.kind !== 'synthetic-source-boundary' ||
+        selected.model.species !== 'tomato-yu-nu'
+      ) {
+        return []
+      }
+
+      const center = new T.Vector3(...selected.position).sub(origin)
+
+      if (Math.abs(center.z) > 1.1) {
+        return []
+      }
+
+      const cutSite = new T.Vector3(...cut.position)
+        .applyAxisAngle(new T.Vector3(0, 1, 0), selected.plant.yaw)
+        .add(new T.Vector3(...selected.plant.position))
+        .sub(origin)
+        .toArray()
+
+      return [
+        {
+          ...station,
+          selected,
+          target: {
+            center: center.toArray(),
+            cutSite,
+            radius: selected.source.radius,
+            halfHeight: selected.source.length / 2
+          }
+        }
+      ]
+    })
+    .sort((a, b) => {
+      const score = (s: typeof a) =>
+        Math.hypot(
+          s.target.center[0],
+          s.target.center[1] - 0.9,
+          s.target.center[2] * 0.25
+        )
+
+      return score(a) - score(b)
+    })
+}
+
 type Triangles = Extract<SpatialShape, { kind: 'triangles' }>
 
 function geometry(
@@ -168,145 +236,92 @@ function geometry(
   return g
 }
 
-/** Project the active farm's admitted meshes. Only the selected plant loses instancing. */
-export function mountHarvestField(
-  parent: T.Scene,
+/** Keep the ordinary spatial projection. Split only the selected plant instance. */
+export function separateHarvestFruit(
   scene: PreparedScene,
-  view: ViewState,
   station: HarvestStation
 ) {
-  const field = new T.Group()
-
-  field.position.set(...station.origin).multiplyScalar(-1)
-  parent.add(field)
-  const moving = new T.Group()
-
-  parent.add(moving)
-  const textures = new SurfaceTextureStore()
   const selected = station.selected
-  const matrix = new T.Matrix4()
-
-  for (const item of scene.meshes) {
-    if (!view.layers[item.layer]) {
-      continue
-    }
-
+  const moving = new T.Group()
+  const meshes = scene.meshes.flatMap((item) => {
     const d = item.descriptor
-
-    if (d.shape.kind !== 'triangles') {
-      continue
-    }
-
-    const opacity = item.layer === 'film' ? view.filmOpacity : d.opacity
-    const material = new T.MeshStandardMaterial({
-      color: d.color,
-      roughness: d.roughness ?? 0.83,
-      metalness: d.metalness ?? 0,
-      side: T.DoubleSide,
-      vertexColors: !!d.shape.colors,
-      transparent: opacity < 1,
-      depthWrite: opacity >= 1,
-      opacity
-    })
-
-    if (d.surface) {
-      textures.apply(material, d.surface)
-    }
-
-    if (!d.instances) {
-      const object = new T.Mesh(geometry(d.shape), material)
-
-      object.receiveShadow = true
-      object.position.set(...d.position)
-      object.quaternion.set(...d.rotation)
-      field.add(object)
-      continue
-    }
-
     const prefix =
-      selected && `${selected.model.species}-${selected.model.variant}-`
-    const part =
-      prefix && item.id.startsWith(prefix)
-        ? selected?.model.parts[Number(item.id.slice(prefix.length))]
-        : undefined
-    const tiles = new Map<string, (typeof d.instances)[number][]>()
+      selected && selected.model.species + '-' + selected.model.variant + '-'
 
-    for (const instance of d.instances) {
-      const [x, y, z] = instance.position
+    if (
+      !selected ||
+      !prefix ||
+      !item.id.startsWith(prefix) ||
+      !d.instances ||
+      d.shape.kind !== 'triangles'
+    ) {
+      return [item]
+    }
 
-      if (
-        part &&
-        selected &&
-        x === selected.plant.position[0] &&
-        y === selected.plant.position[1] &&
-        z === selected.plant.position[2]
+    const part = selected.model.parts[Number(item.id.slice(prefix.length))]
+    const owns = part.partitions.some((p) => p.fruitId === selected.source.id)
+
+    if (!owns) {
+      return [item]
+    }
+
+    const plant = selected.plant
+    const others = d.instances.filter(
+      (instance) => !instance.position.every((v, i) => v === plant.position[i])
+    )
+    const fixed: number[] = []
+    const carried: number[] = []
+
+    for (const span of part.partitions) {
+      const out = span.fruitId === selected.source.id ? carried : fixed
+
+      for (
+        let k = span.indexStart;
+        k < span.indexStart + span.indexCount;
+        k++
       ) {
-        const fixed: number[] = [],
-          carried: number[] = []
-
-        for (const span of part.partitions) {
-          const dst = span.fruitId === selected.source.id ? carried : fixed
-
-          for (
-            let k = span.indexStart;
-            k < span.indexStart + span.indexCount;
-            k++
-          ) {
-            dst.push(d.shape.indices[k])
-          }
-        }
-
-        for (const [indices, group] of [
-          [fixed, field],
-          [carried, moving]
-        ] as const) {
-          if (!indices.length) {
-            continue
-          }
-
-          const mesh = new T.Mesh(geometry(d.shape, indices), material)
-
-          mesh.position.set(x, y, z)
-          mesh.rotation.y = instance.yaw
-          if (group === moving) {
-            mesh.position.sub(new T.Vector3(...selected.position))
-          }
-
-          group.add(mesh)
-        }
-
-        continue
-      }
-
-      const tile = `${Math.floor(x / 4)},${Math.floor(z / 4)}`
-      const batch = tiles.get(tile)
-
-      if (batch) {
-        batch.push(instance)
-      } else {
-        tiles.set(tile, [instance])
+        out.push(d.shape.indices[k])
       }
     }
 
-    const shape = d.distant?.shape ?? d.shape
-
-    if (!tiles.size || shape.kind !== 'triangles') {
-      continue
-    }
-
-    const shared = geometry(shape)
-
-    for (const batch of tiles.values()) {
-      const mesh = new T.InstancedMesh(shared, material, batch.length)
-
-      batch.forEach((instance, i) => {
-        matrix.makeRotationY(instance.yaw).setPosition(...instance.position)
-        mesh.setMatrixAt(i, matrix)
+    const mesh = new T.Mesh(
+      geometry(d.shape, carried),
+      new T.MeshStandardMaterial({
+        color: d.color,
+        roughness: d.roughness,
+        vertexColors: !!d.shape.colors,
+        side: T.DoubleSide
       })
-      mesh.computeBoundingSphere()
-      field.add(mesh)
-    }
-  }
+    )
 
-  return moving
+    mesh.rotation.y = plant.yaw
+    mesh.position
+      .set(...plant.position)
+      .sub(new T.Vector3(...selected.position))
+    moving.add(mesh)
+    const rest = others.length
+      ? [{ ...item, descriptor: { ...d, instances: others } }]
+      : []
+
+    if (fixed.length) {
+      rest.push({
+        ...item,
+        id: item.id + '-harvest-plant',
+        descriptor: {
+          ...d,
+          distant: undefined,
+          shape: { ...d.shape, indices: fixed },
+          instances: d.instances.filter((instance) =>
+            instance.position.every((v, i) => v === plant.position[i])
+          )
+        }
+      })
+    }
+
+    return rest
+  })
+
+  moving.position.set(...(station.target?.center ?? [0, 0, 0]))
+
+  return { meshes, moving }
 }
