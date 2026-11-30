@@ -2,7 +2,7 @@
 
 ## Status and authority
 
-Proposed product contract, 2026-11-07. This is planning, not implemented behavior
+Proposed product contract, revised 2026-11-30. This is planning, not implemented behavior
 or numerical acceptance. The user selected self-authored implementations under
 MIT, with no external solver code, experimental datasets, literature fixtures or
 new research dependency for these two cases. Existing Asyra dependencies remain.
@@ -25,7 +25,10 @@ use the existing Feature/API/transaction and automatic persistence route. There
 is no second Apply/Save requirement for ordinary edits. Export is explicit.
 Invalid input stays an editable draft and prevents execution; it never becomes a
 substitute valid result. Run freezes committed input. Later edits affect only a
-future run. One drag gesture creates one undoable edit; playback creates none.
+future run. One drag gesture creates one undoable edit. The Simulation SDK
+PlaybackClock selects existing slices for display. Seeking, changing playback
+rate or pausing must select the same field and metrics at the same simulated
+time with zero additional solves. Each slice displays its actual simulated time.
 
 Every example displays "Synthetic material - model verification". A successful
 run means complete execution under the stated model, not verified real-world
@@ -60,8 +63,12 @@ models require an explicit comparison alignment or are rejected as incomparable.
 Proposed initial ceilings: one active process job, at most 256 x 128 cells,
 32 retained slices, 30 s default / 120 s maximum wall deadline and 32 MiB of
 process result bytes. Combined portable projects retain their existing 64 MiB
-ceiling. Count allocated working arrays and output bytes before execution; Task 1
-must fix a working-memory ceiling and actual workload before production entry.
+ceiling for the complete UTF-8 JSON envelope. Measure Worker working arrays,
+retained result bytes and encoded project bytes separately. For each case, size
+two representative results with their snapshots and project metadata at its
+feasibility gate. Confirm actual encoded bytes through the production exporter
+at workbench acceptance. Specify both the working-memory ceiling and workload
+before implementing the corresponding solver.
 These are limits, not a promise that every admitted workload finishes. Invalid
 outputs, budgets and elapsed deadlines stop computation without fabricated data.
 
@@ -114,12 +121,24 @@ segment; sharp corners or missing segments yield unavailable, not invented angle
 - E03: the synthetic law preserves cubic permutations/sign symmetry and its
   independently derived axis/diagonal speeds; changing frame placement preserves
   local results. These checks do not call the production speed helper as oracle.
-- E04: the fixed mask survives, exposed edges allow undercut, blocked initial
-  geometry is rejected, and the finite-domain boundary cannot invent material.
+- E04: take an initially flat half-space with one opening from a to b on the
+  surface and an ideal fixed mask elsewhere. At constant isotropic speed v,
+  the front reaches every point at depth z (positive into the material) whose
+  distance from the exposed segment equals `v*t` at time t. Its central depth
+  is `v*t`, and each end is a quarter circle of radius `v*t` below the mask. Before any side or bottom boundary is reached,
+  independently compare central depth, left undercut from a and right undercut
+  from b to v times t at multiple positive times, using E05's contour tolerance.
+  Measure lateral extremes at the underside of the intact mask. Separately test
+  rejection of inaccessible initial geometry and arrival at a finite-domain edge.
 - E05: independent spatial and temporal refinement and reinitialization tests
   demonstrate convergence of depth, contour distance and undercut.
 - E06: the normal App journey supports rerun, comparison, export/reopen,
   invalid input, undo/redo, cancellation and immutable earlier evidence.
+  Export one project containing two distinct, complete representative runs and
+  reopen it. Compare both snapshots, times, contours and metrics to the originals.
+  Record the peak working bytes and the full UTF-8 export size. Exercise an
+  over-limit export, preserve both saved runs, and verify a subsequent supported
+  export succeeds. Verify zero solver calls during playback and reopen.
 
 ## Lithography case
 
@@ -174,7 +193,7 @@ optical properties are declared, not inserted after exposure.
    substrate block the front. Points with arrival time <= development time dissolve.
    No developer depletion, swelling or evolving dissolution chemistry is included.
 
-Choose a fixed wavelength and synthetic layer/beam scales during Task 1 so the
+Choose a fixed wavelength and synthetic layer/beam scales at the lithography feasibility gate so the
 paraxial, sampling and finite-domain restrictions hold. A numerical wavelength
 is not a claim of a measured material response. Record every synthetic default
 and its units; do not reuse earlier literature parameters.
@@ -201,6 +220,9 @@ and its units; do not reuse earlier literature parameters.
 - L06: the ordinary App shows all four stage results, developed profile, remaining
   resist, cleared openings and top/middle/bottom widths where defined; changes
   to poses, time, phase and development produce explainable comparisons.
+  Seeking or changing playback rate must preserve dose and developed geometry
+  at the same recorded times. Reopen and compare stationary and scanned results
+  through the same paired-export size checks as E06.
 
 ## Connecting the two cases
 
@@ -212,7 +234,8 @@ ideal resist removal, then run the etch kernel. This is a geometric handoff,
 not a physical hard-mask transfer/strip simulation. Keep the source run immutable
 and retain its identity, transforms, units and transfer assumptions in the child.
 
-Only a single supported long opening is admitted initially. Multiple disconnected
+Represent a single long opening by two ordered lateral endpoints in metres at
+the hard-mask surface, its material frame and the immutable source run identity. Multiple disconnected
 openings or incompatible scales must be rejected, not merged, dropped or resized.
 No silent nanometer-to-micrometer rescaling: choose synthetic optical parameters
 that give a resolved opening in the existing etch domain and numerical limits.
@@ -223,8 +246,9 @@ outside acceptance of B01.
 
 ## Error and performance criteria
 
-Task 1 derives independent oracle tolerances before executing implementation
-experiments. Initial targets: nonzero analytic bulk measurements within 1% and
+Each case fixes independent oracle tolerances at its own feasibility gate
+before running numerical experiments. Initial targets are 1% relative error
+for nonzero analytic bulk measurements and
 contour distance within two fine-grid cells on three declared nested grids;
 small/zero quantities use a declared absolute scale. Require decreasing error,
 not just a passing coarse picture. Refine space and time independently and test
@@ -234,9 +258,14 @@ this plan before production work; never weaken a scientific claim implicitly.
 
 Scalar optics acceptance includes a separate approximation error budget. Numerical
 convergence cannot establish accuracy of paraxial physics outside its domain.
-Reference workload, working-memory ceiling, cancellation latency and cold/warm
-runtime are measured and frozen at Task 1. A limit exceeded is a visible incomplete
-run; performance must not be rescued with skipped cells or fabricated slices.
+Benchmark the TypeScript module Worker on a fixed grid, time-step rule, output
+schedule and parameter set for each case. Record the source revision, full browser
+version and channel, OS, CPU, installed memory and execution mode. Report cold
+and warm elapsed time, peak live buffer bytes (state the accounting method),
+time from a cancel request to Worker retirement and maximum numerical error.
+Bind values to the workload and machine used. Record rendering backend separately
+for UI measurements. The current Sim browser suite uses Chrome with SwiftShader.
+Use the measured CPU baseline to decide whether a specific kernel needs GPU work.
 
 ## Existing behavior to preserve
 

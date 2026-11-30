@@ -2,27 +2,45 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 0,
+  "revision": 1,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
     "nodes": [
       {
         "id": "numerical-design",
-        "title": "Prove numerical feasibility",
-        "objective": "Proposed specification -> independent derivations, permanent proofs and fixed resource envelope. Own unresolved stability, accuracy and budget failures; block production until downstream handoffs are feasible. No UI or imported numerical code.",
+        "title": "Prove etching feasibility",
+        "objective": "Derive etching oracles, material-frame opening and stable grid/time steps. Measure the module Worker resource envelope and size paired results. Resolve etching feasibility before process execution.",
         "owner": "Sim numerical model preparation",
         "required": true,
         "applicable": true,
         "dependsOn": [],
         "criteria": [
           {
-            "id": "proof",
-            "title": "Independent E01-E05 and L01-L05 proofs and resource measurements",
+            "id": "front-model",
+            "title": "derives plane, circle and cubic limits in the section frame",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/numerical-design/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching-feasibility.test.ts\",\"title\":\"derives plane, circle and cubic limits in the section frame\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "opening",
+            "title": "resolves the isotropic opening and bounds refinement error on the reference grids",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching-feasibility.test.ts\",\"title\":\"resolves the isotropic opening and bounds refinement error on the reference grids\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "worker-budget",
+            "title": "measures etching error, cold and warm time, live bytes and cancellation latency",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching-feasibility.browser.spec.ts\",\"title\":\"measures etching error, cold and warm time, live bytes and cancellation latency\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -57,12 +75,39 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "Admission, lifetime, byte budgets and preserved mechanical execution",
+            "id": "admission",
+            "title": "rejects invalid settings and allocations above the process budget before starting a Worker",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/process-execution/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-execution.test.ts\",\"title\":\"rejects invalid settings and allocations above the process budget before starting a Worker\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "snapshot",
+            "title": "isolates the active snapshot from subsequent source edits",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-execution.test.ts\",\"title\":\"isolates the active snapshot from subsequent source edits\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "lifecycle",
+            "title": "settles cancellation, timeout and retired callbacks once",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-execution.test.ts\",\"title\":\"settles cancellation, timeout and retired callbacks once\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "mechanical-runner",
+            "title": "M3 analysis worker lifecycle validates a completed worker result and releases the worker",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/runner.test.ts\",\"title\":\"M3 analysis worker lifecycle validates a completed worker result and releases the worker\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -87,7 +132,7 @@
       {
         "id": "etching",
         "title": "Compute material removal",
-        "objective": "Frozen section, mask and speed law -> timed interfaces and metrics. Own unstable steps, inaccessible boundaries and convergence failures. No renderer geometry or boundary wrapping.",
+        "objective": "Frozen section, mask and speed law -> timed interfaces and metrics. Own unstable steps, inaccessible boundaries and convergence failures. No renderer geometry or boundary wrapping. Quantify center depth and left and right undercut against isotropic travel from the mask opening.",
         "owner": "Sim etching numerical method",
         "required": true,
         "applicable": true,
@@ -99,12 +144,57 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "E01-E05 analytic, symmetry, mask and convergence cases",
+            "id": "e01",
+            "title": "E01 preserves stationary fronts and advances planes by normal speed times duration",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/etching/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E01 preserves stationary fronts and advances planes by normal speed times duration\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e02",
+            "title": "E02 shrinks translated circles to the analytic radius across grid orientations",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E02 shrinks translated circles to the analytic radius across grid orientations\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e03",
+            "title": "E03 preserves cubic symmetry and local rates under scene placement",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E03 preserves cubic symmetry and local rates under scene placement\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e04-opening",
+            "title": "E04 matches central depth and both undercuts to isotropic travel beneath the intact mask",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E04 matches central depth and both undercuts to isotropic travel beneath the intact mask\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e04-boundary",
+            "title": "E04 rejects inaccessible cavities and reports finite-domain contact",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E04 rejects inaccessible cavities and reports finite-domain contact\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e05",
+            "title": "E05 converges under separate spatial and temporal refinement and bounds reinitialization drift",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E05 converges under separate spatial and temporal refinement and bounds reinitialization drift\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -126,7 +216,7 @@
       {
         "id": "etching-workbench",
         "title": "Deliver etching journey",
-        "objective": "Process definitions and immutable results -> configure, run, compare, export and reopen. Own projection and persistence failures; numerical interpretation remains kernel-owned. No solve during playback.",
+        "objective": "Process definitions and immutable results -> configure, run, compare, export and reopen. Own projection and persistence failures; numerical interpretation remains kernel-owned. No solve during playback. Use the SDK clock for retained slices and measure complete UTF-8 project exports containing two runs.",
         "owner": "Sim UI and storage",
         "required": true,
         "applicable": true,
@@ -138,12 +228,57 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "E06 ordinary etching journey and mechanical regressions",
+            "id": "e06-edit",
+            "title": "E06 configures and compares two etching runs through undo, invalid edits and cancellation",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/etching-workbench/proof"
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 configures and compares two etching runs through undo, invalid edits and cancellation\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e06-playback",
+            "title": "E06 seeks, pauses and changes playback rate with unchanged slice metrics and zero solves",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 seeks, pauses and changes playback rate with unchanged slice metrics and zero solves\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e06-export",
+            "title": "E06 exports and reopens both etching runs with matching fields and provenance inside the UTF-8 budget",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 exports and reopens both etching runs with matching fields and provenance inside the UTF-8 budget\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e06-size",
+            "title": "E06 rejects an oversized export and preserves both runs for a subsequent supported export",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 rejects an oversized export and preserves both runs for a subsequent supported export\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e06-retry",
+            "title": "E06 retries an unacknowledged storage write without losing etching evidence",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 retries an unacknowledged storage write without losing etching evidence\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "mechanical-journey",
+            "title": "single admission, actionable inputs, keyboard tabs, editing completion and focus-safe results",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/workbench-flow.spec.ts\",\"title\":\"single admission, actionable inputs, keyboard tabs, editing completion and focus-safe results\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -163,10 +298,10 @@
         "actions": []
       },
       {
-        "id": "optics",
-        "title": "Propagate adjustable optical fields",
-        "objective": "Admitted heads, coherence and stack -> fields, irradiance and optical accounting. Own angle, sampling and finite-domain rejection. No high-NA or general Maxwell claims.",
-        "owner": "Sim optical domain and numerical method",
+        "id": "lithography-feasibility",
+        "title": "Prove lithography feasibility",
+        "objective": "Use the accepted etching frame and opening to select synthetic optical scales. Derive wave, absorption, reaction, development and scan oracles. Measure optical approximation error, sampling and coupled Worker costs before implementing optics.",
+        "owner": "Sim numerical model preparation",
         "required": true,
         "applicable": true,
         "dependsOn": [
@@ -177,12 +312,88 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "L01-L02 wave, phase, coherence, absorption and energy cases",
+            "id": "wave",
+            "title": "bounds wave and attenuation error on compatible beam and material grids",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/optics/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/lithography-feasibility.test.ts\",\"title\":\"bounds wave and attenuation error on compatible beam and material grids\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "material",
+            "title": "checks solved reaction, developer travel and moving-window dose against independent limits",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/lithography-feasibility.test.ts\",\"title\":\"checks solved reaction, developer travel and moving-window dose against independent limits\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "worker-budget",
+            "title": "measures coupled optical error, cold and warm time, live bytes and cancellation latency",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/lithography-feasibility.browser.spec.ts\",\"title\":\"measures coupled optical error, cold and warm time, live bytes and cancellation latency\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "review",
+            "title": "Contract, handoff and evidence review accepted",
+            "kind": "manual"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-cases-v1.md",
+          "docs/ai/apps/asyra-sim/plans/process-cases/plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis",
+          "docs/ai/apps/asyra-sim/specs/process-cases-v1.md",
+          "docs/ai/apps/asyra-sim/plans/process-cases/plan.md"
+        ],
+        "actions": []
+      },
+      {
+        "id": "optics",
+        "title": "Propagate adjustable optical fields",
+        "objective": "Admitted heads, coherence and stack -> fields, irradiance and optical accounting. Own angle, sampling and finite-domain rejection. No high-NA or general Maxwell claims.",
+        "owner": "Sim optical domain and numerical method",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-cases",
+            "nodeId": "lithography-feasibility"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "l01",
+            "title": "L01 resolves normalized fields, fringe pitch, phase shift and coherence groups",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-optics.test.ts\",\"title\":\"L01 resolves normalized fields, fringe pitch, phase shift and coherence groups\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l02",
+            "title": "L02 balances energy and converges to exponential attenuation with bounded edge error",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-optics.test.ts\",\"title\":\"L02 balances energy and converges to exponential attenuation with bounded edge error\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "head-pose",
+            "title": "commits and undoes one head gesture within the supported optical plane",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/optical-placement.spec.ts\",\"title\":\"commits and undoes one head gesture within the supported optical plane\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -218,12 +429,21 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "L03 and L05 reaction, shutter, scan and feedback cases",
+            "id": "l03",
+            "title": "L03 matches constant-irradiance decay and converges with updated absorption",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/exposure/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-exposure.test.ts\",\"title\":\"L03 matches constant-irradiance decay and converges with updated absorption\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l05",
+            "title": "L05 matches stationary, closed-shutter and moving-window dose limits",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-exposure.test.ts\",\"title\":\"L05 matches stationary, closed-shutter and moving-window dose limits\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -257,12 +477,21 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "L04 constant, layered, blocked and refined development cases",
+            "id": "l04-travel",
+            "title": "L04 matches constant and layered developer travel times under refinement",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/development/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-development.test.ts\",\"title\":\"L04 matches constant and layered developer travel times under refinement\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l04-access",
+            "title": "L04 preserves inaccessible resist and stops at the substrate",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-development.test.ts\",\"title\":\"L04 preserves inaccessible resist and stops at the substrate\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -284,7 +513,7 @@
       {
         "id": "lithography-workbench",
         "title": "Deliver four-stage lithography journey",
-        "objective": "Source setup and four-stage artifacts -> reproducible stationary and scanned experiments. Own UI and persistence failures; preserve frozen evidence. No pointer timing as exposure or solve on playback.",
+        "objective": "Source setup and four-stage artifacts -> reproducible stationary and scanned experiments. Own UI and persistence failures; preserve frozen evidence. No pointer timing as exposure or solve on playback. Use the SDK clock for presentation and the frozen track for exposure. Reopen a paired stationary and scanned project.",
         "owner": "Sim UI and storage",
         "required": true,
         "applicable": true,
@@ -296,12 +525,39 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "L06 four-stage journey, pose undo and existing behavior",
+            "id": "l06-stages",
+            "title": "L06 compares all four stages after changing phase, exposure and development",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/lithography-workbench/proof"
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"L06 compares all four stages after changing phase, exposure and development\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l06-playback",
+            "title": "L06 preserves dose and developed geometry across playback rates and seeks",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"L06 preserves dose and developed geometry across playback rates and seeks\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l06-paired",
+            "title": "L06 reopens stationary and scanned results inside the encoded project budget",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"L06 reopens stationary and scanned results inside the encoded project budget\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l06-lifecycle",
+            "title": "L06 preserves earlier evidence through cancelled runs and failed storage writes",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"L06 preserves earlier evidence through cancelled runs and failed storage writes\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -339,12 +595,30 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "B01 transfer, rejection, undo, export and replay cases",
+            "id": "b01-replay",
+            "title": "B01 transfers one cleared interval and repeats the linked run after export and reopen",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/transfer/proof"
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-transfer.spec.ts\",\"title\":\"B01 transfers one cleared interval and repeats the linked run after export and reopen\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "b01-reject",
+            "title": "B01 rejects residual film, multiple openings and incompatible frames or scales",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-transfer.spec.ts\",\"title\":\"B01 rejects residual film, multiple openings and incompatible frames or scales\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "b01-undo",
+            "title": "B01 preserves the source run through transfer cancellation and undo",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-transfer.spec.ts\",\"title\":\"B01 preserves the source run through transfer cancellation and undo\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -371,11 +645,11 @@
     "criteria": [
       {
         "id": "integrated-evidence",
-        "title": "E, L and B evidence and preservation gates pass on the same source",
+        "title": "verifies both standalone journeys and replays their linked mask transfer on the same build",
         "kind": "automated",
         "selector": {
-          "producer": "custom",
-          "identity": "sim-process-cases/integrated-evidence"
+          "producer": "playwright",
+          "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-integration.spec.ts\",\"title\":\"verifies both standalone journeys and replays their linked mask transfer on the same build\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
         }
       },
       {
