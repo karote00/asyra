@@ -1,0 +1,161 @@
+.bench {
+  min-height: 100vh;
+  background: #f6f7f2;
+  color: #243b32;
+}
+.bench header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px clamp(18px, 4vw, 64px);
+  border-bottom: 1px solid #d5dcd1;
+  background: #fafbf7;
+}
+.bench header a {
+  color: #345d48;
+  font-size: 14px;
+  font-weight: 600;
+}
+.bench main {
+  max-width: 1600px;
+  margin: auto;
+  padding: 26px clamp(16px, 4vw, 64px);
+}
+.bench-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.bench-heading p {
+  font-size: 13px;
+  font-weight: 600;
+  color: #647962;
+  margin-bottom: 4px;
+}
+.bench-heading h1 {
+  font-size: clamp(25px, 3vw, 38px);
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.bench-heading span,
+.bench-caption {
+  font-size: 13px;
+  color: #536556;
+}
+.bench-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+  gap: 16px;
+}
+.bench-stage {
+  position: relative;
+  min-height: 520px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid #cbd5c9;
+  background: #e7eae2;
+}
+.bench-canvas {
+  position: absolute;
+  inset: 0;
+}
+.bench-view-label,
+.bench-caption,
+.bench-status {
+  position: absolute;
+  pointer-events: none;
+  background: #f8faf4ed;
+  border-radius: 7px;
+  padding: 6px 11px;
+}
+.bench-view-label {
+  top: 18px;
+  left: 18px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.bench-caption {
+  bottom: 16px;
+  left: 16px;
+}
+.bench-status {
+  top: 44%;
+  left: 30%;
+}
+.bench-panel {
+  background: #fff;
+  border: 1px solid #d6ddd2;
+  border-radius: 18px;
+  min-width: 0;
+}
+.bench-panel section {
+  padding: 22px;
+}
+.bench-panel section + section {
+  border-top: 1px solid #dde3d9;
+}
+.bench-panel h2 {
+  font-weight: 650;
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+.bench-dial {
+  display: block;
+  margin: 12px 0;
+  font-size: 14px;
+}
+.bench-dial span {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 5px;
+}
+.bench-dial output {
+  font-family: ui-monospace, monospace;
+  color: #486348;
+}
+.bench-dial input {
+  width: 100%;
+}
+.bench-panel button {
+  background: #2e5741;
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.bench-panel .bench-secondary {
+  background: #eff3eb;
+  color: #365440;
+}
+.bench-tool {
+  margin-bottom: 12px;
+  font-size: 15px;
+  color: #48663d;
+  font-weight: 600;
+}
+.bench-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .bench-body {
+    grid-template-columns: 1fr;
+  }
+  .bench-stage {
+    min-height: 310px;
+  }
+  .bench main {
+    padding-top: 16px;
+  }
+}
+
+button.bench-view-label {
+  pointer-events: auto;
+  border: 1px solid #c6d1c2;
+}

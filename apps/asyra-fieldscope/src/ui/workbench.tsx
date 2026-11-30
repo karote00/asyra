@@ -67,6 +67,12 @@ export function Workbench() {
             <span className="font-medium text-[#305d44]">
               {t('app.workspace')}
             </span>
+            <a
+              className="rounded-lg border border-[#cdd7c8] px-3 py-2 font-medium"
+              href="?workspace=arm"
+            >
+              {t('bench.title')}
+            </a>
             <ReferenceLibrary />
             <LanguageSelector />
             <span className="hidden text-[#8d968d] sm:inline">

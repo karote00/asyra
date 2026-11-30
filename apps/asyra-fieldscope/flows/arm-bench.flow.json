@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "projectId": "fieldscope",
+  "flowId": "arm-bench",
+  "revision": 4,
+  "definition": {
+    "title": "Manual arm operation",
+    "purpose": "Review replaceable tools on the fixed arm.",
+    "nodes": [
+      {
+        "id": "bench",
+        "title": "Manual arm bench",
+        "objective": "Operate joints, detach the installed tool and actuate its replacement at the same wrist pose.",
+        "owner": "FieldScope arm bench",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "operation",
+            "title": "Independent pose and tool exchange",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/arm-bench.spec.ts\",\"title\":\"operates both tools on the same wrist\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "design/arm-study/PLAN.md"
+        ],
+        "implementationRefs": [
+          "src/ui/arm-bench.tsx",
+          "src/engine/arm-bench-view.ts",
+          "e2e/arm-bench.spec.ts"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": []
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "bench",
+        "criterionId": "operation",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "0fab5128fc28766e4d2d35c21ddc62e408624cc0da82d9ab375811f1890a33c9",
+        "actor": "playwright",
+        "executionId": "5d309a7d-0c19-41d0-879f-761c7391c194",
+        "caseId": "81c26388f126b85e2fb0ca1eb4fa039d76934e38f66f12f6f7427a364bb9cb15",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T07:43:41.917Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}

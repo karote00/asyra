@@ -1,5 +1,14 @@
 import { createRoot } from 'react-dom/client'
-import { Workbench } from './ui/workbench'
+import { lazy, Suspense } from 'react'
+const Workspace =
+  new URLSearchParams(location.search).get('workspace') === 'arm'
+    ? lazy(() =>
+        import('./ui/arm-bench').then((m) => ({ default: m.ArmBench }))
+      )
+    : lazy(() =>
+        import('./ui/workbench').then((m) => ({ default: m.Workbench }))
+      )
+
 import './ui/styles.css'
 import { LocaleProvider } from './ui/i18n/locale'
 
@@ -11,6 +20,8 @@ if (!host) {
 
 createRoot(host).render(
   <LocaleProvider>
-    <Workbench />
+    <Suspense>
+      <Workspace />
+    </Suspense>
   </LocaleProvider>
 )
