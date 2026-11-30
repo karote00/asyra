@@ -31,8 +31,17 @@ class ThrowPillowTests(unittest.TestCase):
         cls.data = json.loads((ROOT/'textiles-model-spec.json').read_text())
         cls.pillow = next(m for m in cls.data['modules'] if m['moduleId'] == 'throw-pillow')
         artifact = json.loads((PROJECT/'apps/asyra-office/src/assets/generated/lounge-upholstery.json').read_text())
-        cls.part = artifact['assets']['throw-pillow'][0]
-        cls.meshes = {'lod0': cls.part['mesh'], 'lod2': cls.part['distant']['mesh']}
+        parts = artifact['assets']['throw-pillow']
+        def combine(meshes):
+            result={key:[] for key in ['positions','indices','normals','uvs']}
+            for mesh in meshes:
+                offset=len(result['positions'])//3
+                result['indices'].extend(i+offset for i in mesh['indices'])
+                for key in ['positions','normals','uvs']: result[key].extend(mesh[key])
+            return result
+        cls.meshes = {'lod0':combine([p['mesh'] for p in parts]),
+                      'lod2':combine([p['distant']['mesh'] for p in parts])}
+        cls.part = {'mesh':cls.meshes['lod0']}
 
     def test_original_reference_and_outline_landmarks(self):
         self.assertEqual(hashlib.sha256((ROOT/self.pillow['reviewDrawing']).read_bytes()).hexdigest(),
@@ -67,6 +76,9 @@ class ThrowPillowTests(unittest.TestCase):
             for point in points:
                 buckets[tuple(math.floor(v/tolerance) for v in point)].append(point)
             for x,y,z in points:
+                # Material-plane intersections subdivide existing triangles;
+                # they are not additional symmetric membrane sampling nodes.
+                if abs(abs(y)-.00075)<1e-9: continue
                 for target in [(-x,y,z),(x,-y,z),(x,y,.32-z)]:
                     key=tuple(math.floor(v/tolerance) for v in target)
                     found=any(math.dist(point,target)<=tolerance
@@ -98,6 +110,50 @@ class ThrowPillowTests(unittest.TestCase):
         self.assertIn('pressure-membrane',doc)
         self.assertIn('Background Blender',self.pillow['constructionReview']['method'])
         self.assertFalse(self.pillow['constructionReview']['modelVerified'])
+
+
+class MaterialPartitionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import ast
+        script=PROJECT/'apps/asyra-office/scripts/build-lounge-upholstery.py'
+        tree=ast.parse(script.read_text())
+        function=next(node for node in tree.body if isinstance(node,ast.FunctionDef) and node.name=='pillow_regions')
+        scope={'math':math}
+        exec(compile(ast.Module(body=[function],type_ignores=[]),str(script),'exec'),scope)
+        cls.partition=staticmethod(scope['pillow_regions'])
+
+    def mesh(self, points):
+        return {'positions':[v for p in points for v in p], 'indices':[0,1,2],
+                'normals':[0,0,1]*3,'uvs':[0,0,1,0,0,1]}
+
+    def area(self, mesh):
+        total=0
+        for i in range(0,len(mesh['indices']),3):
+            a,b,c=[mesh['positions'][j*3:j*3+3] for j in mesh['indices'][i:i+3]]
+            u=[b[k]-a[k] for k in range(3)]; v=[c[k]-a[k] for k in range(3)]
+            cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]
+            area=math.sqrt(sum(n*n for n in cross))/2
+            self.assertGreater(area,1e-14)
+            total+=area
+        return total
+
+    def test_material_subdivision_preserves_surface_area_and_plane(self):
+        source=self.mesh([[-.1,-.02,.12],[.1,.02,.12],[.12,-.02,.12]])
+        result=self.partition(source)
+        self.assertAlmostEqual(sum(self.area(m) for m in result.values()), self.area(source),places=10)
+        for region,m in result.items():
+            for i in range(0,len(m['positions']),3):
+                self.assertAlmostEqual(m['positions'][i+2],.12,places=9)
+                y=abs(m['positions'][i+1])
+                if region=='seam': self.assertLessEqual(y,.00075)
+                else: self.assertGreaterEqual(y,.00075)
+
+    def test_equality_belongs_only_to_seam_without_duplicate_surface(self):
+        source=self.mesh([[0,.00075,0],[.1,.00075,0],[0,.00075,.1]])
+        result=self.partition(source)
+        self.assertEqual(result['body']['indices'],[])
+        self.assertAlmostEqual(self.area(result['seam']),self.area(source),places=12)
 
 
 if __name__ == '__main__': unittest.main(verbosity=2)

@@ -73,4 +73,4 @@ This batch contains images/documents only, with no Blender, GLB, rigging, animat
 
 The [reference reconciliation](ARMCHAIR-REFERENCE-RECONCILIATION.md) supersedes
 the earlier 620 mm width and U-shell geometry. The approved default is now
-713 x 610 x 690 mm. The existing widened image remains the visual authority.
+713 x 650 x 690 mm. The existing widened image remains the visual authority.

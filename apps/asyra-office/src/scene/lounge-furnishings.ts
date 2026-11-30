@@ -1,8 +1,8 @@
 import spec from '../../../../assets/asyra-office/models/lounge-furnishings/lounge-furnishings-spec.json'
 import photoAtlas from '../../../../assets/asyra-office/models/lounge-furnishings/review/lounge-photo-atlas.png?url'
 import { requiredSpecValue } from '../assets/specification'
-import { catalogAsset, part } from '../assets/catalog'
-import { append, cylinder, emptyMesh, type Vec } from '../assets/geometry'
+import { catalogAsset } from '../assets/catalog'
+import { append, emptyMesh, type Vec } from '../assets/geometry'
 import { mug } from '../assets/desk-items'
 import { throwPillow } from '../assets/pillow'
 import {
@@ -14,7 +14,6 @@ import {
 } from '../assets/lounge-accessories'
 import { OFFICE_FIT, OFFICE_FLOORS } from './office-layout'
 import { OFFICE_SEATING } from './office-seating'
-import { addPrint } from './room-furnishing-helpers'
 import type { OfficeComposer } from './office-interior'
 import type { ArtworkRegion } from './artwork'
 
@@ -41,7 +40,7 @@ function photograph(tile: number, aspect: number): ArtworkRegion {
 
 /** The complete lounge consumes completed assets once per reference-scene lifetime. */
 export function addLoungeFurnishings(c: OfficeComposer, top: number) {
-  const { add, block, plant, labels } = c,
+  const { add, plant, labels } = c,
     floor = OFFICE_FLOORS.lounge
   const west = OFFICE_FIT.parameters.loungeX + 0.07,
     rear = OFFICE_FIT.parameters.loungeY - 0.07
@@ -73,23 +72,30 @@ export function addLoungeFurnishings(c: OfficeComposer, top: number) {
     chair.rotation,
     [chair.scale, chair.scale, chair.scale]
   )
-  const pillow = throwPillow()
-  const mesh = emptyMesh()
-  const reduced = emptyMesh()
-  const distant = requiredSpecValue(pillow.distant, 'authored distant pillow')
-
-  append(mesh, pillow.mesh, [0, 0, 0], [spec.pillows.tilt, 0, 0])
-  append(reduced, distant.mesh, [0, 0, 0], [spec.pillows.tilt, 0, 0])
-  let bottom = Infinity
-
-  for (let n = 2; n < mesh.positions.length; n += 3) {
-    bottom = Math.min(bottom, mesh.positions[n])
-  }
-
-  // Both completed tiers share one authored tilt and the same seat datum.
-  const parts = [{ ...pillow, mesh, distant: { ...distant, mesh: reduced } }]
+  const pillow = throwPillow({
+    scale: [spec.pillows.scale, spec.pillows.scale, spec.pillows.scale]
+  })
 
   for (const [i, x] of spec.pillows.localX.entries()) {
+    const rotation = spec.pillows.rotations[i] as Vec
+    let bottom = Infinity
+    const parts = pillow.map((source) => {
+      const mesh = emptyMesh(),
+        reduced = emptyMesh()
+      const distant = requiredSpecValue(
+        source.distant,
+        'authored distant pillow'
+      )
+
+      append(mesh, source.mesh, [0, 0, 0], rotation)
+      append(reduced, distant.mesh, [0, 0, 0], rotation)
+      for (let n = 2; n < mesh.positions.length; n += 3) {
+        bottom = Math.min(bottom, mesh.positions[n])
+      }
+
+      return { ...source, mesh, distant: { ...distant, mesh: reduced } }
+    })
+
     add(
       'lounge-pillow-' + (i === 0 ? 'left' : 'right'),
       'throw-pillow',
@@ -97,10 +103,10 @@ export function addLoungeFurnishings(c: OfficeComposer, top: number) {
       [
         sofa.position[0] + x * sofa.scale,
         sofa.position[1] + spec.pillows.localY * sofa.scale,
-        floor + (spec.pillows.seatHeight - bottom) * sofa.scale
+        floor + spec.pillows.seatHeight * sofa.scale - bottom
       ],
       0,
-      [sofa.scale, sofa.scale, sofa.scale]
+      [1, 1, 1]
     )
   }
 
@@ -126,55 +132,7 @@ export function addLoungeFurnishings(c: OfficeComposer, top: number) {
     -12
   )
 
-  const console = spec.console,
-    x = west + console.wallGap + console.depth / 2,
-    y = console.y,
-    consoleTop = floor + console.height
-
-  block(
-    'lounge-console-top',
-    [console.depth, console.width, console.topThickness],
-    [x, y, consoleTop - console.topThickness / 2],
-    0xb48e63,
-    'wood',
-    0.005
-  )
-  block(
-    'lounge-console-shelf',
-    [console.depth - 0.04, console.width - 0.04, 0.018],
-    [x, y, floor + console.lowerShelfTop - 0.009],
-    0xaa8159,
-    'wood',
-    0.003
-  )
-  for (const a of [-1, 1]) {
-    for (const b of [-1, 1]) {
-      block(
-        `lounge-console-leg-${a}-${b}`,
-        [0.025, 0.025, console.height - console.topThickness],
-        [
-          x + a * (console.depth / 2 - 0.025),
-          y + b * (console.width / 2 - 0.025),
-          floor + (console.height - console.topThickness) / 2
-        ],
-        0x8a6846,
-        'wood',
-        0.002
-      )
-    }
-  }
-
-  plant('lounge-console-plant', [x, y + 0.06, consoleTop], 0.55, {
-    color: 0x788876,
-    form: 'shrub'
-  })
-  plant(
-    'lounge-console-lower-plant',
-    [x, y - 0.07, floor + console.lowerShelfTop],
-    0.42,
-    { color: 0xa98b62, form: 'rosette' }
-  )
-  const flowerPosition: Vec = [west + 0.34, y + 0.43, floor]
+  const flowerPosition: Vec = [west + 0.34, -1.23, floor]
 
   plant('lounge-floor-flowers', flowerPosition, 1.15, {
     color: 0xb08763,
@@ -189,61 +147,6 @@ export function addLoungeFurnishings(c: OfficeComposer, top: number) {
     [1.5, 1.5, 1.5]
   )
 
-  const board = spec.noticeboard,
-    boardX = west + 0.013
-
-  addPrint(
-    c,
-    'lounge-side-print',
-    '',
-    board.size as [number, number],
-    [boardX, y, board.centreZ],
-    90
-  )
-  labels.pop()
-  block(
-    'lounge-board-backing',
-    [0.008, board.size[0] - 0.036, board.size[1] - 0.036],
-    [boardX, y, board.centreZ],
-    0xb38958,
-    'cork'
-  )
-  const pins = emptyMesh()
-
-  for (const [i, dy, dz, w, h] of [
-    [0, -0.12, 0.09, 0.09, 0.11],
-    [1, 0.015, 0.09, 0.1, 0.08],
-    [2, 0.125, 0.02, 0.08, 0.12],
-    [3, -0.09, -0.08, 0.085, 0.09],
-    [4, 0.045, -0.095, 0.105, 0.07]
-  ]) {
-    block(
-      'lounge-board-card-' + i,
-      [0.001, w, h],
-      [boardX + 0.005, y + dy, board.centreZ + dz],
-      0xf6f0e5
-    )
-    c.label(
-      '',
-      w - 0.012,
-      h - 0.012,
-      [boardX + 0.0056, y + dy, board.centreZ + dz],
-      '#ffffff',
-      '#ffffff',
-      90
-    )
-    labels[labels.length - 1].artwork = photograph(i, w / h)
-    append(
-      pins,
-      cylinder(0.0025, 0.004, 0.0025, 12),
-      [boardX + 0.006, y + dy, board.centreZ + dz + h / 2 - 0.005],
-      [0, 90, 0]
-    )
-  }
-
-  add('lounge-board-pins', 'noticeboard-pins', [
-    part('pins', pins, 0x6e583e, 'metal')
-  ])
   for (const frame of spec.frames) {
     add(
       'lounge-photo-' + frame.tile,

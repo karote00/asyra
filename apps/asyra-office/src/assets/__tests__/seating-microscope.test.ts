@@ -31,12 +31,31 @@ it('loads closed Blender upholstery with finite unit normals and a matching sour
     .update(readFileSync(root + 'furniture/furniture-model-spec.json'))
     .update(readFileSync(root + 'textiles/textiles-model-spec.json'))
     .update(readFileSync('scripts/build-lounge-upholstery.py'))
+    .update(
+      readFileSync(
+        root + 'furniture/source/side-source-reset/five-views-v3-wider.png'
+      )
+    )
     .digest('hex')
 
   expect(prepared.sourceSha256).toBe(digest)
   expect(prepared.generator).toBe('Blender background')
-  for (const parts of Object.values(prepared.assets)) {
-    for (const part of parts) {
+  const { append, emptyMesh } = await import('../geometry')
+
+  for (const [id, parts] of Object.entries(prepared.assets)) {
+    let closed = parts
+
+    if (id === 'throw-pillow') {
+      const mesh = emptyMesh()
+
+      for (const part of parts) {
+        append(mesh, part.mesh)
+      }
+
+      closed = [{ ...parts[0], mesh }] as typeof parts
+    }
+
+    for (const part of closed) {
       const mesh = part.mesh,
         edges = new Map<string, number>()
 
@@ -117,8 +136,15 @@ it('loads independent upholstery parts without invoking procedural constructors'
     first[0].mesh.positions[0] = 100
     expect(second[0].color).not.toBe(first[0].color)
     expect(second[0].mesh.positions[0]).not.toBe(100)
-    expect(catalogAsset('lounge-armchair').length).toBe(9)
-    expect(throwPillow().id).toBe('pillow')
+    expect(catalogAsset('lounge-armchair').map((p) => p.id)).toEqual([
+      'shell',
+      'seat-cushion',
+      'foot-1',
+      'foot-2',
+      'foot-3',
+      'foot-4'
+    ])
+    expect(throwPillow().map((part) => part.id)).toEqual(['body', 'seam'])
     expect(boxSpy).not.toHaveBeenCalled()
     expect(latheSpy).not.toHaveBeenCalled()
   } finally {

@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { addLoungeFurnishings } from '../lounge-furnishings'
 import { placeParts, type AssetPart } from '../../assets/catalog'
 import { requiredSpecValue } from '../../assets/specification'
-import { toSpatial } from '../../assets/geometry'
+import { toSpatial, type Vec } from '../../assets/geometry'
 import { meshBounds } from '../room-furnishing-helpers'
 import type { OfficeComposer } from '../office-interior'
+import { composeOfficeSeating } from '../office-seating'
 
 function compose() {
   const assemblies = new Map<string, AssetPart[]>()
@@ -39,9 +40,53 @@ function compose() {
   }
 
   addLoungeFurnishings(composer, 0.82)
+  composeOfficeSeating(composer)
 
-  return { assemblies, labels }
+  return { assemblies, labels, composer }
 }
+
+it('keeps the two throw pillows below the back cushions with independent leaning poses', () => {
+  const { assemblies } = compose()
+  const left = meshBounds(
+    requiredSpecValue(assemblies.get('lounge-pillow-left'), 'left')
+  )
+  const right = meshBounds(
+    requiredSpecValue(assemblies.get('lounge-pillow-right'), 'right')
+  )
+
+  expect(left[2][1] - left[2][0]).toBeLessThan(0.35)
+  expect(right[2][1] - right[2][0]).toBeLessThan(0.35)
+  expect(
+    Math.abs(left[0][1] - left[0][0] - (right[0][1] - right[0][0]))
+  ).toBeGreaterThan(0.003)
+})
+
+it('leaves physical clearance between the chair and the coffee tabletop', () => {
+  const { assemblies } = compose()
+  const table = requiredSpecValue(
+    assemblies.get('lounge-coffee-table'),
+    'table'
+  )
+  const top = meshBounds(table.filter((part) => part.id === 'top'))
+  const cx = (top[0][0] + top[0][1]) / 2
+  const cy = (top[1][0] + top[1][1]) / 2
+  const radius = (top[0][1] - top[0][0]) / 2
+  const chair = requiredSpecValue(assemblies.get('lounge-armchair'), 'chair')
+  const distances: number[] = []
+
+  for (const part of chair) {
+    for (let i = 0; i < part.mesh.positions.length; i += 3) {
+      const [x, y, z] = part.mesh.positions.slice(i, i + 3)
+
+      if (z >= top[2][0] - 0.02 && z <= top[2][1] + 0.02) {
+        distances.push(Math.hypot(x - cx, y - cy))
+      }
+    }
+  }
+
+  expect(distances.length).toBeGreaterThan(20)
+  expect(Math.min(...distances) - radius).toBeGreaterThan(0.035)
+})
 
 describe('owner lounge reference contract', () => {
   it('places the sofa, inward-facing armchair and two separate pillows', () => {
@@ -155,61 +200,115 @@ it('grounds furniture, supports both pillows and leaves a gap to the rear wall',
   }
 })
 
-it('retains the completed distant pillow through tilt and scene placement', async () => {
+it('retains both completed distant pillow regions through tilt and scene placement', async () => {
   const { throwPillow } = await import('../../assets/pillow')
   const { append, emptyMesh } = await import('../../assets/geometry')
   const { default: spec } =
     await import('../../../../../assets/asyra-office/models/lounge-furnishings/lounge-furnishings-spec.json')
   const { assemblies } = compose()
-  const source = throwPillow()
-  const distant = requiredSpecValue(source.distant, 'authored distant pillow')
-  const tilted = emptyMesh()
-
-  append(tilted, source.mesh, [0, 0, 0], [spec.pillows.tilt, 0, 0])
-  const bottom = Math.min(...tilted.positions.filter((_, i) => i % 3 === 2))
+  const sources = throwPillow({
+    scale: [spec.pillows.scale, spec.pillows.scale, spec.pillows.scale]
+  })
 
   for (const [i, suffix] of ['left', 'right'].entries()) {
+    const rotation = spec.pillows.rotations[i] as Vec
+    const combined = emptyMesh()
+
+    for (const source of sources) {
+      append(combined, source.mesh, [0, 0, 0], rotation)
+    }
+
+    const bottom = Math.min(...combined.positions.filter((_, i) => i % 3 === 2))
     const actual = requiredSpecValue(
       assemblies.get('lounge-pillow-' + suffix),
       'pillow'
-    )[0]
-    const reduced = requiredSpecValue(actual.distant, 'scene distant pillow')
-    const expected = emptyMesh()
+    )
 
-    append(expected, distant.mesh, [0, 0, 0], [spec.pillows.tilt, 0, 0])
-    const placed = placeParts(
-      [{ ...source, mesh: expected, distant: undefined }],
-      [
-        spec.sofa.position[0] + spec.pillows.localX[i] * spec.sofa.scale,
-        spec.sofa.position[1] + spec.pillows.localY * spec.sofa.scale,
-        0.38 + (spec.pillows.seatHeight - bottom) * spec.sofa.scale
-      ],
-      0,
-      [spec.sofa.scale, spec.sofa.scale, spec.sofa.scale]
-    )[0].mesh
+    expect(actual.map((p) => p.id)).toEqual(['body', 'seam'])
+    for (const source of sources) {
+      const distant = requiredSpecValue(
+        source.distant,
+        'authored distant region'
+      )
+      const expected = emptyMesh()
 
-    expect(reduced.mesh.positions).toEqual(placed.positions)
-    expect(reduced.mesh.normals).toEqual(placed.normals)
-    expect(reduced.mesh.indices.length / 3).toBe(960)
-    expect(reduced.maxError).toBeCloseTo(distant.maxError * spec.sofa.scale, 8)
+      append(expected, distant.mesh, [0, 0, 0], rotation)
+      const placed = placeParts(
+        [{ ...source, mesh: expected, distant: undefined }],
+        [
+          spec.sofa.position[0] + spec.pillows.localX[i] * spec.sofa.scale,
+          spec.sofa.position[1] + spec.pillows.localY * spec.sofa.scale,
+          0.38 + spec.pillows.seatHeight * spec.sofa.scale - bottom
+        ]
+      )[0]
+      const result = requiredSpecValue(
+        actual.find((p) => p.id === source.id)?.distant,
+        'placed region'
+      )
+
+      expect(result.mesh.positions).toEqual(placed.mesh.positions)
+      expect(result.mesh.normals).toEqual(placed.mesh.normals)
+      expect(result.maxError).toBeCloseTo(distant.maxError, 8)
+    }
   }
 })
 
-it('prepares each authored pillow tier once for the two lounge instances', async () => {
+it('prepares each distinct pillow pose once per tier and shares its immutable material', async () => {
   const geometry = await import('../../assets/geometry')
   const appendSpy = vi.spyOn(geometry, 'append')
 
   try {
-    compose()
-    const tilts = appendSpy.mock.calls.filter((call) => call[3]?.[0] === -12)
+    const { assemblies } = compose()
+    const tilts = appendSpy.mock.calls.filter((call) =>
+      [-18, -14].includes(call[3]?.[0] ?? 0)
+    )
 
     expect(
-      tilts.filter((call) => call[1].indices.length === 6240 * 3)
-    ).toHaveLength(1)
-    expect(
-      tilts.filter((call) => call[1].indices.length === 960 * 3)
-    ).toHaveLength(1)
+      tilts.map((call) => call[1].indices.length / 3).sort((a, b) => a - b)
+    ).toEqual([192, 192, 480, 480, 1024, 1024, 6400, 6400])
+    expect(assemblies.get('lounge-pillow-left')?.[0].surface).toBe(
+      assemblies.get('lounge-pillow-right')?.[0].surface
+    )
   } finally {
     appendSpy.mockRestore()
   }
+})
+
+it('sizes the coffee table as a broad low companion to the sofa', () => {
+  const { assemblies } = compose()
+  const table = meshBounds(
+    requiredSpecValue(assemblies.get('lounge-coffee-table'), 'table')
+  )
+  const sofa = meshBounds(
+    requiredSpecValue(assemblies.get('lounge-sofa'), 'sofa')
+  )
+  const width = table[0][1] - table[0][0]
+
+  expect(width / (sofa[0][1] - sofa[0][0])).toBeGreaterThan(0.55)
+  expect(width / (sofa[0][1] - sofa[0][0])).toBeLessThan(0.61)
+  expect(width).toBeCloseTo(table[1][1] - table[1][0], 6)
+  expect(table[2][1] - table[2][0]).toBeCloseTo(0.35, 5)
+})
+
+it('omits the removed left display and stool with all attached contents', () => {
+  const { assemblies, composer, labels } = compose()
+  const ids = [...assemblies.keys()]
+
+  expect(
+    ids.filter(
+      (id) =>
+        id.startsWith('lounge-display-') ||
+        id.startsWith('lounge-stool-') ||
+        id === 'lounge-plant-stool'
+    )
+  ).toEqual([])
+  expect(assemblies.has('lounge-coffee-table')).toBe(true)
+  expect(assemblies.has('lounge-floor-flower-heads')).toBe(true)
+  expect(
+    vi
+      .mocked(composer.plant)
+      .mock.calls.find((call) => call[0] === 'lounge-floor-flowers')?.[1]
+      .slice(1)
+  ).toEqual([-1.23, 0.38])
+  expect(labels.filter((label) => label.artwork)).toHaveLength(6)
 })

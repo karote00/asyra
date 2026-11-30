@@ -111,8 +111,8 @@ class CoffeeTableSpecificationTests(unittest.TestCase):
         self.assertFalse(self.table['constructionReview']['modelVerified']);self.assertFalse(self.table['lod']['verified'])
 
     def test_other_assets_and_sheet_preserved(self):
-        # Retain the current Blender upholstery contracts reviewed in the November lounge work.
-        self.assertEqual(digest([m for m in self.data['modules'] if m['moduleId']!='round-coffee-table']),'a76c0e5069b084048997eb26eb52fe75a5e1493bb1aa6ae2383e39622f5fe860')
+        # Preserve modules outside this authorized table/sofa/armchair revision; reference sheets remain immutable.
+        self.assertEqual(digest([m for m in self.data['modules'] if m['moduleId'] not in ('round-coffee-table','two-seat-sofa','lounge-armchair')]),'a33a716951f87b020eac10141f472ba01b115ac1fc6ce4ae4a77bccd905c469f')
         self.assertEqual(hashlib.sha256((ROOT/self.table['reviewDrawing']).read_bytes()).hexdigest(),'25ec2051ff18e3c11e0d8e7968fbd54d42acc6eabb234674cd5ff52c90c77b77')
 
 

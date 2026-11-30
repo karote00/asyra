@@ -16,15 +16,14 @@ beforeAll(() => {
   })
 })
 
-// Retain the original source-width anchors. The former all-axis pixel fit is
-// rejected: fitting its envelopes distorted the approved component proportions.
-// seating-shape.test.ts independently checks the full XYZ proportions.
+// Retain source widths outside the lounge. The lounge width is the explicit
+// broad, low room revision; seating-shape.test.ts checks its component ratios.
 for (const [id, partId, sourceWidth] of [
   ['desk', 'top', 1.2353214803965886],
   ['meeting-table', 'top', 0.9418590411143951],
-  ['lounge-coffee-table', 'top', 0.7221904654869099]
+  ['lounge-coffee-table', 'top', 0.84]
 ] as const) {
-  it(`retains the source-width anchor on actual ${id} geometry`, () => {
+  it(`retains the current width contract on actual ${id} geometry`, () => {
     const parts = instances.get(id)
     const mesh = parts?.find((p) => p.id === partId)?.mesh
 

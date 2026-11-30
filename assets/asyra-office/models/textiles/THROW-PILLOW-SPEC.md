@@ -56,13 +56,21 @@ no second app-side construction path.
 
 ## Appearance, seam and mapping
 
-Implementation status - 2026-11-28 second review: the following independent
-body/seam appearance contract is a target, not a delivered capability. The
-current Blender export exposes one `pillow` part with one fabric material;
-there is no per-sample seam material mask or separately replaceable seam region.
-The app can change the whole part only. The retained region and physical-weave
-requirements below remain open; geometry checks do not certify them. Do not
-label the single-region model as fully compliant or remove these requirements.
+Implementation status - 2026-11-28 material completion: the background Blender
+export now contains `body` and `seam` surface regions. The exporter clips the
+completed triangles at Y = +/-0.00075, preserving their surface and interpolated
+shading normals. The two regions form one closed cushion when welded; no cord,
+second shell or raised band is introduced. `throwPillow(options)` returns both
+regions and accepts unit/region materials and colours plus finite positive XYZ
+scale. Each region retains the corresponding completed distant mesh.
+
+The app rasterizes the body recipe in resized local space into a 512-square
+intrinsic-colour atlas with 4 x 4 subpixel sampling and eight-texel dilation.
+The same projection charts apply to both Blender tiers. The seam is solid
+colour. Native mipmaps filter subpixel weave. There is no bump, normal detail or
+baked lighting. Plain replacements skip the default recipe; custom surfaces
+remain owned by the selected replacement. Equal immutable inputs reuse an
+admitted atlas; distinct instances retain independent mesh/material properties.
 
 | Region | Default material | Default sRGB | Default weave |
 | ------ | ---------------- | ------------ | ------------- |
@@ -87,11 +95,11 @@ The old uniform sampling of 24 intervals on each of eight curves and 32 radial i
 
 | Tier | Side intervals | Corner intervals | Radial intervals K | Triangles | Ceiling | Max surface error (mm) |
 | ---- | -------------- | ---------------- | ------------------ | --------- | ------- | ---------------------- |
-| lod0 | 16             | 4                | 20                 | 6240      | 6400    | 0.915                  |
+| lod0 | 16             | 4                | 20                 | 6880      | 7040    | 0.915                  |
 | lod1 | 8              | 4                | 12                 | 2208      | 2300    | 3.104                  |
-| lod2 | 6              | 2                | 8                  | 960       | 1000    | 6.128                  |
+| lod2 | 6              | 2                | 8                  | 1216      | 1256    | 6.128                  |
 
-For a curve with n intervals, sample t=j/n for j=0..n-1; the next curve owns the shared endpoint. Let N be the total outline samples, equal to four times the sum of side and corner interval counts. Use a=pi*j/(2*K) for j=1..K-1 on each side and a shared ring at j=K. Collapse j=0 to one pole per side. Connect each pole by N triangles; split each annular quad into two consistently outward-wound triangles. The two sides share the seam. Total triangles are 2*N*(2*K-1)=N*(4*K-2); vertices are 2+N*(2*K-1).
+For a curve with n intervals, sample t=j/n for j=0..n-1; the next curve owns the shared endpoint. Let N be the total outline samples, equal to four times the sum of side and corner interval counts. Use a=pi*j/(2*K) for j=1..K-1 on each side and a shared ring at j=K. Collapse j=0 to one pole per side. Connect each pole by N triangles; split each annular quad into two consistently outward-wound triangles. The two sides share the seam. The unsplit membrane has 2*N*(2*K-1)=N*(4*K-2) triangles and 2+N*(2*K-1) vertices. Material-boundary subdivision adds 640 triangles at lod0 and 256 at lod2, yielding the exported counts above without changing the surface. The unexported lod1 count remains its sampling target before material subdivision.
 
 For the stored clockwise outline, a front pole fan triangle is (pole, next ring vertex, current ring vertex). A front annular quad uses (inner-current, inner-next, outer-next) and (inner-current, outer-next, outer-current). Reverse all triangle winding on the back. Wrap next indices around each ring.
 
@@ -106,4 +114,4 @@ these samples do not establish a conservative all-surface error certificate.
 
 Run the permanent [throw-pillow construction checks](review/__tests__/test_throw_pillow_spec.py) with the existing rug checks. They inspect the original reference checksum and outline landmarks, then consume the actual Blender export for closed outward topology, bounds, reflection symmetry, counts, normals and resized contact. They do not regenerate a competing pillow model. The app tests additionally cover diagonal normal continuity and distant fullness.
 
-After separately authorized modeling, compare front, right, back, top and oblique views, followed by closeups of side insets, corner transitions and the seam. Verify no added bottom plate, no duplicated shell, symmetric front/back fullness and no raised seam. Confirm normal continuity, material isolation and texture scale in the actual renderer. Passing numeric checks does not establish those future visual or runtime results.
+The maintained `e2e/lounge-materials.spec.ts` records front, right, back, top, bottom and oblique views for inspection of side insets, corner transitions and the seam. Verify no added bottom plate, no duplicated shell, symmetric front/back fullness and no raised seam. Confirm normal continuity, material isolation and texture scale in the actual renderer. Passing numeric checks does not establish those future visual or runtime results.

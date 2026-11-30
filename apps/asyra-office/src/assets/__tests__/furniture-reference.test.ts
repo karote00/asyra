@@ -64,15 +64,21 @@ it('retains all four apron rails under the tea tabletop', async () => {
 
   expect(teaTable().filter((p) => p.id.startsWith('apron-'))).toHaveLength(4)
 })
-it('builds the approved widened armchair with separate side panels and substantial splayed feet', async () => {
+it('builds the widened armchair with a continuous shell and substantial splayed feet', async () => {
   const { catalogAsset } = await import('../catalog')
   const parts = catalogAsset('lounge-armchair')
   const coordinates = parts.flatMap((p) => p.mesh.positions)
   const xs = coordinates.filter((_, i) => i % 3 === 0)
 
   expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(0.713, 3)
-  expect(parts.map((p) => p.id)).toContain('left-arm')
-  expect(parts.map((p) => p.id)).toContain('right-arm')
+  expect(parts.map((p) => p.id)).toEqual([
+    'shell',
+    'seat-cushion',
+    'foot-1',
+    'foot-2',
+    'foot-3',
+    'foot-4'
+  ])
   const foot = requiredSpecValue(
     parts.find((p) => p.id === 'foot-1'),
     'front foot'

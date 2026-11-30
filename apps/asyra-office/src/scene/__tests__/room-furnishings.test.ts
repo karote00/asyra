@@ -129,10 +129,12 @@ it('adds lounge floor, wall and tabletop details without changing the accepted t
   }
 
   expect(parts.has('lounge-floor-lamp')).toBe(true)
-  expect(parts.has('lounge-console-top')).toBe(true)
+  expect(parts.has('lounge-plant-stool')).toBe(false)
+  expect(parts.has('lounge-console-top')).toBe(false)
+  expect(parts.has('lounge-stool-plant')).toBe(false)
+  expect(parts.has('lounge-display-cabinet')).toBe(false)
 })
-it('keeps the lounge side print and lamp below their actual stepped wall tops', () => {
-  expect(bounds('lounge-side-print')[2][1]).toBeLessThan(1.131485)
+it('keeps the lounge lamp below its actual stepped wall top', () => {
   expect(bounds('lounge-floor-lamp')[2][1]).toBeLessThan(1.57716)
 })
 it('places the rotated fridge behind the dispenser with its door facing the aisle', () => {

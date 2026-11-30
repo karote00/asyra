@@ -37,23 +37,17 @@
         },
         {
           "id": "work-partition-right-top",
-          "world": [
-            -1.5038033714710735, -0.6070371312101217, 2.3395045793007845
-          ],
+          "world": [-1.5038033714710735, -0.6070371312101217, 2.3395045793007845],
           "pixel": [498, 238]
         },
         {
           "id": "green-partition-left-top",
-          "world": [
-            -1.1909684622865548, -0.6070371312101217, 2.1435541213707063
-          ],
+          "world": [-1.1909684622865548, -0.6070371312101217, 2.1435541213707063],
           "pixel": [520, 257]
         },
         {
           "id": "green-partition-right-top",
-          "world": [
-            -0.18136489173651738, -0.6070371312101217, 2.1435541213707063
-          ],
+          "world": [-0.18136489173651738, -0.6070371312101217, 2.1435541213707063],
           "pixel": [591, 285]
         }
       ],
@@ -168,7 +162,7 @@
     "note": "This is an explicit constrained completion of hidden geometry, not a claimed pixel measurement."
   },
   "roomPlacement": {
-    "rule": "Keep accepted room fractions and source widths; preserve approved geometry through uniform XYZ scale. Omit rejected complex upholstery pending Blender review.",
+    "rule": "Keep accepted room fractions and source widths outside the lounge. The lounge coffee table uses the documented broad, low instance dimensions with equal XY scale to preserve its circular footprint. Omit rejected procedural upholstery; Blender upholstery is composed separately.",
     "rooms": {
       "work": {
         "anchor": "desk",
@@ -177,9 +171,7 @@
         "members": {
           "desk": {
             "offset": [0.0, 0.0],
-            "scale": [
-              1.0294345669971572, 1.0294345669971572, 1.0294345669971572
-            ],
+            "scale": [1.0294345669971572, 1.0294345669971572, 1.0294345669971572],
             "asset": "writing-desk",
             "rotation": 0
           }
@@ -205,11 +197,10 @@
         "members": {
           "lounge-coffee-table": {
             "offset": [0.0, 0.0],
-            "scale": [
-              1.1648233314304999, 1.1648233314304999, 1.1648233314304999
-            ],
+            "scale": [1.3548387096774193, 1.3548387096774193, 1.09375],
             "asset": "round-coffee-table",
-            "rotation": 0
+            "rotation": 0,
+            "sizeRevision": "Owner rejected the small tall lounge instance. Source-guided broad low revision: 0.84 m diameter and 0.35 m high, pending visual acceptance."
           }
         }
       }

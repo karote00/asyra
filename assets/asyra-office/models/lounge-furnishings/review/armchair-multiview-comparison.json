@@ -1,0 +1,24 @@
+{
+  "source": "assets/asyra-office/models/furniture/source/side-source-reset/five-views-v3-wider.png",
+  "sourceSha256": "58b52e19447ca007cdbd376bb06aba3644156ff45cb3100de103b5f832a7c8be",
+  "triangles": 19960,
+  "method": "Metrics use true orthographic model renders, separately from the elevated comparison images. Orange body masks normalized to their own bounding boxes; dimensions and interior form are checked separately. Projection differences remain. IoU alone is not acceptance.",
+  "views": {
+    "front": {
+      "normalizedBodySilhouetteIoU": 0.9578
+    },
+    "right": {
+      "normalizedBodySilhouetteIoU": 0.8739
+    },
+    "back": {
+      "normalizedBodySilhouetteIoU": 0.9756
+    },
+    "top": {
+      "normalizedBodySilhouetteIoU": 0.9742
+    },
+    "three-quarter": {
+      "measurement": null,
+      "reason": "The oblique camera is estimated from the feet. Compare the unwarped silhouette and projected aspect instead of normalizing the outline."
+    }
+  }
+}

@@ -106,23 +106,36 @@ test('lounge lamp and individual cloth-hung frame have a clear detail view', asy
   expect(errors).toEqual([])
 })
 
-test('lounge console flowers and recovered entrance have a clear detail view', async ({
+test('lounge cleared left wall flowers and recovered entrance have a clear detail view', async ({
   page
 }, info) => {
   const { canvas, errors } = await openLounge(page)
 
+  const bounds = await canvas.boundingBox()
+
+  if (!bounds) {
+    throw new Error('Missing lounge canvas')
+  }
+
+  const x = bounds.x + bounds.width / 2,
+    y = bounds.y + bounds.height / 2
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - 210, y + 10, { steps: 12 })
+  await page.mouse.up()
   await page.keyboard.down('ArrowLeft')
   await page.waitForTimeout(500)
   await page.keyboard.up('ArrowLeft')
   await page.waitForTimeout(350)
   await zoom(page, 4)
   await canvas.screenshot({
-    path: info.outputPath('lounge-console-detail.png')
+    path: info.outputPath('lounge-left-wall-detail.png')
   })
   await state(
     page,
     info,
-    'Lounge; ArrowLeft 500ms/release 350ms; four zoom-in clicks'
+    'Lounge; drag left 210/down 10; ArrowLeft 500ms/release 350ms; four zoom-in clicks'
   )
   expect(errors).toEqual([])
 })
@@ -184,5 +197,19 @@ test('lounge armchair front and backrest junction stay visible at close range', 
     info,
     'Lounge; drag right 260/down 30; ArrowRight 400ms; ArrowDown 250ms/release 350ms; five zoom-in clicks'
   )
+  expect(errors).toEqual([])
+})
+
+test('lounge concentric dark centre and fine woven outer rug have an enlarged view', async ({
+  page
+}, info) => {
+  const { canvas, errors } = await openLounge(page)
+
+  await page.keyboard.down('ArrowDown')
+  await page.waitForTimeout(300)
+  await page.keyboard.up('ArrowDown')
+  await zoom(page, 4)
+  await canvas.screenshot({ path: info.outputPath('lounge-rug-detail.png') })
+  await state(page, info, 'Lounge; ArrowDown 300ms; four zoom-in clicks')
   expect(errors).toEqual([])
 })

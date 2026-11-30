@@ -60,7 +60,7 @@ witnesses are in the sofa contract; no actual model is verified.
 
 The earlier U-shell recipe is superseded by the user-approved widened revision.
 Use [the reference reconciliation](ARMCHAIR-REFERENCE-RECONCILIATION.md) and the
-current numeric module: 713 x 610 x 690 mm, two rounded side panels, reclining
+current numeric module: 713 x 650 x 690 mm, two rounded side panels, reclining
 backrest, base, cushion and four substantial splayed feet. Do not restore the
 old 620 mm width, upright shell or thin legs. The approved wider reference
 remains unchanged. Independent appearance regions and whole-unit sizing apply.

@@ -145,3 +145,80 @@ it('keeps production iced Americano geometry and optical materials across micros
   expect(submitCamera).toHaveBeenCalledTimes(4)
   control.dispose()
 })
+
+it('reviews the table underside without rebuilding completed materials', async () => {
+  const { createAssetReviewController } =
+    await import('../vegetation-controller')
+  const layer = { submit: vi.fn(), submitCamera: vi.fn() }
+  const controller = createAssetReviewController(layer, 'round-coffee-table', {
+    width: 1200,
+    height: 1000
+  })
+  const initial = layer.submit.mock.calls.length
+
+  controller.setView('Bottom')
+  expect(controller.getSnapshot().view).toBe('Bottom')
+  expect(layer.submit.mock.calls.length).toBe(initial)
+  controller.dispose()
+})
+
+it('frames the armchair oblique view from its photographed foot directions on entry and reselection', () => {
+  const submit = vi.fn(),
+    submitCamera = vi.fn()
+  const control = createAssetReviewController(
+    { submit, submitCamera },
+    'lounge-armchair',
+    { width: 1000, height: 700 }
+  )
+
+  control.setView('Front')
+  control.setView('Three-quarter')
+  for (const camera of [
+    submit.mock.calls[0][0].camera,
+    submitCamera.mock.calls[1][0]
+  ]) {
+    const [x, y, z] = camera.position.map(
+      (n: number, i: number) => n - camera.target[i]
+    )
+    const yaw = Math.atan2(x, z)
+    const pitch = Math.atan2(y, Math.hypot(x, z))
+    // Three ground contacts in the source crop: (101,442), (313,508), (602,457).
+    // Compare projected front-edge/side-edge spans, allowing for image perspective.
+    const front = 0.6 * Math.cos(yaw)
+    const side = 0.468 * Math.sin(yaw) - 0.038 * Math.cos(yaw)
+
+    expect(Math.abs(front / side - 212 / 289)).toBeLessThan(0.06)
+    expect(Math.abs(Math.tan(yaw) * Math.sin(pitch) - 66 / 212)).toBeLessThan(
+      0.07
+    )
+  }
+
+  control.dispose()
+})
+
+it('shows the far feet and the far arm above the near ones in the photographed front and side views', () => {
+  const submitCamera = vi.fn()
+  const control = createAssetReviewController(
+    { submit: vi.fn(), submitCamera },
+    'lounge-armchair',
+    { width: 1000, height: 700 }
+  )
+
+  for (const view of ['Front', 'Right'] as const) {
+    control.setView(view)
+    const camera = submitCamera.mock.calls.at(-1)?.[0]
+
+    expect(camera).toBeDefined()
+    const [x, y, z] = camera.position.map(
+      (n: number, i: number) => n - camera.target[i]
+    )
+
+    // Ground contacts split by 58/432 of the front photo height. The two
+    // leading arm crests split by 28/426 in the side photo.
+    expect((Math.atan2(y, Math.hypot(x, z)) * 180) / Math.PI).toBeGreaterThan(3)
+    expect((Math.atan2(y, Math.hypot(x, z)) * 180) / Math.PI).toBeLessThan(10)
+    expect(camera.fov).toBeGreaterThan(2)
+  }
+
+  control.dispose()
+})

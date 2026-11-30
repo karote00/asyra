@@ -67,15 +67,15 @@ it('inflates the pillow smoothly across its diagonals without four triangular ri
 
 it('wraps the armchair back towards the occupant at both sides instead of using a flat slab', () => {
   const mesh = requiredSpecValue(
-    blenderUpholstery('lounge-armchair').find((p) => p.id === 'backrest'),
+    blenderUpholstery('lounge-armchair').find((p) => p.id === 'shell'),
     'chair back'
   ).mesh
 
   for (const z of [0.48, 0.56]) {
     const centre = frontSample(mesh, 0, z).y
 
-    for (const x of [-0.22, 0.22]) {
-      expect(centre - frontSample(mesh, x, z).y).toBeGreaterThan(0.008)
+    for (const x of [-0.2, 0.2]) {
+      expect(centre - frontSample(mesh, x, z).y).toBeGreaterThan(0.025)
     }
   }
 })
@@ -150,13 +150,12 @@ it('keeps coffee-table top grain parallel across the centre rather than fanning 
 
     topTriangles++
     for (const id of ids) {
-      // The existing wood surface varies across U; swap axes so grain runs along local X.
       expect(mesh.uvs[id * 2]).toBeCloseTo(
-        0.5 + mesh.positions[id * 3 + 1] / 0.62,
+        0.04 + ((mesh.positions[id * 3] + 0.31) / 0.62) * 0.7,
         6
       )
       expect(mesh.uvs[id * 2 + 1]).toBeCloseTo(
-        0.5 + mesh.positions[id * 3] / 0.62,
+        0.04 + ((mesh.positions[id * 3 + 1] + 0.31) / 0.62) * 0.7,
         6
       )
     }
@@ -165,7 +164,7 @@ it('keeps coffee-table top grain parallel across the centre rather than fanning 
   expect(topTriangles).toBeGreaterThan(40)
 })
 
-it('changes only the coffee-table cap chart while preserving every source triangle and normal', async () => {
+it('retains every coffee-table source triangle while mapping its continuous geometric normals', async () => {
   const { catalogAsset } = await import('../catalog')
   const { roundedTaper } = await import('../rounded-turning')
   const { append, emptyMesh } = await import('../geometry')
@@ -189,13 +188,9 @@ it('changes only the coffee-table cap chart while preserving every source triang
     expect(actual.positions.slice(a * 3, a * 3 + 3)).toEqual(
       source.positions.slice(b * 3, b * 3 + 3)
     )
-    expect(actual.normals?.slice(a * 3, a * 3 + 3)).toEqual(
-      source.normals?.slice(b * 3, b * 3 + 3)
-    )
-    if (source.positions[b * 3 + 2] < 0.319999) {
-      expect(actual.uvs.slice(a * 2, a * 2 + 2)).toEqual(
-        source.uvs.slice(b * 2, b * 2 + 2)
-      )
-    }
+    const { tableNormal } = await import('../coffee-table-appearance')
+    const expected = tableNormal(actual.positions.slice(a * 3, a * 3 + 3))
+
+    expect(actual.normals?.slice(a * 3, a * 3 + 3)).toEqual(expected)
   }
 })

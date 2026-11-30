@@ -502,8 +502,9 @@
             "id": "lod0",
             "outlineIntervals": [16, 4, 16, 4, 16, 4, 16, 4],
             "radialIntervals": 20,
-            "triangleCount": 6240,
-            "maxTriangles": 6400,
+            "triangleCount": 6880,
+            "maxTriangles": 7040,
+            "materialBoundaryTriangles": 640,
             "maxSurfaceError": 0.000915
           },
           {
@@ -518,8 +519,9 @@
             "id": "lod2",
             "outlineIntervals": [6, 2, 6, 2, 6, 2, 6, 2],
             "radialIntervals": 8,
-            "triangleCount": 960,
-            "maxTriangles": 1000,
+            "triangleCount": 1216,
+            "maxTriangles": 1256,
+            "materialBoundaryTriangles": 256,
             "maxSurfaceError": 0.006128
           }
         ],

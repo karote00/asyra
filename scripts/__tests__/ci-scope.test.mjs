@@ -158,6 +158,26 @@ test('large CI plans cross jobs without placing execution inputs in scheduling o
   )
 })
 
+test('Office lounge source meshes and photographic review inputs select the Office checks', () => {
+  const files = [
+    'lounge-upholstery.blend',
+    'review/armchair-shell-study/continuous-shell.blend',
+    'review/armchair-whole-baseline.npz',
+    'armchair-photo-panels.json',
+    'armchair-review-camera.json'
+  ]
+
+  for (const file of files) {
+    const scope = classifyChanges(
+      [`assets/asyra-office/models/lounge-furnishings/${file}`],
+      manifests
+    )
+
+    assert.deepEqual(scope.unknownPaths, [])
+    assert.ok(names(scope).includes('@asyra/asyra-office'))
+  }
+})
+
 test('model reference measurements and review evidence stay outside runtime selection', () => {
   const inputs = [
     'assets/asyra-office/models/people/man-reference-measurements.json',

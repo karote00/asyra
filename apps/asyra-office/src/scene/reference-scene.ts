@@ -680,7 +680,13 @@ export function buildSpatialMeshes(
     >(),
     instanced: SpatialFrame['meshes'][number][] = []
 
+  const surfaceIds = new Map<SpatialSurface, number>()
+
   for (const [index, p] of scene.parts.entries()) {
+    if (p.surface && !surfaceIds.has(p.surface)) {
+      surfaceIds.set(p.surface, surfaceIds.size)
+    }
+
     if (p.instances) {
       const placement = p.placement ?? {
           position: [0, 0, 0] as Vec,
@@ -702,6 +708,7 @@ export function buildSpatialMeshes(
         metalness: p.metalness ?? 0,
         environmentIntensity: p.environmentIntensity ?? 0,
         opacity: p.opacity ?? 1,
+        ...(p.surface ? { surface: p.surface } : {}),
         ...(p.optics ? { optics: p.optics } : {}),
         wireframe: false,
         selectable: false,
@@ -728,10 +735,13 @@ export function buildSpatialMeshes(
 
     // Transparent objects need independent sorting; opaque parts retain material batching.
     const opaqueKey = `${p.material}-${p.color}-${p.roughness}-${p.metalness ?? (p.material === 'metal' ? 0.35 : 0)}-${p.emissive ?? 0}-${p.emissiveIntensity ?? 0}-${p.environmentIntensity ?? 0}`
+    const surfaceKey = p.surface
+      ? `${opaqueKey}-surface-${surfaceIds.get(p.surface)}`
+      : opaqueKey
     const key =
       (p.opacity ?? 1) < 1 || p.optics
-        ? `${opaqueKey}-alpha-${p.opacity}-${index}`
-        : opaqueKey
+        ? `${surfaceKey}-alpha-${p.opacity}-${index}`
+        : surfaceKey
     let group = groups.get(key)
 
     if (!group) {
@@ -790,7 +800,9 @@ export function buildSpatialMeshes(
                 }
               }
             : {}),
-          ...(surfaces[p.material] ? { surface: surfaces[p.material] } : {})
+          ...((p.surface ?? surfaces[p.material])
+            ? { surface: p.surface ?? surfaces[p.material] }
+            : {})
         })
 
         if (descriptor.kind !== 'mesh') {

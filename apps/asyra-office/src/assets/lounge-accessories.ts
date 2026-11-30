@@ -100,7 +100,7 @@ export function loungeRug(): AssetPart[] {
   }
 
   return [
-    ...placeParts([part('pile', pile, 0x89848b, 'woven-rug')], [0, 0, 0.006]),
+    ...placeParts([part('pile', pile, 0x817b91, 'woven-rug')], [0, 0, 0.006]),
     part(
       'binding',
       lathe(
@@ -116,7 +116,7 @@ export function loungeRug(): AssetPart[] {
         128,
         true
       ),
-      0x706b75,
+      0x655e74,
       'fabric'
     )
   ]

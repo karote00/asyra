@@ -47,11 +47,25 @@
       "emission": 0
     },
     "orange": {
-      "baseColorSRGB": "#BF753D",
+      "baseColorSRGB": "#FB6106",
       "roughness": 0.93,
       "metallic": 0,
       "alpha": 1,
-      "emission": 0
+      "emission": 0,
+      "surface": "microfiber",
+      "finish": {
+        "napScalePerMetre": 21,
+        "fibreScalePerMetre": 260,
+        "contactDistance": 0.065,
+        "contactFalloff": 0.032,
+        "unoccludedFractionAtContact": 0.25,
+        "atlasSize": 512,
+        "shellRoughness": 0.8,
+        "flatPanelReflectance": 0.9,
+        "armBoxingReflectance": 0.84,
+        "rolledPileGain": 0.95,
+        "contactCoreMetres": 0.008
+      }
     }
   },
   "modules": [
@@ -59,53 +73,105 @@
       "moduleId": "writing-desk",
       "name": "Writing desk - single unit",
       "reviewDrawing": "review/01-desk-v1.png",
-      "size": [1.2, 0.6, 0.65],
+      "size": [
+        1.2,
+        0.6,
+        0.65
+      ],
       "components": [
         {
           "partId": "top",
           "primitive": "rounded-box",
-          "size": [1.2, 0.6, 0.04],
-          "centre": [0, 0, 0.63],
+          "size": [
+            1.2,
+            0.6,
+            0.04
+          ],
+          "centre": [
+            0,
+            0,
+            0.63
+          ],
           "radius": 0.008,
           "material": "oak"
         },
         {
           "partId": "front-apron",
           "primitive": "rounded-box",
-          "size": [1.06, 0.025, 0.055],
-          "centre": [0, -0.238, 0.5825],
+          "size": [
+            1.06,
+            0.025,
+            0.055
+          ],
+          "centre": [
+            0,
+            -0.238,
+            0.5825
+          ],
           "radius": 0.004,
           "material": "oak"
         },
         {
           "partId": "back-apron",
           "primitive": "rounded-box",
-          "size": [1.06, 0.025, 0.055],
-          "centre": [0, 0.238, 0.5825],
+          "size": [
+            1.06,
+            0.025,
+            0.055
+          ],
+          "centre": [
+            0,
+            0.238,
+            0.5825
+          ],
           "radius": 0.004,
           "material": "oak"
         },
         {
           "partId": "left-apron",
           "primitive": "rounded-box",
-          "size": [0.025, 0.45, 0.055],
-          "centre": [-0.538, 0, 0.5825],
+          "size": [
+            0.025,
+            0.45,
+            0.055
+          ],
+          "centre": [
+            -0.538,
+            0,
+            0.5825
+          ],
           "radius": 0.004,
           "material": "oak"
         },
         {
           "partId": "right-apron",
           "primitive": "rounded-box",
-          "size": [0.025, 0.45, 0.055],
-          "centre": [0.538, 0, 0.5825],
+          "size": [
+            0.025,
+            0.45,
+            0.055
+          ],
+          "centre": [
+            0.538,
+            0,
+            0.5825
+          ],
           "radius": 0.004,
           "material": "oak"
         },
         {
           "partId": "leg-1",
           "primitive": "tapered-square-leg",
-          "bottomCentre": [-0.54, -0.24, 0],
-          "topCentre": [-0.54, -0.24, 0.61],
+          "bottomCentre": [
+            -0.54,
+            -0.24,
+            0
+          ],
+          "topCentre": [
+            -0.54,
+            -0.24,
+            0.61
+          ],
           "bottomWidth": 0.032,
           "topWidth": 0.032,
           "radius": 0.002,
@@ -114,8 +180,16 @@
         {
           "partId": "leg-2",
           "primitive": "tapered-square-leg",
-          "bottomCentre": [0.54, -0.24, 0],
-          "topCentre": [0.54, -0.24, 0.61],
+          "bottomCentre": [
+            0.54,
+            -0.24,
+            0
+          ],
+          "topCentre": [
+            0.54,
+            -0.24,
+            0.61
+          ],
           "bottomWidth": 0.032,
           "topWidth": 0.032,
           "radius": 0.002,
@@ -124,8 +198,16 @@
         {
           "partId": "leg-3",
           "primitive": "tapered-square-leg",
-          "bottomCentre": [-0.54, 0.24, 0],
-          "topCentre": [-0.54, 0.24, 0.61],
+          "bottomCentre": [
+            -0.54,
+            0.24,
+            0
+          ],
+          "topCentre": [
+            -0.54,
+            0.24,
+            0.61
+          ],
           "bottomWidth": 0.032,
           "topWidth": 0.032,
           "radius": 0.002,
@@ -134,8 +216,16 @@
         {
           "partId": "leg-4",
           "primitive": "tapered-square-leg",
-          "bottomCentre": [0.54, 0.24, 0],
-          "topCentre": [0.54, 0.24, 0.61],
+          "bottomCentre": [
+            0.54,
+            0.24,
+            0
+          ],
+          "topCentre": [
+            0.54,
+            0.24,
+            0.61
+          ],
           "bottomWidth": 0.032,
           "topWidth": 0.032,
           "radius": 0.002,
@@ -144,7 +234,11 @@
       ],
       "surfaceHeight": 0.65,
       "source": "central office left laptop desk",
-      "hiddenDecisions": ["four legs", "plain apron", "no drawers"],
+      "hiddenDecisions": [
+        "four legs",
+        "plain apron",
+        "no drawers"
+      ],
       "unitCount": 1,
       "constructionReview": {
         "documentStatus": "approved-for-commit",
@@ -166,17 +260,29 @@
         "regions": [
           {
             "id": "tabletop",
-            "parts": ["top"],
+            "parts": [
+              "top"
+            ],
             "defaultMaterial": "oak"
           },
           {
             "id": "aprons",
-            "parts": ["front-apron", "back-apron", "left-apron", "right-apron"],
+            "parts": [
+              "front-apron",
+              "back-apron",
+              "left-apron",
+              "right-apron"
+            ],
             "defaultMaterial": "oak"
           },
           {
             "id": "legs",
-            "parts": ["leg-1", "leg-2", "leg-3", "leg-4"],
+            "parts": [
+              "leg-1",
+              "leg-2",
+              "leg-3",
+              "leg-4"
+            ],
             "defaultMaterial": "dark-frame"
           }
         ],
@@ -239,21 +345,41 @@
       "moduleId": "work-chair",
       "name": "Work chair - single unit",
       "reviewDrawing": "review/02-work-chair-v1.png",
-      "size": [0.42, 0.46, 0.7],
+      "size": [
+        0.42,
+        0.46,
+        0.7
+      ],
       "components": [
         {
           "partId": "seat",
           "primitive": "rounded-box",
-          "size": [0.42, 0.4, 0.07],
-          "centre": [0, -0.02, 0.325],
+          "size": [
+            0.42,
+            0.4,
+            0.07
+          ],
+          "centre": [
+            0,
+            -0.02,
+            0.325
+          ],
           "radius": 0.025,
           "material": "sage"
         },
         {
           "partId": "backrest",
           "primitive": "rounded-box",
-          "size": [0.4, 0.075, 0.285],
-          "centre": [0, 0.17, 0.554],
+          "size": [
+            0.4,
+            0.075,
+            0.285
+          ],
+          "centre": [
+            0,
+            0.17,
+            0.554
+          ],
           "radius": 0.033,
           "material": "sage",
           "rotationXDegrees": -7
@@ -261,8 +387,16 @@
         {
           "partId": "leg-1",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [-0.163, -0.165, 0],
-          "topCentre": [-0.163, -0.165, 0.3],
+          "bottomCentre": [
+            -0.163,
+            -0.165,
+            0
+          ],
+          "topCentre": [
+            -0.163,
+            -0.165,
+            0.3
+          ],
           "bottomWidth": 0.025,
           "topWidth": 0.025,
           "radius": 0.002,
@@ -271,8 +405,16 @@
         {
           "partId": "leg-2",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [0.163, -0.165, 0],
-          "topCentre": [0.163, -0.165, 0.3],
+          "bottomCentre": [
+            0.163,
+            -0.165,
+            0
+          ],
+          "topCentre": [
+            0.163,
+            -0.165,
+            0.3
+          ],
           "bottomWidth": 0.025,
           "topWidth": 0.025,
           "radius": 0.002,
@@ -281,8 +423,16 @@
         {
           "partId": "leg-3",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [-0.163, 0.15, 0],
-          "topCentre": [-0.163, 0.15, 0.3],
+          "bottomCentre": [
+            -0.163,
+            0.15,
+            0
+          ],
+          "topCentre": [
+            -0.163,
+            0.15,
+            0.3
+          ],
           "bottomWidth": 0.025,
           "topWidth": 0.025,
           "radius": 0.002,
@@ -291,8 +441,16 @@
         {
           "partId": "leg-4",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [0.163, 0.15, 0],
-          "topCentre": [0.163, 0.15, 0.3],
+          "bottomCentre": [
+            0.163,
+            0.15,
+            0
+          ],
+          "topCentre": [
+            0.163,
+            0.15,
+            0.3
+          ],
           "bottomWidth": 0.025,
           "topWidth": 0.025,
           "radius": 0.002,
@@ -301,8 +459,16 @@
         {
           "partId": "back-post--1",
           "primitive": "rounded-box",
-          "size": [0.022, 0.022, 0.28361735458966025],
-          "centre": [-0.14, 0.1734356579878017, 0.427981188860695],
+          "size": [
+            0.022,
+            0.022,
+            0.28361735458966025
+          ],
+          "centre": [
+            -0.14,
+            0.1734356579878017,
+            0.427981188860695
+          ],
           "radius": 0.003,
           "material": "dark-frame",
           "rotationXDegrees": -7
@@ -310,14 +476,26 @@
         {
           "partId": "back-post-1",
           "primitive": "rounded-box",
-          "size": [0.022, 0.022, 0.28361735458966025],
-          "centre": [0.14, 0.1734356579878017, 0.427981188860695],
+          "size": [
+            0.022,
+            0.022,
+            0.28361735458966025
+          ],
+          "centre": [
+            0.14,
+            0.1734356579878017,
+            0.427981188860695
+          ],
           "radius": 0.003,
           "material": "dark-frame",
           "rotationXDegrees": -7
         }
       ],
-      "seatDatum": [0, -0.02, 0.36],
+      "seatDatum": [
+        0,
+        -0.02,
+        0.36
+      ],
       "source": "Standalone approved green work-chair sheet (review/02-work-chair-v1.png); not the dark chair behind the laptop worker in the full office reference.",
       "hiddenDecisions": [
         "four legs and two back posts",
@@ -328,7 +506,11 @@
       "normalizeBackAssembly": {
         "targetRearY": 0.24,
         "targetTopZ": 0.7,
-        "parts": ["backrest", "back-post--1", "back-post-1"],
+        "parts": [
+          "backrest",
+          "back-post--1",
+          "back-post-1"
+        ],
         "rule": "translate assembly after rotation so maxY=.24 and maxZ=.70"
       },
       "constructionReview": {
@@ -353,22 +535,34 @@
         "regions": [
           {
             "id": "seat",
-            "parts": ["seat"],
+            "parts": [
+              "seat"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "backrest",
-            "parts": ["backrest"],
+            "parts": [
+              "backrest"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "posts",
-            "parts": ["back-post--1", "back-post-1"],
+            "parts": [
+              "back-post--1",
+              "back-post-1"
+            ],
             "defaultMaterial": "dark-frame"
           },
           {
             "id": "legs",
-            "parts": ["leg-1", "leg-2", "leg-3", "leg-4"],
+            "parts": [
+              "leg-1",
+              "leg-2",
+              "leg-3",
+              "leg-4"
+            ],
             "defaultMaterial": "dark-frame"
           }
         ],
@@ -428,45 +622,90 @@
       "moduleId": "two-seat-sofa",
       "name": "Sofa - two seats",
       "reviewDrawing": "review/03-sofa-v1.png",
-      "size": [1.35, 0.65, 0.7],
+      "size": [
+        1.35,
+        0.65,
+        0.7
+      ],
       "components": [
         {
           "partId": "base",
           "primitive": "rounded-box",
-          "size": [1.15, 0.55, 0.21],
-          "centre": [0, -0.05, 0.175],
+          "size": [
+            1.15,
+            0.55,
+            0.17
+          ],
+          "centre": [
+            0,
+            -0.05,
+            0.185
+          ],
           "radius": 0.045,
           "material": "sage"
         },
         {
           "partId": "back-shell",
           "primitive": "rounded-box",
-          "size": [1.21, 0.135, 0.52],
-          "centre": [0, 0.2575, 0.34],
+          "size": [
+            1.21,
+            0.135,
+            0.52
+          ],
+          "centre": [
+            0,
+            0.2575,
+            0.34
+          ],
           "radius": 0.045,
           "material": "sage"
         },
         {
           "partId": "arm--1",
           "primitive": "rounded-box",
-          "size": [0.12, 0.63, 0.47],
-          "centre": [-0.615, 0, 0.295],
+          "size": [
+            0.12,
+            0.63,
+            0.43
+          ],
+          "centre": [
+            -0.615,
+            0,
+            0.275
+          ],
           "radius": 0.048,
-          "material": "sage"
+          "material": "sage",
+          "rearTopRise": 0.1
         },
         {
           "partId": "seat-cushion--1",
           "primitive": "rounded-box",
-          "size": [0.545, 0.5, 0.09],
-          "centre": [-0.278, -0.075, 0.295],
+          "size": [
+            0.545,
+            0.5,
+            0.09
+          ],
+          "centre": [
+            -0.278,
+            -0.075,
+            0.295
+          ],
           "radius": 0.035,
           "material": "sage"
         },
         {
           "partId": "back-cushion--1",
           "primitive": "rounded-box",
-          "size": [0.545, 0.11, 0.385],
-          "centre": [-0.278, 0.148, 0.5072120950006342],
+          "size": [
+            0.545,
+            0.11,
+            0.385
+          ],
+          "centre": [
+            -0.278,
+            0.148,
+            0.5072120950006342
+          ],
           "radius": 0.04,
           "material": "sage",
           "rotationXDegrees": -10
@@ -474,24 +713,49 @@
         {
           "partId": "arm-1",
           "primitive": "rounded-box",
-          "size": [0.12, 0.63, 0.47],
-          "centre": [0.615, 0, 0.295],
+          "size": [
+            0.12,
+            0.63,
+            0.43
+          ],
+          "centre": [
+            0.615,
+            0,
+            0.275
+          ],
           "radius": 0.048,
-          "material": "sage"
+          "material": "sage",
+          "rearTopRise": 0.1
         },
         {
           "partId": "seat-cushion-1",
           "primitive": "rounded-box",
-          "size": [0.545, 0.5, 0.09],
-          "centre": [0.278, -0.075, 0.295],
+          "size": [
+            0.545,
+            0.5,
+            0.09
+          ],
+          "centre": [
+            0.278,
+            -0.075,
+            0.295
+          ],
           "radius": 0.035,
           "material": "sage"
         },
         {
           "partId": "back-cushion-1",
           "primitive": "rounded-box",
-          "size": [0.545, 0.11, 0.385],
-          "centre": [0.278, 0.148, 0.5072120950006342],
+          "size": [
+            0.545,
+            0.11,
+            0.385
+          ],
+          "centre": [
+            0.278,
+            0.148,
+            0.5072120950006342
+          ],
           "radius": 0.04,
           "material": "sage",
           "rotationXDegrees": -10
@@ -499,8 +763,16 @@
         {
           "partId": "foot-1",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [-0.615, -0.23, 0],
-          "topCentre": [-0.615, -0.23, 0.08],
+          "bottomCentre": [
+            -0.615,
+            -0.23,
+            0
+          ],
+          "topCentre": [
+            -0.615,
+            -0.23,
+            0.08
+          ],
           "bottomWidth": 0.045,
           "topWidth": 0.045,
           "radius": 0.002,
@@ -509,8 +781,16 @@
         {
           "partId": "foot-2",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [0.615, -0.23, 0],
-          "topCentre": [0.615, -0.23, 0.08],
+          "bottomCentre": [
+            0.615,
+            -0.23,
+            0
+          ],
+          "topCentre": [
+            0.615,
+            -0.23,
+            0.08
+          ],
           "bottomWidth": 0.045,
           "topWidth": 0.045,
           "radius": 0.002,
@@ -519,8 +799,16 @@
         {
           "partId": "foot-3",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [-0.615, 0.23, 0],
-          "topCentre": [-0.615, 0.23, 0.08],
+          "bottomCentre": [
+            -0.615,
+            0.23,
+            0
+          ],
+          "topCentre": [
+            -0.615,
+            0.23,
+            0.08
+          ],
           "bottomWidth": 0.045,
           "topWidth": 0.045,
           "radius": 0.002,
@@ -529,8 +817,16 @@
         {
           "partId": "foot-4",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [0.615, 0.23, 0],
-          "topCentre": [0.615, 0.23, 0.08],
+          "bottomCentre": [
+            0.615,
+            0.23,
+            0
+          ],
+          "topCentre": [
+            0.615,
+            0.23,
+            0.08
+          ],
           "bottomWidth": 0.045,
           "topWidth": 0.045,
           "radius": 0.002,
@@ -538,8 +834,16 @@
         }
       ],
       "seatDatums": [
-        [-0.278, -0.075, 0.34],
-        [0.278, -0.075, 0.34]
+        [
+          -0.278,
+          -0.075,
+          0.34
+        ],
+        [
+          0.278,
+          -0.075,
+          0.34
+        ]
       ],
       "source": "green sofa in lower-right office lounge",
       "hiddenDecisions": [
@@ -547,14 +851,16 @@
         "plain rear",
         "two fixed seat and back cushions"
       ],
-      "excluded": ["yellow throw pillows"],
+      "excluded": [
+        "yellow throw pillows"
+      ],
       "unitCount": 1,
       "constructionReview": {
         "documentStatus": "approved-for-commit",
         "modelVerified": false,
         "geometryRecipe": "TWO-SEAT-SOFA-SPEC.md",
         "productionRoute": "blender-background",
-        "referenceRelationship": "Back cushions rise above rear shell and join seat cushions. Arms extend to short-foot level. Twelve solids form one connected assembly.",
+        "referenceRelationship": "Owner-rejected flat arm rails replaced by rear-rising rounded arms; visible front plinth is lower than the seat cushion.",
         "dimensionAuthority": "Overall size and seat height retained. Component revisions are explicit construction choices to satisfy the illustrated relationships, not calibrated image measurements."
       },
       "sizing": {
@@ -568,62 +874,86 @@
         "regions": [
           {
             "id": "base",
-            "parts": ["base"],
+            "parts": [
+              "base"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "back-shell",
-            "parts": ["back-shell"],
+            "parts": [
+              "back-shell"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "arm--1",
-            "parts": ["arm--1"],
+            "parts": [
+              "arm--1"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "seat-cushion--1",
-            "parts": ["seat-cushion--1"],
+            "parts": [
+              "seat-cushion--1"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "back-cushion--1",
-            "parts": ["back-cushion--1"],
+            "parts": [
+              "back-cushion--1"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "arm-1",
-            "parts": ["arm-1"],
+            "parts": [
+              "arm-1"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "seat-cushion-1",
-            "parts": ["seat-cushion-1"],
+            "parts": [
+              "seat-cushion-1"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "back-cushion-1",
-            "parts": ["back-cushion-1"],
+            "parts": [
+              "back-cushion-1"
+            ],
             "defaultMaterial": "sage"
           },
           {
             "id": "foot-1",
-            "parts": ["foot-1"],
+            "parts": [
+              "foot-1"
+            ],
             "defaultMaterial": "dark-wood"
           },
           {
             "id": "foot-2",
-            "parts": ["foot-2"],
+            "parts": [
+              "foot-2"
+            ],
             "defaultMaterial": "dark-wood"
           },
           {
             "id": "foot-3",
-            "parts": ["foot-3"],
+            "parts": [
+              "foot-3"
+            ],
             "defaultMaterial": "dark-wood"
           },
           {
             "id": "foot-4",
-            "parts": ["foot-4"],
+            "parts": [
+              "foot-4"
+            ],
             "defaultMaterial": "dark-wood"
           }
         ],
@@ -675,233 +1005,731 @@
       "productionRoute": "blender-background",
       "name": "Lounge armchair - single unit",
       "reviewDrawing": "source/side-source-reset/five-views-v3-wider.png",
-      "size": [0.713, 0.61, 0.69],
+      "size": [
+        0.713,
+        0.659,
+        0.69
+      ],
       "components": [
         {
-          "partId": "left-arm",
-          "primitive": "upholstered-profile-panel",
-          "outlineControlYZ": [
-            [
-              [-0.275, 0.13],
-              [-0.295, 0.13],
-              [-0.305, 0.14],
-              [-0.305, 0.17]
-            ],
-            [
-              [-0.305, 0.17],
-              [-0.305, 0.24],
-              [-0.305, 0.34],
-              [-0.305, 0.38]
-            ],
-            [
-              [-0.305, 0.38],
-              [-0.305, 0.418],
-              [-0.285, 0.432],
-              [-0.25, 0.436]
-            ],
-            [
-              [-0.25, 0.436],
-              [-0.15, 0.443],
-              [-0.075, 0.443],
-              [-0.015, 0.475]
-            ],
-            [
-              [-0.015, 0.475],
-              [0.065, 0.515],
-              [0.12, 0.63],
-              [0.225, 0.676]
-            ],
-            [
-              [0.225, 0.676],
-              [0.27, 0.695],
-              [0.305, 0.69],
-              [0.305, 0.66]
-            ],
-            [
-              [0.305, 0.66],
-              [0.3, 0.52],
-              [0.26, 0.3],
-              [0.235, 0.17]
-            ],
-            [
-              [0.235, 0.17],
-              [0.23, 0.14],
-              [0.22, 0.13],
-              [0.19, 0.13]
-            ],
-            [
-              [0.19, 0.13],
-              [0.05, 0.13],
-              [-0.15, 0.13],
-              [-0.275, 0.13]
-            ]
-          ],
-          "centreX": -0.3165,
-          "thickness": 0.08,
-          "rounding": 0.027,
-          "taperStartZ": 0.4,
-          "taperEndZ": 0.69,
-          "taperX": 0.035,
-          "material": "orange"
-        },
-        {
-          "partId": "right-arm",
-          "primitive": "upholstered-profile-panel",
-          "outlineControlYZ": [
-            [
-              [-0.275, 0.13],
-              [-0.295, 0.13],
-              [-0.305, 0.14],
-              [-0.305, 0.17]
-            ],
-            [
-              [-0.305, 0.17],
-              [-0.305, 0.24],
-              [-0.305, 0.34],
-              [-0.305, 0.38]
-            ],
-            [
-              [-0.305, 0.38],
-              [-0.305, 0.418],
-              [-0.285, 0.432],
-              [-0.25, 0.436]
-            ],
-            [
-              [-0.25, 0.436],
-              [-0.15, 0.443],
-              [-0.075, 0.443],
-              [-0.015, 0.475]
-            ],
-            [
-              [-0.015, 0.475],
-              [0.065, 0.515],
-              [0.12, 0.63],
-              [0.225, 0.676]
-            ],
-            [
-              [0.225, 0.676],
-              [0.27, 0.695],
-              [0.305, 0.69],
-              [0.305, 0.66]
-            ],
-            [
-              [0.305, 0.66],
-              [0.3, 0.52],
-              [0.26, 0.3],
-              [0.235, 0.17]
-            ],
-            [
-              [0.235, 0.17],
-              [0.23, 0.14],
-              [0.22, 0.13],
-              [0.19, 0.13]
-            ],
-            [
-              [0.19, 0.13],
-              [0.05, 0.13],
-              [-0.15, 0.13],
-              [-0.275, 0.13]
-            ]
-          ],
-          "centreX": 0.3165,
-          "thickness": 0.08,
-          "rounding": 0.027,
-          "taperStartZ": 0.4,
-          "taperEndZ": 0.69,
-          "taperX": 0.035,
-          "material": "orange"
-        },
-        {
-          "partId": "backrest",
-          "primitive": "rounded-box",
-          "size": [0.612, 0.105, 0.54],
-          "centre": [0, 0.202, 0.42211589423975115],
-          "radius": 0.045,
-          "rotationXDegrees": -10,
+          "partId": "shell",
+          "primitive": "lofted-upholstered-shell",
           "material": "orange",
-          "wrapDepth": 0.032,
-          "upperWidthReduction": 0.055,
-          "topHeight": 0.69
-        },
-        {
-          "partId": "base",
-          "primitive": "rounded-box",
-          "size": [0.63, 0.535, 0.105],
-          "centre": [0, -0.025, 0.1825],
-          "radius": 0.028,
-          "material": "orange"
+          "bottomHeight": 0.13,
+          "topHeight": 0.69,
+          "width": 0.713,
+          "base": {
+            "partId": "base",
+            "primitive": "padded-front-apron",
+            "size": [
+              0.663,
+              0.468,
+              0.105
+            ],
+            "centre": [
+              0,
+              -0.044,
+              0.1825
+            ],
+            "radius": 0.028,
+            "material": "orange",
+            "rearWidthReduction": 0.13,
+            "paddingDepth": 0.026
+          },
+          "sideToCentre": [
+            [
+              [
+                0.331,
+                -0.155
+              ],
+              [
+                0.2667,
+                -0.155
+              ],
+              [
+                0.352,
+                -0.155
+              ],
+              [
+                0.274,
+                -0.155
+              ],
+              0.436,
+              0.13
+            ],
+            [
+              [
+                0.311,
+                -0.06
+              ],
+              [
+                0.2526,
+                -0.06
+              ],
+              [
+                0.341,
+                -0.06
+              ],
+              [
+                0.259,
+                -0.06
+              ],
+              0.452,
+              0.13
+            ],
+            [
+              [
+                0.299,
+                0.023
+              ],
+              [
+                0.2384,
+                0.016
+              ],
+              [
+                0.332,
+                0.026
+              ],
+              [
+                0.24,
+                0.01286
+              ],
+              0.498,
+              0.13
+            ],
+            [
+              [
+                0.285,
+                0.102
+              ],
+              [
+                0.2213,
+                0.07872
+              ],
+              [
+                0.322,
+                0.109
+              ],
+              [
+                0.217,
+                0.0711
+              ],
+              0.583,
+              0.13
+            ],
+            [
+              [
+                0.273,
+                0.182
+              ],
+              [
+                0.2032,
+                0.12262
+              ],
+              [
+                0.3195,
+                0.189
+              ],
+              [
+                0.205,
+                0.1091
+              ],
+              0.654,
+              0.13
+            ],
+            [
+              [
+                0.273,
+                0.257
+              ],
+              [
+                0.1905,
+                0.1566
+              ],
+              [
+                0.3145,
+                0.241
+              ],
+              [
+                0.19,
+                0.12007
+              ],
+              0.678,
+              0.13
+            ],
+            [
+              [
+                0.245,
+                0.297
+              ],
+              [
+                0.17,
+                0.18405
+              ],
+              [
+                0.2935,
+                0.265
+              ],
+              [
+                0.159,
+                0.12804
+              ],
+              0.686,
+              0.13
+            ],
+            [
+              [
+                0.177,
+                0.303
+              ],
+              [
+                0.131,
+                0.21061
+              ],
+              [
+                0.204,
+                0.263
+              ],
+              [
+                0.12,
+                0.13789
+              ],
+              0.688,
+              0.13
+            ],
+            [
+              [
+                0.075,
+                0.304
+              ],
+              [
+                0.064,
+                0.22706
+              ],
+              [
+                0.082,
+                0.258
+              ],
+              [
+                0.06,
+                0.14839
+              ],
+              0.69,
+              0.13
+            ],
+            [
+              [
+                0,
+                0.305
+              ],
+              [
+                0.0,
+                0.23158
+              ],
+              [
+                0,
+                0.26
+              ],
+              [
+                0,
+                0.151
+              ],
+              0.69,
+              0.13
+            ]
+          ],
+          "nose": {
+            "centerX": 0.3145,
+            "tangentY": -0.244,
+            "radiusX": 0.0415,
+            "radiusY": 0.064,
+            "verticalRadius": 0.046,
+            "edgeRoundover": 0.028,
+            "innerPadSections": [
+              [
+                -0.308,
+                0.001
+              ],
+              [
+                -0.28,
+                0.022
+              ],
+              [
+                -0.244,
+                0.035
+              ],
+              [
+                -0.155,
+                0.035
+              ],
+              [
+                -0.06,
+                0.031
+              ],
+              [
+                0.025,
+                0.02
+              ],
+              [
+                0.105,
+                0.006
+              ],
+              [
+                0.18,
+                0
+              ]
+            ],
+            "crestSetback": 0.056,
+            "crownLift": 0.008,
+            "tipInset": 0.012,
+            "planExponent": 2.25,
+            "insideRollReach": 0.021,
+            "lowerToeReach": 0.01
+          },
+          "panel": {
+            "frontY": -0.279,
+            "rimDepth": 0.028,
+            "turnRadius": 0.037,
+            "innerJoinPlan": [
+              [
+                0.201,
+                0.094
+              ],
+              [
+                0.21,
+                0.117
+              ],
+              [
+                0.226,
+                0.145
+              ],
+              [
+                0.245,
+                0.174
+              ],
+              [
+                0.262,
+                0.206
+              ],
+              [
+                0.263,
+                0.212
+              ]
+            ],
+            "rearDart": [
+              [
+                0.131,
+                0.17757
+              ],
+              [
+                0.155,
+                0.17857
+              ],
+              [
+                0.187,
+                0.17557
+              ],
+              [
+                0.23,
+                0.16357
+              ],
+              [
+                0.273,
+                0.14257
+              ],
+              [
+                0.319,
+                0.11157
+              ],
+              [
+                0.362,
+                0.089
+              ],
+              [
+                0.4,
+                0.072
+              ],
+              [
+                0.43,
+                0.053
+              ],
+              [
+                0.457,
+                0.045
+              ],
+              [
+                0.48,
+                0.041
+              ]
+            ],
+            "armBackTuck": [
+              [
+                0.325,
+                0.067
+              ],
+              [
+                0.374,
+                0.057
+              ],
+              [
+                0.417,
+                0.048
+              ],
+              [
+                0.456,
+                0.035
+              ],
+              [
+                0.487,
+                0.024
+              ],
+              [
+                0.513,
+                0.019
+              ]
+            ]
+          },
+          "lowerRearInset": 0.034,
+          "lumbarFullness": 0.021,
+          "panelAllowances": {
+            "backShoulderWidth": -0.02288,
+            "shoulderPadding": 0.01719,
+            "rearCornerDepth": -0.00557,
+            "armCrownBreadth": 0.00498,
+            "armBoxingReach": 0.0045,
+            "terminalBaseSweep": -0.00482,
+            "backCrownRecline": 0.01413,
+            "backSkirtRecline": 0.00432,
+            "innerBackPadding": 0.01355,
+            "armEndReach": 0.00792,
+            "armCrestSweep": -0.00932,
+            "armRailWidth": 0.004,
+            "armInnerReturn": 0.0008,
+            "armEndPadding": 0.013,
+            "armNoseHeight": 0.00266,
+            "armMidHeight": 0.00549,
+            "armRiseHeight": -0.01461,
+            "plinthFrontReach": -0.00248,
+            "rearHemWidth": -0.007
+          },
+          "edgePattern": {
+            "edge": "rear",
+            "blendFrom": -0.14,
+            "outboardBlend": 0.05,
+            "stations": [
+              [
+                0,
+                0.323
+              ],
+              [
+                0.054,
+                0.3225
+              ],
+              [
+                0.107,
+                0.321
+              ],
+              [
+                0.16,
+                0.318
+              ],
+              [
+                0.196,
+                0.314
+              ],
+              [
+                0.232,
+                0.307
+              ],
+              [
+                0.25,
+                0.299
+              ],
+              [
+                0.26,
+                0.291
+              ],
+              [
+                0.271,
+                0.279
+              ],
+              [
+                0.285,
+                0.256
+              ],
+              [
+                0.296,
+                0.229
+              ],
+              [
+                0.307,
+                0.194
+              ],
+              [
+                0.317,
+                0.135
+              ],
+              [
+                0.322,
+                0.106
+              ],
+              [
+                0.326,
+                0.075
+              ],
+              [
+                0.33,
+                0.045
+              ],
+              [
+                0.334,
+                0.005
+              ],
+              [
+                0.339,
+                -0.04
+              ]
+            ]
+          }
         },
         {
           "partId": "seat-cushion",
-          "primitive": "rounded-box",
-          "size": [0.546, 0.455, 0.13],
-          "centre": [0, -0.066, 0.295],
-          "radius": 0.045,
-          "material": "orange"
+          "primitive": "lofted-seat-cushion",
+          "size": [
+            0.592,
+            0.455,
+            0.153
+          ],
+          "centre": [
+            0,
+            -0.066,
+            0.296
+          ],
+          "material": "orange",
+          "crownHeight": 0.012,
+          "frontFullness": 0.024,
+          "boxingSeamDepth": 0.00065,
+          "baseColorSRGB": "#DC5005",
+          "rearWidthReduction": 0.231,
+          "panelAllowances": {
+            "seatFrontReach": -0.00037,
+            "seatCornerHeight": 0.00359,
+            "seatCrestSlope": -0.00471,
+            "seatBoxingRound": 0.00469,
+            "seatRearReach": -0.024360000000000007,
+            "seatFrontWidth": -0.00315,
+            "seatRearWidth": 0.00656,
+            "seatCrown": 0.00098,
+            "seatLowerBoxing": -0.01174,
+            "seatNoseSlope": 0.01121
+          },
+          "boxingCornerRadius": 0.031,
+          "topCornerRadius": 0.054,
+          "rearCornerRadius": 0.062,
+          "edgePattern": {
+            "edge": "front",
+            "blendFrom": 0.22,
+            "outboardBlend": 0.012,
+            "stations": [
+              [
+                0,
+                -0.365
+              ],
+              [
+                0.08,
+                -0.3645
+              ],
+              [
+                0.155,
+                -0.363
+              ],
+              [
+                0.2,
+                -0.361
+              ],
+              [
+                0.235,
+                -0.36
+              ],
+              [
+                0.253,
+                -0.357
+              ],
+              [
+                0.267,
+                -0.352
+              ],
+              [
+                0.276,
+                -0.34400000000000003
+              ],
+              [
+                0.282,
+                -0.335
+              ],
+              [
+                0.292,
+                -0.311
+              ]
+            ]
+          }
         },
         {
           "partId": "foot-1",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [-0.3, -0.266, 0],
-          "topCentre": [-0.264, -0.225, 0.16],
-          "bottomWidth": 0.045,
+          "bottomCentre": [
+            -0.322875,
+            -0.274314,
+            0
+          ],
+          "topCentre": [
+            -0.289545,
+            -0.222645,
+            0.16
+          ],
+          "bottomWidth": 0.0418,
           "topWidth": 0.067,
-          "radius": 0.003,
-          "material": "dark-wood"
+          "radius": 0.0045,
+          "material": "dark-wood",
+          "baseColorSRGB": "#98715B",
+          "finishRoughness": 0.37
         },
         {
           "partId": "foot-2",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [0.3, -0.266, 0],
-          "topCentre": [0.264, -0.225, 0.16],
-          "bottomWidth": 0.045,
+          "bottomCentre": [
+            0.322875,
+            -0.274314,
+            0
+          ],
+          "topCentre": [
+            0.289545,
+            -0.222645,
+            0.16
+          ],
+          "bottomWidth": 0.0418,
           "topWidth": 0.067,
-          "radius": 0.003,
-          "material": "dark-wood"
+          "radius": 0.0045,
+          "material": "dark-wood",
+          "baseColorSRGB": "#98715B",
+          "finishRoughness": 0.37
         },
         {
           "partId": "foot-3",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [-0.3, 0.202, 0],
-          "topCentre": [-0.264, 0.161, 0.16],
-          "bottomWidth": 0.045,
+          "bottomCentre": [
+            -0.27154,
+            0.202889,
+            0
+          ],
+          "topCentre": [
+            -0.240206,
+            0.128329,
+            0.16
+          ],
+          "bottomWidth": 0.0418,
           "topWidth": 0.067,
-          "radius": 0.003,
-          "material": "dark-wood"
+          "radius": 0.0045,
+          "material": "dark-wood",
+          "baseColorSRGB": "#98715B",
+          "finishRoughness": 0.37
         },
         {
           "partId": "foot-4",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [0.3, 0.202, 0],
-          "topCentre": [0.264, 0.161, 0.16],
-          "bottomWidth": 0.045,
+          "bottomCentre": [
+            0.27154,
+            0.202889,
+            0
+          ],
+          "topCentre": [
+            0.240206,
+            0.128329,
+            0.16
+          ],
+          "bottomWidth": 0.0418,
           "topWidth": 0.067,
-          "radius": 0.003,
-          "material": "dark-wood"
+          "radius": 0.0045,
+          "material": "dark-wood",
+          "baseColorSRGB": "#98715B",
+          "finishRoughness": 0.37
         }
       ],
-      "seatDatum": [0, -0.066, 0.36],
+      "seatDatum": [
+        0,
+        -0.066,
+        0.36
+      ],
       "source": "orange armchair beside lower-right green sofa",
       "hiddenDecisions": [
-        "Independent upholstered side panels derived from the approved SIDE silhouette",
-        "Rear panel reclines ten degrees and reaches the existing 690 mm height",
-        "Four substantial outward-splayed tapered wooden feet",
-        "No transverse decorative groove across the backrest"
+        "Continuous reclining upholstered back and low rolled arm noses from the five approved views",
+        "Separate crowned seat cushion and four retained splayed wooden feet",
+        "Integrated Blender upholstery surface; no decorative back groove or runtime substitute"
       ],
       "unitCount": 1,
       "constructionReview": {
         "documentStatus": "width-approved-2026-10-26",
         "geometryRecipe": "ARMCHAIR-REFERENCE-RECONCILIATION.md",
         "modelVerified": false,
-        "defaultWidthDecision": "User selected 15 percent width increase to 713 mm; preserve depth 610 mm and height 690 mm.",
+        "defaultWidthDecision": "The approved 713 mm width and 690 mm height anchor the five-view fit. The finished pattern depth is 659 mm.",
         "visualAuthority": "source/side-source-reset/five-views-v3-wider.png",
         "footDimensionAuthority": {
           "source": "source/side-source-reset/five-views-v3-wider.png",
-          "sideBodyPixelSpan": [494, 913],
+          "sideBodyPixelSpan": [
+            494,
+            913
+          ],
           "frontGroundCenterPixelX": 521,
           "rearGroundCenterPixelX": 842,
           "bodyDepthMetres": 0.61,
-          "rule": "Map side pixel X linearly onto Y=-0.305..0.305; round contacts to millimetres. Visible upper foot centers retain approximately 41 mm outward rake. Full-scene foot evidence separately determines instance pose and XYZ extents."
+          "rule": "Foot centers and shell stations are authored on the 610 mm pattern and fitted together to the finished depth. Keep circular foot sections and horizontal floor contacts."
+        },
+        "shellConstruction": "One Blender cage follows both elliptical arm noses through the curved inner back. A pressed edge turns down each outer nose, with a diagonal dart near the rear. The support joins below the independent crowned cushion; four splayed feet contact the floor.",
+        "referencePriority": "The approved multi-view images govern visible form. Numeric recipes and prose hints are secondary; correct them when they contradict the images. Side-view projected far and near arm crowns must not be treated as one world-height profile.",
+        "innerPanelCut": "Rolled outside cover, short occupant-side arm/back tuck and eased shoulder fold. Panel allowances are symmetric finished-space lengths in metres. The separate cushion has a projecting padded boxing.",
+        "finishedPanelCut": {
+          "depthScale": 0.9852801,
+          "depthCentre": -0.0052749,
+          "outerDepthMetres": 0.6743
+        },
+        "boxingFit": {
+          "cheekWidth": 0.000791,
+          "cheekFrontEase": 0.00956,
+          "armFrontBoxing": 0.010956,
+          "rearShoulderReturn": 3e-06,
+          "cheekBoxingHeight": 0.005393,
+          "innerRailWidth": -0.002196,
+          "innerRailRise": 0.001847,
+          "seatRearEase": 0.0135,
+          "frontCentreEase": -0.006699,
+          "backBoxingDepth": -0.003968,
+          "frontRollReach": 0.0135,
+          "frontCornerSweep": 0.001,
+          "apronReach": 0.013
+        },
+        "frontCover": {
+          "forearmBoxing": -0.006406,
+          "lowerCap": 0.007,
+          "cushionReach": -0.020824,
+          "cushionCornerReach": -0.002893,
+          "underturnLift": 0.012,
+          "innerArmEase": -0.009,
+          "crestReach": -0.009,
+          "crestRise": 0.002,
+          "rearTakeUp": 0.006946,
+          "cushionCamber": -0.000593,
+          "cushionLift": -0.008,
+          "armTipTurn": 0.038738,
+          "armTipBreadth": 0.018993,
+          "boxingDepth": 0.01033,
+          "boxingTurn": -0.006329,
+          "hemEase": 0.007701,
+          "seatRearRise": 0.008055,
+          "seatFrontRise": 0.003097,
+          "rearPadTakeUp": 0.00066,
+          "shoulderReturn": 0.014676,
+          "outerRollReach": 6.3e-05,
+          "cornerHemDrop": -0.007731
         }
       }
     },
@@ -909,44 +1737,76 @@
       "moduleId": "round-coffee-table",
       "name": "Round coffee table - single unit",
       "reviewDrawing": "review/05-coffee-table-v1.png",
-      "size": [0.62, 0.62, 0.32],
+      "size": [
+        0.62,
+        0.62,
+        0.32
+      ],
       "components": [
         {
           "partId": "top",
           "primitive": "beveled-cylinder",
           "radius": 0.31,
           "height": 0.035,
-          "centre": [0, 0, 0.3025],
+          "centre": [
+            0,
+            0,
+            0.3025
+          ],
           "edgeRadius": 0.006,
           "material": "oak"
         },
         {
           "partId": "leg-1",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [0.0, -0.24, 0],
-          "topCentre": [0.0, -0.18, 0.295],
-          "bottomWidth": 0.032,
-          "topWidth": 0.044,
+          "bottomCentre": [
+            0.0,
+            -0.24,
+            0
+          ],
+          "topCentre": [
+            0.0,
+            -0.18,
+            0.295
+          ],
+          "bottomWidth": 0.026,
+          "topWidth": 0.034,
           "radius": 0.002,
           "material": "dark-wood"
         },
         {
           "partId": "leg-2",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [0.207846096908265, 0.12, 0],
-          "topCentre": [0.155884572681199, 0.09, 0.295],
-          "bottomWidth": 0.032,
-          "topWidth": 0.044,
+          "bottomCentre": [
+            0.207846096908265,
+            0.12,
+            0
+          ],
+          "topCentre": [
+            0.155884572681199,
+            0.09,
+            0.295
+          ],
+          "bottomWidth": 0.026,
+          "topWidth": 0.034,
           "radius": 0.002,
           "material": "dark-wood"
         },
         {
           "partId": "leg-3",
           "primitive": "tapered-round-leg",
-          "bottomCentre": [-0.207846096908265, 0.12, 0],
-          "topCentre": [-0.155884572681199, 0.09, 0.295],
-          "bottomWidth": 0.032,
-          "topWidth": 0.044,
+          "bottomCentre": [
+            -0.207846096908265,
+            0.12,
+            0
+          ],
+          "topCentre": [
+            -0.155884572681199,
+            0.09,
+            0.295
+          ],
+          "bottomWidth": 0.026,
+          "topWidth": 0.034,
           "radius": 0.002,
           "material": "dark-wood"
         }
@@ -978,22 +1838,30 @@
         "regions": [
           {
             "id": "top",
-            "parts": ["top"],
+            "parts": [
+              "top"
+            ],
             "defaultMaterial": "oak"
           },
           {
             "id": "leg-1",
-            "parts": ["leg-1"],
+            "parts": [
+              "leg-1"
+            ],
             "defaultMaterial": "dark-wood"
           },
           {
             "id": "leg-2",
-            "parts": ["leg-2"],
+            "parts": [
+              "leg-2"
+            ],
             "defaultMaterial": "dark-wood"
           },
           {
             "id": "leg-3",
-            "parts": ["leg-3"],
+            "parts": [
+              "leg-3"
+            ],
             "defaultMaterial": "dark-wood"
           }
         ],
@@ -1075,11 +1943,31 @@
     "status": "document criteria only, no model built",
     "dimensionTolerance": 0.002,
     "cameraDirections": {
-      "front": [0, -1, 0],
-      "right": [1, 0, 0],
-      "back": [0, 1, 0],
-      "top": [0, 0, 1],
-      "three-quarter": [1, -1, 0.8]
+      "front": [
+        0,
+        -1,
+        0
+      ],
+      "right": [
+        1,
+        0,
+        0
+      ],
+      "back": [
+        0,
+        1,
+        0
+      ],
+      "top": [
+        0,
+        0,
+        1
+      ],
+      "three-quarter": [
+        1,
+        -1,
+        0.8
+      ]
     },
     "orthographic": true,
     "mustInspect": [

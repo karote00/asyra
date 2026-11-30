@@ -4867,3 +4867,813 @@ build, security audit and diff whitespace checks pass. The production build
 retains its existing bundle-size warning. This is a locally validated review
 correction, not whole-room acceptance or a remote publication. Keep the app
 running on port 5194 for owner inspection.
+
+### Lounge material completion - 2026-11-28
+
+Task: complete the two remaining appearance contracts from the second review,
+on base cf72a4159 in the existing lounge worktree. The owner explicitly requests
+implementation and another bounded self-review; no push or whole-plan closeout.
+Allowed owners: Office asset construction, background Blender export, direct
+scene/preview consumers, permanent tests and the corresponding specifications.
+Preserve all approved positions, silhouettes, lighting and unrelated materials.
+
+Construct-asset step: export the pillow as body and seam surface regions by
+clipping the completed Blender triangles at default Y = +/-0.00075. Shared
+boundary positions/normals must match; no new shell, raised cord or gap. Preserve
+the master surface and LoD through subdivision, with the additional material
+boundary triangles explicitly counted. Appearance overrides follow region,
+whole-unit, preset priority. Reuse Preset's admitted SpatialSurface and ordinary
+material properties; do not introduce app-specific renderer shaders.
+
+Bake intrinsic albedo from the documented wood and weave recipes into bounded
+UV atlases during asset preparation. Sampling uses resized local coordinates;
+wood blend weights use default local normals. No lighting, noise, bump or
+geometry changes. Runtime atlases use the existing 512-pixel surface contract,
+with supersampling and mipmaps; this is runtime material preparation, not the
+separately specified 1024 texels/metre texture-export format. Retain eight-pixel
+island dilation. Plain replacement materials remove default recipes. Named
+regions and per-part surfaces are app-owned ephemeral data, not persisted IDs.
+
+Compose-office step: preserve prepared surface identity through placement and
+batch only compatible surfaces. Prepare the shared pillow once for both
+instances, before tilt/world placement; camera updates reuse completed meshes
+and materials. The preview must consume these same parts and surfaces.
+
+Tests first: independent body/seam defaults and replacement isolation; seam
+boundary and welded union topology, unchanged shape and distant error; wood
+formula and continuous normal-weighted rim transition; physical sizing and
+placement invariance; actual descriptor surface delivery and batching isolation.
+Run focused gates, full Office tests, lint/build, naming, textile/furniture doc
+checks, document/flow checks and hardware lounge plus asset microscope E2E.
+Inspect front/side/back pillow seams and table top/rim/underside in the real app.
+Stop completion claims for failed gates or visible gaps; scope excludes furniture
+redesign, unrelated material migration and overall runtime performance claims.
+
+Preparation evidence: the first regression run fails both missing-region and
+missing-table-surface cases. An uncached focused run spends about 1.8 seconds on
+pillow albedo and 1.0 second on table albedo; repeated scene/test construction
+would repeat this immutable work. Each asset owner retains at most four admitted
+atlases, keyed by all colour/secondary-colour and XYZ-size inputs. The immutable
+module's completed geometry/recipe defines the source lifetime; replacement or
+HMR replaces the owner. Plain materials bypass baking. Meshes stay detached per
+instance, surface identity is shared, GPU references use Preset's existing
+release lifecycle. Tests count cold/equal/changed-input builds and verify output.
+No values depend on camera, world position, lights or instance tilt.
+
+Material-plane subdivision adds 640 master and 256 distant triangles, without
+moving the original surface: 6880 and 1216 triangles respectively. Both regions
+share interpolated boundary normals and positions. Closed topology is verified
+on their welded union; individual material regions intentionally have open
+material boundaries. Original membrane sample reflection checks remain intact;
+new triangle/plane intersection vertices are not an alternative symmetric
+membrane sampling grid. The exported intermediate tier remains absent.
+
+Bounded review found and corrected coplanar material-boundary double ownership:
+faces exactly at either seam plane belong only to the seam. The permanent
+partition regression failed before the fix; the regenerated production asset
+geometry digest stayed unchanged. A preview Bottom view proves underside
+appearance through the same provider without rebuilding or resubmitting assets.
+
+Additional furniture-document discovery runs 28 tests with four pre-existing
+failures: sofa LoD table 8 versus 7 segments, and historical preservation digests
+for the sofa, work chair and writing desk. Their tests, furniture-model-spec.json
+and TWO-SEAT-SOFA-SPEC.md match base HEAD exactly. They do not read the changed
+coffee-table document for these assertions. Preserve these findings for the
+furniture-spec owner; do not rewrite unrelated baselines in this material task.
+The scoped coffee-table document suite passes all five tests.
+
+Final bounded validation: all 64 Office unit-test files pass (384 tests); all
+seven hardware lounge/material E2E cases pass in 1.4 minutes on port 5194 after
+the unit run ends. The earlier gallery zoom timeout is retained as an initial
+failed run, not erased or hidden by increased timeouts. The isolated rerun uses
+the same unchanged 30-second case timeout; no definitive root-cause claim is made.
+Textile document/geometry checks pass 17 tests, coffee-table checks pass five,
+and plan/static-flow checks pass 12. Office lint, production typecheck/build,
+17 naming checks, scoped flow-data lint, security audit and diff whitespace
+checks pass. The public Office flow admits with its procedural-or-Blender
+construction definition; whole-scene acceptance is not advanced.
+
+Inspected production screenshots include pillow back/right/bottom and oblique
+views, table front/oblique/bottom views, and the unobstructed room closeup. The
+seam stays narrow and continuous with no added cord or gap; wood passes from
+the cap into the rounded rim without an angular centre fan or visible abrupt
+chart border. Bottom and legs stay solid. Evidence is regenerated by
+`apps/asyra-office/e2e/lounge-materials.spec.ts` and `e2e/lounge.spec.ts` in the
+Office test-results directory, with URL, viewport, DPR and navigation metadata.
+The updated Blender pillow model PNG is shape/material-region evidence; actual
+weave and room appearance use the production app captures. Sofa/chair exported
+geometry is byte-equivalent to base data; placements and the original approved
+reference sheets remain unchanged.
+
+The two requested material items are implemented and ready for owner inspection.
+Changes remain uncommitted in the task worktree; no push or formal plan closeout.
+The four unrelated pre-existing furniture-document failures above remain open.
+The review app stays running at http://127.0.0.1:5194/ (PID 1105).
+
+### Lounge reference correction after owner rejection - 2026-11-28
+
+The owner rejects the sofa shape/size, pillow shape/placement, armchair
+shape/size/placement, table legs/material, rug colour/pattern and left-wall
+furnishings. Prior material tests prove material routing only; they do not
+establish reference fidelity. This iteration supersedes the previous readiness
+statement. Source authority is the complete scene and owner lounge crops;
+numeric recipes are editable construction inputs, not visual acceptance.
+
+Bounded discovery: compare the retained lounge source crop, individual reference
+sheets and current production room captures; inspect their existing Blender,
+asset, surface and composition owners and direct tests. No building, other
+room, exterior placement, camera, lighting, framework or unrelated furniture
+changes. The canonical coffee-table support correction necessarily reaches
+existing catalog instances; it does not authorize exterior layout or palette edits.
+Resolve the left-wall display/stool identity with the owner before rebuilding
+those ambiguous objects. Preserve prior uncommitted material improvements.
+
+Next construct-asset step: replace the constant-height sofa arm slabs with the
+source's rising upholstered arm silhouette; construct a continuous armchair
+outer shell instead of separated arm/back slabs; preserve independently fitted
+seat cushion and grounded feet. Both remain background-Blender-only. Correct
+table support proportions and warm brown material at its asset owner. Correct
+the rug's intrinsic cool mottled woven surface, without painting shadows.
+
+Next compose-office step: size and place the seating as a room group; give
+pillows independent size and lean rather than inheriting the sofa scale and
+symmetric rigid pose. Keep furniture grounded, free of wall intersections and
+preserve the circulation space. New permanent tests must fail on the current
+slab/split-shell and symmetric-pillow behaviours before implementation.
+
+Self-review of revised approach: current tests accept the wrong construction
+inputs, so passing them is not a stopping condition. Review shapes and contact
+in the single-asset harness, then original-direction room captures. Run focused
+geometry and placement tests, full Office tests, lint/build/naming/security and
+the maintained hardware visual tests at the completed slice. Do not claim room
+approval while any reported item remains unresolved; no push or plan closeout.
+
+Current bounded progress: new formal regressions reproduced constant-height
+arms, disconnected chair shell, oversized symmetric pillows, thick table legs,
+pale table finish and warm rug colour before their owner corrections. The first
+room review also caught chair/table overlap; a tabletop-height clearance oracle
+failed before moving the chair. A sofa support test likewise failed on tangent
+seat/base surfaces before restoring overlap. Left-wall furniture and rug pattern
+remain open for clarification. These partial corrections do not close the room.
+
+Microscope follow-up within construct-asset: the connected chair shell still
+shows a recessed rear panel bounded by raised side rails. Connectivity alone
+was insufficient. Add actual-mesh rear cross-section oracles before revising
+the same Blender backrest owner: wrap the inner face only, widen the outer back
+and align its lower rear surface with the base. Preserve the accepted envelope,
+seat, feet and single production route; recheck front/back/side app views.
+
+Validation checkpoint for the current partial correction: Office 65 files / 393
+tests pass; the two lounge hardware E2E files pass all 9 cases at APP_URL
+http://127.0.0.1:5194/. App captures include six directions per asset and room
+close views at 1400 x 1100, DPR 2. The back/side chair, sofa side and room
+upholstery captures were inspected separately; the actual user tab was verified
+ready and left on Lounge. Focused shape/material/contact tests pass 40 cases,
+sofa/table document tests 11, textile tests 17, docs/Inspector tests 29 and naming
+17. Office lint/build and dependency security audit pass; build retains its
+existing large-chunk warning. No frame-rate claim is made. Existing unrelated
+work-chair/desk historical preservation-test failures from the earlier material
+checkpoint are not repaired by this bounded task, so this is not a repository
+CI or push-admission claim.
+
+The first broad run exposed an obsolete separate-arm assertion and the exterior
+park-table digest changed by the shared support correction. Their current
+contracts and expected evidence were updated before the successful final broad
+run. Left display/stool identification and rug pattern remain pending the two
+owner clarification questions. No approval, commit, push or closeout is recorded.
+
+### Confirmed left display and crescent rug continuation - 2026-11-28
+
+Owner clarification supersedes the pending questions above: the left object is
+a timber display cabinet, with a separate low plant stool underneath. The rug
+has fine flecked weave and a crescent motif. This continuation is limited to
+these assets, their scene composition, direct regression/E2E evidence, room
+recipe, individual construction references and current documentation. Existing
+upholstery, table, architecture, lighting and other rooms stay outside this slice.
+
+Construct-asset execution card: Office owns cabinet/stool meshes from the room
+recipe and rug geometry from its existing factory. Existing shared SpatialSurface
+admission carries the intrinsic crescent weave; scene preparation remains its
+single lifetime owner. No frame work, alternate renderer or new dependency.
+First prove missing recessed wood cabinet, single-seat stool and two-tone
+crescent through permanent source-space tests, then implement those owners.
+
+Compose-office execution card: after asset checks, attach cabinet to the west
+wall below its top, align the stool underneath, and support one plant on the
+stool. Remove cork, pins, lower shelf and lower plant. Keep separate floor
+flowers, gallery and circulation. Check contact and wall clearance numerically.
+Small display subjects and exact crescent dimensions are reconstruction choices
+from the low-resolution source, not recovered detail or owner-approved values.
+
+Gates: naming; focused surface/asset/placement tests; full Office tests and
+scene budgets; Office lint/build; docs/Inspector checks; maintained hardware
+E2E with enlarged left-cabinet and rug views. Review source and actual app
+images separately, including weave at close range. Stop at this bounded slice;
+no push or formal room/plan acceptance. Self-review finds the clarified scope
+consistent with construct-asset and compose-office without a framework change.
+
+Implementation and visual review: the recessed cabinet now has real side rails,
+back, bottom and internal shelf; miniature vessels and standing frames sit on
+those supports. A single-seat four-leg stool carries one plant underneath. The
+old cork, pins, lower shelf and second plant are removed. The rug uses the
+owner-confirmed crescent and fine flecked weave in the existing admitted surface.
+Room recipe, current implementation inventory and three individual construction
+diagrams are synchronized; obsolete noticeboard/console diagrams are removed.
+
+App visual evidence uses APP_URL http://127.0.0.1:5194/, the production
+room-furnishings stage and Lounge navigation, 1800 x 1200 viewport at DPR 2.
+Command: OFFICE_HARDWARE_REVIEW=1 yarn workspace @asyra/asyra-office test:e2e
+e2e/lounge.spec.ts. All six cases passed. The first left detail was partially
+hidden by the entrance wall, so its permanent test now orbits left 210 pixels
+before the existing pan/zoom. The final two-case display/crescent rerun passed.
+Their images are in apps/asyra-office/test-results/ under the corresponding
+Playwright case directories, including lounge-display-detail.png and
+lounge-rug-detail.png. These are visual-only evidence, not canonical geometry
+authority. Cabinet depth/contents, full stool and support, crescent edge and
+fine cloth texture were inspected against the retained lounge source. The
+foreground streetlamp still occludes part of the original-direction rug view;
+the alternate leftward view exposes the cabinet and crescent tip. No geometry
+was hidden or removed for capture. The actual user tab was checked at its
+473 x 676 viewport and left ready on Lounge; the dev server remains PID 1105.
+
+The first broad test run found two obsolete room-inventory assertions referring
+to the removed console and side print. They now require the plant stool, actual
+plant-seat contact and the display-cabinet wall-height limit. All 35 tests in
+that owning suite pass. New regression tests had first reproduced all three
+missing assets/patterns. Focused lounge/surface checks pass 21 cases; naming
+passes 17; docs/Inspector checks pass 12; Office lint/build pass, retaining the
+existing chunk-size warning. Relative document links and the three SVG
+construction sheets validate. Miniature subjects and exact motif proportions
+remain inferred; neither automatic checks nor agent review grants owner
+approval of the whole room. No commit, push or plan closeout is recorded.
+
+Final local checkpoint: all 65 Office test files / 396 tests pass in 209.66 s
+on the corrected inventory. Full output remains in
+.yarn/lounge-left-full-final.log. This closes the bounded implementation and
+agent review of the clarified display/stool/rug slice, not owner room acceptance
+or the office rebuild plan. The live app stays available for inspection.
+
+### Owner rejection of the display and crescent reconstruction - revised slice
+
+The latest enlarged owner crop rejects the previous bounded visual conclusion.
+Passing inventory and surface tests did not constrain source likeness. Reopen
+only the display cabinet, plant stool/plant and rug from that slice; preserve
+upholstery, table and room construction while comparing them as context.
+Fixed evidence: latest owner crop, retained source, production Lounge captures,
+the direct asset/surface/composition files and their existing tests.
+
+Construct-asset step: the source display is taller than wide, with a shallow
+wooden back/frame and unevenly arranged small ceramic objects. Remove invented
+standing photo prints and repeated identical vases. Use the existing mug and
+planter owners for a lower, broader potted rosette and varied hollow vessels.
+The low stool is shorter and stouter than the previous console-like result.
+Permanent geometry tests must first fail on landscape proportions, invented
+prints and miniature narrow/tall pot. No new runtime renderer or dependency.
+
+Compose-office step: keep the cabinet below the accepted wall top, align the
+short stool below it, and ground each ceramic object on its support. Formal
+tests cover contact and clearance rather than accepting a recipe by name.
+The large crisp dark rug crescent is rejected. The small pale-gold mark beneath
+the table is awaiting owner identification before changing that motif; continue
+independent left-furnishing work meanwhile. Preserve fine woven detail and never
+bake shadows. Update the same specs/construction sheets, lint/build/naming,
+focused and complete Office tests, and production-app close-view E2E. The final
+review must name unresolved source interpretation; no whole-room acceptance or
+push. Self-review: previous tests proved existence, not proportions or subjects;
+this revised slice adds those missing source-space constraints first.
+
+Independent left-furnishing checkpoint: the cabinet is now 0.40 m wide by
+0.48 m high with one short offset shelf and five varied ceramic vessels;
+invented standing photos are removed. The stool is 0.22 m high. Its broad
+planter and low foliage use separate transforms with a shared root contact.
+The first detail capture exposed foliage that was still too tall; a permanent
+actual-bounds assertion reproduced 0.24045 m against the 0.17 m height limit
+before the correction. Focused lounge/room tests now pass 48 cases.
+
+The final display detail E2E passes, using the existing production app at
+http://127.0.0.1:5194/, 1800 x 1200 viewport and DPR 2. The final
+lounge-display-detail.png was inspected after the foliage correction. It
+shows the lower rosette, broad vessel and full stool; the original source is
+still too coarse to establish exact miniature ceramic subjects. Naming passes
+17 checks; docs/Inspector passes 12; Office lint and build pass with the
+existing bundle-size warning. The actual user tab was also inspected at
+473 x 676 and left on Lounge with the app running. The currently visible
+large dark crescent remains rejected and unchanged while the owner's motif
+identification is pending. This checkpoint does not close the rug or the
+room's visual acceptance.
+
+Full Office validation for this checkpoint passes all 65 files / 397 tests
+in 211.83 seconds. Evidence: .yarn/lounge-source-recheck-full.log. No commit
+or push was performed; the revised slice remains open for the rug clarification.
+
+### Radial rug and furnishing rejection - bounded revision
+
+The owner cancels the crescent: use a concentric dark disc from radius zero to
+R/2 and a fine woven annulus from R/2 to R. This supersedes the pending motif
+question. The left wall arrangement is rejected as ceremonial; replace the
+central dark vase and upright pale bottle with offset greenery, books and
+casual cups while retaining the wooden display and separate plant stool.
+The coffee table needs a wider, lower room instance: infer 0.84 m diameter
+and 0.35 m height from its relation to the sofa and rug. Preserve its catalog
+defaults, circular top, three supports, and prepared wood material. These
+instance dimensions remain reviewable reconstruction choices, not measurements.
+
+Construct-asset step: keep current furniture factories and the shared planter,
+book and mug owners. No third-party installation or runtime framework change.
+Compose-office step: change only rug surface/recipe, left display contents,
+coffee-table instance dimensions and their direct support/clearance tests.
+Freeze evidence to the owner crop, existing five-view chair sheet, production
+Lounge captures and these direct owners. Tests first: concentric sampling in
+eight directions at R/2; actual table/sofa size ratio and table height; absence
+of tall ceremonial vessels and grounded casual shelf contents. Then focused
+tests, full Office tests, lint/build/naming, docs/Inspector checks and the
+existing Lounge E2E detail cases. Update current specifications and diagrams.
+
+The armchair geometry and scale are explicitly reopened but paused while
+researching a viable reconstruction route. The current five-view reference
+exists; the generated model has slab-like arm/front edges and pinched joins.
+Do not certify it or keep locally patching it. Meshy officially accepts 1-4
+views. Runway offers image-based Tripo generation but its connection requires
+reauthentication; connected Blender generation is unavailable with the current
+addon. No paid generation, addon upgrade or new installation is authorized by
+this research. Continue independent furnishings while awaiting the owner's
+tool/access choice. Existing background Blender remains available for model
+cleanup and five-view verification once a candidate exists.
+
+Self-review: the earlier existence tests did not constrain resemblance. This
+revision replaces the obsolete crescent assertions and tests actual table
+bounds and shelf support. Chair completion is excluded from any claim until
+its source-aligned views and actual-app result are inspected. No push or
+whole-room closeout.
+
+Implementation checkpoint: the radial oracle failed on the former crescent,
+the table ratio failed on the narrow instance, and the shelf-content oracle
+failed on the tall vase before correction. The first full run found two
+remaining obsolete seating contracts (722 mm width and uniform XYZ scale).
+They now assert the documented 840 mm width and the low instance's 38.28125 mm
+top thickness independently of scene JSON; other table anchors remain intact.
+The focused seating suite passes all seven tests.
+
+Three production Lounge E2E cases pass: overview/upholstery, display detail,
+and radial-rug detail (1800 x 1200, DPR 2). The unobstructed upholstery view
+shows the concentric boundary and wider table; the frontal rug view is partly
+occluded by the street lamp and is not the sole evidence. Display detail shows
+the offset plant/book and casual ceramics. The actual user tab at 473 x 676
+is left on Lounge with port 5194 running. The orange chair still visibly has
+slab-like arms and pinched joins; it remains rejected, not silently certified
+by the geometry tests. Current docs and construction sheets reflect the revised
+rug, display and table contract.
+
+Final checkpoint validation: all 65 Office test files / 399 tests pass in
+215.17 seconds (`.yarn/lounge-radial-full-final.log`); Office lint and build,
+17 naming checks, 29 docs/Inspector checks, and the three scoped Lounge E2E
+cases pass. Build retains its existing bundle-size warning. No commit or push
+was performed. The independent furnishing slice is ready for owner inspection;
+chair reconstruction and whole-room visual acceptance remain open.
+
+### Owner removes the left display and stool - bounded revision
+
+The owner requests zero additional spending and removes the left wooden display
+cabinet and plant stool. Remove their attached contents and unused constructors
+and recipes; retain the separate floor flowers, central coffee table, walls and
+other lounge furnishings. This supersedes the previous left-display acceptance
+contract. Compose-office owns omission; construct-asset no longer admits these
+retired furnishings. Update the applicable architecture flow, current inventory/specification,
+construction sheets and the existing left-detail E2E. Freeze discovery to these
+owners and their tests. First assert absence of the furniture and all dependents
+while preserving the floor flowers and table, then run focused room tests, full
+Office tests, lint/build, docs/Inspector gates and left-detail visual review.
+No chair remodel, service signup, paid generation, installation, push or closeout
+is part of this slice. Existing local Blender is the zero-spend authoring route;
+cloud free tiers are optional research, not required project dependencies.
+
+Removal checkpoint: the absence regression first failed with eight remaining
+assemblies, then passed after removing canonical composition and unused asset
+constructors/recipes. Four obsolete presence/support cases are replaced by the
+absence-and-preservation case; all 47 focused lounge/room tests pass. The existing
+left-detail E2E passes and its capture was inspected, followed by the user's
+actual Lounge tab: the former display wall and stool footprint are empty, the
+separate flower pot remains grounded, and the central table remains. Office lint
+and build pass (existing bundle-size warning), as do 29 docs/Inspector checks.
+The app remains running at port 5194. No paid generation, commit or push.
+
+Full Office validation passes 65 files / 396 tests in 214.01 seconds
+(`.yarn/lounge-remove-left-full.log`). The three-test reduction replaces four
+removed-furniture presence cases with one current omission/preservation case.
+The removal slice is complete; armchair fidelity and whole-room acceptance
+remain open under the zero-additional-spending constraint.
+
+### Armchair section reconstruction - zero-spend iteration
+
+The owner authorizes reconstruction and autonomous visual iteration. The existing
+five-view sheet and 713 x 610 x 690 mm default remain authoritative. The first
+incorrect owner is construct-asset: constant-thickness extruded arms followed by
+a union do not constrain rounded upper sections or smooth arm/back transitions.
+Replace those authored panels with a continuous U-path upholstered shell built
+from rounded sections. The base joins that shell; cushion and four existing feet
+remain independent. Bound changes to the Blender authoring script, armchair
+recipe/export/blend/review artifacts, direct geometry/visual tests, and their
+current docs/architecture condition. Other furniture geometry, room structure,
+removed left furniture, camera behavior and material systems are excluded.
+
+First add a source-space section oracle that fails the rejected flat arm crown:
+at a forward side section the width 3 mm below the top must be distinctly less
+than the full padded width 20 mm below it. Retain topology, 20k triangle budget,
+foot contacts, height, back wrap and independent-material tests. Inspect the
+result in front, right, back, top and three-quarter views, first without colour
+then in the actual app; use view-aligned reference silhouettes as comparison
+evidence with explicit camera/projection uncertainty. Check room clearance and
+proportions after the asset passes. No paid service, addon, new package or push.
+
+Step card - construct-asset: input approved five-view reference and dimensional
+recipe; output one closed shell, separate cushion and four feet as completed
+Blender mesh regions. Backend authoring owns topology, normals and UVs; no runtime
+geometry substitutes. Test inputs are canonical exported geometry and independent
+section/landmark expectations; integration consumes the same artifact. Self-review:
+this replaces the failed panel method, preserves existing region IDs and consumers,
+and requires actual multi-view inspection in addition to numerical acceptance.
+
+
+Section reconstruction checkpoint: three bounded geometry iterations replaced the
+flat crown, removed the protruding rear base and mid-back hinge, then corrected
+the side rise and rounded nose against seven independent source landmarks. The
+new crown and side-profile regressions and strengthened rear-section regression
+were each observed failing before their owner corrections. The final artifact
+contains six regions and 18,230 triangles within the unchanged 20,000 budget.
+
+Validation: all 65 Office test files / 398 tests pass in 210.05 seconds
+(`.yarn/chair-section-full.log`), including the 44 focused geometry/composition
+checks. Office lint and production build pass; the existing bundle-size warning
+remains. The 17 naming and 29 docs/Inspector checks pass. The scoped command
+`OFFICE_HARDWARE_REVIEW=1 yarn workspace @asyra/asyra-office test:e2e e2e/lounge-materials.spec.ts e2e/lounge.spec.ts --grep 'lounge-armchair|overview'`
+passes both cases against APP_URL `http://127.0.0.1:5194/`.
+
+Agent visual review inspected the final actual-app front/right/back/top/bottom/
+three-quarter captures (1400 x 1100 viewport, DPR 2), plus the unobstructed room
+capture (1800 x 1200, DPR 2) and the source-side silhouette overlay. The rounded
+crown, continuous recline, separate full cushion, four feet and table clearance
+are present; the rejected flat rails and rear ledge are absent. The original
+side sheet has perspective overlap at the nose, so the overlay records an
+illustrative tolerance rather than claiming calibrated reconstruction. The
+material system is unchanged; this is a bounded real-time reconstruction, not
+photographic material matching or recovered hidden stitching.
+
+The user's live tab was inspected at Lounge; its street lamp partly occludes the
+chair, so the unobstructed E2E view and separate live armchair microscope provide
+the detail evidence. Both app tabs remain available. The Blender source, numeric
+recipe, individual clay/colour views, source overlay and current documentation
+are synchronized. This reconstruction slice is ready for owner inspection;
+whole-room owner acceptance remains separate. No paid service, dependency
+installation, commit or push was performed.
+
+
+### Armchair multi-view form correction - owner rejection
+
+The owner rejects the section reconstruction, especially arm/back form. Previous
+section and side-landmark gates did not constrain front/back taper or the inner
+opening. Reopen construct-asset; prior "ready" is not visual acceptance. Reuse
+existing Asyra asset loading, material ownership, review cameras and scene pose.
+Only the armchair recipe, Blender authoring/export/blend, direct formal tests,
+individual review artifacts and corresponding current documentation may change.
+Other furniture, framework/runtime behavior, room placement and paid tools are
+excluded. No install, external write, subagent or push is required.
+
+Research procedure: adapt colinurbs/claude-modeling-skills reference-modeling
+and game-asset-modeling form/engine-review phases to existing background Blender
+and project tests. Their optional installations, separate critic agent and
+Babylon exporter are superseded by this project's existing tools and user rules.
+Numbers locate differences; visual comparison remains mandatory and can reject
+passing geometry tests. The source five-view sheet stays unmodified.
+
+Step card - construct-asset: replace the weak constant-width envelope with a
+reference-constrained tapered U footprint and padded inner back. The source front
+and back views imply about 0.49-0.56 m width at 0.60 m height, while the rejected
+export measures 0.6545 m. Add independent front/back taper and inner-wrap tests
+first, verify failure, then reshape the canonical Blender shell. Prefer the clean
+section surface and an exact supporting-base union over voxel quantization of
+visible upholstery; retain closed topology, normals/UVs and the 20k budget.
+
+DoD: source-aligned front/right/back/top/oblique comparisons with zoomed arm and
+back review, original side/foot/crown preservation, focused and full Office tests,
+Office lint/build, naming and docs/Inspector gates, and actual-app material and
+room E2E. Stop only after identified material form mismatches are corrected;
+remaining reference projection ambiguity must be described explicitly, never
+used to waive visibly wrong arm/back form. Self-review: the revised oracle covers
+the missing transverse envelope instead of repeating side-only acceptance.
+
+
+Multi-view comparison rejects the first tapered-U candidate despite its 45 passing
+focused checks: the upper shell reads as a thick perimeter tube, constricting the
+inner back and exposing lower-side lobes in BACK/TOP. This is form-owner evidence,
+not a camera excuse. Revise construction inside the same scope: loft the broad
+padded back and both variable-thickness arms independently, then join them with
+the supporting base in Blender. The final shell remains one connected region.
+Keep front/back taper, inner wrap, side crown/rise and topology oracles; the
+comparison sheet must show the broad back face instead of the rejected U rail.
+
+### Armchair surface integration correction
+
+The multi-view sheet rejects the first back/arm union: the back crown reads as a
+separate headrest and the rear arm ends protrude. The crown-span regression is
+red (72.8 mm versus a 65 mm maximum), and rear convexity is also red. The first
+incorrect owner is still `construct-asset`, not the renderer or room placement.
+Replace the uniform front/rear back-wrap deformation with a through-thickness
+weight: retain the inner wrap while keeping a fuller convex outer back. Restore
+the lower rear envelope and use a fully rounded crown, then integrate the
+intersecting padded volumes with a bounded Blender voxel remesh and smooth pass.
+This replaces the rejected exact-union surface as the final upholstery topology.
+
+Scope stays in the chair recipe, Blender authoring/export, source-shape tests,
+review artifacts and their current documentation. Keep the existing dimensions,
+side landmarks, six named regions and 20,000-triangle budget. The next gates are
+crown span, rear convexity, taper, wrap, closed topology and five-view clay review,
+then the established full Office and live-app gates. Self-review confirmed these
+are geometric construction failures covered by the existing owner contract;
+no material trick, downstream patch or test relaxation is permitted.
+
+### Armchair multi-view implementation checkpoint - 2026-11-29
+
+The exported chair now uses the tapered reclining back control grid, separately
+weighted inner/outer wrap, rounded crown and lofted padded arms. Rear arm sections
+rise into the back volume rather than leaving exposed end caps. Multi-view review
+also removed the widened lower-back shoulders and the upper-arm plateau. The
+six-region asset remains 19,732 triangles; the existing envelope and foot contacts
+are retained. The source `.blend`, generated runtime asset and recipe fingerprint
+are synchronized. No renderer, placement, sofa or pillow geometry changed in this
+correction, and no dependency, paid service or runtime alternative was introduced.
+
+The permanent comparison script retains approved source / rejected previous /
+current Blender views and the source digest. Its optional `--app-contact-sheet`
+composes the actual six-view E2E captures into `armchair-app-six-views.png`.
+Principal-view silhouette scores are diagnostics only; the uncalibrated oblique
+view has no score. Agent inspection covered the back taper, arm crowns, rear
+joins, side rise, top opening, underside and the room context. The source's fine
+upholstery seams and photographic fabric/lighting are not reproduced literally;
+these outputs establish the revised geometric form, not photographic identity.
+Owner acceptance remains pending and this is not whole-plan closeout.
+
+Live review: `APP_URL=http://127.0.0.1:5194`, `/?review=lounge-armchair` and the
+Lounge room view. Material-microscope viewport is 1400 x 1100 at DPR 2, no editing
+handles, six named views. The maintained E2E run includes `lounge-materials.spec.ts`
+and `lounge.spec.ts` filtered by `lounge-armchair|overview`; screenshots live in
+`apps/asyra-office/test-results/`. Captures are visual-only production-factory
+review; canonical geometry, normals and freshness are checked by formal tests.
+
+Final fixed-source validation: 65 Office test files / 400 tests passed; focused
+shape/surface/contact set 46/46; hardware microscope and lounge E2E 2/2;
+Office lint and production build passed; naming gate passed; plan/Inspector
+contract tests 29/29. The build retains its existing large-chunk warning.
+Agent visual inspection is recorded separately above. An earlier broad run was
+invalidated by authoring changes during execution; only the final unchanged-source
+run (212.85 seconds) is counted here. App listener PID 1105 remains on port 5194.
+No push or formal closeout was performed.
+
+### Armchair arm form - image-first correction after owner rejection
+
+The owner rejects the arm shape again and explicitly establishes this authority:
+the approved multi-view images govern; numeric recipes and descriptive hints are
+secondary. Existing passing tests did not establish likeness. The SIDE sheet
+shows both near and far arm crowns under an elevated camera, but the previous
+oracle treated the upper projected contour as unprojected world height. That
+made the front/middle arm too tall relative to the cushion and hid too much of
+the broad back behind raised side rails.
+
+Bounded step card - `construct-asset`: retain the current task worktree and
+Office rebuild plan. Correct only the chair recipe, Blender authoring if needed,
+its export/source, arm shape regressions, individual review evidence and current
+docs. Reuse existing Asyra completed-asset loading and app preview. Other furniture,
+room pose, framework rendering, dependencies and push remain excluded.
+
+First prove that front/middle arm clearance over the seat fails an independent
+reference-derived bound. Replace the incorrect far-contour height oracle with
+paired near/far image landmarks, explicitly preserving projection uncertainty.
+Use the same original five-view sheet, plus elevated side/front/oblique renders
+to distinguish camera projection from geometry. Lower the front/middle padded
+arm, retain its rounded nose and let the rear rise merge naturally into the back.
+Do not preserve a numeric constraint that contradicts the source images. Keep
+closed geometry, four feet, budget and extents; their tests cannot certify shape.
+
+Self-review: the source FRONT and THREE-QUARTER both show the arm crown only a
+little above the seat at the front. The revision targets that missing relationship
+at the canonical asset owner. Gates: failing-then-passing arm-clearance oracle,
+focused asset/scene tests, five-view inspection, real-app six-view/room E2E,
+Office tests/lint/build, naming and docs/Inspector gates. Owner acceptance stays
+open; do not mark the arm visually complete while the source comparison disagrees.
+
+The first revised candidate passes the low-arm checks, but live side-view review
+still exposes a second upward kink where the rising arm meets the back crown.
+Do not accept that candidate. A second permanent source-space oracle samples
+that rear easing arc at 10 mm intervals; the rejected union has a 4.1 mm second
+difference against a 2 mm sampling allowance. The existing full suite detects
+this newly recorded failure (401 pass, one rear-join failure). Refine the rear
+arm control height at the canonical construction owner, then regenerate and
+rerun the bounded gates on the final unchanged source.
+
+Final candidate inspection: low front/middle arm clearance, rounded front noses,
+reduced upper-back depth and continuous rear easing replace the rejected tall
+rails and second shoulder. The exported asset contains six regions and 19,732
+triangles; runtime construction, room placement, sofa and pillow geometry are
+unchanged by this arm correction. The side landmark diagram now shows near/far
+crowns separately and compares their mean only to an approximate centre-plane
+profile. Rejected/current reference-elevation renders share identical cameras.
+
+Agent review covers the five-view source/clay comparison, actual app front,
+right, back, top, bottom and three-quarter captures, and the lounge detail.
+These show the revised arm/seat relationship and rear transition. Fine upholstery
+seam lines, photographic shading and fabric appearance still differ; neither
+numeric success nor this agent review constitutes owner acceptance. The model
+remains pending owner review, with no formal plan closeout or push.
+
+Live evidence: `APP_URL=http://127.0.0.1:5194`, `/?review=lounge-armchair`,
+viewport 1400 x 1100 at DPR 2, production asset/material factory, six named views,
+no selection/editing handles. Scope: `lounge-materials.spec.ts` and
+`lounge.spec.ts`, filtered by `lounge-armchair|overview`, using
+`OFFICE_HARDWARE_REVIEW=1 yarn workspace @asyra/asyra-office test:e2e`.
+Both scenarios pass. Artifacts remain under `apps/asyra-office/test-results/`;
+`assets/asyra-office/models/lounge-furnishings/review/armchair-app-six-views.png`
+is the compact app evidence and `armchair-multiview-comparison.png` is the
+source/rejected/current comparison. App screenshots are visual-only evidence;
+formal geometry/freshness tests verify the canonical export separately.
+
+Final unchanged-source validation for this arm correction: 65 Office files /
+402 tests pass (207.47 seconds); focused shape/surface/contact set 48/48;
+hardware app microscope and lounge E2E 2/2 (18.1 seconds); Office lint, production
+build and naming gate pass; plan/Inspector contracts 29/29. The build retains
+its existing large-chunk warning. Generated review metadata records the final
+source fingerprint. The live preview reports 19,732 triangles and remains
+available on port 5194. No geometry changes occurred during this final broad run.
+
+### Deliver the continuous lounge chair shell
+
+Office rebuild, construct-asset. The two isolated clay studies improved the inner
+corners and the elliptical noses. Their outer rim still ends above the base.
+Carry the continuous subdivision cage into background Blender production, shape
+the panel turn down to its lower edge, and review the orange upholstery on the
+actual chair. The approved five views govern the build. Preserve the cushion,
+feet, room pose, six export regions and current triangle budget. Verify a
+recess in multiple horizontal sections of both front returns before checking
+the five-view render, the app microscope and the room. Stop at a verified local
+delivery; record remaining visible differences.
+
+The production shell now carries the outer return to the base. Top-view
+inspection exposed two visible rear foot rims, corrected in the lower shell
+without moving the feet. The final side correction gives 63 mm of rear rake
+between the two reference heights and 8.7 mm of exposed cushion at the nose.
+The check sheet places the approved source, Blender and actual Office captures
+side by side in five rows. The room capture verifies the placed instance.
+See the [chair review](../../../../../assets/asyra-office/models/furniture/ARMCHAIR-REFERENCE-RECONCILIATION.md#delivery-comparison)
+for the camera difference and remaining appearance differences. Owner visual
+acceptance remains open.
+
+Final local verification for this export: Office CI 406/406 across 65 files,
+hardware chair and room E2E 2/2, Office lint and production build passed.
+The plan and Inspector document checks passed 29/29. The complete chair
+uses 19,732 triangles. The production build retains its large-chunk warning.
+
+### Chair upholstery finish
+
+The owner rates the previous chair at approximately 85% overall. This
+construct-asset slice refines the nap and the shadow where the cushion meets
+the arms. Use the existing Blender UVs and the Asyra spatial surface contract.
+Keep the meshes and room pose fixed. Review the same five reference views,
+the live asset microscope and the room after testing the material at exposed
+and occluded points on the exported cushion.
+
+The final bake combines mottled pile, tangent fibre normals and local contact.
+In the sampled seat regions the median neutral tint is 240/255 in the open
+centre and 175/255 at each arm. The contact fades into the cushion. The live
+five-view comparison records the earlier and revised fabric with identical app
+cameras. The export retains the exact previous meshes, including UVs and normals.
+Office CI passed 406 tests in 65 files; the strengthened surface file passed
+all ten cases, and both hardware review cases, Office lint and build passed.
+The build retains the existing large-chunk warning. Owner appearance review is open.
+
+### Calibrate orange fabric and arm rolls
+
+Office rebuild / construct-asset. Match the displayed fabric colour and the
+broad highlights on the arm rolls to the approved five-view reference. Limit
+material edits to the Blender chair dye and shell finish. Inspect the same
+Office cameras, the room, measured fabric colours and front roll contrast.
+Retain the baked nap, contact darkening, topology and lighting.
+
+The five Office views reduced the mean displayed fabric colour difference
+from 13.63 to 5.79 ΔE76. The rear remains darker than the reference. The mesh
+and baked seat fabric pixels match the previous version. Office CI passed
+406 tests across 65 files. Both hardware browser reviews, Office lint and the
+production build passed. The existing build chunk-size warning remains.
+
+### Revise the armchair footprint and seat volume
+
+Office rebuild / construct-asset. The colour pass did not resolve the bulky
+rear shoulders and slab-shaped cushion. Trace the approved top silhouette at
+fixed depths and compare the visible cushion at its front and rear. Refit the
+Blender shell stations, matching cushion and rear foot clearance together.
+Check the front cushion crown and lumbar contact in the elevated views, run
+the Office geometry tests and inspect all five real app captures. Preserve
+the approved exterior dimensions, scene placement, lighting and fabric settings.
+
+Rebuilt the cushion, narrowed the rear shell and checked bilateral fabric
+contact on the exported seat. All 407 Office tests and both hardware browser
+reviews passed. Office lint and build passed. The five-view comparison records
+the remaining side/backrest and oblique arm differences for owner review.
+
+
+### Match the oblique chair review camera
+
+Office rebuild / asset inspection. Replaced the generic chair oblique preset
+with the foot-contact fit in the five-view source. The live Office preset
+and Blender comparison share the direction. The fifth row labels the old
+camera on the previous export. A separate matched-model comparison isolates
+the camera change. Chair shape acceptance remains open.
+
+### Round the arm ends and reconcile the chair width
+
+Office rebuild / construct-asset. Use the revised oblique camera and the four
+cardinal images. Compare silhouette width at a common height and inspect the
+arm end at seat level. Refine the continuous Blender shell, keeping the approved
+overall width and colour settings. Review the new export under all five cameras.
+
+The current five-view and arm-detail sheets use the shared oblique camera.
+The sloping arm return and both seat contact lines pass the focused geometry
+and screen-space checks. All 409 Office tests, both hardware browser reviews,
+Office lint and the production build passed. Owner appearance review is open.
+
+### Reconcile the five projected chair proportions
+
+Under construct-asset, compare the same five source and Office views at their
+existing camera poses. Check overall silhouettes before adjusting the shell,
+cushion and foot stance in the Blender master. Check the seat contact, dye
+and rolled-edge response again after the shape passes. The room layout and
+camera calibration are outside this pass.
+
+The finished depth fit is 650 mm. The measured side and oblique aspect errors
+are -4.1% and -7.7%. The oblique back still reads taller than the photograph.
+The five-view proportions, top opening and cloth comparison checks pass.
+The front arm-roll contrasts measure 11.1 and 11.5 L* against 10.0 L* in the
+source. The new images are in the furniture reconciliation. Owner review is open.
+
+### Match the photographed armchair landmarks and finish
+
+Use the Office construct-asset route for the existing Blender chair. Fit the
+front and side reference views from visible fore/aft offsets, then compare the
+same poses before and after changing the chair. Keep the measured oblique view.
+Use the actual cushion edge, rim, inner joins, back crown and foot contacts to
+shape the panels. Recover material variation from the approved source on the
+real surfaces. Check the five views, the room and the Office asset tests.
+
+The Blender asset is available in the Office chair viewer and the furnished
+room. The [five photographic overlays](../../../../../assets/asyra-office/models/lounge-furnishings/review/armchair-photo-landmarks.png)
+show projected outline aspect differences of -1.4%, -6.1%, -0.1%, -3.3% and
+-7.0% for front, right, back, top and oblique. The measured seat corner opening
+error fell from 54.0 mm to 3.9 mm. The right side depth, oblique width and inner
+back seams remain visibly different from the approved photographs. This
+iteration is available for inspection. Exact visual acceptance remains open.
+
+### Fit the seat opening and the return of the chair arms
+
+Continue the construct-asset step on the existing Blender chair. Match the
+depth of the seat opening and the curved inner panel joins to the actual TOP
+photograph. Use the visible support contacts to check the side projection.
+Compare all five Office views at the same review angles. Keep the geometric
+and cloth checks, real room placement and the existing triangle budget.
+
+The five-view projection errors are -1.2% front, -4.9% right, -0.2% back,
+-4.5% top and -5.6% oblique. The previous top error was -3.3%. The other
+two largest errors previously measured -6.1% right and -7.0% oblique. The
+right review now uses a 16-degree vertical field of view at the same azimuth
+and elevation. TOP seat-to-back contact moved from 32.2% to 26.4% of depth
+against the 27.2% photo contact. The front cushion crown is at 41.8% of the
+projected height against 42.8% in the source. The right-view support test
+resolves two connected silhouettes at both sampled rows. The outer right
+panel is continuous across the inner cover stitch. The 19,576-triangle
+Blender master and production export are current. Overall photographic
+equivalence remains open.
+
+### Reconstruct the upholstered panels from the five photographs
+
+Use the existing construct-asset owner and the Blender-only chair route.
+Fit the body, seat and arm transition against registered photographic outlines
+and the visible portion of the cushion in each view. Preserve real surface
+volume and the approved master width and height. Check all five fixed review
+directions and the joined cover, distinct seat, feet, surface and triangle
+contracts in the finished chair and room. Stop at the one-hour owner time box.
+
+The Blender master, production mesh, cloth bakes and five fixed-camera Office
+captures now include the continuous padded apron, rolled inner arms and crowned
+seat boxing. Right-view visible seat overlap increased from 5.1% to 70.2% and
+three-quarter from 80.1% to 88.4%. Both visible-panel gates pass. Overall photo
+acceptance remains open. The overhead aspect is 7.5% below the reference, the
+seat is wider near its front corners and the overhead fabric is brighter.
+See the [five photo pairs](../../../../../assets/asyra-office/models/lounge-furnishings/review/armchair-photo-pairs.jpg)
+and [reconciliation](../../../../../assets/asyra-office/models/furniture/ARMCHAIR-REFERENCE-RECONCILIATION.md).
+
+### Fit the arm ends and seat cheeks
+
+The original five-view sheet remains the shape authority. Reference C supplied
+a secondary visual example of the arm nose and its cushion contact. The Blender
+master now turns the inner arm cover around each bowed cushion cheek and carries
+the boxing stitch through that turn. All five Office cameras retain the preceding
+poses. The registered oblique seat overlap is 90.2%, and the right seat overlap
+is 68.5%. The overhead aspect, seat opening, toe gap, seat contact, front crown
+and left front roll contrast remain outside their photographic tolerances. The current [paired photographs and Office captures](../../../../../assets/asyra-office/models/lounge-furnishings/review/armchair-photo-pairs.jpg)
+are ready for owner review.

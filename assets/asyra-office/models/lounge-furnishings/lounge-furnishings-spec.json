@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "status": "Implemented for owner inspection; not owner-approved visual closeout",
+  "status": "Prior reconstruction rejected; source-proportion correction in progress",
   "units": "metres",
   "coordinates": "Z up; local furniture front -Y; origin at supporting surface",
   "reference": "../architecture/review/approved-office-reference.jpg",
@@ -13,29 +13,37 @@
       1.58,
       -1.01
     ],
-    "color": "#89848B",
+    "color": "#817B91",
     "surface": {
       "kind": "woven-rug",
       "resolution": 512,
       "mapping": "isotropic XY plane, no angular singularity at the centre",
-      "normalDetail": "subtle woven pile; no baked lighting"
-    }
+      "normalDetail": "subtle woven pile; no baked lighting",
+      "motif": {
+        "kind": "concentric-disc",
+        "radiusFraction": 0.5,
+        "tone": 138,
+        "fieldTone": 232,
+        "note": "Owner-defined dark centre from 0 to R/2; finely woven annulus from R/2 to R. No crescent or baked shadow."
+      }
+    },
+    "bindingColor": "#655E74"
   },
   "sofa": {
     "position": [
       1.57,
       0.065
     ],
-    "scale": 1.22,
+    "scale": 1.12,
     "rotation": 0
   },
   "chair": {
     "position": [
-      2.46,
-      -1.38
+      2.234,
+      -1.15
     ],
-    "scale": 1.06,
-    "rotation": -112
+    "scale": 0.95,
+    "rotation": -94.95686388552072
   },
   "pillows": {
     "localX": [
@@ -44,8 +52,19 @@
     ],
     "localY": 0.015,
     "seatHeight": 0.34,
-    "tilt": -12,
-    "scale": 1.22
+    "scale": 0.9,
+    "rotations": [
+      [
+        -18,
+        -8,
+        -9
+      ],
+      [
+        -14,
+        11,
+        13
+      ]
+    ]
   },
   "lamp": {
     "offsetFromWestRear": [
@@ -57,26 +76,6 @@
     "stemRadius": 0.007,
     "shadeRadius": 0.1,
     "diffuserRadius": 0.065
-  },
-  "console": {
-    "wallGap": 0.012,
-    "depth": 0.29,
-    "width": 0.5,
-    "height": 0.43,
-    "topThickness": 0.025,
-    "lowerShelfTop": 0.16,
-    "y": -1.66,
-    "woodColor": "#B48E63"
-  },
-  "noticeboard": {
-    "size": [
-      0.46,
-      0.4
-    ],
-    "centreZ": 0.91,
-    "frameWidth": 0.018,
-    "frameDepth": 0.022,
-    "cards": 5
   },
   "frames": [
     {
@@ -146,7 +145,7 @@
   "flowerPot": {
     "plantScale": 1.15,
     "flowersScale": 1.5,
-    "offsetFromConsole": [
+    "offsetFromStool": [
       0.34,
       0.43
     ]
@@ -155,5 +154,10 @@
     "doorRightToDividerLeft": 0.18,
     "facadeProjectionBeyondDividerFace": 0.46,
     "projectionAuthority": "Inferred reference proportion; door gap explicitly specified by owner"
+  },
+  "tableAppearance": {
+    "color": 10317900,
+    "grainColor": 7950645,
+    "legColor": 3680799
   }
 }

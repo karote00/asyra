@@ -1,8 +1,19 @@
 import { expect, it } from 'vitest'
+import { append, emptyMesh } from '../geometry'
 import { throwPillow } from '../pillow'
 it('preserves the concave side outline and inflated centre, with a bounded distant version', () => {
-  const p = throwPillow(),
-    v = p.mesh.positions
+  const parts = throwPillow(),
+    mesh = emptyMesh(),
+    distant = emptyMesh()
+
+  for (const part of parts) {
+    append(mesh, part.mesh)
+    if (part.distant) {
+      append(distant, part.distant.mesh)
+    }
+  }
+
+  const v = mesh.positions
   const x = v.filter((_, i) => i % 3 === 0),
     y = v.filter((_, i) => i % 3 === 1),
     z = v.filter((_, i) => i % 3 === 2)
@@ -15,6 +26,6 @@ it('preserves the concave side outline and inflated centre, with a bounded dista
   ).filter((p) => Math.abs(p[1]) < 1e-10 && Math.abs(p[2] - 0.16) < 1e-7)
 
   expect(Math.max(...seam.map((p) => p[0]))).toBeCloseTo(0.151, 7)
-  expect(p.mesh.indices.length / 3).toBe(6240)
-  expect(p.distant?.mesh.indices.length).toBe(960 * 3)
+  expect(mesh.indices.length / 3).toBe(6880)
+  expect(distant.indices.length).toBe(1216 * 3)
 })
