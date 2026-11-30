@@ -3,6 +3,7 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { it, expect, vi } from 'vitest'
 import * as processModel from '../../../analysis/wafer/process'
+import { DieSurface } from '../die-surface'
 import { useFilmSection } from '../material-views'
 
 it('samples mask distances once per cut and shares the frame heights across inspections', async () => {
@@ -42,6 +43,67 @@ it('samples mask distances once per cut and shares the frame heights across insp
     await render(4, 250)
     expect(distance).toHaveBeenCalledTimes(2 * count)
     expect(section.find((p) => p.x === 0)?.height).toBe(500)
+  } finally {
+    await act(() => root.unmount())
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('reprojects a paused die without recomputing its mask distances or oxide heights', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const distance = vi.spyOn(processModel, 'maskDistance')
+  const heights = vi.spyOn(processModel, 'oxideRemaining')
+  const host = document.createElement('div')
+  const root = createRoot(host)
+  const recipe = processModel.defaultWafer
+  const section = [{ x: 0, height: 250, inOpening: true }]
+
+  const render = (cut: number, travel: number) =>
+    act(() =>
+      root.render(
+        createElement(DieSurface, {
+          recipe,
+          travel,
+          stage: 'etch',
+          cut,
+          section
+        })
+      )
+    )
+
+  try {
+    await render(0, 250)
+    const initialDistance = distance.mock.calls.length,
+      initialHeight = heights.mock.calls.length
+
+    expect(initialDistance).toBeGreaterThan(0)
+    expect(initialHeight).toBeGreaterThan(0)
+
+    const front = () =>
+      host.querySelector('[data-testid="oxide-interface"]')?.getAttribute('d')
+
+    const before = front()
+    const plot = host.querySelector('svg')
+
+    if (!plot) {
+      throw new Error('Expected the die plot')
+    }
+
+    await act(() => {
+      plot.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })
+      )
+    })
+    expect(front()).not.toBe(before)
+    expect(distance).toHaveBeenCalledTimes(initialDistance)
+    expect(heights).toHaveBeenCalledTimes(initialHeight)
+    await render(0, 300)
+    expect(distance).toHaveBeenCalledTimes(initialDistance)
+    expect(heights).toHaveBeenCalledTimes(initialHeight * 2)
+    await render(-2, 300)
+    expect(distance.mock.calls.length).toBeGreaterThan(initialDistance)
+    expect(heights).toHaveBeenCalledTimes(initialHeight * 3)
   } finally {
     await act(() => root.unmount())
     vi.restoreAllMocks()

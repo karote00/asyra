@@ -20,10 +20,8 @@ import {
   useWaferExperiment
 } from './use-wafer-experiment'
 import {
-  BathLoading,
   MaskMap,
   SectionPlot,
-  SurfacePlot,
   WaferMap,
   filmColor,
   resistColor,
@@ -32,6 +30,7 @@ import {
   bathColor
 } from './material-views'
 
+import { DieSurface } from './die-surface'
 import { useWaferPlayback } from './use-wafer-playback'
 
 const panel = 'rounded-xl border border-sim-divider bg-sim-surface p-4'
@@ -440,17 +439,14 @@ function WaferInspection({
             </span>
           </div>
           <div className="mt-3 rounded-lg bg-[#eef4f6]">
-            {stage === 'load' ? (
-              <BathLoading progress={playback.loading} />
-            ) : (
-              <SurfacePlot
-                recipe={recipe}
-                travel={travel}
-                stage={stage}
-                cut={cutaway ? cut : undefined}
-                section={section}
-              />
-            )}
+            <DieSurface
+              stage={stage}
+              loading={playback.loading}
+              recipe={recipe}
+              travel={travel}
+              cut={cutaway ? cut : undefined}
+              section={section}
+            />
           </div>
           <div className="my-3 flex flex-wrap gap-4 text-xs">
             {[

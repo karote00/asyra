@@ -271,3 +271,115 @@ test('W04 animates wafer removal, pauses the moving interface and replays the re
   ).toBeVisible()
   expect(jobs).toHaveLength(1)
 })
+
+test('W05 orbits the die at fixed exposure and restores its cutaway camera', async ({
+  page
+}, info) => {
+  const workers: string[] = []
+
+  page.on('worker', (worker) => workers.push(worker.url()))
+  await page.goto('/?example=wafer')
+  await page.getByRole('button', { name: 'Run wafer etch' }).click()
+  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
+  const panel = page
+    .getByRole('heading', { name: 'Die topography' })
+    .locator('xpath=ancestor::section[1]')
+  const plot = panel.getByRole('img', {
+    name: 'Three-dimensional material topography'
+  })
+  const reset = panel.getByRole('button', { name: 'Reset view' })
+  const face = page.getByTestId('oxide-interface')
+  const map = page.getByRole('img', { name: 'Wafer map of printable dies' })
+  const before = await face.getAttribute('d')
+  const tiles = await map.innerHTML()
+
+  await expect(reset).toBeDisabled()
+  await plot.scrollIntoViewIfNeeded()
+  await panel.screenshot({ path: info.outputPath('die-default.png') })
+  const box = await plot.boundingBox()
+
+  if (!box) {
+    throw new Error('Die surface is missing')
+  }
+
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + box.width * 0.11, y - box.height * 0.25, {
+    steps: 8
+  })
+  await page.mouse.up()
+  await expect(reset).toBeEnabled()
+  await expect(face).not.toHaveAttribute('d', before ?? '')
+  await panel.screenshot({ path: info.outputPath('die-low.png') })
+  await plot.focus()
+  for (let i = 0; i < 12; i++) {
+    await plot.press('ArrowRight')
+  }
+
+  await expect(face).toHaveCount(0)
+  await panel.screenshot({ path: info.outputPath('die-rear.png') })
+  await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
+    '160 s of wet etching'
+  )
+  await expect(page.getByText('233.33 nm', { exact: true })).toBeVisible()
+  expect(await map.innerHTML()).toBe(tiles)
+  await reset.click()
+  await expect(face).toHaveAttribute('d', before ?? '')
+  await expect(reset).toBeDisabled()
+  expect(workers.filter((url) => url.includes('wafer.worker'))).toHaveLength(1)
+})
+
+test.describe('Touch die inspection', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+  test('orbits a full die with a finger and returns to the same cutaway', async ({
+    page
+  }, info) => {
+    await page.goto('/?example=wafer')
+    const plot = page.getByRole('img', {
+      name: 'Three-dimensional material topography'
+    })
+    const toggle = page.getByRole('button', { name: 'Cutaway' })
+    const reset = page.getByRole('button', { name: 'Reset view' })
+    const front = page.getByTestId('oxide-interface')
+    const before = await front.getAttribute('d')
+
+    await toggle.tap()
+    await expect(front).toHaveCount(0)
+    await plot.scrollIntoViewIfNeeded()
+    const box = await plot.boundingBox()
+
+    if (!box) {
+      throw new Error('Die surface is missing')
+    }
+
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2
+    const touch = await page.context().newCDPSession(page)
+
+    try {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x, y }]
+      })
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x + box.width / 4, y: y + box.height / 4 }]
+      })
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: []
+      })
+    } finally {
+      await touch.detach()
+    }
+
+    await expect(reset).toBeEnabled()
+    await plot.screenshot({ path: info.outputPath('die-touch.png') })
+    await reset.tap()
+    await toggle.tap()
+    await expect(front).toHaveAttribute('d', before ?? '')
+  })
+})

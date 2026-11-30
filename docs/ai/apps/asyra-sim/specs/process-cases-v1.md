@@ -105,7 +105,11 @@ lowers to the surface. Exposure stays at zero until contact. Playback then follo
 etch exposure and rinse, to the stripped surface. The die cutaway exposes the
 oxide interface under the mask. Bath exposure determines removal. Rinse holds
 the endpoint and strip reveals it. Pause, scrub, resume, change speed or replay
-using the saved field. Reopened runs start paused at their endpoint.
+using the saved field. The die inspection starts at an oblique cutaway. Pointer
+drag and arrow keys orbit the die through a full turn and lower the viewing
+angle toward the cut. Reset view restores its original camera. The wafer map,
+selected cut, exposure and saved field are independent of the inspection camera.
+Reopened runs start paused at their endpoint.
 
 ### External check of vertical oxide removal
 
