@@ -17,9 +17,9 @@
       "sourceDigests": {
         "contract": "a1bdd0bec0a6e5b86584009adfe5222e9d9ca4d2ae7261399c825f3ecca939c0",
         "guide": "d3055c70289126e85af568ed4ed8e21d895f5a6d95c6b0e6ca986948554dc995",
-        "manifest": "8ff77c83d4afcf8aa017e6af629bc3aba31669d54dfe19cb611856f5790e81f9"
+        "manifest": "f0472a3a9d10ca96af73c9edad6eb6e45aa25895d45b408939986c9e336ff0d5"
       },
-      "version": "0.5.1"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/collaboration.md",
@@ -39,9 +39,9 @@
       "sourceDigests": {
         "contract": "ed2a892fd151ea3ff8be30477c15d8605264241e49b8dbc9b6ab24efcedd8c5c",
         "guide": "d89bff16e1372b77541c570df2d78a8ec84f4159d0e20f3919e77bc44b621cd5",
-        "manifest": "92170542361610b39c1e69a033daee2255205c03fa628814d139bf2de9e435ad"
+        "manifest": "4baa38fcc36f4f1f28e8bfde58657da2a65bf6836dbc37c994f11e842cef1403"
       },
-      "version": "0.5.5"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/core.md",
@@ -74,9 +74,9 @@
       "sourceDigests": {
         "contract": "247c1a3eb94927e80954378b87a50d980776f231007d9316606c80b2b36dab50",
         "guide": "e2ddd1a4890f404a6e3717d4b7977e5925a2880c073fa60db037f13ac0b3452e",
-        "manifest": "1f45735fa7f8061c9ba450ab1b4de1d76e37b72a5284a6873ee5f96679d710a4"
+        "manifest": "c1635664a7814d613ca110bc7ead69fdcc2bf5dd7355c7cdaca6b232a6f5fe63"
       },
-      "version": "0.5.7"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/design-system.md",
@@ -96,9 +96,9 @@
       "sourceDigests": {
         "contract": "94c0a88a9ba5d8b317784d22cdaae2201f26d7c7d70c6821adfcafa8d6e56d09",
         "guide": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
-        "manifest": "6bbdb3b8835937194554e7d04873e491cd75b0fc1e9b439cc8a12b9c91503f0c"
+        "manifest": "dbef6d82c7d58927d5c34c2fe73902301b7accb26acee680d80aeef9d0f5b7c9"
       },
-      "version": "0.5.5"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/factory.md",
@@ -118,9 +118,9 @@
       "sourceDigests": {
         "contract": "3543d8b8fad5ee283611055add412f6591ebe0d02387037a3720ff7b8706e4dc",
         "guide": "f3135c07050bec8d0c4949166149dff46755e6c4daf7254480044ed3ac6d77a2",
-        "manifest": "69bede311c7482ca4df644c2fb01f754e4e067026e6fcedf61e8e6aeb6a029a2"
+        "manifest": "40e3f56dae147cbc6278255d0202711cb8784c39d72eec1e4b085a4ed080a3e8"
       },
-      "version": "0.5.4"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/feature-system.md",
@@ -140,9 +140,9 @@
       "sourceDigests": {
         "contract": "62faa8740669591ff322af61d655bd253c2a3cb094e8a88538a2a39e3a2e7eb5",
         "guide": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
-        "manifest": "e468a6de293c74ee4f00177da5707980dece2a62ac69ccce116185487a84d290"
+        "manifest": "76fd4c68cf61ad580abed2581175466e8764f198de9ebbda3a9bfabbe8240182"
       },
-      "version": "0.5.4"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/input-system.md",
@@ -162,9 +162,9 @@
       "sourceDigests": {
         "contract": "51128162da8c4a4d78fb7c986bedb8dbbd676dd7bbe19d15b910b549cc109c16",
         "guide": "b9e7ff8e3337a63aaba2da4164cb56d8d82503f7223ce22c93736569a878aaa5",
-        "manifest": "7d303cc2e703afefa9aacaaf9ff0be1f3c627f8d7470ba738b7e5364ee596728"
+        "manifest": "c95c7abedbdc7df6083499afb9f6268f44a6a35753c8855993ec803f33b1199a"
       },
-      "version": "0.5.5"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/persistence.md",
@@ -183,9 +183,9 @@
       "sourceDigests": {
         "contract": "6ba31c6a0f2f12679cec282ec2bc5054c2cc110cb4e2d54555581b8402bae4a4",
         "guide": "e81642b5d077d418f273319bdb3251976516e77591f69058c54f661abf2b8315",
-        "manifest": "49624e44d0978d5d77cce32c01dacdfe48b54e5afce1fb433e0486cd4cea6096"
+        "manifest": "da8e0423ec0fed04d9155a7e165d2580f594b08df6347915296e07bf22c424e3"
       },
-      "version": "0.5.3"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/preset.md",
@@ -216,9 +216,9 @@
       "sourceDigests": {
         "contract": "7c188c27da0116ac101d00b5c98d6abf4e12ae23f62dca44e1e6746e00271cd4",
         "guide": "cedb22127fec0edb3b9d11ee683796d81c13c19f42d8c10e6f0d0dc66850affd",
-        "manifest": "faeadb90e225de890dabcaf27c479aab9d863760855f05712ffe744af93ebd8c"
+        "manifest": "e29cd9818057f05c628f254636563a7b90a045acb5a3d32767ed91106b817d09"
       },
-      "version": "0.5.8"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/props-manager.md",
@@ -238,9 +238,9 @@
       "sourceDigests": {
         "contract": "07d095ec0d2ad634f99a3a137e295d12c8a50a2d2458de8ca7976b275f2558bc",
         "guide": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
-        "manifest": "034085b2dea430349441d6f3338301f02d665f76b0129ccc166d3fe4fbefe666"
+        "manifest": "df5bf25baabf0f239e90be206dfcd4b03d3d8e86b2e89a903d8db2b5f5a4cb36"
       },
-      "version": "0.5.4"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/reactive-events.md",
@@ -260,9 +260,9 @@
       "sourceDigests": {
         "contract": "577654d7ba32a3d2292be283b095d98e8d44def39da9240e98301777938a8859",
         "guide": "534d53e7eae5e7f38ddbf2977688a63af2857553e1246ef4f77d5b9eb40df275",
-        "manifest": "7bb36c4dadb9c73f4d429f993c20f4665efed496e7e446f6221d1f5c01207dc7"
+        "manifest": "36f5e9b36139ee776715b3f94de429040f897c5cd0016ee93f6b714eb85d7206"
       },
-      "version": "0.5.4"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/render.md",
@@ -287,9 +287,9 @@
       "sourceDigests": {
         "contract": "d9f86d08db1b7cc18eaefe087ccf197504234a9655d1cef4123aee630297dca5",
         "guide": "4365de7999d88314d240e8240083c3636217fdad4443b515ad7bab85b57c8baf",
-        "manifest": "d863f33f404300dfbec8e2cd521d5bf4bfcf76f440cc09c148520eb92150c77e"
+        "manifest": "a155403e7e2e415400dcb21da0cd38fe2696a0f4860504dc7fa9d8870c5eb4d8"
       },
-      "version": "0.5.7"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/render-engine.md",
@@ -307,9 +307,9 @@
       "sourceDigests": {
         "contract": "7962e836bcf6e5853c60cf805c5ef59c7931a444bead5572d7f18d6a62b0fd12",
         "guide": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",
-        "manifest": "2ffcd587c6076b001aeddbf11d2afbc95e3f8531cef35590e2ff804d59bf31f8"
+        "manifest": "2e3dc58eefc4e8cd27ff0e6732c97193e6155f70462266d5d1877a3a3385cb10"
       },
-      "version": "0.5.1"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/render-engine-pixi.md",
@@ -328,9 +328,9 @@
       "sourceDigests": {
         "contract": "a03c25a0b8f378dd4e2322add6ceea8c9a2a915fa36d9d54c3e4758c4524c170",
         "guide": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",
-        "manifest": "31e4a20abff61c9eb28404163dfa7b59830be28df9c3bf57253c1d06f5bf09f8"
+        "manifest": "03ca5bc3285a0fd698753ae7d46b91ddb2178a2c15873e051f2b8f8774615994"
       },
-      "version": "0.5.2"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/scene-tree.md",
@@ -351,9 +351,9 @@
       "sourceDigests": {
         "contract": "35d9cd27dd041a88d9a0c7aed9226e3cd3a73d47b43fd6501cf888c69e3de0e5",
         "guide": "4f8bc35fd5435934068a2ed81aa578f788edb6d866b2495cf83ba852deb74231",
-        "manifest": "e46c47e2ec31a8f1a9405a0dd54e288bd2f27657ff03b13c944eb7cb623e3719"
+        "manifest": "4d8c2875c6f8952cbaa2faa3dfa900c21fd1c62c749a6583f3f7fbc27f28ab64"
       },
-      "version": "0.5.4"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/selection.md",
@@ -372,9 +372,9 @@
       "sourceDigests": {
         "contract": "400873ab29507532536b9f55e413b9d8205ecc85be6e48913307cd63988e4b17",
         "guide": "16deb78d1dcc80cae96cc3bb423c893eac7249d3fc833d1b1b41371622b42916",
-        "manifest": "41d75f13e712c5a929f0753fc2ab1f58aca6e7b9d9648691f2b89e3a6257c2ef"
+        "manifest": "30b58af5ea985c7724ded8e5d7eb9207278e03d05a3fafcc4b2e66db038dc7a1"
       },
-      "version": "0.5.3"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/system-context.md",
@@ -393,9 +393,9 @@
       "sourceDigests": {
         "contract": "5344cb5fc59a0dcadb32e6484ee259fd54e1d4387f81a14c7da0786f16a8e657",
         "guide": "1a44b5d648932ba135940c17f0a9b9a78e2035363b74c055d5f2b9eb1d78f2d7",
-        "manifest": "cf160587aeaa1e339c2d770de0f25ddce47cc9449ccd167f78b49de0d9c52094"
+        "manifest": "2036b3b380947370e022eb8efc884d8ff4687ddbfe37d1b3c5de34a6a6d380f6"
       },
-      "version": "0.5.3"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/ui-context.md",
@@ -416,9 +416,9 @@
       "sourceDigests": {
         "contract": "4a9b1fe9e3abd5483c191cb96b6221cab8da07c709a9acdd8eeee1f2a2270dd7",
         "guide": "2e62ac7870b5879adf014cc48887da26e1530abfa611b9effd97b53e5489aaf4",
-        "manifest": "da37179618a803a131ce3a5a08dad2ffaf04dda88f6cf96f83fbc106e209a409"
+        "manifest": "e5ffdb0e67ee063f27aa7224417ee3dc690bea8f39a05ac6b5b07109f1d0ffbb"
       },
-      "version": "0.5.4"
+      "version": "0.6.0"
     },
     {
       "contractPath": "docs/ai/framework/packages/utils.md",
@@ -436,13 +436,13 @@
       "sourceDigests": {
         "contract": "84317bf178813363cd6fdacac82787d20c7ecdfe915f64fcfaf4ac9f46d8b123",
         "guide": "ecdddc4ca47e48ab9d5c8ad2b0593d4da9e217cadb2c258c0c351e43aeb5e947",
-        "manifest": "8676cc307471ff6e85c1d9328b4609b3ae34538c1054ed2db580fa9dc58935e8"
+        "manifest": "9c00526bf58e4b62d92f9f7ff4968ef868d8796e8299e58959de27d92cc4e0a7"
       },
-      "version": "0.5.2"
+      "version": "0.6.0"
     }
   ],
   "release": {
-    "family": "0.5",
+    "family": "0.6",
     "packageCount": 19,
     "publicationAuthorized": false,
     "status": "CANDIDATE",

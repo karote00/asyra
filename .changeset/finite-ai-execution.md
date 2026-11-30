@@ -1,7 +1,4 @@
 ---
-'@asyra/factory': patch
-'@asyra/core': patch
-'@asyra/ai-agent-runtime': patch
 '@asyra/flow-inspector': patch
 'create-asyra-design-app': patch
 ---

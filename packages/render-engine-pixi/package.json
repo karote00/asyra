@@ -1,6 +1,6 @@
 {
   "name": "@asyra/render-engine-pixi",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Pixi implementation of the Asyra render engine contract",
   "author": "Asa Tsai",
   "license": "MIT",

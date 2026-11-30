@@ -1,6 +1,5 @@
 ---
 '@asyra/flow-inspector': patch
-'@asyra/factory': patch
 ---
 
 Record original collaboration failures with participant-bound node locations and

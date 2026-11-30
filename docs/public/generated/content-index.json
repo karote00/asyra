@@ -3413,7 +3413,7 @@
     }
   ],
   "release": {
-    "family": "0.5",
+    "family": "0.6",
     "packageCount": 19,
     "publicationAuthorized": false,
     "status": "CANDIDATE"

@@ -1,5 +1,9 @@
 # Asyra Skill releases
 
+## 0.1.20 - Framework 0.6.0 references
+
+Update the bundled Framework package versions for the 0.6.0 release candidate.
+
 ## 0.1.19 - Design SDK task guides
 
 - Route embedded boards, custom sidebars and domain editors to the matching

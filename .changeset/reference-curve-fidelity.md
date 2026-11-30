@@ -1,6 +1,4 @@
 ---
-'@asyra/preset': patch
-'@asyra/render-engine-pixi': patch
 'create-asyra-design-app': patch
 ---
 

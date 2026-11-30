@@ -363,6 +363,7 @@
         "scripts/__tests__/framework-release-publisher.test.mjs",
         "scripts/__tests__/framework-release-artifacts.test.mjs",
         "scripts/__tests__/release-guidance.test.mjs",
+        "scripts/__tests__/release-guidance-squash.test.mjs",
         "scripts/__tests__/app-cloudflare.test.mjs",
         ".github/__tests__/app-cloudflare.test.mjs",
         ".github/__tests__/site-cloudflare.test.mjs"
@@ -588,6 +589,7 @@
     "scripts/__tests__/plan-flow-documents.test.mjs",
     "scripts/docs/__tests__/release-update-guidance.test.mjs",
     "scripts/__tests__/release-guidance.test.mjs",
+    "scripts/__tests__/release-guidance-squash.test.mjs",
     ".github/__tests__/app-cloudflare.test.mjs",
     ".github/__tests__/site-cloudflare.test.mjs"
   ],

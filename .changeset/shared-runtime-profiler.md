@@ -1,5 +1,4 @@
 ---
-'@asyra/ai-agent-runtime': minor
 '@asyra/flow-inspector': patch
 ---
 
