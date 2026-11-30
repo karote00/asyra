@@ -13,6 +13,8 @@ import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
+import { FRAMEWORK_RELEASE_PACKAGE_NAMES } from '../framework-release-packages.js'
+
 const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../..'
@@ -111,38 +113,42 @@ test('release validation covers build, tests, dependencies, collaboration, and g
   ])
 })
 
-test('Framework validation is app-independent and does not generate or build app templates', () => {
+test('Framework release validation runs the full allowlist without App or SDK workspaces', () => {
   const plan = readPlan('scripts/release-validate.js', ['--framework'])
+  const names = FRAMEWORK_RELEASE_PACKAGE_NAMES
+  const dirs = names.map((name) => 'packages/' + name.split('/')[1])
+  const commands = plan.filter((command) =>
+    command.startsWith('yarn turbo run ')
+  )
 
-  assert.deepEqual(plan, [
+  assert.deepEqual(
+    commands.map((command) => command.split(' ').slice(3, -1)),
+    [
+      names.map((name) => name + '#clean'),
+      names.map((name) => name + '#build:' + name.split('/')[1]),
+      names.map((name) => name + '#test:ci')
+    ]
+  )
+  assert.ok(commands.every((command) => command.endsWith('--concurrency=2')))
+  assert.ok(plan.includes('yarn eslint ' + dirs.join(' ')))
+  for (const shared of [
     'yarn install --immutable',
     'yarn security:audit',
     'yarn gen:turbo:check',
-    'yarn clean',
-    'yarn react:build',
-    'yarn lint',
-    'yarn test:workspaces:ci',
-    'yarn deps:validate'
-  ])
-  assert.doesNotMatch(plan.join('\n'), /release:app|test:e2e:collaboration/u)
-})
+    'yarn deps:validate',
+    'yarn release:records'
+  ]) {
+    assert.ok(plan.includes(shared), shared)
+  }
 
-test('Framework release validation can preserve its successful isolated build for packing', () => {
-  const plan = readPlan('scripts/release-validate.js', [
-    '--framework',
-    '--preserve'
-  ])
-
-  assert.deepEqual(plan, [
-    'yarn install --immutable',
-    'yarn security:audit',
-    'yarn gen:turbo:check',
-    'yarn clean',
-    'yarn react:build',
-    'yarn lint',
-    'yarn test:workspaces:ci',
-    'yarn deps:validate'
-  ])
+  assert.doesNotMatch(
+    plan.join('\n'),
+    /yarn (?:clean|react:build|lint|test:workspaces:ci|release:sdk|release:app)|sdk\/|apps\//u
+  )
+  assert.deepEqual(
+    readPlan('scripts/release-validate.js', ['--framework', '--preserve']),
+    plan
+  )
 })
 
 test('public release uses the shared direct-dependency security gate', () => {

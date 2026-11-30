@@ -13,6 +13,7 @@ import {
   createReleaseValidationBaseEnvironment,
   createReleaseValidationEnvironment
 } from './release-validation-environment.js'
+import { FRAMEWORK_RELEASE_PACKAGE_NAMES } from './framework-release-packages.js'
 import { FRAMEWORK_VALIDATION_POINTER } from './framework-release-artifacts.js'
 
 const repositoryRoot = path.resolve(
@@ -57,14 +58,39 @@ if (appName && !/^[a-z0-9][a-z0-9-]*$/.test(appName)) {
   process.exit(1)
 }
 
+const frameworkDirectories = FRAMEWORK_RELEASE_PACKAGE_NAMES.map(
+  (name) => 'packages/' + name.split('/')[1]
+)
+
+const frameworkTasks = (task) => {
+  const targets = FRAMEWORK_RELEASE_PACKAGE_NAMES.map((name) => {
+    const script = task === 'build' ? 'build:' + name.split('/')[1] : task
+
+    return name + '#' + script
+  })
+
+  return 'yarn turbo run ' + targets.join(' ') + ' --concurrency=2'
+}
+
 const commands = [
   'yarn install --immutable',
   'yarn security:audit',
   'yarn gen:turbo:check',
-  'yarn clean',
-  'yarn react:build',
-  'yarn lint',
-  'yarn test:workspaces:ci',
+  ...(frameworkOnly
+    ? [
+        frameworkTasks('clean'),
+        frameworkTasks('build'),
+        'yarn eslint ' + frameworkDirectories.join(' '),
+        frameworkTasks('test:ci'),
+        'yarn release:records',
+        'node --test scripts/__tests__/framework-release-packages.test.mjs scripts/__tests__/framework-release-artifacts.test.mjs scripts/__tests__/framework-release-publisher.test.mjs scripts/__tests__/release-guidance.test.mjs scripts/__tests__/release-guidance-squash.test.mjs'
+      ]
+    : [
+        'yarn clean',
+        'yarn react:build',
+        'yarn lint',
+        'yarn test:workspaces:ci'
+      ]),
   'yarn deps:validate',
   ...(!frameworkOnly
     ? [
