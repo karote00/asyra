@@ -1,5 +1,4 @@
 ---
-'@asyra/ai-agent-runtime': patch
 '@asyra/flow-inspector': patch
 ---
 

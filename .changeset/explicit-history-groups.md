@@ -1,9 +1,4 @@
 ---
-'@asyra/factory': patch
-'@asyra/core': patch
-'@asyra/reactive-events': patch
-'@asyra/scene-tree': patch
-'@asyra/preset': patch
 '@asyra/flow-inspector': patch
 ---
 

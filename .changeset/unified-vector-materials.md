@@ -1,9 +1,4 @@
 ---
-'@asyra/core': patch
-'@asyra/preset': patch
-'@asyra/render': patch
-'@asyra/render-engine': patch
-'@asyra/render-engine-pixi': patch
 '@asyra/flow-inspector': patch
 ---
 
