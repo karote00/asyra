@@ -102,7 +102,7 @@ export function SectionView({
 
   return (
     <section
-      className="rounded-[10px] border border-sim-divider bg-sim-surface p-5 max-[780px]:p-[14px]"
+      className="min-w-0 bg-sim-surface p-5 max-[780px]:p-[14px]"
       aria-label="Section profile"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 [&_label]:flex-row [&_label]:items-center [&_label]:whitespace-nowrap">
@@ -121,7 +121,7 @@ export function SectionView({
         </label>
       </div>
       <svg
-        className="mt-4 mb-2 block h-[clamp(180px,28vw,380px)] w-full rounded border border-[#c3d6db] bg-[#f3fbfa]"
+        className="mt-4 mb-2 block h-[clamp(180px,28vw,380px)] w-full border border-sim-viewport-divider bg-sim-viewport"
         aria-label="Material section and stored interfaces"
         role="img"
         viewBox={[
@@ -135,16 +135,16 @@ export function SectionView({
         <rect x={-400} y={0} width={800} height={height} fill="#d6e5ed" />
         <path
           d={`M -400 -3 H ${-halfOpening} M ${halfOpening} -3 H 400`}
-          stroke="#364656"
+          stroke="#697f8f"
           strokeWidth={6}
         />
         {slice && (
           <>
-            <polygon points={points} fill="#f3fbfa" />
+            <polygon points={points} fill="var(--sim-viewport)" />
             <polyline
               points={points}
               fill="none"
-              stroke="#087c74"
+              stroke="#64d2bd"
               strokeWidth={2.5}
               vectorEffect="non-scaling-stroke"
             />
@@ -154,7 +154,7 @@ export function SectionView({
           <polyline
             points={profile(other, scale)}
             fill="none"
-            stroke="#a65014"
+            stroke="#ffbd59"
             strokeDasharray="7 4"
             strokeWidth={2}
             vectorEffect="non-scaling-stroke"

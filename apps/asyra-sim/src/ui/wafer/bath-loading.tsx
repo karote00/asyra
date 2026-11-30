@@ -96,7 +96,7 @@ export function BathLoading({
           transform={`translate(${cx} ${cy}) scale(${zoom}) translate(${-ax} ${-ay})`}
         >
           <g opacity={vesselOpacity}>
-            <polygon points={vessel(0)} fill="#d5e4e9" />
+            <polygon points={vessel(0)} fill="#314653" />
             <polygon
               points={vessel(52)}
               fill={bathColor}

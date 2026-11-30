@@ -720,10 +720,10 @@ function OrbitViewport({
       >
         {children}
       </div>
-      <div className="flex items-center justify-between gap-2 px-3 pb-2 text-xs text-sim-muted">
+      <div className="flex min-h-9 items-center justify-between gap-2 border-t border-sim-viewport-divider bg-sim-viewport-bar px-[18px] py-1 text-[10px] text-sim-viewport-caption">
         <span>Drag or use arrow keys to rotate</span>
         <button
-          className="touch-manipulation"
+          className="touch-manipulation border-sim-viewport-divider bg-transparent px-2 py-1 text-sim-viewport-text hover:bg-sim-viewport-divider"
           disabled={camera === initialCamera}
           onPointerUp={(event) => {
             const button = event.currentTarget

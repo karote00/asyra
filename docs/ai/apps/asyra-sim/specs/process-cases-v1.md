@@ -99,6 +99,10 @@ bias and RMS under their own measurement reference. The stripped-wafer export
 contains the complete continuous-field run, material stack, units and method.
 Neither comparison certifies a production bath or across-wafer uniformity.
 
+Both process routes use the robot workcell brand bar, operating-system or saved
+light/dark preference, compact controls and dark plotting surface. Material colors
+retain the same meaning in either theme.
+
 The wafer workspace opens with one process viewer and playback controls. Recipe,
 saved run tools, wafer map and section measurements are available on demand.
 Playback begins with a patterned wafer above a prepared etchant bath. The holder

@@ -6,7 +6,7 @@ import { useWorkbenchField, useWorkbenchValue } from './workbench-context'
 export function ViewportPanel() {
   return (
     <section
-      className="viewport-panel relative bg-[#101f2a] min-w-0 overflow-hidden"
+      className="viewport-panel relative bg-sim-viewport min-w-0 overflow-hidden"
       aria-label="3D workcell"
     >
       <ViewportOptions />
@@ -125,9 +125,9 @@ function ViewportSummary() {
   return (
     <div
       className="viewport-summary absolute bottom-0 h-[37px] left-0 right-0
-          bg-[#0c1922cc] border-t border-t-[#2a3d49] flex items-center
-          justify-between py-0 px-[18px] gap-[10px] text-[#8da6b4] text-[10px]
-          [&_>_span:first-child]:text-[#c4d6df]
+          bg-sim-viewport-bar border-t border-t-sim-viewport-divider flex items-center
+          justify-between py-0 px-[18px] gap-[10px] text-sim-viewport-caption text-[10px]
+          [&_>_span:first-child]:text-sim-viewport-text
           max-[800px]:[&_>_span:last-child]:hidden"
     >
       <ViewportCaption />

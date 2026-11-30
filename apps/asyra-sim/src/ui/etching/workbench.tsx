@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { SimRuntime } from '../../init/bootstrap'
 import { useEtchingExperiment, fields } from './use-etching-experiment'
+import { WorkspaceHeader } from '../shell/workspace-header'
 import { ProjectControls } from '../projects/project-controls'
 import { useProjectRuntime } from '../runtime/use-project-runtime'
 import { SectionView } from './section-view'
@@ -40,8 +41,8 @@ function Experiment({
   } = actions
 
   return (
-    <main className="mx-auto grid max-w-[1500px] grid-cols-[minmax(270px,340px)_minmax(0,1fr)] items-start gap-5 p-[clamp(16px,3vw,40px)] max-[780px]:grid-cols-1 max-[780px]:p-[14px]">
-      <section className="rounded-[10px] border border-sim-divider bg-sim-surface p-5 max-[780px]:p-[14px]">
+    <main className="grid grid-cols-[minmax(265px,320px)_minmax(0,1fr)] items-start border-b border-sim-divider bg-sim-surface max-[780px]:grid-cols-1">
+      <section className="border-r border-sim-divider bg-sim-raised p-5 max-[780px]:border-r-0 max-[780px]:border-b max-[780px]:p-[14px]">
         <h2>Experiment settings</h2>
         <p>Synthetic material - model verification</p>
         <p>Single opening in a fixed mask over a synthetic cubic material.</p>
@@ -83,7 +84,7 @@ function Experiment({
         )}
         <div className="flex flex-wrap items-center gap-1.5">
           <button
-            className="border-[#075d55] bg-[#075d55] text-white hover:bg-[#064c48]"
+            className="border-sim-accent bg-sim-accent text-white hover:bg-sim-accent-hover"
             disabled={!valid || busy}
             onClick={() => void start()}
           >
@@ -115,9 +116,9 @@ function Experiment({
           </details>
         )}
       </section>
-      <div className="grid gap-3">
+      <div className="grid min-w-0">
         {!!runs.length && (
-          <div className="rounded-[10px] border border-sim-divider bg-sim-surface p-5 max-[780px]:p-[14px] flex flex-wrap items-center gap-3">
+          <div className="border-r border-sim-divider bg-sim-raised p-5 max-[780px]:border-r-0 max-[780px]:border-b max-[780px]:p-[14px] flex flex-wrap items-center gap-3">
             <label>
               Selected run
               <select
@@ -182,23 +183,16 @@ export function EtchingWorkbench() {
   )
 
   return (
-    <div className="min-h-dvh bg-sim-page text-sim-text [&_h2]:text-[19px] [&_h2]:tracking-tight [&_main_p]:my-2.5 [&_main_p]:leading-normal [&_main_p]:text-sim-secondary [&_main_p[role=alert]]:text-sim-error-text">
-      <header className="flex items-center gap-6 border-b border-sim-divider bg-sim-surface px-[clamp(16px,4vw,60px)] py-4 max-[780px]:flex-wrap max-[780px]:gap-2.5">
-        <h1 className="mr-auto text-xl font-[650] tracking-tight">
-          Asyra Sim <span className="text-sim-muted"> - </span> Etching
-        </h1>
-        <nav aria-label="Other examples">
-          <a className="underline underline-offset-[3px]" href="?example=robot">
-            Robot arm example
-          </a>
-        </nav>
+    <div className="min-h-dvh bg-sim-page text-sim-text [&_h2]:text-sm [&_h2]:tracking-tight [&_main_p]:my-2.5 [&_main_p]:leading-normal [&_main_p]:text-sim-secondary [&_main_p[role=alert]]:text-sim-error-text">
+      <WorkspaceHeader title="Etching">
+        <a href="?example=robot">Robot arm example</a>
         {resources && (
           <ProjectControls
             session={resources.session}
             ready={lifecycle.status === 'ready'}
           />
         )}
-      </header>
+      </WorkspaceHeader>
       <div
         ref={setHost}
         className="pointer-events-none absolute size-px overflow-hidden opacity-0"

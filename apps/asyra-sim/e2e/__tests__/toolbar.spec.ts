@@ -129,3 +129,61 @@ test('icon actions preserve accessible focus, inspector selection and local proj
   await expect(model).toHaveAttribute('aria-expanded', 'false')
   await expect(page.getByTestId('history-depth')).toHaveText(history ?? '')
 })
+
+test('W08 shares the workcell appearance and theme preference across all examples', async ({
+  page
+}, info) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/?example=robot')
+  const header = page.getByRole('banner')
+  const mark = header.locator('.brand-mark')
+
+  const color = (element: typeof mark) =>
+    element.evaluate((el) => getComputedStyle(el).backgroundColor)
+
+  const brand = await mark.innerText()
+  const dark = await color(header)
+  const viewport = await color(
+    page.getByRole('region', { name: '3D workcell' })
+  )
+
+  await page.getByRole('link', { name: 'Etching case' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(mark).toHaveText(brand)
+  expect(await color(header)).toBe(dark)
+  const plot = page.getByRole('img', { name: 'Wafer immersion' })
+
+  await expect(plot).toBeVisible()
+  const background = page.getByRole('group', { name: 'Wafer viewport' })
+
+  expect(await color(background)).toBe(viewport)
+  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
+  const face = page.getByTestId('oxide-interface')
+  const geometry = await face.getAttribute('d')
+
+  await page.getByRole('button', { name: 'Switch to light mode' }).click()
+  expect(await color(header)).not.toBe(dark)
+  await expect(face).toHaveAttribute('d', geometry ?? '')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(
+    page.getByRole('button', { name: 'Play process' })
+  ).toBeInViewport()
+  await expect(
+    header.getByRole('button', { name: 'Switch to dark mode' })
+  ).toBeInViewport()
+  await page.screenshot({ path: info.outputPath('wafer-workbench-phone.png') })
+  await page.goto('/?example=etching')
+  await expect(mark).toHaveText(brand)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  expect(
+    await color(
+      page.getByRole('img', { name: 'Material section and stored interfaces' })
+    )
+  ).toBe(viewport)
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+  await page.getByRole('link', { name: 'Robot arm example' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect(await color(header)).toBe(dark)
+})

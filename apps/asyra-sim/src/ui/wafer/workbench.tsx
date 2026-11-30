@@ -12,6 +12,7 @@ import {
   type WaferRun
 } from '../../analysis/wafer/process'
 import { downloadText } from '../projects/download-project'
+import { WorkspaceHeader } from '../shell/workspace-header'
 import { ProjectControls } from '../projects/project-controls'
 import { useProjectRuntime } from '../runtime/use-project-runtime'
 import {
@@ -33,7 +34,7 @@ import {
 import { DieSurface } from './die-surface'
 import { useWaferPlayback } from './use-wafer-playback'
 
-const panel = 'rounded-xl border border-sim-divider bg-sim-surface p-4'
+const panel = 'border-t border-sim-divider bg-sim-surface px-4 py-3'
 
 const noop = () => undefined
 
@@ -347,14 +348,11 @@ function WaferInspection({
         } as CSSProperties
       }
     >
-      <section
-        className="rounded-xl border border-sim-divider bg-sim-surface p-[clamp(12px,2vw,24px)]"
-        aria-label="Process viewer"
-      >
-        <div className="mb-3 flex min-h-10 items-center justify-between gap-2">
+      <section className="min-w-0 bg-sim-surface" aria-label="Process viewer">
+        <div className="flex min-h-[49px] items-center justify-between gap-2 border-b border-sim-divider bg-sim-raised px-[22px] py-2 max-[700px]:px-3">
           <div>
-            <h2 className="text-xl font-semibold">{sceneTitle}</h2>
-            <p className="mt-1 text-xs text-sim-muted">
+            <h2 className="text-sm font-[650]">{sceneTitle}</h2>
+            <p className="mt-0.5 text-[10px] text-sim-muted">
               {equipment
                 ? `Ø ${recipe.diameterMm} mm wafer`
                 : '32 × 22 µm mask field'}
@@ -365,7 +363,7 @@ function WaferInspection({
             {!equipment && (
               <button
                 aria-pressed={cutaway}
-                className="touch-manipulation text-xs aria-pressed:bg-[#264457] aria-pressed:text-white"
+                className="touch-manipulation text-xs aria-pressed:border-sim-focus aria-pressed:bg-sim-selected aria-pressed:text-sim-selected-text"
                 onClick={() => setCutaway((value) => !value)}
               >
                 Cutaway
@@ -373,7 +371,11 @@ function WaferInspection({
             )}
           </div>
         </div>
-        <div className="overflow-hidden rounded-lg bg-[#eef4f6]">
+        <div
+          role="group"
+          aria-label="Wafer viewport"
+          className="overflow-hidden bg-sim-viewport"
+        >
           <DieSurface
             site={site}
             stage={stage}
@@ -385,7 +387,7 @@ function WaferInspection({
             section={section}
           />
         </div>
-        <div className="mt-2 mb-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-sim-secondary">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-sim-divider bg-sim-raised px-[22px] py-1.5 text-[11px] text-sim-secondary max-[700px]:px-3">
           {[
             [resistColor, 'Photoresist'],
             [filmColor, 'Silicon dioxide'],
@@ -410,7 +412,9 @@ function WaferInspection({
             <span
               aria-hidden="true"
               className="inline-flex h-4 w-7 items-center rounded-full p-0.5"
-              style={{ backgroundColor: showEtchant ? bathColor : '#84929c' }}
+              style={{
+                backgroundColor: showEtchant ? bathColor : 'var(--sim-muted)'
+              }}
             >
               <span
                 className={
@@ -425,12 +429,12 @@ function WaferInspection({
         <fieldset
           disabled={saving || autoStart}
           aria-busy={saving}
-          className="m-0 min-w-0 border-0 p-0"
+          className="m-0 min-w-0 border-0 px-[22px] py-3 max-[700px]:px-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-3">
               <button
-                className="bg-[#156454] text-white hover:bg-[#104e42]"
+                className="border-sim-accent bg-sim-accent text-white hover:bg-sim-accent-hover"
                 onClick={playback.playing ? playback.pause : playback.play}
               >
                 <span aria-hidden="true" className="mr-2">
@@ -476,7 +480,7 @@ function WaferInspection({
                 key={id}
                 aria-label={label}
                 aria-pressed={stage === id}
-                className="rounded-none border-0 border-b-2 border-transparent bg-transparent px-2 py-1.5 text-xs text-sim-muted aria-pressed:border-[#156454] aria-pressed:font-semibold aria-pressed:text-[#145949]"
+                className="rounded-none border-0 border-b-2 border-transparent bg-transparent px-2 py-1.5 text-xs text-sim-muted aria-pressed:border-sim-accent aria-pressed:font-semibold aria-pressed:text-sim-selected-text"
                 onClick={() => playback.seek(id)}
               >
                 <span className="sm:hidden">{short}</span>
@@ -489,6 +493,7 @@ function WaferInspection({
               Bath exposure
               <input
                 type="range"
+                className="accent-sim-accent"
                 aria-label="Bath exposure"
                 min="0"
                 max="1"
@@ -501,10 +506,10 @@ function WaferInspection({
         </fieldset>
       </section>
       <details
-        className="mt-3"
+        className="border-t border-sim-divider bg-sim-raised px-[22px] py-0 max-[700px]:px-3"
         onToggle={(event) => setInspectOpen(event.currentTarget.open)}
       >
-        <summary className="mb-0 py-2 text-sm">
+        <summary className="mb-0 py-3 text-xs">
           <strong>Inspect and measure</strong>
         </summary>
         {inspectOpen && (
@@ -558,6 +563,7 @@ function WaferInspection({
                     <input
                       aria-label="Section Y"
                       type="range"
+                      className="accent-sim-accent"
                       min="-11"
                       max="11"
                       step=".05"
@@ -621,7 +627,7 @@ function Experiment({
   const inspected = model.preview ? undefined : run
 
   return (
-    <main className="mx-auto grid max-w-[1020px] gap-2 px-[clamp(12px,3vw,36px)] py-[clamp(12px,2vw,24px)]">
+    <main className="grid min-w-0 bg-sim-surface">
       <WaferInspection
         key={inspected?.id ?? 'loaded'}
         run={inspected}
@@ -646,8 +652,8 @@ function Experiment({
         acknowledge={model.acknowledgePlayback}
         recipe={inspected?.source ?? recipe}
       />
-      <details>
-        <summary className="mb-0 py-2 text-sm">
+      <details className="border-y border-sim-divider bg-sim-raised px-[22px] py-0 max-[700px]:px-3">
+        <summary className="mb-0 py-3 text-xs">
           <strong>Recipe and saved runs</strong>
         </summary>
         <div className="grid gap-5 py-4 md:grid-cols-[1.3fr_1fr]">
@@ -710,7 +716,7 @@ function Experiment({
             )}
             <div className="flex flex-wrap gap-2">
               <button
-                className="bg-[#156454] text-white hover:bg-[#104e42]"
+                className="border-sim-accent bg-sim-accent text-white hover:bg-sim-accent-hover"
                 disabled={model.busy || !model.valid}
                 onClick={() => void model.execute()}
               >
@@ -794,26 +800,15 @@ export function WaferWorkbench() {
 
   return (
     <div className="min-h-dvh bg-sim-page text-sim-text">
-      <header className="flex flex-wrap items-center gap-4 border-b border-sim-divider bg-sim-surface px-[clamp(14px,3vw,44px)] py-3">
-        <div className="mr-auto">
-          <p className="text-xs font-semibold text-sim-muted">Asyra Sim</p>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Wafer oxide etch
-          </h1>
-        </div>
-        <a
-          href="?example=robot"
-          className="text-xs text-sim-secondary underline"
-        >
-          Robot arm example
-        </a>
+      <WorkspaceHeader title="Wafer oxide etch">
+        <a href="?example=robot">Robot arm example</a>
         {resources && (
           <ProjectControls
             session={resources.session}
             ready={lifecycle.status === 'ready'}
           />
         )}
-      </header>
+      </WorkspaceHeader>
       <div
         ref={setHost}
         className="pointer-events-none absolute size-px overflow-hidden opacity-0"

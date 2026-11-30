@@ -1,5 +1,10 @@
 :root {
   color-scheme: light;
+  --sim-viewport: #101f2a;
+  --sim-viewport-bar: #0c1922cc;
+  --sim-viewport-divider: #2a3d49;
+  --sim-viewport-caption: #8da6b4;
+  --sim-viewport-text: #c4d6df;
   --sim-page: #eaf0f3;
   --sim-surface: #fff;
   --sim-raised: #f6f9fa;
@@ -48,6 +53,11 @@
 }
 
 @theme inline {
+  --color-sim-viewport: var(--sim-viewport);
+  --color-sim-viewport-bar: var(--sim-viewport-bar);
+  --color-sim-viewport-divider: var(--sim-viewport-divider);
+  --color-sim-viewport-caption: var(--sim-viewport-caption);
+  --color-sim-viewport-text: var(--sim-viewport-text);
   --color-sim-page: var(--sim-page);
   --color-sim-surface: var(--sim-surface);
   --color-sim-raised: var(--sim-raised);
