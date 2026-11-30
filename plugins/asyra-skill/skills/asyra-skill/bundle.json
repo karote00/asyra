@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.1.18",
+  "pluginVersion": "0.1.19",
   "inputs": {
     "apps/starter-app/docs/ARCHITECTURE.md": "ab6b259b417ebf36d7c37012aeaa5b522025746a818996088bd6dda43433cbb8",
     "apps/starter-app/docs/ONBOARDING.md": "4b26fcecca29027c2cba3a5756914b495019368459704f8756a8a43cb5618242",
@@ -77,13 +77,13 @@
     "@asyra/utils": "0.5.2"
   },
   "files": {
-    ".codex-plugin/plugin.json": "a62a1d0ac15f857e034877c4f03dacf4dda1bd6a693bfad19d1a865c31202ecc",
-    ".claude-plugin/plugin.json": "dccd9aaaed863a3ebb87f51970a01ad6b1d12d08b3ee552eb64d8118f03bd50d",
-    "bundle.config.json": "b4982db908855f79d98a3eeaa4624132e414ce8c59cc24f31f7f41e76c2057fd",
-    "README.md": "900d51db6257c2f9f097e488ab70d7e76fd93cda46674c2bf2e8c777dedb66be",
-    "CHANGELOG.md": "d33cbd1015d9755ac3b57e0b9b24a8ec3780b3fa318f1cac619d7e005dc26a80",
+    ".codex-plugin/plugin.json": "0021c6e78083092d19de09fa2705d3a6d488b8f0f4b1185ad335eded82d8056d",
+    ".claude-plugin/plugin.json": "db9981a25662470e4c47c6aead8aec5472dd165db5a45ecd695a566066852434",
+    "bundle.config.json": "14c0ce54a1ef10915cad3b8d792950b36ad4f5897da0533ad4cb9a8af898b636",
+    "README.md": "9f3b8427fd5c2a0ec4de4464788faaa1692caf7d06167804299f8888c91b9fac",
+    "CHANGELOG.md": "123eee1a4f86da973c58cc5af7accd8c14d6d6d3d102b12e98ac724b61a33b2f",
     "assets/icon.svg": "a7fd594de4944f6cc1daf3ef674efeb10a66e839084bebcbca0414591d96fb82",
-    "skills/asyra-skill/SKILL.md": "e715849237feae9796bf27ca518b07afd0c8c4fca8fe5556b21b5e49f987ec49",
+    "skills/asyra-skill/SKILL.md": "d46d5ef735899ebcc9598fa1ebb4a0ff9c44ae7398f9ef520b3e6d9541c522b8",
     "skills/asyra-skill/references/apps/starter-app/docs/ARCHITECTURE.md": "02e64d33b75092dade4e7682c4ee08927371af45b402c100db95ccade5962244",
     "skills/asyra-skill/references/apps/starter-app/docs/ONBOARDING.md": "ed9e7222f984500c1b8926fed2630f2dcb794a92a75b767457e422abeda5a139",
     "skills/asyra-skill/references/docs/public/build/ai-actions.md": "cbf090d5146d940095e918bf79ec3a174d1de20909501e5ac9b99bc689a4557b",
@@ -134,5 +134,5 @@
     "skills/asyra-skill/references/sdk/design/UI.md": "417ce9711be2c14bb5338716b4a99ad609639e7318e48731aee4cd324c7a9aff",
     "skills/asyra-skill/references/sdk/simulation/README.md": "fc871471cc93048a43384064900da903af0af5c09b17db12b3eb2fe5a60c4dba"
   },
-  "contentDigest": "6e7e056af6ce17466147a25da2d000c260fa91ceae0f07be07b0dd12bfa83a40"
+  "contentDigest": "83201cba1fa565ecaeefbe04feb59662c3f6d171fc09965cc252c347073bd711"
 }

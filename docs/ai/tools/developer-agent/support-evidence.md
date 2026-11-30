@@ -4,6 +4,10 @@ Keep source discovery, installation, native loading, creation, continuation and
 verification as separate observations. Evidence is scoped to the actual bundle,
 host and route; it does not transfer automatically to a later version.
 
+## Design SDK cold-start integration - 0.1.19
+
+Three fresh React consumers passed their first submission and a separate repair drill using the candidate tarballs. The agents opened the public index and installed README. The candidate Skill was available as offline files; native Skill activation was not exercised. See the [requirements, diagnostics and archive hashes](../../sdk/cold-start-dx-trial.md).
+
 ## SDK selection and autosave - 0.1.17
 
 The [React board scenario](acceptance.md#embed-a-board-in-an-existing-react-product)

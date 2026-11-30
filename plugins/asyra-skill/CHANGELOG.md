@@ -1,5 +1,10 @@
 # Asyra Skill releases
 
+## 0.1.19 - Design SDK task guides
+
+- Route embedded boards, custom sidebars and domain editors to the matching
+  installed SDK examples and verify their observable behavior.
+
 ## 0.1.18 - Browser quickstarts and installation
 
 - Link SDK selection to the Skill installer, scope Starter setup to Framework

@@ -81,7 +81,14 @@ supply package names or an architecture design you can establish yourself.
      give the board a stable storage key. Verify by drawing through the UI,
      waiting for the committed edit and reloading the same origin and board.
      Confirm the original shape returns. Keep using this editor for custom
-     controls, feature switches and extensions.
+     controls, feature switches and extensions. For a custom sidebar, follow
+     [the Position example](references/sdk/design/README.md#show-position-in-a-react-sidebar).
+     Move and edit the same control, then undo. For product-specific nodes
+     and commands, start with [the ticket editor](references/sdk/design/README.md#build-an-editor-for-your-product).
+     Check the created node, its saved fields and history on the owning board.
+     Prefer the installed package README and declarations when candidate and
+     registry versions differ. Diagnose failures from the compiler, browser
+     console, save state and rendered controls before changing integration paths.
    - For time-based playback of a host model, use the
      [Simulation SDK](references/sdk/simulation/README.md). For a host-owned
      canvas and custom tool lifetime, use the [Canvas SDK](references/sdk/canvas/README.md).
