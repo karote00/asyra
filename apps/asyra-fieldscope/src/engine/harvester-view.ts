@@ -191,7 +191,11 @@ export function createHarvesterView(
     orbit.target.copy(pos)
     cam.position
       .copy(pos)
-      .add(detail ? cropSightline() : new T.Vector3(-0.82, 1.15, -2.92))
+      .add(
+        detail
+          ? cropSightline()
+          : new T.Vector3(station.aisleX - pos.x, 1.33, -2.85)
+      )
     orbit.update()
     draw()
   }

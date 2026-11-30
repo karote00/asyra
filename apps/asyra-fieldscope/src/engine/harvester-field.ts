@@ -11,7 +11,7 @@ export function selectHarvestStation(
   view: ViewState
 ) {
   // Start at the aisle between the cucumber and tomato bays, near the entrance.
-  const origin: Point = [2 * bayWidth, 0, 3.5]
+  const origin: Point = [2 * bayWidth, 0, 4.7]
   let selected: SceneFruit | undefined
   let score = Infinity
 
@@ -61,7 +61,7 @@ export function selectHarvestStation(
     }
   }
 
-  return { origin, selected, target }
+  return { origin, selected, target, aisleX: 2 * bayWidth - origin[0] }
 }
 
 type Triangles = Extract<SpatialShape, { kind: 'triangles' }>
