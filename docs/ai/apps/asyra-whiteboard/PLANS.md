@@ -1,8 +1,8 @@
 # Asyra Whiteboard Plans
 
-## Active
+## Plan records
 
 - [Whiteboard App](plans/whiteboard-app-plan.md) - implemented and qualified;
-  awaiting Asa manual testing. Coordinating owner: the whiteboard task owner.
+  delegated App review completed. Coordinating owner: the whiteboard task owner.
 - [Whiteboard SDK](../../sdk/plans/whiteboard-sdk-plan.md) - planned; extraction
-  begins after the App manual-testing checkpoint and remains separately owned.
+  begins after the App review checkpoint and remains separately owned.

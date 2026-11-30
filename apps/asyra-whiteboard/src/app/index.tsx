@@ -1,3 +1,4 @@
+import { TextDialog } from './text-dialog'
 import { Inspector } from './inspector'
 import { DocumentTitle } from './document-title'
 import { IconButton, type IconName } from './icons'
@@ -20,16 +21,16 @@ import {
 import { useView } from './hooks'
 import './styles.css'
 type Session = ReturnType<typeof createSession>
-const tools: readonly [Tool, string, IconName][] = [
-  ['select', 'Select', 'select'],
-  ['hand', 'Pan', 'hand'],
-  ['rectangle', 'Rectangle', 'rectangle'],
-  ['ellipse', 'Ellipse', 'ellipse'],
-  ['note', 'Sticky note', 'note'],
-  ['text', 'Text', 'text'],
-  ['draw', 'Draw', 'draw'],
-  ['arrow', 'Arrow', 'arrow'],
-  ['frame', 'Frame', 'frame']
+const tools: readonly [Tool, string, IconName, string][] = [
+  ['select', 'Select', 'select', 'V'],
+  ['hand', 'Pan', 'hand', 'H'],
+  ['rectangle', 'Rectangle', 'rectangle', 'R'],
+  ['ellipse', 'Ellipse', 'ellipse', 'O'],
+  ['note', 'Sticky note', 'note', 'N'],
+  ['text', 'Text', 'text', 'T'],
+  ['draw', 'Draw', 'draw', 'D'],
+  ['arrow', 'Arrow', 'arrow', 'A'],
+  ['frame', 'Frame', 'frame', 'F']
 ]
 
 function Toolbar({
@@ -46,11 +47,13 @@ function Toolbar({
       aria-label="Drawing tools"
       className="pointer-events-auto flex w-fit items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white p-1.5 max-sm:gap-0 max-sm:p-0.5 shadow-lg shadow-slate-900/5"
     >
-      {tools.map(([tool, label, icon]) => (
+      {tools.map(([tool, label, icon, shortcut]) => (
         <IconButton
           key={tool}
           label={label}
           icon={icon}
+          shortcut={shortcut}
+          aria-keyshortcuts={shortcut.toLowerCase()}
           tooltipAlign={tool === 'select' ? 'start' : 'end'}
           disabled={readOnly && tool !== 'select' && tool !== 'hand'}
           aria-pressed={current === tool}
@@ -69,12 +72,28 @@ function Status({ controller }: { controller: BoardController }) {
     return null
   }
 
+  if (status === 'Copied') {
+    return (
+      <span role="status" className="text-[11px] text-slate-500">
+        Copied
+      </span>
+    )
+  }
+
   return (
     <span
       role="status"
-      className="block max-w-44 truncate text-[10px] text-slate-500"
+      className="relative block max-w-44 whitespace-normal break-words rounded-lg border border-slate-200 bg-white p-2 pr-10 text-left text-[11px] leading-4 text-slate-700 shadow-sm"
     >
       {status}
+      <IconButton
+        label="Dismiss status"
+        icon="close"
+        size="compact"
+        tooltipAlign="end"
+        className="absolute right-1 top-1"
+        onClick={controller.dismissStatus}
+      />
     </span>
   )
 }
@@ -128,53 +147,6 @@ function Zoom({ controller }: { controller: BoardController }) {
         className="border-l border-slate-100 rounded-l-none"
       />
     </nav>
-  )
-}
-
-function TextDraft({ controller }: { controller: BoardController }) {
-  const draft = useView(controller, 'draft')
-
-  if (!draft) {
-    return null
-  }
-
-  return (
-    <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-900/10">
-      <section className="grid w-96 gap-3 rounded-2xl bg-white p-5 shadow-xl">
-        <label htmlFor="text-draft" className="font-semibold">
-          Edit text
-        </label>
-        <textarea
-          id="text-draft"
-          autoFocus
-          value={draft.text}
-          onChange={(e) => controller.draft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.nativeEvent.isComposing) {
-              return
-            }
-
-            if (e.key === 'Escape') {
-              controller.cancel()
-            }
-
-            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-              controller.commitText()
-            }
-          }}
-          className="h-40 rounded-lg border border-slate-200 p-3"
-        />
-        <div className="flex justify-end gap-3">
-          <button onClick={() => controller.cancel()}>Cancel</button>
-          <button
-            onClick={() => controller.commitText()}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-white"
-          >
-            Apply
-          </button>
-        </div>
-      </section>
-    </div>
   )
 }
 
@@ -251,6 +223,7 @@ export default function App() {
     function key(e: KeyboardEvent) {
       if (
         e.isComposing ||
+        (e.target as HTMLElement).closest('dialog[open]') ||
         (e.target as HTMLElement).matches('input,textarea,select')
       ) {
         return
@@ -308,14 +281,15 @@ export default function App() {
         c.remove()
       } else if (e.key === 'Escape') {
         c.cancel()
-      } else if (key === 'v') {
-        c.tool('select')
-      } else if (e.key === 'r') {
-        c.tool('rectangle')
-      } else if (e.key === 'n') {
-        c.tool('note')
-      } else if (e.key === 't') {
-        c.tool('text')
+      } else if (!mod && !e.altKey) {
+        const entry = tools.find(
+          ([, , , shortcut]) => shortcut.toLowerCase() === key
+        )
+
+        if (entry) {
+          e.preventDefault()
+          c.tool(entry[0])
+        }
       }
     }
 
@@ -368,11 +342,11 @@ export default function App() {
           }
         }}
       />
-      <header className="pointer-events-none absolute inset-x-3 top-3 z-30 flex items-start justify-between gap-2 md:inset-x-4 md:top-4">
-        <div className="pointer-events-auto flex min-w-0 items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-2 shadow-sm">
+      <header className="pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-2 md:inset-x-4 md:top-4">
+        <div className="pointer-events-auto flex min-w-0 items-center gap-1 rounded-xl border border-slate-200/80 bg-white px-2 py-1.5 shadow-sm">
           <span
             aria-hidden="true"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-sm font-semibold text-white"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-xs font-semibold text-white"
           >
             A
           </span>
@@ -438,16 +412,46 @@ export default function App() {
           <DocumentMenu {...runtime} />
           <DrawingPreview controller={runtime.controller} />
           <Inspector {...runtime} />
-          <TextDraft controller={runtime.controller} />
+          <TextDialog controller={runtime.controller} />
         </>
       )}
-      {error && (
-        <p
-          role="alert"
-          className="absolute left-5 top-24 rounded-xl bg-red-50 p-4 text-red-700"
-        >
-          {error}
-        </p>
+      {!runtime && (
+        <div className="absolute inset-0 flex items-center justify-center p-6">
+          <section className="w-80 max-w-full rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+            {error ? (
+              <>
+                <h2 className="text-sm font-semibold">
+                  Unable to open this board
+                </h2>
+                <p
+                  role="alert"
+                  className="mt-3 break-words text-xs leading-5 text-slate-600"
+                >
+                  {error}
+                </p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <button
+                    aria-label="Retry opening board"
+                    onClick={() => location.reload()}
+                    className="rounded-lg bg-blue-600 px-3 py-2 text-xs font-medium text-white hover:bg-blue-700"
+                  >
+                    Try again
+                  </button>
+                  <a
+                    href="/"
+                    className="text-xs font-medium text-blue-600 hover:underline"
+                  >
+                    Create a local board
+                  </a>
+                </div>
+              </>
+            ) : (
+              <p role="status" className="text-sm text-slate-500">
+                Opening board…
+              </p>
+            )}
+          </section>
+        </div>
       )}
     </main>
   )

@@ -1,13 +1,14 @@
 import { createRoomService } from './server/rooms'
 import { resolve } from 'node:path'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig } from 'vite'
+import { appEnvironment } from './app-environment'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), '')
-  const url = new URL(process.env.APP_URL ?? env.APP_URL)
+  const { root, url } = appEnvironment(mode)
 
   return {
+    root,
     plugins: [
       react(),
       tailwindcss(),
@@ -16,13 +17,13 @@ export default defineConfig(({ mode }) => {
 
         configureServer(server) {
           server.middlewares.use(
-            createRoomService(resolve(process.cwd(), '.local/rooms')).middleware
+            createRoomService(resolve(root, '.local/rooms')).middleware
           )
         },
 
         configurePreviewServer(server) {
           server.middlewares.use(
-            createRoomService(resolve(process.cwd(), '.local/rooms')).middleware
+            createRoomService(resolve(root, '.local/rooms')).middleware
           )
         }
       }

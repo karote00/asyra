@@ -109,8 +109,12 @@ export function createBoardController(
     try {
       action()
       set('status', 'Ready')
+
+      return true
     } catch (error) {
       set('status', error instanceof Error ? error.message : String(error))
+
+      return false
     }
   }
 
@@ -246,11 +250,25 @@ export function createBoardController(
       set('tool', tool)
     },
 
-    style(patch: Partial<BoardValues>) {
-      run(() => session.commands.update(state.selected, patch))
+    dismissStatus() {
+      set('status', 'Ready')
     },
 
-    zoom(scale: number, center: Point = { x: 400, y: 300 }) {
+    style(patch: Partial<BoardValues>) {
+      return run(() => session.commands.update(state.selected, patch))
+    },
+
+    zoom(scale: number, anchor?: Point) {
+      const bounds = session.core.getCanvasBounds()
+
+      const center =
+        anchor ??
+        (bounds ? { x: bounds.width / 2, y: bounds.height / 2 } : undefined)
+
+      if (!center) {
+        return
+      }
+
       const next = Math.max(0.1, Math.min(8, scale))
       const p = world(center)
 
@@ -663,6 +681,36 @@ export function createBoardController(
 
       if (id) {
         select([id])
+        const viewport = session.core.getCanvasBounds()
+        const node = session.projection.worldNodes.get(id)
+
+        if (!viewport || !node) {
+          return
+        }
+
+        const endpoints = session.projection.geometry.get(id)
+        let center = {
+          x:
+            node.x +
+            (Math.cos(node.rotation) * node.width) / 2 -
+            (Math.sin(node.rotation) * node.height) / 2,
+          y:
+            node.y +
+            (Math.sin(node.rotation) * node.width) / 2 +
+            (Math.cos(node.rotation) * node.height) / 2
+        }
+
+        if (endpoints) {
+          center = {
+            x: (endpoints[0].x + endpoints[1].x) / 2,
+            y: (endpoints[0].y + endpoints[1].y) / 2
+          }
+        }
+
+        camera({
+          x: viewport.width / 2 - center.x * state.zoom,
+          y: viewport.height / 2 - center.y * state.zoom
+        })
       }
     },
 

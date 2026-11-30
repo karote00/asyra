@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 104,
+  "revision": 136,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; SDK extraction is separately planned.",
@@ -345,7 +345,7 @@
     "criteria": [
       {
         "id": "product",
-        "title": "Product owner completes the requested manual App inspection",
+        "title": "Delegated agent completes the fixed App UI, UX and DX scenarios and screenshot review",
         "kind": "manual"
       },
       {
@@ -401,7 +401,8 @@
             "artifact:lifetime"
           ],
           "conditions": [
-            "Only after registration and awaited prior teardown"
+            "Only after registration and awaited prior teardown",
+            "App-relative APP_URL configuration is shared by Vite and Playwright; invalid settings fail with actionable setup instructions"
           ],
           "bypasses": [
             "Invalid configuration rejects startup"
@@ -414,7 +415,10 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-whiteboard/src/init"
+            "apps/asyra-whiteboard/src/init",
+            "apps/asyra-whiteboard/app-environment.ts",
+            "apps/asyra-whiteboard/vite.config.ts",
+            "apps/asyra-whiteboard/playwright.config.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -437,7 +441,9 @@
           ],
           "conditions": [
             "Editable session and valid tool policy",
-            "Resize fixes the opposite anchor in world/parent coordinates; rotation preserves center; Shift constrains proportions or 15-degree increments; preview cancel restores canonical state"
+            "Resize fixes the opposite anchor in world/parent coordinates; rotation preserves center; Shift constrains proportions or 15-degree increments; preview cancel restores canonical state",
+            "Camera zoom uses actual viewport center; navigation reveals retained projected geometry; modifier-safe shortcuts do not enter from text fields or overlays",
+            "Image insertion centers world dimensions at the current viewport center, including non-unit zoom"
           ],
           "bypasses": [
             "Read-only and invalid commands reject; camera is local"
@@ -515,7 +521,8 @@
           ],
           "conditions": [
             "Changed semantic dependency only",
-            "Workspace title observes only canonical name publications; unrelated board changes do not notify title consumers or rebuild geometry"
+            "Workspace title observes only canonical name publications; unrelated board changes do not notify title consumers or rebuild geometry",
+            "Selected-row views share stable snapshots and subscriptions; unrelated rows and draft keystrokes cause no selected-row reads"
           ],
           "bypasses": [
             "Unrelated changes do not rebuild bindings"
@@ -558,7 +565,10 @@
           ],
           "conditions": [
             "Ready renderer and supported export capabilities",
-            "Icon controls retain accessible names and in-viewport tooltips; bottom controls share responsive layout and properties collapse below 768px; resize markers remain constant screen size"
+            "Icon controls retain accessible names and in-viewport tooltips; bottom controls share responsive layout and properties collapse below 768px; resize markers remain constant screen size",
+            "Single-line title; bounded share/error popovers and focus-contained text modal; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
+            "Share creates an explicit copy and cancels obsolete requests; imported boards navigate to a fresh local identity without room credentials; tooltips escape scrolling clips within the viewport",
+            "Validation messages preserve adjacent field alignment; multi-selection contours consume retained world rectangles or arrow endpoints without canonical geometry changes"
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -1165,380 +1175,398 @@
       {
         "nodeId": "compose",
         "criterionId": "proof",
-        "binding": "6675b767895d0422ba13fbc6926c9a67222f38ebd9933a006e1401f4206cdbff",
+        "binding": "67738f261f7ddb54700b2a8afd5dc6bacdc4fa0e9d976295f1353cd06e979167",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-compose-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.693Z"
+        "at": "2026-11-30T19:02:59.714Z"
       },
       {
         "nodeId": "compose",
         "criterionId": "review",
-        "binding": "f2e5e644a2bb3418997a8bab5c64cad54d888040c7e89896ea3c01e95500a985",
+        "binding": "e652f95ebb62897f2c15b6cbe125e46d18fe713f0e83b59f31927dce83a1ba16",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.724Z"
+        "at": "2026-11-30T19:02:59.743Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
-        "binding": "ab12b6dd2c533c3d49a0bd64db8429ccf232b2500f0797af0befc1220cebfeaa",
+        "binding": "de667dd85e1ad2ee3d5a6fa2a680e9fa025eb009f01ee089716268c54f03a5ef",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-intent-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.696Z"
+        "at": "2026-11-30T19:02:59.718Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
-        "binding": "fedfe0f12e4da60878e55a5f9109d3da5a555a976e32d9c9268224a462bbc4b7",
+        "binding": "64ab3016a2eee15dfe79547d6703457e3734c5d8f3c0f801de3e50d189926a1f",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.727Z"
+        "at": "2026-11-30T19:02:59.746Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
-        "binding": "6e4f9df74c5803ba9166c6483c085b5d722137f01052735893ab6d9c2c5df6ca",
+        "binding": "563489730d2f805b826ba6520d6a8e87ad10bf3835d5dc83c2db3061a054bad3",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-write-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.699Z"
+        "at": "2026-11-30T19:02:59.721Z"
       },
       {
         "nodeId": "write",
         "criterionId": "review",
-        "binding": "6daf34e3a015a512426be117a5a4ed983f0dece7390d87c3fa8a8126cbdf1233",
+        "binding": "90a96621e8070f7264af542d0e6a9f512ade231e1703bc9445fae168062e440c",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.730Z"
+        "at": "2026-11-30T19:02:59.749Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
-        "binding": "bd1b7060a81ad4122480257a63081139ee61a6459a70aeeece79e8cab4b1c236",
+        "binding": "a123ca04bc6de991d691b30d06ba8e509a891afb7bb45d56d35b04bfc8d2e419",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-project-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.702Z"
+        "at": "2026-11-30T19:02:59.724Z"
       },
       {
         "nodeId": "project",
         "criterionId": "review",
-        "binding": "4058261613fde4591d76b0e9c1a10166961eff220a71bf36fd46d0270993b5e4",
+        "binding": "d0c038dec2a6dff71a7aa521a1107f941db304ed5d2d7986bca790bbcb42c04c",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.734Z"
+        "at": "2026-11-30T19:02:59.751Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
-        "binding": "2c97b41a940f95bf360e0dbb481877713fee53c17a32bf4339168190da4211d0",
+        "binding": "4eb22dbee8264efe3b21c9da6dba27938e767022e3798a68ab655c7d3b058a80",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-present-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.705Z"
+        "at": "2026-11-30T19:02:59.727Z"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
-        "binding": "2576bd4fc2c45f664f7354957e680cae8fc86ab95e8112b31e7112d6ca90afea",
+        "binding": "8136b9e1813ba5b6cbc61b66e1025af948e705337b95295f0b5a70ab10362904",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.737Z"
+        "at": "2026-11-30T19:02:59.754Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
-        "binding": "22b4f79eeb2540fc86dfd750e7c0db16cb23adac862fbf62ab61b6d1853fdc22",
+        "binding": "fb8c8c5ff54f0861fcc0e7929a72a38ae934c50530b50d9d81b41e200a9cfd02",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-persist-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.708Z"
+        "at": "2026-11-30T19:02:59.729Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "review",
-        "binding": "c6e32b34dd5f2ce9637ed7ec5c1a1774abe046383b4f9d230aac2f75de8e25f2",
+        "binding": "d1710ef5dfc1fbfa24ba8bed46235387f0bd7f94a63ec870f4f7da49cd932658",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.740Z"
+        "at": "2026-11-30T19:02:59.757Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
-        "binding": "942ba56631cc719059639bfcc9e97e4afa306a23930bdafdd804ce5fa81a916e",
+        "binding": "f626fea487c938c11394592a3b5e17d470293930737c983feae3d87e38875f97",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-sync-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.711Z"
+        "at": "2026-11-30T19:02:59.732Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "review",
-        "binding": "11bb965be7e29d572a88cb6da4eb9eeeaa04d2462a7fef3e73d31ebd34fc0bb5",
+        "binding": "5ca78a6d20cd57c0574b23509e81977038e0bf54525f3af995e68357e7ca7bd7",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.743Z"
+        "at": "2026-11-30T19:02:59.761Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
-        "binding": "c1181185b707f9372690e7e575535cf765a46b669ad34c327dd2e5a31058fdc3",
+        "binding": "4a3e1ab6734da9282282b37ce7021169ac3480e19e8e7160dc52e13ecaf9b948",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-apply-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.714Z"
+        "at": "2026-11-30T19:02:59.735Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "review",
-        "binding": "610e9140546303468a218622ecd01b9b58b764d0ca67f935ffd780ab12c01de3",
+        "binding": "ea52d2527ee320fba53e4f96a6895fff6905943835c3413f1cad101bec7aa41e",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.746Z"
+        "at": "2026-11-30T19:02:59.764Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
-        "binding": "b59b9ffac8926a6a4283c81117ce3fe65b341764320f35992c177332f506345d",
+        "binding": "50a47d4288af259ad55ed737d937865e0ae74367ca4ddd69eddb2e8d3bc4389c",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-dispose-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.717Z"
+        "at": "2026-11-30T19:02:59.738Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "review",
-        "binding": "04acabcba7d3edd1137cdf3fe7852a27ac75154779cfc26efd1c1f436280c65f",
+        "binding": "1192b17fea373fd1f02998edc2126409b72807e04050f41b67a35c2595653763",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.749Z"
+        "at": "2026-11-30T19:02:59.767Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
-        "binding": "9e1bc4998baa8aeaad450119c65e9e923517bf1beb4b679b58dc07d7c0810127",
+        "binding": "acbd187b12539a35fb6e734a412e9c1cf3eab54d91a36286c0a8f407603daef1",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-assets-cases",
-        "summary": "App owner cases pass after manual-review UI corrections.",
+        "summary": "Applicable App owner cases pass on the A6 qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.720Z"
+        "at": "2026-11-30T19:02:59.740Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "review",
-        "binding": "abd9df0929d134009e58e1b0eaaf05252b0978ceee071dcba31302244df3c315",
+        "binding": "ae6e99a8de56a4039ca8300586779cf60a8b4e965b787d032be97e21f5e65294",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed A5 ownership, handoffs, accepted behavior and final diff against the current Product and architecture contract.",
+        "summary": "Reviewed the existing owner contract before its A6 slice and rechecked changed handoffs, accepted behavior and the final bounded diff.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "Native reports: apps/asyra-whiteboard/.local/ui-unit-results.json (63 passed, 16 files); apps/asyra-whiteboard/.local/ui-e2e-results.json (20 passed).",
-          "A5 cases cover canonical title/history/recovery/ordered shared acknowledgement; eight transform anchors/center/Shift; responsive controls/tooltips/properties; retained App journeys and 100/1,000/10,000-object budgets.",
-          "App lint, typecheck, production build and 17 naming cases passed. Actual live-App screenshots inspected at desktop and narrow sizes, including corner detail.",
-          "Prior shared-owner qualification applies to unchanged shared code; details in the App plan. This engineering review does not accept Asa product review."
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.752Z"
+        "at": "2026-11-30T19:02:59.770Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
+        "binding": "51ef1af09bae64d1e579b7d735b9892e203b85a0929441ef57c9633962fd5233",
+        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "binding": "848a3073018e6c0eb6280b5e46add99242a75592a2680711cb68402626015ce0",
-        "actor": "Codex - Whiteboard task owner",
-        "executionId": "whiteboard-ui-qualified-20261201",
+        "executionId": "whiteboard-a6-qualified-20261201",
         "caseId": "whiteboard-integrated-release",
-        "summary": "Revised App integrated qualification passed; manual review remains pending.",
+        "summary": "The complete frozen App workflow and regression suite passes on the qualified source.",
         "details": [
-          "Source SHA-256: 11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67",
-          "63 unit/integration and 20 Chrome E2E cases passed, including shared title, asset transfer and 10,000-object budgets.",
-          "App lint/typecheck/build, naming and agent screenshot review passed; no shared runtime or SDK implementation changes.",
-          "Evidence and exact commands: docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#A5-qualification-and-manual-handoff"
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
         ],
-        "at": "2026-11-30T18:01:47.755Z"
+        "at": "2026-11-30T19:02:59.773Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "product",
+        "binding": "d389abcdb147eb88b43cca63d8faf8f6e2bbd3a9ba470f089b66cb3cfad1d2c5",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Completed delegated App UI/UX/DX acceptance and actual screenshot review under Asa's explicit instruction; this does not claim direct human aesthetic approval.",
+        "details": [
+          "Source SHA-256: b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7; 89 App/product and direct unchanged shared-owner files.",
+          "Native reports: apps/asyra-whiteboard/.local/a6-unit-results.json (70 passed, 19 files); apps/asyra-whiteboard/.local/a6-e2e-results.json (32 passed, no failed/skipped/flaky cases).",
+          "A6 covers title/popup/error/focus/draft/None/mixed/selection/tooltip/shortcut/navigation/import/configuration cases; retained collaboration, read-only, IME, history, assets/export and 100/1,000/10,000-object budgets pass.",
+          "App lint, typecheck/production build, 17 naming cases and security audit passed. Actual desktop, 320/390px and short-height live-App screenshots inspected; visual corrections have permanent formal oracles.",
+          "Prior shared-owner evidence applies to unchanged shared code. Review scope, failed-before cases, final measurements and limitations are recorded in the App A6 plan."
+        ],
+        "at": "2026-11-30T19:02:59.777Z"
       }
     ],
     "notes": [],
@@ -1546,43 +1574,43 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       },
       {
         "nodeId": "intent",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       },
       {
         "nodeId": "write",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       },
       {
         "nodeId": "project",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       },
       {
         "nodeId": "present",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       },
       {
         "nodeId": "persist",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       },
       {
         "nodeId": "sync",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       },
       {
         "nodeId": "apply",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       },
       {
         "nodeId": "dispose",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       },
       {
         "nodeId": "assets",
-        "revision": "11fdd51c912cfdcbfb21182fc75ba6ed76ba605107d34c700c9cf6ba53a77f67"
+        "revision": "b38215d31d4650686f494b4e63cd2dec69d8e0cd9114cfe0e7ccb744fe3070d7"
       }
     ],
     "warnings": []

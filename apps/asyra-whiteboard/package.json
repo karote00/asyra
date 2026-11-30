@@ -9,7 +9,7 @@
   },
   "packageManager": "yarn@4.3.1",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
+    "dev": "vite",
     "build": "yarn build:dependencies && tsc --noEmit && vite build",
     "build:dependencies": "../../node_modules/.bin/turbo run build:preset build:collaboration --filter @asyra/preset --filter @asyra/collaboration",
     "react:build": "tsc --noEmit && vite build",
@@ -20,7 +20,7 @@
     "test:e2e": "yarn build:dependencies && ../../node_modules/.bin/playwright test --config playwright.config.ts",
     "test:e2e:ci": "yarn build:dependencies && ../../node_modules/.bin/playwright test --config playwright.config.ts --reporter=line,json",
     "lint": "node ../../node_modules/eslint/bin/eslint.js src server e2e *.ts",
-    "preview": "vite preview --host 127.0.0.1"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@asyra/collaboration": "workspace:*",

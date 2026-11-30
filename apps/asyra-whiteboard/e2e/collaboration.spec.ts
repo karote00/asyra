@@ -68,6 +68,7 @@ test('two clients converge, recover offline edits, and enforce view-only access'
       .toBe(true)
     await otherContext.route('**/api/rooms/**', (route) => route.abort())
     await other.getByLabel('Border width', { exact: true }).fill('8')
+    await other.getByLabel('Border width', { exact: true }).press('Enter')
     await expect(other.getByLabel('Shared status')).toContainText('Offline')
     await other.reload()
     await expect(other.getByLabel('Shared status')).toContainText('Offline')

@@ -5,6 +5,61 @@ import { transformPoint } from '../domain/geometry'
 import { RESIZE_HANDLES, type ResizeHandle } from '../domain/transform'
 import { useNode, useView } from './hooks'
 
+function SelectionOutline({
+  session,
+  id,
+  camera,
+  zoom
+}: {
+  session: ReturnType<typeof createSession>
+  id: string
+  camera: { x: number; y: number }
+  zoom: number
+}) {
+  const local = useNode(session.projection, id)
+  const node = local ? session.projection.worldNodes.get(id) : undefined
+
+  if (!node) {
+    return null
+  }
+
+  const endpoints = session.projection.geometry.get(id)
+
+  if (endpoints) {
+    return (
+      <svg
+        aria-hidden
+        className="absolute inset-0 h-full w-full overflow-visible"
+      >
+        <line
+          data-selection-outline={id}
+          x1={camera.x + endpoints[0].x * zoom}
+          y1={camera.y + endpoints[0].y * zoom}
+          x2={camera.x + endpoints[1].x * zoom}
+          y2={camera.y + endpoints[1].y * zoom}
+          stroke="#3b82f6"
+          strokeWidth={1}
+        />
+      </svg>
+    )
+  }
+
+  return (
+    <div
+      data-selection-outline={id}
+      className="absolute border border-blue-500"
+      style={{
+        left: camera.x + node.x * zoom,
+        top: camera.y + node.y * zoom,
+        width: node.width * zoom,
+        height: node.height * zoom,
+        transform: `rotate(${node.rotation}rad)`,
+        transformOrigin: '0 0'
+      }}
+    />
+  )
+}
+
 export function TransformHandles({
   session,
   controller
@@ -20,6 +75,25 @@ export function TransformHandles({
   const node = local ? session.projection.worldNodes.get(local.id) : undefined
   const camera = useView(controller, 'camera'),
     zoom = useView(controller, 'zoom')
+
+  if (selected.length > 1 && !session.readOnly) {
+    return (
+      <div
+        data-transform-overlay
+        className="pointer-events-none absolute inset-0"
+      >
+        {selected.map((id) => (
+          <SelectionOutline
+            key={id}
+            session={session}
+            id={id}
+            camera={camera}
+            zoom={zoom}
+          />
+        ))}
+      </div>
+    )
+  }
 
   if (!node || session.readOnly) {
     return null

@@ -67,13 +67,15 @@ const createCanvasContext = (
   }) as unknown as CanvasRenderingContext2D
 }
 
-HTMLCanvasElement.prototype.getContext = function getContext(
-  this: HTMLCanvasElement,
-  contextId: string
-) {
-  if (contextId === '2d') {
-    return createCanvasContext(this)
-  }
+if (typeof HTMLCanvasElement !== 'undefined') {
+  HTMLCanvasElement.prototype.getContext = function getContext(
+    this: HTMLCanvasElement,
+    contextId: string
+  ) {
+    if (contextId === '2d') {
+      return createCanvasContext(this)
+    }
 
-  return null
-} as HTMLCanvasElement['getContext']
+    return null
+  } as HTMLCanvasElement['getContext']
+}

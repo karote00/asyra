@@ -1,7 +1,7 @@
 # Asyra Whiteboard
 
 Private, App-first whiteboard for local and shared editing. The Whiteboard SDK
-is separately planned; this workspace is the foundation for manual acceptance.
+is separately planned; this workspace owns the complete App experience.
 
 ## Development
 
@@ -13,7 +13,10 @@ yarn workspace @asyra/asyra-whiteboard dev
 ```
 
 Create `.env` from `.env.example` only when it does not exist. Vite and browser
-tests use the same `APP_URL`. Local boards are identified by the `board` query
+tests use the same App-relative `APP_URL`, regardless of the command working
+directory. Use an HTTP origin with an explicit port and no path or query. The
+server fails clearly for missing or invalid settings; preview uses the same URL.
+Existing `.env` values are preserved; environment variables can override them. Local boards are identified by the `board` query
 parameter and stored in IndexedDB. Add `readonly=1` to inspect a board without
 editing. JSON import creates a new local board identity. PNG exports use the
 renderer overview API with a maximum dimension of 1024 pixels.
@@ -35,7 +38,7 @@ The [App plan](../../docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md)
 records accepted scope, current evidence and remaining work. The separate
 [SDK plan](../../docs/ai/sdk/plans/whiteboard-sdk-plan.md) owns future extraction.
 
-## Manual inspection
+## Interaction guide
 
 Open the configured `APP_URL` (default `http://127.0.0.1:5198`). Draw shapes,
 notes, text, freehand, arrows and frames. Select objects to edit border style,
@@ -48,7 +51,11 @@ arrows expose endpoint handles. Shift-select for grouping and alignment.
 Use the object navigator to reach off-screen objects, and the Pan tool or zoom
 controls to navigate. Movement snaps to a 5-unit grid. Hover or focus icon
 buttons for their action names. Below 768px the bottom controls use two rows,
-and the properties button opens the collapsible inspector.
+and the properties button opens the collapsible inspector. Number and hex fields
+keep incomplete input as a local draft: Enter or blur commits once, Escape
+discards, and invalid values remain editable with an associated error. Color
+swatches open the native picker; None and Mixed are explicit states. Object
+navigation centers the selected object without changing document history.
 
 - Edit a note, cancel once, then apply; try Undo/Redo and reload.
 - Group shapes, resize the group, move it and ungroup; use a Frame to contain
@@ -56,19 +63,31 @@ and the properties button opens the collapsible inspector.
 - Bind an arrow to two objects, move/resize them, detach an endpoint and Undo.
 - Upload a PNG/JPEG/WebP image, reload, export JSON and import it in a new browser
   profile; the image bytes travel with the document. Inspect PNG export as well.
-- Share the board, open the Edit link in another browser window, and try parallel
+- Share the board to create a shared copy, then copy or open an edit/view link
+  from the popup. Escape, the close icon or an outside click dismisses it and
+  restores focus. Failed requests are retryable. Open the Edit link and try parallel
   edits. Open the View link to verify read-only controls. Disconnect/reconnect
   one client to inspect durable pending edits and transient presence.
 
+Tool keys: V select, H pan, R rectangle, O ellipse, N sticky note, T text,
+D draw, A arrow and F frame. Hover/focus names show these shortcuts; editing
+fields and open dialogs isolate their keyboard input.
+
 Keyboard: Ctrl/Cmd+A, C, V, D, G, Shift+G, Z and Shift+Z; Delete/Backspace;
 arrow keys nudge, Shift nudges by 10. Text composition is preserved; Ctrl/Cmd+Enter
-applies text and Escape cancels. Clipboard permission errors are shown in status.
+applies text and Escape cancels. Clipboard permission errors are shown in readable status. Text editing uses a
+focus-contained dialog with Cancel/Apply; shared links and file failures use the
+same dismissal/focus owner. Startup failures offer retry or a new local board.
 
 ## Ownership and limits
 
 Core/Preset own canonical state, history, hierarchy and render invalidation.
 App features/common APIs own whiteboard semantics; projections retain scoped
-world geometry, outlines and label layouts. The controller owns transient input.
+world geometry, outlines and label layouts. Selection views subscribe only to
+selected rows and share a stable snapshot; typing drafts does not read the
+document. The controller owns transient input and document operations; UI files
+own scoped subscriptions, presentation and form drafts. The shared dialog owner
+handles native modality, placement, dismissal and focus return.
 Assets are content-addressed and decoded once per session; IndexedDB journals
 and room outboxes distinguish local commit from durable acknowledgement.
 

@@ -1,14 +1,15 @@
 import { useState, type ReactNode } from 'react'
 import type { createSession } from '../init/session'
 import type { BoardController } from '../controllers/board'
-import type { BoardValues } from '../domain/model'
-import { useNode, useView } from './hooks'
+import { validatePatch, type BoardValues } from '../domain/model'
+import { useNodes, useView } from './hooks'
+import { DraftField, ColorField } from './property-field'
 import { IconButton } from './icons'
 type Session = ReturnType<typeof createSession>
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-3 border-b border-slate-100 px-4 py-4 last:border-0">
+    <section className="grid gap-3 border-b border-slate-100 px-4 py-3 last:border-0">
       <h3 className="text-[11px] font-semibold text-slate-500">{title}</h3>
       {children}
     </section>
@@ -18,19 +19,36 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function Fields({
   session,
   controller,
-  id
+  ids
 }: {
   session: Session
   controller: BoardController
-  id: string
+  ids: readonly string[]
 }) {
-  const node = useNode(session.projection, id)
+  const nodes = useNodes(session.projection, ids)
+  const node = nodes[0]
 
   if (!node) {
     return null
   }
 
-  const currentNode = node
+  function common(key: keyof BoardValues) {
+    const first = nodes[0]?.[key]
+
+    return nodes.every((item) => item[key] === first) ? first : undefined
+  }
+
+  function change(key: keyof BoardValues, value: unknown, label: string) {
+    try {
+      validatePatch({ [key]: value })
+    } catch {
+      throw new Error(`${label}: enter a valid value`)
+    }
+
+    if (!controller.style({ [key]: value })) {
+      throw new Error(controller.get('status'))
+    }
+  }
 
   function field(
     key: keyof BoardValues,
@@ -39,35 +57,36 @@ function Fields({
     factor = 1,
     suffix = ''
   ) {
-    const value =
-      type === 'number'
-        ? Math.round(Number(currentNode[key]) * factor * 100) / 100
-        : String(currentNode[key])
+    const current = common(key)
+
+    if (type === 'color') {
+      return (
+        <ColorField
+          label={label}
+          value={current === undefined ? undefined : String(current)}
+          onCommit={(value) => change(key, value.trim(), label)}
+        />
+      )
+    }
 
     return (
-      <label className="grid min-w-0 gap-1.5 text-[10px] text-slate-500">
-        {label}
-        <span className="flex min-w-0 items-center gap-1 rounded-md bg-slate-100/80 px-2 focus-within:ring-1 focus-within:ring-blue-500">
-          <input
-            aria-label={label}
-            type={type}
-            value={value}
-            step={type === 'number' ? 'any' : undefined}
-            onChange={(e) =>
-              controller.style({
-                [key]:
-                  type === 'number'
-                    ? Number(e.target.value) / factor
-                    : e.target.value
-              })
-            }
-            className="h-8 w-full min-w-0 border-0 bg-transparent text-[12px] text-slate-800 outline-none"
-          />
-          {suffix && (
-            <span className="text-[10px] text-slate-400">{suffix}</span>
-          )}
-        </span>
-      </label>
+      <DraftField
+        label={label}
+        numeric
+        suffix={suffix}
+        value={
+          current === undefined
+            ? undefined
+            : String(Math.round(Number(current) * factor * 100) / 100)
+        }
+        onCommit={(text) => {
+          if (!text.trim() || !Number.isFinite(Number(text))) {
+            throw new Error(`${label}: enter a number`)
+          }
+
+          change(key, Number(text) / factor, label)
+        }}
+      />
     )
   }
 
@@ -81,10 +100,15 @@ function Fields({
         {label}
         <select
           aria-label={label}
-          value={currentNode[key]}
+          value={String(common(key) ?? '')}
           onChange={(e) => controller.style({ [key]: e.target.value })}
           className="h-8 min-w-0 rounded-md border-0 bg-slate-100/80 px-2 text-[12px] capitalize text-slate-800"
         >
+          {common(key) === undefined && (
+            <option value="" disabled>
+              Mixed
+            </option>
+          )}
           {values.map((value) => (
             <option key={value} value={value}>
               {value}
@@ -125,7 +149,9 @@ function Fields({
           </Section>
           <Section title="Stroke">
             <div className="grid grid-cols-2 gap-3">
-              {field('border', 'Border', 'color')}
+              <div className="col-span-2">
+                {field('border', 'Border', 'color')}
+              </div>
               {field('borderWidth', 'Border width')}
               {choice('borderStyle', 'Border style', [
                 'solid',
@@ -160,7 +186,7 @@ function Fields({
           </Section>
         </>
       )}
-      <div className="flex items-center justify-between px-3 py-2">
+      <div className="sticky bottom-0 z-10 flex items-center justify-between border-t border-slate-100 bg-white px-3 py-2">
         <div className="flex">
           <IconButton
             label="Bring to front"
@@ -222,8 +248,8 @@ export function Inspector({
         aria-label="Object properties"
         className={`absolute right-3 top-[128px] z-20 max-h-[calc(100dvh-260px)] w-60 overflow-y-auto rounded-xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/5 md:right-4 md:top-[84px] md:max-h-[calc(100dvh-178px)] ${expanded ? '' : 'max-md:hidden'}`}
       >
-        <div className="flex h-11 items-center justify-between border-b border-slate-100 px-4">
-          <h2 className="text-xs font-semibold text-slate-800">Design</h2>
+        <div className="sticky top-0 z-10 flex h-11 items-center justify-between border-b border-slate-100 bg-white px-4">
+          <h2 className="text-xs font-semibold text-slate-800">Properties</h2>
           <div className="md:hidden">
             <IconButton
               tooltipAlign="end"
@@ -260,7 +286,8 @@ export function Inspector({
             <Fields
               session={session}
               controller={controller}
-              id={selected[0] ?? ''}
+              key={selected.join(':')}
+              ids={selected}
             />
           </fieldset>
         ) : (

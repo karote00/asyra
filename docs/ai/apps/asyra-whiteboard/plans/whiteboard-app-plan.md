@@ -1,7 +1,7 @@
 # Whiteboard App Implementation Plan
 
-Updated: 2026-12-01. Status: App implemented and qualified; awaiting Asa manual testing.
-Coordinating owner: this task. Product and manual-test owner: Asa.
+Updated: 2026-12-01. Status: App implemented and qualified; delegated A6 review completed.
+Coordinating owner: this task. Product owner: Asa. A6 review delegated to the agent.
 Base: 26b969117f651bec77e77dd3bc66e1654b252d47. Worktree:
 `.worktrees/whiteboard-sdk-plan-20261130`; branch `codex/whiteboard-sdk-plan-20261130`.
 
@@ -418,3 +418,135 @@ Flow evidence is validated through the supported `openProject(...).snapshot()`
 API, including schema admission and policy evaluation. All ten owner steps and
 integrated automated evidence pass on the recorded source; the manual product
 criterion remains missing until Asa reviews the revised App.
+
+## A6 - Complete App UI, UX and DX review - 2026-12-01
+
+Status: completed and qualified. Baseline: 2e0dcb947. Asa delegated the remaining App review
+and iteration to the agent; another user inspection is not a completion gate.
+
+Frozen review scope: every current `apps/asyra-whiteboard/src/app` surface and
+its direct controller/session/transfer consumers, App configuration/start/test
+commands, App docs and the Whiteboard entry in `docs/ai/apps/README.md`.
+Discovery used the current source/component inventory, existing tests/reports,
+user screenshots, and the connected workflows: title, tools, properties,
+selection/transform, navigation, text modal, sharing, import/export, errors,
+startup, read-only and collaboration. No shared Framework redesign, new package,
+SDK extraction, new collaboration semantics, other App, publication or push.
+The same fixed scenarios and direct regressions bound subsequent iteration.
+
+Confirmed findings and owner slices:
+1. Present: remove the uneditable title subtitle; use one contained inline input
+   focus treatment without changing header bounds. Preserve Enter/blur, Escape,
+   IME, validation, history and read-only behavior.
+2. Present/intent: sharing needs a compact permission/link popup without the
+   redundant open-board heading, with copy/open icons, copy feedback, close,
+   outside/Escape dismissal, focus return, busy/failure/retry behavior and bounded
+   layout. The current reference service creates a shared copy; preserve that
+   behavior and keep the edit/view open paths. Request cancellation and obsolete
+   results belong to the App operation lifetime, not canonical document state.
+3. Present: text editing needs a responsive modal, focus containment/return,
+   Escape/cancel, explicit apply and IME-safe shortcuts. Dialog/button keystrokes
+   must not delete/nudge/change the underlying board. File/startup errors need
+   readable, dismissible or retryable surfaces, not clipped status fragments.
+4. Present/write: number and hex fields keep local incomplete drafts, validate
+   through the existing domain contract and commit once on Enter/blur. Escape
+   discards; invalid input stays visible with an associated message. Transparent
+   colors must render as None, never an invalid native color input value. Color
+   picking and select choices retain direct complete-value updates. Mixed
+   selection remains explicit; no input may imply all objects share a value.
+5. Intent/present: zoom uses the real canvas center; object navigation reveals
+   off-screen selections using retained world/endpoint geometry. Toolbar shortcuts
+   must be discoverable, modifier-safe and inactive in editing/modal contexts.
+   Existing resize/rotation geometry and local camera non-persistence stay intact.
+6. Compose/DX: dev and Playwright share one App-relative APP_URL resolver with
+   actionable errors and root/App cwd independence. Existing dependencies only.
+   Synchronize setup, supported commands, ownership and review status in App docs.
+
+Design keeps the A5 neutral palette and SVG family. Simplify decorative labels;
+use compact 32px fields, clear inset focus, 12/13px readable text, consistent
+12px panel corners, quiet borders and restrained shadows. Popovers and dialogs
+share dismissal/focus behavior; native form controls are styled deliberately.
+UI consumers remain scoped; no React.memo, document scans per keystroke, second
+history, save timers or eager snapshots. File sharing/export serialize only on
+explicit request. No cache is introduced to hide computation.
+
+Flow review: present owns view state and draft controls; intent owns input and
+camera decisions; write uses existing Feature/common APIs; persist/transfer owns
+portable data; compose owns configuration and awaited lifecycle. The existing
+ordered collaboration, canonical schema and asset provider stay authoritative.
+Tests must first fail on each confirmed behavior before its production slice.
+Gates: full App unit/integration/E2E, scoped work counts, App lint/typecheck/build,
+naming, Flow schema/evidence validation and bounded diff review. Visual cases
+include every popup/error/focus state at desktop, 320/390px widths and short
+landscape height, alongside existing scene/transform/export/performance cases.
+Finish after the fixed review cases and actual screenshot inspection pass; record
+agent acceptance honestly without claiming Asa manually approved the appearance.
+
+
+### A6 implementation review
+
+The first formal regressions reproduced the original popup, title, field draft,
+transparent-color and modal failures. Additional direct-consumer cases reproduced
+missing tool shortcuts, clipped property tooltips and imported room credentials.
+The App keyboard adapter must not discard every already-prevented event: Core
+also prevents browser defaults. Explicit field/modal/IME guards retain the App's
+admitted shortcuts without duplicate document writes. The new select-all mixed
+value case proves this handoff. Selected-view work counters instrument its input
+facade separately from canonical command reads, so the test measures its owner.
+
+The present owner uses native dialog modality with one placement/focus lifetime;
+share requests cancel on close and copy failures retain selectable links. Draft
+fields commit complete values through existing validation and one command; None
+and Mixed do not become invalid native color values. The project owner retains
+one selected-row snapshot shared across listeners and reads only changed selected
+rows. Intent uses actual viewport dimensions and existing world/endpoint geometry.
+Compose resolves App-relative configuration consistently for dev, preview and E2E.
+No canonical schema, shared package, dependency or synchronization semantics changed.
+
+
+The final screenshot pass exposed two remaining present-owner defects inside the
+fixed property/selection scenarios: validation messages stretched the adjacent
+field out of alignment, and multi-selection had no App-owned selection contours.
+The bounded correction keeps fields aligned at the start of their grid row and
+renders non-interactive multi-selection outlines from the existing world/endpoint
+projection. It does not add multi-object resize, alter canonical geometry or
+change shared selection semantics. Permanent browser oracles must fail first for
+field alignment and both selected object bounds; then re-run the same App gates.
+
+Title validation also receives a formal hit-test oracle for stacking above the
+document strip. Transient operation messages retain readable wrapping and a
+close action; their lifetime does not create document history. The fixed visual
+review is now complete; final qualification reruns only the frozen gates.
+
+
+### A6 qualification and delegated acceptance
+
+Completed the fixed current-App UI/UX/DX inventory and actual live-server screenshot
+review. Sharing, text and error overlays now have deliberate styling, bounded
+placement, keyboard isolation and dismissal/recovery. The single-line title has
+contained focus and readable validation. Draft fields commit once; None/Mixed and
+multi-selection contours are explicit. Tool hints, shortcuts, object navigation,
+viewport-centered zoom/image insertion and shared-to-local import are verified.
+Configuration and developer instructions now share App-relative APP_URL ownership.
+
+Final gates: 70 unit/integration cases in 19 files; 32 Chrome E2E cases, zero
+failures, skips or retries; App lint, typecheck/production build, 17 naming cases,
+and dependency security audit passed. The existing build chunk-size warning
+remains informational; no dependency or bundler redesign belongs to this task.
+Reports: `apps/asyra-whiteboard/.local/a6-unit-results.json` and
+`apps/asyra-whiteboard/.local/a6-e2e-results.json`. Screenshots under the App's
+`test-results` cover desktop, 320/390px, compact properties, short dialogs,
+share/loading/failure/copy, field/title errors, selection detail and retained
+editing/export/read-only workflows. Failed-before logs remain under `.yarn`
+with the `whiteboard-a6-` prefix; every repair has a permanent formal oracle.
+
+Mixed 100-object measurement: import 307 ms, edit 32 ms, recovery 235 ms.
+Mixed 1,000-object measurement: import 700 ms, edit 38 ms, recovery 502 ms.
+Mixed 10,000-object measurement: import 3955 ms, edit 93 ms, recovery 3077 ms.
+
+Flow evidence is rebound to the final source with the supported project store
+and validated through its admission/evaluation API. Agent product acceptance
+implements Asa's explicit delegation; it does not claim Asa manually approved
+these screenshots. The App checkpoint is complete. SDK extraction remains a
+separate plan and has not started. The verified 5198 service (PID 93319) remains
+available; no remote Git operation, publication or deployment was performed.

@@ -4,8 +4,8 @@ This folder contains app-level implementation contexts.
 
 Current apps:
 
-- [Asyra Whiteboard](asyra-whiteboard/README.md) - proposed App-first commercial
-  whiteboard SDK; planning only, no runtime implementation yet.
+- [Asyra Whiteboard](asyra-whiteboard/README.md) - implemented local/shared Whiteboard App;
+  commercial SDK extraction remains separately planned.
 
 - `asyra-design/`
 - [Asyra FieldScope](asyra-fieldscope/README.md) - greenhouse planning and harvesting-robot workspace.

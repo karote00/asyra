@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import type { createSession } from '../init/session'
 
 export function DocumentTitle({
@@ -9,18 +9,24 @@ export function DocumentTitle({
   const name = useSyncExternalStore(session.title.subscribe, session.title.get)
   const [draft, setDraft] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const errorId = useId()
+  const skipBlur = useRef(false)
 
   function commit() {
     if (draft === null) {
-      return
+      return true
     }
 
     try {
       session.commands.rename(draft)
       setDraft(null)
       setError('')
+
+      return true
     } catch (error) {
       setError(error instanceof Error ? error.message : String(error))
+
+      return false
     }
   }
 
@@ -28,16 +34,29 @@ export function DocumentTitle({
     <div className="relative w-44 min-w-0">
       <input
         aria-label="Board name"
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
         readOnly={session.readOnly}
         maxLength={120}
         value={draft ?? name}
         onFocus={() => {
           if (!session.readOnly) {
-            setDraft(name)
+            if (draft === null) {
+              setDraft(name)
+            }
           }
         }}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          setError('')
+        }}
+        onBlur={() => {
+          if (skipBlur.current) {
+            skipBlur.current = false
+          } else {
+            commit()
+          }
+        }}
         onKeyDown={(e) => {
           if (e.nativeEvent.isComposing) {
             return
@@ -45,22 +64,25 @@ export function DocumentTitle({
 
           if (e.key === 'Enter') {
             e.preventDefault()
-            commit()
+            if (commit()) {
+              skipBlur.current = true
+              e.currentTarget.blur()
+            }
           }
 
           if (e.key === 'Escape') {
             e.preventDefault()
             setDraft(null)
             setError('')
+            skipBlur.current = true
+            e.currentTarget.blur()
           }
         }}
-        className="w-full min-w-0 rounded px-1 py-0.5 text-[13px] font-semibold text-slate-800 outline-none hover:bg-slate-50 focus:bg-slate-50"
+        className="h-8 w-full min-w-0 rounded-md px-2 text-[13px] font-semibold text-slate-800 outline-none hover:bg-slate-50 focus:bg-slate-50 focus:ring-1 focus:ring-inset focus:ring-blue-500"
       />
-      <div className="px-1 text-[10px] text-slate-400">
-        {session.readOnly ? 'View only' : 'Asyra Whiteboard'}
-      </div>
       {error && (
         <p
+          id={errorId}
           role="alert"
           className="absolute left-0 top-full z-50 w-60 rounded-lg bg-white p-2 text-xs text-red-600 shadow-lg"
         >

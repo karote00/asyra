@@ -20,7 +20,7 @@ test('draw a rectangle, edit its style and replay the edit', async ({
   await page.mouse.move(590, 400, { steps: 10 })
   await page.mouse.up()
   await expect(
-    page.getByRole('heading', { name: 'Design', exact: true })
+    page.getByRole('heading', { name: 'Properties', exact: true })
   ).toBeVisible()
   await expect(page.getByLabel('Width', { exact: true })).toHaveValue('240')
   await page.getByLabel('Border style', { exact: true }).selectOption('dashed')

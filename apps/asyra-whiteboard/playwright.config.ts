@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
-import { loadEnv } from 'vite'
-const env = loadEnv('development', process.cwd(), '')
+import { appEnvironment } from './app-environment'
+const { url } = appEnvironment()
 
 export default defineConfig({
   testDir: './e2e',
@@ -9,7 +9,7 @@ export default defineConfig({
   timeout: 30000,
   use: {
     channel: 'chrome',
-    baseURL: process.env.APP_URL ?? env.APP_URL,
+    baseURL: url.href,
     viewport: { width: 1440, height: 1000 },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure'

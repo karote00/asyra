@@ -28,14 +28,28 @@ test('image bytes survive reload, portable import into a clean client and PNG ex
     return canvas.toDataURL('image/png').split(',')[1] ?? ''
   })
 
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click()
   await page.getByLabel('Add image', { exact: true }).setInputFiles({
     name: 'two-colors.png',
     mimeType: 'image/png',
     buffer: Buffer.from(data, 'base64')
   })
   await expect(page.getByLabel('Width', { exact: true })).toHaveValue('80')
+  const handle = await page
+    .getByRole('button', { name: 'Resize top left', exact: true })
+    .boundingBox()
+
+  expect((handle?.x ?? 0) + (handle?.width ?? 0) / 2).toBeCloseTo(
+    720 - (80 * 1.2) / 2,
+    0
+  )
+  expect((handle?.y ?? 0) + (handle?.height ?? 0) / 2).toBeCloseTo(
+    500 - (40 * 1.2) / 2,
+    0
+  )
   await page.getByLabel('Width', { exact: true }).fill('320')
   await page.getByLabel('Height', { exact: true }).fill('160')
+  await page.getByLabel('Height', { exact: true }).press('Enter')
   await expect(page.getByRole('button', { name: 'Retry saving' })).toHaveText(
     'Saved locally'
   )

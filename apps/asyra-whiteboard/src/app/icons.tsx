@@ -1,5 +1,16 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode
+} from 'react'
 const paths = {
+  copy: 'M9 8h12v13H9Z M16 8V3H3v13h6',
+  check: 'm5 12 4 4L19 6',
+  external: 'M14 3h7v7 M21 3 10 14 M10 5H4v15h15v-6',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   sliders: 'M4 7h16 M4 17h16 M8 4v6 M16 14v6',
   select: 'M5 3 19 12 12 14 9 21Z M12 14l5 6',
   hand: 'M8 12V6a2 2 0 0 1 4 0v5-7a2 2 0 0 1 4 0v7-5a2 2 0 0 1 4 0v9c0 4-2 6-6 6h-2c-2 0-3-1-4-3l-4-6a2 2 0 0 1 3-2l3 3',
@@ -68,6 +79,7 @@ export function IconButton({
   size = 'default',
   tooltipSide = 'top',
   tooltipAlign = 'center',
+  shortcut,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   icon: IconName
@@ -76,21 +88,101 @@ export function IconButton({
   size?: 'default' | 'compact' | 'narrow'
   tooltipSide?: 'top' | 'bottom'
   tooltipAlign?: 'start' | 'center' | 'end'
+  shortcut?: string
 }) {
+  const button = useRef<HTMLButtonElement>(null)
+  const tooltip = useRef<HTMLSpanElement>(null)
+  const tooltipId = useId()
+  const [visible, setVisible] = useState(false)
+  const [position, setPosition] = useState({ left: 0, top: 0 })
+
+  useLayoutEffect(() => {
+    if (!visible) {
+      return
+    }
+
+    const place = () => {
+      const anchor = button.current?.getBoundingClientRect()
+      const box = tooltip.current?.getBoundingClientRect()
+
+      if (!anchor || !box) {
+        return
+      }
+
+      let left = anchor.left + (anchor.width - box.width) / 2
+
+      if (tooltipAlign === 'start') {
+        left = anchor.left
+      }
+
+      if (tooltipAlign === 'end') {
+        left = anchor.right - box.width
+      }
+
+      const above = anchor.top - box.height - 8
+      const below = anchor.bottom + 8
+      let preferred = above >= 8 ? above : below
+
+      if (tooltipSide === 'bottom') {
+        preferred = below + box.height <= innerHeight - 8 ? below : above
+      }
+
+      setPosition({
+        left: Math.max(8, Math.min(left, innerWidth - box.width - 8)),
+        top: Math.max(8, Math.min(preferred, innerHeight - box.height - 8))
+      })
+    }
+
+    place()
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+
+    return () => {
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [visible, tooltipAlign, tooltipSide])
+
   return (
     <button
       type="button"
-      title={label}
+      ref={button}
       aria-label={label}
       {...props}
-      className={`group relative inline-flex shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-blue-50 aria-pressed:text-blue-600 disabled:hover:bg-transparent ${{ default: 'h-9 w-9', compact: 'h-8 w-8', narrow: 'h-8 w-6' }[size]} ${className}`}
+      aria-describedby={visible ? tooltipId : undefined}
+      onPointerEnter={(event) => {
+        setVisible(true)
+        props.onPointerEnter?.(event)
+      }}
+      onPointerLeave={(event) => {
+        setVisible(event.currentTarget.matches(':focus-visible'))
+        props.onPointerLeave?.(event)
+      }}
+      onFocus={(event) => {
+        if (event.currentTarget.matches(':focus-visible')) {
+          setVisible(true)
+        }
+
+        props.onFocus?.(event)
+      }}
+      onBlur={(event) => {
+        setVisible(false)
+        props.onBlur?.(event)
+      }}
+      className={`group inline-flex shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-blue-50 aria-pressed:text-blue-600 disabled:hover:bg-transparent ${{ default: 'h-9 w-9', compact: 'h-8 w-8', narrow: 'h-8 w-6' }[size]} ${className}`}
     >
       <Icon name={icon} />
       <span
+        ref={tooltip}
+        id={tooltipId}
         role="tooltip"
-        className={`pointer-events-none absolute z-50 whitespace-nowrap rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 ${tooltipSide === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'} ${{ start: 'left-0', end: 'right-0', center: 'left-1/2 -translate-x-1/2' }[tooltipAlign]}`}
+        style={position}
+        className={`pointer-events-none fixed z-50 flex items-center gap-2 whitespace-nowrap rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-white ${visible ? 'visible' : 'invisible'}`}
       >
         {label}
+        {shortcut && (
+          <kbd className="text-[10px] text-slate-300">{shortcut}</kbd>
+        )}
         {children}
       </span>
     </button>
