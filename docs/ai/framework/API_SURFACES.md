@@ -580,6 +580,10 @@ See `packages/collaboration.md` and
   prepared even-odd geometry without reconstructing the intersection algorithm
 - `createEvenOddFillStyle(options)` rasterizes that canonical even-odd geometry
   into an engine-neutral resource descriptor
+- `createRenderImageFillStyle(source, width, height)` creates a normalized,
+  engine-neutral raster fill and an idempotent disposal handle. The caller owns
+  the decoded canvas and releases it after disposing the fill. Exported by
+  Render and re-exported by Core; no renderer-specific texture enters App code.
 - overlay helper: `createOverlayLayerRegistration(...)`
 - overlay interaction helpers:
   - `createRenderInteractionPointTarget(...)`

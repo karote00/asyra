@@ -1,0 +1,1561 @@
+{
+  "schemaVersion": 1,
+  "projectId": "whiteboard",
+  "flowId": "whiteboard-sdk",
+  "revision": 168,
+  "definition": {
+    "title": "Whiteboard App",
+    "purpose": "Deliver the accepted whiteboard App for manual testing; SDK extraction is separately planned.",
+    "nodes": [
+      {
+        "id": "compose",
+        "title": "App lifecycle",
+        "objective": "Ready session or startup error",
+        "owner": "App lifecycle",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner contract and connected handoffs reviewed before implementation",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Applicable product cases pass through this owner on selected source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-compose-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/init/session.ts",
+          "apps/asyra-whiteboard/src/init/open-document.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "intent",
+        "title": "Feature System",
+        "objective": "Admitted bounded intent",
+        "owner": "Feature System",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner contract and connected handoffs reviewed before implementation",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Applicable product cases pass through this owner on selected source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-intent-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/controllers/board.ts",
+          "apps/asyra-whiteboard/src/features/commands.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "write",
+        "title": "App common APIs",
+        "objective": "Canonical mutation and settlement",
+        "owner": "App common APIs",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner contract and connected handoffs reviewed before implementation",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Applicable product cases pass through this owner on selected source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-write-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/common-apis/board.ts",
+          "apps/asyra-whiteboard/src/common-apis/transforms.ts",
+          "packages/preset/src/components/group.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "project",
+        "title": "App projections",
+        "objective": "Scoped rows and shared binding geometry",
+        "owner": "App projections",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner contract and connected handoffs reviewed before implementation",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Applicable product cases pass through this owner on selected source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-project-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/projections/board.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "present",
+        "title": "Render and UI adapters",
+        "objective": "Rendered, hit-tested or exported output",
+        "owner": "Render and UI adapters",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner contract and connected handoffs reviewed before implementation",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Applicable product cases pass through this owner on selected source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-present-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/render-app/strategy.ts",
+          "apps/asyra-whiteboard/src/app/index.tsx"
+        ],
+        "actions": []
+      },
+      {
+        "id": "persist",
+        "title": "App document session",
+        "objective": "Ordered local recovery or durable acknowledgement",
+        "owner": "App document session",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner contract and connected handoffs reviewed before implementation",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Applicable product cases pass through this owner on selected source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-persist-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/persistence/journal.ts",
+          "apps/asyra-whiteboard/src/persistence/transfer.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "sync",
+        "title": "App collaboration session",
+        "objective": "Acknowledged outbound change or inbound envelope",
+        "owner": "App collaboration session",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner contract and connected handoffs reviewed before implementation",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Applicable product cases pass through this owner on selected source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-sync-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/collaboration/provider.ts",
+          "apps/asyra-whiteboard/src/collaboration/storage.ts",
+          "apps/asyra-whiteboard/server/rooms.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "apply",
+        "title": "App admission",
+        "objective": "Validated canonical application",
+        "owner": "App admission",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner contract and connected handoffs reviewed before implementation",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Applicable product cases pass through this owner on selected source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-apply-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/domain/admission.ts",
+          "apps/asyra-whiteboard/src/persistence/document.ts",
+          "apps/asyra-whiteboard/src/persistence/publication.ts",
+          "apps/asyra-whiteboard/src/collaboration/apply.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "dispose",
+        "title": "App lifecycle",
+        "objective": "Settled teardown or explicit cleanup failure",
+        "owner": "App lifecycle",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner contract and connected handoffs reviewed before implementation",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Applicable product cases pass through this owner on selected source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-dispose-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/init/session.ts",
+          "apps/asyra-whiteboard/src/init/core-context.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "assets",
+        "title": "App asset lifecycle",
+        "objective": "Admit image bytes and retain durable resources needed by document, Undo and recovery",
+        "owner": "App asset provider",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Asset admission and retention contract reviewed",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Asset failure, export and recovery cases pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-assets-cases"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/assets/store.ts",
+          "packages/render/src/fills/image-fill.ts",
+          "packages/core/src/index.ts"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": [
+      {
+        "id": "product",
+        "title": "Delegated agent completes the fixed App UI, UX and DX scenarios and screenshot review",
+        "kind": "manual"
+      },
+      {
+        "id": "integration",
+        "title": "App cases C1-C5, C7-C10 and affected-owner C12 pass on the handoff source",
+        "kind": "automated",
+        "selector": {
+          "producer": "custom",
+          "identity": "whiteboard-integrated-release"
+        }
+      }
+    ],
+    "architecture": {
+      "schema": {
+        "id": "flow-inspector",
+        "version": 2
+      },
+      "target": {
+        "id": "whiteboard-sdk",
+        "kind": "product",
+        "title": "Whiteboard App",
+        "subtitle": "App foundation - SDK extraction is a separate plan"
+      },
+      "authority": {
+        "specPath": "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+        "inspectorPath": "tools/flow-inspector/inspectors/whiteboard-sdk/flows/whiteboard-sdk.flow.json",
+        "semanticOwner": "Whiteboard product owner",
+        "inspectorOwner": "Whiteboard task owner"
+      },
+      "links": [],
+      "lanes": [
+        {
+          "id": "runtime",
+          "title": "Whiteboard runtime ownership",
+          "order": 0
+        }
+      ],
+      "steps": [
+        {
+          "id": "compose",
+          "laneId": "runtime",
+          "title": "App lifecycle",
+          "ownerPackage": "App lifecycle",
+          "purpose": "Ready session or startup error",
+          "failureOwnerStepId": "compose",
+          "order": 0,
+          "inputs": [
+            "Container, options, schemas and host adapters"
+          ],
+          "outputs": [
+            "artifact:session",
+            "artifact:initial",
+            "artifact:lifetime"
+          ],
+          "conditions": [
+            "Only after registration and awaited prior teardown",
+            "App-relative APP_URL configuration is shared by Vite and Playwright; invalid settings fail with actionable setup instructions"
+          ],
+          "bypasses": [
+            "Invalid configuration rejects startup"
+          ],
+          "allowedContributors": [
+            "Core public facade and selected Preset defaults"
+          ],
+          "forbiddenContributors": [
+            "UI-owned singleton mutation"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/init",
+            "apps/asyra-whiteboard/app-environment.ts",
+            "apps/asyra-whiteboard/vite.config.ts",
+            "apps/asyra-whiteboard/playwright.config.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "intent",
+          "laneId": "runtime",
+          "title": "Feature System",
+          "ownerPackage": "Feature System",
+          "purpose": "Admitted bounded intent",
+          "failureOwnerStepId": "intent",
+          "order": 1,
+          "inputs": [
+            "Ready session and UI or SDK command",
+            "artifact:session"
+          ],
+          "outputs": [
+            "artifact:command"
+          ],
+          "conditions": [
+            "Editable session and valid tool policy",
+            "Resize fixes the opposite anchor in world/parent coordinates; rotation preserves center; Shift constrains proportions or 15-degree increments; preview cancel restores canonical state",
+            "Camera zoom uses actual viewport center; navigation reveals retained projected geometry; modifier-safe shortcuts do not enter from text fields or overlays",
+            "Image insertion centers world dimensions at the current viewport center, including non-unit zoom"
+          ],
+          "bypasses": [
+            "Read-only and invalid commands reject; camera is local"
+          ],
+          "allowedContributors": [
+            "App controllers and public Feature registration"
+          ],
+          "forbiddenContributors": [
+            "Direct SDK writes or a second history stack"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/features",
+            "apps/asyra-whiteboard/src/controllers",
+            "apps/asyra-whiteboard/src/domain/transform.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "write",
+          "laneId": "runtime",
+          "title": "App common APIs",
+          "ownerPackage": "App common APIs",
+          "purpose": "Canonical mutation and settlement",
+          "failureOwnerStepId": "write",
+          "order": 2,
+          "inputs": [
+            "Admitted intent and validated domain values",
+            "artifact:command"
+          ],
+          "outputs": [
+            "artifact:delta",
+            "artifact:publication"
+          ],
+          "conditions": [
+            "One intended command or gesture transaction",
+            "Preset ungroup composes removed parent rotation into each child pose",
+            "Workspace rename uses canonical name; completed center-preserving transforms commit once"
+          ],
+          "bypasses": [
+            "No-op and rollback create no saved edit"
+          ],
+          "allowedContributors": [
+            "Core, Scene Tree, Props and Factory public APIs"
+          ],
+          "forbiddenContributors": [
+            "Renderer mutation or React document copies"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/common-apis",
+            "packages/preset/src/components/group.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "project",
+          "laneId": "runtime",
+          "title": "App projections",
+          "ownerPackage": "App projections",
+          "purpose": "Scoped rows and shared binding geometry",
+          "failureOwnerStepId": "project",
+          "order": 3,
+          "inputs": [
+            "Canonical deltas or load/replay invalidation",
+            "artifact:delta",
+            "artifact:applied"
+          ],
+          "outputs": [
+            "artifact:projection"
+          ],
+          "conditions": [
+            "Changed semantic dependency only",
+            "Workspace title observes only canonical name publications; unrelated board changes do not notify title consumers or rebuild geometry",
+            "Selected-row views share stable snapshots and subscriptions; unrelated rows and draft keystrokes cause no selected-row reads"
+          ],
+          "bypasses": [
+            "Unrelated changes do not rebuild bindings"
+          ],
+          "allowedContributors": [
+            "App binding domain and Core observations"
+          ],
+          "forbiddenContributors": [
+            "Per-consumer binding solving or document scans per frame"
+          ],
+          "cacheDimensions": [
+            "Element identity and canonical or preview pose; parent pose invalidates descendants",
+            "Outline kind/width/height/radius; text/font/box/vertical alignment",
+            "Target-to-arrow dependencies and resolved endpoint input pose",
+            "Parent child-order revision; dirty structural events only"
+          ],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/projections",
+            "apps/asyra-whiteboard/src/init/session.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "present",
+          "laneId": "runtime",
+          "title": "Render and UI adapters",
+          "ownerPackage": "Render and UI adapters",
+          "purpose": "Rendered, hit-tested or exported output",
+          "failureOwnerStepId": "present",
+          "order": 4,
+          "inputs": [
+            "Scoped rows, geometry, camera and asset handles",
+            "artifact:projection",
+            "artifact:asset-handles"
+          ],
+          "outputs": [
+            "artifact:present-result"
+          ],
+          "conditions": [
+            "Ready renderer and supported export capabilities",
+            "Icon controls retain accessible names and in-viewport tooltips; bottom controls share responsive layout and properties collapse below 768px; resize markers remain constant screen size",
+            "Single-line title; bounded share/error popovers and focus-contained text modal; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
+            "Share creates an explicit copy and cancels obsolete requests; imported boards navigate to a fresh local identity without room credentials; tooltips escape scrolling clips within the viewport",
+            "Validation messages preserve adjacent field alignment; multi-selection contours consume retained world rectangles or arrow endpoints without canonical geometry changes"
+          ],
+          "bypasses": [
+            "Missing asset or export capability reports failure"
+          ],
+          "allowedContributors": [
+            "Core render facade, UI providers and engine-neutral contracts"
+          ],
+          "forbiddenContributors": [
+            "Private Pixi calls or fallback product geometry"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/render-app",
+            "apps/asyra-whiteboard/src/app"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "persist",
+          "laneId": "runtime",
+          "title": "App document session",
+          "ownerPackage": "App document session",
+          "purpose": "Ordered local recovery or durable acknowledgement",
+          "failureOwnerStepId": "persist",
+          "order": 5,
+          "inputs": [
+            "Committed document publication and durable asset receipt",
+            "artifact:publication",
+            "artifact:asset-receipt"
+          ],
+          "outputs": [
+            "artifact:delivery",
+            "artifact:pending"
+          ],
+          "conditions": [
+            "Non-empty document changes only"
+          ],
+          "bypasses": [
+            "Temporary board reports no durability; failed writes remain pending"
+          ],
+          "allowedContributors": [
+            "Host storage and App asset owner"
+          ],
+          "forbiddenContributors": [
+            "Selection saves or snapshot capture on camera changes"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/persistence"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "sync",
+          "laneId": "runtime",
+          "title": "App collaboration session",
+          "ownerPackage": "App collaboration session",
+          "purpose": "Acknowledged outbound change or inbound envelope",
+          "failureOwnerStepId": "sync",
+          "order": 6,
+          "inputs": [
+            "Ordered publication and authenticated room session",
+            "artifact:delivery"
+          ],
+          "outputs": [
+            "artifact:remote",
+            "artifact:transport"
+          ],
+          "conditions": [
+            "Optional configured collaboration and room authorization"
+          ],
+          "bypasses": [
+            "Local-only mode omits transport; disconnect retains declared recovery state"
+          ],
+          "allowedContributors": [
+            "Collaboration provider and host authority"
+          ],
+          "forbiddenContributors": [
+            "Presence as saved data or implicit conflict resolution"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/collaboration",
+            "apps/asyra-whiteboard/server"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "apply",
+          "laneId": "runtime",
+          "title": "App admission",
+          "ownerPackage": "App admission",
+          "purpose": "Validated canonical application",
+          "failureOwnerStepId": "apply",
+          "order": 7,
+          "inputs": [
+            "Saved document or remote envelope; history replay uses its canonical owner",
+            "artifact:remote",
+            "artifact:initial"
+          ],
+          "outputs": [
+            "artifact:applied"
+          ],
+          "conditions": [
+            "Supported schema, origin, permissions and generation",
+            "Workspace-only name updates validate non-empty values up to 120 characters; ordered acknowledgements use current before-evidence and skip equal after-values"
+          ],
+          "bypasses": [
+            "Invalid external input preserves active board; replay is not new intent"
+          ],
+          "allowedContributors": [
+            "Core load/apply facade and Factory replay"
+          ],
+          "forbiddenContributors": [
+            "Remote echo or duplicate local Undo"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/domain",
+            "apps/asyra-whiteboard/src/persistence",
+            "apps/asyra-whiteboard/src/collaboration"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "dispose",
+          "laneId": "runtime",
+          "title": "App lifecycle",
+          "ownerPackage": "App lifecycle",
+          "purpose": "Settled teardown or explicit cleanup failure",
+          "failureOwnerStepId": "dispose",
+          "order": 8,
+          "inputs": [
+            "Close or replacement request and all owned pending work",
+            "artifact:lifetime",
+            "artifact:pending",
+            "artifact:transport",
+            "artifact:asset-work"
+          ],
+          "outputs": [
+            "artifact:dispose-result"
+          ],
+          "conditions": [
+            "Close admission and await actual completion"
+          ],
+          "bypasses": [
+            "Repeated dispose shares completion; failed cleanup blocks replacement"
+          ],
+          "allowedContributors": [
+            "Owned subscriptions, queues, renderer and public Core teardown"
+          ],
+          "forbiddenContributors": [
+            "Late callbacks mutating successor state"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/init",
+            "apps/asyra-whiteboard/src/collaboration",
+            "apps/asyra-whiteboard/src/assets"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "assets",
+          "laneId": "runtime",
+          "title": "App asset lifecycle",
+          "ownerPackage": "App asset provider",
+          "purpose": "Admit image bytes and retain durable resources needed by document, Undo and recovery",
+          "failureOwnerStepId": "assets",
+          "order": 9,
+          "inputs": [
+            "Host-selected image bytes and provider policy"
+          ],
+          "outputs": [
+            "artifact:asset-receipt",
+            "artifact:asset-handles",
+            "artifact:asset-work"
+          ],
+          "conditions": [
+            "Validate type, size and decoded dimensions before use; durable references require durable bytes"
+          ],
+          "bypasses": [
+            "Rejected upload leaves document unchanged; failed persistence remains retryable"
+          ],
+          "allowedContributors": [
+            "Host asset adapter and App schema admission"
+          ],
+          "forbiddenContributors": [
+            "Inline asset duplication on every edit or premature deletion of Undo resources"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/assets",
+            "packages/render/src/fills",
+            "packages/render/src/index.ts",
+            "packages/core/src/index.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        }
+      ],
+      "routes": [
+        {
+          "id": "route:session",
+          "from": "compose",
+          "to": "intent",
+          "kind": "handoff",
+          "predicate": "Startup succeeds",
+          "producedArtifacts": [
+            "artifact:session"
+          ]
+        },
+        {
+          "id": "route:command",
+          "from": "intent",
+          "to": "write",
+          "kind": "handoff",
+          "predicate": "Document-changing intent admitted",
+          "producedArtifacts": [
+            "artifact:command"
+          ]
+        },
+        {
+          "id": "route:delta",
+          "from": "write",
+          "to": "project",
+          "kind": "handoff",
+          "predicate": "Canonical state changes",
+          "producedArtifacts": [
+            "artifact:delta"
+          ]
+        },
+        {
+          "id": "route:projection",
+          "from": "project",
+          "to": "present",
+          "kind": "handoff",
+          "predicate": "A projection changes or an explicit output query is requested",
+          "producedArtifacts": [
+            "artifact:projection"
+          ]
+        },
+        {
+          "id": "route:publication",
+          "from": "write",
+          "to": "persist",
+          "kind": "handoff",
+          "predicate": "Committed non-empty document publication",
+          "producedArtifacts": [
+            "artifact:publication"
+          ]
+        },
+        {
+          "id": "route:delivery",
+          "from": "persist",
+          "to": "sync",
+          "kind": "handoff",
+          "predicate": "Collaboration configured and recovery evidence retained",
+          "producedArtifacts": [
+            "artifact:delivery"
+          ]
+        },
+        {
+          "id": "route:remote",
+          "from": "sync",
+          "to": "apply",
+          "kind": "handoff",
+          "predicate": "Host admits an inbound envelope",
+          "producedArtifacts": [
+            "artifact:remote"
+          ]
+        },
+        {
+          "id": "route:applied",
+          "from": "apply",
+          "to": "project",
+          "kind": "handoff",
+          "predicate": "Load, remote application or replay changes canonical state",
+          "producedArtifacts": [
+            "artifact:applied"
+          ]
+        },
+        {
+          "id": "route:initial",
+          "from": "compose",
+          "to": "apply",
+          "kind": "handoff",
+          "predicate": "Initial document provided",
+          "producedArtifacts": [
+            "artifact:initial"
+          ]
+        },
+        {
+          "id": "route:lifetime",
+          "from": "compose",
+          "to": "dispose",
+          "kind": "handoff",
+          "predicate": "Close, replacement or startup failure",
+          "producedArtifacts": [
+            "artifact:lifetime"
+          ]
+        },
+        {
+          "id": "route:pending",
+          "from": "persist",
+          "to": "dispose",
+          "kind": "handoff",
+          "predicate": "Teardown awaits persistence recovery policy",
+          "producedArtifacts": [
+            "artifact:pending"
+          ]
+        },
+        {
+          "id": "route:transport",
+          "from": "sync",
+          "to": "dispose",
+          "kind": "handoff",
+          "predicate": "Teardown closes transport and rejects late callbacks",
+          "producedArtifacts": [
+            "artifact:transport"
+          ]
+        },
+        {
+          "id": "route:asset-receipt",
+          "from": "assets",
+          "to": "persist",
+          "kind": "handoff",
+          "predicate": "Asset-backed document or teardown requires the resource",
+          "producedArtifacts": [
+            "artifact:asset-receipt"
+          ]
+        },
+        {
+          "id": "route:asset-handles",
+          "from": "assets",
+          "to": "present",
+          "kind": "handoff",
+          "predicate": "Asset-backed document or teardown requires the resource",
+          "producedArtifacts": [
+            "artifact:asset-handles"
+          ]
+        },
+        {
+          "id": "route:asset-work",
+          "from": "assets",
+          "to": "dispose",
+          "kind": "handoff",
+          "predicate": "Asset-backed document or teardown requires the resource",
+          "producedArtifacts": [
+            "artifact:asset-work"
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "artifact:session",
+          "ownerStepId": "compose",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "intent"
+          ],
+          "description": "Startup succeeds"
+        },
+        {
+          "id": "artifact:command",
+          "ownerStepId": "intent",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "write"
+          ],
+          "description": "Document-changing intent admitted"
+        },
+        {
+          "id": "artifact:delta",
+          "ownerStepId": "write",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "project"
+          ],
+          "description": "Canonical state changes"
+        },
+        {
+          "id": "artifact:projection",
+          "ownerStepId": "project",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "present"
+          ],
+          "description": "A projection changes or an explicit output query is requested"
+        },
+        {
+          "id": "artifact:publication",
+          "ownerStepId": "write",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "persist"
+          ],
+          "description": "Committed non-empty document publication"
+        },
+        {
+          "id": "artifact:delivery",
+          "ownerStepId": "persist",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "sync"
+          ],
+          "description": "Collaboration configured and recovery evidence retained"
+        },
+        {
+          "id": "artifact:remote",
+          "ownerStepId": "sync",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "apply"
+          ],
+          "description": "Host admits an inbound envelope"
+        },
+        {
+          "id": "artifact:applied",
+          "ownerStepId": "apply",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "project"
+          ],
+          "description": "Load, remote application or replay changes canonical state"
+        },
+        {
+          "id": "artifact:initial",
+          "ownerStepId": "compose",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "apply"
+          ],
+          "description": "Initial document provided"
+        },
+        {
+          "id": "artifact:lifetime",
+          "ownerStepId": "compose",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "dispose"
+          ],
+          "description": "Close, replacement or startup failure"
+        },
+        {
+          "id": "artifact:pending",
+          "ownerStepId": "persist",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "dispose"
+          ],
+          "description": "Teardown awaits persistence recovery policy"
+        },
+        {
+          "id": "artifact:transport",
+          "ownerStepId": "sync",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "dispose"
+          ],
+          "description": "Teardown closes transport and rejects late callbacks"
+        },
+        {
+          "id": "artifact:present-result",
+          "ownerStepId": "present",
+          "channel": "runtime",
+          "consumerStepIds": [],
+          "description": "Rendered, hit-tested or exported output",
+          "terminal": true
+        },
+        {
+          "id": "artifact:dispose-result",
+          "ownerStepId": "dispose",
+          "channel": "runtime",
+          "consumerStepIds": [],
+          "description": "Settled teardown or explicit cleanup failure",
+          "terminal": true
+        },
+        {
+          "id": "artifact:asset-receipt",
+          "ownerStepId": "assets",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "persist"
+          ],
+          "description": "Durable asset identity and acknowledgement"
+        },
+        {
+          "id": "artifact:asset-handles",
+          "ownerStepId": "assets",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "present"
+          ],
+          "description": "Validated resource handle for render and export"
+        },
+        {
+          "id": "artifact:asset-work",
+          "ownerStepId": "assets",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "dispose"
+          ],
+          "description": "Pending resource operations and retained handles"
+        }
+      ],
+      "invariants": [
+        {
+          "id": "canonical",
+          "statement": "Only canonical owners mutate document state; UI, SDK, rendering and transport never create another editable document.",
+          "stepIds": [
+            "intent",
+            "write",
+            "project",
+            "present",
+            "sync",
+            "apply"
+          ],
+          "artifactIds": [
+            "artifact:delta",
+            "artifact:projection"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "lifetime",
+          "statement": "Dispose awaits actual owned work and prevents late writes into a replacement.",
+          "stepIds": [
+            "compose",
+            "persist",
+            "sync",
+            "dispose"
+          ],
+          "artifactIds": [
+            "artifact:lifetime"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        }
+      ],
+      "acceptanceContracts": [
+        {
+          "id": "local-journey",
+          "title": "Local editing and durable recovery",
+          "stepIds": [
+            "compose",
+            "intent",
+            "write",
+            "project",
+            "present",
+            "persist",
+            "apply",
+            "dispose",
+            "assets"
+          ],
+          "assertions": [
+            "App cases C1-C5, C7 and C9-C10 pass; invalid loads preserve the active board. C6 is SDK extension qualification."
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        },
+        {
+          "id": "shared-journey",
+          "title": "Shared App and accepted behavior preservation",
+          "stepIds": [
+            "compose",
+            "intent",
+            "write",
+            "persist",
+            "sync",
+            "apply",
+            "project",
+            "present",
+            "dispose",
+            "assets"
+          ],
+          "assertions": [
+            "C8 and affected-owner C12 pass; remote changes do not echo or enter local Undo. C11 is deferred SDK artifact qualification."
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+          ]
+        }
+      ]
+    }
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "compose",
+        "criterionId": "proof",
+        "binding": "e27d3bac4d61cc4ba7b834b30e93159070ce49cd154401a1cd855b6da44f9f40",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-compose-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.374Z"
+      },
+      {
+        "nodeId": "compose",
+        "criterionId": "review",
+        "binding": "8fb69c59b5eba6724895d6eac055619167cf2e1a389a9680271458ceebd124c3",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.409Z"
+      },
+      {
+        "nodeId": "intent",
+        "criterionId": "proof",
+        "binding": "45f552148d1af76e06ad8b51736c7b28790a3f44bb7fac290227ed3c7328f3cf",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-intent-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.378Z"
+      },
+      {
+        "nodeId": "intent",
+        "criterionId": "review",
+        "binding": "317de1c388acc64bb4b4a99f96dbe07f7e0f791f6316c30e1bf004eac530d1ca",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.412Z"
+      },
+      {
+        "nodeId": "write",
+        "criterionId": "proof",
+        "binding": "fe158e14f1a0a59b1dfc1bd4789058def0801295182b711d9dc9ec0fba2152b7",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-write-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.381Z"
+      },
+      {
+        "nodeId": "write",
+        "criterionId": "review",
+        "binding": "2f8045705535f999e98bce7d2f0319a8db377a8bd06d6f7500803f5e6ea76428",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.415Z"
+      },
+      {
+        "nodeId": "project",
+        "criterionId": "proof",
+        "binding": "c84fb2fa6b4150fec3d2e669565a7d5ae0c39aee985b33ad4f076e8344b36faa",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-project-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.385Z"
+      },
+      {
+        "nodeId": "project",
+        "criterionId": "review",
+        "binding": "50523d04cf3cc76adaa8d484344eb3d34852d45f1222c24eb58faadc48348d9a",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.418Z"
+      },
+      {
+        "nodeId": "present",
+        "criterionId": "proof",
+        "binding": "8ef90b09497db8d8f2cd051c99a3371676e3107c9fc98ff311d40c64058e463b",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-present-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.388Z"
+      },
+      {
+        "nodeId": "present",
+        "criterionId": "review",
+        "binding": "9511af697288307527bc1ee6533a18bd95798ea3799ba6d5b3bb7327645e167e",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.421Z"
+      },
+      {
+        "nodeId": "persist",
+        "criterionId": "proof",
+        "binding": "9a16f4f851c67ade5a609d90fdd0910dc678e60fadb4cde32c2d703abe3182a8",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-persist-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.392Z"
+      },
+      {
+        "nodeId": "persist",
+        "criterionId": "review",
+        "binding": "c97f539788ecb198229d27b88612c1fe6895b3dee3de1279a22d613a5711b228",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.424Z"
+      },
+      {
+        "nodeId": "sync",
+        "criterionId": "proof",
+        "binding": "9f921e37611a8d017c1ec75db4ba84ebed0cff107a6579a1e2eab5224edcfb7b",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-sync-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.395Z"
+      },
+      {
+        "nodeId": "sync",
+        "criterionId": "review",
+        "binding": "5501cbb9860b37f0f288265a62ff241e995e562d1cf1c7e352018513e26d8b00",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.427Z"
+      },
+      {
+        "nodeId": "apply",
+        "criterionId": "proof",
+        "binding": "221ce133d4d3db985163758ab7978fa8f654a794df8db76b687ba47b87244f29",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-apply-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.398Z"
+      },
+      {
+        "nodeId": "apply",
+        "criterionId": "review",
+        "binding": "da714d9d41dbb9db2be107c0cbc97bb848a3ec4aaf860fa59cc818dbb0bda078",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.431Z"
+      },
+      {
+        "nodeId": "dispose",
+        "criterionId": "proof",
+        "binding": "d9615168a18558ec1f9b43db058470d1fe4242bf0c393b7b17ae964a8cad34a6",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-dispose-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.402Z"
+      },
+      {
+        "nodeId": "dispose",
+        "criterionId": "review",
+        "binding": "a39adc8edbc30d0cfa825521d8be34a6e168febc969bdb0b1db3a8d24036a216",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.434Z"
+      },
+      {
+        "nodeId": "assets",
+        "criterionId": "proof",
+        "binding": "e600116bc3bc300ab59c69703937d9016bc14ef02b9a20e3c55593cab9d1ab36",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-assets-cases",
+        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "details": [
+          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
+          "tmp/local-validation/whiteboard-app-delivery-resume3",
+          "tmp/local-validation/whiteboard-app-delivery-resume4",
+          "tmp/local-validation/whiteboard-app-delivery-resume5"
+        ],
+        "at": "2026-11-30T20:40:16.405Z"
+      },
+      {
+        "nodeId": "assets",
+        "criterionId": "review",
+        "binding": "9c1662d38c20714e9cf0923b6160bbfa2782c6e00c7388542b762981f2a6b342",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.437Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "integration",
+        "binding": "4858d26906857b3a027184ff6d5ebdbb5dafa42db94b52ccf180c46c6cf8ff30",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "app-rebase-20261201",
+        "caseId": "whiteboard-integrated-release",
+        "summary": "All selected local integration commands pass on the verified rebased source, including App performance and affected Design/Fieldscope/SDK consumers.",
+        "details": [
+          "tmp/local-validation/whiteboard-app-delivery-resume5/result.json",
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.440Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "product",
+        "binding": "b687dc9eddfdf5b4bdd92ae81daed80b973c755d761a58da050ac376b5fb314d",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Delegated A6 UI/UX/DX screenshot acceptance remains valid after rebase; App browser preservation passes. Remote PR CI and merge remain separate.",
+        "details": [
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+        ],
+        "at": "2026-11-30T20:40:16.444Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [
+      {
+        "nodeId": "compose",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      },
+      {
+        "nodeId": "intent",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      },
+      {
+        "nodeId": "write",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      },
+      {
+        "nodeId": "project",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      },
+      {
+        "nodeId": "present",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      },
+      {
+        "nodeId": "persist",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      },
+      {
+        "nodeId": "sync",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      },
+      {
+        "nodeId": "apply",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      },
+      {
+        "nodeId": "dispose",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      },
+      {
+        "nodeId": "assets",
+        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+      }
+    ],
+    "warnings": []
+  }
+}

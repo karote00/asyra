@@ -97,3 +97,5 @@ export { Render }
 export type { RenderContentMeasurement } from './render.js'
 
 export type { SpatialHit, SpatialPick } from './queries/spatial-query.js'
+
+export { createRenderImageFillStyle } from './fills/image-fill.js'

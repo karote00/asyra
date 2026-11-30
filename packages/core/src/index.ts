@@ -113,6 +113,7 @@ export {
   createRenderInteractionSegmentTarget,
   createRenderInteractionPolylineTarget,
   createRenderGradientFillStyle,
+  createRenderImageFillStyle,
   createEvenOddFillStyle,
   isPointInsidePreparedEvenOddShape,
   prepareEvenOddShape,

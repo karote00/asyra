@@ -1,0 +1,63 @@
+import { describe, it, expect, vi } from 'vitest'
+import { shapeOutline, dottedPoints } from '../outline'
+import { prepareLabel } from '../text-layout'
+import { createValues } from '../model'
+
+describe('shared shape and label preparation', () => {
+  it('keeps rounded corner samples on the intended radius and closes the outline', () => {
+    const points = shapeOutline({
+      kind: 'rectangle',
+      width: 200,
+      height: 100,
+      radius: 20
+    })
+
+    expect(points[0]).toEqual(points.at(-1))
+    for (const p of points) {
+      if (p.x > 180 && p.y < 20) {
+        expect(Math.hypot(p.x - 180, p.y - 20)).toBeCloseTo(20)
+      }
+
+      expect(p.x).toBeGreaterThanOrEqual(0)
+      expect(p.y).toBeGreaterThanOrEqual(0)
+    }
+
+    expect(points.some((p) => p.x === 200 && p.y === 0)).toBe(false)
+  })
+  it('spaces dots continuously across segment boundaries', () => {
+    expect(
+      dottedPoints(
+        [
+          { x: 0, y: 0 },
+          { x: 8, y: 0 },
+          { x: 8, y: 8 }
+        ],
+        6
+      )
+    ).toEqual([
+      { x: 0, y: 0 },
+      { x: 6, y: 0 },
+      { x: 8, y: 4 }
+    ])
+  })
+  it('uses measured wrapped lines and fits complete lines to the padded height', () => {
+    const measure = vi.fn(() => ({
+      type: 'text-measurement' as const,
+      width: 100,
+      height: 90,
+      lines: ['First line', 'Second line', 'Third line']
+    }))
+    const node = createValues('note', {
+      width: 120,
+      height: 80,
+      fontSize: 20,
+      text: 'First line Second line Third line'
+    })
+    const layout = prepareLabel(node, measure)
+
+    expect(layout.text).toBe('First line\nSecond line')
+    expect(layout.y).toBe(14)
+    expect(layout.height).toBe(52)
+    expect(measure).toHaveBeenCalledTimes(1)
+  })
+})

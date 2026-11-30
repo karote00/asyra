@@ -118,6 +118,18 @@
         "@asyra/utils#build:utils"
       ]
     },
+    "@asyra/asyra-whiteboard#react:build": {
+      "cache": false,
+      "outputs": [
+        "dist/**"
+      ],
+      "dependsOn": [
+        "@asyra/collaboration#build:collaboration",
+        "@asyra/core#build:core",
+        "@asyra/preset#build:preset",
+        "@asyra/utils#build:utils"
+      ]
+    },
     "@asyra/canvas#build:canvas": {
       "cache": false,
       "outputs": [

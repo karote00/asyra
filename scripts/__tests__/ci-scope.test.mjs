@@ -2450,3 +2450,32 @@ test('plan flow documents select public Flow admission without runtime or contro
     assert.ok(classifyChanges([input], manifests).unknownPaths.includes(input))
   }
 })
+
+test('project skill documents select developer-agent checks without admitting executable files', () => {
+  for (const input of [
+    '.agents/skills/frontend-design/SKILL.md',
+    '.agents/skills/frontend-design/LICENSE.txt'
+  ]) {
+    const result = classifyChanges([input], manifests)
+
+    assert.deepEqual(result.unknownPaths, [], input)
+    assert.deepEqual(names(result), [], input)
+    assert.equal(result.designE2ERequired, false, input)
+    assert.ok(
+      result.relationshipMap.executionPlan.checks.repositoryScripts.tests.includes(
+        'scripts/__tests__/developer-agent-bundle.test.mjs'
+      ),
+      input
+    )
+  }
+
+  for (const input of [
+    '.agents/skills/frontend-design/run.mjs',
+    '.agents/skills/frontend-design/package.json'
+  ]) {
+    assert.ok(
+      classifyChanges([input], manifests).unknownPaths.includes(input),
+      input
+    )
+  }
+})
