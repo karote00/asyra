@@ -104,7 +104,8 @@ test('release validation covers build, tests, dependencies, collaboration, and g
     'yarn clean',
     'yarn react:build',
     'yarn lint',
-    'yarn test:workspaces:ci',
+    'yarn test:scripts',
+    'yarn turbo run test:ci --filter=@asyra/asyra-design... --concurrency=1',
     'yarn deps:validate',
     'yarn workspace @asyra/asyra-design test:e2e:collaboration',
     'yarn release:app:check --prod=asyra-design',
@@ -305,22 +306,27 @@ test('Asyra Design excludes repository-only fixtures and live benchmarks from th
     'test:e2e:ai-crdt-attribution:1280',
     'test:e2e:ai-crdt-attribution:320',
     'test:e2e:ai-crdt-video',
-    'test:live:taipei-101'
+    'test:live:taipei-101',
+    'verify:conversation',
+    'test:knowledge-evidence'
   ])
-  assert.deepEqual(config.removeScriptArguments, {
-    'test:server-response-harness': [
-      'server/__tests__/action-batch.test.ts',
-      'test-data/ai-drawing/__tests__/action-batch-interceptor.test.ts',
-      'src/ai/__tests__/detailed-tabby.test.ts',
-      'server/__tests__/basic-api-contracts.test.ts'
-    ],
-    'test:local': [
-      '__tests__/prepared-server-response-artifacts.test.mjs',
-      '__tests__/playwright-config.test.mjs',
-      'src/common-apis/element/__tests__/vector-parent-creation.test.ts',
-      '__tests__/taipei-101-live-contract.test.mjs'
-    ]
-  })
+  const generated = JSON.parse(
+    readFileSync(path.join(repositoryRoot, config.dest, 'package.json'), 'utf8')
+  )
+
+  for (const name of config.removeScripts) {
+    assert.ok(manifest.scripts[name], name)
+    assert.equal(generated.scripts[name], undefined, name)
+  }
+
+  for (const [name, removed] of Object.entries(config.removeScriptArguments)) {
+    const retained = generated.scripts[name].split(/\s+/u)
+
+    for (const file of removed) {
+      assert.equal(retained.includes(file), false, file)
+    }
+  }
+
   assert.equal(
     existsSync(
       path.join(

@@ -20,7 +20,7 @@ interface ExportDelivery {
   create(blob: Blob): string
   release(url: string): void
   download(url: string, filename: string): void
-  digest(bytes: Uint8Array): Promise<string>
+  digest(bytes: ReturnType<TextEncoder['encode']>): Promise<string>
 }
 const source: ExportSource = {
   save: () => core.save(),

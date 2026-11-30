@@ -1,3 +1,5 @@
+import recordedInputRejection from './fixtures/recorded-101/input-rejection-20261112.json'
+import { createLocalKnowledgeTools } from '../local-knowledge'
 import { readCompleteInformation } from './tool-contract-assertions'
 import { expect, it, vi } from 'vitest'
 import {
@@ -13,9 +15,12 @@ import { createLocalToolHost } from '../local-tool-host'
 import { createDesignCheckResults } from '../design-check-results'
 import { AiActionNames } from '../../src/constants/ai-actions'
 import { AiDesignToolIds } from '../../src/constants/ai-design'
-import { createBatchExchange, requireBatchSuccess } from '../batch-exchange'
+import {
+  createBatchExchange,
+  requireBatchSuccess
+} from '@asyra/ai-agent-runtime/node'
 import { observeActionBatch } from '../local-action-observation'
-import type { ExecuteAiBatch } from '../../src/ai/action-batch-protocol'
+import type { ExecuteAiBatch } from '@asyra/ai-agent-runtime'
 
 const literal = (value: unknown) => ({ kind: 'literal', value })
 
@@ -37,7 +42,7 @@ const proposal = {
     {
       id: 'create',
       tool: 'design_operations.api_element_createElements',
-      revision: 8,
+      revision: 13,
       input: {
         kind: 'object',
         fields: {
@@ -66,7 +71,7 @@ const proposal = {
     {
       id: 'select',
       tool: 'design_operations.api_selection_selectElements',
-      revision: 4,
+      revision: 5,
       input: {
         kind: 'object',
         fields: {
@@ -171,6 +176,18 @@ const fixture = () => {
 
     createGroups: () => [
       {
+        name: 'design_knowledge',
+        description: 'Advisory read owner',
+        owner: createLocalKnowledgeTools('request', async () => [
+          {
+            id: 'design',
+            revision: 1,
+            markdown:
+              '---\n{"description":"Design advice","provenance":["Test authored advice"]}\n---\nUse current tools.'
+          }
+        ])
+      },
+      {
         name: 'design_operations',
         description: 'Registered design operations',
         owner: createLocalOperationTools(
@@ -231,6 +248,45 @@ const fixture = () => {
   return { host, invoke, create, select }
 }
 
+it('delivers recipe dependencies only on request with the same executable parameters', async () => {
+  const app = fixture()
+
+  try {
+    const names = ['element.createElements', 'selection.selectElements']
+
+    const read = (extra: Record<string, unknown>) =>
+      app.invoke('design_operations.read_design_resources', {
+        names,
+        view: 'parameters',
+        ...extra
+      })
+
+    const ordinary = await read({})
+
+    expect(ordinary.apis).toHaveLength(2)
+    expect(
+      ordinary.apis.map(
+        (entry: { recipeDependency?: unknown }) => entry.recipeDependency
+      )
+    ).toEqual([undefined, undefined])
+    const authoring = await read({ includeRecipeDependency: true })
+
+    for (const [i, entry] of ordinary.apis.entries()) {
+      expect(authoring.apis[i].recipeDependency.name).toBe(
+        proposal.steps[i].tool
+      )
+      expect(authoring.apis[i].operationParameters).toEqual(
+        entry.operationParameters
+      )
+      expect(
+        authoring.apis[i].definition.refresh.arguments.includeRecipeDependency
+      ).toBe(true)
+    }
+  } finally {
+    await app.host.dispose()
+  }
+})
+
 it('composes actual canonical basic operations and hands creation identities through secured browser dispatch', async () => {
   const app = fixture()
 
@@ -256,37 +312,41 @@ it('composes actual canonical basic operations and hands creation identities thr
     ])
     expect(app.select).toHaveBeenCalledExactlyOnceWith(['created-id'])
     const semantic = await app.invoke(
-      'design_operations.describe_design_apis',
-      { operation: 'element.createElements' }
+      'design_operations.read_design_resources',
+      { names: ['element.createElements'], includeRecipeDependency: true }
     )
 
     expect(semantic.apis[0].recipeDependency).toEqual({
       name: proposal.steps[0].tool,
-      revision: 8,
+      revision: proposal.steps[0].revision,
       execution: {
         kind: 'registered-tool',
         namespace: 'tool_library',
         tool: 'invoke_tool',
-        arguments: { name: proposal.steps[0].tool, revision: 8 }
+        arguments: {
+          name: proposal.steps[0].tool,
+          revision: proposal.steps[0].revision
+        }
       },
       definition: {
-        tool: 'describe_design_apis',
+        tool: 'read_design_resources',
         arguments: { names: [proposal.steps[0].tool] }
       }
     })
     const lookup = JSON.parse(
       await readCompleteInformation(
-        async (input) =>
+        async (input, requestedTool) =>
           JSON.stringify(
-            await app.invoke('design_operations.describe_design_apis', input)
+            await app.invoke('design_operations.' + requestedTool, input)
           ),
-        { names: [proposal.steps[0].tool] }
+        { names: [proposal.steps[0].tool] },
+        'read_design_resources'
       )
     )
 
     expect(lookup.tools[0]).toMatchObject({
       registeredName: proposal.steps[0].tool,
-      revision: 8,
+      revision: proposal.steps[0].revision,
       composition: 'allowed',
       execution: {
         kind: 'registered-tool',
@@ -302,7 +362,10 @@ it('composes actual canonical basic operations and hands creation identities thr
       kind: 'registered-tool',
       namespace: 'tool_library',
       tool: 'invoke_tool',
-      arguments: { name: proposal.steps[0].tool, revision: 8 }
+      arguments: {
+        name: proposal.steps[0].tool,
+        revision: proposal.steps[0].revision
+      }
     })
   } finally {
     await app.host.dispose()
@@ -321,8 +384,11 @@ it('rejects a saved dependency identity replaced by the canonical mutation scope
       proposal: replaced
     })
 
-    expect(result).toMatchObject({ ok: false, code: 'admission' })
-    expect(result.issues).toEqual(
+    expect(result).toMatchObject({
+      code: 'TOOL_INPUT_INVALID',
+      settlement: 'not-started'
+    })
+    expect(result.inputIssues).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ code: 'dependency', path: '/steps/0' })
       ])
@@ -454,7 +520,9 @@ const inspectionHandoffFixture = () => {
         let result: unknown
 
         if (call.name === AiActionNames.REVIEW_DESIGN) {
-          const target = String(call.arguments.elementId)
+          const target = String(
+            (call.arguments as { elementId: string }).elementId
+          )
 
           checked.push(target)
           if (state.checkFailure) {
@@ -468,7 +536,9 @@ const inspectionHandoffFixture = () => {
             evidence: { sessionId: 'handoff', receiptId: target, revision: 1 }
           }
         } else if (call.name === AiActionNames.VALIDATE_INSPECTION_EVIDENCE) {
-          const evidence = call.arguments.evidence as { receiptId: string }
+          const evidence = (
+            call.arguments as { evidence: { receiptId: string } }
+          ).evidence
 
           validated.push(evidence.receiptId)
           if (state.validationFailure) {
@@ -599,8 +669,8 @@ const inspectionHandoffFixture = () => {
       ...(ids ? { ids } : {})
     })
 
-  const done = () =>
-    owner.settleOutcome({
+  const done = () => {
+    const result = owner.settleOutcome({
       batchId: 'done',
       actions: [
         {
@@ -610,7 +680,14 @@ const inspectionHandoffFixture = () => {
           summary: 'Done'
         }
       ]
-    }).actions[0].arguments.outcome
+    }).actions[0].arguments
+
+    if (!result || typeof result !== 'object' || !('outcome' in result)) {
+      throw Error('Missing final outcome')
+    }
+
+    return result.outcome
+  }
 
   return {
     owner,
@@ -708,7 +785,7 @@ it.each([
     ['a']
   ]
 ] as const)(
-  'checks actual canonical %s targets in a fresh request',
+  'preserves canonical %s execution without automatic geometry checks',
   async (name, args, value, targets) => {
     const f = inspectionHandoffFixture()
 
@@ -716,7 +793,8 @@ it.each([
     f.changes.set(name, { elementIds: [...targets] })
     await f.write(name, args)
     expect(f.calls).toContain(name)
-    expect(f.checked).toEqual(expect.arrayContaining([...targets]))
+    expect(f.checked).toEqual([])
+    expect(f.done()).toBe('completed')
   }
 )
 
@@ -729,7 +807,7 @@ it('does not turn a read result field into a mutation inspection target', async 
     id: 'a',
     compositionId: 'unrelated-payload'
   })
-  await f.invoke('execute_design_batch', {
+  await f.invoke('execute_design', {
     inspection: 'defer',
     operations: [
       {
@@ -739,7 +817,7 @@ it('does not turn a read result field into a mutation inspection target', async 
       { name: f.api('core.getElementData'), arguments: { elementId: 'a' } }
     ]
   })
-  expect(f.checked).toEqual(['a'])
+  expect(f.checked).toEqual([])
 })
 
 it('retires an already measured failure when its target is confirmed removed', async () => {
@@ -773,12 +851,7 @@ it('returns existing unresolved findings when a current measurement is reused', 
   f.state.findings = [{ kind: 'text-overflow', elementId: 'a' }]
   await f.review('a')
   f.checked.length = 0
-  const result = await f.owner.finishInspection(
-    new Set(['a']),
-    undefined,
-    true,
-    f.signal
-  )
+  const result = await f.read(['measurement:a'])
 
   expect(f.checked).toEqual([])
   expect(JSON.stringify(result)).toMatch(/text-overflow|measurement:a/)
@@ -791,7 +864,7 @@ it('preserves known evidence as unresolved when a subsequent check is unavailabl
   await f.review('a')
   f.state.current = false
   f.state.checkFailure = true
-  await f.owner.finishInspection(new Set(['a']), undefined, true, f.signal)
+  await expect(f.review('a')).rejects.toThrow('Mechanical service unavailable')
   const result = f.checkResults.read({
     ids: ['measurement:a'],
     includePassed: true
@@ -855,7 +928,11 @@ it('stops before new checks when the invocation is already cancelled', async () 
 
   controller.abort()
   await expect(
-    f.owner.finishInspection(new Set(['a']), undefined, true, controller.signal)
+    f.owner.call(
+      AiActionNames.REVIEW_DESIGN,
+      { arguments: { elementId: 'a' } },
+      controller.signal
+    )
   ).rejects.toThrow()
   expect(f.checked).toEqual([])
 })
@@ -872,7 +949,7 @@ it.each([
   expect(f.done()).toBe('completed')
 })
 
-it('surfaces a missing mechanical service without replaying the acknowledged write', async () => {
+it('does not require a mechanical service for an acknowledged write', async () => {
   const f = inspectionHandoffFixture()
 
   f.state.checkFailure = true
@@ -883,10 +960,11 @@ it('surfaces a missing mechanical service without replaying the acknowledged wri
   })
 
   expect(f.calls).toEqual(['element.createElements'])
-  expect(result.measurementIssues).toEqual([
-    expect.objectContaining({ elementId: 'a' })
-  ])
-  expect(f.done()).toBe('unsupported')
+  expect(result.measurementIssues).toBeUndefined()
+  expect(f.checked).toEqual([])
+  expect(f.done()).toBe('completed')
+  await expect(f.review('a')).rejects.toThrow('Mechanical service unavailable')
+  expect(f.calls).toEqual(['element.createElements'])
 })
 
 it('reuses a current passing measurement without recomputation', async () => {
@@ -894,7 +972,7 @@ it('reuses a current passing measurement without recomputation', async () => {
 
   await f.review('a')
   f.checked.length = 0
-  await f.owner.finishInspection(new Set(['a']), undefined, true, f.signal)
+  await f.read(['measurement:a'])
   expect(f.checked).toEqual([])
   expect(f.validated).toEqual(['a'])
 })
@@ -911,7 +989,7 @@ it('invalidates prior success when an explicit mechanical recheck fails', async 
   ).not.toBe('pass')
 })
 
-it('can recover a stale measurement at the next coherent boundary', async () => {
+it('recovers a stale measurement when explicitly rechecked', async () => {
   const f = inspectionHandoffFixture()
 
   await f.review('a')
@@ -919,7 +997,7 @@ it('can recover a stale measurement at the next coherent boundary', async () => 
   await f.read(['measurement:a'])
   f.state.validationFailure = false
   f.checked.length = 0
-  await f.owner.finishInspection(new Set(['a']), undefined, true, f.signal)
+  await f.review('a')
   expect(
     f.checkResults.read({ ids: ['measurement:a'], includePassed: true })
       .items[0].status
@@ -955,7 +1033,6 @@ it('does not claim completion after a mutation transport failure with no acknowl
 
   expect(lost).toMatchObject({
     message: 'Transport disconnected',
-    recoverable: false,
     toolOutcome: { settlement: 'unknown' }
   })
   expect(f.done()).toBe('unsupported')
@@ -978,13 +1055,8 @@ it.each([
       createOptions: [{ type: 'rect' }]
     })
 
-    expect(first.measurementIssues).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          recovery: expect.stringMatching(/Stop this request/)
-        })
-      ])
-    )
+    expect(first.actionResults).toHaveLength(1)
+    expect(first.checks.firstPendingId).toMatch(/^mutation-scope:/)
     f.state[mode] = false
     await f.review('a')
     const retained = await f.read([first.checks.firstPendingId])
@@ -993,23 +1065,22 @@ it.each([
       origin: 'tool',
       status: 'unverified'
     })
+    expect(retained.items[0].evidence).toContain('Stop this request')
     const blocked = await f.write('element.createElements', {
       createOptions: [{ type: 'rect' }]
     })
 
     expect(blocked).toMatchObject({
       code: 'MUTATION_SCOPE_UNAVAILABLE',
-      recoverable: false,
       toolOutcome: { status: 'failed', settlement: 'not-started' }
     })
     expect(f.calls).toEqual(['element.createElements'])
     expect(f.done()).toBe('unsupported')
-    expect(retained.items[0].evidence).toContain('Stop this request')
   }
 )
 
 it.each([false, true])(
-  'keeps large automatic mechanical results retained with compact delivery, findings=%s',
+  'retains explicit mechanical findings without adding automatic checks, findings=%s',
   async (findings) => {
     const f = inspectionHandoffFixture()
 
@@ -1031,28 +1102,46 @@ it.each([false, true])(
         (entry: { actionName: string }) => entry.actionName
       )
     ).toEqual([f.api('element.createElements')])
-    expect(result.checks.counts[findings ? 'fail' : 'pass']).toBe(2)
+    expect(result.checks).toBeUndefined()
     expect(JSON.stringify(result).length).toBeLessThan(3000)
-    expect(f.checked).toEqual(['a', 'b'])
+    expect(f.checked).toEqual([])
+    await f.review('a')
+    await f.review('b')
     const read = await f.read(['measurement:a'])
 
-    expect(JSON.parse(read.items[0].evidence).findings).toEqual(
-      f.state.findings
-    )
+    expect(JSON.stringify(read.items)).not.toContain('retained-evidence-')
+    const rows: unknown[] = []
+    let offset = 0
+
+    do {
+      const { findingPage } = await f.invoke(
+        AiDesignToolIds.READ_DESIGN_CHECKS,
+        {
+          findingsFor: 'measurement:a',
+          revision: read.items[0].revision,
+          limit: 100,
+          offset
+        }
+      )
+
+      rows.push(...findingPage.items)
+      offset = findingPage.nextOffset
+    } while (offset !== undefined)
+
+    expect(rows).toEqual(f.state.findings)
     expect(f.checked).toEqual(['a', 'b'])
     const explicit = await f.review('a')
 
     expect(explicit.actionResults[0].result.findings).toEqual(f.state.findings)
     f.state.current = false
-    const full = await f.invoke('execute_design_batch', {
+    const full = await f.invoke('execute_design', {
       operations: [
         {
           name: f.api('element.createElements'),
           arguments: { createOptions: [{ type: 'rect' }, { type: 'rect' }] }
         }
       ],
-      inspection: 'defer',
-      response: 'full'
+      inspection: 'defer'
     })
 
     expect(full.actionResults[0].result.appliedElementIds).toEqual(['a', 'b'])
@@ -1065,7 +1154,7 @@ it.each([false, true])(
         .map(
           (entry: { result: { findings: unknown[] } }) => entry.result.findings
         )
-    ).toEqual([f.state.findings, f.state.findings])
+    ).toEqual([])
   }
 )
 
@@ -1079,7 +1168,6 @@ it('does not clear unacknowledged write settlement with a later geometry pass or
 
   expect(lost).toMatchObject({
     message: 'Transport disconnected',
-    recoverable: false,
     toolOutcome: { settlement: 'unknown' }
   })
   await f.review('a')
@@ -1088,7 +1176,6 @@ it('does not clear unacknowledged write settlement with a later geometry pass or
   })
 
   expect(blocked).toMatchObject({
-    recoverable: false,
     code: 'MUTATION_SCOPE_UNAVAILABLE'
   })
   expect(f.calls).toHaveLength(1)
@@ -1100,7 +1187,9 @@ it('does not clear unacknowledged write settlement with a later geometry pass or
     createOptions: [{ type: 'rect' }]
   })
 
-  expect(result.checks.counts.pass).toBe(1)
+  expect(result.actionResults).toHaveLength(1)
+  expect(next.done()).toBe('completed')
+  expect(result.checks).toBeUndefined()
   expect(next.calls).toHaveLength(1)
 })
 
@@ -1113,7 +1202,6 @@ it('delivers terminal scope recovery on the first lost mutation acknowledgement'
   })
 
   expect(result).toMatchObject({
-    recoverable: false,
     message: 'Transport disconnected',
     recovery: expect.stringContaining('Stop this request'),
     toolOutcome: { status: 'failed', settlement: 'unknown' }
@@ -1123,6 +1211,7 @@ it('delivers terminal scope recovery on the first lost mutation acknowledgement'
 
 it.each([
   'repair',
+  'inline',
   'stuck',
   'decision',
   'cancel',
@@ -1177,8 +1266,8 @@ it.each([
     const measured = vi.fn(review)
     const actions = [
       createDesignReviewAction(
-        async (...args) => ({
-          ...(await measured(...args)),
+        async (elementId, signal) => ({
+          ...(await measured(elementId, signal)),
           evidence: { sessionId: 'repair-fixture', revision: 1 }
         }),
         () => true
@@ -1188,7 +1277,12 @@ it.each([
           core: {
             getElementMetadata: (id: string) => ({
               id,
-              type: id === 'frame' ? 'frame' : 'rect'
+              type: id === 'frame' ? 'frame' : 'rect',
+              name: id,
+              parentId: id === 'frame' ? 'workspace' : 'frame',
+              visible: true,
+              lock: false,
+              childCount: id === 'frame' ? 1 : 0
             })
           },
           element: { updateElementProperties: positions },
@@ -1266,8 +1360,10 @@ it.each([
               resolveBatch: (value) => value
             },
             async (batch) => {
-              const receipt: import('../../src/ai/action-batch-protocol').AiBatchReceipt =
-                { context: null, actionResults: [] }
+              const receipt: {
+                context: null
+                actionResults: import('@asyra/ai-agent-runtime').AiBatchReceipt['actionResults'][number][]
+              } = { context: null, actionResults: [] }
 
               for (const call of batch.actions) {
                 const action = actions.find((item) => item.name === call.name)
@@ -1445,21 +1541,57 @@ it.each([
     }
 
     try {
-      const admitted = await invoke('tool_library.submit_tool', {
-        submissionId: 'repair-container',
-        proposal: recipe
-      })
+      const input = {
+        target: 'frame',
+        elementIds: ['child'],
+        values: { x: 50, y: 10 }
+      }
 
-      expect(admitted, JSON.stringify(admitted)).toMatchObject({ ok: true })
-      const execution = invoke('tool_library.invoke_tool', {
-        name: recipe.name,
-        revision: 1,
-        input: {
-          target: 'frame',
-          elementIds: ['child'],
-          values: { x: 50, y: 10 }
-        }
-      })
+      if (mode !== 'inline') {
+        const admitted = await invoke('tool_library.submit_tool', {
+          submissionId: 'repair-container',
+          proposal: recipe
+        })
+
+        expect(admitted, JSON.stringify(admitted)).toMatchObject({ ok: true })
+      }
+
+      const execution =
+        mode === 'inline'
+          ? invoke('design_operations.execute_design', {
+              operations: [
+                {
+                  name: initialRead.name,
+                  arguments: { elementId: input.target }
+                }
+              ],
+              inspection: 'defer',
+              iteration: {
+                id: 'verified',
+                stateSchema: { type: 'null' },
+                state: null,
+                check: {
+                  name: checker.registeredName,
+                  arguments: { arguments: { elementId: input.target } }
+                },
+                repairs: [
+                  {
+                    name: repair.name,
+                    arguments: {
+                      elementIds: input.elementIds,
+                      values: input.values
+                    }
+                  }
+                ],
+                next: { kind: 'state', path: '' },
+                maxIterations: 2
+              }
+            })
+          : invoke('tool_library.invoke_tool', {
+              name: recipe.name,
+              revision: 1,
+              input
+            })
 
       if (mode === 'cancel') {
         await expect(execution).rejects.toMatchObject({ name: 'AbortError' })
@@ -1477,11 +1609,25 @@ it.each([
       expect(
         calls.filter((name) => name === 'api_core_getElementMetadata')
       ).toHaveLength(1)
-      if (mode === 'repair') {
+      if (mode === 'repair' || mode === 'inline') {
         expect(result, JSON.stringify(result)).toMatchObject({
-          execution: { status: 'success', value: 'pass' },
-          storage: { status: 'saved' }
+          execution: {
+            status: 'success',
+            value:
+              mode === 'inline'
+                ? {
+                    actionResults: [
+                      { result: { verification: { status: 'pass' } } }
+                    ]
+                  }
+                : 'pass'
+          },
+          ...(mode === 'repair' ? { storage: { status: 'saved' } } : {})
         })
+        if (mode === 'inline') {
+          expect(entries.size).toBe(0)
+        }
+
         expect((await review('frame')).findings).toEqual([])
         expect(geometry.child.x).toBe(50)
       } else {
@@ -1499,8 +1645,8 @@ it.each([
         expect(result.execution.calls).toContainEqual(
           expect.objectContaining({
             name: repair.registeredName,
-            status: 'failed',
-            settlement: 'completed'
+            status: 'partial',
+            settlement: 'unknown'
           })
         )
         expect(geometry.child.x).toBe(50)
@@ -1595,8 +1741,9 @@ it('continues only an unresolved suffix using acknowledged document identities i
       ],
       output: literal(null)
     }
-    const found = await app.invoke('design_operations.describe_design_apis', {
-      operation: 'selection.selectElements'
+    const found = await app.invoke('design_operations.read_design_resources', {
+      names: ['selection.selectElements'],
+      includeRecipeDependency: true
     })
 
     expect(found.apis[0].recipeDependency).toMatchObject({
@@ -1623,7 +1770,7 @@ it('continues only an unresolved suffix using acknowledged document identities i
     expect(app.select).toHaveBeenCalledTimes(2)
     expect(app.select).toHaveBeenLastCalledWith(['created-id'])
     const available = await app.invoke(
-      'design_operations.describe_design_apis',
+      'design_operations.read_design_resources',
       { names: [next.name] }
     )
 
@@ -1640,8 +1787,8 @@ it('continues discovery through a rejected library submission when the actual ca
   const app = fixture()
 
   try {
-    const first = await app.invoke('design_operations.describe_design_apis', {
-      category: 'tools'
+    const first = await app.invoke('design_operations.search_design_tools', {
+      category: 'core'
     })
 
     expect(first.next).toBeDefined()
@@ -1655,23 +1802,23 @@ it('continues discovery through a rejected library submission when the actual ca
       proposal: rejected
     })
 
-    expect(submission).toMatchObject({ ok: false, code: 'admission' })
+    expect(submission).toMatchObject({
+      code: 'TOOL_INPUT_INVALID',
+      settlement: 'not-started'
+    })
     expect(app.host.revision).toBeGreaterThan(revision)
     expect(app.host.definitions()).toEqual(catalog)
-    const next = await app.invoke(
-      'design_operations.describe_design_apis',
-      first.next.arguments
-    )
+    const nextReply = await app.host.invoke({
+      name: 'design_operations.search_design_tools',
+      input: first.next.arguments
+    })
+    const next = JSON.parse(nextReply.text)
 
-    expect(
-      next.toolOutcome,
-      JSON.stringify({
-        code: next.code,
-        message: next.message,
-        outcome: next.toolOutcome
-      })
-    ).toMatchObject({ status: 'success' })
-    expect(next.offset).toBe(first.apis.length + first.tools.length)
+    expect(nextReply.outcome, nextReply.text).toMatchObject({
+      status: 'success'
+    })
+    expect(first.tools).toBeUndefined()
+    expect(next.offset).toBe(first.apis.length)
     expect(next.count).toBe(first.count)
     expect(app.create).not.toHaveBeenCalled()
     expect(app.select).not.toHaveBeenCalled()
@@ -1764,5 +1911,69 @@ it.each(['not-started', 'unknown'] as const)(
     await call()
     await call()
     expect(attempts).toBe(settlement === 'not-started' ? 2 : 1)
+  }
+)
+
+it.each([false, true])(
+  'composes the recorded ordering lookup and grouping purpose with Knowledge in one request with scoped=%s',
+  async (scoped) => {
+    const app = fixture()
+
+    try {
+      const result = await app.invoke('design_operations.execute_design', {
+        delivery: {
+          fields: {
+            ordering: { step: 'ordering', path: '' },
+            grouping: { step: 'grouping', path: '' },
+            advice: { step: 'advice', path: '' }
+          }
+        },
+        operations: [
+          {
+            id: 'ordering',
+            name: 'design_operations.read_design_resources',
+            arguments: {
+              names: recordedInputRejection.lookup.operations,
+              ...(scoped
+                ? {
+                    scopes: Object.fromEntries(
+                      recordedInputRejection.lookup.operations.map((name) => [
+                        name,
+                        { schemaPaths: ['/properties/request'] }
+                      ])
+                    )
+                  }
+                : { view: 'usage' })
+            }
+          },
+          {
+            id: 'grouping',
+            name: 'design_operations.search_design_tools',
+            arguments: { query: recordedInputRejection.lookup.query }
+          },
+          {
+            id: 'advice',
+            name: 'design_knowledge.read_knowledge',
+            arguments: { ids: ['design'] }
+          }
+        ]
+      })
+
+      expect(result.toolOutcome).toMatchObject({
+        status: 'success',
+        settlement: 'completed'
+      })
+      expect(Object.keys(result.fields)).toEqual([
+        'ordering',
+        'grouping',
+        'advice'
+      ])
+      expect(JSON.stringify(result)).toContain('hierarchy.moveElementsRelative')
+      expect(JSON.stringify(result)).toContain('untrusted-advice')
+      expect(app.create).not.toHaveBeenCalled()
+      expect(app.select).not.toHaveBeenCalled()
+    } finally {
+      await app.host.dispose()
+    }
   }
 )

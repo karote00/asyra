@@ -1,33 +1,44 @@
-import { admitsConversationContext } from '../src/ai/conversation-context'
-import {
-  createExecutionRecordSink,
-  createRecordCollector,
-  ExecutionRecordCollectionError,
-  createFileRecordCollector
-} from '@asyra/ai-agent-runtime/node'
-import type {
-  AiToolProgress,
-  ExecuteAiBatch
-} from '../src/ai/action-batch-protocol'
-import { admitsLocalProviderRequest } from './local-request-admission'
-import { createHash, randomUUID } from 'node:crypto'
-import { Buffer } from 'node:buffer'
-import { existsSync, readFileSync } from 'node:fs'
-import { readFile } from 'node:fs/promises'
-import type { IncomingMessage, ServerResponse } from 'node:http'
-import { createBatchExchange } from './batch-exchange'
-import {
-  ACTION_BATCH_ENDPOINT,
-  AI_EXECUTION_RECORD_ENDPOINT,
-  AI_BATCH_RECEIPT_HEADER,
-  AI_BATCH_EXECUTION_HEADER,
-  AI_BATCH_MAXIMUM_REQUEST_BYTES
-} from '../src/ai/action-batch-endpoint'
 import type {
   AiActionBatch,
   AiJsonValue,
-  AiProviderInput
-} from '../src/ai/action-batch-protocol'
+  AiProviderInput,
+  AiToolProgress,
+  ExchangeConversationResults,
+  ExecuteAiBatch
+} from '@asyra/ai-agent-runtime'
+import { AiToolContractError } from '@asyra/ai-agent-runtime'
+import {
+  createBatchExchange,
+  createExecutionRecordSink,
+  createFileRecordCollector,
+  createRecordCollector,
+  ExecutionRecordCollectionError
+} from '@asyra/ai-agent-runtime/node'
+import { Buffer } from 'node:buffer'
+import { createHash, randomUUID } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import {
+  ACTION_BATCH_ENDPOINT,
+  AI_BATCH_EXECUTION_HEADER,
+  AI_BATCH_MAXIMUM_REQUEST_BYTES,
+  AI_BATCH_RECEIPT_HEADER,
+  AI_EXECUTION_RECORD_ENDPOINT
+} from '../src/ai/action-batch-endpoint'
+import { admitsConversationContext } from '../src/ai/conversation-context'
+import { AiToolFailureCodes } from '../src/constants/ai-design'
+import { modelFailureCode } from './ai-model-contract'
+import {
+  createDefaultAiModelSources,
+  type AiModelSource
+} from './ai-model-sources'
+import type { EvaluationReportSessions } from './evaluation-report-sessions'
+import {
+  createEvaluationReportSessions,
+  evaluationReportSessionEndpoint
+} from './evaluation-report-sessions'
+import { admitsLocalProviderRequest } from './local-request-admission'
 
 const sampleRoot = new URL('../samples/crdt-7076/', import.meta.url)
 const sampleInstructionUrl = new URL('instruction.txt', sampleRoot)
@@ -53,6 +64,7 @@ type MiddlewareNext = (error?: unknown) => void
 
 export class ActionBatchServerError extends Error {
   readonly code:
+    | 'ACTION_BATCH_SESSION_UNAVAILABLE'
     | 'ACTION_BATCH_ABORTED'
     | 'ACTION_BATCH_INVALID_INPUT'
     | 'ACTION_BATCH_MODEL_CONFIGURATION_REQUIRED'
@@ -76,6 +88,13 @@ const modelFailureDescriptions = new Map<
   string,
   [ActionBatchServerError['code'], string]
 >([
+  [
+    'AI_MODEL_BACKEND_SESSION_UNAVAILABLE',
+    [
+      'ACTION_BATCH_SESSION_UNAVAILABLE',
+      'The previous AI session is unavailable or its tools changed. Start a new conversation.'
+    ]
+  ],
   [
     'AI_MODEL_BACKEND_TIMEOUT',
     ['ACTION_BATCH_MODEL_TIMEOUT', 'The AI request timed out.']
@@ -181,6 +200,9 @@ export type RequestModelActionBatch = (
   options: {
     readonly signal?: AbortSignal
     readonly onProgress?: (event: AiToolProgress) => void
+    readonly resultContext?: ExchangeConversationResults
+    readonly sources?: readonly AiModelSource[]
+    readonly reportSessions?: EvaluationReportSessions
     readonly executeBatch?: ExecuteAiBatch
   }
 ) => Promise<AiActionBatch>
@@ -202,6 +224,9 @@ export const resolveActionBatchRequest = async (
   options: {
     readonly requestModelActionBatch?: RequestModelActionBatch
     readonly onProgress?: (event: AiToolProgress) => void
+    readonly resultContext?: ExchangeConversationResults
+    readonly sources?: readonly AiModelSource[]
+    readonly reportSessions?: EvaluationReportSessions
     readonly executeBatch?: ExecuteAiBatch
     readonly requestId?: string
     readonly signal?: AbortSignal
@@ -256,13 +281,20 @@ export const resolveActionBatchRequest = async (
     batch = await requestModelActionBatch(input, {
       signal: options.signal,
       onProgress: options.onProgress,
+      resultContext: options.resultContext,
+      sources: options.sources,
+      ...(options.reportSessions
+        ? { reportSessions: options.reportSessions }
+        : {}),
       executeBatch: options.executeBatch
     })
   } catch (error) {
     const code = readErrorCode(error)
 
     const description =
-      code === undefined ? undefined : modelFailureDescriptions.get(code)
+      code === undefined
+        ? undefined
+        : modelFailureDescriptions.get(modelFailureCode(code))
 
     if (description) {
       throw new ActionBatchServerError(...description)
@@ -355,12 +387,15 @@ const readJsonBody = async (
 
 export const createActionBatchMiddleware = (
   options: {
+    readonly sources?: readonly AiModelSource[]
     readonly createRecordingSink?: () => ReturnType<
       typeof createExecutionRecordSink
     >
     readonly requestModelActionBatch?: RequestModelActionBatch
   } = {}
 ) => {
+  const sources = options.sources ?? createDefaultAiModelSources()
+  const reportSessions = createEvaluationReportSessions()
   const exchange = createBatchExchange()
   const collector = options.createRecordingSink
     ? createRecordCollector({ createSink: options.createRecordingSink })
@@ -369,12 +404,62 @@ export const createActionBatchMiddleware = (
           process.env.AI_EXECUTION_RECORD_DIR?.trim() || 'tmp/ai-executions'
       })
 
-  const middleware = async (
+  const controllers = new Set<AbortController>()
+  const pending = new Set<Promise<void>>()
+  let disposed = false
+  let disposal: Promise<void> | undefined
+
+  const handle = async (
     request: IncomingMessage,
     response: ServerResponse,
     next: MiddlewareNext
   ): Promise<void> => {
     const url = new URL(request.url ?? '/', 'http://app.local')
+
+    if (url.pathname === evaluationReportSessionEndpoint) {
+      if (request.method !== 'POST' || !admitsLocalProviderRequest(request)) {
+        sendJson(response, 403, { code: 'EVALUATION_REPORT_FORBIDDEN' })
+
+        return
+      }
+
+      try {
+        const command = await readJsonBody(
+          request,
+          new AbortController().signal
+        )
+
+        if (!isRecord(command) || typeof command.sessionId !== 'string') {
+          throw Error('A session identity is required')
+        }
+
+        if (command.operation === 'status') {
+          sendJson(response, 200, reportSessions.status(command.sessionId))
+        } else if (
+          command.operation === 'ask' &&
+          typeof command.question === 'string'
+        ) {
+          // Reader disconnect does not cancel inference; recording has its own receipt.
+          sendJson(
+            response,
+            200,
+            await reportSessions.ask(command.sessionId, command.question)
+          )
+        } else if (command.operation === 'close') {
+          await reportSessions.close(command.sessionId)
+          sendJson(response, 200, reportSessions.status(command.sessionId))
+        } else {
+          throw Error('Invalid evaluation report operation')
+        }
+      } catch (error) {
+        sendJson(response, 409, {
+          code: 'EVALUATION_REPORT_UNAVAILABLE',
+          message: error instanceof Error ? error.message : String(error)
+        })
+      }
+
+      return
+    }
 
     if (url.pathname === AI_EXECUTION_RECORD_ENDPOINT) {
       if (request.method !== 'POST' || !admitsLocalProviderRequest(request)) {
@@ -414,16 +499,18 @@ export const createActionBatchMiddleware = (
       return
     }
 
-    if (
-      process.env.AI_PROVIDER_BACKEND?.trim() === 'local-codex' &&
-      !admitsLocalProviderRequest(request)
-    ) {
+    if (!admitsLocalProviderRequest(request)) {
       sendJson(response, 403, { code: 'ACTION_BATCH_LOCAL_PROVIDER_FORBIDDEN' })
 
       return
     }
 
     const controller = new AbortController()
+
+    controllers.add(controller)
+    if (disposed) {
+      controller.abort('service disposed')
+    }
 
     const abort = () => controller.abort('request closed')
 
@@ -466,23 +553,63 @@ export const createActionBatchMiddleware = (
         request.headers[AI_BATCH_EXECUTION_HEADER] === '1' &&
         request.headers.accept?.includes('application/x-ndjson') &&
         admitsLocalProviderRequest(request)
+
+      const writeFrame = (frame: unknown) => {
+        if (response.destroyed || response.writableEnded) {
+          throw new Error('Request closed')
+        }
+
+        if (!response.headersSent) {
+          response.setHeader('content-type', 'application/x-ndjson')
+        }
+
+        response.write(JSON.stringify(frame) + '\n')
+      }
+
       const batch = await resolveActionBatchRequest(
         input as unknown as AiProviderInput,
         {
           ...(canExecute
             ? {
                 executeBatch: (prepared) =>
-                  exchange.execute(prepared, controller.signal, (frame) => {
-                    if (response.destroyed || response.writableEnded) {
-                      throw new Error('Request closed')
-                    }
+                  exchange.execute(prepared, controller.signal, writeFrame),
 
-                    if (!response.headersSent) {
-                      response.setHeader('content-type', 'application/x-ndjson')
-                    }
+                resultContext: async (command) => {
+                  const receipt = await exchange.execute(
+                    { batchId: randomUUID(), actions: [] },
+                    controller.signal,
+                    ({ receiptToken }) =>
+                      writeFrame({
+                        type: 'conversation-results',
+                        receiptToken,
+                        command
+                      })
+                  )
+                  const context = receipt.context
 
-                    response.write(JSON.stringify(frame) + '\n')
-                  })
+                  if (
+                    isRecord(context) &&
+                    context.ok === false &&
+                    context.code === AiToolFailureCodes.INPUT_INVALID &&
+                    typeof context.error === 'string'
+                  ) {
+                    throw new AiToolContractError('input', context.error)
+                  }
+
+                  if (
+                    !isRecord(context) ||
+                    context.ok !== true ||
+                    !isRecord(context.values)
+                  ) {
+                    throw Error(
+                      isRecord(context) && typeof context.error === 'string'
+                        ? context.error
+                        : 'App result context unavailable'
+                    )
+                  }
+
+                  return context.values as Record<string, AiJsonValue>
+                }
               }
             : {}),
 
@@ -511,6 +638,8 @@ export const createActionBatchMiddleware = (
             )
           },
 
+          reportSessions,
+          sources,
           requestId: randomUUID(),
           requestModelActionBatch: options.requestModelActionBatch,
           signal: controller.signal
@@ -537,6 +666,7 @@ export const createActionBatchMiddleware = (
       } else if (
         error instanceof ActionBatchServerError &&
         [
+          'ACTION_BATCH_SESSION_UNAVAILABLE',
           'ACTION_BATCH_MODEL_FAILED',
           'ACTION_BATCH_MODEL_TIMEOUT',
           'ACTION_BATCH_IMAGE_CONVERSION_FAILED',
@@ -553,10 +683,47 @@ export const createActionBatchMiddleware = (
         sendJson(response, 500, { code: 'ACTION_BATCH_INTERNAL_ERROR' })
       }
     } finally {
+      controllers.delete(controller)
       controller.abort('request settled')
       request.removeListener('aborted', abort)
     }
   }
 
-  return Object.assign(middleware, { dispose: () => collector.dispose() })
+  const middleware = (...args: Parameters<typeof handle>) => {
+    if (disposed) {
+      sendJson(args[1], 503, { code: 'ACTION_BATCH_ABORTED' })
+
+      return Promise.resolve()
+    }
+
+    const task = handle(...args)
+
+    pending.add(task)
+    void task.finally(() => pending.delete(task)).catch(() => undefined)
+
+    return task
+  }
+
+  return Object.assign(middleware, {
+    sources,
+
+    dispose() {
+      disposal ??= (async () => {
+        disposed = true
+        for (const controller of controllers) {
+          controller.abort('service disposed')
+        }
+
+        await reportSessions.dispose()
+        await Promise.allSettled(pending)
+        if (!options.sources) {
+          await Promise.all(sources.map((source) => source.dispose?.()))
+        }
+
+        await collector.dispose()
+      })()
+
+      return disposal
+    }
+  })
 }

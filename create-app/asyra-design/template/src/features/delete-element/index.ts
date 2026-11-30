@@ -6,6 +6,34 @@ import {
 } from '../../common-apis'
 import { FeatureNames, InputSystemEvents } from '../../constants'
 import type { SystemContextSnapshot } from '@asyra/utils'
+import { refreshElementHover } from '../../controllers/hovered-element'
+
+function deleteSelectedElement(snapshot: SystemContextSnapshot) {
+  if (systemContextApis.getPathEditingMode()) {
+    return null
+  }
+
+  const selectedIds = selectionApis.getSelectedIds()
+
+  if (selectedIds.length !== 1) {
+    return null
+  }
+
+  const elementId = selectedIds[0]
+
+  return runTransaction(() => {
+    const deleted = elementApis.deleteElement(elementId)
+
+    if (!deleted) {
+      return null
+    }
+
+    selectionApis.selectElements([])
+    refreshElementHover(snapshot)
+
+    return { deletedElementId: elementId }
+  })
+}
 
 export const deleteElementFeature = defineFeature(
   FeatureNames.DELETE_SELECTED_ELEMENT,
@@ -14,39 +42,11 @@ export const deleteElementFeature = defineFeature(
     priority: 100,
     exclusive: true,
 
-    execution: (snapshot: SystemContextSnapshot) => {
-      if (systemContextApis.getPathEditingMode()) {
-        return null
-      }
-
-      const selectedIds = selectionApis.getSelectedIds()
-
-      if (selectedIds.length !== 1) {
-        return null
-      }
-
-      const elementId = selectedIds[0]
-
-      return runTransaction(() => {
-        selectionApis.selectElements([])
-
-        const deleted = elementApis.deleteElement(elementId)
-
-        if (!deleted) {
-          return null
-        }
-
-        const hoveredAfterDelete = elementApis.getElementIdAtClientPos(
-          snapshot.mousePosition
-        )
-
-        systemContextApis.updateHoveredElementId(
-          hoveredAfterDelete === elementId ? null : hoveredAfterDelete
-        )
-
-        return { deletedElementId: elementId }
-      })
-    }
+    api: {
+      deleteSelectedElement: () =>
+        deleteSelectedElement(systemContextApis.getSnapshot())
+    },
+    execution: deleteSelectedElement
   }
 )
 

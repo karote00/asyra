@@ -1,3 +1,4 @@
+import { contractReadFixture } from './contract-read-fixture'
 import { readCompleteInformation } from './tool-contract-assertions'
 import { completeUsageBudget } from './tool-contract-assertions'
 import { recordAcquisitionCost } from './tool-contract-assertions'
@@ -303,27 +304,29 @@ it('delivers and executes the selected boundary example with lower total bytes a
   const designs = createLocalDesignTools(actions)
   const applied: import('../../src/ai/prepared-design').PreparedDesign[] = []
   const execute = vi.fn(
-    async (
-      batch: import('../../src/ai/action-batch-protocol').AiActionBatch
-    ) => ({
+    async (batch: import('@asyra/ai-agent-runtime').AiActionBatch) => ({
       context: {},
-      actionResults: batch.actions.map((a) => {
-        const design = admitPreparedDesignDelivery(
-          (a.arguments as { design: unknown }).design
-        )
+      actionResults: batch.actions.map(
+        (
+          a
+        ): import('@asyra/ai-agent-runtime').AiBatchReceipt['actionResults'][number] => {
+          const design = admitPreparedDesignDelivery(
+            (a.arguments as { design: unknown }).design
+          )
 
-        applied.push(design)
+          applied.push(design)
 
-        return {
-          actionId: a.id,
-          actionName: a.name,
-          result: {
-            status: 'complete',
-            appliedElementCount: design.entries.length,
-            compositionId: design.entries[0].descriptor.id
+          return {
+            actionId: a.id,
+            actionName: a.name,
+            result: {
+              status: 'complete',
+              appliedElementCount: design.entries.length,
+              compositionId: design.entries[0].descriptor.id
+            }
           }
         }
-      })
+      )
     })
   )
   const operations = createLocalOperationTools(actions, designs, execute, {
@@ -333,13 +336,17 @@ it('delivers and executes the selected boundary example with lower total bytes a
   const main = createLocalDesignWorkflow(designs, operations)
   const signal = new AbortController().signal
   const pages: number[] = []
-  const raw = await readCompleteInformation(async (input) => {
-    const text = await operations.call('describe_design_apis', input, signal)
+  const raw = await readCompleteInformation(
+    async (input, requestedTool) => {
+      const text = await operations.call(requestedTool, input, signal)
 
-    pages.push(Buffer.byteLength(text))
+      pages.push(Buffer.byteLength(text))
 
-    return text
-  }, fixture.query)
+      return text
+    },
+    contractReadFixture(fixture.query.names, fixture.query),
+    'read_design_resources'
+  )
 
   process.stdout.write(
     JSON.stringify({
@@ -351,22 +358,22 @@ it('delivers and executes the selected boundary example with lower total bytes a
   const tool = JSON.parse(raw).tools[0]
 
   expect(JSON.stringify(tool.usageGuide.parameters)).toContain('face')
-  const example = tool.invocationExample.invocation.arguments
+  expect(tool.invocationExample.invocation.tool).toBe('execute_design')
+  const example =
+    tool.invocationExample.invocation.arguments.operations[0].arguments
 
   expect(JSON.stringify(example)).toContain('"boundary":{"face":')
   const definition = main.definitions[0]
 
   expect(
-    JSON.parse(
-      (
-        await invokeLocalTool(
-          main,
-          definition,
-          { ...example, inspection: 'defer' },
-          signal
-        )
-      ).text
-    ).toolOutcome.settlement
+    (
+      await invokeLocalTool(
+        main,
+        definition,
+        { ...example, inspection: 'defer' },
+        signal
+      )
+    ).outcome?.settlement
   ).toBe('completed')
   let baselineBytes =
     fixture.baseline.guideBytes +
@@ -383,9 +390,7 @@ it('delivers and executes the selected boundary example with lower total bytes a
       signal
     )
 
-    expect(JSON.parse(baselineReply.text).toolOutcome.settlement).toBe(
-      'completed'
-    )
+    expect(baselineReply.outcome?.settlement).toBe('completed')
     baselineBytes +=
       Buffer.byteLength(JSON.stringify(baselineInput)) +
       Buffer.byteLength(baselineReply.text)
@@ -396,7 +401,7 @@ it('delivers and executes the selected boundary example with lower total bytes a
       Buffer.byteLength(JSON.stringify(input)) + Buffer.byteLength(reply.text)
     const output = JSON.parse(reply.text)
 
-    expect(output.toolOutcome.settlement).toBe('completed')
+    expect(reply.outcome?.settlement).toBe('completed')
     expect(applied.at(-1)?.entries).toEqual(
       prepareDesign(fixture.inputs[i].draft, output.artifactId).entries
     )
@@ -477,45 +482,47 @@ it('continues only the failed retained part without resending geometry or recrea
   const operations = createLocalOperationTools(
     actions,
     designs,
-    async (
-      batch: import('../../src/ai/action-batch-protocol').AiActionBatch
-    ) => ({
+    async (batch: import('@asyra/ai-agent-runtime').AiActionBatch) => ({
       context: {},
-      actionResults: batch.actions.map((a) => {
-        if (a.name === AiActionNames.REVIEW_DESIGN) {
+      actionResults: batch.actions.map(
+        (
+          a
+        ): import('@asyra/ai-agent-runtime').AiBatchReceipt['actionResults'][number] => {
+          if (a.name === AiActionNames.REVIEW_DESIGN) {
+            return {
+              actionId: a.id,
+              actionName: a.name,
+              result: {
+                complete: true,
+                findings: [],
+                measuredTextIds: [],
+                evidence: { sessionId: 'test', revision: 1 }
+              }
+            }
+          }
+
+          calls++
+          const design = admitPreparedDesignDelivery(
+            (a.arguments as { design: unknown }).design
+          )
+
+          applied.push(
+            ...design.entries
+              .slice(design.continuation ? 1 : 0)
+              .map((e) => e.descriptor.id)
+          )
+
           return {
             actionId: a.id,
             actionName: a.name,
             result: {
-              complete: true,
-              findings: [],
-              measuredTextIds: [],
-              evidence: { sessionId: 'test', revision: 1 }
+              status: 'complete',
+              appliedElementCount: design.entries.length,
+              compositionId: design.entries[0].descriptor.id
             }
           }
         }
-
-        calls++
-        const design = admitPreparedDesignDelivery(
-          (a.arguments as { design: unknown }).design
-        )
-
-        applied.push(
-          ...design.entries
-            .slice(design.continuation ? 1 : 0)
-            .map((e) => e.descriptor.id)
-        )
-
-        return {
-          actionId: a.id,
-          actionName: a.name,
-          result: {
-            status: 'complete',
-            appliedElementCount: design.entries.length,
-            compositionId: design.entries[0].descriptor.id
-          }
-        }
-      })
+      )
     })
   )
   const main = createLocalDesignWorkflow(designs, operations)
@@ -523,26 +530,37 @@ it('continues only the failed retained part without resending geometry or recrea
   const invoke = async (
     input: unknown,
     signal = new AbortController().signal
-  ) =>
-    JSON.parse(
-      (await invokeLocalTool(main, main.definitions[0], input, signal)).text
-    )
+  ) => invokeLocalTool(main, main.definitions[0], input, signal)
 
-  const first = await invoke({ ...compact(0), inspection: 'defer' })
+  const firstReply = await invoke({ ...compact(0), inspection: 'defer' })
+  const first = JSON.parse(firstReply.text)
 
-  expect(first.toolOutcome.status).toBe('partial')
+  expect(firstReply.outcome?.status).toBe('partial')
   const prefix = [...applied]
 
   expect(first.recoveryInvocation, JSON.stringify(first)).toBeDefined()
   const retry = first.recoveryInvocation.arguments
 
+  const interrupted = first.parts.at(-1)
+
+  expect(interrupted).toMatchObject({
+    code: 'TOOL_EXECUTION_FAILED',
+    settlement: 'not-started',
+    draftId: first.parts[0].preparationInput.draftId
+  })
+  expect(retry.parts).toHaveLength(1)
+  expect(retry.parts[0].repair).toMatchObject({
+    draftId: interrupted.draftId,
+    partition: 1,
+    continueFromArtifact: first.parts[0].artifactId
+  })
   expect(JSON.stringify(retry)).not.toContain('vertices')
   expect(JSON.stringify(retry)).not.toContain('boundary')
   await expect(invoke(retry, AbortSignal.abort())).rejects.toThrow()
   expect(applied).toEqual(prefix)
   const result = await invoke(retry)
 
-  expect(result.toolOutcome.settlement).toBe('completed')
+  expect(result.outcome?.settlement).toBe('completed')
   expect(applied.slice(0, prefix.length)).toEqual(prefix)
   expect(new Set(applied).size).toBe(applied.length)
   expect(applied).toHaveLength(2311)
@@ -621,9 +639,7 @@ it('recovers recorded ambiguous face keys through returned field repair without 
   ].map((name) => ({ name, description: name, inputSchema: {} }))
   const designs = createLocalDesignTools(actions)
   const execute = vi.fn(
-    async (
-      batch: import('../../src/ai/action-batch-protocol').AiActionBatch
-    ) => ({
+    async (batch: import('@asyra/ai-agent-runtime').AiActionBatch) => ({
       context: {},
       actionResults: batch.actions.map((a) => {
         const design = admitPreparedDesignDelivery(
@@ -648,15 +664,15 @@ it('recovers recorded ambiguous face keys through returned field repair without 
   const main = createLocalDesignWorkflow(designs, operations)
   const signal = new AbortController().signal
 
-  const call = async (input: unknown) =>
-    JSON.parse(
-      (await invokeLocalTool(main, main.definitions[0], input, signal)).text
-    )
+  const call = (input: unknown) =>
+    invokeLocalTool(main, main.definitions[0], input, signal)
 
-  const input = { ...collision.input, inspection: 'defer' }
-  const failure = await call(input)
+  const { plan: _plan, response: _response, ...currentInput } = collision.input
+  const input = { ...currentInput, inspection: 'defer' }
+  const failureReply = await call(input)
+  const failure = JSON.parse(failureReply.text)
 
-  expect(failure.toolOutcome.settlement).toBe('not-started')
+  expect(failureReply.outcome?.settlement).toBe('not-started')
   expect(execute).not.toHaveBeenCalled()
   expect(failure.conflicts, JSON.stringify(failure)).toEqual([
     { key: 'podium-x', paths: ['/children/0/key', '/children/3/key'] },
@@ -673,9 +689,10 @@ it('recovers recorded ambiguous face keys through returned field repair without 
       value: `${item.key}-grid`
     })
   )
-  const result = await call(repair)
+  const resultReply = await call(repair)
+  const result = JSON.parse(resultReply.text)
 
-  expect(result.toolOutcome.settlement).toBe('completed')
+  expect(resultReply.outcome?.settlement).toBe('completed')
   expect(execute).toHaveBeenCalledTimes(1)
   const expected = structuredClone(collision.input.draft)
 

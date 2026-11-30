@@ -1,3 +1,10 @@
+import { AiToolInputError } from '@asyra/ai-agent-runtime'
+export interface ReferenceIdentity {
+  attachmentIndex: number
+  referenceId: string
+  validation?: { width: number; height: number }
+}
+
 import {
   toolResultBoolean,
   toolResultCount,
@@ -11,8 +18,8 @@ import {
   observeLocalToolExecution,
   type LocalToolObservation
 } from './local-tool-invocation'
-import { LocalToolAccess } from './local-tool-scheduler'
-import type { LocalToolOwnership } from './local-tool-leases'
+import { AiToolAccess } from '@asyra/ai-agent-runtime'
+import type { AiToolOwnership } from '@asyra/ai-agent-runtime/schema'
 import {
   ContourReviewLimits,
   CONTOUR_QUALITY_SCHEMA,
@@ -29,7 +36,7 @@ import { setImmediate as yieldToEventLoop } from 'node:timers/promises'
 import { LocalComponentAnalysisLimits as limits } from './local-component-analysis-limits'
 import { Buffer } from 'node:buffer'
 import { AiImageToolIds, AI_IMAGE_TOOL_GUIDANCE } from './ai-domain-prompt'
-import type { AiProviderInput } from '../src/ai/action-batch-protocol'
+import type { AiProviderInput } from '@asyra/ai-agent-runtime'
 import { AiActionNames } from '../src/constants/ai-actions'
 import { analyzeVectorComponents } from './local-vector-component-analysis'
 import {
@@ -37,6 +44,7 @@ import {
   parseLocalVectorArtifact,
   prepareLocalVectorArtifact,
   vectorArtifactSummary,
+  queryVectorPaths,
   type LocalVectorArtifact
 } from './local-vector-artifact'
 
@@ -80,7 +88,6 @@ const oversizedVectorResult = (svg: string, attachmentIndex: number) => {
   return observedBytes > vectorArtifactByteLimit
     ? JSON.stringify({
         available: false,
-        recoverable: true,
         code: 'VECTOR_ARTIFACT_BYTE_LIMIT',
         attachmentIndex,
         observedBytes,
@@ -119,8 +126,8 @@ const readImageRegion = (value: unknown) => {
         Number(value[key]) >= (key === 'x' || key === 'y' ? 0 : 1)
     )
   ) {
-    throw new Error(
-      'Image region must contain integer x, y, width and height within the oriented source image.'
+    throw new AiToolInputError(
+      'Image region must contain nonnegative integer x and y and positive integer width and height.'
     )
   }
 
@@ -135,7 +142,7 @@ const readImageRegion = (value: unknown) => {
 export const createLocalImageTools = (
   input: Pick<AiProviderInput, 'metadata'>,
   convert: (input: ConversionInput) => Promise<string> = convertImage,
-  ownership?: LocalToolOwnership,
+  ownership?: AiToolOwnership,
   observation: LocalToolObservation = {}
 ) => {
   const metadata = input.metadata
@@ -166,7 +173,9 @@ export const createLocalImageTools = (
       typeof attachment.dataUrl !== 'string' ||
       !/^data:image\/(png|jpeg|webp);base64,/.test(attachment.dataUrl)
     ) {
-      throw new Error('Select an existing reference attachment index.')
+      throw new AiToolInputError(
+        'Select an existing reference attachment index.'
+      )
     }
 
     let identity = identities.get(index)
@@ -218,7 +227,7 @@ export const createLocalImageTools = (
         const index = source.slice('attachment:'.length)
 
         if (!/^(0|[1-9][0-9]*)$/.test(index)) {
-          throw new Error('Invalid reference attachment identity.')
+          throw new AiToolInputError('Invalid reference attachment identity.')
         }
 
         return referenceIdentity(Number(index)).referenceId
@@ -240,7 +249,7 @@ export const createLocalImageTools = (
         const url = new URL(source)
 
         if (url.username || url.password) {
-          throw new Error('Source URLs cannot contain credentials.')
+          throw new AiToolInputError('Source URLs cannot contain credentials.')
         }
       }
 
@@ -401,11 +410,12 @@ export const createLocalImageTools = (
     }
   }
 
+  const maxPathPage = 64
   const vectorSummaryFields = {
     imageArtifactId: toolRequestReference,
     width: toolResultCount,
     height: toolResultCount,
-    paths: { type: 'array' },
+    pathCount: toolResultCount,
     componentTargets: { type: 'object' },
     sourceBounds: { type: 'object' },
     sourceRegion: { type: 'object' },
@@ -414,6 +424,53 @@ export const createLocalImageTools = (
     separation: { type: 'object' }
   }
   const definitions = [
+    {
+      type: 'function',
+      ...toolSemantics(
+        toolResultObject({
+          imageArtifactId: toolRequestReference,
+          paths: {
+            type: 'array',
+            maxItems: maxPathPage,
+            items: toolResultObject({
+              id: toolResultString,
+              fill: toolResultString,
+              bounds: toolResultObject({
+                x: { type: 'number' },
+                y: { type: 'number' },
+                width: { type: 'number' },
+                height: { type: 'number' }
+              }),
+              pointCount: toolResultCount,
+              subpathCount: toolResultCount
+            })
+          },
+          nextOffset: { type: ['integer', 'null'], minimum: 0 }
+        }),
+        'read',
+        ['request-artifacts']
+      ),
+      name: AiImageToolIds.QUERY_VECTOR_PATHS,
+      composition: 'allowed' as const,
+      executionAccess: AiToolAccess.INDEPENDENT,
+      description:
+        'Read a bounded page of retained vector path IDs, colors and bounds for local exclusion, component analysis or contour review before insertion. Region selects overlapping bounds in artifact-local pixels, not exact contour hits. Omit region for source order. Continue with nextOffset and the same region; null ends the list. Whole-artifact insertion needs only its reference.',
+      inputSchema: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['imageArtifactId'],
+        properties: {
+          imageArtifactId: toolRequestReference,
+          region: {
+            ...imageRegionSchema,
+            description:
+              'Rectangle in artifact-local pixels. A cropped trace starts at (0, 0).'
+          },
+          offset: { type: 'integer', minimum: 0 },
+          limit: { type: 'integer', minimum: 1, maximum: maxPathPage }
+        }
+      }
+    },
     {
       type: 'function',
       ...toolSemantics(
@@ -446,7 +503,7 @@ export const createLocalImageTools = (
       ),
       name: AiImageToolIds.VALIDATE_REFERENCE_IMAGES,
       composition: 'control-plane' as const,
-      executionAccess: LocalToolAccess.INDEPENDENT,
+      executionAccess: AiToolAccess.INDEPENDENT,
       description:
         'Validate retained reference images in one batch without searching or downloading again. Returns stable content identity, exact dimensions, encoding and byte count. Mechanical validity does not verify the subject, viewpoint, factual accuracy or suitability for fine detail: inspect the image and retain those limitations. Use referenceId in source facts; attachmentIndex remains the image selection handle.',
       inputSchema: {
@@ -488,7 +545,7 @@ export const createLocalImageTools = (
       ),
       name: AiImageToolIds.REVIEW_VECTOR_CONTOURS,
       composition: 'allowed' as const,
-      executionAccess: LocalToolAccess.INDEPENDENT,
+      executionAccess: AiToolAccess.INDEPENDENT,
       description:
         'Measure selected contour straightness and tangent breaks before drawing. Supply quality.mode (faithful preserves source irregularities; cleanup permits bounded edits) and final drawing targetSize. Faithful reviews have no cleanup proposals. Cleanup is limited to 0.5 source pixels AND 0.5 output drawing pixels; viewport zoom is irrelevant. Returns an opaque reviewId and bounded straighten/smooth-join proposals with source-pixel locations, metrics and limitations, never coordinate arrays. You decide intent: a small kink can be an intentional corner. Up to 16 selected paths per call. Compound/unsafe contours are report-only; no proposal does not establish visual correctness.',
       inputSchema: {
@@ -520,7 +577,7 @@ export const createLocalImageTools = (
             quality: { type: 'object' },
             requiresVisualReview: toolResultBoolean
           },
-          ['imageArtifactId', 'changes']
+          ['imageArtifactId', 'width', 'height', 'pathCount', 'changes']
         ),
         'prepare',
         ['request-artifacts'],
@@ -549,7 +606,12 @@ export const createLocalImageTools = (
     {
       type: 'function',
       ...toolSemantics(
-        toolResultObject(vectorSummaryFields, ['imageArtifactId']),
+        toolResultObject(vectorSummaryFields, [
+          'imageArtifactId',
+          'width',
+          'height',
+          'pathCount'
+        ]),
         'prepare',
         ['request-artifacts'],
         'request-artifact'
@@ -563,7 +625,12 @@ export const createLocalImageTools = (
     {
       type: 'function',
       ...toolSemantics(
-        toolResultObject(vectorSummaryFields, ['imageArtifactId']),
+        toolResultObject(vectorSummaryFields, [
+          'imageArtifactId',
+          'width',
+          'height',
+          'pathCount'
+        ]),
         'prepare',
         ['request-artifacts'],
         'request-artifact'
@@ -571,7 +638,7 @@ export const createLocalImageTools = (
       name: AiImageToolIds.VTRACER,
       composition: 'control-plane' as const,
       description:
-        'Prepare an image after YOUR visual decomposition decision. Required plan selects separate-background with native rect/oval parameters for an intended solid base, or preserve-vectors with a concrete reason no supported native base improves the reference. Do not choose preserve-vectors merely because foreground is complex or merged with the base. Native plans separate first and trace only foreground. Vectorize one submitted PNG/JPEG/WebP attachment. A preserve-vectors plan may select a native-pixel region for a local detail or oversized conversion; no resampling occurs and the returned coordinates are local to that region. Returns an imageArtifactId and path IDs with source-pixel bounds, colors, point counts and subpath counts. Use the reference in an insert/replace action with target bounds and optional excludePathIds and componentMappings from the returned componentTargets catalog. Consider relevant shapes for supported App component representations before drawing. The server creates all editable coordinates. Do not request code execution, SVG parsing or raster editing to use this result. Separate marks can be omitted by their path IDs.',
+        'Prepare an image after YOUR visual decomposition decision. Required plan selects separate-background with native rect/oval parameters for an intended solid base, or preserve-vectors with a concrete reason no supported native base improves the reference. Do not choose preserve-vectors merely because foreground is complex or merged with the base. Native plans separate first and trace only foreground. Vectorize one submitted PNG/JPEG/WebP attachment. A preserve-vectors plan may select a native-pixel region for a local detail or oversized conversion; no resampling occurs and the returned coordinates are local to that region. Returns a retained imageArtifactId, dimensions and path count. Use query_vector_paths only when individual path IDs or bounds are needed. Use the reference in an insert/replace action with target bounds and optional excludePathIds and componentMappings from the returned componentTargets catalog. Consider relevant shapes for supported App component representations before drawing. The server creates all editable coordinates. Do not request code execution, SVG parsing or raster editing to use this result. Separate marks can be omitted by their path IDs.',
       inputSchema: {
         type: 'object',
         additionalProperties: false,
@@ -639,7 +706,7 @@ export const createLocalImageTools = (
       ),
       name: AiImageToolIds.ANALYZE_VECTOR_COMPONENTS,
       composition: 'allowed' as const,
-      executionAccess: LocalToolAccess.INDEPENDENT,
+      executionAccess: AiToolAccess.INDEPENDENT,
       description: `Read-only geometric analysis of up to ${limits.pathsPerCall} plausible path candidates from a current-request vector artifact. Independent calls may be submitted concurrently within the provider in-flight limit, without a request-total quota. Prefer submitting all candidates from the same artifact in one call; the backend schedules bounded jobs. Await all relevant results before selecting conversions. Returns analysisId, contour identities, fit errors, topology limitations and eligible registered components. You decide whether a conversion improves the intended result; no automatic drawing or segmentation occurs. List the required receipt IDs in analysisIds when selecting componentMappings; independent reports may be combined. Preserve vectors when no suitable conversion exists.`,
       inputSchema: {
         type: 'object',
@@ -743,7 +810,9 @@ export const createLocalImageTools = (
           !isRecord(attachment) ||
           typeof attachment.dataUrl !== 'string'
         ) {
-          throw new Error('Select an existing reference attachment index.')
+          throw new AiToolInputError(
+            'Select an existing reference attachment index.'
+          )
         }
 
         return { role: 'reference' as const, dataUrl: attachment.dataUrl }
@@ -841,7 +910,7 @@ export const createLocalImageTools = (
           const args = action.arguments
 
           if (!isRecord(args)) {
-            throw new Error('Invalid image reference')
+            throw new AiToolInputError('Invalid image reference')
           }
 
           const reference = replacing ? args.drawing : args
@@ -851,7 +920,7 @@ export const createLocalImageTools = (
           }
 
           if (typeof reference.imageArtifactId !== 'string') {
-            throw new Error('Invalid image reference')
+            throw new AiToolInputError('Invalid image reference')
           }
 
           const artifact = artifacts.get(reference.imageArtifactId)
@@ -868,13 +937,13 @@ export const createLocalImageTools = (
                 (key) => !['compositionId', 'drawing'].includes(key)
               ))
           ) {
-            throw new Error('Invalid replacement')
+            throw new AiToolInputError('Invalid replacement')
           }
 
           const mappings = reference.componentMappings ?? []
 
           if (!Array.isArray(mappings)) {
-            throw new Error('Invalid component selection')
+            throw new AiToolInputError('Invalid component selection')
           }
 
           if (mappings.length || reference.analysisIds !== undefined) {
@@ -978,12 +1047,63 @@ export const createLocalImageTools = (
           args.attachmentIndexes.length > 24 ||
           new Set(args.attachmentIndexes).size !== args.attachmentIndexes.length
         ) {
-          throw new Error(
+          throw new AiToolInputError(
             'Provide unique existing reference attachmentIndexes.'
           )
         }
 
         return prepareReferences(args.attachmentIndexes as number[], signal)
+      }
+
+      if (name === AiImageToolIds.QUERY_VECTOR_PATHS) {
+        if (
+          !isRecord(args) ||
+          typeof args.imageArtifactId !== 'string' ||
+          Object.keys(args).some(
+            (key) =>
+              !['imageArtifactId', 'region', 'offset', 'limit'].includes(key)
+          )
+        ) {
+          throw new AiToolInputError(
+            'Provide an imageArtifactId and optional region, offset and limit.'
+          )
+        }
+
+        const artifact = artifacts.get(args.imageArtifactId)
+
+        if (!artifact) {
+          throw new AiToolInputError(
+            'Select an imageArtifactId retained in this request.'
+          )
+        }
+
+        const offset = args.offset === undefined ? 0 : args.offset
+        const limit = args.limit === undefined ? 24 : args.limit
+
+        if (
+          typeof offset !== 'number' ||
+          !Number.isSafeInteger(offset) ||
+          offset < 0 ||
+          typeof limit !== 'number' ||
+          !Number.isSafeInteger(limit) ||
+          limit < 1 ||
+          limit > maxPathPage
+        ) {
+          throw new AiToolInputError(
+            'Use a nonnegative offset and a limit between 1 and ' +
+              maxPathPage +
+              '.'
+          )
+        }
+
+        return JSON.stringify(
+          queryVectorPaths(
+            artifact,
+            readImageRegion(args.region),
+            offset,
+            limit
+          )
+        )
       }
 
       if (name === AiImageToolIds.REVIEW_VECTOR_CONTOURS) {
@@ -997,7 +1117,7 @@ export const createLocalImageTools = (
           new Set(args.pathIds).size !== args.pathIds.length ||
           args.pathIds.some((id) => typeof id !== 'string')
         ) {
-          throw new Error('Invalid contour review request')
+          throw new AiToolInputError('Invalid contour review request')
         }
 
         const artifact = artifacts.get(args.imageArtifactId)
@@ -1089,7 +1209,7 @@ export const createLocalImageTools = (
           !Array.isArray(args.proposalIds) ||
           args.proposalIds.some((id) => typeof id !== 'string')
         ) {
-          throw new Error('Invalid contour refinement request')
+          throw new AiToolInputError('Invalid contour refinement request')
         }
 
         const review = contourReviews.get(args.reviewId)
@@ -1150,7 +1270,7 @@ export const createLocalImageTools = (
           !Array.isArray(args.pathIds) ||
           args.pathIds.some((id) => typeof id !== 'string')
         ) {
-          throw new Error('Invalid component analysis request')
+          throw new AiToolInputError('Invalid component analysis request')
         }
 
         const artifact = artifacts.get(args.imageArtifactId)
@@ -1164,7 +1284,7 @@ export const createLocalImageTools = (
           args.pathIds.length > limits.pathsPerCall ||
           new Set(args.pathIds).size !== args.pathIds.length
         ) {
-          throw new Error('Invalid analysis selection')
+          throw new AiToolInputError('Invalid analysis selection')
         }
 
         const pathIds = [...args.pathIds] as string[]
@@ -1224,7 +1344,7 @@ export const createLocalImageTools = (
         !isRecord(args) ||
         !Number.isSafeInteger(args.attachmentIndex)
       ) {
-        throw new Error('Invalid image tool request')
+        throw new AiToolInputError('Invalid image tool request')
       }
 
       let representationPlan: Record<string, unknown> | undefined

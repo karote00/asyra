@@ -1,6 +1,3 @@
-vi.mock('../../providers/element-selection', () => ({
-  useElementSelection: () => new Set<string>()
-}))
 import {
   act,
   cleanup,
@@ -11,18 +8,37 @@ import {
   within
 } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AiConversationPanel } from '../ai-conversation-panel'
+import { createDeferred } from '../../ai/__tests__/deferred'
+import { createAiConfirmationBroker } from '../../ai/confirmation'
 import {
   type AiConversationFeatureRequest,
   createAiConversationController
 } from '../../ai/conversation'
-import { createAiConfirmationBroker } from '../../ai/confirmation'
-import { createDeferred } from '../../ai/__tests__/deferred'
+import { createConversationDrafts } from '../../ai/conversation-drafts'
+import { documentInteractionLock } from '../../ai/document-interaction-lock'
 import {
   AI_DOCUMENT_INTERACTION_TARGET_ATTRIBUTE,
   AiDocumentInteractionTargets
 } from '../../constants'
-import { documentInteractionLock } from '../../ai/document-interaction-lock'
+import core from '../../contexts'
+import { AiConversationPanel } from '../ai-conversation-panel'
+vi.mock('../../providers/element-selection', () => ({
+  useElementSelection: () => new Set<string>()
+}))
+
+const draftOwners: ReturnType<typeof createConversationDrafts>[] = []
+
+const createDraftOwner = () => {
+  const owner = createConversationDrafts(core)
+
+  draftOwners.push(owner)
+
+  return owner
+}
+
+afterEach(() => {
+  draftOwners.splice(0).forEach((owner) => owner.dispose())
+})
 
 const openHistory = (element: HTMLElement) => {
   const details = element.closest('details')
@@ -41,7 +57,7 @@ const createPanelHarness = () => {
   const pending = createDeferred<Record<string, unknown>>()
   const feature = {
     cancel: vi.fn(() => true),
-    execute: vi.fn(() => pending.promise)
+    execute: vi.fn((_request: AiConversationFeatureRequest) => pending.promise)
   }
   const confirmation = createAiConfirmationBroker()
   let conversationIndex = 0
@@ -58,6 +74,7 @@ const createPanelHarness = () => {
   })
 
   return {
+    drafts: createDraftOwner(),
     confirmation,
     conversation: {
       ...conversation,
@@ -88,14 +105,14 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
     await act(async () => {
       void harness.conversation.submit('Refine the tower')
     })
-    const request = harness.feature.execute.mock
-      .calls[0][0] as AiConversationFeatureRequest
+    const request = harness.feature.execute.mock.calls[0][0]
 
     openHistory(screen.getByLabelText('Work history'))
     let sequence = 0
@@ -177,14 +194,14 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
     await act(async () => {
       void harness.conversation.submit('Refine the tower')
     })
-    const request = harness.feature.execute.mock
-      .calls[0][0] as AiConversationFeatureRequest
+    const request = harness.feature.execute.mock.calls[0][0]
 
     await act(async () => {
       request.progressObserver({
@@ -231,6 +248,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -246,6 +264,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={onClose}
       />
     )
@@ -301,6 +320,7 @@ describe('AI Agent conversation panel intent boundary', () => {
           <AiConversationPanel
             confirmation={harness.confirmation}
             conversation={harness.conversation}
+            drafts={harness.drafts}
             onClose={vi.fn()}
           />
         )
@@ -337,9 +357,7 @@ describe('AI Agent conversation panel intent boundary', () => {
         fireEvent.click(
           screen.getByRole('button', { name: 'Toggle conversation history' })
         )
-        fireEvent.click(
-          screen.getByRole('button', { name: 'First design', exact: true })
-        )
+        fireEvent.click(screen.getByRole('button', { name: 'First design' }))
         if (completion === 'load') {
           expect(screen.getByAltText('late.png')).toBeTruthy()
         } else {
@@ -373,6 +391,7 @@ describe('AI Agent conversation panel intent boundary', () => {
         <AiConversationPanel
           confirmation={harness.confirmation}
           conversation={harness.conversation}
+          drafts={harness.drafts}
           onClose={vi.fn()}
         />
       )
@@ -421,6 +440,7 @@ describe('AI Agent conversation panel intent boundary', () => {
         <AiConversationPanel
           confirmation={harness.confirmation}
           conversation={harness.conversation}
+          drafts={harness.drafts}
           onClose={vi.fn()}
         />
       )
@@ -456,12 +476,18 @@ describe('AI Agent conversation panel intent boundary', () => {
         <AiConversationPanel
           confirmation={harness.confirmation}
           conversation={harness.conversation}
+          drafts={harness.drafts}
           onClose={vi.fn()}
         />
       )
       await complete(2)
       expect(screen.queryByAltText('retired.png')).toBeNull()
-      expect(screen.getByLabelText('Message Agent')).toHaveProperty('value', '')
+      expect(screen.getByAltText('first.png')).toBeTruthy()
+      expect(screen.getByAltText('second.png')).toBeTruthy()
+      expect(screen.getByLabelText('Message Agent')).toHaveProperty(
+        'value',
+        'Newest text'
+      )
       expect(spy).toHaveBeenCalledTimes(3)
       expect(harness.feature.execute).not.toHaveBeenCalled()
     } finally {
@@ -476,6 +502,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -502,9 +529,7 @@ describe('AI Agent conversation panel intent boundary', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Toggle conversation history' })
     )
-    fireEvent.click(
-      screen.getByRole('button', { name: 'First design', exact: true })
-    )
+    fireEvent.click(screen.getByRole('button', { name: 'First design' }))
     expect(
       screen.queryByRole('region', { name: 'Conversation history' })
     ).toBeNull()
@@ -519,7 +544,7 @@ describe('AI Agent conversation panel intent boundary', () => {
     fireEvent.click(
       within(
         screen.getByRole('region', { name: 'Conversation history' })
-      ).getByRole('button', { name: 'New conversation', exact: true })
+      ).getByRole('button', { name: 'New conversation' })
     )
     expect(screen.getByLabelText('Message Agent')).toHaveProperty(
       'value',
@@ -540,6 +565,7 @@ describe('AI Agent conversation panel intent boundary', () => {
 
     harness.conversation.getActivity.mockReturnValue({
       entries,
+      mode: 'operation',
       current: entries[1]
     })
     act(() => {
@@ -549,6 +575,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -590,6 +617,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -606,6 +634,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -643,6 +672,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -697,7 +727,7 @@ describe('AI Agent conversation panel intent boundary', () => {
     ['no-change', 'No changes']
   ] as const)(
     'shows the recorded local completion time for a %s outcome',
-    async (outcome) => {
+    async (outcome, _label) => {
       const harness = createPanelHarness()
       const request = harness.conversation.submit('Draw')
 
@@ -707,6 +737,7 @@ describe('AI Agent conversation panel intent boundary', () => {
 
       render(
         <AiConversationPanel
+          drafts={createDraftOwner()}
           confirmation={harness.confirmation}
           conversation={{
             ...harness.conversation,
@@ -746,23 +777,24 @@ describe('AI Agent conversation panel intent boundary', () => {
     }
   )
 
-  it('discloses personal subscription usage immediately when the panel opens', () => {
+  it('discloses the configured account usage for subscription and API sources', () => {
     const harness = createPanelHarness()
 
     render(
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
-    const notice = screen.getByRole('note', { name: 'Your AI subscription' })
+    const notice = screen.getByRole('note', { name: 'Your AI account' })
 
     expect(notice.textContent).toContain(
-      'Local AI uses your own subscription and counts toward its usage limits.'
+      'AI uses your configured account. Subscription limits or API charges apply.'
     )
     expect(notice.textContent).toContain(
-      'Asyra Design does not provide an AI subscription.'
+      'Asyra Design does not provide AI access.'
     )
     expect(harness.feature.execute).not.toHaveBeenCalled()
     expect(screen.queryByTestId('ai-agent-message')).toBeNull()
@@ -775,6 +807,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -805,6 +838,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={onClose}
       />
     )
@@ -857,6 +891,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -885,6 +920,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -918,6 +954,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -954,6 +991,7 @@ describe('AI Agent conversation panel intent boundary', () => {
             {
               actionName: 'request_clarification',
               result: {
+                action: 'request_clarification',
                 status: 'no-change',
                 clarification: { kind: 'question', question: 'Which scale?' }
               }
@@ -974,6 +1012,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -1003,7 +1042,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       target: { value: 'One cm per pixel' }
     })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Send', exact: true }))
+      fireEvent.click(screen.getByRole('button', { name: 'Send' }))
     })
     expect(
       screen.getAllByRole('list', {
@@ -1047,6 +1086,7 @@ describe('AI Agent conversation panel intent boundary', () => {
           {
             actionName: 'request_clarification',
             result: {
+              action: 'request_clarification',
               status: 'no-change',
               clarification: { kind: 'question', question: 'Keep the size?' }
             }
@@ -1062,6 +1102,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -1086,6 +1127,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -1144,6 +1186,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -1195,6 +1238,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -1278,6 +1322,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -1313,6 +1358,7 @@ describe('AI Agent conversation panel intent boundary', () => {
         <AiConversationPanel
           confirmation={harness.confirmation}
           conversation={harness.conversation}
+          drafts={harness.drafts}
           onClose={vi.fn()}
         />
       )
@@ -1348,6 +1394,7 @@ describe('AI Agent conversation panel intent boundary', () => {
         <AiConversationPanel
           confirmation={harness.confirmation}
           conversation={harness.conversation}
+          drafts={harness.drafts}
           onClose={vi.fn()}
         />
       )
@@ -1436,6 +1483,7 @@ describe('AI Agent conversation panel intent boundary', () => {
 
     render(
       <AiConversationPanel
+        drafts={createDraftOwner()}
         confirmation={confirmation}
         conversation={conversation}
         onClose={vi.fn()}
@@ -1472,6 +1520,7 @@ describe('AI Agent conversation panel intent boundary', () => {
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -1535,7 +1584,7 @@ describe('AI Agent conversation panel intent boundary', () => {
         ] as const
     )
   )(
-    'submits the %s choice with original context (attachment: %s)',
+    'submits the %s choice with original context (attachment: %s) - case %#',
     async (label, expectedIntent, withAttachment) => {
       const referenceAttachment = Object.freeze({
         dataUrl: 'data:image/png;base64,cmV0YWluZWQtcmVmZXJlbmNl',
@@ -1581,6 +1630,7 @@ describe('AI Agent conversation panel intent boundary', () => {
 
       render(
         <AiConversationPanel
+          drafts={createDraftOwner()}
           confirmation={confirmation}
           conversation={conversation}
           onClose={vi.fn()}
@@ -1647,6 +1697,7 @@ it('keeps the final failure explanation after expanded activity, where the reade
     <AiConversationPanel
       confirmation={harness.confirmation}
       conversation={harness.conversation}
+      drafts={harness.drafts}
       onClose={vi.fn()}
     />
   )
@@ -1678,6 +1729,7 @@ it('exposes only the admitted settled report with request and turn identity for 
       <AiConversationPanel
         confirmation={harness.confirmation}
         conversation={harness.conversation}
+        drafts={harness.drafts}
         onClose={vi.fn()}
       />
     )
@@ -1733,6 +1785,240 @@ it('exposes only the admitted settled report with request and turn identity for 
     })
     expect(message.textContent).toContain(action.arguments.message)
     expect(harness.feature.execute).toHaveBeenCalledTimes(1)
+  } finally {
+    cleanup()
+    await harness.conversation.dispose()
+    vi.unstubAllGlobals()
+  }
+})
+
+it('keeps full common-prefix conversation titles in history tooltips across navigation', async () => {
+  const { AiConversationNavigation } =
+    await import('../ai-conversation-navigation')
+  let index = 0
+  const conversation = createAiConversationController({
+    createConversationId: () => `title-${++index}`,
+
+    feature: {
+      cancel: () => false,
+
+      execute: async () => ({
+        status: 'executed',
+        actionResults: [],
+        context: {}
+      })
+    },
+
+    getElementType: () => undefined
+  })
+  const prefix =
+    'A detailed architectural request with multiple selected components. '.repeat(
+      3
+    )
+  const firstTitle = prefix + 'First facade'
+  const secondTitle = prefix + 'Second facade'
+
+  await conversation.submit(firstTitle)
+  const firstId = conversation.getSnapshot().conversationId
+
+  conversation.newConversation()
+  await conversation.submit(secondTitle)
+  const secondId = conversation.getSnapshot().conversationId
+
+  render(
+    <AiConversationNavigation
+      conversation={conversation}
+      onNavigate={(id) => {
+        if (id) {
+          conversation.selectConversation(id)
+        } else {
+          conversation.newConversation()
+        }
+      }}
+    />
+  )
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Toggle conversation history' })
+  )
+  expect(screen.getByTitle(firstTitle).textContent).toBe(firstTitle)
+  expect(screen.getByTitle(secondTitle).textContent).toBe(secondTitle)
+  fireEvent.click(screen.getByTitle(firstTitle))
+  expect(conversation.getNavigationSnapshot()).toMatchObject({
+    conversationId: firstId,
+    title: firstTitle
+  })
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Toggle conversation history' })
+  )
+  expect(screen.getByTitle(secondTitle).getAttribute('class')).toContain(
+    'truncate'
+  )
+  fireEvent.click(screen.getByTitle(secondTitle))
+  expect(conversation.getNavigationSnapshot()).toMatchObject({
+    conversationId: secondId,
+    title: secondTitle
+  })
+  await conversation.dispose()
+})
+
+describe('document-owned composer and bounded message projections', () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(JSON.stringify({ state: 'ready' })))
+    )
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('retains an unsent draft and read image when the panel remounts', async () => {
+    const harness = createPanelHarness()
+
+    const panel = () => (
+      <AiConversationPanel
+        confirmation={harness.confirmation}
+        conversation={harness.conversation}
+        drafts={harness.drafts}
+        onClose={vi.fn()}
+      />
+    )
+
+    const first = render(panel())
+
+    fireEvent.change(screen.getByLabelText('Message Agent'), {
+      target: { value: 'Keep this unsent idea.' }
+    })
+    fireEvent.change(screen.getByLabelText('Choose images'), {
+      target: { files: [new File(['a'], 'draft.png', { type: 'image/png' })] }
+    })
+    await screen.findByAltText('draft.png')
+    first.unmount()
+    render(panel())
+    expect(screen.getByLabelText('Message Agent')).toHaveProperty(
+      'value',
+      'Keep this unsent idea.'
+    )
+    expect(screen.getByAltText('draft.png')).toBeTruthy()
+    expect(harness.feature.execute).not.toHaveBeenCalled()
+    await harness.conversation.dispose()
+  })
+
+  it('closes history with Escape while focus remains on its toggle', () => {
+    const harness = createPanelHarness()
+
+    render(
+      <AiConversationPanel
+        confirmation={harness.confirmation}
+        conversation={harness.conversation}
+        drafts={harness.drafts}
+        onClose={vi.fn()}
+      />
+    )
+    const toggle = screen.getByRole('button', {
+      name: 'Toggle conversation history'
+    })
+
+    fireEvent.click(toggle)
+    fireEvent.keyDown(toggle, { key: 'Escape' })
+    expect(
+      screen.queryByRole('region', { name: 'Conversation history' })
+    ).toBeNull()
+    expect(document.activeElement).toBe(toggle)
+    expect(harness.feature.execute).not.toHaveBeenCalled()
+  })
+
+  it('does not revisit settled activity when the active turn receives progress', async () => {
+    const harness = createPanelHarness()
+
+    harness.feature.execute.mockResolvedValue({
+      status: 'executed',
+      actionResults: []
+    })
+    for (let index = 0; index < 30; index++) {
+      await harness.conversation.submit(`Advice ${index}`)
+    }
+
+    harness.feature.execute.mockImplementation(() => harness.pending.promise)
+    render(
+      <AiConversationPanel
+        confirmation={harness.confirmation}
+        conversation={harness.conversation}
+        drafts={harness.drafts}
+        onClose={vi.fn()}
+      />
+    )
+    await act(async () => {
+      void harness.conversation.submit('Current request')
+    })
+    const activeId = harness.conversation.getSnapshot().activeTurn?.turnId
+    const request = harness.feature.execute.mock.calls.at(-1)?.[0]
+
+    harness.conversation.getActivity.mockClear()
+    await act(async () => {
+      request?.progressObserver({
+        phase: 'provider',
+        attempt: 1,
+        summary: 'Requesting actions'
+      })
+    })
+    expect(
+      harness.conversation.getActivity.mock.calls.map(([id]) => id)
+    ).toEqual([activeId])
+    expect(screen.getAllByTestId('ai-agent-message')).toHaveLength(31)
+    await act(async () => {
+      harness.pending.resolve({ status: 'executed', actionResults: [] })
+    })
+    expect(screen.queryByLabelText('Current activity')).toBeNull()
+    await harness.conversation.dispose()
+  })
+})
+
+it('renders authored advice and a separate storage notice without reporting the advice as saving text', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify({ state: 'ready' })))
+  )
+  const harness = createPanelHarness()
+
+  try {
+    render(
+      <AiConversationPanel
+        confirmation={harness.confirmation}
+        conversation={harness.conversation}
+        drafts={harness.drafts}
+        onClose={vi.fn()}
+      />
+    )
+    await act(async () => {
+      void harness.conversation.submit('Suggest a palette.')
+    })
+    await act(async () => {
+      harness.pending.resolve({
+        status: 'executed',
+        actionResults: [
+          {
+            actionName: 'report_outcome',
+            result: {
+              action: 'report_outcome',
+              status: 'partial',
+              outcome: 'completed',
+              message: 'Use warm accents.',
+              persistence: { status: 'unavailable', message: 'Offline' }
+            }
+          }
+        ]
+      })
+    })
+    expect(screen.getByTestId('ai-agent-result').textContent).toBe(
+      'Use warm accents.'
+    )
+    expect(
+      screen.getByRole('note', { name: 'Document storage' }).textContent
+    ).toContain('Saving could not be confirmed.')
+    expect(screen.queryByText('Try again')).toBeNull()
   } finally {
     cleanup()
     await harness.conversation.dispose()

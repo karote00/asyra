@@ -11,10 +11,7 @@ import { createLocalDesignTools } from '../local-design-tools'
 import { createDesignPreparationSession } from '../design-preparation'
 import { createLocalOperationTools } from '../local-operation-tools'
 import { AiDesignToolIds } from '../../src/constants/ai-design'
-import type {
-  AiActionBatch,
-  AiBatchReceipt
-} from '../../src/ai/action-batch-protocol'
+import type { AiActionBatch, AiBatchReceipt } from '@asyra/ai-agent-runtime'
 
 const saved = JSON.parse(
   readFileSync(
@@ -131,7 +128,7 @@ it.each(
       const canonical = preparation.resolve(prepared.artifactId)
 
       await operations.call(
-        AiDesignToolIds.EXECUTE_DESIGN_BATCH,
+        AiDesignToolIds.EXECUTE_DESIGN,
         {
           inspection: 'defer',
           operations: [
@@ -139,7 +136,7 @@ it.each(
               name: action.name,
               arguments: {
                 artifactId: prepared.artifactId,
-                response: 'full',
+
                 ...(parentId ? { parentId } : {})
               }
             }

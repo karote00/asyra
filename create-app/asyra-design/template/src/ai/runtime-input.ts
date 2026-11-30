@@ -1,3 +1,4 @@
+import { publishBulkMutationReceipt } from './bulk-mutation-receipt'
 import { createPrescribedPositionAction } from './prescribed-position-action'
 import { createDocumentExport } from './document-export'
 import {
@@ -6,7 +7,10 @@ import {
   createAiInvoker,
   AiProviderError
 } from '@asyra/ai-agent-runtime'
-import { operationContractIssue } from './tool-schema'
+import {
+  operationContractIssue,
+  requireSupportedToolSchemas
+} from '@asyra/ai-agent-runtime/schema'
 import { designActionOutcome } from './tool-contract'
 import core from '../contexts'
 import { createRetainedDesignContext } from '../common-apis/retained-design-context'
@@ -15,7 +19,7 @@ import {
   observeDesignChanges
 } from '../common-apis/design-review'
 import { createRetainedFillAction } from './retained-fill-action'
-import { getActiveCollaborationHandle } from '../collaboration/lifecycle'
+import { getActiveCollaborationHandle } from '../collaboration/session-observation'
 import { recordActionFailure } from './action-failure'
 import { createBasicApiActions } from './basic-api-actions'
 import type {
@@ -68,6 +72,8 @@ export const observeAiAction = (
   now: () => number = () => performance.now()
 ): AiActionDefinition => {
   const contract = createAiToolContract(definition)
+
+  requireSupportedToolSchemas(contract)
   const middleware = createAiToolMiddleware({
     resolve: (name) => (name === contract.name ? contract : undefined),
 
@@ -127,6 +133,8 @@ export const createAiRuntimeInput = (
     ...documentExports.actions,
     ...createBasicApiActions(undefined, undefined, queries),
     ...createAiActions(undefined, {
+      retainReceipt: queries.retainReceipt,
+
       confirmPersistence: async (signal) => {
         const session = getActiveCollaborationHandle()
 
@@ -147,16 +155,22 @@ export const createAiRuntimeInput = (
       evidence,
       materials
     ),
-    materials.action,
+    publishBulkMutationReceipt(materials.action, queries.retainReceipt),
     createDocumentContextAction(queries.read),
     createRegionTargetsAction(queries.read),
     createDocumentContextReleaseAction(queries.read),
     createRetainedFillAction(queries),
     createDesignEditAction(),
     createOrganizationAction(),
-    createArrangementAction(),
+    publishBulkMutationReceipt(
+      createArrangementAction(),
+      queries.retainReceipt
+    ),
     createDesignReviewAction(reviewer.capture, reviewer.isCurrent),
-    createPrescribedPositionAction(reviewer, evidence),
+    publishBulkMutationReceipt(
+      createPrescribedPositionAction(reviewer, evidence),
+      queries.retainReceipt
+    ),
     createAiInspectionAction(undefined, evidence),
     createDesignAttachmentAction(evidence),
     createInspectionValidationAction(evidence, reviewer)

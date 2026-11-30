@@ -1,3 +1,5 @@
+import { hasSizeEdit, requireSizeEditTarget } from './element/geometry-policy'
+import { featureEnabled } from '../workspace-features'
 import { DEFAULT_TEXT_DATA, TEXT_PROPERTY_SCHEMA } from '@asyra/preset'
 import core from '../contexts'
 import { elementApis } from './element'
@@ -7,11 +9,11 @@ import { strokeApis } from './strokes'
 export interface DesignElementEdit {
   elementId: string
   name?: string
-  properties?: Record<string, string | number>
+  properties?: EditableDesignProperties
   fillColor?: string
   strokeColor?: string
 }
-interface DesignEditApis {
+export interface DesignEditApis {
   getData(
     id: string
   ):
@@ -21,12 +23,21 @@ interface DesignEditApis {
     id: string,
     fields: readonly string[]
   ): Record<string, unknown> | undefined
-  properties(id: string, values: Record<string, string | number>): void
+  properties(
+    id: string,
+    values: Record<string, string | number>
+  ): { changed: boolean }
   rename(id: string, name: string): void
   fill(id: string, color: string): boolean
   stroke(id: string, color: string): boolean
 }
-const geometryFields = ['x', 'y', 'width', 'height', 'rotation']
+const geometryKeys = ['x', 'y', 'width', 'height', 'rotation'] as const
+const geometryFields: readonly string[] = geometryKeys
+
+export type EditableDesignProperties = Partial<
+  Record<(typeof geometryKeys)[number], number> &
+    import('@asyra/preset').TextData
+>
 const textFields = Object.keys(DEFAULT_TEXT_DATA)
 const observationFields = [...geometryFields, ...textFields, 'fills', 'strokes']
 const options = Object.freeze({
@@ -52,6 +63,46 @@ const defaultApis: DesignEditApis = {
 
 const colorValid = (value: unknown) =>
   typeof value === 'string' && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(value)
+
+export function requireEditableElement<
+  T extends { type?: string; lock?: boolean; parentId?: string }
+>(elementId: string, getData: (id: string) => T | undefined) {
+  const target = getData(elementId)
+
+  if (!target || target.type === 'workspace') {
+    throw new Error('The edit target is unavailable.')
+  }
+
+  const visited = new Set<string>()
+  let id: string | undefined = elementId
+  let data = target
+
+  while (id) {
+    if (visited.has(id) || visited.size >= 512) {
+      throw new Error('The target hierarchy is invalid.')
+    }
+
+    visited.add(id)
+    if (data.lock) {
+      throw new Error('The target or its parent is locked.')
+    }
+
+    if (data.type === 'workspace') {
+      break
+    }
+
+    id = data.parentId
+    const parent = id ? getData(id) : undefined
+
+    if (!parent) {
+      throw new Error('The target parent is unavailable.')
+    }
+
+    data = parent
+  }
+
+  return target
+}
 
 export const createDesignElementEditPreparer =
   (apis: DesignEditApis = defaultApis) =>
@@ -101,38 +152,36 @@ export const createDesignElementEditPreparer =
       throw new Error('The design edit has no changes.')
     }
 
-    const target = apis.getData(elementId)
+    const fields = Object.keys(properties ?? {})
 
-    if (!target || target.type === 'workspace') {
-      throw new Error('The edit target is unavailable.')
+    function requireEditFeatures() {
+      if (name !== undefined) {
+        featureEnabled('rename', 'reject')
+      }
+
+      if (fillColor !== undefined) {
+        featureEnabled('fills', 'reject')
+      }
+
+      if (strokeColor !== undefined) {
+        featureEnabled('strokes', 'reject')
+      }
+
+      if (fields.some((key) => geometryFields.includes(key))) {
+        featureEnabled('geometry', 'reject')
+      }
+
+      if (fields.some((key) => textFields.includes(key))) {
+        featureEnabled('text', 'reject')
+      }
     }
 
-    const visited = new Set<string>()
-    let id: string | undefined = elementId
-    let data = target
+    requireEditFeatures()
 
-    while (id) {
-      if (visited.has(id) || visited.size >= 512) {
-        throw new Error('The target hierarchy is invalid.')
-      }
+    const target = requireEditableElement(elementId, apis.getData)
 
-      visited.add(id)
-      if (data.lock) {
-        throw new Error('The target or its parent is locked.')
-      }
-
-      if (data.type === 'workspace') {
-        break
-      }
-
-      id = data.parentId
-      const parent = id ? apis.getData(id) : undefined
-
-      if (!parent) {
-        throw new Error('The target parent is unavailable.')
-      }
-
-      data = parent
+    if (properties && hasSizeEdit(properties)) {
+      requireSizeEditTarget(elementId, target.type)
     }
 
     const computed = apis.getComputed(elementId, observationFields)
@@ -167,7 +216,10 @@ export const createDesignElementEditPreparer =
         }
       }
 
-      if (computed[key] !== value) {
+      if (
+        computed[key] !== value ||
+        (target.type === 'group' && (key === 'width' || key === 'height'))
+      ) {
         patch[key] = value
       }
     }
@@ -185,6 +237,7 @@ export const createDesignElementEditPreparer =
     }
 
     return () => {
+      requireEditFeatures()
       let changed = false
 
       if (name !== undefined && name !== target.name) {
@@ -193,8 +246,7 @@ export const createDesignElementEditPreparer =
       }
 
       if (Object.keys(patch).length) {
-        apis.properties(elementId, patch)
-        changed = true
+        changed = apis.properties(elementId, patch).changed || changed
       }
 
       if (fillColor !== undefined) {

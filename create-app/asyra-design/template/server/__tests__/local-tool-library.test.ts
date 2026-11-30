@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { createLocalToolStore } from '../local-tool-store'
+import { createSqliteToolStore } from '@asyra/ai-agent-runtime/node'
 import { expect, it, vi } from 'vitest'
 import {
   admitAiRecipe,
@@ -10,9 +10,9 @@ import {
   type AiToolStore,
   type AiToolStoreEntry
 } from '@asyra/ai-agent-runtime'
-import { createLocalToolLibrary } from '../local-tool-library'
-import { createLocalToolScheduler } from '../local-tool-scheduler'
-import { operationContractIssue } from '../operation-input-schema'
+import { createAiToolHostLibrary } from '@asyra/ai-agent-runtime/node'
+import { createAiToolScheduler } from '@asyra/ai-agent-runtime'
+import { operationContractIssue } from '@asyra/ai-agent-runtime/schema'
 import { toolSemantics } from '../../src/ai/tool-contract'
 import { createLocalDesignTools } from '../local-design-tools'
 import { AiActionNames } from '../../src/constants/ai-actions'
@@ -180,8 +180,9 @@ const setup = (store = memory(), requestId = 'request-one', overrides = {}) => {
     composition: 'control-plane',
     execute
   })
-  const schedule = createLocalToolScheduler(new AbortController().signal)
-  const host = createLocalToolLibrary({
+  const schedule = createAiToolScheduler(new AbortController().signal)
+  const host = createAiToolHostLibrary({
+    saveInvocationName: 'tool_library.save_tool',
     requestId,
     registry,
     store,
@@ -302,10 +303,9 @@ it('repairs bad bindings without execution and rejects control-plane composition
       proposal: recipe('forbidden', 'design.manage')
     })
   ).toMatchObject({ ok: false })
-  expect(
-    (await host.invoke({ name: 'design.manage', input: 1 })).execution
-      .settlement
-  ).toBe('not-started')
+  await expect(
+    host.invoke({ name: 'design.manage', input: 1 })
+  ).rejects.toMatchObject({ code: 'TOOL_INPUT_INVALID' })
 })
 
 it('keeps save failure independent and retries only durable storage', async () => {
@@ -389,10 +389,9 @@ it('preserves saved candidates and suspends or retires durable revisions through
   expect(
     await next.host.setState('double-write', 1, 'suspended')
   ).toMatchObject({ status: 'saved' })
-  expect(
-    (await next.host.invoke({ name: 'double-write', input: 4 })).execution
-      .settlement
-  ).toBe('not-started')
+  await expect(
+    next.host.invoke({ name: 'double-write', input: 4 })
+  ).rejects.toMatchObject({ code: 'TOOL_INPUT_INVALID' })
   expect(await next.host.setState('double-write', 1, 'retired')).toMatchObject({
     status: 'saved'
   })
@@ -448,14 +447,12 @@ it('reserves bounded receipt ownership before mutation and frees it after save-o
     throw new Error('No space')
   })
   await host.invoke({ name: 'double-write', input: 1, callId: 'pending' })
-  expect(
-    (await host.invoke({ name: 'double-write', input: 2, callId: 'pending' }))
-      .execution.settlement
-  ).toBe('not-started')
-  expect(
-    (await host.invoke({ name: 'double-write', input: 2, callId: 'new' }))
-      .execution.settlement
-  ).toBe('not-started')
+  await expect(
+    host.invoke({ name: 'double-write', input: 2, callId: 'pending' })
+  ).rejects.toMatchObject({ code: 'TOOL_INPUT_INVALID' })
+  await expect(
+    host.invoke({ name: 'double-write', input: 2, callId: 'new' })
+  ).rejects.toMatchObject({ code: 'TOOL_INPUT_INVALID' })
   expect(execute).toHaveBeenCalledTimes(2)
   expect(
     await host.save({ name: 'double-write', revision: 2, receiptId: 'pending' })
@@ -593,7 +590,7 @@ for (const fault of ['before-commit', 'after-commit'] as const) {
     const directory = await mkdtemp(resolve(parentDirectory, 'nested-'))
 
     const open = () =>
-      createLocalToolStore({
+      createSqliteToolStore({
         directory,
         capacity: 16,
         recordBytes: 65536,
@@ -756,7 +753,7 @@ for (const availability of ['suspended', 'retired'] as const) {
     const directory = await mkdtemp(resolve(parentDirectory, 'publication-'))
 
     const open = () =>
-      createLocalToolStore({
+      createSqliteToolStore({
         directory,
         capacity: 16,
         recordBytes: 65536,
@@ -859,7 +856,7 @@ for (const mode of ['load', 'resume'] as const) {
     const directory = await mkdtemp(resolve(parentDirectory, 'restore-'))
 
     const open = () =>
-      createLocalToolStore({
+      createSqliteToolStore({
         directory,
         capacity: 16,
         recordBytes: 65536,
@@ -965,7 +962,7 @@ for (const acknowledgement of ['returned', 'lost'] as const) {
     const directory = await mkdtemp(resolve(parentDirectory, 'committed-'))
 
     const open = () =>
-      createLocalToolStore({
+      createSqliteToolStore({
         directory,
         capacity: 16,
         recordBytes: 65536,

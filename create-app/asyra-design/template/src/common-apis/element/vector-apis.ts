@@ -1,3 +1,4 @@
+import { scaleElementAroundCenter } from './scale'
 import { mutationReceipt, type MutationReceipt } from '../mutation-receipt'
 import type {
   ElementPropertyPatchUpdate,
@@ -90,7 +91,7 @@ const DEFAULT_VECTOR_STYLE: VectorPathStyle = {
 const VECTOR_POINT_HIT_RADIUS = 6
 const VECTOR_SEGMENT_HIT_RADIUS = 8
 
-interface VectorHandleUpdate {
+export interface VectorHandleUpdate {
   pointId: string
   target: Exclude<VectorPointTarget, typeof VECTOR_TOKENS.POINT.TARGET.ANCHOR>
   position: PositionData | null
@@ -162,7 +163,7 @@ type VectorTopologyOperation =
   | SetHandlesOperation
   | RemoveLastSinglePointSubpathOperation
 
-interface VectorOperationIntentOptions {
+export interface VectorOperationIntentOptions {
   structuralOperationIntent?: StructuralVectorOperationPatchIntent | null
   transientPreview?: boolean
 }
@@ -183,14 +184,14 @@ type VectorOperationOptions = EVENT_OPTIONS &
     closed?: boolean
   }
 
-export interface AppendVectorAnchorPointOptions extends EVENT_OPTIONS {
+export interface AppendVectorAnchorPointOptions
+  extends EVENT_OPTIONS, VectorOperationIntentOptions {
   startNewSubpath?: boolean
   continuation?: {
     networkId: string
     pointId: string
     side: VectorEndpointSide
   } | null
-  structuralOperationIntent?: StructuralVectorOperationPatchIntent | null
 }
 
 export interface ValidatedVectorComputedPatchRequest {
@@ -879,7 +880,6 @@ const reconcileVectorSelectionAfterTopologyChange = (
 
   if (hasInvalidPointSelection) {
     selectionApis.clearVectorPointSelection({ undoable: false })
-    systemContextApis.setSelectedVectorPoint(null)
   }
 
   const hoveredVectorPoint = systemContextApis.getHoveredVectorPoint()
@@ -898,22 +898,6 @@ const reconcileVectorSelectionAfterTopologyChange = (
     systemContextApis.setHoveredVectorPoint(null)
   }
 
-  const selectedVectorPoint = systemContextApis.getSelectedVectorPoint()
-
-  if (
-    selectedVectorPoint &&
-    selectedVectorPoint.elementId === elementId &&
-    (removedAnchorIds.has(selectedVectorPoint.pointId) ||
-      (selectedVectorPoint.target !== VECTOR_TOKENS.POINT.TARGET.ANCHOR &&
-        !hasHandleTarget(
-          nextTopology,
-          selectedVectorPoint.pointId,
-          selectedVectorPoint.target
-        )))
-  ) {
-    systemContextApis.setSelectedVectorPoint(null)
-  }
-
   const selectedSegments = selectionApis
     .getSelectedVectorSegments()
     .filter((selection) => selection.elementId === elementId)
@@ -923,7 +907,6 @@ const reconcileVectorSelectionAfterTopologyChange = (
 
   if (hasInvalidSegmentSelection) {
     selectionApis.clearVectorSegmentSelection({ undoable: false })
-    systemContextApis.setSelectedVectorSegment(null)
   }
 
   const hoveredVectorSegment = systemContextApis.getHoveredVectorSegment()
@@ -1023,28 +1006,26 @@ const createVectorPointMutationPatch = (
     previousTopology,
     nextTopology
   )
-  const pointsSet: Record<string, DataTypes> = {}
-
-  Object.entries(nextTopology.points).forEach(([pointId, point]) => {
-    if (!isEqual(previousTopology.points[pointId], point)) {
-      pointsSet[pointId] = point as unknown as DataTypes
-    }
-  })
-
-  const values: Record<string, DataTypes> = {
-    ...geometry,
-    closed: closed ?? isClosedVectorTopology(nextTopology)
-  }
+  const points = createRecordComputedPatch(
+    previousTopology.points,
+    nextTopology.points
+  )
+  const segments =
+    previousTopology.segments === nextTopology.segments
+      ? null
+      : createRecordComputedPatch(
+          previousTopology.segments,
+          nextTopology.segments
+        )
 
   return {
-    values,
+    values: {
+      ...geometry,
+      closed: closed ?? isClosedVectorTopology(nextTopology)
+    },
     records:
-      Object.keys(pointsSet).length > 0
-        ? {
-            points: {
-              set: pointsSet
-            }
-          }
+      points || segments
+        ? { ...(points && { points }), ...(segments && { segments }) }
         : undefined
   }
 }
@@ -1155,9 +1136,24 @@ const getOperationAllowedPointSetIds = (
   nextTopology: VectorTopology
 ) => {
   if (operation.type === 'appendAnchor' || operation.type === 'splitSegment') {
-    return new Set(
+    const allowed = new Set(
       getAddedRecordIds(previousTopology.points, nextTopology.points)
     )
+
+    if (operation.type === 'splitSegment') {
+      // Subdivision shortens the original segment's two control handles.
+      const segment = previousTopology.segments[operation.segmentId]
+
+      if (segment.outControlId) {
+        allowed.add(segment.outControlId)
+      }
+
+      if (segment.inControlId) {
+        allowed.add(segment.inControlId)
+      }
+    }
+
+    return allowed
   }
 
   if (operation.type === 'setAnchorType') {
@@ -1401,7 +1397,7 @@ const commitVectorPointMutation = (
     )
 
     if (
-      pointPatchCount === 0 &&
+      !patch.records &&
       Object.keys(patch.values ?? {}).every((key) => {
         const computed = getVectorComputed(elementId)
 
@@ -1690,52 +1686,8 @@ export const vectorApis = {
       readonly scaleY: number
     },
     options?: EVENT_OPTIONS
-  ): MutationReceipt<boolean> => {
-    const computed = getVectorComputed(elementId)
-
-    if (
-      !computed ||
-      !Number.isFinite(scale.scaleX) ||
-      !Number.isFinite(scale.scaleY) ||
-      scale.scaleX <= 0 ||
-      scale.scaleY <= 0 ||
-      typeof computed.x !== 'number' ||
-      !Number.isFinite(computed.x) ||
-      typeof computed.y !== 'number' ||
-      !Number.isFinite(computed.y) ||
-      typeof computed.width !== 'number' ||
-      !Number.isFinite(computed.width) ||
-      computed.width <= 0 ||
-      typeof computed.height !== 'number' ||
-      !Number.isFinite(computed.height) ||
-      computed.height <= 0
-    ) {
-      return mutationReceipt(false, { acceptedIds: [], changed: false }, [
-        elementId
-      ])
-    }
-
-    const width = computed.width * scale.scaleX
-    const height = computed.height * scale.scaleY
-    const x = computed.x + (computed.width - width) / 2
-    const y = computed.y + (computed.height - height) / 2
-    const updatedElementIds = runTransaction(() =>
-      core.updateElementProperties(
-        [
-          {
-            elementId,
-            values: { x, y, width, height }
-          }
-        ],
-        options
-      )
-    )
-
-    return mutationReceipt(
-      updatedElementIds.acceptedIds.includes(elementId),
-      updatedElementIds
-    )
-  },
+  ): MutationReceipt<boolean> =>
+    scaleElementAroundCenter(elementId, scale, options, 'vector'),
 
   getVectorAnchorPointAtWorkspacePos: (
     elementId: string,

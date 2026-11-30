@@ -404,7 +404,8 @@ The App validation path (`release:validate --prod=<app>`) runs, in order:
 3. Turbo graph check;
 4. clean workspace build;
 5. root production build;
-6. lint and formal tests;
+6. repository lint and script tests, then formal CI tests for the selected
+   App and its transitive workspace dependencies;
 7. workspace dependency validation;
 8. app-specific collaboration browser E2E on isolated ports, when an app is
    selected;

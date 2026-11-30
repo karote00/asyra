@@ -1,3 +1,4 @@
+import { defaultPrimaryTool } from '../workspace-features'
 /**
  * System Context APIs
  * For managing system-level state observables
@@ -13,7 +14,7 @@ import {
 } from '@asyra/core'
 import type { PositionData } from '@asyra/utils'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
-import { SystemPropertyKeys, PrimaryToolType } from '../constants'
+import { SystemPropertyKeys } from '../constants'
 import { selectionApis } from './selection'
 
 export type SelectedVectorPointState = CoreSelectedVectorPointState
@@ -120,7 +121,7 @@ export type PathEditingContinuationState = CoreVectorEditingContinuation & {
   elementId: string
 }
 
-interface EnterPathEditingOptions {
+export interface EnterPathEditingOptions {
   startNewSubpath?: boolean
 }
 
@@ -135,7 +136,7 @@ export const systemContextApis = {
   /**
    * Get the current system context snapshot
    */
-  getSystemContextSnapshot: () => {
+  getSnapshot: () => {
     return core.getSystemContextSnapshot()
   },
 
@@ -233,13 +234,6 @@ export const systemContextApis = {
     )
   },
 
-  setSelectedVectorPoint: (point: SelectedVectorPointState | null) => {
-    core.setSystemProperty(
-      PresetSystemPropertyKeys.SELECTED_VECTOR_POINT,
-      point
-    )
-  },
-
   getHoveredVectorPoint: (): SelectedVectorPointState | null => {
     return (
       core.getSystemProperty<SelectedVectorPointState | null>(
@@ -257,13 +251,6 @@ export const systemContextApis = {
       core.getSystemProperty<SelectedVectorSegmentState | null>(
         PresetSystemPropertyKeys.SELECTED_VECTOR_SEGMENT
       ) ?? null
-    )
-  },
-
-  setSelectedVectorSegment: (segment: SelectedVectorSegmentState | null) => {
-    core.setSystemProperty(
-      PresetSystemPropertyKeys.SELECTED_VECTOR_SEGMENT,
-      segment
     )
   },
 
@@ -301,9 +288,9 @@ export const systemContextApis = {
   },
 
   clearVectorPointState: () => {
-    systemContextApis.setSelectedVectorPoint(null)
+    selectionApis.clearVectorPointSelection({ undoable: false })
     systemContextApis.setHoveredVectorPoint(null)
-    systemContextApis.setSelectedVectorSegment(null)
+    selectionApis.clearVectorSegmentSelection({ undoable: false })
     systemContextApis.setHoveredVectorSegment(null)
     systemContextApis.setHoveredVectorSegmentInsertPoint(null)
   },
@@ -416,8 +403,6 @@ export const systemContextApis = {
     systemContextApis.setPathEditingStartNewSubpath(
       options.startNewSubpath ?? true
     )
-    selectionApis.clearVectorPointSelection({ undoable: false })
-    selectionApis.clearVectorSegmentSelection({ undoable: false })
     systemContextApis.clearVectorPointState()
   },
 
@@ -425,10 +410,8 @@ export const systemContextApis = {
     systemContextApis.setPathEditingMode(false)
     systemContextApis.setPathEditingVectorId(null)
     systemContextApis.setPathEditingStartNewSubpath(false)
-    selectionApis.clearVectorPointSelection({ undoable: false })
-    selectionApis.clearVectorSegmentSelection({ undoable: false })
     systemContextApis.clearVectorPointState()
-    systemContextApis.switchPrimaryTool(PrimaryToolType.SELECT)
+    systemContextApis.switchPrimaryTool(defaultPrimaryTool)
   },
 
   getPathEditingContinuation: (): PathEditingContinuationState | null => {

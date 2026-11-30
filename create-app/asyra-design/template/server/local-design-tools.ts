@@ -1,6 +1,17 @@
+import {
+  DesignCurveError,
+  authoredCurveCorrections
+} from './design-curve-repair'
+import { DesignVectorExtentError } from './design-input-error'
+import { AiToolFailureCodes } from '../src/constants/ai-design'
+import {
+  locateDraftRepairTargets,
+  type DraftRepairTarget
+} from './design-source-recovery'
 import { isReservedDraftRepairKey } from './design-draft-repair'
 import {
   toolInternalResult,
+  toolDocumentReference,
   toolResultBoolean,
   toolResultIds,
   toolResultObject,
@@ -10,18 +21,18 @@ import {
 import { inspectDesignBudget } from './design-budget'
 import { DesignGeometryError } from './design-construction'
 import { DesignKeyConflictError } from './design-face'
-import { LocalToolInputError } from './local-tool-invocation'
+import { AiToolInputError } from '@asyra/ai-agent-runtime'
 import {
   designPreparationExamples,
   designRepresentationGuidance
 } from './design-preparation-examples'
-import { LocalToolAccess } from './local-tool-scheduler'
+import { AiToolAccess } from '@asyra/ai-agent-runtime'
 import {
   operationInputIssue,
   operationInputIssues,
   formatOperationInputIssues,
   type OperationInputIssue
-} from './operation-input-schema'
+} from '@asyra/ai-agent-runtime/schema'
 import {
   designFillSchema,
   designFillTemplatesSchema,
@@ -36,12 +47,11 @@ import {
   DesignTextSizingModes,
   deliverPreparedDesign
 } from '../src/ai/prepared-design'
-import type {
-  AiActionBatch,
-  AiProviderInput
-} from '../src/ai/action-batch-protocol'
+import type { AiActionBatch, AiProviderInput } from '@asyra/ai-agent-runtime'
 import {
   createDesignPreparationSession,
+  isAuthoredDesignError,
+  RetainedPartitionCompilationError,
   designNodeInputFields
 } from './design-preparation'
 import {
@@ -183,8 +193,8 @@ const nodeSchema = {
           additionalProperties: false,
           required: ['x', 'y'],
           properties: {
-            x: coordinate,
-            y: coordinate,
+            x: position,
+            y: position,
             inControl: point,
             outControl: point
           }
@@ -193,7 +203,7 @@ const nodeSchema = {
     }
   },
   description:
-    'Vectors may omit both width and height: the preparation owner measures the exact rings and derives dimensions, with x/y as the local placement offset (default zero). If dimensions are supplied, both are required and constrain the curve. Do not calculate bounds yourself when only the geometry is needed. Unique key and meaningful name. Groups and frames accept children. Groups omit width/height/fill/layout; bounds follow children. Signed draft x/y offsets are allowed: Group normalization preserves workspace geometry; rotated oval origins may be negative while their extents remain inside the group. Rect, oval and text require positive width/height. Only frames accept layout fields. Flow children omit x/y. Text uses literal text and typography fields. Text/rect/oval/vector use fill. Vectors use closed rings: each cubic segment pairs the start outControl with the next anchor inControl; omit both for straight edges. Declare bounds containing the curve. No canonical IDs, props, raster images, SVG strings or executable code.'
+    'Vectors may omit both width and height: the preparation owner measures the exact rings and derives dimensions, with x/y as the local placement offset (default zero). Anchors and controls may be signed. The measured curve must span positive width and height. Supplying both dimensions asserts the curve fits within [0,width] by [0,height]. Do not calculate bounds yourself when only the geometry is needed. Unique key and meaningful name. Groups and frames accept children. Groups omit width/height/fill/layout; bounds follow children. Signed draft x/y offsets are allowed: Group normalization preserves workspace geometry; rotated oval origins may be negative while their extents remain inside the group. Rect, oval and text require positive width/height. Only frames accept layout fields. Flow children omit x/y. Text uses literal text and typography fields. Text/rect/oval/vector use fill. Vectors use closed rings: each cubic segment pairs the start outControl with the next anchor inControl; omit both for straight edges. No canonical IDs, props, raster images, SVG strings or executable code.'
 }
 
 // Field eligibility belongs to preparation, including native oval rotation.
@@ -315,27 +325,19 @@ const referenceSchema = {
   properties: {
     artifactId: toolRequestReference,
     parentId: {
-      type: 'string',
-      minLength: 1,
+      ...toolDocumentReference,
       description:
         'Existing editable container ID. Draft coordinates are local to this parent; omit for workspace insertion.'
-    },
-    response: {
-      type: 'string',
-      enum: ['compact', 'full'],
-      default: 'compact',
-      description:
-        'Compact receipts keep identity mappings in the prepared artifact. Use artifactId with target keys/keyPrefix for later edits. Request full only when the full mapping is needed.'
     }
   },
   description: 'Use the artifactId returned by prepare_design in this request.'
 }
 
-export class DesignReferenceError extends LocalToolInputError {
+export class DesignReferenceError extends AiToolInputError {
   constructor() {
     super(
       'Use a valid artifactId returned by prepare_design in this request. Do not send raw design descriptors. No changes were applied by this operation.',
-      'REFERENCE_UNAVAILABLE'
+      AiToolFailureCodes.INPUT_INVALID
     )
     this.name = 'DesignReferenceError'
   }
@@ -371,7 +373,7 @@ export const createLocalDesignTools = (
       preparationInput: toolResultObject(
         {
           kind: { enum: ['source', 'retained-repair'] },
-          draftId: { type: 'string', minLength: 1 },
+          draftId: toolRequestReference,
           revision: { type: 'string' },
           partitions: { type: 'array' },
           partitionLimitation: { type: 'object' },
@@ -386,13 +388,9 @@ export const createLocalDesignTools = (
     ['available', 'artifactId', 'applicable', 'elementCount', 'findings']
   )
   const recoveryFields = {
-    preparationInput: preparedOutputSchema.properties.preparationInput,
+    ...preparedOutputSchema.properties,
     available: { type: 'boolean' },
-    applicable: { type: 'boolean' },
-    artifactId: toolRequestReference,
     elementCount: { type: 'integer', minimum: 0 },
-    findings: { type: 'array' },
-    review: { type: 'object' },
     message: { type: 'string' },
     code: { type: 'string' },
     settlement: { type: 'string' },
@@ -465,15 +463,27 @@ export const createLocalDesignTools = (
       if (
         !Array.isArray(value.keys) ||
         !value.keys.length ||
-        value.keys.some(
-          (key) =>
-            typeof key !== 'string' || !Object.hasOwn(design.keyToId, key)
-        )
+        value.keys.some((key) => typeof key !== 'string')
       ) {
         throw new DesignReferenceError()
       }
 
       keys = value.keys as string[]
+      const missing = keys.find((key) => !Object.hasOwn(design.keyToId, key))
+
+      if (missing !== undefined) {
+        const examples = session
+          .selectKeys(value.artifactId, missing)
+          .slice(0, 3)
+
+        throw new AiToolInputError(
+          `Unknown exact artifact key ${JSON.stringify(missing)}.` +
+            (examples.length
+              ? ` Matching keys include ${examples.join(', ')}.`
+              : ''),
+          AiToolFailureCodes.INPUT_INVALID
+        )
+      }
     } else {
       if (
         value.keyPrefix !== undefined &&
@@ -507,61 +517,180 @@ export const createLocalDesignTools = (
         }
   }
 
+  const repairGuide = (
+    draftId: string,
+    paths: readonly string[],
+    instructions: string,
+    materialSourceId?: string
+  ) => ({
+    tool: AiDesignToolIds.PREPARE_DESIGN,
+    arguments: {
+      ...(materialSourceId === undefined ? {} : { materialSourceId }),
+      repair: { draftId, replacements: paths.map((path) => ({ path })) }
+    },
+    instructions
+  })
+
+  const locatedRecovery = (
+    draftId: string,
+    targets: DraftRepairTarget[],
+    instructions: string,
+    materialSourceId?: string
+  ) => {
+    const limit = 50
+    const guide = repairGuide(
+      draftId,
+      targets.slice(0, limit).map((t) => t.path),
+      instructions,
+      materialSourceId
+    )
+
+    if (targets.length > limit) {
+      if (!session.attachRepairTargets(draftId, targets)) {
+        return {
+          ...guide,
+          instructions:
+            instructions +
+            ' Only the first page is available within the request storage budget. Revalidate after correcting it.'
+        }
+      }
+
+      return {
+        ...guide,
+        totalTargets: targets.length,
+        read: {
+          tool: AiDesignToolIds.READ_DESIGN_CHECKS,
+          arguments: { draftIssuesFor: draftId, offset: limit }
+        }
+      }
+    }
+
+    return guide
+  }
+
   const retainInputFailure = (
     draft: unknown,
     issues: readonly OperationInputIssue[],
     materialSourceId?: string
-  ) => {
+  ): ReturnType<typeof retainDraft> & {
+    repairGuide?: ReturnType<typeof locatedRecovery>
+  } => {
     const retained = retainDraft(draft)
+
+    if (
+      retained.draftId &&
+      !issues.length &&
+      !operationInputIssue({ draft }, effectivePreparationSchema)
+    ) {
+      return {
+        ...retained,
+        repairGuide: repairGuide(
+          retained.draftId,
+          [],
+          'Use empty replacements to reuse the retained source. Correct the workflow arguments separately.',
+          materialSourceId
+        )
+      }
+    }
+
+    if (
+      retained.draftId &&
+      issues.some((issue) => issue.keyword === 'diagnosticLimit')
+    ) {
+      const targets = locateDraftRepairTargets(
+        draft,
+        effectivePreparationSchema.properties.draft,
+        effectivePreparationSchema.$defs.node,
+        effectivePreparationSchema
+      )
+
+      if (targets.length) {
+        return {
+          ...retained,
+          repairGuide: locatedRecovery(
+            retained.draftId,
+            targets,
+            'Correct the indicated authored targets or their invalid fields. Each child target covers its subtree. Revalidate the complete source; envelope and geometric constraints remain independent.',
+            materialSourceId
+          )
+        }
+      }
+    }
+
     const fieldIssues = issues.filter(
       (issue) => !['anyOf', 'oneOf', 'allOf'].includes(issue.keyword)
     )
-    const complete = fieldIssues.every(
-      (issue) =>
-        issue.instancePath.startsWith('/draft/') &&
-        !['diagnosticLimit', 'additionalProperties'].includes(issue.keyword) &&
-        !issue.instancePath
+    const paths = new Set<string>()
+
+    for (const issue of fieldIssues) {
+      if (
+        !issue.instancePath.startsWith('/draft/') ||
+        issue.keyword === 'diagnosticLimit'
+      ) {
+        return retained
+      }
+
+      const field = issue.instancePath.slice('/draft'.length)
+      // Replacing a forbidden field cannot remove it. Replace the enclosing object.
+      const path = ['additionalProperties', 'falseSchema'].includes(
+        issue.keyword
+      )
+        ? field.slice(0, field.lastIndexOf('/'))
+        : field
+
+      if (
+        !path ||
+        path
           .split('/')
-          .slice(2)
+          .slice(1)
           .some((part) =>
             isReservedDraftRepairKey(
               part.replace(/~1/g, '/').replace(/~0/g, '~')
             )
           )
+      ) {
+        return retained
+      }
+
+      paths.add(path)
+    }
+
+    const replacements = [...paths].filter(
+      (path) => ![...paths].some((parent) => path.startsWith(parent + '/'))
     )
-    const paths = [
-      ...new Set(
-        fieldIssues.map((issue) => issue.instancePath.slice('/draft'.length))
-      )
-    ]
 
     return {
       ...retained,
-      ...(complete && retained.draftId && paths.length && paths.length <= 12
+      ...(retained.draftId && replacements.length
         ? {
-            repairGuide: {
-              tool: AiDesignToolIds.PREPARE_DESIGN,
-              arguments: {
-                ...(materialSourceId === undefined ? {} : { materialSourceId }),
-                repair: {
-                  draftId: retained.draftId,
-                  replacements: paths.map((path) => ({ path }))
-                }
-              },
-              instructions:
-                'Supply your corrected value for each returned JSON Pointer in repair.replacements, then invoke the returned tool with arguments. Do not resend geometry. Missing declared object fields are admitted only after complete source revalidation. Preserve workflow options and completed work; never replay writes. Expired source requires fresh preparation.'
-            }
+            repairGuide: repairGuide(
+              retained.draftId,
+              replacements,
+              'Supply corrected values for the returned JSON Pointers. When a field is forbidden, omit it from its replacement object. Revalidate the complete source. Preserve workflow options and completed work.',
+              materialSourceId
+            )
           }
         : {})
     }
   }
 
   return {
+    canOverlapPreparation(name: string, input: unknown) {
+      return (
+        name === AiDesignToolIds.PREPARE_DESIGN &&
+        record(input) &&
+        'draft' in input &&
+        !('repair' in input) &&
+        !('materialSourceId' in input)
+      )
+    },
+
     expandedNodeLimit,
     capacityOutputSchema,
     recoveryFields,
     checkResults: session.checkResults,
     resolveRecipe: session.recipe,
+    readRepairTargets: session.readRepairTargets,
 
     rejectInput: (
       name: string,
@@ -580,7 +709,7 @@ export const createLocalDesignTools = (
       const budget = inspectDesignBudget(args.draft, expandedNodeLimit)?.budget
 
       return {
-        recovery: 'correct_input',
+        code: AiToolFailureCodes.INPUT_INVALID,
         ...retainInputFailure(
           args.draft,
           issues,
@@ -729,7 +858,7 @@ export const createLocalDesignTools = (
                   ),
                   composition: 'allowed' as const,
                   name: AiDesignToolIds.PREPARE_MATERIAL_REVISION,
-                  executionAccess: LocalToolAccess.INDEPENDENT,
+                  executionAccess: AiToolAccess.INDEPENDENT,
                   description:
                     'Recompile an existing explicit world linear field from its owned source, preserving projection, geometry and creation IDs. Supply the existing field key and complete new field definition. Returns an unapplied materialRevisionId: use apply_prepared_material to update the original members only. Later prepare_design or prepare_and_apply_design accepts materialSourceId to reuse these fields with new geometry. No native-gradient guesses, canvas changes or visual approval occur here.',
                   inputSchema: {
@@ -781,11 +910,20 @@ export const createLocalDesignTools = (
               ]
             },
             name: AiDesignToolIds.PREPARE_DESIGN,
-            executionAccess: LocalToolAccess.INDEPENDENT,
+            admissionRecoveryProperties: {
+              draftId: recoveryFields.draftId,
+              retainedDraft: recoveryFields.retainedDraft,
+              retention: recoveryFields.retention,
+              repairGuide: recoveryFields.repairGuide,
+              budget: recoveryFields.budget,
+              nextStep: recoveryFields.nextStep
+            },
+            revision: 5,
+            executionAccess: AiToolAccess.INDEPENDENT,
             description:
               designRepresentationGuidance +
               ' ' +
-              'Prepare native editable objects without changing the canvas; returns artifactId, applicable and findings. This single-artifact API rejects excess; the main tool handles safely partitionable excess in one invocation. Use prepare_and_apply_design when this part is ready to draw. Keep unaffected objects and valid artifacts. Include a brief with source notes, assumptions and measurable checks when needed. Resolve concrete overflow before applying; text-metrics-required needs actual rendering. Group derives child bounds; Frame owns size and optional fill. Layout is computed once, not live Auto Layout. Clipping, constraints, frame borders and corner radii are unavailable. Canonical input examples illustrate syntax; adapt them to the request and inspect each stage.',
+              'Prepare native editable objects without changing the canvas; returns artifactId, applicable and inline corrections. Default delivery groups large findings; use read_design_checks with findingsFor=findingSummary.checkId, optional target or kind. Read the original evaluated brief with briefFor on the same check. This single-artifact API rejects excess; the main tool handles safely partitionable excess in one invocation. Use prepare_and_apply_design when this part is ready to draw. Keep unaffected objects and valid artifacts. Include a brief with source notes, assumptions and measurable checks when needed. Resolve concrete overflow before applying; text-metrics-required needs actual rendering. Group derives child bounds; Frame owns size and optional fill. Layout is computed once, not live Auto Layout. Clipping, constraints, frame borders and corner radii are unavailable. Canonical input examples illustrate syntax; adapt them to the request and inspect each stage.',
             inputSchema: effectivePreparationSchema
           },
           {
@@ -809,7 +947,7 @@ export const createLocalDesignTools = (
             ),
             composition: 'allowed' as const,
             name: AiDesignToolIds.RETAIN_DESIGN_TARGETS,
-            executionAccess: LocalToolAccess.INDEPENDENT,
+            executionAccess: AiToolAccess.INDEPENDENT,
             description:
               'Retain a batch of artifact selections once for repeated reads or edits. Returns artifactId, targetSetId and count only. Use target={field:elementIds,artifactId,targetSetId} in later batches instead of resending keys. Members retain creation identity/order, not live group membership; canonical APIs recheck existence and locks. Artifact release invalidates its sets.',
             inputSchema: {
@@ -854,7 +992,7 @@ export const createLocalDesignTools = (
             ),
             composition: 'control-plane' as const,
             name: AiDesignToolIds.RELEASE_DESIGN_ARTIFACTS,
-            executionAccess: LocalToolAccess.EXCLUSIVE,
+            executionAccess: AiToolAccess.EXCLUSIVE,
             description:
               'Release explicitly unneeded prepared design artifact IDs from this request. This frees preparation memory only; it never changes canvas objects or Undo. Retain artifacts still needed for comparison or later use. Released IDs cannot be applied; group releases in native code instead of returning to the model for each artifact.',
             inputSchema: {
@@ -870,6 +1008,34 @@ export const createLocalDesignTools = (
                   items: { ...toolRequestReference, maxLength: 160 }
                 }
               }
+            }
+          },
+          {
+            type: 'function',
+            ...toolSemantics(
+              toolResultObject({
+                motifTemplates: {
+                  ...designConstructionSchema.motifTemplates,
+                  additionalProperties: surfaceMotifsSchema
+                },
+                fillTemplates: designFillTemplatesSchema,
+                linearFields: designConstructionSchema.linearFields,
+                sharedFills: designSharedFillsSchema
+              }),
+              'read',
+              ['request-artifacts']
+            ),
+            composition: 'allowed' as const,
+            name: AiDesignToolIds.READ_DESIGN_TEMPLATES,
+            revision: 3,
+            executionAccess: AiToolAccess.INDEPENDENT,
+            description:
+              'Read public authoring definitions from an owned prepared artifact. In execute_design, bind artifactId from the preparation step and retain this result under a name in App conversation context. Later drafts bind motifTemplates, fillTemplates, linearFields and sharedFills from that named value; no model transfer is needed. Definitions are immutable value snapshots, not live document links; each preparation creates its own shared Fill sources. Use native shared properties for persistent linkage.',
+            inputSchema: {
+              type: 'object',
+              additionalProperties: false,
+              required: ['artifactId'],
+              properties: { artifactId: toolRequestReference }
             }
           }
         ]
@@ -899,7 +1065,7 @@ export const createLocalDesignTools = (
             ...action,
             inputSchema: referenceSchema,
             description:
-              'Apply the artifactId returned by prepare_design. The backend resolves native editable objects. Review the actual rendered result and use returned IDs for targeted corrections.'
+              'Apply the artifactId returned by prepare_design. The backend resolves native editable objects. The result reports the root and applied count. Address children using the original artifactId and keys, keyPrefix or targetSetId. Host bindings can use the complete acknowledged result.'
           }
         }
 
@@ -946,11 +1112,8 @@ export const createLocalDesignTools = (
             !enabled ||
             !record(args) ||
             Object.keys(args).some(
-              (key) => !['artifactId', 'response', 'parentId'].includes(key)
+              (key) => !['artifactId', 'parentId'].includes(key)
             ) ||
-            (args.response !== undefined &&
-              args.response !== 'compact' &&
-              args.response !== 'full') ||
             (args.parentId !== undefined &&
               (typeof args.parentId !== 'string' || !args.parentId.trim())) ||
             typeof args.artifactId !== 'string'
@@ -959,7 +1122,7 @@ export const createLocalDesignTools = (
           }
 
           if (session.isMaterialRevision(args.artifactId)) {
-            throw new LocalToolInputError(
+            throw new AiToolInputError(
               'Material revisions cannot create geometry; use apply_prepared_material.'
             )
           }
@@ -985,7 +1148,6 @@ export const createLocalDesignTools = (
             arguments: {
               design: deliverPreparedDesign(design),
               ...(materialElementIds.length ? { materialElementIds } : {}),
-              response: args.response ?? 'compact',
               ...(args.parentId === undefined
                 ? {}
                 : { parentId: args.parentId })
@@ -1005,6 +1167,29 @@ export const createLocalDesignTools = (
         throw new Error('Design preparation cancelled')
       }
 
+      if (enabled && name === AiDesignToolIds.READ_DESIGN_TEMPLATES) {
+        if (
+          !record(args) ||
+          Object.keys(args).length !== 1 ||
+          typeof args.artifactId !== 'string'
+        ) {
+          throw new AiToolInputError('Provide artifactId.')
+        }
+
+        const source = session.recipe(args.artifactId).recipe
+
+        if (!record(source)) {
+          throw new DesignReferenceError()
+        }
+
+        return JSON.stringify({
+          motifTemplates: source.motifTemplates ?? {},
+          fillTemplates: source.fillTemplates ?? {},
+          linearFields: source.linearFields ?? {},
+          sharedFills: source.sharedFills ?? {}
+        })
+      }
+
       if (enabled && name === AiDesignToolIds.RETAIN_DESIGN_TARGETS) {
         if (
           !record(args) ||
@@ -1013,7 +1198,7 @@ export const createLocalDesignTools = (
           !args.targets.length ||
           args.targets.length > 128
         ) {
-          throw new LocalToolInputError('Provide a bounded targets array.')
+          throw new AiToolInputError('Provide a bounded targets array.')
         }
 
         const selections = args.targets.map((target) => {
@@ -1064,7 +1249,7 @@ export const createLocalDesignTools = (
           !Object.hasOwn(args, 'definition') ||
           Object.keys(args).length !== 3
         ) {
-          throw new LocalToolInputError(
+          throw new AiToolInputError(
             'Provide artifactId, field and definition for the available material consumer.'
           )
         }
@@ -1099,6 +1284,8 @@ export const createLocalDesignTools = (
       if (!hasExactlyOnePreparationSource || hasInvalidMaterialSource) {
         return JSON.stringify({
           available: false,
+          settlement: 'not-started',
+          code: AiToolFailureCodes.INPUT_INVALID,
           message:
             'Provide one semantic draft or a rejected-draft repair. No canvas changes were made.'
         })
@@ -1162,7 +1349,7 @@ export const createLocalDesignTools = (
           return JSON.stringify({
             available: false,
             settlement: 'not-started',
-            recovery: 'correct_input',
+            code: AiToolFailureCodes.INPUT_INVALID,
             ...retainInputFailure(draft, inputIssues),
             message: `${formatOperationInputIssues(inputIssues)}. Correct the listed fields; use the retained repair guide when provided. Geometry has not been compiled.`
           })
@@ -1181,32 +1368,59 @@ export const createLocalDesignTools = (
           (!record(draft.projection) ||
             (draft.layout ?? 'absolute') !== 'absolute')
         ) {
+          const paths = [
+            ...(!record(draft.projection) ? ['/projection'] : []),
+            ...((draft.layout ?? 'absolute') !== 'absolute' ? ['/layout'] : [])
+          ]
+          const retained = retainDraft(draft)
+
           return JSON.stringify({
             available: false,
             settlement: 'not-started',
-            recovery: 'correct_input',
+            code: AiToolFailureCodes.INPUT_INVALID,
+            ...retained,
+            ...(retained.draftId
+              ? {
+                  repairGuide: repairGuide(
+                    retained.draftId,
+                    paths,
+                    'Supply the missing camera or correct the layout on this retained draft.'
+                  )
+                }
+              : {}),
             message:
               'arguments.draft.projection: provide one shared camera (azimuth, elevation, scale, originX, originY); arguments.draft.layout: projected faces and patterns require absolute layout. Reuse the chosen viewpoint; no new reference search is needed.'
           })
         }
 
+        const prepared = await session.prepareAsync(
+          draft,
+          signal,
+          record(args.repair) &&
+            typeof args.repair.draftId === 'string' &&
+            typeof args.repair.partition === 'number'
+            ? {
+                draftId: args.repair.draftId,
+                partition: args.repair.partition,
+                ...(typeof args.repair.continueFromArtifact === 'string'
+                  ? { continueFromArtifact: args.repair.continueFromArtifact }
+                  : {})
+              }
+            : undefined
+        )
+
         return JSON.stringify({
-          available: true,
-          ...(await session.prepareAsync(
-            draft,
-            signal,
-            record(args.repair) &&
-              typeof args.repair.draftId === 'string' &&
-              typeof args.repair.partition === 'number'
-              ? {
-                  draftId: args.repair.draftId,
-                  partition: args.repair.partition,
-                  ...(typeof args.repair.continueFromArtifact === 'string'
-                    ? { continueFromArtifact: args.repair.continueFromArtifact }
-                    : {})
-                }
-              : undefined
-          )),
+          available: prepared.applicable,
+          ...prepared,
+          ...(!prepared.applicable
+            ? {
+                ...retainDraft(draft),
+                settlement: 'not-started',
+                code: AiToolFailureCodes.INPUT_INVALID,
+                message:
+                  'Resolve the reported preparation findings in the source before applying. No canvas operation has started; retain successful earlier parts.'
+              }
+            : {}),
           preparationInput:
             record(args.repair) && typeof args.repair.draftId === 'string'
               ? {
@@ -1218,15 +1432,55 @@ export const createLocalDesignTools = (
                 }
               : { kind: 'source' }
         })
-      } catch (error) {
+      } catch (failure) {
         signal.throwIfAborted()
-        const retained = draft === undefined ? undefined : retainDraft(draft)
+        const interrupted = failure instanceof RetainedPartitionCompilationError
+        const error = interrupted ? failure.cause : failure
+        const invalidInput =
+          isAuthoredDesignError(error) || error instanceof AiToolInputError
+        const retained =
+          invalidInput && draft !== undefined ? retainDraft(draft) : undefined
+        const prior =
+          interrupted && !invalidInput
+            ? session.describeRejectedDraft(failure.draftId)
+            : undefined
+        const curves =
+          retained?.draftId && error instanceof DesignCurveError
+            ? authoredCurveCorrections(draft)
+            : []
 
         return JSON.stringify({
           available: false,
           settlement: 'not-started',
-          recovery: 'correct_input',
-          ...retained,
+          code: invalidInput
+            ? AiToolFailureCodes.INPUT_INVALID
+            : AiToolFailureCodes.EXECUTION_FAILED,
+          ...(prior
+            ? { draftId: prior.draftId, retainedDraft: prior }
+            : retained),
+          ...(curves.length
+            ? {
+                repairGuide: {
+                  tool: AiDesignToolIds.PREPARE_DESIGN,
+                  arguments: {
+                    repair: { draftId: retained?.draftId, replacements: curves }
+                  },
+                  instructions:
+                    'Supply each missing control point to keep a cubic edge. For a straight edge replace the opposite anchor without its control. Revalidate the retained source before applying.'
+                }
+              }
+            : {}),
+          ...(error instanceof DesignVectorExtentError &&
+          retained?.draftId &&
+          error.targets.length
+            ? {
+                repairGuide: locatedRecovery(
+                  retained.draftId,
+                  error.targets,
+                  'Replace the indicated rings with geometry spanning positive width and height within its local bounds. Submit all corrected values in one repair.'
+                )
+              }
+            : {}),
           ...(error instanceof DesignGeometryError
             ? {
                 geometryIssue: error.issue,

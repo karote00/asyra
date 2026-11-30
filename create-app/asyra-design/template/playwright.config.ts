@@ -25,10 +25,10 @@ const ordinaryTestIgnore = [
     ? ['render-delta-performance.spec.ts']
     : [])
 ]
-const visualReviewWebServerCommand = `E2E_OWN_SERVERS=1 E2E_DOCUMENT_BACKEND_URL=${documentBackendURL} VITE_COLLABORATION_WS_URL=${collaborationWebSocketURL} yarn start --host ${appEnvironment.viteHost} --port ${appEnvironment.vitePort}`
+const visualReviewWebServerCommand = `E2E_OWN_SERVERS=1 E2E_DOCUMENT_BACKEND_URL=${documentBackendURL} VITE_COLLABORATION_WS_URL=${collaborationWebSocketURL} npm run start -- --host ${appEnvironment.viteHost} --port ${appEnvironment.vitePort}`
 const ordinaryWebServers = [
   {
-    command: `DOCUMENT_BACKEND_PORT=${documentBackendPort} DOCUMENT_BACKEND_DATA_DIR=test-results/document-backend yarn document:backend`,
+    command: `DOCUMENT_BACKEND_PORT=${documentBackendPort} DOCUMENT_BACKEND_DATA_DIR=test-results/document-backend npm run document:backend`,
     url: `${documentBackendURL}/health`,
     reuseExistingServer: true,
     timeout: 120 * 1000
@@ -37,7 +37,7 @@ const ordinaryWebServers = [
     ? []
     : [
         {
-          command: `DOCUMENT_PERSISTENCE_BACKEND_URL=${documentBackendURL} yarn collaboration:server`,
+          command: `DOCUMENT_PERSISTENCE_BACKEND_URL=${documentBackendURL} npm run collaboration:server`,
           url: appEnvironment.collaborationHealthURL,
           reuseExistingServer: true,
           timeout: 120 * 1000
