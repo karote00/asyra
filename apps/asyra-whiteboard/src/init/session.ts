@@ -1,3 +1,4 @@
+import { createNodeRegistry, type NodeDefinition } from '../domain/extensions'
 import { EventTypes } from '@asyra/core/contracts'
 import { admittedChanges } from '../collaboration/apply'
 import { idCounter } from '@asyra/utils'
@@ -30,6 +31,10 @@ import { getCore, retireCore } from './core-context'
 
 export function createSession(
   options: {
+    nodes?: readonly NodeDefinition[]
+    validateDocument?: boolean
+    initializeDocument?: boolean
+    savedStatus?: string
     actorId?: string
     assets?: Assets
     readOnly?: boolean
@@ -40,7 +45,14 @@ export function createSession(
     onPublication?: (value: SharedPublication) => void
   } = {}
 ) {
+  const nodes = createNodeRegistry(options.nodes)
+
+  if (options.document) {
+    nodes.document(options.document)
+  }
+
   const core = getCore()
+  let readOnly = options.readOnly === true
   let disposed = false
   let starting: Promise<void> | undefined
   let disposal: Promise<void> | undefined
@@ -92,19 +104,24 @@ export function createSession(
   const feature = registerBoardFeatures(
     createBoardCommands(
       core,
-      () => !disposed && !options.readOnly,
+      () => !disposed && !readOnly,
       projection,
-      (id) => options.assets?.has(id) === true
+      (id) => options.assets?.has(id) === true,
+      nodes
     )
   )
   const saveStatus = observableValue(
     options.journal ? 'Opening…' : 'Temporary board'
   )
   const saveQueue = options.journal
-    ? createSaveQueue(options.journal, (message) => {
-        saveStatus.set(message)
-        options.onSaveStatus?.(message)
-      })
+    ? createSaveQueue(
+        options.journal,
+        (message) => {
+          saveStatus.set(message)
+          options.onSaveStatus?.(message)
+        },
+        options.savedStatus
+      )
     : undefined
   const title = observableValue('Untitled board')
 
@@ -149,7 +166,23 @@ export function createSession(
   return {
     core,
     assets: options.assets,
-    readOnly: options.readOnly === true,
+
+    get readOnly() {
+      return readOnly
+    },
+
+    setReadOnly(value: boolean) {
+      if (disposed) {
+        throw new Error('Board is disposed')
+      }
+
+      if (typeof value !== 'boolean') {
+        throw new Error('readOnly must be a boolean')
+      }
+
+      readOnly = value
+    },
+
     commands: feature.api,
     projection,
     saveStatus,
@@ -163,6 +196,8 @@ export function createSession(
       }
 
       const slices = admittedChanges(core, publication, own)
+
+      nodes.changes(core, slices)
 
       await core.applyRemoteCanonicalChangeSlices({
         origin: publication.origin,
@@ -182,6 +217,19 @@ export function createSession(
       }
 
       starting ??= (async () => {
+        if (options.validateDocument && options.document) {
+          const diagnostics = core.preflightLoad(options.document)
+
+          if (diagnostics.length) {
+            throw new Error(
+              'Invalid stored board: ' +
+                diagnostics
+                  .map((value) => value.path + ': ' + value.message)
+                  .join('; ')
+            )
+          }
+        }
+
         const ids = options.document ? referencedAssets(options.document) : []
 
         for (const record of options.records ?? []) {
@@ -228,20 +276,26 @@ export function createSession(
       })().then(async () => {
         idCounter.setNamespace(options.actorId ?? crypto.randomUUID())
         for (const record of options.records ?? []) {
+          const slices = publicationChanges(record)
+
+          nodes.changes(core, slices)
           await core.applyRemoteCanonicalChangeSlices({
             origin: record.origin,
-            slices: publicationChanges(record)
+            slices
           })
         }
 
         projection.initialize()
         refreshTitle()
-        if (options.journal && !options.document) {
+        if (
+          options.journal &&
+          (!options.document || options.initializeDocument)
+        ) {
           await options.journal.initialize(await core.save())
         }
 
         if (options.journal) {
-          saveStatus.set('Saved locally')
+          saveStatus.set(options.savedStatus ?? 'Saved locally')
         }
       })
 
@@ -249,7 +303,7 @@ export function createSession(
     },
 
     async undo() {
-      if (disposed || options.readOnly) {
+      if (disposed || readOnly) {
         throw new Error('Board is read-only or disposed')
       }
 
@@ -257,7 +311,7 @@ export function createSession(
     },
 
     async redo() {
-      if (disposed || options.readOnly) {
+      if (disposed || readOnly) {
         throw new Error('Board is read-only or disposed')
       }
 
@@ -275,13 +329,16 @@ export function createSession(
         try {
           await saveQueue?.close()
         } finally {
-          options.journal?.close()
-          release()
-          projection.dispose()
-          saveStatus.dispose()
-          title.dispose()
-          feature.dispose()
-          await options.assets?.dispose()
+          try {
+            await options.journal?.close()
+          } finally {
+            release()
+            projection.dispose()
+            saveStatus.dispose()
+            title.dispose()
+            feature.dispose()
+            await options.assets?.dispose()
+          }
         }
       })
 

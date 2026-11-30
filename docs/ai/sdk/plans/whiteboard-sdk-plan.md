@@ -234,3 +234,54 @@ passed without a runtime or assertion change. Retain that first failure alongsid
 the qualification logs; do not infer a new selection guarantee from this test.
 The SDK task-context path regression failed before the validator change and the
 complete task-context test suite passed afterward.
+
+## Current execution - Extension owner
+
+Inputs: immutable node definitions, creation values and field edits; outputs:
+validated `nodeType`/`fields` in the existing board property. The session owns a
+MapRegistry-backed definition registry. Common APIs admit complete field sets
+before transactions; load/replay/remote admission consumes that same registry.
+No new component IDs or document version are introduced. `nodeType` is immutable;
+field records replace atomically while `updateFields` merges current canonical
+fields. Preserve builtin shape geometry and count zero unrelated projection work.
+Tests cover defaults, duplicate/unsafe schemas, invalid atomic batches, clipboard,
+Undo/Redo, portable roundtrip, unknown schema rejection and inbound non-echo.
+
+Extension result: 76 App tests pass, including one affected-node read and zero
+unrelated notifications or outline rebuilds for a custom field edit. No-op field
+edits add no history. Types, lint and naming pass. Clipboard, Undo/Redo, portable
+reload and invalid inbound field checks use the ordinary canonical pipeline.
+
+## Current execution - Host adapter owner
+
+Inputs: initial portable document or journal checkpoint, registered schemas,
+optional asset repository and ordered publication listeners. Output: a public
+editor facade over the mounted App workspace. The App owns provider opening,
+load validation, delta filtering, scoped observations, exports and live read-only
+policy. Public callers never receive Core/controller or mutable projection maps.
+Await journal and asset close callbacks; failures remain visible. Tests exercise
+journal startup/recovery and queue work counts, subscription cleanup, assets,
+read-only commands and an inbound non-echo. UI actions use the same Feature API.
+
+Adapter result: 81 App tests, types, lint and naming pass. Provider close failures
+are observable and do not poison the next mount: the permanent regression failed
+before correcting the session retirement barrier, then passed. Invalid stored
+checkpoints remain unchanged, callback failures do not stop durable writes or
+other observers, and disposal awaits journal and asset acknowledgements.
+
+## Current execution - Package asset prerequisite
+
+Inputs: the admitted App public facade. Outputs: one portable runtime/style asset
+set and standalone exact App declarations. The package builder owns this slice;
+its output is the existing flow's prerequisite for the binding owner. Implement
+and verify this bounded prerequisite before the complete installed-package gate.
+Public package identity is `@asyra/whiteboard` at `0.1.0`; internal runtime identity
+is `BoardWorkspaceRuntime`. Existing document and storage identities are unchanged.
+
+The binding will provide host-owned `header`, `footer` and `sidebar` action slots
+around the isolated canvas. These use separate grid tracks, so custom controls do
+not overlap the App toolbar. A replacement creates and validates a candidate
+instance before retiring the current instance. Replacement opens a new temporary
+board unless the caller explicitly supplies a new storage destination; the prior
+saved board is never overwritten. Reusing live provider objects or the current
+storage key is rejected. Schema definitions and presentation remain configured.

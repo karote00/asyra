@@ -27,7 +27,12 @@ export interface Anchor extends Record<string, unknown> {
   u: number
   v: number
 }
+export type FieldValue = string | number | boolean
+export type NodeFields = Record<string, FieldValue>
+
 export interface BoardValues {
+  nodeType: string
+  fields: NodeFields
   kind: NodeKind
   x: number
   y: number
@@ -56,6 +61,8 @@ export interface BoardNode extends BoardValues {
   parentId: string
 }
 export const DEFAULT_VALUES: BoardValues = {
+  nodeType: '',
+  fields: {},
   kind: 'rectangle',
   x: 0,
   y: 0,
@@ -120,6 +127,24 @@ export const VALIDATORS: Record<
   keyof BoardValues,
   (value: unknown) => boolean
 > = {
+  nodeType: (value) =>
+    typeof value === 'string' &&
+    (value === '' || /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(value)),
+
+  fields: (value) =>
+    Boolean(value) &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value as object).length <= 128 &&
+    Object.entries(value as object).every(
+      ([key, field]) =>
+        /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) &&
+        !(key in Object.prototype) &&
+        (typeof field === 'boolean' ||
+          (typeof field === 'string' && field.length <= 100000) ||
+          (typeof field === 'number' && Number.isFinite(field)))
+    ),
+
   kind: enumValue(NODE_KINDS),
   x: numberIn(-1e7, 1e7),
   y: numberIn(-1e7, 1e7),
@@ -175,6 +200,7 @@ export function createValues(
   const values = {
     ...DEFAULT_VALUES,
     points: [],
+    fields: {},
     kind,
     ...(kind === 'note'
       ? {

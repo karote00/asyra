@@ -143,7 +143,7 @@ export function publicationChanges(
             }
 
             identity(payload.id)
-            if (payload.key === 'kind') {
+            if (payload.key === 'kind' || payload.key === 'nodeType') {
               throw new Error('Object kind is immutable')
             }
 

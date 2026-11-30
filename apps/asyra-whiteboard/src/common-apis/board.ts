@@ -1,3 +1,4 @@
+import { createNodeRegistry, type NodeRegistry } from '../domain/extensions'
 import { containsNode, worldBounds } from '../domain/bounds'
 import { planTransform, subtreeIds } from './transforms'
 import { groupElements, ungroupElement } from '@asyra/preset'
@@ -13,6 +14,7 @@ import {
   validatePatch,
   validateTitle,
   type BoardValues,
+  type NodeFields,
   type NodeKind
 } from '../domain/model'
 
@@ -23,6 +25,12 @@ export interface ClipboardNode {
 }
 
 export interface BoardCommands extends Record<string, unknown> {
+  createNode(
+    type: string,
+    patch?: Partial<BoardValues>,
+    fields?: NodeFields
+  ): string
+  updateFields(ids: readonly string[], fields: NodeFields): void
   rename(name: string): void
   align(
     ids: readonly string[],
@@ -53,7 +61,8 @@ export function createBoardCommands(
   core: Core,
   writable: () => boolean,
   projection: BoardProjection,
-  hasAsset: (id: string) => boolean = () => false
+  hasAsset: (id: string) => boolean = () => false,
+  nodeRegistry: NodeRegistry = createNodeRegistry()
 ): BoardCommands {
   function admit() {
     if (!writable()) {
@@ -116,7 +125,46 @@ export function createBoardCommands(
     return first ? projection.worldNodes.get(first) : undefined
   }
 
-  return {
+  const api: BoardCommands = {
+    createNode(type, patch = {}, fields = {}) {
+      admit()
+      const definition = nodeRegistry.require(type)
+
+      if ('kind' in patch || 'nodeType' in patch || 'fields' in patch) {
+        throw new Error('Pass custom fields separately from shape properties')
+      }
+
+      return api.create(definition.shape ?? 'rectangle', {
+        ...definition.style,
+        ...patch,
+        nodeType: type,
+        fields: { ...definition.fields, ...fields }
+      })
+    },
+
+    updateFields(ids, fields) {
+      admit()
+      existing(ids)
+      validatePatch({ fields })
+      const updates = ids.map((id) => {
+        const node = projection.get(id)
+
+        if (!node?.nodeType) {
+          throw new Error('Select a registered custom node')
+        }
+
+        const next = { ...node.fields, ...fields }
+
+        nodeRegistry.validate({ ...node, fields: next })
+
+        return { elementId: id, values: { fields: next } }
+      })
+
+      runTransaction(() => core.updateElementProperties(updates), {
+        failureKind: 'handler-error'
+      })
+    },
+
     rename(name) {
       admit()
       validateTitle(name)
@@ -352,6 +400,7 @@ export function createBoardCommands(
       }))
 
       admitted.forEach((node) => admitImage(node.values))
+      admitted.forEach((node) => nodeRegistry.validate(node.values))
       const identities = new Set(admitted.map((node) => node.sourceId))
 
       if (
@@ -500,6 +549,7 @@ export function createBoardCommands(
       admit()
       const values = createValues(kind, patch)
 
+      nodeRegistry.validate(values)
       admitImage(values)
       admitBindings(values)
 
@@ -559,7 +609,7 @@ export function createBoardCommands(
     update(ids, patch) {
       admit()
       validatePatch(patch)
-      if ('kind' in patch) {
+      if ('kind' in patch || 'nodeType' in patch) {
         throw new Error('Object kind is immutable')
       }
 
@@ -568,6 +618,9 @@ export function createBoardCommands(
         admitBindings({ ...projection.get(id), ...patch }, id)
       )
       ids.forEach((id) => admitImage({ ...projection.get(id), ...patch }))
+      ids.forEach((id) =>
+        nodeRegistry.validate({ ...projection.get(id), ...patch })
+      )
       if (
         ids.some((id) => core.getElementData(id)?.type === EntityTypes.GROUP) &&
         Object.keys(patch).some(
@@ -715,4 +768,6 @@ export function createBoardCommands(
       )
     }
   }
+
+  return api
 }

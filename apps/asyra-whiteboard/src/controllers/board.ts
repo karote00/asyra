@@ -15,7 +15,19 @@ import type {
   Point,
   Anchor
 } from '../domain/model'
-export type Tool = NodeKind | 'select' | 'hand'
+export const TOOL_IDS = [
+  'select',
+  'hand',
+  'rectangle',
+  'ellipse',
+  'note',
+  'text',
+  'draw',
+  'arrow',
+  'frame'
+] as const
+
+export type Tool = (typeof TOOL_IDS)[number]
 export interface ViewState {
   tool: Tool
   selected: readonly string[]
@@ -242,6 +254,10 @@ export function createBoardController(
     run,
 
     tool(tool: Tool) {
+      if (!TOOL_IDS.includes(tool)) {
+        throw new Error('Unknown drawing tool: ' + tool)
+      }
+
       if (session.readOnly && tool !== 'select' && tool !== 'hand') {
         return
       }
@@ -517,10 +533,6 @@ export function createBoardController(
           )
         }
 
-        return
-      }
-
-      if (g.tool === 'image') {
         return
       }
 

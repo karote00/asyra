@@ -9,7 +9,7 @@ export interface BoardJournal {
   read(): Promise<{ checkpoint: CoreRawData | null; records: JournalRecord[] }>
   initialize(document: CoreRawData): Promise<void>
   append(publication: SharedPublication): Promise<void>
-  close(): void
+  close(): void | Promise<void>
 }
 
 export function openJournal(boardId: string): Promise<BoardJournal> {
@@ -92,7 +92,8 @@ export function openJournal(boardId: string): Promise<BoardJournal> {
 
 export function createSaveQueue(
   journal: Pick<BoardJournal, 'append'>,
-  status: (message: string) => void
+  status: (message: string) => void,
+  savedStatus = 'Saved locally'
 ) {
   const pending: SharedPublication[] = []
   let draining: Promise<void> | undefined
@@ -117,7 +118,7 @@ export function createSaveQueue(
           pending.shift()
         }
 
-        status('Saved locally')
+        status(savedStatus)
       } catch (error) {
         status(
           `Not saved: ${error instanceof Error ? error.message : String(error)}`

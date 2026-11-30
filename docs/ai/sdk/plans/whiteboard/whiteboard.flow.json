@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard-sdk",
   "flowId": "whiteboard",
-  "revision": 10,
+  "revision": 16,
   "definition": {
     "title": "Whiteboard SDK v0.1.0",
     "purpose": "Embed the canonical App with typed extensions and verified five-role developer journeys.",
@@ -791,28 +791,30 @@
       {
         "nodeId": "extensions",
         "criterionId": "review",
-        "binding": "cef435d4a2b053571975af3569de3ff0a9f20920bdb507d0da12388818e9542e",
+        "binding": "e7f8f4f791d12457d73fb981d18309a05c64705e75da59a708df4e43325583f6",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed existing public owners, failure paths and connected handoffs before implementation.",
+        "summary": "Canonical schema owner and all direct consumers reviewed; no parallel SDK data model.",
         "details": [
-          "P3 reviewed owner steps and handoffs; no runtime completion claimed."
+          ".yarn/whiteboard-sdk-extensions-unit.log",
+          ".yarn/whiteboard-sdk-extensions-types.log",
+          ".yarn/whiteboard-sdk-naming-extensions.log"
         ],
-        "at": "2026-11-30T19:26:22.241Z"
+        "at": "2026-11-30T19:48:47.937Z"
       },
       {
         "nodeId": "adapters",
         "criterionId": "review",
-        "binding": "b5daccb53be778d04a8e5a5a2422cd23772c63470fba36cd89b10ae3e735aeb4",
+        "binding": "ad37b7453bb80941b2709622c24ba55e846d6df623baf98ed828dec11aad9d53",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed existing public owners, failure paths and connected handoffs before implementation.",
+        "summary": "Reviewed canonical provider, publication, read-only and disposal handoffs; no SDK model or inbound echo.",
         "details": [
-          "P3 reviewed owner steps and handoffs; no runtime completion claimed."
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T19:26:22.243Z"
+        "at": "2026-11-30T20:08:15.934Z"
       },
       {
         "nodeId": "bindings",
@@ -869,6 +871,40 @@
           "All 32 cases passed in 55 seconds; first collaboration attempt had a transient selected-label assertion, baseline and focused recheck plus complete suite passed unchanged."
         ],
         "at": "2026-11-30T19:38:59.459Z"
+      },
+      {
+        "nodeId": "extensions",
+        "criterionId": "proof",
+        "binding": "c35e10cc76ca2f32f96d893afbbd829d561d26e1b8e64729a50b6ca4145d17b2",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "extensions-20261201",
+        "caseId": "whiteboard-sdk-extensions",
+        "summary": "76 App tests pass including custom fields, clipboard, Undo, load rejection, remote non-echo and scoped work counts.",
+        "details": [
+          ".yarn/whiteboard-sdk-extensions-unit.log",
+          ".yarn/whiteboard-sdk-extensions-types.log",
+          ".yarn/whiteboard-sdk-naming-extensions.log"
+        ],
+        "at": "2026-11-30T19:48:47.933Z"
+      },
+      {
+        "nodeId": "adapters",
+        "criterionId": "proof",
+        "binding": "b85805ddab03689945c54ef93c600068e085257ecc78a86049be71d9c58462fd",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "adapters-20261201",
+        "caseId": "whiteboard-sdk-adapters",
+        "summary": "81 App tests, types and lint pass; provider teardown, callback isolation, checkpoint preservation and remount regression verified.",
+        "details": [
+          ".yarn/whiteboard-sdk-adapters-unit.log",
+          ".yarn/whiteboard-sdk-adapters-close-red.log",
+          ".yarn/whiteboard-sdk-adapters-types.log"
+        ],
+        "at": "2026-11-30T20:08:15.931Z"
       }
     ],
     "notes": [],
@@ -880,11 +916,11 @@
       },
       {
         "nodeId": "extensions",
-        "revision": "c20541dedcb571b2cf182876360e9b444557d7e1"
+        "revision": "c41954cf2317c707ec531c0ccc16e545a65bfc92a4803e292626a6b22e2d0c50"
       },
       {
         "nodeId": "adapters",
-        "revision": "c20541dedcb571b2cf182876360e9b444557d7e1"
+        "revision": "08f2a0ccd5fe55a96bbc4d3bb6f317227159696f8440ad2870edca97bea05773"
       },
       {
         "nodeId": "bindings",

@@ -145,3 +145,18 @@ export async function mountWorkspace(
     throw error
   }
 }
+
+export { mountEmbedded } from './workspace/embedded'
+export type { EmbeddedOptions, EmbeddedEditor } from './workspace/embedded'
+export type { NodeDefinition } from './domain/extensions'
+export type {
+  BoardValues,
+  BoardNode,
+  NodeKind,
+  NodeFields,
+  FieldValue
+} from './domain/model'
+export type { PortableDocument } from './persistence/document'
+export type { BoardJournal } from './persistence/journal'
+export type { AssetRepository } from './assets/store'
+export type { SharedPublication } from '@asyra/core'
