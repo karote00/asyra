@@ -561,7 +561,7 @@ The single subdivided shell carries both arms, the back and the seat deck.
 The rounded arm ends continue down to the front rail. The cushion cheeks
 follow the inside arm surfaces and the front rail supports the cushion nose.
 The cushion and four tapered feet are separately editable. The saved study
-measures 743 × 736 × 685 mm across its evaluated surfaces. These are the
+measures 743 × 735 × 685 mm across its evaluated surfaces. These are the
 dimensions of the photographic study. The live asset retains its own dimensions.
 
 The right and three-quarter cameras were estimated by reflecting the near
@@ -573,19 +573,19 @@ file. The front, rear and overhead cameras retain the preceding poses.
 
 | Photograph | Whole-chair silhouette IoU | Exposed cushion IoU |
 | --- | ---: | ---: |
-| Front | 96.1% | 89.3% |
-| Right | 94.1% | 63.1% |
-| Rear | 94.0% | — |
-| Overhead | 91.0% | 94.6% |
-| Three-quarter | 92.7% | 93.2% |
+| Front | 96.2% | 89.3% |
+| Right | 94.1% | 60.4% |
+| Rear | 93.6% | — |
+| Overhead | 90.9% | 94.6% |
+| Three-quarter | 92.8% | 93.2% |
 
 IoU divides the overlapping area of two masks by their union. Each image uses
 one translation and a single uniform scale for the entire chair. The cushion
 uses that same registration, including where the arm occludes it. On the right
 the exposed cushion is a narrow strip. The comparison measures its position
-and width together. The mean near/far crown distances are 5.1/5.2 pixels on the
-right and 8.4/4.7 pixels in three-quarter at a registered chair height of 480
-pixels. The lower side-panel shading cue measures 2.2 and 16.2 pixels
+and width together. The mean near/far crown distances are 5.3/5.0 pixels on the
+right and 8.2/5.0 pixels in three-quarter at a registered chair height of 480
+pixels. The lower side-panel shading cue measures 2.8 and 16.9 pixels
 respectively using the existing surface-normal estimator.
 
 The following camera calibration comparison predates the cushion revision.
@@ -598,33 +598,48 @@ The following camera calibration comparison predates the cushion revision.
 Both rows compare the two meshes using identical cameras within the row.
 The saved six meshes have closed control surfaces and smooth shading. All
 four feet meet the floor. At a height of 290 mm, 64 side-clearance measurements
-over 385 mm of cushion depth range from 1.30 to 2.22 mm.
+over 385 mm of cushion depth range from 1.29 to 2.22 mm.
 
 The arm roll continues from the base of one front arm, around the upper back
 and down the opposite arm. Two curved side darts meet that roll and descend
 toward the lower side returns. Each inside shoulder has a separate join from
 the crest to the cushion. Three editable Blender curve objects drive local
 compression of the subdivided shell and the fine groove in the clay material.
-The cushion and foot control coordinates and transforms match the preceding
-white study exactly.
+The front boxing has a slight rake and a short rounded return into the crown.
+In 13 vertical sections across 460 mm of width, between 249 and 322 mm above
+the floor, the maximum departure from the chord is 0.87 mm. The previous
+boxing bowed 6.84 mm in the same sections. A fine, closed pressed seam
+follows the upper edge of the boxing into the cushion sides. The lower return bears on
+the independent seat deck.
 
-Across 500 mm of back width the peak heading change per 10 mm is 12.34° at
-the crest and 4.46° at the outer rear contour in plan. The preceding study
-measured 9.96° and 5.74°. The lining reaches a peak of 21.19° over 10 mm at
-500 mm height. The same five cameras show better frontal, side and rear mask
-overlap, similar oblique overlap and slightly less overhead overlap.
+On the side panel the original surface turned back outward below the arm
+seam, producing a second highlight even with seam compression disabled.
+The revised control surface flows into the arm roll. At 13 depth stations
+on each side, the largest reverse turn between adjacent 4.3 mm intervals
+in the band 10–57 mm below the seam fell from 6.84° to 1.74°.
+
+Measured against vertical in the front photograph, the left and right edges
+of the backrest tilt by 18.10° and 16.10°. The symmetric white study measures
+17.12° on each side, previously 21.36°. These estimates fit the silhouette
+from row 40 to 150 at a registered chair height of 480 pixels. The crest and
+outer rear contour turn by at most 11.19° and 4.22° per 10 mm respectively.
+The inner lining at 500 mm height turns by at most 19.40° per 10 mm.
+The exposed cushion in the right view has 60.4% mask overlap, compared with
+63.1% before reshaping the boxing.
+
+[Front boxing, arm panel and backrest detail comparison](../lounge-furnishings/review/armchair-upholstery-profiles.jpg)
 
 The photographic seam check registers the whole chair, then measures the
 mean distance from hand-traced stitch landmarks to the corresponding
 projected guide. With chair height set to 480 pixels, the rear cross seam
-measures 5.8 pixels. The right outer roll and dart measure 8.2 and 7.9 pixels.
-In the oblique view they measure 9.5 and 9.7 pixels. The inner join has the
-largest residual, 22.9 pixels overhead and 23.4 pixels obliquely. The turn
+measures 5.7 pixels. The right outer roll and dart measure 8.2 and 7.8 pixels.
+In the oblique view they measure 9.1 and 9.9 pixels. The inner join has the
+largest residual, 21.0 pixels overhead and 24.1 pixels obliquely. The turn
 of the inner shoulder and the placement of that join remain visibly different
 from the photographs. Mask overlap alone does not measure this discrepancy.
 
 [Photographic seam landmarks](../lounge-furnishings/review/armchair-seam-traces.json) |
-[Original, previous and revised white model at the same five angles](../lounge-furnishings/review/armchair-tailoring-five-views.jpg) |
+[Earlier seam revision in five views](../lounge-furnishings/review/armchair-tailoring-five-views.jpg) |
 [Previous backrest comparison](../lounge-furnishings/review/armchair-backrest-five-views.jpg)
 
 The earlier cushion had a shallow reversal at the center rear and abrupt turns
@@ -645,7 +660,7 @@ of three horizontal sections and the overhead outline, the geometry check
 samples the leading edge every 20 mm across 560 mm. It measures the change
 in tangent direction between neighboring intervals. On the overhead outline,
 the preceding cushion ranged from −1.63° to +6.08° and the revised cushion
-ranges from +0.56° to +3.83°. The rounded nose sits above the straight rail.
+ranges from +0.58° to +3.81°. The rounded nose sits above the straight rail.
 
 [Overhead details, oblique views and measured front contours](../lounge-furnishings/review/armchair-cushion-front-curve.jpg)
 
@@ -654,16 +669,16 @@ removable cushion has its own curved nose. The rail face varies in depth by
 0.24 mm across 165 samples over a width of 560 mm. Including the rounded
 upper and lower edges, the foremost point varies by 1.52 mm across that span.
 The previous rail face varied by 40.99 mm. In the revised study the cushion
-projects 19.11 mm at the center and sits 13.33 mm behind the rail at its outer
+projects 16.35 mm at the center and sits 16.08 mm behind the rail at its outer
 sample. These are model measurements. The original photographs establish the
 visual relationship. In the right photograph, the exposed cushion reaches
 farther down the front of the arm than in the white study.
 
 The cushion bears on the deck inward of its rounded lower return. Measurement
 begins behind both leading edges at each lateral station. Signed clearance at
-150 bearing samples ranges from −0.14 to +0.39 mm. At 17 width stations the
-underside rises 5.97–6.73 mm between 24 mm and 4 mm behind the cushion face.
-The cushion, four feet and review cameras retain their accepted geometry or poses.
+150 bearing samples ranges from +0.02 to +0.28 mm. At 17 width stations the
+underside rises 4.55–5.53 mm between 24 mm and 4 mm behind the cushion face.
+The four feet and five review cameras retain their preceding geometry or poses.
 
 [Frame revision with the preceding cushion removed and refitted](../lounge-furnishings/review/armchair-front-rail.jpg)
 

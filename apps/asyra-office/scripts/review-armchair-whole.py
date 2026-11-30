@@ -114,6 +114,31 @@ def sample(output, verify=False):
 
     shell, seat = [BVHTree.FromObject(scene.objects[name], graph) for name in review['PARTS'][:2]]
     check_seams(scene, graph, scene.objects[review['PARTS'][0]], shell)
+    # Measure vertical sections against their own end-to-end chord so a
+    # slight rake is distinguishable from a bulging cushion face.
+    face_bows, face_rakes = [], []
+    for x in np.linspace(-.23, .23, 13):
+        depths = [seat.ray_cast((x, -1, z), (0, 1, 0))[0].y for z in np.linspace(.249, .322, 21)]
+        chord = np.linspace(depths[0], depths[-1], len(depths))
+        face_bows.append(max(abs(depths - chord)) * 1000)
+        face_rakes.append(abs(np.degrees(np.arctan2(depths[-1] - depths[0], .073))))
+    roll = scene.objects['Outside roll and rear crown seam'].data.splines[0]
+    points = np.array([point.co[:3] for point in roll.points])
+    reversals = []
+    for side in (-1, 1):
+        flank = points[(points[:, 0]*side > .26) & (points[:, 2] > .31)]
+        for y in np.linspace(-.20, .10, 13):
+            seam_z = flank[np.argmin(abs(flank[:, 1] - y)), 2]
+            levels = np.linspace(seam_z - .057, seam_z - .010, 12)
+            widths = [side*shell.ray_cast((side, y, z), (-side, 0, 0))[0].x for z in levels]
+            headings = np.degrees(np.arctan2(np.diff(widths), np.diff(levels)))
+            reversals.append(max(np.diff(headings)))
+    print(f'Front boxing bow {max(face_bows):.2f} mm, rake {max(face_rakes):.2f} degrees; '
+          f'outer panel reverse turn {max(reversals):.2f} degrees')
+    if max(face_bows) > 1 or max(face_rakes) > 7:
+        raise ValueError('Cushion boxing must have a flat, slightly raked front')
+    if max(reversals) > 2:
+        raise ValueError('Secondary ridge below an exterior arm seam')
     # Measure the shell from the front, overhead and inside the shoulders.
     # The projected edges must turn progressively in both camera directions.
     back_stations = np.linspace(-.25, .25, 51)
@@ -335,12 +360,23 @@ def photos(source):
     review = run_path(str(Path(__file__).with_name('review-armchair-roll.py')))
     with np.load(source, allow_pickle=False) as samples:
         scores = review['measure'](samples)
+        rows = np.arange(40, 151)
+        front = review['traces'](samples, 'front')[0]
+        def side_angles(mask):
+            left = np.argmax(mask[rows], axis=1)
+            right = mask.shape[1] - 1 - np.argmax(mask[rows, ::-1], axis=1)
+            return np.degrees(np.arctan([np.polyfit(rows, edge, 1)[0] for edge in (-left, right)]))
+        actual = side_angles(front)
+        expected = side_angles(review['TARGETS']['front'][0])
+        print(f'Frontal backrest sides from vertical: {actual.round(2)} degrees; photo {expected.round(2)}')
         top = review['traces'](samples, 'top')[1]
         reference = review['TARGETS']['top'][1]
         columns = np.arange(148, 453)
         rear_error = np.abs(top[:, columns].argmax(axis=0) - reference[:, columns].argmax(axis=0))
         print(f'Overhead rear contact: mean {rear_error.mean():.2f} px, 95th percentile {np.percentile(rear_error, 95):.2f} px')
     failures = []
+    if max(abs(actual - expected)) > 1.8:
+        failures.append('frontal backrest side inclinations')
     if rear_error.mean() > 3 or np.percentile(rear_error, 95) > 7:
         failures.append('overhead cushion-to-back contact')
     if scores['three-quarter']['seat'] < .93:
