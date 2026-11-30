@@ -142,7 +142,6 @@ test('opens the planted greenhouse with the articulated harvester', async ({
 test('withholds greenhouse operation when the edited soil lanes cannot fit the gait', async ({
   page
 }) => {
-  test.setTimeout(60_000)
   await page.goto('/')
   await page.getByText('第 3 棟行間土帶', { exact: true }).waitFor()
   for (const i of [3, 5]) {
