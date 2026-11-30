@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 169,
+  "revision": 201,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; SDK extraction is separately planned.",
@@ -1186,25 +1186,25 @@
       {
         "nodeId": "compose",
         "criterionId": "proof",
-        "binding": "b8bb65c9582a64669b3c1b953a3618914e4fccd73cf2881403601eea692808f7",
+        "binding": "4a3434da09d0c805c6188184695af13652b4f14bb49e5a91cb81fad03bd8477f",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-compose-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.575Z"
+        "at": "2026-11-30T21:11:09.438Z"
       },
       {
         "nodeId": "compose",
         "criterionId": "review",
-        "binding": "5eae99d2ef5de01f8fb336ef22caa28195d1e7aa4109daa0d611f89a02c436d4",
+        "binding": "4cabea84e24f4da7d475837a9c3b607bdd03f5bb4ecab0cd90ef354c246d497f",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1212,30 +1212,30 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.606Z"
+        "at": "2026-11-30T21:11:09.471Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
-        "binding": "9e3db65d513885b66ae7ebe311cdcf21de49ac57fcd11f9f565cf3e197b6f582",
+        "binding": "5110268e3c5bac5db24f2edb603b3fec710b6c703b312c3a8267599421ec804d",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-intent-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.578Z"
+        "at": "2026-11-30T21:11:09.442Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
-        "binding": "1bfa0b764919d3ccdfc55e70170e35d021f0ce5d786d62c80230e39a67f45280",
+        "binding": "c620702fdb22155cd798ae9629a0529afdf865946cd50e895ef67b5cc14d5610",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1243,30 +1243,30 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.609Z"
+        "at": "2026-11-30T21:11:09.474Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
-        "binding": "19d97afb52315948c2592f70dc0b16b78623ac29b508d66f48c1a9a8706c274a",
+        "binding": "0d3b4b10dd57317218e4e60c77e6ca139cf9c7a41a184a00387e3537ecb583bb",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-write-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.581Z"
+        "at": "2026-11-30T21:11:09.445Z"
       },
       {
         "nodeId": "write",
         "criterionId": "review",
-        "binding": "40037227b4b04c4e6ad52635ca39c0d6d7b7331f1c67d77befacabaca3f7fc46",
+        "binding": "9fc8f16a4a4e6856255f7b8942e058492425870562c2959c877ba86d3c87bc9b",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1274,30 +1274,30 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.612Z"
+        "at": "2026-11-30T21:11:09.478Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
-        "binding": "4ac4239935b4b1618ac132667743b90bcc5e1447ba479a27a1f043e03ef433a6",
+        "binding": "23426ffba311660d048f043fd0ba5129c8172021be54e58e1d6bb242d05a90d2",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-project-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.584Z"
+        "at": "2026-11-30T21:11:09.449Z"
       },
       {
         "nodeId": "project",
         "criterionId": "review",
-        "binding": "d5deb924ea2ca3ea62ef535997ee19ef9d369a8a003bc70e04beaff2afb57e61",
+        "binding": "40518f839e8a58afd5cb1322e166074c2da92fc5c3a3c0c8e38917a313550884",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1305,30 +1305,30 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.616Z"
+        "at": "2026-11-30T21:11:09.482Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
-        "binding": "353e7aa5e9b677e0e1ade24311f0e51138c6c9e08d84b20c6e618b79cb47a850",
+        "binding": "aaa823b8aedc8f522559c0a3bf09794c7d75f32d7b6db1167b3054d759bae99e",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-present-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.587Z"
+        "at": "2026-11-30T21:11:09.452Z"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
-        "binding": "82b2bd0d4834679c9c7bbee9a7ec4664a11405c466aed4c8307fef904a0fb361",
+        "binding": "7d5478834a67560a1a6afb1d51344eb9fce2bd6215499a6eae7010a89230f737",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1336,30 +1336,30 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.619Z"
+        "at": "2026-11-30T21:11:09.485Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
-        "binding": "d6e774131380901ff0190730a2db085f91dfc9560b1d6e9be9634cebeb666cbe",
+        "binding": "cd28181b7ba34c2c3ae1266f1815613be6a8cf5f2558ebdb413d9ef149faa0a1",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-persist-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.591Z"
+        "at": "2026-11-30T21:11:09.455Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "review",
-        "binding": "19a2cf0b858b1364f045526f43549288124f99b741645d4e938c530095f46735",
+        "binding": "f6909ff45b325fc3efdb8da714335a30c57671ee29be5636b40a6f80514c7f9a",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1367,30 +1367,30 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.622Z"
+        "at": "2026-11-30T21:11:09.489Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
-        "binding": "f148d0006d11d3f3dbf30d307858e2cbba939669437977430bf048acd0697fae",
+        "binding": "fbd045b0051c9fa3a368f0632bf3d4d65ce3dd54921c4ffe4ffd4472fd22c8c5",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-sync-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.594Z"
+        "at": "2026-11-30T21:11:09.458Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "review",
-        "binding": "00b172bfe2939ed4d4cf66aff0365312aae23aa10abc54dd7cedc2566838bf1c",
+        "binding": "b0a81630fca8f57a302a52b38b62238f7aecef1c7881ec17a3574f572a6fd2b5",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1398,30 +1398,30 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.625Z"
+        "at": "2026-11-30T21:11:09.492Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
-        "binding": "192ffed76e9117eb7d5c23b709187ec551083c1490450eacb2b30ff86f081999",
+        "binding": "36fcd509ace994992c3629daa2917492e588ae4d1bb3aad87afbf72596a01714",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-apply-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.597Z"
+        "at": "2026-11-30T21:11:09.461Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "review",
-        "binding": "a5c600c99ba76958753e9596a5d4eccffd62315dc96fe79b87dedf74e84fa5a6",
+        "binding": "872b2f857cec83380a670a67363ae4c069c5658df20abede0257021915b68a01",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1429,30 +1429,30 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.627Z"
+        "at": "2026-11-30T21:11:09.495Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
-        "binding": "8b564b26d96a26b9c8e891d71a6d4e4119fabf656adae5e99525230e2752267d",
+        "binding": "270f04c165c08146c05308d0761838e1e8834ff5d9f325a5975221f5b050c0f0",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-dispose-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.600Z"
+        "at": "2026-11-30T21:11:09.465Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "review",
-        "binding": "57b6647c2b36fe89e6c4329948a53e50f3fc15240c30d4b869b13c56e1063c42",
+        "binding": "d1672ce0c4443b343abb0fb1d15448dbc30604c6af36076ab33aea75fe844eb3",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1460,30 +1460,30 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.630Z"
+        "at": "2026-11-30T21:11:09.498Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
-        "binding": "953509791d941ff16167b4bcb330a7be92eb48600650d94c5dc8fbb66ada315e",
+        "binding": "d417602320a72638c85cf8959c95218c20efcbc7a1d542ec7a1b80154ba978ac",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-assets-cases",
-        "summary": "82 App cases, 32 live App browser cases and 16 installed SDK cases pass on the current source.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-unit.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-build.log"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.603Z"
+        "at": "2026-11-30T21:11:09.468Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "review",
-        "binding": "fbd3587e422498656be6c3ff49327f75c8260968c5bfcb6682f655b8eef7780d",
+        "binding": "579fef978a01429ac2804e58341860ea645b33501d5c49e6111e8a096c87653b",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
@@ -1491,39 +1491,40 @@
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:38:54.633Z"
+        "at": "2026-11-30T21:11:09.501Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
-        "binding": "6aa5d07124f1a6582807cbd25391fe576511fa3221da75786591c46bf62b0172",
+        "binding": "f2288d5c8c0d9c8276af9ecd792d51e4c28973b4b4ad4070ac3ec5c9cf7c1e4d",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-final-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-integrated-release",
-        "summary": "Installed dev/production JS and React, SSR/hydration, custom nodes, host durability, cancellation and replacement pass; App 100/1000/10000 budgets preserved.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          ".yarn/whiteboard-sdk-final-consumers.log",
-          ".yarn/whiteboard-sdk-final-app-e2e.log",
-          "tmp/whiteboard/consumers/results.json"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:38:54.636Z"
+        "at": "2026-11-30T21:11:09.505Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
-        "binding": "34ccd8ec7da2aeb126e019cb3719b4fa8d010a73d124a92a2d2be692e87c3180",
+        "binding": "7cd929ea071d5292c15ec5e1582cee467ebf7abf3efaca42220a7cb82f916d8e",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Delegated screenshot and five-role workflow review accepted. Agent-authored role fixtures are not human research or independent model success-rate trials. Remote delivery gates remain separate.",
+        "summary": "Delegated product review and five-role installed workflows accepted. React host cancellation, inbound host recovery and CI-owned test execution preserve the reviewed contract. Human usability research and independent AI benchmarks are not claimed; remote CI remains separate.",
         "details": [
           "docs/ai/sdk/plans/whiteboard-sdk-plan.md",
           "apps/asyra-whiteboard/test-results",
           "tmp/whiteboard/consumers/results.json"
         ],
-        "at": "2026-11-30T20:38:54.639Z"
+        "at": "2026-11-30T21:11:09.508Z"
       }
     ],
     "notes": [],
@@ -1531,43 +1532,43 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "intent",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "write",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "project",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "present",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "persist",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "sync",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "apply",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "dispose",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "assets",
-        "revision": "aca3549ddbfed66e104f205d8027bb8868dc1969a33ee2bf6bdb8fade58661b4"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       }
     ],
     "warnings": []

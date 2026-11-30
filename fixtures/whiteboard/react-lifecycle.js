@@ -13,10 +13,14 @@ const fixture = {
 let finishRead
 
 fixture.mount = () => {
+  const lifetime = new globalThis.AbortController()
+
+  fixture.cancel = () => lifetime.abort(new Error('Host cancelled board'))
   fixture.root = createRoot(host)
   fixture.root.render(
     createElement(Board, {
       options: {
+        signal: lifetime.signal,
         storage: {
           read() {
             fixture.started = true

@@ -36,6 +36,15 @@ export function Board<const N extends readonly NodeDefinition[]>(
     }
 
     const lifetime = new AbortController()
+    const hostSignal = initial.current?.signal
+
+    const abort = () => lifetime.abort(hostSignal?.reason)
+
+    hostSignal?.addEventListener('abort', abort, { once: true })
+    if (hostSignal?.aborted) {
+      abort()
+    }
+
     let editor: BoardEditor<N> | undefined
     const opening = retirement.current.then(async () => {
       lifetime.signal.throwIfAborted()
@@ -58,6 +67,7 @@ export function Board<const N extends readonly NodeDefinition[]>(
     })
 
     return () => {
+      hostSignal?.removeEventListener('abort', abort)
       lifetime.abort(new Error('React board unmounted'))
       retirement.current = opening
         .catch(() => undefined)

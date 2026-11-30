@@ -79,9 +79,13 @@ export async function prepare() {
     auxiliary.push(path.join(directory, dependency.filename))
   }
 
+  const browserChannel =
+    process.env.PLAYWRIGHT_CHANNEL || (process.env.CI ? 'chrome' : undefined)
+
   browser = await chromium.launch({
-    channel: process.env.PLAYWRIGHT_CHANNEL,
-    headless: true
+    channel: browserChannel,
+    headless: true,
+    args: ['--enable-unsafe-swiftshader']
   })
   await writeFile(
     path.join(directory, 'processes.json'),
@@ -89,7 +93,7 @@ export async function prepare() {
       {
         runner: process.pid,
         archive,
-        browserChannel: process.env.PLAYWRIGHT_CHANNEL ?? 'chromium'
+        browserChannel: browserChannel ?? 'chromium'
       },
       null,
       2

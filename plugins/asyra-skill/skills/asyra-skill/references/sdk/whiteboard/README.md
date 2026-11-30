@@ -76,6 +76,9 @@ Options are initial configuration for a mount. Change documents with
 Use `setReadOnly` and `updateUI` for live policy/presentation changes. Keep a real
 height on the host. `onReady` receives the public editor only after startup.
 Mount errors appear in an accessible alert and are sent to `onError`.
+An initial `options.signal` cancels pending startup or disposes a ready board;
+React unmount also cancels startup and awaits owned cleanup. A cancelled startup
+never calls `onReady`. Use a fresh signal when mounting again.
 
 ## Typed domain nodes
 

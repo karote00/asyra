@@ -1,6 +1,6 @@
 # Whiteboard SDK Extraction Plan
 
-Status: SDK v0.1.0 implementation in progress. Updated: 2026-12-01.
+Status: SDK v0.1.0 implemented; final delivery qualification in progress. Updated: 2026-12-01.
 The App completed delegated acceptance; its separate main integration is running.
 
 The App owns canonical whiteboard behavior. This SDK owns embedding, typed host
@@ -313,8 +313,8 @@ App teardown remains an error; resetting the retired Core permits an explicit
 fresh mount without preserving failed session state. Update only the matching
 App lifecycle/public-seam contract references for this extraction.
 
-Current focused results: 82 App unit/integration tests, 32 App browser cases with
-zero failures/skips/retries, and 16 independently installed SDK consumer cases
+Final local results: 86 App unit/integration tests, 32 App browser cases with
+zero failures/skips/retries, and 18 independently installed SDK consumer cases
 pass. All five role journeys run; JS and React cover development and production,
 SSR import/hydration, Strict Mode and early cancellation. The AI exercise is a
 public-only agent-authored implementation, not an independent model benchmark.
@@ -352,3 +352,27 @@ The existing host-owned inbound durability contract is now explicit in the
 public guide. The expert installed-consumer case persists a received publication,
 reopens from its host journal and verifies recovery without echo or local Undo.
 No runtime sync semantics or generic CRDT behavior is added by this clarification.
+
+### Binding review - host cancellation
+
+The final public-options review found that React replaces the host's AbortSignal
+with its own unmount signal. The bindings step owns both lifetimes and must honor
+either cancellation. Inputs are the initial host signal and React mount lifetime;
+output is cancelled startup or a disposed editor with no stale ready callback.
+Limit changes to the React binding and its installed-consumer lifecycle fixture.
+First prove failure for host abort during provider startup and after readiness,
+then link cancellation without changing the JS/App provider owners. Verify both
+development/production and existing Strict Mode/unmount cases; rerun applicable
+local delivery gates and refresh the matching flow evidence. Review confirms the
+current binding contract already requires this behavior; no API expansion.
+
+Both new cancellation cases failed against the packed old binding, then passed
+after linking the host signal to the React lifetime. All 18 installed-consumer
+cases pass, including prior Strict Mode, hydration and cancellation behavior.
+All seven selected local delivery gates pass on the completed binding and latest
+App CI integration: `tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad`,
+with source identity verified. The clean-CI consumer launch also reproduced a
+missing default Chromium executable; the harness now explicitly uses installed
+Chrome in CI, matching Design. All 18 cases pass without PLAYWRIGHT_CHANNEL set,
+with the existing software WebGL flag and owned browser cleanup. No browser or
+dependency was installed. Logs retain both the failed launch and successful suite.

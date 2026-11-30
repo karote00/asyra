@@ -20,6 +20,8 @@ a one-minute timeout, and type checks have a 30-second timeout. Process metadata
 installed artifacts, screenshots and results remain under `tmp/whiteboard/consumers`.
 The runner records exact URLs and viewport sizes for screenshot review. No global
 browser cache or external temporary directory is used for package installation.
+CI uses installed Chrome and software WebGL, matching the existing Design
+consumer harness. `PLAYWRIGHT_CHANNEL` overrides the channel when explicitly set.
 
 | Role | Executable evidence |
 | --- | --- |

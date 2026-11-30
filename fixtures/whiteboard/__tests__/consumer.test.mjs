@@ -884,3 +884,46 @@ test(
     )
   }
 )
+
+for (const development of [true, false]) {
+  test(
+    `React honors host cancellation during startup and after readiness - ${development ? 'development' : 'production'}`,
+    { timeout },
+    async () => {
+      await withConsumer(
+        'react-lifecycle.js',
+        async (page) => {
+          await page.waitForFunction(() => globalThis.fixture?.started)
+          await page.evaluate(() => {
+            globalThis.fixture.cancel()
+            globalThis.fixture.finish()
+          })
+          await expect
+            .poll(() => page.evaluate(() => globalThis.fixture.closed))
+            .toBe(1)
+          assert.equal(await page.evaluate(() => globalThis.fixture.ready), 0)
+          await expect(page.locator('iframe')).toHaveCount(0)
+          await page.evaluate(() => {
+            globalThis.fixture.unmount()
+            globalThis.fixture.started = false
+            globalThis.fixture.mount()
+          })
+          await page.waitForFunction(() => globalThis.fixture.started)
+          await page.evaluate(() => globalThis.fixture.finish())
+          await page.waitForFunction(() => globalThis.fixture.ready === 1)
+          await page.evaluate(() => globalThis.fixture.cancel())
+          await expect
+            .poll(() => page.evaluate(() => globalThis.fixture.closed))
+            .toBe(2)
+          await expect(page.locator('iframe')).toHaveCount(0)
+          await page.evaluate(() => globalThis.fixture.unmount())
+          assert.deepEqual(
+            await page.evaluate(() => globalThis.fixture.errors),
+            []
+          )
+        },
+        { react: true, development }
+      )
+    }
+  )
+}
