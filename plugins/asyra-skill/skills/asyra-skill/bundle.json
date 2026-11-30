@@ -48,7 +48,7 @@
     "sdk/canvas/README.md": "c5eb92a36ba6b9a627dec05daac64b609fbc05d0e1ba37e0a0f1800709cb09e2",
     "sdk/design/FEATURES.md": "2dc37583a5dffa07583542fb4be441e412c61c6a678b870e5ef104011ff70832",
     "sdk/design/README.md": "16a82f00ced19c2e0e447b6d55888fd20baf18d1bbc95bf891af602f26cb9f78",
-    "sdk/design/RELEASE_NOTES.md": "132ee6c4faa284070b4777c3bb9f5e0f756cee46a25d890debe855ce4f37d2a7",
+    "sdk/design/RELEASE_NOTES.md": "6ad1d6c9d4c96ad07648d860e14a9495f617c106e4f1fa073e27c2346882cbde",
     "sdk/design/UI.md": "2a5b85eef0d61e0af3b7b252b8d27ac4e464bb405b64c6afc3195415df0a0e99",
     "sdk/simulation/README.md": "a3a13f5c40a6304f98b50595f1fbeb032e46e88d8d20c9f30d58b74500652ccb"
   },
@@ -57,7 +57,7 @@
     "@asyra/canvas": "0.1.0",
     "@asyra/collaboration": "0.5.5",
     "@asyra/core": "0.5.7",
-    "@asyra/design": "0.1.0",
+    "@asyra/design": "0.2.0",
     "@asyra/design-system": "0.5.5",
     "@asyra/factory": "0.5.4",
     "@asyra/feature-system": "0.5.4",
@@ -130,9 +130,9 @@
     "skills/asyra-skill/references/sdk/canvas/README.md": "836e37aa9eda8d11e22dcdd3d60bd16c8f5682943958fc7af445d2b789043d2f",
     "skills/asyra-skill/references/sdk/design/FEATURES.md": "ea8b45087f3ce93399c83bc7387af9efa89ab45d817aee4aa2917bb4a40b4a39",
     "skills/asyra-skill/references/sdk/design/README.md": "1424bf81f286c9fd277d71bbb2c9c714b8b3b6ddb05115305882140253eda813",
-    "skills/asyra-skill/references/sdk/design/RELEASE_NOTES.md": "3f64ed291e5b9f97a13b93b6b126a41a3e801281f3d69d15bb4d5aeaec90bf44",
+    "skills/asyra-skill/references/sdk/design/RELEASE_NOTES.md": "ae81ffee4e49c93ec46a50e3d2670df12ee2b6df53e6b3c3b76cdb4ae4d6d89e",
     "skills/asyra-skill/references/sdk/design/UI.md": "417ce9711be2c14bb5338716b4a99ad609639e7318e48731aee4cd324c7a9aff",
     "skills/asyra-skill/references/sdk/simulation/README.md": "fc871471cc93048a43384064900da903af0af5c09b17db12b3eb2fe5a60c4dba"
   },
-  "contentDigest": "83201cba1fa565ecaeefbe04feb59662c3f6d171fc09965cc252c347073bd711"
+  "contentDigest": "4c9b511aed78864c04c9bcf6bbeb10ba45f1381da7f2c42f660c69ef1e6eaf0f"
 }

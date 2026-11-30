@@ -2,7 +2,11 @@
 
 # Design SDK release notes
 
-## Unreleased
+## 0.2.0
+
+Design 0.2.0 uses the published Canvas 0.1.0 runtime.
+Start with the [React quickstart](./README.md#draw-your-first-board-in-react)
+or the [JavaScript example](./README.md#javascript).
 
 ### Update UI placement calls
 
@@ -10,12 +14,6 @@ Rename the React prop and workspace option `uiTargets` to `moveUITo`.
 In plain JavaScript, rename `editor.toolGroups.setTargets(map)` to
 `editor.toolGroups.moveUITo(map)`. Keep the same map of component IDs to
 host element IDs. Pass an empty map to restore all configured placements.
-
-## 0.1.0 candidate
-
-This candidate packages the Design workspace for embedding in a browser application.
-Start with the [React quickstart](./README.md#draw-your-first-board-in-react)
-or the [JavaScript example](./README.md#javascript).
 
 ### What a host can do
 
@@ -54,12 +52,11 @@ includes JavaScript and TypeScript declarations. Design depends on
 `@asyra/canvas`; an application using the registry installs only
 `@asyra/design`.
 
-When evaluating local archives before registry publication, install the matching
-Design and Canvas files together in the consumer project. For these candidate
-versions, with both files in the current directory, run:
+To evaluate the release plan's Design archive in a React project, let npm resolve
+Canvas from the registry:
 
 ```sh
-npm install ./asyra-canvas-0.1.0.tgz ./asyra-design-0.1.0.tgz
+npm install ./asyra-design-0.2.0.tgz
 ```
 
 ### Verify an integration

@@ -46,11 +46,8 @@ the candidate changes what a host installs, configures or observes.
    in development and production. The other packed consumers exercise plain
    JavaScript, custom UI and the public declarations.
 2. Set each target version in the [Design release group](../../../release-configs/sdk/design.json).
-   The first release publishes Canvas followed by Design, both at `0.1.0`.
-   For a later Design-only release, move Canvas into `requires` with its
-   published version and bump Design in `packages`. Each named group has its
-   own file under `release-configs/sdk/`. The Simulation group demonstrates
-   publishing one SDK against an existing Canvas.
+   The Design 0.2.0 group publishes only Design and requires the published
+   Canvas 0.1.0. Each SDK group selects its own versions and prerequisites.
 3. Preview against the intended registry. The command builds the group,
    stages the target package versions, and replaces workspace dependencies
    with exact versions in the tarballs. Build-only dependencies stay out of

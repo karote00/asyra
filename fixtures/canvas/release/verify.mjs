@@ -46,10 +46,25 @@ const developmentManifests = await Promise.all(
   sources.map((file) => fs.readFile(file, 'utf8'))
 )
 const config = readJson(path.join(root, 'release-configs/sdk/design.json'))
+// Exercise joint publication and resumption independently of today's release group.
+const jointConfig = { packages: { ...config.requires, ...config.packages } }
+
+const joint = (mode) =>
+  run(process.execPath, [
+    'fixtures/canvas/release/joint-release.mjs',
+    trial,
+    mode,
+    registry.url
+  ])
+
 const design = '@asyra/design'
 const canvas = '@asyra/canvas'
 
 try {
+  await fs.writeFile(
+    path.join(trial, 'joint.json'),
+    JSON.stringify(jointConfig)
+  )
   await fs.writeFile(
     env.npm_config_userconfig,
     registry.url.replace('http:', '') + '/:_authToken=loopback-test\n'
@@ -58,7 +73,8 @@ try {
     release('--plan', 'simulation'),
     /Missing registry prerequisite/
   )
-  const plan = await release('--plan')
+  await assert.rejects(release('--plan'), /Missing registry prerequisite/)
+  const plan = await joint('--plan')
 
   assert.match(plan, /Pending @asyra\/canvas/)
   assert.match(plan, /Pending @asyra\/design/)
@@ -69,7 +85,7 @@ try {
     path.join(directory, pkg.filename)
   )
 
-  await assert.rejects(release('--publish'), /403/)
+  await assert.rejects(joint('--publish'), /403/)
   assert.deepEqual(registry.writes, [canvas, design])
   assert.deepEqual([...registry.packages.keys()], [canvas])
   assert.deepEqual(
@@ -81,22 +97,46 @@ try {
   const integrity = live.integrity
 
   live.integrity = 'sha512-wrong'
-  await assert.rejects(release('--publish'), /Published bytes differ/)
+  await assert.rejects(joint('--publish'), /Published bytes differ/)
   assert.deepEqual(registry.writes, [canvas, design])
   live.integrity = integrity
-  const resumed = await release('--publish')
+  const resumed = await joint('--publish')
 
   assert.match(resumed, /Verified @asyra\/canvas/)
   assert.match(resumed, /Published and verified @asyra\/design/)
+  // Reuse the same Canvas in a Design-only release. Removing the simulated
+  // Design entry leaves the registry in its state just before Design shipped.
+  registry.packages.delete(design)
+  const single = await release('--plan')
+
+  assert.match(single, /Pending @asyra\/design/)
+  assert.doesNotMatch(single, /Pending @asyra\/canvas/)
+  const singleDirectory = single.match(/^Artifacts (.+)$/m)[1]
+  const singleReceipt = readJson(path.join(singleDirectory, 'release.json'))
+
+  assert.deepEqual(
+    singleReceipt.packages.map((pkg) => pkg.name),
+    [design]
+  )
+  const designArchive = path.join(
+    singleDirectory,
+    singleReceipt.packages[0].filename
+  )
+
+  assert.match(
+    await release('--publish'),
+    /Published and verified @asyra\/design/
+  )
   await release('--publish')
-  assert.deepEqual(registry.writes, [canvas, design, design])
+  assert.deepEqual(registry.writes, [canvas, design, design, design])
   assert.equal(
     registry.packages.get(design).manifest.dependencies[canvas],
-    config.packages[canvas]
+    config.requires[canvas]
   )
   await release('--publish', 'simulation')
   assert.deepEqual(registry.writes, [
     canvas,
+    design,
     design,
     design,
     '@asyra/simulation'
@@ -111,7 +151,7 @@ try {
     product,
     registry,
     run,
-    artifacts,
+    artifacts: [artifacts[0], designArchive],
     designVersion: config.packages[design]
   })
 
@@ -121,7 +161,7 @@ try {
         registry: registry.url,
         writes: registry.writes,
         product,
-        artifacts,
+        artifacts: [artifacts[0], designArchive],
         restored: JSON.parse(restored.trim().split('\n').at(-1))
       },
       null,
