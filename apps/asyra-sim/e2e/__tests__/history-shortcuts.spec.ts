@@ -5,7 +5,7 @@ for (const modifier of ['Meta', 'Control']) {
   test(`${modifier}+Z and ${modifier}+Shift+Z replay one completed Object edit`, async ({
     page
   }) => {
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     const initialDepth = await readHistoryDepth(page)
 
@@ -39,7 +39,7 @@ test('text and numeric input retain native Undo without replaying model history'
 }) => {
   const nativeUndoModifier = process.platform === 'darwin' ? 'Meta' : 'Control'
 
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const initialDepth = await readHistoryDepth(page)
 
@@ -75,7 +75,7 @@ test('project replacement binds shortcuts to the successor exactly once', async 
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Projects', exact: true }).click()
   await page

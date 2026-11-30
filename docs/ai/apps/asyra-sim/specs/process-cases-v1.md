@@ -92,12 +92,20 @@ silently wrapping or clipping the physical shape.
 
 ### Independently authored numerical model
 
-Represent the moving boundary with a signed distance field, negative in solid.
-For outward solid normal n, removal has normal speed -v(n), hence
-`phi_t - v(n) * |grad(phi)| = 0`. Use a monotone Hamilton-Jacobi discretization
-with a justified dissipation bound and stable time step. Reinitialization, when
-needed, must pass interface-displacement checks. Extract contours from the field;
-never replace a failed numerical result with a prescribed V shape.
+The fixed homogeneous section admits a directional discretization of the
+front equation `phi_t - v(n)*|grad(phi)| = 0` with negative phi in solid.
+For each unit normal `n` store a plane bounding the exposed segment. Its offset
+starts at the segment support `opening*abs(nx)/2` and advances by `v(n)*t`.
+The signed slack of each plane solves planar motion exactly. Their minimum is
+an implicit field whose nonnegative set gives the convex bath section. Clip it
+against the physical half-space and report its material-facing polygon.
+Increasing any offset can only enlarge the intersection. Time integration of
+each constant rate is exact and has no CFL or reinitialization step. Spatial
+error comes from directional sampling. Refine 32, 64 and 128 angle intervals,
+including exact principal axes and slow crystal diagonals. Check identical
+contours at shared times under independent output-schedule refinement.
+This construction requires the specified straight opening, homogeneous
+time-independent rates and mirror symmetry at the mask underside.
 
 First prove constant isotropic speed. Then use an explicitly synthetic cubic law:
 `v(n) = vSlow + (vFast - vSlow) * (3 * sum(n_i^4) - 1) / 2`,
@@ -110,7 +118,8 @@ Other laws require their own version and evidence, not extra hidden fixtures.
 
 Report maximum depth, remaining thickness, and left/right undercut relative to
 the original mask edges. Report sidewall slope only over a defined resolvable
-segment; sharp corners or missing segments yield unavailable, not invented angles.
+segment. Measure the angle to the mask plane when a single right-wall facet spans
+25% to 75% of maximum depth. Other slices report the angle as unavailable.
 
 ### Etching acceptance
 
@@ -130,8 +139,8 @@ segment; sharp corners or missing segments yield unavailable, not invented angle
   from b to v times t at multiple positive times, using E05's contour tolerance.
   Measure lateral extremes at the underside of the intact mask. Separately test
   rejection of inaccessible initial geometry and arrival at a finite-domain edge.
-- E05: independent spatial and temporal refinement and reinitialization tests
-  demonstrate convergence of depth, contour distance and undercut.
+- E05: angular refinement reduces contour error, and independently subdividing time
+  preserves depth, contour and undercut at shared times.
 - E06: the normal App journey supports rerun, comparison, export/reopen,
   invalid input, undo/redo, cancellation and immutable earlier evidence.
   Export one project containing two distinct, complete representative runs and
@@ -139,6 +148,25 @@ segment; sharp corners or missing segments yield unavailable, not invented angle
   Record the peak working bytes and the full UTF-8 export size. Exercise an
   over-limit export, preserve both saved runs, and verify a subsequent supported
   export succeeds. Verify zero solver calls during playback and reopen.
+
+### Etching verification baseline
+
+The 2026-11-30 reference run used the local Vite build, headless Chrome
+158.0.8127.37 on macOS with SwiftShader, an Apple M3 Max and 48 GiB RAM.
+The front kernel has Git blob `e5abd11e1054ecde5f0781892632fbb899172b9f`. At 128 angular intervals
+and nine slices from 0 to 12 s, the 32 µm by 10 µm section with an 8 µm
+opening and equal 0.3 µm/s rates has 3.6 µm analytic travel.
+Maximum sampled radial error was 0.271 nm. Cold and warm module Worker
+round trips took 24.3 ms and 2.7 ms. Request to runner cancellation settlement
+took 0.5 ms. Times are individual observations on this machine.
+
+The plane and two clipping buffers totaled 8,544 bytes. Packed numerical
+output (Float64 coordinates plus six scalar slots per slice) totaled
+17,360 bytes for the isotropic run and 7,376 bytes for the
+synthetic cubic run with a 0.15 µm/s slow rate. The complete two-run
+portable project was 74,405 UTF-8 bytes. Browser object overhead is outside
+the numerical buffer count. CI rechecks numerical accuracy, export size
+and stored evidence on its own hardware.
 
 ## Lithography case
 

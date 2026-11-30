@@ -7,7 +7,7 @@ test('ordinary experiment controls run, replay frozen evidence, preserve edits, 
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   const originalOptionCount = await page
@@ -93,7 +93,7 @@ test('ordinary experiment controls run, replay frozen evidence, preserve edits, 
 test('invalid trajectory input persists without changing geometry and empty scope remains actionable', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.locator('.trajectory-import > summary').click()

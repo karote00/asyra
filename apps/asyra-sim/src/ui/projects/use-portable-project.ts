@@ -1,3 +1,4 @@
+import { inspectEtchingDocument } from '../../storage/etching-evidence'
 import { useEffect, useRef, useState } from 'react'
 import { decodeProject, PROJECT_BYTE_LIMIT } from '../../storage/project-format'
 import type { ProjectSession } from '../../storage/project-session'
@@ -64,7 +65,9 @@ export function usePortableProject({
         name: file.name,
         text,
         bytes: file.size,
-        runs: snapshot.runs?.length ?? 0,
+        runs:
+          (snapshot.runs?.length ?? 0) +
+          inspectEtchingDocument(snapshot.document).count,
         issues: snapshot.loadIssues.length
       })
     } catch (reason) {

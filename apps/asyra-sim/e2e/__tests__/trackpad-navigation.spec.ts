@@ -4,7 +4,7 @@ import { readHistoryDepth } from '../history-depth'
 test('two-finger scrolling matches pinch zoom without panning or changing page scale', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const initialDepth = await readHistoryDepth(page)
 
@@ -142,7 +142,7 @@ test('a previous trackpad preference cannot restore scroll pan after reload', as
   await page.addInitScript(() => {
     localStorage.setItem('asyra-sim.navigation-input', 'trackpad')
   })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.reload()
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
@@ -196,7 +196,7 @@ test('a previous trackpad preference cannot restore scroll pan after reload', as
 test('navigation controls fit narrow widths without changing panel dimensions', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   for (const width of [1440, 960, 600]) {
     await page.setViewportSize({ width, height: 960 })

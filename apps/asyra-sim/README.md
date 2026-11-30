@@ -1,8 +1,15 @@
 # Asyra Sim
 
-A local experiment workbench built on Asyra. The initial domain is a single
-robot workcell: geometric interference and clearance, not equipment control or
-industrial safety certification.
+The default experiment models a masked 2D etch in a synthetic cubic material.
+Edit the opening, rates or duration, run the experiment, and inspect the stored
+section and measurements. Select a second run to compare at matching process
+times. Projects retain settings and results across reload, export and import.
+The model uses a self-authored directional front solver. Its analytical tests
+verify this model; production material rates require independent calibration.
+See the [process model and acceptance cases](../../docs/ai/apps/asyra-sim/specs/process-cases-v1.md).
+
+Open **Robot arm example** for the original six-axis workcell. Existing project
+links with only a project ID still open their saved workcell.
 
 **Development checkpoint, not R0.** The current workbench can edit a synthetic
 six-axis model with complete original parts, navigate in 3D, Undo/Redo, and automatically

@@ -1,3 +1,6 @@
+import { inspectEtchingDocument } from '../storage/etching-evidence'
+import { sectionId } from '../constants'
+import { sectionInput, createSectionRunReader } from '../common-apis/etching'
 import { ExperimentInputReader } from '../storage/experiment-input'
 import {
   publicationReferences,
@@ -82,7 +85,8 @@ export async function bootstrap(
   host: HTMLElement,
   provider?: RenderEngineProvider,
   snapshot?: ProjectSnapshot,
-  prepared?: VisualAssetArchive
+  prepared?: VisualAssetArchive,
+  example: 'robot' | 'etching' = 'robot'
 ) {
   const experimentInputs = new ExperimentInputReader()
   const core = currentCore
@@ -353,6 +357,13 @@ export async function bootstrap(
         }
       },
       analysis: {
+        runEtching: () => {
+          assertAccepting()
+          live.cancel()
+
+          return analysis.runEtching(sectionInput(core))
+        },
+
         run: (...args: Parameters<typeof analysis.run>) => {
           assertAccepting()
           live.cancel()
@@ -403,6 +414,7 @@ export async function bootstrap(
     if (snapshot) {
       const restored = core.getCanonicalOwnerSnapshot()
 
+      inspectEtchingDocument(restored)
       captureRuns(restored)
       for (const bindings of readCapturedVisualBindingGroups(
         restored
@@ -431,7 +443,11 @@ export async function bootstrap(
       height,
       backgroundColor: 0x101f2a
     })
-    if (!snapshot) {
+    if (!snapshot && example === 'etching') {
+      await features.edit.createEtching()
+    }
+
+    if (!snapshot && example === 'robot') {
       const example = createSyntheticExample()
 
       for (const source of createMechanicalVisuals()) {
@@ -508,6 +524,10 @@ export async function bootstrap(
     views.selectCandidate(views.getSnapshot().candidates[0]?.id ?? null)
 
     return {
+      getEtchingInput: () =>
+        core.getElementData(sectionId) ? sectionInput(core) : null,
+
+      getEtchingRuns: createSectionRunReader(core),
       features,
       views,
 

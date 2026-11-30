@@ -1,3 +1,5 @@
+import { sectionId } from '../constants'
+import { inspectEtchingDocument } from './etching-evidence'
 import type { JournalEntry, PreparedPublication } from './publication-journal'
 import type { ModelLoadIssue } from '../common-apis/document'
 import { validateRunRecords, type RunRecord } from './run-record'
@@ -164,12 +166,27 @@ function validateSnapshot(value: unknown): asserts value is ProjectSnapshot {
       )
     }
   }
+
+  inspectEtchingDocument(value.document)
+}
+
+function snapshotHasEtching({ document }: ProjectSnapshot) {
+  return (
+    record(document) &&
+    record(document.sceneTree) &&
+    record(document.sceneTree.elements) &&
+    Object.hasOwn(document.sceneTree.elements, sectionId)
+  )
 }
 
 export function encodeProject(snapshot: ProjectSnapshot): string {
   validateSnapshot(snapshot)
   const text = JSON.stringify(
-    { format: StorageFormats.PROJECT, version: 1, ...snapshot },
+    {
+      format: StorageFormats.PROJECT,
+      version: snapshotHasEtching(snapshot) ? 2 : 1,
+      ...snapshot
+    },
     (_key, value) => {
       if (typeof value === 'number' && !Number.isFinite(value)) {
         throw new Error('Nonfinite project number cannot be saved')
@@ -216,7 +233,7 @@ export function decodeProject(text: string): ProjectSnapshot {
     !record(value) ||
     (value.format !== StorageFormats.PROJECT &&
       value.format !== LEGACY_PROJECT_FORMAT) ||
-    value.version !== 1
+    (value.version !== 1 && value.version !== 2)
   ) {
     throw new Error('Unsupported Asyra Sim project format or version')
   }
@@ -225,6 +242,9 @@ export function decodeProject(text: string): ProjectSnapshot {
   // before reference validation so legacy sources and runs cannot be skipped.
   value.document = migrateProjectDocument(value.document)
   validateSnapshot(value)
+  if ((value.version === 2) !== snapshotHasEtching(value)) {
+    throw new Error('Inconsistent etching project version')
+  }
 
   return {
     document: value.document,

@@ -38,7 +38,7 @@ test('ordinary nested acceptance editing preserves findings, versions, compariso
       external.push(request.url())
     }
   })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'New workcell', exact: true }).click()
   for (const [name, role] of [

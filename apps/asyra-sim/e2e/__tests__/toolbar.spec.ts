@@ -5,7 +5,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     page
   }, info) => {
     await page.emulateMedia({ colorScheme })
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     for (const width of [1440, 960, 600]) {
       await page.setViewportSize({ width, height: 960 })
@@ -87,7 +87,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 test('icon actions preserve accessible focus, inspector selection and local project controls', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const history = await page.getByTestId('history-depth').textContent()
   const projects = page.getByRole('button', { name: 'Projects', exact: true })

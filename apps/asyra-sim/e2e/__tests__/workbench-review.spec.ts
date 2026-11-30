@@ -4,7 +4,7 @@ for (const width of [1440, 960, 600]) {
   test(`panel bounds stay fixed across inspector content and playback at ${width}px`, async ({
     page
   }, info) => {
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     await page.getByRole('treeitem', { name: '◇ fixture post' }).click()
     await page.setViewportSize({ width, height: 960 })
@@ -81,7 +81,7 @@ for (const width of [1440, 960, 600]) {
 test('workbench controls fit desktop and narrow review panes without clipped text', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   for (const width of [1440, 960, 600]) {
     await page.setViewportSize({ width, height: 960 })
@@ -136,7 +136,7 @@ test('workbench controls fit desktop and narrow review panes without clipped tex
 test('trajectory playback advances, pauses, restarts and stops when leaving experiments without an Undo action', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const history = await page.getByTestId('history-depth').textContent()
 
@@ -185,7 +185,7 @@ for (const viewport of [
     page
   }, info) => {
     await page.setViewportSize(viewport)
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     await page.getByRole('button', { name: 'Experiments', exact: true }).click()
     const history = await page.getByTestId('history-depth').textContent()
@@ -244,7 +244,7 @@ for (const width of [576, 1440]) {
     page
   }, info) => {
     await page.setViewportSize({ width, height: 690 })
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     await page.getByRole('button', { name: 'Experiments', exact: true }).click()
     await page.locator('.trajectory-import > summary').click()

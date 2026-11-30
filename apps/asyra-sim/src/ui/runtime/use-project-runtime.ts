@@ -22,7 +22,8 @@ const emptySubscribe = () => () => undefined
 
 export function useProjectRuntime(
   host: HTMLElement | null,
-  onRuntime: (runtime: SimRuntime | null) => void
+  onRuntime: (runtime: SimRuntime | null) => void,
+  example: 'robot' | 'etching' = 'robot'
 ) {
   const [resources, setResources] = useState<{
     controller: RuntimeController
@@ -37,7 +38,7 @@ export function useProjectRuntime(
     }
 
     const controller = new RuntimeController((snapshot, prepared) =>
-      bootstrap(host, undefined, snapshot, prepared)
+      bootstrap(host, undefined, snapshot, prepared, example)
     )
 
     const session = new ProjectSession(
@@ -106,10 +107,28 @@ export function useProjectRuntime(
 
       const url = new URL(window.location.href)
 
-      if (url.searchParams.get('projectId') === project.id) {
+      const state = session.getState()
+
+      if (!state.dirty && !state.busy && state.status === 'saved' && observed) {
+        const actual = observed.getEtchingInput() ? 'etching' : 'robot'
+
+        if (actual !== example) {
+          url.searchParams.set('example', actual)
+          url.searchParams.set('projectId', project.id)
+          window.location.replace(url)
+
+          return
+        }
+      }
+
+      if (
+        url.searchParams.get('projectId') === project.id &&
+        url.searchParams.get('example') === example
+      ) {
         return
       }
 
+      url.searchParams.set('example', example)
       url.searchParams.set('projectId', project.id)
       window.history.replaceState(window.history.state, '', url)
     })
@@ -134,7 +153,7 @@ export function useProjectRuntime(
 
       void controller.dispose().catch((error) => globalThis.reportError(error))
     }
-  }, [host, onRuntime])
+  }, [host, onRuntime, example])
 
   const lifecycle = useSyncExternalStore(
     resources?.controller.subscribe ?? emptySubscribe,

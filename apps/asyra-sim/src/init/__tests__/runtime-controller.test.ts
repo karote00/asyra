@@ -27,6 +27,8 @@ const deferred = <T>() => {
 function runtime() {
   const resume = vi.fn()
   const value: SimRuntime = {
+    getEtchingInput: vi.fn(() => null),
+    getEtchingRuns: vi.fn(() => []),
     experimentInputs: new ExperimentInputReader(),
     publicationEntry: vi.fn(),
     views: {
@@ -63,6 +65,9 @@ function runtime() {
         sample: vi.fn()
       },
       edit: {
+        createEtching: vi.fn(),
+        editEtching: vi.fn(),
+        retainEtching: vi.fn(),
         addObservation: vi.fn(),
         updateObservation: vi.fn(),
         removeObservation: vi.fn(),
@@ -95,6 +100,7 @@ function runtime() {
         discard: vi.fn()
       },
       analysis: {
+        runEtching: vi.fn(),
         run: vi.fn(),
         cancel: vi.fn(),
         isRunning: vi.fn(() => false),

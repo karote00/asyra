@@ -7,7 +7,7 @@ test('Play detects the original-part collision without a formal run', async ({
 }, info) => {
   test.setTimeout(45_000)
 
-  await page.goto('/')
+  await page.goto('/?example=robot')
 
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
 
@@ -108,7 +108,7 @@ test('known formal witnesses need no Worker, missing poses are checked, and edit
 }, info) => {
   test.setTimeout(60_000)
 
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.getByRole('tab', { name: 'Preview', exact: true }).click()

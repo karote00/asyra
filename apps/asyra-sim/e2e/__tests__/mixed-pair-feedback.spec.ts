@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('full-workcell manual preview changes clearance to collision at a penetrating pose and exposes every pair issue', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page
@@ -160,7 +160,7 @@ test('200 mm live playback resolves the first table collision with traceable sam
 
   page.on('worker', (worker) => workers.push(worker.url()))
 
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page
@@ -277,7 +277,7 @@ test('cold 200 mm live preview resolves a direct first seek to the table collisi
   page
 }) => {
   test.setTimeout(60_000)
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page

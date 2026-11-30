@@ -1,4 +1,11 @@
 import {
+  createEtchingSection,
+  editSection,
+  retainSectionRun
+} from '../common-apis/etching'
+import type { EtchingInput } from '../analysis/etching/model'
+import type { EtchingRun } from '../analysis/etching/result'
+import {
   getSessionManager,
   redoWithRenderPolicy,
   undoWithRenderPolicy,
@@ -52,6 +59,20 @@ export function installEditingFeatures(
     )
 
   const api = {
+    createEtching: () => execute(() => createEtchingSection(core)),
+
+    editEtching: (fields: Partial<EtchingInput>) => {
+      const patch = structuredClone(fields)
+
+      return execute(() => editSection(core, patch))
+    },
+
+    retainEtching: (run: EtchingRun) => {
+      const frozen = structuredClone(run)
+
+      return execute(() => retainSectionRun(core, frozen))
+    },
+
     addObservation: (runId: string, draft: ObservationDraft) => {
       const input = structuredClone(draft)
 

@@ -26,7 +26,7 @@ export function registerRepresentativeResourceTest(candidate: number) {
       budget: { ...original.budget, maxDurationMs: benchmarkDurationMs }
     }
 
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     const initialWorkers = new Set(page.workers())
     const measurement = await page.evaluate(

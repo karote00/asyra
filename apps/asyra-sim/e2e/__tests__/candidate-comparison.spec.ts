@@ -45,7 +45,7 @@ async function movePost(page: Page, x: string) {
 test('Undoing the selected duplicate never presents a different candidate as the active model', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await duplicate(page, 'B')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
@@ -88,7 +88,7 @@ test('independent A/B/C candidates retain and compare real runs with traceable b
     return route.abort('internetdisconnected')
   })
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await solveAndRetain(page)
   const a = await page.getByLabel('Candidate', { exact: true }).inputValue()

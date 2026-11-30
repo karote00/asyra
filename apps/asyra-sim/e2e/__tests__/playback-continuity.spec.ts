@@ -8,7 +8,7 @@ for (const formalFirst of [false, true]) {
   }, info) => {
     test.setTimeout(45_000)
 
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     await page.getByRole('button', { name: 'Experiments', exact: true }).click()
     await page.getByLabel('Experiment', { exact: true }).selectOption({

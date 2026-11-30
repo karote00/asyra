@@ -43,8 +43,9 @@
      acceptance, including the analytic mask opening and paired export/reopen.
      A separate optical feasibility gate precedes four-stage lithography with
      adjustable and timed source heads. Ideal mask transfer follows both cases.
-   - Implementation and numerical acceptance have not started. The process flow
-     retains unexecuted criteria; this work does not waive or expand R0 gates.
+   - Milestone E implements the etching workbench and preserves the robot arm
+     example. The process flow tracks its numerical and browser evidence. The
+     lithography and transfer criteria remain pending.
 
 ## Completed Work
 

@@ -8,6 +8,8 @@ import {
 import { installModelProperties } from './properties'
 
 const componentNames = {
+  ETCHING: 'Etching section',
+  ETCHING_RESULT: 'Etching result',
   BODY: 'Body',
   CANDIDATE: 'Candidate',
   EXPERIMENT: 'Experiment',
@@ -17,6 +19,8 @@ const componentNames = {
 export function installModelComponents(core: Core): void {
   installModelProperties(core)
   for (const key of [
+    'ETCHING',
+    'ETCHING_RESULT',
     'BODY',
     'CANDIDATE',
     'EXPERIMENT',
@@ -26,7 +30,7 @@ export function installModelComponents(core: Core): void {
       type: ComponentTypes[key],
       idPrefix: ComponentTypes[key],
       namePrefix: componentNames[key],
-      isContainer: key === 'BODY' || key === 'CANDIDATE',
+      isContainer: key === 'ETCHING' || key === 'BODY' || key === 'CANDIDATE',
       properties: [
         {
           name: PropertyNames[key],

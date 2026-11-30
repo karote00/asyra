@@ -4,7 +4,7 @@ test('a short embedded viewport keeps contact feedback compact until explicitly 
   page
 }, info) => {
   await page.setViewportSize({ width: 600, height: 700 })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.getByRole('tab', { name: 'Preview', exact: true }).click()

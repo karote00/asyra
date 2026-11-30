@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { readHistoryDepth } from '../history-depth'
 
 async function ready(page: Page) {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
 }
 

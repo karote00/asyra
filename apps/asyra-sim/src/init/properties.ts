@@ -1,3 +1,5 @@
+import { etchingDefaults, validEtchingInput } from '../analysis/etching/model'
+import { validEtchingRun } from '../analysis/etching/result'
 import type { Core } from '@asyra/core'
 import {
   validFieldObservations,
@@ -129,6 +131,19 @@ export function validCandidateParameters(
 
 export function installModelProperties(core: Core): void {
   const definitions = [
+    {
+      type: PropertyTypes.ETCHING,
+      key: PropertyFields.ETCHING,
+      defaultValue: etchingDefaults,
+      validate: validEtchingInput
+    },
+    {
+      type: PropertyTypes.ETCHING_RESULT,
+      key: PropertyFields.ETCHING_RESULT,
+      defaultValue: null,
+
+      validate: (v: unknown) => v === null || validEtchingRun(v)
+    },
     {
       type: PropertyTypes.BODY,
       key: PropertyFields.BODY,

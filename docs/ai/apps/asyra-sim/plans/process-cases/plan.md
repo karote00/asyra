@@ -3,7 +3,8 @@
 ## Status and task association
 
 Created 2026-11-07. Revised 2026-11-30 against main at `9ecf4c9af`.
-The models are planned. Each case uses self-authored MIT numerical code and
+Milestone E implements the synthetic etching workbench. Lithography and the
+geometry transfer remain planned. Each case uses self-authored MIT numerical code and
 synthetic parameters. Existing App dependencies supply the runtime.
 
 This plan owns the process experiments. The coordinating agent in this user-owned
@@ -66,7 +67,8 @@ material section and App limits. Produce independent E01-E05 oracles, permanent
 small proofs and an etching workload that fits the browser budget. Scope covers
 process analysis and its adjacent numerical and browser tests, plan, spec and flow.
 
-Derive the front sign, crystal-frame mapping, flux bound and stable time step.
+Derive the front sign, crystal-frame mapping, angular approximation and exact
+constant-rate plane advance.
 Measure plane displacement, circle shrinkage, and depth and undercut for one
 isotropic opening against the [etching acceptance cases](../../specs/process-cases-v1.md#etching-acceptance).
 Predeclare grid/time refinements and tolerances. Record errors and the measured
@@ -105,8 +107,7 @@ mask, speed law and time schedule. Output: timed material interfaces and metrics
 Allowed future scope: process-owned `analysis`, pure domain validators and tests.
 
 Implement isotropic then synthetic cubic front propagation, normal/frame mapping,
-mask accessibility, stable stepping, controlled reinitialization and contour
-extraction. Numerical results are authoritative; UI provides no patch geometry.
+mask accessibility, exact-time plane offsets and contour extraction. Numerical results are authoritative; UI provides no patch geometry.
 No side/bottom boundary bypass. Use separate analytic calculations for test
 expectations. Failure belongs to the kernel, not storage or display.
 
@@ -258,4 +259,4 @@ to stated hardware, source, grid and time step; no unmeasured realtime promise.
 Whole-plan completion requires E, L and B journeys on the same source, accepted
 numerical/resource evidence, existing behavior preserved, and no required pending
 flow criterion. Publication, push, merge and external physical validation remain
-separate. The next task after planning is Task 1, not immediate UI construction.
+separate. The next milestone starts with the lithography feasibility gate.
