@@ -18,7 +18,7 @@ The repaired runs received their failing source and the diagnostic in the table.
 - Codex CLI 0.160.0, `gpt-6-astra`, medium reasoning. Model-directed file reads were confined to one consumer; the agent could inspect the installed packages, index and offline Skill. No parent checkout, prior conversation, other case, network lookup or test source was provided. The checker ran after submission.
 - Asyra Skill 0.1.19 was available in the app. None of the agents requested its files; this run measured the index and package guide route. The Skill bundle was verified separately.
 - During setup the initial host compiler inherited unrelated parent `@types`. The fixture now limits type roots to the consumer and builds the blank app before handing it to an agent. All six unchanged submissions passed again in a second set of clean installations.
-- Three tasks on one model cover these workflows after package installation. Native Skill selection, discovery before installation and success rates on other models remain unmeasured.
+- Three tasks on one model cover these workflows after package installation. A [separate native OpenCode trial](../tools/developer-agent/support-evidence.md#native-skill-selection-and-public-npm-installation---0119) covers Skill selection and public npm installation from a blank React app.
 
 ### Candidate archive integrity
 

@@ -8,6 +8,16 @@ host and route; it does not transfer automatically to a later version.
 
 Three fresh React consumers passed their first submission and a separate repair drill using the candidate tarballs. The agents opened the public index and installed README. The candidate Skill was available as offline files; native Skill activation was not exercised. See the [requirements, diagnostics and archive hashes](../../sdk/cold-start-dx-trial.md).
 
+## Native Skill selection and public npm installation - 0.1.19
+
+The [autosave discovery case](acceptance.md#embed-a-board-in-an-existing-react-product) ran on 2026-11-30 from source `cbf113601`. OpenCode 1.2.1 used `google/gemini-3.6-flash` in a new session with isolated host configuration and session storage. A fresh React 19.2.8 and Vite 6.4.4 app passed its blank build. Its lockfile contained zero Asyra packages. Its only project Skill was the standalone candidate exported to `.opencode/skills/asyra-skill` (bundle digest prefix `83201cba1fa5`).
+
+- The sole user message was the original one-sentence requirement in the linked scenario. The first recorded tool call was a successful native `skill` invocation for `asyra-skill`, with its directory matching this project's export. The agent then read the bundled `references/sdk/design/README.md`.
+- The agent chose and ran `npm install @asyra/design` from the public npm registry. The lockfile recorded Design 0.1.0 as the only direct Asyra dependency and Canvas 0.1.0 as a transitive dependency. Both archive SHA-512 values matched the public downloads. The React entry used `<AsyraDesign storageKey="my-autosave-board" />`; the agent ran the production build without a human hint or source edit.
+- After an independent rebuild, the [browser check](../../../../fixtures/canvas/verify-react-product.mjs) opened the production output in Chrome. It drew a rectangle with the toolbar and pointer, waited for a successful save, and reloaded the page. Rectangle `rect-1` returned at (277, 300) with its original width 75 and height 60.
+
+This observation covers native discovery through OpenCode's project-local standalone Skill. The three earlier index/README trials used their own candidate archives and exercised a separate discovery route.
+
 ## SDK selection and autosave - 0.1.17
 
 The [React board scenario](acceptance.md#embed-a-board-in-an-existing-react-product)
