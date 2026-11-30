@@ -99,6 +99,12 @@ bias and RMS under their own measurement reference. The stripped-wafer export
 contains the complete continuous-field run, material stack, units and method.
 Neither comparison certifies a production bath or across-wafer uniformity.
 
+A newly retained wafer run plays from patterned resist, through continuous wet
+etch exposure and rinse, to the stripped surface. The die cutaway exposes the
+oxide interface under the mask. Bath exposure determines removal. Rinse holds
+the endpoint and strip reveals it. Pause, scrub, resume, change speed or replay
+using the saved field. Reopened runs start paused at their endpoint.
+
 ### External check of vertical oxide removal
 
 At implementation revision `f34aeaed1`, run the default wafer for 60 s and

@@ -3,8 +3,10 @@
 The default **Wafer oxide etch** experiment starts with patterned photoresist on
 thermal silicon dioxide on a silicon wafer. Edit the die pitch, film thickness,
 reticle openings, rates and exposure time, then select **Run wafer etch**.
-Inspect the wafer map, select a die and move between patterned resist, wet etch
-and the rinsed, stripped wafer. A local material map, surface and movable
+Each new run plays the patterned wafer through bath exposure, rinse and resist
+strip. The cutaway shows the receding oxide and the etchant in each opening.
+Pause, scrub or change the playback speed to inspect a die. Replay a saved run
+without recalculating the process. A local material map, surface and movable
 section show the same stored material field. **Export stripped wafer** saves
 the field and its input recipe for downstream use.
 

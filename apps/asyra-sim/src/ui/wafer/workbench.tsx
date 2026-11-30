@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useRef, useMemo, useState } from 'react'
 import type { SimRuntime } from '../../init/bootstrap'
 import {
   compareWitness,
@@ -27,8 +27,11 @@ import {
   filmColor,
   resistColor,
   siliconColor,
-  type ProcessStage
+  useFilmSection,
+  bathColor
 } from './material-views'
+
+import { useWaferPlayback } from './use-wafer-playback'
 
 const panel = 'rounded-xl border border-sim-divider bg-sim-surface p-4'
 
@@ -234,10 +237,14 @@ function WitnessPanel({ run, site }: { run: WaferRun; site: EtchedDie }) {
 
 function WaferInspection({
   recipe,
-  run
+  run,
+  autoStart,
+  acknowledge
 }: {
   recipe: WaferRecipe
   run?: WaferRun
+  autoStart: boolean
+  acknowledge: () => void
 }) {
   const sites = useMemo(
     () => run?.sites ?? waferSites(recipe).map((s) => ({ ...s, travelNm: 0 })),
@@ -247,97 +254,91 @@ function WaferInspection({
     () => sites.findIndex((s) => s.x === 0 && s.y === 0),
     [sites]
   )
-  const [choice, choose] = useState<number | null>(null),
-    [stage, setStage] = useState<ProcessStage>(run ? 'strip' : 'mask')
-  const [fraction, seek] = useState(1)
+  const player = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const top = player.current?.getBoundingClientRect().top
+
+    if (
+      autoStart &&
+      top !== undefined &&
+      (top < 0 || top > window.innerHeight * 0.5)
+    ) {
+      player.current?.scrollIntoView({ block: 'start' })
+    }
+  }, [autoStart])
+  const [choice, choose] = useState<number | null>(null)
+  const playback = useWaferPlayback(Boolean(run), autoStart, acknowledge)
+  const { stage, fraction: portion } = playback
+  const [cutaway, setCutaway] = useState(true)
   const [cut, setCut] = useState(recipe.mask[0].y + recipe.mask[0].h / 2)
   const index = choice !== null && choice < sites.length ? choice : center
   const site = sites[index]
-  const portion = stage === 'etch' ? fraction : Number(stage === 'strip')
   const travel = site.travelNm * portion,
     remaining = oxideRemaining(recipe.oxideNm, travel, 0)
-  const openCount = useMemo(
-    () => sites.filter((s) => s.travelNm * portion >= recipe.oxideNm).length,
-    [sites, portion, recipe.oxideNm]
+  let playLabel = portion === 0 ? 'Play process' : 'Resume process'
+
+  if (stage === 'strip') {
+    playLabel = 'Replay process'
+  }
+
+  const section = useFilmSection(recipe, cut, travel)
+  const sortedTravel = useMemo(
+    () => sites.map((s) => s.travelNm).sort((a, b) => b - a),
+    [sites]
+  )
+  const firstUncleared = sortedTravel.findIndex(
+    (travel) => travel * portion < recipe.oxideNm
+  )
+  const openCount = firstUncleared < 0 ? sites.length : firstUncleared
+  const options = useMemo(
+    () =>
+      sites.map((s, i) => (
+        <option key={i} value={i}>
+          X {s.x}, Y {s.y} mm
+        </option>
+      )),
+    [sites]
   )
 
   return (
-    <div className="min-w-0 grid gap-4">
-      <div className="grid grid-cols-[minmax(180px,0.7fr)_minmax(0,1.6fr)] gap-4 max-[850px]:grid-cols-1">
-        <section className={panel}>
-          <h2>Wafer map</h2>
-          <p className="mt-1 mb-3 text-xs text-sim-muted">
-            Ø {recipe.diameterMm} mm - {sites.length} patterned dies
-          </p>
-          <WaferMap
-            recipe={recipe}
-            sites={sites}
-            index={index}
-            onSite={choose}
-            fraction={portion}
-          />
-          <label className="mt-2">
-            Inspect die
-            <select
-              aria-label="Inspect die"
-              value={index}
-              onChange={(e) => choose(Number(e.target.value))}
-            >
-              {sites.map((s, i) => (
-                <option key={i} value={i}>
-                  X {s.x}, Y {s.y} mm
-                </option>
-              ))}
-            </select>
-          </label>
-          <button className="mt-2" onClick={() => choose(center)}>
-            Center die
-          </button>
-          <p className="mt-2 text-xs text-sim-muted">
-            {openCount} / {sites.length} dies cleared at their mask openings.
-            Green indicates exposed silicon.
-          </p>
-        </section>
-        <section className={panel}>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2>Die topography</h2>
-            <span className="text-xs text-sim-muted">
-              32 × 22 µm mask field
-            </span>
-          </div>
-          <div className="mt-3 rounded-lg bg-[#eef4f6]">
-            <SurfacePlot recipe={recipe} travel={travel} stage={stage} />
-          </div>
-          <div className="my-3 flex flex-wrap gap-4 text-xs">
-            {[
-              [resistColor, 'Photoresist'],
-              [filmColor, 'Silicon dioxide'],
-              [siliconColor, 'Silicon']
-            ].map(([color, label]) => (
-              <span key={label} className="flex items-center gap-1.5">
-                <i
-                  className="inline-block size-2.5 rounded-sm"
-                  style={{ background: color }}
-                />
-                {label}
-              </span>
-            ))}
-          </div>
-          <p className="text-xs text-sim-muted">
-            Vertical relief is exaggerated. Resist thickness is schematic.
-          </p>
-        </section>
-      </div>
+    <div ref={player} className="min-w-0 grid gap-4">
       <section className={panel}>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2>Process stage</h2>
-          <output>{fmt(recipe.seconds * portion)} s of wet etching</output>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2>Process playback</h2>
+            <button
+              disabled={!run}
+              className="bg-[#156454] text-white hover:bg-[#104e42]"
+              onClick={playback.playing ? playback.pause : playback.play}
+            >
+              {playback.playing ? 'Pause process' : playLabel}
+            </button>
+            <label className="flex-row items-center gap-1.5">
+              Speed
+              <select
+                aria-label="Playback speed"
+                value={playback.speed}
+                onChange={(e) => playback.changeSpeed(Number(e.target.value))}
+              >
+                {[0.5, 1, 2, 4].map((v) => (
+                  <option key={v} value={v}>
+                    {v}×
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <output aria-label="Wet etch time" aria-live="off">
+            {fmt(recipe.seconds * portion)} s of wet etching
+          </output>
         </div>
         <div className="my-3 flex flex-wrap gap-2">
           {(
             [
               ['mask', 'Patterned resist'],
               ['etch', 'Wet etch'],
+              ['rinse', 'Rinse'],
               ['strip', 'After strip']
             ] as const
           ).map(([id, label]) => (
@@ -346,26 +347,27 @@ function WaferInspection({
               disabled={!run && id !== 'mask'}
               aria-pressed={stage === id}
               className="aria-pressed:bg-[#264457] aria-pressed:text-white"
-              onClick={() => setStage(id)}
+              onClick={() => playback.seek(id)}
             >
               {label}
             </button>
           ))}
         </div>
-        {stage === 'etch' && (
+        {
           <label>
             Bath exposure
             <input
               type="range"
               aria-label="Bath exposure"
+              disabled={!run}
               min="0"
               max="1"
               step="0.005"
-              value={fraction}
-              onChange={(e) => seek(Number(e.target.value))}
+              value={portion}
+              onChange={(e) => playback.seek('etch', Number(e.target.value))}
             />
           </label>
-        )}
+        }
         <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-sim-divider pt-3">
           <div>
             <dt className="text-xs text-sim-muted">Opening material</dt>
@@ -383,6 +385,86 @@ function WaferInspection({
           </div>
         </dl>
       </section>
+      <div className="grid grid-cols-[minmax(180px,0.7fr)_minmax(0,1.6fr)] gap-4 max-[850px]:grid-cols-1">
+        <section className={panel}>
+          <h2>Wafer map</h2>
+          <p className="mt-1 mb-3 text-xs text-sim-muted">
+            Ø {recipe.diameterMm} mm - {sites.length} patterned dies
+          </p>
+          <WaferMap
+            recipe={recipe}
+            sites={sites}
+            index={index}
+            onSite={choose}
+            started={portion > 0}
+            clearAbove={sortedTravel[openCount - 1] ?? Infinity}
+          />
+          <label className="mt-2">
+            Inspect die
+            <select
+              aria-label="Inspect die"
+              value={index}
+              onChange={(e) => choose(Number(e.target.value))}
+            >
+              {options}
+            </select>
+          </label>
+          <button className="mt-2" onClick={() => choose(center)}>
+            Center die
+          </button>
+          <p className="mt-2 text-xs text-sim-muted">
+            {openCount} / {sites.length} dies cleared at their mask openings.
+            Green indicates exposed silicon.
+          </p>
+        </section>
+        <section className={panel + ' max-[850px]:-order-1'}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2>Die topography</h2>
+              <button
+                aria-pressed={cutaway}
+                className="aria-pressed:bg-[#264457] aria-pressed:text-white"
+                onClick={() => setCutaway((value) => !value)}
+              >
+                Cutaway
+              </button>
+            </div>
+            <span className="text-xs text-sim-muted">
+              32 × 22 µm mask field
+            </span>
+          </div>
+          <div className="mt-3 rounded-lg bg-[#eef4f6]">
+            <SurfacePlot
+              recipe={recipe}
+              travel={travel}
+              stage={stage}
+              cut={cutaway ? cut : undefined}
+              section={section}
+            />
+          </div>
+          <div className="my-3 flex flex-wrap gap-4 text-xs">
+            {[
+              [resistColor, 'Photoresist'],
+              [filmColor, 'Silicon dioxide'],
+              [siliconColor, 'Silicon'],
+              [bathColor, 'Etchant']
+            ].map(([color, label]) => (
+              <span key={label} className="flex items-center gap-1.5">
+                <i
+                  className="inline-block size-2.5 rounded-sm"
+                  style={{ background: color }}
+                />
+                {label}
+              </span>
+            ))}
+          </div>
+          <p className="text-xs text-sim-muted">
+            Vertical relief is exaggerated. The blue bath and resist thickness
+            are schematic.
+          </p>
+        </section>
+      </div>
+
       <section className={panel}>
         <h2>Mask transfer and section</h2>
         <div className="mt-3 grid grid-cols-[0.8fr_1.2fr] items-center gap-5 max-[720px]:grid-cols-1">
@@ -410,7 +492,7 @@ function WaferInspection({
             </label>
             <SectionPlot
               recipe={recipe}
-              travel={travel}
+              section={section}
               stage={stage}
               cut={cut}
             />
@@ -572,6 +654,8 @@ function Experiment({
       <WaferInspection
         key={run?.id ?? 'loaded'}
         run={run}
+        autoStart={Boolean(run && run.id === model.autoplayRun)}
+        acknowledge={model.acknowledgePlayback}
         recipe={run?.source ?? recipe}
       />
     </main>

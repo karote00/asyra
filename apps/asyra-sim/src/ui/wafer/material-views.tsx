@@ -1,3 +1,4 @@
+import type { ProcessStage } from './use-wafer-playback'
 import { useMemo } from 'react'
 import {
   fieldHeight,
@@ -12,46 +13,68 @@ export const filmColor = '#75bdcb',
   siliconColor = '#37465e',
   resistColor = '#e5ad61'
 
-export type ProcessStage = 'mask' | 'etch' | 'strip'
+export const bathColor = '#70b4ef'
+
+export function useFilmSection(
+  recipe: WaferRecipe,
+  cut: number,
+  travel: number
+) {
+  const samples = useMemo(() => {
+    const xs = new Set(
+      Array.from({ length: 401 }, (_, i) => (i / 400 - 0.5) * fieldWidth)
+    )
+
+    for (const opening of recipe.mask) {
+      xs.add(opening.x)
+      xs.add(opening.x + opening.w / 2)
+      xs.add(opening.x + opening.w)
+    }
+
+    return [...xs]
+      .sort((a, b) => a - b)
+      .map((x) => ({ x, d: maskDistance(recipe.mask, x, cut) }))
+  }, [recipe.mask, cut])
+
+  return useMemo(
+    () =>
+      samples.map(({ x, d }) => ({
+        x,
+        inOpening: d === 0,
+        height: oxideRemaining(recipe.oxideNm, travel, d)
+      })),
+    [samples, recipe.oxideNm, travel]
+  )
+}
+
+type FilmSection = ReturnType<typeof useFilmSection>
 
 export function WaferMap({
   recipe,
   sites,
   index,
   onSite,
-  fraction
+  started,
+  clearAbove
 }: {
   recipe: WaferRecipe
   sites: readonly EtchedDie[]
   index: number
   onSite: (i: number) => void
-  fraction: number
+  started: boolean
+  clearAbove: number
 }) {
   const diameter = recipe.diameterMm,
     r = diameter / 2,
     pitch = recipe.pitchMm
 
-  return (
-    <svg
-      viewBox={[-r - 4, -r - 4, diameter + 8, diameter + 8].join(' ')}
-      role="img"
-      aria-label="Wafer map of printable dies"
-      className="mx-auto block w-full max-w-[235px]"
-    >
-      <circle r={r} fill="#243850" stroke="#859ead" strokeWidth={0.55} />
-      <circle
-        r={r - 2}
-        fill="none"
-        stroke="#94aabb"
-        strokeWidth={0.2}
-        strokeDasharray="1 1"
-      />
-      {sites.map((s, i) => {
-        const travel = s.travelNm * fraction
+  const tiles = useMemo(
+    () =>
+      sites.map((s, i) => {
         let color = '#9ebbc8'
 
-        if (travel > 0) {
-          color = travel >= recipe.oxideNm ? '#468970' : '#69acbb'
+        if (started) {
+          color = s.travelNm >= clearAbove ? '#468970' : '#69acbb'
         }
 
         return (
@@ -72,7 +95,26 @@ export function WaferMap({
             </title>
           </rect>
         )
-      })}
+      }),
+    [sites, index, onSite, pitch, started, clearAbove]
+  )
+
+  return (
+    <svg
+      viewBox={[-r - 4, -r - 4, diameter + 8, diameter + 8].join(' ')}
+      role="img"
+      aria-label="Wafer map of printable dies"
+      className="mx-auto block w-full max-w-[235px]"
+    >
+      <circle r={r} fill="#243850" stroke="#859ead" strokeWidth={0.55} />
+      <circle
+        r={r - 2}
+        fill="none"
+        stroke="#94aabb"
+        strokeWidth={0.2}
+        strokeDasharray="1 1"
+      />
+      {tiles}
       <path d={`M -1 ${r} l 1 -1.6 1 1.6`} fill="white" />
     </svg>
   )
@@ -135,7 +177,7 @@ export function MaskMap({
       {travel >= oxideNm &&
         stage === 'strip' &&
         regions(baseRadius, siliconColor)}
-      {travel >= oxideNm && stage === 'etch' && regions(0, siliconColor)}
+      {travel >= oxideNm && stage !== 'strip' && regions(0, siliconColor)}
       <path
         d={`M -16 ${-cut} H 16`}
         stroke="white"
@@ -149,16 +191,110 @@ export function MaskMap({
 const NX = 160,
   NY = 110
 
+function project(x: number, y: number, height: number) {
+  return [148 + x * 294 - y * 124, 86 + x * 48 + y * 93 - height]
+}
+
+const pt = (p: number[]) => p.map((v) => v.toFixed(2)).join(',')
+
+function resistLayer(mask: WaferRecipe['mask'], front: number, relief: number) {
+  const xs = [
+    ...new Set([
+      -fieldWidth / 2,
+      fieldWidth / 2,
+      ...mask.flatMap((r) => [r.x, r.x + r.w])
+    ])
+  ].sort((a, b) => a - b)
+  const ys = [
+    ...new Set([
+      front,
+      fieldHeight / 2,
+      ...mask.flatMap((r) => [r.y, r.y + r.h]).filter((y) => y > front)
+    ])
+  ].sort((a, b) => a - b)
+  const cells = ys
+    .slice(1)
+    .map((far, j) =>
+      xs
+        .slice(1)
+        .map(
+          (right, i) =>
+            maskDistance(mask, (right + xs[i]) / 2, (far + ys[j]) / 2) > 0
+        )
+    )
+  const tops: string[] = [],
+    walls: string[] = []
+
+  const vertex = (x: number, y: number, h: number) =>
+    pt(project(x / fieldWidth + 0.5, 0.5 - y / fieldHeight, h))
+
+  const top = relief + 8
+
+  function quad(a: string, b: string, c: string, d: string) {
+    return 'M' + [a, b, c, d].join('L') + 'Z'
+  }
+
+  for (const [j, row] of cells.entries()) {
+    for (const [i, covered] of row.entries()) {
+      if (!covered) {
+        continue
+      }
+
+      const [left, right] = [xs[i], xs[i + 1]],
+        [near, far] = [ys[j], ys[j + 1]]
+      const a = vertex(left, near, top),
+        b = vertex(right, near, top),
+        c = vertex(right, far, top)
+
+      tops.push(quad(a, b, c, vertex(left, far, top)))
+      if (!cells[j - 1]?.[i]) {
+        walls.push(
+          quad(a, b, vertex(right, near, relief), vertex(left, near, relief))
+        )
+      }
+
+      if (!row[i + 1]) {
+        walls.push(
+          quad(b, c, vertex(right, far, relief), vertex(right, near, relief))
+        )
+      }
+    }
+  }
+
+  return (
+    <g aria-label="Patterned photoresist">
+      <path
+        d={walls.join('')}
+        fill="#c58d46"
+        stroke="#c58d46"
+        strokeWidth=".1"
+      />
+      <path
+        d={tops.join('')}
+        fill={resistColor}
+        stroke={resistColor}
+        strokeWidth=".15"
+      />
+    </g>
+  )
+}
+
 /** A quantitative axonometric surface plot. Vertex heights and colors sample the same field used for metrology. */
 export function SurfacePlot({
   recipe,
   travel,
-  stage
+  stage,
+  cut,
+  section
 }: {
   recipe: WaferRecipe
   travel: number
   stage: ProcessStage
+  cut?: number
+  section: FilmSection
 }) {
+  const visibleDepth =
+    (fieldHeight / 2 - (cut ?? -fieldHeight / 2)) / fieldHeight
   const distances = useMemo(() => {
     const values = new Float64Array((NX + 1) * (NY + 1))
 
@@ -167,40 +303,33 @@ export function SurfacePlot({
         values[row * (NX + 1) + col] = maskDistance(
           recipe.mask,
           (col / NX - 0.5) * fieldWidth,
-          (0.5 - row / NY) * fieldHeight
+          (0.5 - (row / NY) * visibleDepth) * fieldHeight
         )
       }
     }
 
     return values
-  }, [recipe.mask])
+  }, [recipe.mask, visibleDepth])
+  const relief =
+    cut === undefined
+      ? 0.02 * recipe.oxideNm
+      : Math.min(54, 0.06 * recipe.oxideNm)
+  const resist = useMemo(
+    () => resistLayer(recipe.mask, cut ?? -fieldHeight / 2, relief),
+    [recipe.mask, cut, relief]
+  )
   const polygons = useMemo(() => {
-    const floor = 64,
-      relief = 0.02 * recipe.oxideNm
-
-    function point(col: number, row: number, h: number) {
-      const x = col / NX,
-        y = row / NY
-
-      return [148 + x * 294 - y * 124, 22 + x * 48 + y * 93 + floor - h]
-    }
-
-    const pt = (a: number[]) => a.map((v) => v.toFixed(2)).join(',')
+    const point = (col: number, row: number, height: number) =>
+      project(col / NX, (row / NY) * visibleDepth, height)
 
     const vertices = Array.from(distances, (d, index) => {
       const col = index % (NX + 1),
         row = Math.floor(index / (NX + 1))
       const remaining = oxideRemaining(recipe.oxideNm, travel, d)
-      const coated = stage !== 'strip' && d > 0
 
       return {
-        p: point(
-          col,
-          row,
-          coated ? relief + 8 : (relief * remaining) / recipe.oxideNm
-        ),
-        remaining,
-        coated
+        p: point(col, row, (relief * remaining) / recipe.oxideNm),
+        remaining
       }
     })
 
@@ -227,8 +356,7 @@ export function SurfacePlot({
           c = xyz(x + 1, y + 1),
           d = xyz(x, y + 1)
 
-        const equal = (v: typeof a) =>
-          v.remaining === a.remaining && v.coated === a.coated
+        const equal = (v: typeof a) => v.remaining === a.remaining
 
         let end = x + 1
 
@@ -245,9 +373,7 @@ export function SurfacePlot({
         const avg = (a.remaining + b.remaining + c.remaining + d.remaining) / 4
         let color = siliconColor
 
-        if (a.coated) {
-          color = resistColor
-        } else if (avg > 0) {
+        if (avg > 0) {
           const k = Math.round((12 * avg) / recipe.oxideNm) / 12
 
           color = `rgb(${Math.round(65 + 52 * k)},${Math.round(131 + 58 * k)},${Math.round(148 + 55 * k)})`
@@ -270,14 +396,6 @@ export function SurfacePlot({
         point(u, v, 0),
         point(x, y, 0)
       ])
-      if (a.coated && b.coated) {
-        add('#c58d46', [
-          point(x, y, relief + 8),
-          point(u, v, relief + 8),
-          point(u, v, relief),
-          point(x, y, relief)
-        ])
-      }
     }
 
     for (let col = 0; col < NX; col++) {
@@ -288,17 +406,138 @@ export function SurfacePlot({
       side(NX, row, NX, row + 1, '#659fac')
     }
 
-    return groups.map(({ color, paths }, i) => (
-      <path
-        key={i}
-        d={paths.join('')}
-        fill={color}
-        stroke={color}
-        strokeWidth=".2"
-        strokeLinejoin="round"
-      />
-    ))
-  }, [distances, recipe.oxideNm, stage, travel])
+    const base = [
+      point(0, NY, 0),
+      point(NX, NY, 0),
+      point(NX, 0, 0),
+      point(NX, 0, -20),
+      point(NX, NY, -20),
+      point(0, NY, -20)
+    ]
+    const face = section.map(({ x, height }) =>
+      pt(
+        point(
+          (x / fieldWidth + 0.5) * NX,
+          NY,
+          (relief * height) / recipe.oxideNm
+        )
+      )
+    )
+    const interfacePath = 'M' + face.join('L')
+    const renderCut = cut !== undefined
+    const liquidTop = relief + 19
+    const liquidSurface = [
+      point(0, 0, liquidTop),
+      point(NX, 0, liquidTop),
+      point(NX, NY, liquidTop),
+      point(0, NY, liquidTop)
+    ]
+    const liquidEdge = !renderCut
+      ? Array.from({ length: NX + 1 }, (_, col) =>
+          pt(
+            distances[NY * (NX + 1) + col] > 0
+              ? point(col, NY, relief + 8)
+              : xyz(col, NY).p
+          )
+        )
+      : section.map(({ x, inOpening, height }) =>
+          pt(
+            point(
+              (x / fieldWidth + 0.5) * NX,
+              NY,
+              inOpening ? (relief * height) / recipe.oxideNm : relief + 8
+            )
+          )
+        )
+
+    return (
+      <>
+        <path d={'M' + base.map(pt).join('L') + 'Z'} fill={siliconColor} />
+        {groups.map(({ color, paths }, i) => (
+          <path
+            key={i}
+            d={paths.join('')}
+            fill={color}
+            stroke={color}
+            strokeWidth=".2"
+            strokeLinejoin="round"
+          />
+        ))}
+        {renderCut && (
+          <g>
+            <path
+              d={
+                interfacePath +
+                'L' +
+                pt(point(NX, NY, 0)) +
+                'L' +
+                pt(point(0, NY, 0)) +
+                'Z'
+              }
+              fill="#538e9f"
+            />
+            {stage === 'etch' && (
+              <path
+                d={
+                  interfacePath +
+                  'L' +
+                  pt(point(NX, NY, relief)) +
+                  'L' +
+                  pt(point(0, NY, relief)) +
+                  'Z'
+                }
+                fill={bathColor}
+                opacity=".8"
+              />
+            )}
+            <path
+              data-testid="oxide-interface"
+              d={interfacePath}
+              fill="none"
+              stroke="#164b5b"
+              strokeWidth="1.25"
+              strokeLinejoin="round"
+            />
+          </g>
+        )}
+        {stage !== 'strip' && resist}
+        {stage === 'etch' && (
+          <g aria-label="Etchant bath">
+            <polygon
+              points={liquidSurface.map(pt).join(' ')}
+              fill={bathColor}
+              fillOpacity=".18"
+              stroke="#479dcc"
+              strokeWidth=".65"
+            />
+            <path
+              d={
+                'M' +
+                liquidEdge.join('L') +
+                'L' +
+                pt(point(NX, NY, liquidTop)) +
+                'L' +
+                pt(point(0, NY, liquidTop)) +
+                'Z'
+              }
+              fill={bathColor}
+              fillOpacity=".45"
+            />
+          </g>
+        )}
+      </>
+    )
+  }, [
+    distances,
+    recipe.oxideNm,
+    stage,
+    travel,
+    cut,
+    section,
+    visibleDepth,
+    relief,
+    resist
+  ])
 
   return (
     <svg
@@ -307,10 +546,6 @@ export function SurfacePlot({
       aria-label="Three-dimensional material topography"
       className="w-full"
     >
-      <path
-        d="M 24 179 L 318 227 L 442 134 L 442 154 L 318 247 L 24 199 Z"
-        fill="#34445b"
-      />
       {polygons}
     </svg>
   )
@@ -318,29 +553,21 @@ export function SurfacePlot({
 
 export function SectionPlot({
   recipe,
-  travel,
   stage,
-  cut
+  cut,
+  section
 }: {
   recipe: WaferRecipe
-  travel: number
   stage: ProcessStage
   cut: number
+  section: FilmSection
 }) {
-  const points = useMemo(
-    () =>
-      Array.from({ length: 401 }, (_, i) => {
-        const x = (i / 400 - 0.5) * fieldWidth
-        const h = oxideRemaining(
-          recipe.oxideNm,
-          travel,
-          maskDistance(recipe.mask, x, cut)
-        )
-
-        return `${i},${60 - (44 * h) / recipe.oxideNm}`
-      }).join(' '),
-    [recipe, travel, cut]
-  )
+  const points = section
+    .map(
+      ({ x, height }) =>
+        `${(x / fieldWidth + 0.5) * 400},${60 - (44 * height) / recipe.oxideNm}`
+    )
+    .join(' ')
   const spans = recipe.mask
     .filter((r) => cut >= r.y && cut <= r.y + r.h)
     .map((r) => [(r.x + 16) * 12.5, (r.x + r.w + 16) * 12.5])
@@ -370,6 +597,9 @@ export function SectionPlot({
     >
       <rect x="0" y="60" width="400" height="18" fill={siliconColor} />
       <polygon points={`0,60 ${points} 400,60`} fill={filmColor} />
+      {stage === 'etch' && (
+        <polygon points={`0,16 ${points} 400,16`} fill={bathColor} />
+      )}
       {stage !== 'strip' &&
         covered.map(([a, b]) => (
           <rect

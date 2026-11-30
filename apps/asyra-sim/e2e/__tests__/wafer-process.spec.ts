@@ -163,3 +163,81 @@ test('calibrates a recipe from two partial losses and exports independent point 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByLabel('Retained wafer run')).toHaveValue(report.runId)
 })
+
+test('W04 animates wafer removal, pauses the moving interface and replays the retained process', async ({
+  page
+}) => {
+  const jobs: string[] = []
+
+  page.on('worker', (worker) => {
+    if (worker.url().includes('wafer.worker')) {
+      jobs.push(worker.url())
+    }
+  })
+  await page.goto('/')
+  const resist = page
+    .getByRole('img', { name: 'Three-dimensional material topography' })
+    .locator('path[fill="#e5ad61"]')
+
+  const maskShape = () =>
+    resist.evaluateAll((paths) => paths.map((p) => p.getAttribute('d')))
+
+  await expect(resist.first()).toBeVisible()
+  const initialMask = await maskShape()
+
+  await page.getByRole('button', { name: 'Run wafer etch' }).click()
+  const pause = page.getByRole('button', { name: 'Pause process' })
+  const output = page.getByLabel('Wet etch time', { exact: true })
+  const front = page.getByTestId('oxide-interface')
+
+  await expect(pause).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Wet etch', exact: true })
+  ).toHaveAttribute('aria-pressed', 'true')
+  const first = await front.getAttribute('d')
+
+  await expect.poll(() => front.getAttribute('d')).not.toEqual(first)
+  await pause.click()
+  const frozen = await front.getAttribute('d'),
+    time = await output.textContent()
+
+  await page.waitForTimeout(220)
+  expect(await front.getAttribute('d')).toBe(frozen)
+  expect(await output.textContent()).toBe(time)
+  const slider = page.getByRole('slider', { name: 'Bath exposure' })
+
+  await slider.fill('0.5')
+  await expect(output).toHaveText('160 s of wet etching')
+  await expect(page.getByText('233.33 nm', { exact: true })).toBeVisible()
+  const halfway = await front.getAttribute('d')
+
+  expect(await maskShape()).toEqual(initialMask)
+
+  await page.getByLabel('Playback speed').selectOption('4')
+  await slider.fill('0.95')
+  await page.getByRole('button', { name: 'Resume process' }).click()
+  const rinse = page.getByRole('button', { name: 'Rinse', exact: true })
+
+  await expect
+    .poll(() => rinse.getAttribute('aria-pressed'), { intervals: [50, 80] })
+    .toBe('true')
+  await expect(
+    page.getByRole('button', { name: 'After strip' })
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('site-material')).toHaveText('Exposed silicon')
+  await expect(resist).toHaveCount(0)
+  await page.getByRole('button', { name: 'Replay process' }).click()
+  await expect(pause).toBeVisible()
+  await expect.poll(() => output.textContent()).not.toBe('320 s of wet etching')
+  await slider.fill('0.5')
+  await expect(front).toHaveAttribute('d', halfway ?? 'missing interface')
+  await page.getByRole('button', { name: 'After strip' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Replay process' })
+  ).toBeVisible()
+  await page.reload()
+  await expect(
+    page.getByRole('button', { name: 'Replay process' })
+  ).toBeVisible()
+  expect(jobs).toHaveLength(1)
+})

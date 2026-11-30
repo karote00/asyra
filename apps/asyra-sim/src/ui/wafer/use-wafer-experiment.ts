@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { SimRuntime } from '../../init/bootstrap'
 import {
   defaultWafer,
@@ -53,6 +53,8 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
   const [baseline] = useState(() => runtime.getHistoryDepth())
   const [draft, setDraft] = useState<Partial<Record<RecipeField, string>>>({})
   const [selected, select] = useState('')
+  const [autoplayRun, requestPlayback] = useState('')
+  const acknowledgePlayback = useCallback(() => requestPlayback(''), [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const executing = useRef(false)
@@ -158,10 +160,15 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
       const result = await runtime.features.analysis.runWafer()
 
       if (active.current) {
+        requestPlayback(result.id)
         await runtime.features.edit.retainWafer(result)
         select(result.id)
       }
     } catch (reason) {
+      if (active.current) {
+        requestPlayback('')
+      }
+
       report(reason)
     } finally {
       executing.current = false
@@ -198,6 +205,8 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
     draft,
     select,
     execute,
+    autoplayRun,
+    acknowledgePlayback,
     canUndo: history > baseline,
 
     edit: (key: RecipeField, value: string) =>
