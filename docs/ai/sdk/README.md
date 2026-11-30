@@ -84,7 +84,19 @@ trial cache. The command prints the product directory and archive paths.
 [Read-only access after entitlement expiry](entitlement-read-only.md) describes how the host supplies feature availability and how installed extension
 controls preserve readable values while editing is unavailable.
 
-## Planned Whiteboard SDK
+## Whiteboard SDK v0.1.0
 
-[Whiteboard SDK extraction plan](plans/whiteboard-sdk-plan.md) depends on the
-separate Whiteboard App milestone. No Whiteboard SDK package is available yet.
+[Whiteboard SDK](../../../sdk/whiteboard/README.md) embeds the shared Whiteboard
+App workspace. Its [separate extraction plan](plans/whiteboard-sdk-plan.md) and
+[architecture flow](plans/whiteboard/whiteboard.flow.json) own host lifecycle,
+typed extensions, adapters, packaging and five-role developer verification.
+The App retains its own product plan and canonical editing owners.
+
+Build with `yarn workspace @asyra/whiteboard build:whiteboard`. Run
+`PLAYWRIGHT_CHANNEL=chrome yarn workspace @asyra/whiteboard test:ci` for clean
+archive installations, JavaScript/React dev and production, SSR/declarations,
+provider failures and the five role journeys. The
+[fixture guide](../../../fixtures/whiteboard/README.md) records the test boundary.
+The [release group](../../../release-configs/sdk/whiteboard.json) selects only
+Whiteboard at 0.1.0 with no prerequisite SDK packages. Registry publication is a
+separate authorized operation; this implementation does not publish anything.

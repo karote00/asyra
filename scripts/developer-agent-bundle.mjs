@@ -13,7 +13,8 @@ const INVENTORY = 'docs/public/generated/package-reference.json'
 const SDK_MANIFESTS = [
   'sdk/canvas/package.json',
   'sdk/design/package.json',
-  'sdk/simulation/package.json'
+  'sdk/simulation/package.json',
+  'sdk/whiteboard/package.json'
 ]
 
 const SDK_GUIDES = new Set([

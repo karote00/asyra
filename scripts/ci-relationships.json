@@ -158,6 +158,10 @@
     {
       "pattern": ".github/workflows/fieldscope-profile.yml",
       "workspaceDirectory": "apps/asyra-fieldscope"
+    },
+    {
+      "pattern": "fixtures/whiteboard/**",
+      "workspaceDirectory": "sdk/whiteboard"
     }
   ],
   "flowInspectorValidationWorkspaceDirectory": "tools/flow-inspector",

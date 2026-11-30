@@ -1,0 +1,30 @@
+# @asyra/whiteboard 0.1.0
+
+Public entries: @asyra/whiteboard (createBoard and types), @asyra/whiteboard/react (Board).
+Read README.md and dist/index.d.ts, dist/types.d.ts, dist/runtime.d.ts before coding.
+The internal/workspace-assets export is for the package loader, never product code.
+
+Core recipe: await createBoard(attachedElement, { storageKey, nodes, onError }).
+Set a visible host height. Do not instantiate at module scope during SSR.
+For React use Board with initial options and onReady; change key to reopen.
+No key means temporary state. Await flush before asserting persistence and destroy
+before host removal. Handle errors with visible, actionable UI.
+
+Use const node definitions with scalar fields. createNode(type, properties, fields)
+returns an id. updateFields(type, ids, patch) validates the registered field types.
+getNode(id, type) narrows its metadata. observeNode(id, callback) returns cleanup.
+Use public geometry/appearance properties; do not import private framework owners.
+
+Host slots: header, footer, sidebar functions receive (container, editor) and may
+return cleanup. They occupy space outside the canvas. ui.hideUI hides App chrome.
+Do not infer unsupported arbitrary renderers, CRDT, license servers or managed sync.
+Collaboration is ordered publication handoff; the host owns transport and durability.
+
+replaceDocument(document, optionalNewDestination) validates a candidate first.
+Omitting the destination creates a temporary board and preserves original storage.
+Never reuse active provider objects/key. Await replacement and teardown.
+
+Verification: run dev and production consumers, check drawing/styles/Undo and reload,
+custom field type errors, two isolated instances, failed provider retry, SSR import,
+Strict Mode cleanup, invalid schema preservation and no callbacks after destruction.
+Use the published tarball in a clean folder; no workspace aliases or source imports.

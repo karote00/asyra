@@ -1,0 +1,415 @@
+import { openFrame } from './frame.js'
+import type { EmbeddedEditor, NodeDefinition, NodeFields } from './runtime.js'
+import type {
+  BoardEditor,
+  BoardOptions,
+  StorageOptions,
+  SlotName
+} from './types.js'
+export type * from './types.js'
+
+const occupied = new WeakSet<HTMLElement>()
+const methods = [
+  'create',
+  'update',
+  'remove',
+  'select',
+  'group',
+  'ungroup',
+  'copy',
+  'paste',
+  'rename',
+  'setTool',
+  'getIds',
+  'getSelection',
+  'getTool',
+  'getTitle',
+  'getSaveStatus',
+  'getReadOnly',
+  'applyPublication',
+  'getDocument',
+  'exportPng',
+  'insertImage',
+  'undo',
+  'redo',
+  'flush'
+] as const satisfies readonly (keyof EmbeddedEditor)[]
+const observations = [
+  'observeNode',
+  'observeIds',
+  'observeSelection',
+  'observeTitle',
+  'observeSaveStatus',
+  'observeTool',
+  'subscribeDocument'
+] as const satisfies readonly (keyof EmbeddedEditor)[]
+
+/** Mount one isolated editor. Give the attached container a nonzero height. */
+export async function createBoard<
+  const N extends readonly NodeDefinition[] = readonly NodeDefinition[]
+>(
+  container: HTMLElement,
+  configuration: BoardOptions<N> = {}
+): Promise<BoardEditor<N>> {
+  if (
+    !container?.isConnected ||
+    !container.ownerDocument?.defaultView ||
+    container.nodeType !== 1
+  ) {
+    throw new Error('Attach an HTML container before creating a board')
+  }
+
+  if (occupied.has(container)) {
+    throw new Error(
+      'This container already owns a board; await destroy before mounting again'
+    )
+  }
+
+  if (
+    configuration.label !== undefined &&
+    (typeof configuration.label !== 'string' || !configuration.label.trim())
+  ) {
+    throw new Error('The board label must be a nonempty string')
+  }
+
+  for (const [name, render] of Object.entries(configuration.slots ?? {})) {
+    if (
+      !['header', 'footer', 'sidebar'].includes(name) ||
+      typeof render !== 'function'
+    ) {
+      throw new Error(
+        'Slots must be header, footer or sidebar render functions'
+      )
+    }
+  }
+
+  occupied.add(container)
+  let options = { ...configuration }
+  const lifetime = new AbortController()
+  const wrapper = container.ownerDocument.createElement('div')
+  const viewport = container.ownerDocument.createElement('div')
+
+  wrapper.style.cssText =
+    'display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr) auto;width:100%;height:100%;min-height:0;min-width:0;overflow:hidden'
+  viewport.style.cssText =
+    'grid-row:2;grid-column:1;position:relative;min-height:0;min-width:0;overflow:hidden'
+  wrapper.append(viewport)
+  container.append(wrapper)
+  type Instance = Awaited<ReturnType<typeof openFrame>>
+  let active: Instance | undefined
+  let candidate: Instance | undefined
+  let closed = false
+  let replacing = false
+  let closing: Promise<void> | undefined
+  let queue: Promise<unknown> = Promise.resolve()
+  const subscriptions = new Set<{
+    install(editor: EmbeddedEditor): () => void
+    release(): void
+    refresh(): void
+  }>()
+  const slotCleanup: (() => void)[] = []
+
+  function report(error: unknown) {
+    const failure = error instanceof Error ? error : new Error(String(error))
+
+    if (configuration.onError) {
+      try {
+        configuration.onError(failure)
+      } catch (cause) {
+        globalThis.reportError(cause)
+      }
+    } else {
+      globalThis.reportError(failure)
+    }
+  }
+
+  function current() {
+    if (closed) {
+      throw new Error('Board is disposed')
+    }
+
+    if (replacing) {
+      throw new Error('Await document replacement before editing')
+    }
+
+    if (!active) {
+      throw new Error('Board is not ready')
+    }
+
+    return active.editor
+  }
+
+  const abort = () => {
+    lifetime.abort(configuration.signal?.reason)
+    void destroy().catch(report)
+  }
+
+  function destroy() {
+    if (closing) {
+      return closing
+    }
+
+    closed = true
+    lifetime.abort(new Error('Board is disposed'))
+    configuration.signal?.removeEventListener('abort', abort)
+    closing = (async () => {
+      await queue.catch(() => undefined)
+      const errors: unknown[] = []
+
+      for (const cleanup of slotCleanup.splice(0)) {
+        try {
+          cleanup()
+        } catch (error) {
+          errors.push(error)
+        }
+      }
+
+      subscriptions.forEach((subscription) => subscription.release())
+      subscriptions.clear()
+      try {
+        await candidate?.destroy()
+      } catch (error) {
+        errors.push(error)
+      }
+
+      try {
+        await active?.destroy()
+      } catch (error) {
+        errors.push(error)
+      }
+
+      wrapper.remove()
+      occupied.delete(container)
+      if (errors.length) {
+        throw new AggregateError(errors, 'Unable to finish whiteboard cleanup')
+      }
+    })()
+
+    return closing
+  }
+
+  const api: Record<string, unknown> = { destroy }
+
+  for (const method of methods) {
+    api[method] = (...args: unknown[]) =>
+      (current()[method] as (...values: unknown[]) => unknown)(...args)
+  }
+
+  for (const method of observations) {
+    api[method] = (...args: unknown[]) => {
+      const install = (editor: EmbeddedEditor) =>
+        (editor[method] as (...values: unknown[]) => () => void)(...args)
+
+      const entry = {
+        install,
+        release: install(current()),
+
+        refresh: () => {
+          if (method !== 'subscribeDocument') {
+            try {
+              ;(args.at(-1) as () => void)()
+            } catch (error) {
+              report(error)
+            }
+          }
+        }
+      }
+
+      subscriptions.add(entry)
+
+      return () => {
+        entry.release()
+        subscriptions.delete(entry)
+      }
+    }
+  }
+
+  Object.assign(api, {
+    createNode(
+      type: string,
+      properties: Parameters<EmbeddedEditor['createNode']>[1],
+      fields: NodeFields
+    ) {
+      return current().createNode(type, properties, fields)
+    },
+
+    updateFields(type: string, ids: readonly string[], fields: NodeFields) {
+      const editor = current()
+
+      if (ids.some((id) => editor.getNode(id)?.nodeType !== type)) {
+        throw new Error(
+          'Every selected node must match the registered type: ' + type
+        )
+      }
+
+      editor.updateFields(ids, fields)
+    },
+
+    getNode(id: string, type?: string) {
+      const node = current().getNode(id)
+
+      return type === undefined || node?.nodeType === type ? node : undefined
+    },
+
+    setReadOnly(value: boolean) {
+      current().setReadOnly(value)
+      options = { ...options, readOnly: value }
+    },
+
+    updateUI(ui: BoardOptions<N>['ui']) {
+      current().updateUI(ui)
+      options = { ...options, ui }
+    },
+
+    replaceDocument(
+      document: NonNullable<BoardOptions<N>['document']>,
+      destination: StorageOptions = {}
+    ) {
+      if (closed) {
+        return Promise.reject(new Error('Board is disposed'))
+      }
+
+      const replace = async () => {
+        current()
+        if (
+          (destination.storageKey !== undefined &&
+            destination.storageKey === options.storageKey) ||
+          (destination.storage && destination.storage === options.storage) ||
+          (destination.assets && destination.assets === options.assets)
+        ) {
+          throw new Error(
+            'Choose a new storage destination and providers for document replacement'
+          )
+        }
+
+        const nextOptions = {
+          ...options,
+          document,
+          storageKey: undefined,
+          storage: undefined,
+          assets: undefined,
+          ...destination
+        }
+        const staging = container.ownerDocument.createElement('div')
+
+        staging.style.cssText =
+          'position:absolute;inset:0;visibility:hidden;pointer-events:none'
+        viewport.append(staging)
+        let committed = false
+
+        try {
+          candidate = await openFrame(
+            staging,
+            nextOptions,
+            lifetime.signal,
+            options.label ?? 'Whiteboard'
+          )
+          lifetime.signal.throwIfAborted()
+          replacing = true
+          for (const subscription of subscriptions) {
+            subscription.release()
+          }
+
+          const previousHost = active?.frame.parentElement
+          let retirementError: unknown
+
+          try {
+            await active?.destroy()
+          } catch (error) {
+            retirementError = error
+          }
+
+          lifetime.signal.throwIfAborted()
+          if (previousHost && previousHost !== viewport) {
+            previousHost.remove()
+          }
+
+          active = candidate
+          candidate = undefined
+          options = nextOptions
+          committed = true
+          staging.style.cssText = 'position:absolute;inset:0'
+          for (const subscription of subscriptions) {
+            subscription.release = subscription.install(active.editor)
+          }
+
+          replacing = false
+          for (const subscription of subscriptions) {
+            if (!closed) {
+              subscription.refresh()
+            }
+          }
+
+          if (retirementError) {
+            throw retirementError
+          }
+        } catch (error) {
+          if (!committed) {
+            await candidate?.destroy()
+            candidate = undefined
+            staging.remove()
+          }
+
+          throw error
+        } finally {
+          replacing = false
+        }
+      }
+
+      const pending = queue.then(replace)
+
+      queue = pending.catch(() => undefined)
+
+      return pending
+    }
+  })
+  const editor = api as BoardEditor<N>
+
+  configuration.signal?.addEventListener('abort', abort, { once: true })
+  try {
+    configuration.signal?.throwIfAborted()
+    const opening = openFrame(
+      viewport,
+      options,
+      lifetime.signal,
+      options.label ?? 'Whiteboard'
+    )
+
+    queue = opening
+    active = await opening
+    lifetime.signal.throwIfAborted()
+    for (const [name, render] of Object.entries(options.slots ?? {}) as [
+      SlotName,
+      NonNullable<BoardOptions<N>['slots']>[SlotName]
+    ][]) {
+      if (!render) {
+        continue
+      }
+
+      const target = container.ownerDocument.createElement('div')
+
+      target.dataset.boardSlot = name
+      target.style.cssText =
+        name === 'sidebar'
+          ? 'grid-column:2;grid-row:2;max-width:40vw;overflow:auto;min-height:0'
+          : 'grid-column:1 / -1;grid-row:' +
+            (name === 'header' ? '1' : '3') +
+            ';min-width:0;overflow:auto'
+      wrapper.append(target)
+      const cleanup = render(target, editor)
+
+      if (cleanup !== undefined && typeof cleanup !== 'function') {
+        throw new Error('A slot must return a cleanup function or undefined')
+      }
+
+      if (cleanup) {
+        slotCleanup.push(cleanup)
+      }
+    }
+
+    return editor
+  } catch (error) {
+    await destroy()
+    throw error
+  }
+}

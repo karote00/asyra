@@ -2479,3 +2479,17 @@ test('project skill documents select developer-agent checks without admitting ex
     )
   }
 })
+
+test('Whiteboard installed consumers select the SDK package verification owner', () => {
+  const scope = classifyChanges(['fixtures/whiteboard/ai.ts'], manifests)
+
+  assert.deepEqual(scope.unknownPaths, [])
+  assert.ok(names(scope).includes('@asyra/whiteboard'))
+  const sdk = scope.workspaceMatrix.find(
+    (workspace) => workspace.name === '@asyra/whiteboard'
+  )
+
+  assert.equal(sdk.buildTask, 'build:whiteboard')
+  assert.equal(sdk.testTask, 'test:ci')
+  assert.equal(sdk.testSelection.mode, 'full')
+})

@@ -14,7 +14,7 @@ export interface PortableAsset {
 export interface AssetRepository {
   get(id: string): Promise<AssetRecord | undefined>
   put(record: AssetRecord): Promise<void>
-  close(): void
+  close(): void | Promise<void>
 }
 
 export function referencedAssets(document: CoreRawData): string[] {
@@ -236,7 +236,7 @@ export function createAssets(repository: AssetRepository) {
       }
 
       loaded.clear()
-      repository.close()
+      await repository.close()
     }
   }
 }

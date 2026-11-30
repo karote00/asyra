@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 168,
+  "revision": 201,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; SDK extraction is separately planned.",
@@ -36,7 +36,9 @@
         ],
         "implementationRefs": [
           "apps/asyra-whiteboard/src/init/session.ts",
-          "apps/asyra-whiteboard/src/init/open-document.ts"
+          "apps/asyra-whiteboard/src/init/open-document.ts",
+          "apps/asyra-whiteboard/src/workspace.tsx",
+          "apps/asyra-whiteboard/src/workspace"
         ],
         "actions": []
       },
@@ -303,7 +305,9 @@
         ],
         "implementationRefs": [
           "apps/asyra-whiteboard/src/init/session.ts",
-          "apps/asyra-whiteboard/src/init/core-context.ts"
+          "apps/asyra-whiteboard/src/init/core-context.ts",
+          "apps/asyra-whiteboard/src/workspace.tsx",
+          "apps/asyra-whiteboard/src/workspace"
         ],
         "actions": []
       },
@@ -402,7 +406,8 @@
           ],
           "conditions": [
             "Only after registration and awaited prior teardown",
-            "App-relative APP_URL configuration is shared by Vite and Playwright; invalid settings fail with actionable setup instructions"
+            "App-relative APP_URL configuration is shared by Vite and Playwright; invalid settings fail with actionable setup instructions",
+            "Standalone and embedded consumers share mountWorkspace; validate presentation before opening providers"
           ],
           "bypasses": [
             "Invalid configuration rejects startup"
@@ -418,7 +423,9 @@
             "apps/asyra-whiteboard/src/init",
             "apps/asyra-whiteboard/app-environment.ts",
             "apps/asyra-whiteboard/vite.config.ts",
-            "apps/asyra-whiteboard/playwright.config.ts"
+            "apps/asyra-whiteboard/playwright.config.ts",
+            "apps/asyra-whiteboard/src/workspace.tsx",
+            "apps/asyra-whiteboard/src/workspace"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -483,7 +490,8 @@
           "conditions": [
             "One intended command or gesture transaction",
             "Preset ungroup composes removed parent rotation into each child pose",
-            "Workspace rename uses canonical name; completed center-preserving transforms commit once"
+            "Workspace rename uses canonical name; completed center-preserving transforms commit once",
+            "Custom node fields are validated against the session registry before one canonical transaction"
           ],
           "bypasses": [
             "No-op and rollback create no saved edit"
@@ -680,7 +688,8 @@
           ],
           "conditions": [
             "Supported schema, origin, permissions and generation",
-            "Workspace-only name updates validate non-empty values up to 120 characters; ordered acknowledgements use current before-evidence and skip equal after-values"
+            "Workspace-only name updates validate non-empty values up to 120 characters; ordered acknowledgements use current before-evidence and skip equal after-values",
+            "Registered custom schemas admit node metadata consistently for load, clipboard and ordered incoming changes"
           ],
           "bypasses": [
             "Invalid external input preserves active board; replay is not new intent"
@@ -723,7 +732,7 @@
             "Close admission and await actual completion"
           ],
           "bypasses": [
-            "Repeated dispose shares completion; failed cleanup blocks replacement"
+            "Repeated dispose shares completion; failed cleanup rejects replacement; an explicit fresh mount waits for retired Core reset"
           ],
           "allowedContributors": [
             "Owned subscriptions, queues, renderer and public Core teardown"
@@ -735,7 +744,9 @@
           "implementationBoundary": [
             "apps/asyra-whiteboard/src/init",
             "apps/asyra-whiteboard/src/collaboration",
-            "apps/asyra-whiteboard/src/assets"
+            "apps/asyra-whiteboard/src/assets",
+            "apps/asyra-whiteboard/src/workspace.tsx",
+            "apps/asyra-whiteboard/src/workspace"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -1175,341 +1186,345 @@
       {
         "nodeId": "compose",
         "criterionId": "proof",
-        "binding": "e27d3bac4d61cc4ba7b834b30e93159070ce49cd154401a1cd855b6da44f9f40",
+        "binding": "4a3434da09d0c805c6188184695af13652b4f14bb49e5a91cb81fad03bd8477f",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-compose-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.374Z"
+        "at": "2026-11-30T21:11:09.438Z"
       },
       {
         "nodeId": "compose",
         "criterionId": "review",
-        "binding": "8fb69c59b5eba6724895d6eac055619167cf2e1a389a9680271458ceebd124c3",
+        "binding": "4cabea84e24f4da7d475837a9c3b607bdd03f5bb4ecab0cd90ef354c246d497f",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.409Z"
+        "at": "2026-11-30T21:11:09.471Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
-        "binding": "45f552148d1af76e06ad8b51736c7b28790a3f44bb7fac290227ed3c7328f3cf",
+        "binding": "5110268e3c5bac5db24f2edb603b3fec710b6c703b312c3a8267599421ec804d",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-intent-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.378Z"
+        "at": "2026-11-30T21:11:09.442Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
-        "binding": "317de1c388acc64bb4b4a99f96dbe07f7e0f791f6316c30e1bf004eac530d1ca",
+        "binding": "c620702fdb22155cd798ae9629a0529afdf865946cd50e895ef67b5cc14d5610",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.412Z"
+        "at": "2026-11-30T21:11:09.474Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
-        "binding": "fe158e14f1a0a59b1dfc1bd4789058def0801295182b711d9dc9ec0fba2152b7",
+        "binding": "0d3b4b10dd57317218e4e60c77e6ca139cf9c7a41a184a00387e3537ecb583bb",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-write-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.381Z"
+        "at": "2026-11-30T21:11:09.445Z"
       },
       {
         "nodeId": "write",
         "criterionId": "review",
-        "binding": "2f8045705535f999e98bce7d2f0319a8db377a8bd06d6f7500803f5e6ea76428",
+        "binding": "9fc8f16a4a4e6856255f7b8942e058492425870562c2959c877ba86d3c87bc9b",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.415Z"
+        "at": "2026-11-30T21:11:09.478Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
-        "binding": "c84fb2fa6b4150fec3d2e669565a7d5ae0c39aee985b33ad4f076e8344b36faa",
+        "binding": "23426ffba311660d048f043fd0ba5129c8172021be54e58e1d6bb242d05a90d2",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-project-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.385Z"
+        "at": "2026-11-30T21:11:09.449Z"
       },
       {
         "nodeId": "project",
         "criterionId": "review",
-        "binding": "50523d04cf3cc76adaa8d484344eb3d34852d45f1222c24eb58faadc48348d9a",
+        "binding": "40518f839e8a58afd5cb1322e166074c2da92fc5c3a3c0c8e38917a313550884",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.418Z"
+        "at": "2026-11-30T21:11:09.482Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
-        "binding": "8ef90b09497db8d8f2cd051c99a3371676e3107c9fc98ff311d40c64058e463b",
+        "binding": "aaa823b8aedc8f522559c0a3bf09794c7d75f32d7b6db1167b3054d759bae99e",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-present-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.388Z"
+        "at": "2026-11-30T21:11:09.452Z"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
-        "binding": "9511af697288307527bc1ee6533a18bd95798ea3799ba6d5b3bb7327645e167e",
+        "binding": "7d5478834a67560a1a6afb1d51344eb9fce2bd6215499a6eae7010a89230f737",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.421Z"
+        "at": "2026-11-30T21:11:09.485Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
-        "binding": "9a16f4f851c67ade5a609d90fdd0910dc678e60fadb4cde32c2d703abe3182a8",
+        "binding": "cd28181b7ba34c2c3ae1266f1815613be6a8cf5f2558ebdb413d9ef149faa0a1",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-persist-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.392Z"
+        "at": "2026-11-30T21:11:09.455Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "review",
-        "binding": "c97f539788ecb198229d27b88612c1fe6895b3dee3de1279a22d613a5711b228",
+        "binding": "f6909ff45b325fc3efdb8da714335a30c57671ee29be5636b40a6f80514c7f9a",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.424Z"
+        "at": "2026-11-30T21:11:09.489Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
-        "binding": "9f921e37611a8d017c1ec75db4ba84ebed0cff107a6579a1e2eab5224edcfb7b",
+        "binding": "fbd045b0051c9fa3a368f0632bf3d4d65ce3dd54921c4ffe4ffd4472fd22c8c5",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-sync-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.395Z"
+        "at": "2026-11-30T21:11:09.458Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "review",
-        "binding": "5501cbb9860b37f0f288265a62ff241e995e562d1cf1c7e352018513e26d8b00",
+        "binding": "b0a81630fca8f57a302a52b38b62238f7aecef1c7881ec17a3574f572a6fd2b5",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.427Z"
+        "at": "2026-11-30T21:11:09.492Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
-        "binding": "221ce133d4d3db985163758ab7978fa8f654a794df8db76b687ba47b87244f29",
+        "binding": "36fcd509ace994992c3629daa2917492e588ae4d1bb3aad87afbf72596a01714",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-apply-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.398Z"
+        "at": "2026-11-30T21:11:09.461Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "review",
-        "binding": "da714d9d41dbb9db2be107c0cbc97bb848a3ec4aaf860fa59cc818dbb0bda078",
+        "binding": "872b2f857cec83380a670a67363ae4c069c5658df20abede0257021915b68a01",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.431Z"
+        "at": "2026-11-30T21:11:09.495Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
-        "binding": "d9615168a18558ec1f9b43db058470d1fe4242bf0c393b7b17ae964a8cad34a6",
+        "binding": "270f04c165c08146c05308d0761838e1e8834ff5d9f325a5975221f5b050c0f0",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-dispose-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.402Z"
+        "at": "2026-11-30T21:11:09.465Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "review",
-        "binding": "a39adc8edbc30d0cfa825521d8be34a6e168febc969bdb0b1db3a8d24036a216",
+        "binding": "d1672ce0c4443b343abb0fb1d15448dbc30604c6af36076ab33aea75fe844eb3",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.434Z"
+        "at": "2026-11-30T21:11:09.498Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
-        "binding": "e600116bc3bc300ab59c69703937d9016bc14ef02b9a20e3c55593cab9d1ab36",
+        "binding": "d417602320a72638c85cf8959c95218c20efcbc7a1d542ec7a1b80154ba978ac",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-assets-cases",
-        "summary": "Rebased App passes 70 unit/integration cases, 32 App browser cases and all selected downstream owner gates.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/25a69e78-8846-4206-b3b9-7dcb884134cf",
-          "tmp/local-validation/whiteboard-app-delivery-resume3",
-          "tmp/local-validation/whiteboard-app-delivery-resume4",
-          "tmp/local-validation/whiteboard-app-delivery-resume5"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.405Z"
+        "at": "2026-11-30T21:11:09.468Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "review",
-        "binding": "9c1662d38c20714e9cf0923b6160bbfa2782c6e00c7388542b762981f2a6b342",
+        "binding": "579fef978a01429ac2804e58341860ea645b33501d5c49e6111e8a096c87653b",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed the unchanged App owner contract after main integration; local runtime and affected-consumer gates pass.",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
         ],
-        "at": "2026-11-30T20:40:16.437Z"
+        "at": "2026-11-30T21:11:09.501Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
-        "binding": "4858d26906857b3a027184ff6d5ebdbb5dafa42db94b52ccf180c46c6cf8ff30",
+        "binding": "f2288d5c8c0d9c8276af9ecd792d51e4c28973b4b4ad4070ac3ec5c9cf7c1e4d",
         "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "app-rebase-20261201",
+        "executionId": "sdk-local-delivery-20261201",
         "caseId": "whiteboard-integrated-release",
-        "summary": "All selected local integration commands pass on the verified rebased source, including App performance and affected Design/Fieldscope/SDK consumers.",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
         "details": [
-          "tmp/local-validation/whiteboard-app-delivery-resume5/result.json",
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
         ],
-        "at": "2026-11-30T20:40:16.440Z"
+        "at": "2026-11-30T21:11:09.505Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
-        "binding": "b687dc9eddfdf5b4bdd92ae81daed80b973c755d761a58da050ac376b5fb314d",
+        "binding": "7cd929ea071d5292c15ec5e1582cee467ebf7abf3efaca42220a7cb82f916d8e",
         "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Delegated A6 UI/UX/DX screenshot acceptance remains valid after rebase; App browser preservation passes. Remote PR CI and merge remain separate.",
+        "summary": "Delegated product review and five-role installed workflows accepted. React host cancellation, inbound host recovery and CI-owned test execution preserve the reviewed contract. Human usability research and independent AI benchmarks are not claimed; remote CI remains separate.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md"
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md",
+          "apps/asyra-whiteboard/test-results",
+          "tmp/whiteboard/consumers/results.json"
         ],
-        "at": "2026-11-30T20:40:16.444Z"
+        "at": "2026-11-30T21:11:09.508Z"
       }
     ],
     "notes": [],
@@ -1517,43 +1532,43 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "intent",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "write",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "project",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "present",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "persist",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "sync",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "apply",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "dispose",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       },
       {
         "nodeId": "assets",
-        "revision": "3b75b475c4357a1b577886f20894bbf0582fc47fb60bc0506d409e7d21921a97"
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
       }
     ],
     "warnings": []

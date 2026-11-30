@@ -1,0 +1,123 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { mountWorkspace } from '../../workspace'
+
+const observers: {
+  observe: ReturnType<typeof vi.fn>
+  disconnect: ReturnType<typeof vi.fn>
+}[] = []
+
+beforeEach(() => {
+  observers.length = 0
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn()
+
+      disconnect = vi.fn()
+
+      constructor() {
+        observers.push(this)
+      }
+    }
+  )
+})
+afterEach(() => vi.unstubAllGlobals())
+const hosts: HTMLElement[] = []
+
+const host = () => {
+  const value = document.createElement('div')
+
+  document.body.append(value)
+  hosts.push(value)
+
+  return value
+}
+
+const opened = () => ({
+  options: {},
+
+  activate: () => undefined,
+
+  cancel: vi.fn(async () => undefined)
+})
+
+afterEach(() => hosts.splice(0).forEach((value) => value.remove()))
+
+it('mounts one canonical workspace, preserves host siblings and awaits disposal', async () => {
+  const container = host()
+  const sibling = document.createElement('span')
+
+  container.append(sibling)
+  const workspace = await mountWorkspace(container, {
+    open: async () => opened()
+  })
+  const id = workspace.session.commands.create('note', { text: 'Owned' })
+
+  expect(workspace.session.projection.get(id)?.text).toBe('Owned')
+  await expect(
+    mountWorkspace(container, { open: async () => opened() })
+  ).rejects.toThrow('already owns')
+  const first = workspace.destroy()
+
+  expect(workspace.destroy()).toBe(first)
+  await first
+  expect([...container.children]).toEqual([sibling])
+  const resize = observers.find((value) =>
+    value.observe.mock.calls.some(([target]) => target === container)
+  )
+
+  expect(resize).toBeDefined()
+  expect(resize?.disconnect).toHaveBeenCalledTimes(1)
+  expect(() => workspace.updatePresentation({ hideUI: true })).toThrow(
+    'disposed'
+  )
+  const next = await mountWorkspace(container, { open: async () => opened() })
+
+  expect(next.session.projection.getIds()).toEqual([])
+  await next.destroy()
+})
+
+it('cancels a pending open before startup and releases its actual resources', async () => {
+  const container = host()
+  const lifetime = new AbortController()
+  const document = opened()
+
+  let complete: (value: ReturnType<typeof opened>) => void = () => undefined
+
+  const opening = mountWorkspace(container, {
+    signal: lifetime.signal,
+
+    open: () =>
+      new Promise((resolve) => {
+        complete = resolve
+      })
+  })
+
+  await vi.waitFor(() => expect(container.children.length).toBe(1))
+  await Promise.resolve()
+  lifetime.abort()
+  complete(document)
+  await expect(opening).rejects.toThrow()
+  expect(document.cancel).toHaveBeenCalledTimes(1)
+  expect(container.children.length).toBe(0)
+})
+
+it('rejects detached hosts and retires failed opens without consuming the host', async () => {
+  const open = vi.fn(async () => {
+    throw new Error('Storage unavailable')
+  })
+
+  await expect(
+    mountWorkspace(document.createElement('div'), { open })
+  ).rejects.toThrow('Attach')
+  expect(open).not.toHaveBeenCalled()
+  const container = host()
+
+  await expect(mountWorkspace(container, { open })).rejects.toThrow(
+    'Storage unavailable'
+  )
+  expect(container.children.length).toBe(0)
+  const next = await mountWorkspace(container, { open: async () => opened() })
+
+  await next.destroy()
+})

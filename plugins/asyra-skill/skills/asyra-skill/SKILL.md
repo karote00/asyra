@@ -76,7 +76,13 @@ supply package names or an architecture design you can establish yourself.
    embedded board, simulation playback or an existing canvas, start with the
    [SDK overview](references/sdk/README.md). This applies in an existing host
    and in a new product built around an SDK.
-   - For drawing, selection and history, use the [Design SDK](references/sdk/design/README.md).
+   - For sticky notes, arrows and styled domain nodes, use the
+     [Whiteboard SDK](references/sdk/whiteboard/README.md). Start with its packaged
+     example, then use typed node definitions, UI slots and host providers as
+     needed. Verify editing, Undo, reload and awaited cleanup with the installed
+     package. Ordered publication handoffs require host-owned transport and
+     durability; do not invent a CRDT or managed collaboration service.
+   - For vector drawing, selection and history, use the [Design SDK](references/sdk/design/README.md).
      In React, mount its component in the existing view. For local autosave,
      give the board a stable storage key. Verify by drawing through the UI,
      waiting for the committed edit and reloading the same origin and board.

@@ -1,0 +1,1026 @@
+{
+  "schemaVersion": 1,
+  "projectId": "whiteboard-sdk",
+  "flowId": "whiteboard",
+  "revision": 56,
+  "definition": {
+    "title": "Whiteboard SDK v0.1.0",
+    "purpose": "Embed the canonical App with typed extensions and verified five-role developer journeys.",
+    "nodes": [
+      {
+        "id": "workspace",
+        "title": "Shared App workspace",
+        "objective": "Ready workspace or explicit startup failure",
+        "owner": "Shared App workspace",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner and connected handoffs reviewed",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Current owner cases pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-sdk-workspace"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/workspace",
+          "apps/asyra-whiteboard/src/workspace.tsx",
+          "apps/asyra-whiteboard/src/app",
+          "apps/asyra-whiteboard/src/init"
+        ],
+        "actions": []
+      },
+      {
+        "id": "extensions",
+        "title": "App custom node admission",
+        "objective": "Validated canonical values and typed node metadata",
+        "owner": "App custom node admission",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner and connected handoffs reviewed",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Current owner cases pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-sdk-extensions"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/domain",
+          "apps/asyra-whiteboard/src/common-apis",
+          "apps/asyra-whiteboard/src/persistence",
+          "apps/asyra-whiteboard/src/collaboration",
+          "apps/asyra-whiteboard/src/init",
+          "apps/asyra-whiteboard/src/projections"
+        ],
+        "actions": []
+      },
+      {
+        "id": "adapters",
+        "title": "App host providers and observations",
+        "objective": "Ordered durable acknowledgements and scoped subscriptions",
+        "owner": "App host providers and observations",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner and connected handoffs reviewed",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Current owner cases pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-sdk-adapters"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/src/workspace",
+          "apps/asyra-whiteboard/src/workspace.tsx",
+          "apps/asyra-whiteboard/src/init",
+          "apps/asyra-whiteboard/src/persistence",
+          "apps/asyra-whiteboard/src/assets",
+          "apps/asyra-whiteboard/src/projections"
+        ],
+        "actions": []
+      },
+      {
+        "id": "bindings",
+        "title": "SDK host lifecycle",
+        "objective": "Isolated awaited editor and disposed lifetime",
+        "owner": "SDK host lifecycle",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner and connected handoffs reviewed",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Current owner cases pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-sdk-bindings"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "implementationRefs": [
+          "sdk/whiteboard/src",
+          "sdk/whiteboard/build-inputs"
+        ],
+        "actions": []
+      },
+      {
+        "id": "package",
+        "title": "SDK artifact builder",
+        "objective": "Versioned standalone archive and declarations",
+        "owner": "SDK artifact builder",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner and connected handoffs reviewed",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Current owner cases pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-sdk-package"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-whiteboard/sdk-build.mjs",
+          "apps/asyra-whiteboard/sdk-types.mjs",
+          "apps/asyra-whiteboard/package.json",
+          "sdk/whiteboard",
+          "release-configs/sdk/whiteboard.json",
+          "scripts/ci-relationships.json",
+          "scripts/__tests__",
+          "package.json",
+          "yarn.lock",
+          "turbo.json"
+        ],
+        "actions": []
+      },
+      {
+        "id": "journeys",
+        "title": "Installed consumer acceptance",
+        "objective": "Executable role outcomes, screenshots and actionable diagnostics",
+        "owner": "Installed consumer acceptance",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Owner and connected handoffs reviewed",
+            "kind": "manual"
+          },
+          {
+            "id": "proof",
+            "title": "Current owner cases pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "whiteboard-sdk-journeys"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "implementationRefs": [
+          "fixtures/whiteboard",
+          "sdk/whiteboard",
+          "docs/ai/sdk"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": [
+      {
+        "id": "integration",
+        "title": "Packed consumers and App preservation pass on the same source",
+        "kind": "automated",
+        "selector": {
+          "producer": "custom",
+          "identity": "whiteboard-sdk-integration"
+        }
+      },
+      {
+        "id": "product",
+        "title": "Five role outcomes and UI/DX evidence reviewed by the delegated task owner",
+        "kind": "manual"
+      }
+    ],
+    "architecture": {
+      "schema": {
+        "id": "flow-inspector",
+        "version": 2
+      },
+      "target": {
+        "id": "whiteboard",
+        "kind": "product",
+        "title": "Whiteboard SDK",
+        "subtitle": "v0.1.0 - Embedded App and public developer journeys"
+      },
+      "authority": {
+        "specPath": "docs/ai/sdk/plans/whiteboard-sdk-plan.md",
+        "inspectorPath": "docs/ai/sdk/plans/whiteboard/whiteboard.flow.json",
+        "semanticOwner": "Whiteboard task owner",
+        "inspectorOwner": "Whiteboard task owner"
+      },
+      "links": [],
+      "lanes": [
+        {
+          "id": "sdk",
+          "title": "SDK ownership",
+          "order": 0
+        }
+      ],
+      "steps": [
+        {
+          "id": "workspace",
+          "laneId": "sdk",
+          "title": "Shared App workspace",
+          "ownerPackage": "Shared App workspace",
+          "purpose": "Ready workspace or explicit startup failure",
+          "failureOwnerStepId": "workspace",
+          "order": 0,
+          "inputs": [
+            "Attached host, session options and presentation",
+            "artifact:mount",
+            "artifact:schema"
+          ],
+          "outputs": [
+            "artifact:session",
+            "artifact:workspace-result"
+          ],
+          "conditions": [
+            "Use the reviewed public contract; reject invalid input before mutation",
+            "Bind callbacks and owned resources to the current mount lifetime"
+          ],
+          "bypasses": [
+            "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
+          ],
+          "allowedContributors": [
+            "Core public facade, existing session/controller, React root"
+          ],
+          "forbiddenContributors": [
+            "Standalone URL/room bootstrap in embedded composition",
+            "SDK-owned copy of board UI"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/workspace",
+            "apps/asyra-whiteboard/src/workspace.tsx",
+            "apps/asyra-whiteboard/src/app",
+            "apps/asyra-whiteboard/src/init"
+          ],
+          "specRefs": [
+            "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          ]
+        },
+        {
+          "id": "extensions",
+          "laneId": "sdk",
+          "title": "App custom node admission",
+          "ownerPackage": "App custom node admission",
+          "purpose": "Validated canonical values and typed node metadata",
+          "failureOwnerStepId": "extensions",
+          "order": 1,
+          "inputs": [
+            "Registered definitions and node field values"
+          ],
+          "outputs": [
+            "artifact:schema",
+            "artifact:extensions-result"
+          ],
+          "conditions": [
+            "Use the reviewed public contract; reject invalid input before mutation",
+            "Bind callbacks and owned resources to the current mount lifetime"
+          ],
+          "bypasses": [
+            "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
+          ],
+          "allowedContributors": [
+            "App validators and canonical Feature/common API"
+          ],
+          "forbiddenContributors": [
+            "SDK-only validation",
+            "Unknown field stripping",
+            "Parallel editable model"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/domain",
+            "apps/asyra-whiteboard/src/common-apis",
+            "apps/asyra-whiteboard/src/persistence",
+            "apps/asyra-whiteboard/src/collaboration",
+            "apps/asyra-whiteboard/src/init",
+            "apps/asyra-whiteboard/src/projections"
+          ],
+          "specRefs": [
+            "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          ]
+        },
+        {
+          "id": "adapters",
+          "laneId": "sdk",
+          "title": "App host providers and observations",
+          "ownerPackage": "App host providers and observations",
+          "purpose": "Ordered durable acknowledgements and scoped subscriptions",
+          "failureOwnerStepId": "adapters",
+          "order": 2,
+          "inputs": [
+            "Ready session, journal, asset repository and inbound publications",
+            "artifact:session"
+          ],
+          "outputs": [
+            "artifact:api",
+            "artifact:adapters-result"
+          ],
+          "conditions": [
+            "Use the reviewed public contract; reject invalid input before mutation",
+            "Bind callbacks and owned resources to the current mount lifetime"
+          ],
+          "bypasses": [
+            "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
+          ],
+          "allowedContributors": [
+            "Existing save queue, asset owner and publication apply"
+          ],
+          "forbiddenContributors": [
+            "Snapshot serialization per edit",
+            "Inbound echo",
+            "Host authentication guesses"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/src/workspace",
+            "apps/asyra-whiteboard/src/workspace.tsx",
+            "apps/asyra-whiteboard/src/init",
+            "apps/asyra-whiteboard/src/persistence",
+            "apps/asyra-whiteboard/src/assets",
+            "apps/asyra-whiteboard/src/projections"
+          ],
+          "specRefs": [
+            "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          ]
+        },
+        {
+          "id": "bindings",
+          "laneId": "sdk",
+          "title": "SDK host lifecycle",
+          "ownerPackage": "SDK host lifecycle",
+          "purpose": "Isolated awaited editor and disposed lifetime",
+          "failureOwnerStepId": "bindings",
+          "order": 3,
+          "inputs": [
+            "Attached JS or React host and public options",
+            "artifact:api",
+            "artifact:assets"
+          ],
+          "outputs": [
+            "artifact:mount",
+            "artifact:editor",
+            "artifact:bindings-result"
+          ],
+          "conditions": [
+            "Use the reviewed public contract; reject invalid input before mutation",
+            "Bind callbacks and owned resources to the current mount lifetime"
+          ],
+          "bypasses": [
+            "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
+          ],
+          "allowedContributors": [
+            "Same-origin iframe, public workspace and optional React peer"
+          ],
+          "forbiddenContributors": [
+            "Private App imports",
+            "Unawaited retirement",
+            "Host document global input listeners"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "sdk/whiteboard/src",
+            "sdk/whiteboard/build-inputs"
+          ],
+          "specRefs": [
+            "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          ]
+        },
+        {
+          "id": "package",
+          "laneId": "sdk",
+          "title": "SDK artifact builder",
+          "ownerPackage": "SDK artifact builder",
+          "purpose": "Versioned standalone archive and declarations",
+          "failureOwnerStepId": "package",
+          "order": 4,
+          "inputs": [
+            "App public workspace and SDK bindings"
+          ],
+          "outputs": [
+            "artifact:assets",
+            "artifact:archive",
+            "artifact:package-result"
+          ],
+          "conditions": [
+            "Use the reviewed public contract; reject invalid input before mutation",
+            "Bind callbacks and owned resources to the current mount lifetime"
+          ],
+          "bypasses": [
+            "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
+          ],
+          "allowedContributors": [
+            "Existing Vite, TypeScript, API Extractor and release pipeline"
+          ],
+          "forbiddenContributors": [
+            "App backend runtime",
+            "Workspace dependency in packed declarations",
+            "Undeclared dependency"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-whiteboard/sdk-build.mjs",
+            "apps/asyra-whiteboard/sdk-types.mjs",
+            "apps/asyra-whiteboard/package.json",
+            "sdk/whiteboard",
+            "release-configs/sdk/whiteboard.json",
+            "scripts/ci-relationships.json",
+            "scripts/__tests__",
+            "package.json",
+            "yarn.lock",
+            "turbo.json"
+          ],
+          "specRefs": [
+            "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          ]
+        },
+        {
+          "id": "journeys",
+          "laneId": "sdk",
+          "title": "Installed consumer acceptance",
+          "ownerPackage": "Installed consumer acceptance",
+          "purpose": "Executable role outcomes, screenshots and actionable diagnostics",
+          "failureOwnerStepId": "journeys",
+          "order": 5,
+          "inputs": [
+            "Packed 0.1.0 archive, public guides and five role tasks",
+            "artifact:archive",
+            "artifact:editor"
+          ],
+          "outputs": [
+            "artifact:journeys-result"
+          ],
+          "conditions": [
+            "Use the reviewed public contract; reject invalid input before mutation",
+            "Bind callbacks and owned resources to the current mount lifetime"
+          ],
+          "bypasses": [
+            "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
+          ],
+          "allowedContributors": [
+            "Public imports and isolated installed consumers"
+          ],
+          "forbiddenContributors": [
+            "Workspace aliases",
+            "Fabricated human research",
+            "Private runtime shortcuts"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "fixtures/whiteboard",
+            "sdk/whiteboard",
+            "docs/ai/sdk"
+          ],
+          "specRefs": [
+            "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          ]
+        }
+      ],
+      "routes": [
+        {
+          "id": "route:mount",
+          "from": "bindings",
+          "to": "workspace",
+          "kind": "handoff",
+          "predicate": "Validated host and loaded frame assets",
+          "producedArtifacts": [
+            "artifact:mount"
+          ]
+        },
+        {
+          "id": "route:schema",
+          "from": "extensions",
+          "to": "workspace",
+          "kind": "handoff",
+          "predicate": "Definitions pass registration before startup",
+          "producedArtifacts": [
+            "artifact:schema"
+          ]
+        },
+        {
+          "id": "route:session",
+          "from": "workspace",
+          "to": "adapters",
+          "kind": "handoff",
+          "predicate": "Workspace startup succeeds",
+          "producedArtifacts": [
+            "artifact:session"
+          ]
+        },
+        {
+          "id": "route:api",
+          "from": "adapters",
+          "to": "bindings",
+          "kind": "handoff",
+          "predicate": "Provider callbacks and observations are lifetime bound",
+          "producedArtifacts": [
+            "artifact:api"
+          ]
+        },
+        {
+          "id": "route:assets",
+          "from": "package",
+          "to": "bindings",
+          "kind": "handoff",
+          "predicate": "Installed archive supplies self-contained browser assets",
+          "producedArtifacts": [
+            "artifact:assets"
+          ]
+        },
+        {
+          "id": "route:archive",
+          "from": "package",
+          "to": "journeys",
+          "kind": "handoff",
+          "predicate": "A versioned archive was actually packed",
+          "producedArtifacts": [
+            "artifact:archive"
+          ]
+        },
+        {
+          "id": "route:editor",
+          "from": "bindings",
+          "to": "journeys",
+          "kind": "handoff",
+          "predicate": "Public mount and React entry are installed",
+          "producedArtifacts": [
+            "artifact:editor"
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "artifact:mount",
+          "ownerStepId": "bindings",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "workspace"
+          ],
+          "description": "Validated host and loaded frame assets"
+        },
+        {
+          "id": "artifact:schema",
+          "ownerStepId": "extensions",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "workspace"
+          ],
+          "description": "Definitions pass registration before startup"
+        },
+        {
+          "id": "artifact:session",
+          "ownerStepId": "workspace",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "adapters"
+          ],
+          "description": "Workspace startup succeeds"
+        },
+        {
+          "id": "artifact:api",
+          "ownerStepId": "adapters",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "bindings"
+          ],
+          "description": "Provider callbacks and observations are lifetime bound"
+        },
+        {
+          "id": "artifact:assets",
+          "ownerStepId": "package",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "bindings"
+          ],
+          "description": "Installed archive supplies self-contained browser assets"
+        },
+        {
+          "id": "artifact:archive",
+          "ownerStepId": "package",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "journeys"
+          ],
+          "description": "A versioned archive was actually packed"
+        },
+        {
+          "id": "artifact:editor",
+          "ownerStepId": "bindings",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "journeys"
+          ],
+          "description": "Public mount and React entry are installed"
+        },
+        {
+          "id": "artifact:workspace-result",
+          "ownerStepId": "workspace",
+          "channel": "runtime",
+          "consumerStepIds": [],
+          "description": "Ready workspace or explicit startup failure",
+          "terminal": true
+        },
+        {
+          "id": "artifact:extensions-result",
+          "ownerStepId": "extensions",
+          "channel": "runtime",
+          "consumerStepIds": [],
+          "description": "Validated canonical values and typed node metadata",
+          "terminal": true
+        },
+        {
+          "id": "artifact:adapters-result",
+          "ownerStepId": "adapters",
+          "channel": "runtime",
+          "consumerStepIds": [],
+          "description": "Ordered durable acknowledgements and scoped subscriptions",
+          "terminal": true
+        },
+        {
+          "id": "artifact:bindings-result",
+          "ownerStepId": "bindings",
+          "channel": "runtime",
+          "consumerStepIds": [],
+          "description": "Isolated awaited editor and disposed lifetime",
+          "terminal": true
+        },
+        {
+          "id": "artifact:package-result",
+          "ownerStepId": "package",
+          "channel": "runtime",
+          "consumerStepIds": [],
+          "description": "Versioned standalone archive and declarations",
+          "terminal": true
+        },
+        {
+          "id": "artifact:journeys-result",
+          "ownerStepId": "journeys",
+          "channel": "runtime",
+          "consumerStepIds": [],
+          "description": "Executable role outcomes, screenshots and actionable diagnostics",
+          "terminal": true
+        }
+      ],
+      "invariants": [
+        {
+          "id": "canonical",
+          "statement": "All editing, projection, persistence and replay semantics have one App owner; SDK owns embedding only.",
+          "stepIds": [
+            "workspace",
+            "extensions",
+            "adapters",
+            "bindings",
+            "package",
+            "journeys"
+          ],
+          "artifactIds": [
+            "artifact:session",
+            "artifact:api"
+          ],
+          "specRefs": [
+            "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          ]
+        },
+        {
+          "id": "lifetime",
+          "statement": "Await actual provider and runtime work; disposal prevents late callbacks into a successor.",
+          "stepIds": [
+            "workspace",
+            "adapters",
+            "bindings"
+          ],
+          "artifactIds": [
+            "artifact:mount"
+          ],
+          "specRefs": [
+            "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          ]
+        }
+      ],
+      "acceptanceContracts": [
+        {
+          "id": "five-roles",
+          "title": "Five role public developer journeys",
+          "stepIds": [
+            "workspace",
+            "extensions",
+            "adapters",
+            "bindings",
+            "package",
+            "journeys"
+          ],
+          "assertions": [
+            "All five role cases in the plan pass from an installed 0.1.0 archive; App behavior and work-count gates remain passing."
+          ],
+          "specRefs": [
+            "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          ]
+        }
+      ]
+    }
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "workspace",
+        "criterionId": "review",
+        "binding": "c89c6dc7bf323ebf09e455ae9d6f37dd4a14f9abdcfdd9d9233b6ea35a76633c",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "details": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "at": "2026-11-30T21:11:09.389Z"
+      },
+      {
+        "nodeId": "extensions",
+        "criterionId": "review",
+        "binding": "4fdf88da422aee6ae4120f2f13d293e9dc313582aa17fab05dda6c057d2ba602",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "details": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "at": "2026-11-30T21:11:09.391Z"
+      },
+      {
+        "nodeId": "adapters",
+        "criterionId": "review",
+        "binding": "2335e4cfb918a0dbc0338f949f3997d7030abf112d10a5c7b6dcbd7cd40feef0",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "details": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "at": "2026-11-30T21:11:09.393Z"
+      },
+      {
+        "nodeId": "bindings",
+        "criterionId": "review",
+        "binding": "e12887023046e26dcd21dbd84ec1c49ef2e1a3cc661fd25c045634e6be3679c3",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "details": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "at": "2026-11-30T21:11:09.396Z"
+      },
+      {
+        "nodeId": "package",
+        "criterionId": "review",
+        "binding": "dbac5a062e0bc78c9f72db44e7323c58573e4e43503a4e37c8d27faaaef21ede",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "details": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "at": "2026-11-30T21:11:09.398Z"
+      },
+      {
+        "nodeId": "journeys",
+        "criterionId": "review",
+        "binding": "a52db6fa8d94a0f532810b2dc104ced4f703ef95a29c00c63abdd2e985dd5a7c",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "details": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+        ],
+        "at": "2026-11-30T21:11:09.400Z"
+      },
+      {
+        "nodeId": "workspace",
+        "criterionId": "proof",
+        "binding": "4722101a5f2ce39ac64278d699bf3185c3c497edf5b82c2ddb99d7b3a468943c",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "sdk-local-delivery-20261201",
+        "caseId": "whiteboard-sdk-workspace",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "details": [
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
+        ],
+        "at": "2026-11-30T21:11:09.374Z"
+      },
+      {
+        "nodeId": "extensions",
+        "criterionId": "proof",
+        "binding": "a35dc5036012eacdd8a9c871000ddb6f3fc6a3b1dfb3c78fedd2e89a1a42268a",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "sdk-local-delivery-20261201",
+        "caseId": "whiteboard-sdk-extensions",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "details": [
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
+        ],
+        "at": "2026-11-30T21:11:09.377Z"
+      },
+      {
+        "nodeId": "adapters",
+        "criterionId": "proof",
+        "binding": "002b2fa407f08bd26be37c880eeffb7d988b6f286de919476df75bf1564263ba",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "sdk-local-delivery-20261201",
+        "caseId": "whiteboard-sdk-adapters",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "details": [
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
+        ],
+        "at": "2026-11-30T21:11:09.379Z"
+      },
+      {
+        "nodeId": "bindings",
+        "criterionId": "proof",
+        "binding": "d9063628b31d85c991f6f642f31dc59c8a5ccce8f85e37ce6b308d57946a1571",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "sdk-local-delivery-20261201",
+        "caseId": "whiteboard-sdk-bindings",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "details": [
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
+        ],
+        "at": "2026-11-30T21:11:09.381Z"
+      },
+      {
+        "nodeId": "package",
+        "criterionId": "proof",
+        "binding": "7e19c474bea1bf9568eda9330c1ac5945a9af561a3caa8889d9d8f0df697a2af",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "sdk-local-delivery-20261201",
+        "caseId": "whiteboard-sdk-package",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "details": [
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
+        ],
+        "at": "2026-11-30T21:11:09.384Z"
+      },
+      {
+        "nodeId": "journeys",
+        "criterionId": "proof",
+        "binding": "ffba81c8b32783348fb643b0accdab823d757b095d04f9d42035fdaca3ed23e5",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "sdk-local-delivery-20261201",
+        "caseId": "whiteboard-sdk-journeys",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "details": [
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
+        ],
+        "at": "2026-11-30T21:11:09.387Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "integration",
+        "binding": "e1ade8d5031fa4e9f9df66192e2db01a59311604334c45ab7e2c5b8a5b43639f",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "automated",
+        "status": "passed",
+        "executionId": "sdk-local-delivery-20261201",
+        "caseId": "whiteboard-sdk-integration",
+        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "details": [
+          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
+          ".yarn/whiteboard-sdk-ci-channel-green.log",
+          ".yarn/whiteboard-sdk-signal-red.log",
+          ".yarn/whiteboard-sdk-signal-green.log"
+        ],
+        "at": "2026-11-30T21:11:09.402Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "product",
+        "binding": "076985d694c1e332ebcee003a4cef4d3568ae84778bb453b5de08c0498b8991b",
+        "actor": "Codex - Whiteboard task owner",
+        "kind": "manual",
+        "status": "accepted",
+        "summary": "Delegated product review and five-role installed workflows accepted. React host cancellation, inbound host recovery and CI-owned test execution preserve the reviewed contract. Human usability research and independent AI benchmarks are not claimed; remote CI remains separate.",
+        "details": [
+          "docs/ai/sdk/plans/whiteboard-sdk-plan.md",
+          "apps/asyra-whiteboard/test-results",
+          "tmp/whiteboard/consumers/results.json"
+        ],
+        "at": "2026-11-30T21:11:09.405Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [
+      {
+        "nodeId": "workspace",
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+      },
+      {
+        "nodeId": "extensions",
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+      },
+      {
+        "nodeId": "adapters",
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+      },
+      {
+        "nodeId": "bindings",
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+      },
+      {
+        "nodeId": "package",
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+      },
+      {
+        "nodeId": "journeys",
+        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+      }
+    ],
+    "warnings": []
+  }
+}

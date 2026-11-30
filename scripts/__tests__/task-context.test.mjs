@@ -195,3 +195,18 @@ test('independent knowledge plans retain their own task owner', () => {
   input.plan.path = 'docs/ai/knowledge/../framework/plans/example.md'
   assert.throws(() => validateContext(input), /owner document path/)
 })
+
+test('SDK plans retain their owner without admitting unknown or traversed roots', () => {
+  const input = structuredClone(context)
+
+  input.plan.path = 'docs/ai/sdk/plans/whiteboard-sdk-plan.md'
+  assert.deepEqual(validateContext(input), input)
+  for (const path of [
+    'docs/ai/sdk/../framework/plans/example.md',
+    'docs/ai/sdk-other/plans/example.md',
+    'docs/ai/sdk/plans/completed/example.md'
+  ]) {
+    input.plan.path = path
+    assert.throws(() => validateContext(input))
+  }
+})

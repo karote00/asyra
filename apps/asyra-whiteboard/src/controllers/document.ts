@@ -50,7 +50,7 @@ export async function createSharedLinks(
 export async function insertImage(
   session: Session,
   controller: BoardController,
-  file: File
+  file: Blob
 ) {
   if (!session.assets) {
     throw new Error('Image provider is missing')
@@ -79,4 +79,6 @@ export async function insertImage(
   })
 
   controller.select([id])
+
+  return id
 }

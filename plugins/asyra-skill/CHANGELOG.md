@@ -1,5 +1,11 @@
 # Asyra Skill releases
 
+## 0.1.21 - Whiteboard SDK guide
+
+- Include the Whiteboard v0.1.0 public guide and package identity in offline SDK
+  selection, with custom nodes, host providers and lifecycle verification.
+- This source update does not publish a release or change installed Skills.
+
 ## 0.1.20 - Framework 0.6.0 references
 
 Update the bundled Framework package versions for the 0.6.0 release candidate.

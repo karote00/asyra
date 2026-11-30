@@ -367,6 +367,15 @@
         "dist/**"
       ],
       "dependsOn": []
+    },
+    "@asyra/whiteboard#build:whiteboard": {
+      "cache": false,
+      "outputs": [
+        "dist/**"
+      ],
+      "dependsOn": [
+        "@asyra/asyra-whiteboard#react:build"
+      ]
     }
   }
 }

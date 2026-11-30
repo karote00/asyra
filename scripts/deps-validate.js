@@ -155,13 +155,25 @@ export function validateSourceImports({
   source,
   dependencies,
   devDependencies,
-  distOnly = false,
+  packedFiles = [],
   workspaceNames
 }) {
   const declaredDependencies = new Set(dependencies)
 
   const privateBuildInput =
-    distOnly &&
+    packedFiles.includes('dist') &&
+    packedFiles.every((entry) => {
+      const file = entry.replace(/^\.\//u, '').replace(/\/$/u, '')
+
+      return (
+        file !== '.' &&
+        file !== '' &&
+        !/[*!?{}[\]]/u.test(file) &&
+        file !== 'build.mjs' &&
+        file !== 'build-inputs' &&
+        !file.startsWith('build-inputs/')
+      )
+    }) &&
     (relativeFile.startsWith('build-inputs/') || relativeFile === 'build.mjs')
 
   if (isTestFile(relativeFile) || privateBuildInput) {
@@ -257,11 +269,7 @@ export async function validateDependencies({
         ...manifest.dependencies,
         ...manifest.peerDependencies
       }),
-      distOnly:
-        manifest.files?.includes('dist') &&
-        manifest.files.every(
-          (file) => file === 'dist' || /^[^/]+\.md$/iu.test(file)
-        ),
+      packedFiles: manifest.files ?? [],
       devDependencies: Object.keys(manifest.devDependencies || {})
     }
   })
@@ -307,7 +315,7 @@ export async function validateDependencies({
         source,
         dependencies: workspace.dependencies,
         devDependencies: workspace.devDependencies,
-        distOnly: workspace.distOnly,
+        packedFiles: workspace.packedFiles,
         workspaceNames
       })
 

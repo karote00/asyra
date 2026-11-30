@@ -1,0 +1,237 @@
+# Asyra Whiteboard SDK
+
+Embed the Whiteboard App in a browser product. Version **0.1.0**, MIT.
+It includes drawing tools, text, sticky notes, arrows, frames, images, selection,
+Figma-style transform handles, appearance controls, Undo/Redo and local autosave.
+The runtime and CSS are included; React is optional.
+
+## Try it without writing application code
+
+Install the release archive and Vite in an empty folder, then launch the included
+example. Node.js must already be installed. No API key or backend is needed.
+
+```sh
+npm install ./asyra-whiteboard-0.1.0.tgz vite
+npx vite node_modules/@asyra/whiteboard/examples --host 127.0.0.1
+```
+
+Open the local URL printed by Vite. Choose Rectangle, drag on the canvas, then use
+the right panel to change fill and border. Click the board title to rename it.
+Undo reverses your last edit. Wait for **Saved locally**, then reload: the board
+returns. Browser storage belongs to this browser profile and origin; export JSON
+from the document menu to keep a portable copy. Changing the local server port
+changes the storage origin. This repository does not publish the archive for you.
+After a registry release, `npm install @asyra/whiteboard@0.1.0 vite` is equivalent.
+
+## JavaScript quickstart
+
+Give the attached host a height. Serve through a bundler such as Vite; opening
+an HTML file directly with `file://` is unsupported.
+
+```html
+<div id="board" style="height: 640px"></div>
+<script type="module" src="/main.js"></script>
+```
+
+```js
+import { createBoard } from '@asyra/whiteboard'
+
+const editor = await createBoard(document.querySelector('#board'), {
+  storageKey: 'my-first-board',
+  onError: (error) => console.error(error)
+})
+
+// Before removing the host during application navigation:
+// await editor.destroy()
+export { editor }
+```
+
+No storage option means temporary state. A storage key enables IndexedDB
+checkpoint/journal recovery and durable image storage. Reuse a key to reopen its
+board; do not pass an initial `document` when that key already contains data.
+Each simultaneously mounted board needs its own key.
+
+## React quickstart
+
+Install `react` and `react-dom` in the host application. Import the optional entry:
+
+```tsx
+import { Board } from '@asyra/whiteboard/react'
+
+export function App() {
+  return <Board
+    options={{ storageKey: 'react-board' }}
+    style={{ height: 640 }}
+    onReady={(editor) => console.log(editor.getTitle())}
+    onError={(error) => console.error(error)}
+  />
+}
+```
+
+`Board` mounts after hydration, handles Strict Mode and awaits asynchronous cleanup.
+Options are initial configuration for a mount. Change documents with
+`editor.replaceDocument`, or use a new React `key` to create a new mount.
+Use `setReadOnly` and `updateUI` for live policy/presentation changes. Keep a real
+height on the host. `onReady` receives the public editor only after startup.
+Mount errors appear in an accessible alert and are sent to `onError`.
+An initial `options.signal` cancels pending startup or disposes a ready board;
+React unmount also cancels startup and awaits owned cleanup. A cancelled startup
+never calls `onReady`. Use a fresh signal when mounting again.
+
+## Typed domain nodes
+
+A custom node uses a builtin rectangle, ellipse or sticky note and your scalar
+fields. Its shape, clipboard, history and persistence use the same App pipeline.
+Registration is required whenever loading its document; unknown types reject
+without erasing the saved board. This version does not support arbitrary React
+canvas renderers or custom geometry.
+
+```ts
+import { createBoard } from '@asyra/whiteboard'
+
+const nodes = [{
+  id: 'ticket', name: 'Ticket', shape: 'note',
+  fields: { status: 'open', estimate: 0, approved: false }
+}] as const
+const editor = await createBoard(document.querySelector('#board')!, { nodes })
+const id = editor.createNode('ticket', { x: 80, y: 120, text: 'Ship the prototype' }, { estimate: 3 })
+editor.updateFields('ticket', [id], { status: 'done' })
+const ticket = editor.getNode(id, 'ticket')
+console.log(ticket?.fields.estimate) // number
+const stop = editor.observeNode(id, () => console.log(editor.getNode(id, 'ticket')))
+// stop() unsubscribes. destroy() also releases subscriptions.
+```
+
+Field values are strings, finite numbers and booleans. Definitions establish their
+types and defaults. `createNode` accepts a partial field record; `updateFields`
+merges a partial record into canonical values. Unknown fields, wrong scalar types
+and mixed-type batches reject before writes. A node's type cannot be changed.
+
+## Editing and observations
+
+- `create(kind, properties)`, `update(ids, properties)`, `remove(ids)` edit builtin
+  nodes. Use `insertImage(blob)` for PNG/JPEG/WebP (up to 8 MiB), and `group(ids)` /
+  `ungroup(id)` for groups. Invalid values throw; read-only editing is rejected.
+- `select(ids)`, `setTool(tool)`, `rename(title)`, `undo()`, `redo()` share App behavior.
+  `copy(ids)` returns portable clipboard nodes; `paste(nodes)` creates new identities.
+- `getIds()`, `getSelection()`, `getNode(id)`, `getTitle()`, `getTool()`,
+  `getSaveStatus()` and `getReadOnly()` read public state. Returned node data is copied.
+- `observeIds`, `observeSelection`, `observeNode(id, listener)`, `observeTitle`,
+  `observeTool` and `observeSaveStatus` notify changes and return an unsubscribe
+  function. They do not fire immediately; read once before subscribing. A node
+  observation does not rebuild unrelated nodes. Observer exceptions reach `onError`.
+- `getDocument()` returns the portable document including image assets.
+  `exportPng()` returns a PNG data URL. These are explicit whole-document operations;
+  normal edits and observations do not serialize the board.
+- `flush()` drains or retries pending journal writes. Await `destroy()` before
+  removing or reusing the container. Disposal errors remain observable; keep a
+  portable backup if a provider cannot persist. Browser unload cannot promise
+  completion of asynchronous network writes.
+
+## Host UI and accessibility
+
+`ui: { hideUI: true }` hides default chrome while preserving the interactive canvas.
+Individual `toolbar`, `inspector` and `documentActions` flags can be false.
+`label` names the iframe for assistive technology. Builtin icon buttons have labels,
+keyboard shortcuts and focus treatment. Host shortcuts/CSS do not enter the frame.
+
+`slots: { header, footer, sidebar }` accepts functions `(container, editor)` which
+mount host controls and optionally return cleanup functions. These are separate
+grid tracks around the canvas, so they do not cover drawing tools. Use the host's
+CSS and accessible buttons; keep sidebars narrow or hide them on small screens.
+Register observations to keep controls current and return their cleanup. React
+applications may render their own controls alongside `Board`, using `onReady` and
+public observations, or mount a React root in a slot and unmount it in cleanup.
+Slots and observations survive document replacement. A slot that throws fails
+startup visibly and releases the attempted editor.
+
+## Host persistence, assets and collaboration
+
+Use `storage` instead of `storageKey` for a host journal. Its methods are:
+
+```ts
+import type { BoardJournal, AssetRepository } from '@asyra/whiteboard'
+// BoardJournal:
+// read(): Promise<{ checkpoint: CoreDocument | null, records: { sequence: number, publication: SharedPublication }[] }>
+// initialize(checkpoint): Promise<void>
+// append(publication): Promise<void>
+// close(): void | Promise<void>
+// AssetRepository:
+// get(id): Promise<{ id: string, blob: Blob } | undefined>
+// put({ id, blob }): Promise<void>
+// close(): void | Promise<void>
+```
+
+Use the exported interfaces for the exact data types. `initialize` creates the
+first checkpoint, then `append` acknowledges ordered document deltas. `read`
+returns the checkpoint and its ordered journal records. Host methods must resolve
+only after their durable operation succeeds. Failed writes remain queued for
+`flush()` retry. A host journal without an `assets` provider stores images in
+local IndexedDB; provide both for portable remote persistence. Image writes are
+acknowledged before a document references them. Providers belong to one mount;
+`destroy()` awaits their close operations. No provider is called after disposal.
+
+`subscribeDocument(listener)` emits local document publications.
+`await applyPublication(publication, ownAcknowledgement = false)` admits ordered
+inbound changes without echo or local Undo history. Hosts own authentication,
+server ordering, durable outbox, acknowledgements and deduplication. Deliver
+and await publications in order; a listener is a synchronous handoff, not a
+network-delivery guarantee. There is no included collaboration server or general
+CRDT merge. Ordinary Undo can overwrite a later remote edit to the same field,
+matching the first Whiteboard App release.
+
+The SDK journal automatically records local edits. `applyPublication` only
+applies an incoming message: it does not append that message to `storage` or
+`storageKey`. The transport must acknowledge durable inbound storage before
+delivery and supply the authoritative checkpoint/ordered records when reopening.
+For a receiving client with a host journal, the handoff is:
+
+```js
+await journal.append(publication) // host-owned durable, deduplicated server log
+await editor.applyPublication(publication)
+```
+
+Keep optimistic local edits/outbox separate from the authoritative server log
+when the server can reorder them. Do not use a local-only `storageKey` as the
+recovery authority for a collaborative room; reopen from the server checkpoint
+and ordered stream. The installed expert fixture verifies inbound recovery and
+non-echo through a host journal.
+
+## Replace a document safely
+
+```js
+const document = await editor.getDocument()
+await editor.replaceDocument(document) // new temporary board; original storage is retained
+// Or choose a NEW, empty destination:
+// await editor.replaceDocument(document, { storageKey: 'copied-board' })
+```
+
+Replacement validates and opens the candidate before retiring the active board.
+Invalid schemas/assets leave the active board available. It awaits old provider
+cleanup and serializes concurrent replacements. If that old provider fails to close,
+the ready replacement remains usable and the promise rejects with the close error. Reusing the live storage key or
+provider objects is rejected. Subscription registrations follow the new document;
+new state notifications fire after replacement. Await replacement before issuing
+edits. Saved data at the previous destination is never silently replaced.
+
+## Runtime and deployment
+
+Each board uses a same-origin iframe to isolate framework module state, input,
+CSS and history. Serve the emitted JavaScript/CSS assets on the same origin.
+The host CSP must permit these script/style URLs and canvas inline styles; a
+sandboxed/cross-origin iframe is outside this API. Keep the mounted host attached;
+destroy before moving it to another document. Root and React imports are SSR-safe;
+only mounting needs a browser. The runtime is bundled once in the distribution and
+evaluated once per instance. `dist/THIRD_PARTY_NOTICES.txt` contains bundled licenses.
+
+## Help an AI assistant integrate it
+
+Give the assistant `llms.txt`, this README, the installed declarations and the
+product brief in `examples/AI_BRIEF.md`. Require it to run the example, typecheck,
+production build, persistence reload and cleanup checks. API names are the public
+contract; no private App imports, speculative SDK methods or workspace aliases.
+
+Formal five-role fixtures cover these recipes and failure paths from installed
+release archives in development and production. They are reproducible integration
+checks, not a claim of recruited human usability studies or independent model
+success rates. See the repository's `fixtures/whiteboard` for executable criteria.

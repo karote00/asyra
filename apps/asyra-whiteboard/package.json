@@ -40,5 +40,9 @@
     "typescript": "^5.7.2",
     "vite": "^6.4.4",
     "vitest": "^3.2.6"
+  },
+  "exports": {
+    "./workspace": "./src/workspace.tsx",
+    "./sdk-build": "./sdk-build.mjs"
   }
 }

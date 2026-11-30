@@ -2,12 +2,12 @@ import { openAssets, referencedAssets } from '../assets/store'
 import { settleCooperativeRenderSlice } from '@asyra/core'
 import type { createSession } from '../init/session'
 import { DOCUMENT_VERSION } from '../domain/model'
-import { readPortableDocument } from './document'
+import { readPortableDocument, type PortableDocument } from './document'
 import { openJournal } from './journal'
 
-export async function exportDocument(
+export async function captureDocument(
   session: ReturnType<typeof createSession>
-) {
+): Promise<PortableDocument> {
   const core = await session.core.save()
   const ids = referencedAssets(core)
   const assets = ids.length ? await session.assets?.export(ids) : []
@@ -16,10 +16,15 @@ export async function exportDocument(
     throw new Error('Missing image provider')
   }
 
-  return new Blob(
-    [JSON.stringify({ version: DOCUMENT_VERSION, core, assets }, null, 2)],
-    { type: 'application/json' }
-  )
+  return { version: DOCUMENT_VERSION, core, assets }
+}
+
+export async function exportDocument(
+  session: ReturnType<typeof createSession>
+) {
+  return new Blob([JSON.stringify(await captureDocument(session), null, 2)], {
+    type: 'application/json'
+  })
 }
 
 export async function importDocument(file: File): Promise<string> {

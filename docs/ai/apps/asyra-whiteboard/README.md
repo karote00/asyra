@@ -3,8 +3,7 @@
 Status: App implemented and qualified; delegated A6 UI/UX/DX review completed.
 
 Asyra Whiteboard is a focused infinite-canvas whiteboard App. The implemented
-`apps/asyra-whiteboard` is ready for manual testing. Extracting an embeddable
-commercial SDK remains a separate subsequent milestone.
+`apps/asyra-whiteboard` is ready for manual testing. The separately packaged SDK consumes the same public workspace composition.
 
 - [Product contract](PRODUCT.md)
 - [Active plans](PLANS.md)
@@ -14,5 +13,5 @@ commercial SDK remains a separate subsequent milestone.
 Use the Framework contracts and the public custom-composition guide. Asyra
 Design is architectural evidence; it is not a dependency on its private source.
 
-The separately owned [SDK plan](../../sdk/plans/whiteboard-sdk-plan.md) starts
-after the App review checkpoint; extraction has not started.
+The separately owned [SDK plan](../../sdk/plans/whiteboard-sdk-plan.md) covers
+`@asyra/whiteboard` v0.1.0 extraction and five-role installed-consumer qualification.
