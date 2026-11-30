@@ -278,9 +278,34 @@ test('W05 orbits the die at fixed exposure and restores its cutaway camera', asy
   const workers: string[] = []
 
   page.on('worker', (worker) => workers.push(worker.url()))
+
+  let finishWorker = () => {
+    /* assigned by the promise */
+  }
+
+  const gate = new Promise<void>((resolve) => {
+    finishWorker = resolve
+  })
+
+  await page.context().route(/wafer\.worker[^/]*$/, async (route) => {
+    await gate
+    await route.continue()
+  })
   await page.goto('/?example=wafer')
+  const slider = page.getByRole('slider', { name: 'Bath exposure' })
+
+  await expect(slider).toBeEnabled()
   await page.getByRole('button', { name: 'Run wafer etch' }).click()
-  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
+  try {
+    await expect(
+      page.getByRole('button', { name: 'Cancel', exact: true })
+    ).toBeVisible()
+    await expect(slider).toBeDisabled()
+  } finally {
+    finishWorker()
+  }
+
+  await slider.fill('0.5')
   const panel = page
     .getByRole('heading', { name: 'Die topography' })
     .locator('xpath=ancestor::section[1]')

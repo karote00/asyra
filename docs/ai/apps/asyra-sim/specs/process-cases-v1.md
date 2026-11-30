@@ -111,7 +111,8 @@ angle toward the cut. Reset view restores its original camera. The wafer map,
 selected cut, exposure and saved field are independent of the inspection camera.
 The playback controls also preview the current recipe before its first retained
 run. Preview uses the same per-die rate field and leaves the saved history alone.
-A recipe edit switches inspection to the current recipe. The bath and die each
+While an explicit save is pending, its playback controls show the saving state.
+They accept input once the retained result owns playback. A recipe edit switches inspection to the current recipe. The bath and die each
 own their camera and gestures end when their scene changes. A fixed legend
 identifies the etchant. Reopened runs start paused at their endpoint.
 

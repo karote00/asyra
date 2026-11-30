@@ -239,6 +239,7 @@ function WaferInspection({
   recipe,
   run,
   autoStart,
+  saving,
   speed,
   setSpeed,
   sourceControl,
@@ -247,6 +248,7 @@ function WaferInspection({
   recipe: WaferRecipe
   run?: WaferRun
   autoStart: boolean
+  saving: boolean
   speed: number
   setSpeed: (rate: number) => void
   sourceControl: React.ReactNode
@@ -290,7 +292,11 @@ function WaferInspection({
     remaining = oxideRemaining(recipe.oxideNm, travel, 0)
   let playLabel = playback.time === 0 ? 'Play process' : 'Resume process'
 
-  if (stage === 'strip') {
+  if (saving) {
+    playLabel = 'Saving run…'
+  } else if (playback.playing) {
+    playLabel = 'Pause process'
+  } else if (stage === 'strip') {
     playLabel = 'Replay process'
   }
 
@@ -316,69 +322,75 @@ function WaferInspection({
   return (
     <div ref={player} className="min-w-0 grid gap-4">
       <section className={panel}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h2>Process playback</h2>
-            {sourceControl}
-            <button
-              className="bg-[#156454] text-white hover:bg-[#104e42]"
-              onClick={playback.playing ? playback.pause : playback.play}
-            >
-              {playback.playing ? 'Pause process' : playLabel}
-            </button>
-            <label className="flex-row items-center gap-1.5">
-              Speed
-              <select
-                aria-label="Playback speed"
-                value={playback.speed}
-                onChange={(e) => playback.changeSpeed(Number(e.target.value))}
+        <fieldset
+          disabled={saving || autoStart}
+          aria-busy={saving}
+          className="min-w-0"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2>Process playback</h2>
+              {sourceControl}
+              <button
+                className="bg-[#156454] text-white hover:bg-[#104e42]"
+                onClick={playback.playing ? playback.pause : playback.play}
               >
-                {[0.5, 1, 2, 4].map((v) => (
-                  <option key={v} value={v}>
-                    {v}×
-                  </option>
-                ))}
-              </select>
-            </label>
+                {playLabel}
+              </button>
+              <label className="flex-row items-center gap-1.5">
+                Speed
+                <select
+                  aria-label="Playback speed"
+                  value={playback.speed}
+                  onChange={(e) => playback.changeSpeed(Number(e.target.value))}
+                >
+                  {[0.5, 1, 2, 4].map((v) => (
+                    <option key={v} value={v}>
+                      {v}×
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <output aria-label="Wet etch time" aria-live="off">
+              {fmt(recipe.seconds * portion)} s of wet etching
+            </output>
           </div>
-          <output aria-label="Wet etch time" aria-live="off">
-            {fmt(recipe.seconds * portion)} s of wet etching
-          </output>
-        </div>
-        <div className="my-3 flex flex-wrap gap-2">
-          {(
-            [
-              ['mask', 'Patterned resist'],
-              ['load', 'Fill bath and immerse'],
-              ['etch', 'Wet etch'],
-              ['rinse', 'Rinse'],
-              ['strip', 'After strip']
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              aria-pressed={stage === id}
-              className="aria-pressed:bg-[#264457] aria-pressed:text-white"
-              onClick={() => playback.seek(id)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {
-          <label>
-            Bath exposure
-            <input
-              type="range"
-              aria-label="Bath exposure"
-              min="0"
-              max="1"
-              step="0.005"
-              value={playback.fraction}
-              onChange={(e) => playback.seek('etch', Number(e.target.value))}
-            />
-          </label>
-        }
+          <div className="my-3 flex flex-wrap gap-2">
+            {(
+              [
+                ['mask', 'Patterned resist'],
+                ['load', 'Fill bath and immerse'],
+                ['etch', 'Wet etch'],
+                ['rinse', 'Rinse'],
+                ['strip', 'After strip']
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                aria-pressed={stage === id}
+                className="aria-pressed:bg-[#264457] aria-pressed:text-white"
+                onClick={() => playback.seek(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {
+            <label>
+              Bath exposure
+              <input
+                type="range"
+                aria-label="Bath exposure"
+                min="0"
+                max="1"
+                step="0.005"
+                value={playback.fraction}
+                onChange={(e) => playback.seek('etch', Number(e.target.value))}
+              />
+            </label>
+          }
+        </fieldset>
         <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-sim-divider pt-3">
           <div>
             <dt className="text-xs text-sim-muted">Opening material</dt>
@@ -672,6 +684,7 @@ function Experiment({
       <WaferInspection
         key={inspected?.id ?? 'loaded'}
         run={inspected}
+        saving={model.busy}
         speed={speed}
         setSpeed={setSpeed}
         sourceControl={

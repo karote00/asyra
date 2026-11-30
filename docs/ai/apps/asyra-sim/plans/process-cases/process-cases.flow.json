@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 50,
+  "revision": 52,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -1039,11 +1039,11 @@
         "status": "passed",
         "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
         "actor": "playwright",
-        "executionId": "52bc8470-9e6d-4d7f-b4e1-dec122c28072",
+        "executionId": "f88dc5eb-fed1-41bc-8be5-9a3c63b4659d",
         "caseId": "7e9a39c4c085e81b169a8342fddf25ed01a3db095183bbd67eca6829e85c17f6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T14:08:03.508Z"
+        "at": "2026-11-30T14:36:49.548Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1076,10 +1076,10 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "1c150b7fb98c2afbee94e9037ca776931bbdea6c6f4c68a237346e8c77da1952",
+        "binding": "432f947e96170c03286f23702d4a9090972fe3da71634a04198f2ecc3b36d9b9",
         "actor": "Implementation self-review",
-        "summary": "Verified direct play and seek on a fresh recipe, independent retained results, responsive exposure input, orbitable equipment, gesture cancellation on scene changes and blur, fixed material legend and quantitative cut geometry. Reviewed the live bath and wet die and sampled 50 scrub updates at 4x CPU slowdown.",
-        "at": "2026-11-30T14:09:01.538Z"
+        "summary": "Verified direct play and seek on a fresh recipe, independent retained results, responsive exposure input, orbitable equipment, gesture cancellation on scene changes and blur, fixed material legend and quantitative cut geometry. Reviewed the live bath and wet die and sampled 50 scrub updates at 4x CPU slowdown. A delayed Worker proves the save handoff enables seeking only after retained playback takes ownership.",
+        "at": "2026-11-30T14:37:04.581Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1088,11 +1088,11 @@
         "status": "passed",
         "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
         "actor": "playwright",
-        "executionId": "52bc8470-9e6d-4d7f-b4e1-dec122c28072",
+        "executionId": "f88dc5eb-fed1-41bc-8be5-9a3c63b4659d",
         "caseId": "fc9acbb01679ff08c4cb63d5dca2e9e4d72c4928bd5c0057fc7c9f13148a17e1",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T14:08:03.510Z"
+        "at": "2026-11-30T14:36:49.548Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1101,11 +1101,11 @@
         "status": "passed",
         "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
         "actor": "playwright",
-        "executionId": "52bc8470-9e6d-4d7f-b4e1-dec122c28072",
+        "executionId": "f88dc5eb-fed1-41bc-8be5-9a3c63b4659d",
         "caseId": "99611df8747cd62f69505c9ae5d91c082d593a1ca92eb84712ada5691bf4e0a9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T14:08:03.510Z"
+        "at": "2026-11-30T14:36:49.549Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1114,11 +1114,11 @@
         "status": "passed",
         "binding": "66ceb3100b770342b8d1b16a40b31d94e7adbe4fee59c73a40125c349e04b19f",
         "actor": "playwright",
-        "executionId": "52bc8470-9e6d-4d7f-b4e1-dec122c28072",
+        "executionId": "f88dc5eb-fed1-41bc-8be5-9a3c63b4659d",
         "caseId": "25e646bd2c9a1820ca3755a3af82e5f78880f65f961f6ad67a139e2f45f678c6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T14:08:03.510Z"
+        "at": "2026-11-30T14:36:49.549Z"
       }
     ],
     "notes": [],
