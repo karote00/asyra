@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "whole-robot",
-  "revision": 17,
+  "revision": 18,
   "definition": {
     "title": "Whole robot operation",
     "purpose": "Manually commission the joints and harvest one simulated tomato",
@@ -80,11 +80,11 @@
         "status": "passed",
         "binding": "6d4550a2afde797980d12bd4ba84782f93913d14e9fab7863a3ab35a0315d9bd",
         "actor": "playwright",
-        "executionId": "634880b5-d069-460f-adee-c173825a74a3",
+        "executionId": "14576618-736d-4d4d-afbc-e56adea8e4d9",
         "caseId": "fe2ad8011e1b695319ac41ac0d1fabab552b7ef4589c3c648c89d3a697290ea6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:10:51.486Z"
+        "at": "2026-11-30T10:37:34.690Z"
       },
       {
         "nodeId": "operation",
@@ -93,11 +93,11 @@
         "status": "passed",
         "binding": "6d4550a2afde797980d12bd4ba84782f93913d14e9fab7863a3ab35a0315d9bd",
         "actor": "playwright",
-        "executionId": "634880b5-d069-460f-adee-c173825a74a3",
+        "executionId": "14576618-736d-4d4d-afbc-e56adea8e4d9",
         "caseId": "e993a29a85957de8f44bb20aed443b83846dc1830e91c4042827fe3b00ce818b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:10:51.486Z"
+        "at": "2026-11-30T10:37:34.690Z"
       },
       {
         "nodeId": "operation",
@@ -106,11 +106,11 @@
         "status": "passed",
         "binding": "6d4550a2afde797980d12bd4ba84782f93913d14e9fab7863a3ab35a0315d9bd",
         "actor": "playwright",
-        "executionId": "634880b5-d069-460f-adee-c173825a74a3",
+        "executionId": "14576618-736d-4d4d-afbc-e56adea8e4d9",
         "caseId": "9bec91ccc28f2079b01131c82c854e48cb5ce538739f4d6a2501fb682c3b29f5",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:10:51.486Z"
+        "at": "2026-11-30T10:37:34.690Z"
       },
       {
         "nodeId": "operation",
@@ -119,11 +119,11 @@
         "status": "passed",
         "binding": "6d4550a2afde797980d12bd4ba84782f93913d14e9fab7863a3ab35a0315d9bd",
         "actor": "playwright",
-        "executionId": "634880b5-d069-460f-adee-c173825a74a3",
+        "executionId": "14576618-736d-4d4d-afbc-e56adea8e4d9",
         "caseId": "5ac17bca8cd51d34e7359df41feaf7f97a58047aa902f4b9749930ab4995f9ab",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:10:51.486Z"
+        "at": "2026-11-30T10:37:34.690Z"
       }
     ],
     "notes": [],

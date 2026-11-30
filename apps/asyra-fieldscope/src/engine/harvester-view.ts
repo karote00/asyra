@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import {
+  createStudioEnvironment,
+  usesSoftwareGraphics
+} from './studio-environment'
 import { makeGripper, release } from './arm-bench-view'
 import armURL from '../../design/arm-study/arm.glb?url'
 import {
@@ -45,25 +48,15 @@ export function createHarvesterView(
   host.append(renderer.domElement)
   const scene = new T.Scene()
 
-  const gl = renderer.getContext()
-  const debug = gl.getExtension('WEBGL_debug_renderer_info')
-  const software =
-    debug &&
-    /swiftshader|llvmpipe|softpipe|software rasterizer/i.test(
-      gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
-    )
+  const software = usesSoftwareGraphics(renderer)
   const far = software ? 6 : 11
 
   scene.background = new T.Color(0xd8e4dd)
   scene.fog = new T.Fog(0xd8e4dd, far * 0.45, far)
-  const studio = new RoomEnvironment(),
-    gen = new T.PMREMGenerator(renderer),
-    env = gen.fromScene(studio)
+  const env = createStudioEnvironment(renderer, software)
 
   scene.environment = env.texture
   scene.environmentIntensity = 0.43
-  studio.dispose()
-  gen.dispose()
   scene.add(new T.HemisphereLight(0xfffae7, 0x91a18d, 1.6))
   const sun = new T.DirectionalLight(0xfff0cb, 2.2)
 

@@ -1,4 +1,10 @@
-import type { FarmRuntime } from '../runtime/bootstrap'
+import { DEFAULT_CONFIGURATION } from '../domain/farm-configuration'
+import { SiteGeometry, type PreparedScene } from '../render-app/site-geometry'
+import {
+  buildSiteMeshes,
+  INITIAL_VIEW,
+  type ViewState
+} from '../render-app/site-projection'
 import { selectHarvestStation } from '../engine/harvester-field'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -57,18 +63,40 @@ function fruitState(fruit: Session['fruit']) {
   return fruit.holder === null ? 'attached' : 'held'
 }
 
+export function InitialHarvester() {
+  const farm = useMemo(() => {
+    const source = new SiteGeometry()
+
+    return source.prepareScene(
+      DEFAULT_CONFIGURATION,
+      buildSiteMeshes(DEFAULT_CONFIGURATION, source)
+    )
+  }, [])
+
+  return (
+    <Harvester
+      farm={farm}
+      layers={INITIAL_VIEW}
+      width={DEFAULT_CONFIGURATION.width}
+      leave={() => location.assign('./')}
+    />
+  )
+}
+
 export function Harvester({
-  runtime,
+  farm,
+  layers,
+  width,
   leave
 }: {
-  runtime: FarmRuntime
+  farm: PreparedScene
+  layers: ViewState
+  width: number
   leave: () => void
 }) {
-  const farm = runtime.getScene(),
-    layers = runtime.getView()
   const station = useMemo(
-    () => selectHarvestStation(farm, runtime.getConfiguration().width, layers),
-    [farm, layers, runtime]
+    () => selectHarvestStation(farm, width, layers),
+    [farm, width, layers]
   )
   const { t } = useTranslation(),
     host = useRef<HTMLDivElement>(null),

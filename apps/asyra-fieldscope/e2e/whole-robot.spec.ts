@@ -1,11 +1,35 @@
-import { test, expect } from '@playwright/test'
-test('walks and operates independent joints', async ({ page }, info) => {
-  await page.goto('/')
-  await expect(page.getByText('空間模型已就緒')).toBeVisible()
-  const origin = await page.evaluate(() => performance.timeOrigin)
+import { test as base, expect, type Page } from '@playwright/test'
 
-  await page.getByRole('link', { name: '整機操作台' }).click()
-  expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin)
+// Navigation and WebGL startup have their own bounded fixture. Each operation
+// still runs against the real scene under the regular interaction deadline.
+const test = base.extend<{ fieldConsole: Page; directConsole: Page }>({
+  fieldConsole: [
+    async ({ page }, use) => {
+      await page.goto('/')
+      await page.getByText('空間模型已就緒').waitFor()
+      const origin = await page.evaluate(() => performance.timeOrigin)
+
+      await page.getByRole('link', { name: '整機操作台' }).click()
+      await page.locator('.harvester .bench-panel:not(:disabled)').waitFor()
+      expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin)
+      await use(page)
+    },
+    { timeout: 30000 }
+  ],
+  directConsole: [
+    async ({ page }, use) => {
+      await page.goto('/?workspace=robot')
+      await page.locator('.harvester .bench-panel:not(:disabled)').waitFor()
+      await expect(page.locator('canvas')).toHaveCount(1)
+      await use(page)
+    },
+    { timeout: 30000 }
+  ]
+})
+
+test('walks and operates independent joints', async ({
+  fieldConsole: page
+}, info) => {
   await page.getByRole('button', { name: '前進', exact: true }).click()
   await expect(page.getByText(/玉女小番茄.*plant-/)).toBeVisible()
   await expect(page.locator('.bench-caption')).not.toContainText('0.00 m')
@@ -28,11 +52,12 @@ test('walks and operates independent joints', async ({ page }, info) => {
   await expect(page.getByRole('slider', { name: '腕部旋轉' })).toHaveValue('15')
   await expect(page.locator('.bench-caption b')).toHaveText(distance)
   await page.screenshot({ path: info.outputPath('robot.png') })
+  await page.getByRole('link', { name: '返回溫室' }).click()
+  await expect(page.getByText('空間模型已就緒')).toBeVisible()
 })
 test('grasps cuts transports and releases one fruit', async ({
-  page
+  directConsole: page
 }, info) => {
-  await page.goto('/?workspace=robot')
   await page.getByRole('button', { name: '對準作物' }).click()
   await page.getByRole('slider', { name: '夾指閉合' }).fill('100')
   await expect(page.locator('.bench-caption')).toContainText('果實已托住')
@@ -49,9 +74,8 @@ test('grasps cuts transports and releases one fruit', async ({
 })
 
 test('compares five assembled components with their selected drawings', async ({
-  page
+  directConsole: page
 }, info) => {
-  await page.goto('/?workspace=robot')
   const selector = page.getByLabel('部件檢視')
 
   for (const part of ['chassis', 'arm', 'shears', 'gripper', 'leg']) {
@@ -66,14 +90,14 @@ test('compares five assembled components with their selected drawings', async ({
   }
 
   await selector.selectOption('')
-  await page.getByRole('link', { name: '返回溫室' }).click()
-  await expect(page.getByText('空間模型已就緒')).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: '前進', exact: true })
+  ).toBeEnabled()
 })
 
 test('articulates each joint on all four legs in the planted field', async ({
-  page
+  directConsole: page
 }, info) => {
-  await page.goto('/?workspace=robot')
   await page.getByRole('button', { name: '腿部', exact: true }).click()
   const canvas = page.locator('.bench-stage canvas')
   const original = await canvas.screenshot()

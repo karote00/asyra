@@ -1,7 +1,10 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import {
+  createStudioEnvironment,
+  usesSoftwareGraphics
+} from './studio-environment'
 import armUrl from '../../design/arm-study/arm.glb?url'
 
 export type BenchTool = 'shears' | 'gripper' | 'empty'
@@ -167,14 +170,13 @@ export function createArmBenchView(
   const scene = new THREE.Scene()
 
   scene.background = new THREE.Color(0xe7eae2)
-  const studio = new RoomEnvironment()
-  const pmrem = new THREE.PMREMGenerator(renderer)
-  const reflections = pmrem.fromScene(studio)
+  const reflections = createStudioEnvironment(
+    renderer,
+    usesSoftwareGraphics(renderer)
+  )
 
   scene.environment = reflections.texture
   scene.environmentIntensity = 0.72
-  studio.dispose()
-  pmrem.dispose()
   const camera = new THREE.PerspectiveCamera(33, 1, 0.01, 20)
   const controls = new OrbitControls(camera, renderer.domElement)
 

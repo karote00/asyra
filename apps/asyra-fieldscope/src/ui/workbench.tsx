@@ -168,7 +168,12 @@ export function Workbench() {
       </div>
       {operating && runtime && (
         <Suspense>
-          <Harvester runtime={runtime} leave={() => navigate(false)} />
+          <Harvester
+            farm={runtime.getScene()}
+            layers={runtime.getView()}
+            width={runtime.getConfiguration().width}
+            leave={() => navigate(false)}
+          />
         </Suspense>
       )}
     </ConfigurationRuntime.Provider>

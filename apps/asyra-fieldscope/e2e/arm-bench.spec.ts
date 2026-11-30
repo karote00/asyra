@@ -1,19 +1,34 @@
-import { expect, test } from '@playwright/test'
+import { expect, test as base, type Page } from '@playwright/test'
 
-test('operates both tools on the same wrist', async ({ page }, info) => {
-  await page.setViewportSize({ width: 1440, height: 900 })
-  let loads = 0
+const test = base.extend<{ bench: { page: Page; loads: () => number } }>({
+  bench: [
+    async ({ page }, use) => {
+      await page.setViewportSize({ width: 1440, height: 900 })
+      let loads = 0
 
-  page.on('response', (r) => {
-    if (
-      new URL(r.url()).pathname.endsWith('/arm.glb') &&
-      r.headers()['content-type']?.includes('model/gltf-binary')
-    ) {
-      loads++
-    }
-  })
-  await page.goto('/')
-  await page.locator('a[href="?workspace=arm"]').click()
+      page.on('response', (r) => {
+        if (
+          new URL(r.url()).pathname.endsWith('/arm.glb') &&
+          r.headers()['content-type']?.includes('model/gltf-binary')
+        ) {
+          loads++
+        }
+      })
+      await page.goto('/')
+      await page.locator('a[href="?workspace=arm"]').click()
+      await page.locator('.bench-panel:not(:disabled)').waitFor()
+      await use({
+        page,
+
+        loads: () => loads
+      })
+    },
+    { timeout: 30000 }
+  ]
+})
+
+test('operates both tools on the same wrist', async ({ bench }, info) => {
+  const { page, loads } = bench
   const title = page.getByRole('heading', { level: 1 })
 
   await expect(title).toHaveText('手臂操作台')
@@ -54,7 +69,7 @@ test('operates both tools on the same wrist', async ({ page }, info) => {
   await page.getByRole('button', { name: '裝上採收剪' }).click()
   await expect(page.getByRole('slider', { name: '剪刃閉合' })).toHaveValue('0')
   await expect(elbow).toHaveValue('-39')
-  expect(loads).toBe(1)
+  expect(loads()).toBe(1)
   await page.getByRole('button', { name: '重設姿態' }).click()
   await expect(elbow).toHaveValue('-52')
   await page.getByRole('link', { name: '返回溫室' }).click()
