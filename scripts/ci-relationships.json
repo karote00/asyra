@@ -507,8 +507,11 @@
       "requiresFrameworkDeclarations": true
     },
     "knowledge": {
-      "patterns": ["domain-knowledge/**"],
-      "tests": ["scripts/__tests__/domain-knowledge.test.mjs"],
+      "patterns": ["domain-knowledge/**", "scripts/release-knowledge.mjs"],
+      "tests": [
+        "scripts/__tests__/domain-knowledge.test.mjs",
+        "scripts/__tests__/release-knowledge.test.mjs"
+      ],
       "requiresFrameworkDeclarations": false
     },
     "retiredHostingInputs": {
@@ -583,6 +586,7 @@
     "scripts/__tests__/local-validation-runner.test.mjs",
     "scripts/__tests__/test-impact.test.mjs",
     "scripts/__tests__/domain-knowledge.test.mjs",
+    "scripts/__tests__/release-knowledge.test.mjs",
     "scripts/__tests__/app-cloudflare.test.mjs",
     "scripts/__tests__/cloudflare-headers.test.mjs",
     "scripts/__tests__/hosting-retirement.test.mjs",

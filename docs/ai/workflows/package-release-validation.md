@@ -468,3 +468,9 @@ CI also retains its label-change triggers. Draft runs may appear as skipped in
 GitHub Actions. Main-branch push validation, scheduled E2E, and manual E2E
 dispatch remain enabled independently of PR readiness. Converting an already
 running PR back to Draft does not cancel its existing run.
+
+## Independent Knowledge release
+
+Use [the Knowledge release workflow](../knowledge/README.md#publish-the-knowledge-package)
+for the root data-only workspace. Its plan, tarball, npm publication and public
+consumer verification use the version from `domain-knowledge/package.json`.
