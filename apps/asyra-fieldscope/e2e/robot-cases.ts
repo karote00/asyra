@@ -77,6 +77,19 @@ export async function runRobotWorkspace(
   }
 
   expect(scene.width).toBeGreaterThan(width - 80)
+  if (width === 390) {
+    const hint = await workspace.locator('.camera-touch-hint').boundingBox()
+    const lane = await workspace
+      .getByText(en ? 'Soil lane in bay 3' : '第 3 棟行間土帶', { exact: true })
+      .boundingBox()
+
+    if (!hint || !lane) {
+      throw new Error('Missing mobile scene labels')
+    }
+
+    expect(hint.y + hint.height).toBeLessThanOrEqual(lane.y)
+  }
+
   if (!usesCpuSoftwareRenderer) {
     await sceneHost.screenshot({
       path: testInfo.outputPath('robot-closeup.png')

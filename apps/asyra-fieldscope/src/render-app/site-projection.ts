@@ -437,7 +437,7 @@ export function projectView(
 export function cameraPreset(
   mode: CameraMode,
   config: FarmConfiguration = DEFAULT_CONFIGURATION,
-  station?: { origin: readonly [number, number, number]; aisleX: number }
+  station?: { origin: readonly [number, number, number]; cameraDepth: number }
 ): SpatialCamera {
   const site = configurationSite(config)
 
@@ -446,7 +446,7 @@ export function cameraPreset(
 
     return {
       kind: 'camera',
-      position: [x + station.aisleX + 0.2, 1.75, z + 2.4],
+      position: [x + 0.2, 1.75, z + station.cameraDepth],
       target: [x + 0.15, 0.55, z],
       fov: 51,
       near: 0.015,

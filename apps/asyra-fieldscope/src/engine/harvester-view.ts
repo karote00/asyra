@@ -8,7 +8,7 @@ import { release } from './arm-bench-view'
 import { stride, type Session, type Point } from '../domain/harvester-session'
 import { loadHarvesterRig, type ReviewPart } from './harvester-rig'
 export type { ReviewPart } from './harvester-rig'
-import { mountHarvestField, type selectHarvestStation } from './harvester-field'
+import { mountHarvestField, type HarvestStation } from './harvester-field'
 import type { PreparedScene } from '../render-app/site-geometry'
 import type { ViewState } from '../render-app/site-projection'
 
@@ -16,7 +16,7 @@ export function createHarvesterView(
   host: HTMLElement,
   farm: PreparedScene,
   layers: ViewState,
-  station: ReturnType<typeof selectHarvestStation>,
+  station: HarvestStation,
   ready: () => void,
   error: () => void
 ) {
@@ -167,7 +167,7 @@ export function createHarvesterView(
       .add(
         detail
           ? cropSightline()
-          : new T.Vector3(station.aisleX - pos.x, 1.33, -2.85)
+          : new T.Vector3(-pos.x, 1.33, station.cameraDepth)
       )
     orbit.update()
     draw()

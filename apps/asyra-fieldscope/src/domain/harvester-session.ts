@@ -39,6 +39,8 @@ const cutterX = 0.281 * harvestToolScale
 export const thighLength = 0.32
 export const shinLength = 0.205
 export const stride = 0.27
+// Conservative half-extents of the four walking soles over a complete gait, in metres.
+export const walkingFootprint = { halfWidth: 0.48, halfLength: 0.86 } as const
 
 export function armBase(i: number): Point {
   return [i < 2 ? 0.31 : -0.31, 0.635, i % 2 === 0 ? -0.135 : 0.135]
@@ -184,16 +186,29 @@ export function poseArm(s: Session, i: number, j: ArmJoint, value: number) {
   follow(s)
 }
 
-export function advance(s: Session, delta: number) {
+export function advance(
+  s: Session,
+  delta: number,
+  travel: { min: number; max: number }
+) {
   if (!Number.isFinite(delta) || s.fruit.holder !== null) {
     return
   }
 
-  if (s.fruit.placed) {
-    s.fruit.position[2] += delta * stride
+  const next = Math.max(
+    travel.min / stride,
+    Math.min(travel.max / stride, s.phase + delta)
+  )
+
+  if (next === s.phase) {
+    return
   }
 
-  s.phase += delta
+  if (s.fruit.placed) {
+    s.fruit.position[2] += (next - s.phase) * stride
+  }
+
+  s.phase = next
   s.legs = stations.map((_, i) => gait(s.phase, i))
 }
 

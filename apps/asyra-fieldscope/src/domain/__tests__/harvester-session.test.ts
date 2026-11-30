@@ -54,7 +54,7 @@ it('requires a local closing stroke on a supported pedicel and carries only a se
   expect(s.fruit.placed).toBe(true)
   const resting = [...s.fruit.position]
 
-  advance(s, 0.75)
+  advance(s, 0.75, { min: -1, max: 1 })
   expect(s.fruit.position[2]).toBeCloseTo(resting[2] + 0.75 * stride)
   expect(s.fruit.position.slice(0, 2)).toEqual(resting.slice(0, 2))
 })
@@ -91,6 +91,23 @@ it('keeps stance feet stationary and lifts at most one swing foot', () => {
 
   const s = initialSession(target)
 
-  advance(s, 1)
+  advance(s, 1, { min: -1, max: 1 })
   expect(s.phase).toBe(1)
+})
+
+it('stops the gait and the carried tray payload at either end of the soil lane', () => {
+  const s = initialSession(target)
+
+  s.fruit.placed = true
+  const startZ = s.fruit.position[2]
+  const travel = { min: -0.8, max: 1.2 }
+
+  for (const [delta, bound] of [
+    [200, travel.max],
+    [-200, travel.min]
+  ]) {
+    advance(s, delta, travel)
+    expect(s.phase * stride).toBeCloseTo(bound)
+    expect(s.fruit.position[2]).toBeCloseTo(startZ + bound)
+  }
 })

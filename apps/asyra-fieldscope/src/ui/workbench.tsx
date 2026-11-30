@@ -171,7 +171,7 @@ export function Workbench() {
           <Harvester
             farm={runtime.getScene()}
             layers={runtime.getView()}
-            width={runtime.getConfiguration().width}
+            station={runtime.getHarvestStation()}
             leave={() => navigate(false)}
           />
         </Suspense>
@@ -243,6 +243,10 @@ function SceneWorkspace({
     'loading' | 'ready' | 'error'
   >('loading')
   const [runtime, setRuntime] = useState<FarmRuntime | null>(null)
+  const bay = useSyncExternalStore(
+    runtime?.subscribeConfiguration ?? (() => () => undefined),
+    () => runtime?.getHarvestStation()?.bay
+  )
   const [error, setError] = useState<unknown>(null)
   const [leftOpen, setLeftOpen] = useState(() => window.innerWidth >= 1100)
   const [rightOpen, setRightOpen] = useState(() => window.innerWidth >= 1100)
@@ -300,10 +304,14 @@ function SceneWorkspace({
     }
   }, [onReady])
   useEffect(() => {
-    host.current
-      ?.querySelector('canvas')
-      ?.setAttribute('aria-label', t('machine.demo'))
-  }, [runtime, t])
+    const canvas = host.current?.querySelector('canvas')
+
+    if (bay !== undefined) {
+      canvas?.setAttribute('aria-label', t('machine.demo'))
+    } else {
+      canvas?.removeAttribute('aria-label')
+    }
+  }, [bay, runtime, t])
   useEffect(() => {
     const target = host.current
 
@@ -588,14 +596,20 @@ function SceneWorkspace({
             {t('scene.failed', { error: localizeError(error, t) })}
           </div>
         )}
-        <div className="pointer-events-none absolute bottom-5 left-5 max-w-[calc(100%-10rem)] rounded-md bg-[#fafbf7]/85 px-2 py-1 text-[10px] leading-relaxed text-[#50664f]">
+        <div className="pointer-events-none absolute bottom-14 left-5 max-w-[calc(100%-3rem)] md:bottom-5 md:max-w-[calc(100%-10rem)] rounded-md bg-[#fafbf7]/85 px-2 py-1 text-[10px] leading-relaxed text-[#50664f]">
           <span className="camera-desktop-hint">{t('camera.desktopHint')}</span>
           <span className="camera-touch-hint">{t('camera.touchHint')}</span>
         </div>
         <div className="pointer-events-none absolute bottom-5 right-5 flex items-center gap-2 rounded-full bg-white/60 px-3 py-1 text-[10px] text-[#607350]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#819c4d]" />
-          {runtime ? t('scene.ready') : t('scene.initializing')}
-          {runtime && machineState !== 'ready' && (
+          <span>{runtime ? t('scene.ready') : t('scene.initializing')}</span>
+          {bay !== undefined && (
+            <span>{t('machine.soilLane', { bay: bay + 1 })}</span>
+          )}
+          {runtime && bay === undefined && (
+            <span role="status">{t('machine.noLane')}</span>
+          )}
+          {runtime && bay !== undefined && machineState !== 'ready' && (
             <span role="status">
               {t(
                 machineState === 'loading'

@@ -30,6 +30,9 @@ const test = base.extend<{ fieldConsole: Page; directConsole: Page }>({
 test('walks and operates independent joints', async ({
   fieldConsole: page
 }, info) => {
+  await expect(
+    page.getByText('第 3 棟行間土帶', { exact: true }).filter({ visible: true })
+  ).toBeVisible()
   await page.getByRole('button', { name: '前進', exact: true }).click()
   await expect(page.getByText(/玉女小番茄.*plant-/)).toBeVisible()
   await expect(page.locator('.bench-caption')).not.toContainText('0.00 m')
@@ -127,8 +130,40 @@ test('opens the planted greenhouse with the articulated harvester', async ({
   await expect(
     page.getByRole('tab', { name: '機器人', exact: true })
   ).toHaveCount(0)
+  await expect(
+    page.getByText('第 3 棟行間土帶', { exact: true }).filter({ visible: true })
+  ).toBeVisible()
   const scene = page.getByTestId('scene')
 
   await expect(scene.getByRole('img', { name: '四足採收機器人' })).toBeVisible()
   await page.screenshot({ path: info.outputPath('greenhouse-harvester.png') })
+})
+
+test('withholds greenhouse operation when the edited soil lanes cannot fit the gait', async ({
+  page
+}) => {
+  test.setTimeout(60_000)
+  await page.goto('/')
+  await page.getByText('第 3 棟行間土帶', { exact: true }).waitFor()
+  for (const i of [3, 5]) {
+    const width = page.getByLabel('第 ' + i + ' 項寬度', { exact: true })
+
+    await width.fill('0.8')
+    await width.press('Enter')
+  }
+
+  const unavailable = page
+    .getByText('目前配置沒有容得下四足步態的棟內土帶。', { exact: true })
+    .filter({ visible: true })
+
+  await expect(unavailable).toBeVisible()
+  await expect(page.getByRole('img', { name: '四足採收機器人' })).toHaveCount(0)
+  await page.getByRole('link', { name: '整機操作台' }).click()
+  await expect(unavailable).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: '前進', exact: true })
+  ).toHaveCount(0)
+  await page.getByRole('link', { name: '返回溫室' }).click()
+  await page.getByRole('button', { name: '復原 ⌘Z', exact: true }).click()
+  await expect(page.getByRole('img', { name: '四足採收機器人' })).toBeVisible()
 })

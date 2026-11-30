@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "whole-robot",
-  "revision": 29,
+  "revision": 33,
   "definition": {
     "title": "Whole robot operation",
     "purpose": "Manually commission the joints and harvest one simulated tomato",
@@ -10,7 +10,7 @@
       {
         "id": "operation",
         "title": "Walk, articulate and harvest",
-        "objective": "Preserve the active greenhouse and its authored crop instances. Drive the reference chassis, plated leg chains and four tool sockets, capture one identified Yu-Nu fruit and split its source partitions only at its supported pedicel. The ordinary greenhouse entrance displays this assembly at the planted station. The wheeled machine and its dock equipment are retired.",
+        "objective": "Preserve the active greenhouse and its authored crop instances. Drive the reference chassis, plated leg chains and four tool sockets, capture one identified Yu-Nu fruit and split its source partitions only at its supported pedicel. The ordinary greenhouse entrance displays this assembly at the planted station. The wheeled machine and its dock equipment are retired. The greenhouse and console share a station on an in-bay soil strip. The walking footprint must stay inside that strip and its ends. Inter-bay structural margins and drains are excluded. A layout without a fitting strip has no field operation.",
         "owner": "Whole robot simulator",
         "required": true,
         "applicable": true,
@@ -60,6 +60,15 @@
               "producer": "playwright",
               "identity": "{\"file\":\"e2e/whole-robot.spec.ts\",\"title\":\"opens the planted greenhouse with the articulated harvester\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
             }
+          },
+          {
+            "id": "blocked-lane",
+            "kind": "automated",
+            "title": "withholds greenhouse operation when the edited soil lanes cannot fit the gait",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/whole-robot.spec.ts\",\"title\":\"withholds greenhouse operation when the edited soil lanes cannot fit the gait\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+            }
           }
         ],
         "specRefs": [
@@ -75,7 +84,8 @@
           "src/engine/harvester-body.ts",
           "src/engine/harvester-field.ts",
           "src/runtime/bootstrap.ts",
-          "src/engine/harvester-rig.ts"
+          "src/engine/harvester-rig.ts",
+          "src/engine/__tests__/harvester-rig.test.ts"
         ],
         "actions": []
       }
@@ -89,65 +99,78 @@
         "criterionId": "walk",
         "kind": "automated",
         "status": "passed",
-        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
+        "binding": "a831fe09c150036eafd0a1da5a8f86dfac27a209ebcc817b9672004acaade8f1",
         "actor": "playwright",
-        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
+        "executionId": "f6099ed2-ce4a-4130-af50-16419d104e79",
         "caseId": "fe2ad8011e1b695319ac41ac0d1fabab552b7ef4589c3c648c89d3a697290ea6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T12:06:20.042Z"
+        "at": "2026-11-30T13:01:13.157Z"
       },
       {
         "nodeId": "operation",
         "criterionId": "cut",
         "kind": "automated",
         "status": "passed",
-        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
+        "binding": "a831fe09c150036eafd0a1da5a8f86dfac27a209ebcc817b9672004acaade8f1",
         "actor": "playwright",
-        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
+        "executionId": "f6099ed2-ce4a-4130-af50-16419d104e79",
         "caseId": "e993a29a85957de8f44bb20aed443b83846dc1830e91c4042827fe3b00ce818b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T12:06:20.042Z"
+        "at": "2026-11-30T13:01:13.157Z"
       },
       {
         "nodeId": "operation",
         "criterionId": "components",
         "kind": "automated",
         "status": "passed",
-        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
+        "binding": "a831fe09c150036eafd0a1da5a8f86dfac27a209ebcc817b9672004acaade8f1",
         "actor": "playwright",
-        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
+        "executionId": "f6099ed2-ce4a-4130-af50-16419d104e79",
         "caseId": "9bec91ccc28f2079b01131c82c854e48cb5ce538739f4d6a2501fb682c3b29f5",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T12:06:20.042Z"
+        "at": "2026-11-30T13:01:13.157Z"
       },
       {
         "nodeId": "operation",
         "criterionId": "legs",
         "kind": "automated",
         "status": "passed",
-        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
+        "binding": "a831fe09c150036eafd0a1da5a8f86dfac27a209ebcc817b9672004acaade8f1",
         "actor": "playwright",
-        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
+        "executionId": "f6099ed2-ce4a-4130-af50-16419d104e79",
         "caseId": "5ac17bca8cd51d34e7359df41feaf7f97a58047aa902f4b9749930ab4995f9ab",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T12:06:20.042Z"
+        "at": "2026-11-30T13:01:13.157Z"
       },
       {
         "nodeId": "operation",
         "criterionId": "entrance",
         "kind": "automated",
         "status": "passed",
-        "binding": "4a6833d56bdf702cb3bbdd873a55f2cfb597248b859de3da775d0653b207b4c9",
+        "binding": "a831fe09c150036eafd0a1da5a8f86dfac27a209ebcc817b9672004acaade8f1",
         "actor": "playwright",
-        "executionId": "22f05600-0d98-4a3e-98d5-4dc5ffcff080",
+        "executionId": "f6099ed2-ce4a-4130-af50-16419d104e79",
         "caseId": "7e386fc15e9fea97fbbf305ee51dfbbeff1083df1f3434f1cba45a60cdc153de",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T12:06:20.042Z"
+        "at": "2026-11-30T13:01:13.157Z"
+      },
+      {
+        "nodeId": "operation",
+        "criterionId": "blocked-lane",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a831fe09c150036eafd0a1da5a8f86dfac27a209ebcc817b9672004acaade8f1",
+        "actor": "playwright",
+        "executionId": "f6099ed2-ce4a-4130-af50-16419d104e79",
+        "caseId": "ae66ec761d55c2ac3c23825ae1096c0a00a33f570775d1c112931ad9d12680d1",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T13:01:13.157Z"
       }
     ],
     "notes": [],

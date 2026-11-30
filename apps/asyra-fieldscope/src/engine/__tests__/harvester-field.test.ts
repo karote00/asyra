@@ -10,7 +10,14 @@ it('moves exactly the retained source triangles of one planted Yu-Nu fruit and r
   const config = { ...DEFAULT_CONFIGURATION, length: 3 }
   const geometry = new SiteGeometry()
   const site = geometry.prepareScene(config, buildSiteMeshes(config, geometry))
-  const station = selectHarvestStation(site, config.width, INITIAL_VIEW)
+  const station = selectHarvestStation(site, config, INITIAL_VIEW)
+
+  if (!station) {
+    throw new Error('Missing in-bay station')
+  }
+
+  expect(station.origin[2] + station.cameraDepth).toBeGreaterThan(0)
+  expect(station.origin[2] + station.cameraDepth).toBeLessThan(config.length)
   const fruit = station.selected
 
   if (!fruit || !station.target) {
@@ -45,10 +52,25 @@ it('moves exactly the retained source triangles of one planted Yu-Nu fruit and r
   expect(actual).toEqual(expected)
   expect(expected.length).toBeGreaterThanOrEqual(2)
   expect(
-    selectHarvestStation(site, config.width, {
+    selectHarvestStation(site, config, {
       ...INITIAL_VIEW,
       layers: { ...INITIAL_VIEW.layers, tomatoes: false }
-    }).target
+    })?.target
   ).toBeNull()
   release(world)
+})
+
+it('withholds placement when the only wide strips are drains or structural margins', () => {
+  const config = {
+    ...DEFAULT_CONFIGURATION,
+    length: 3,
+    strips: [
+      { id: 'soil', kind: 'soil' as const, width: 0.6 },
+      { id: 'drain', kind: 'drain' as const, width: 1.8 }
+    ]
+  }
+  const geometry = new SiteGeometry()
+  const scene = geometry.prepareScene(config, buildSiteMeshes(config, geometry))
+
+  expect(selectHarvestStation(scene, config, INITIAL_VIEW)).toBeUndefined()
 })

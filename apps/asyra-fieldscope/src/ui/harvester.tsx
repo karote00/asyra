@@ -5,7 +5,10 @@ import {
   INITIAL_VIEW,
   type ViewState
 } from '../render-app/site-projection'
-import { selectHarvestStation } from '../engine/harvester-field'
+import {
+  selectHarvestStation,
+  type HarvestStation
+} from '../engine/harvester-field'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   stations,
@@ -73,31 +76,58 @@ export function InitialHarvester() {
     )
   }, [])
 
+  const station = useMemo(
+    () => selectHarvestStation(farm, DEFAULT_CONFIGURATION, INITIAL_VIEW),
+    [farm]
+  )
+
   return (
     <Harvester
       farm={farm}
       layers={INITIAL_VIEW}
-      width={DEFAULT_CONFIGURATION.width}
+      station={station}
       leave={() => location.assign('./')}
     />
   )
 }
 
-export function Harvester({
-  farm,
-  layers,
-  width,
-  leave
-}: {
+interface FieldProps {
   farm: PreparedScene
   layers: ViewState
-  width: number
   leave: () => void
-}) {
-  const station = useMemo(
-    () => selectHarvestStation(farm, width, layers),
-    [farm, width, layers]
-  )
+}
+
+export function Harvester(
+  props: FieldProps & { station: HarvestStation | undefined }
+) {
+  const { t } = useTranslation()
+
+  if (!props.station) {
+    return (
+      <main className="p-6">
+        <a
+          href="./"
+          onClick={(event) => {
+            event.preventDefault()
+            props.leave()
+          }}
+        >
+          ← {t('bench.return')}
+        </a>
+        <p role="status">{t('machine.noLane')}</p>
+      </main>
+    )
+  }
+
+  return <OperatingHarvester {...props} station={props.station} />
+}
+
+function OperatingHarvester({
+  farm,
+  layers,
+  station,
+  leave
+}: FieldProps & { station: HarvestStation }) {
   const { t } = useTranslation(),
     host = useRef<HTMLDivElement>(null),
     view = useRef<ReturnType<typeof createHarvesterView> | null>(null)
@@ -166,7 +196,15 @@ export function Harvester({
       const dt = Math.min(0.25, (now - previous) / 1000)
 
       previous = now
-      update((next) => advance(next, dt * direction * 0.65))
+      update((next) => advance(next, dt * direction * 0.65, station.travel))
+      const limit = direction > 0 ? station.travel.max : station.travel.min
+
+      if (current.current.phase === limit / stride) {
+        drive(0)
+
+        return
+      }
+
       id = requestAnimationFrame(tick)
     }
 
@@ -180,7 +218,7 @@ export function Harvester({
       cancelAnimationFrame(id)
       window.removeEventListener('blur', stop)
     }
-  }, [direction])
+  }, [direction, station])
   const arm = s.arms[index],
     leg = s.legs[index],
     f = s.fruit
@@ -207,7 +245,7 @@ export function Harvester({
       <main>
         <div className="bench-heading">
           <div>
-            <p>{t('app.brand')}</p>
+            <p>{t('machine.soilLane', { bay: station.bay + 1 })}</p>
             <h1>{t('machine.demo')}</h1>
           </div>
           <span>

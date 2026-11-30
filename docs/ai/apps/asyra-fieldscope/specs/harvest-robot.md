@@ -485,8 +485,7 @@ It is a necessary straight-line screen, never a full swept-path proof.
 - Crop-facing soil-strip bounds stop at adjacent root centerlines plus the
   configured canopy reserve. Retain at least that reserve even when crop layers
   are hidden. Plant rows have full longitudinal extent for this screen.
-- Shared passages contain center columns; a fixed straight path must use one
-  side. Available width is one side margin minus half the post diameter.
+- Inter-bay margins contain center columns and are excluded from harvesting routes. The articulated simulator selects an in-bay soil strip from the active layout.
 - Drains are blocked as bearing surfaces even if a narrower chassis could fit.
 - Required width = stowed width + twice lateral clearance. Width equality passes
   this necessary test; site calibration/uncertainty remains separate.

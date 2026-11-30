@@ -27,7 +27,7 @@ owns the boundaries for subsequent mission composition and projection.
 
 ## Articulated harvester
 
-The farm and operating console use the chassis, leg chains, arm asset and interchangeable tools assembled by `engine/harvester-rig.ts`. The greenhouse driver installs the rig in the field camera's world pass. The initial aisle view frames the rig at the station selected from the current crop geometry. Farm edits can move the station. Camera navigation reuses the installed rig.
+The farm and operating console use the chassis, leg chains, arm asset and interchangeable tools assembled by `engine/harvester-rig.ts`. The greenhouse driver installs the rig in the field camera's world pass. The farm runtime selects a station between planting rows on an in-bay soil strip that fits the walking footprint. The camera and operating console consume that station. The console bounds forward and reverse travel to keep the feet inside the strip. When there is no fitting strip, the greenhouse remains editable and field operation is unavailable. Farm edits can move the station. Camera navigation reuses the installed rig.
 
 The manual console binds its controls to `domain/harvester-session.ts` and applies the session pose to those same joints. The wrist bench isolates one arm and its tools. The component drawings and the operating flow are recorded in the [articulated harvester plan](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md).
 

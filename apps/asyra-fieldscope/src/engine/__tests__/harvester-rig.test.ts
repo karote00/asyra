@@ -1,10 +1,15 @@
 import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { Mesh, PerspectiveCamera, Vector3 } from 'three'
+import { Box3, Mesh, PerspectiveCamera, Vector3 } from 'three'
 import { expect, it } from 'vitest'
 import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
-import { createStructure } from '../../domain/greenhouse'
-import { initialSession } from '../../domain/harvester-session'
+import { createLayout } from '../../domain/greenhouse'
+import {
+  advance,
+  initialSession,
+  stride,
+  walkingFootprint
+} from '../../domain/harvester-session'
 import { SiteGeometry } from '../../render-app/site-geometry'
 import {
   INITIAL_VIEW,
@@ -27,8 +32,64 @@ it('installs only the articulated assembly and frames all four tool sockets on g
   const config = DEFAULT_CONFIGURATION
   const geometry = new SiteGeometry()
   const site = geometry.prepareScene(config, buildSiteMeshes(config, geometry))
-  const station = selectHarvestStation(site, config.width, INITIAL_VIEW)
+  const station = selectHarvestStation(site, config, INITIAL_VIEW)
+
+  if (!station) {
+    throw new Error('Expected a soil lane')
+  }
+
+  const lane = createLayout(undefined, config.strips).strips.find(
+    (strip) =>
+      strip.kind === 'soil' &&
+      strip.x < station.origin[0] &&
+      station.origin[0] < strip.x + strip.width
+  )
+
+  expect(lane, 'The feet must stand on an in-bay soil strip').toBeDefined()
+  if (!lane) {
+    throw new Error('Missing in-bay soil strip')
+  }
+
   const pose = initialSession(station.target)
+
+  for (const t of [
+    ...Array.from({ length: 32 }, (_, i) => i / 32),
+    10000,
+    -10000
+  ]) {
+    advance(pose, t - pose.phase, station.travel)
+    rig.update(pose)
+    rig.machine.position.set(
+      station.origin[0],
+      0,
+      station.origin[2] + pose.phase * stride
+    )
+    rig.machine.updateMatrixWorld(true)
+    for (const leg of rig.machine.children.filter((part) =>
+      part.name.startsWith('leg-')
+    )) {
+      const bounds = new Box3().setFromObject(leg, true)
+
+      expect(bounds.min.x).toBeGreaterThan(lane.x)
+      expect(bounds.max.x).toBeLessThan(lane.x + lane.width)
+      expect(bounds.min.x).toBeGreaterThanOrEqual(
+        station.origin[0] - walkingFootprint.halfWidth
+      )
+      expect(bounds.max.x).toBeLessThanOrEqual(
+        station.origin[0] + walkingFootprint.halfWidth
+      )
+      expect(bounds.min.z - rig.machine.position.z).toBeGreaterThanOrEqual(
+        -walkingFootprint.halfLength
+      )
+      expect(bounds.max.z - rig.machine.position.z).toBeLessThanOrEqual(
+        walkingFootprint.halfLength
+      )
+      expect(bounds.min.z).toBeGreaterThan(0)
+      expect(bounds.max.z).toBeLessThan(config.length)
+    }
+  }
+
+  advance(pose, -pose.phase, station.travel)
 
   rig.update(pose)
   rig.machine.position.set(...station.origin)
@@ -46,18 +107,8 @@ it('installs only the articulated assembly and frames all four tool sockets on g
   view.updateMatrixWorld(true)
   // The entrance frame includes the harvest crop and looks toward the near rows.
   expect(camera.position[2]).toBeGreaterThan(station.origin[2])
-  const aislePosts = createStructure().filter(
-    (member) =>
-      member.kind === 'post' && member.points[0][0] === 2 * config.width
-  )
-
-  expect(
-    aislePosts.some(({ points }) => {
-      const z = points[0][2]
-
-      return z > station.origin[2] && z < camera.position[2]
-    })
-  ).toBe(false)
+  expect(camera.position[0]).toBeGreaterThan(lane.x)
+  expect(camera.position[0]).toBeLessThan(lane.x + lane.width)
   const fruit = new Vector3(...station.selected.position).project(view)
 
   expect(Math.abs(fruit.x)).toBeLessThan(1)

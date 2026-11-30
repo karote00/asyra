@@ -1,5 +1,16 @@
 import * as T from 'three'
-import { SITE } from '../domain/greenhouse'
+import { createLayout } from '../domain/greenhouse'
+import {
+  configurationSite,
+  type FarmConfiguration
+} from '../domain/farm-configuration'
+import { CROP_LAYOUT } from '../domain/crop-layout'
+import { createPlantingRows, SUPPORT_LAYOUT } from '../domain/planting-supports'
+import {
+  aim,
+  initialSession,
+  walkingFootprint
+} from '../domain/harvester-session'
 import { SurfaceTextureStore } from './surface-textures'
 import type { SpatialShape } from './spatial-contract'
 import type { PreparedScene, SceneFruit } from '../render-app/site-geometry'
@@ -8,62 +19,127 @@ import type { HarvestTarget, Point } from '../domain/harvester-session'
 
 export function selectHarvestStation(
   scene: PreparedScene,
-  bayWidth: number,
+  config: FarmConfiguration,
   view: ViewState
 ) {
-  // Start at the aisle between the cucumber and tomato bays, near the entrance.
-  const origin: Point = [2 * bayWidth, 0, SITE.postSpacing / 2]
+  const site = configurationSite(config)
+  const rows = createPlantingRows(config)
+  const { strips } = createLayout(site, config.strips)
+  const tomatoBay = scene.plants.find(
+    (plant) => plant.species === 'tomato-yu-nu'
+  )?.bay
+  const lanes = strips
+    .filter((strip) => strip.kind === 'soil')
+    .flatMap((strip) => {
+      let left = strip.x
+      let right = strip.x + strip.width
+
+      for (const row of rows) {
+        if (
+          row.bay !== strip.bay ||
+          row.x <= strip.x ||
+          row.x >= strip.x + strip.width
+        ) {
+          continue
+        }
+
+        const reserve = CROP_LAYOUT.rootOffset + SUPPORT_LAYOUT.diameter / 2
+
+        if (row.side === 'right') {
+          left = Math.max(left, row.x + reserve)
+        } else {
+          right = Math.min(right, row.x - reserve)
+        }
+      }
+
+      return right - left >= 2 * walkingFootprint.halfWidth
+        ? [{ strip, x: (left + right) / 2 }]
+        : []
+    })
+  const lane = lanes.find((lane) => lane.strip.bay === tomatoBay) ?? lanes[0]
+  const from = walkingFootprint.halfLength
+  const until = site.length - walkingFootprint.halfLength
+
+  if (!lane || until <= from) {
+    return undefined
+  }
+
+  const nearZ = Math.max(from, Math.min(until, site.postSpacing / 2))
+  const origin: Point = [lane.x, 0, nearZ]
   let selected: SceneFruit | undefined
+  let target: HarvestTarget | null = null
   let score = Infinity
 
   if (view.layers.tomatoes) {
     for (const fruit of scene.fruits) {
+      const stem = fruit.source.cutSite
+
       if (
+        fruit.plant.bay !== lane.strip.bay ||
+        fruit.plant.position[0] <= lane.x ||
+        fruit.plant.position[0] >= lane.strip.x + lane.strip.width ||
         fruit.model.species !== 'tomato-yu-nu' ||
         fruit.source.maturity !== 'ripe' ||
         fruit.source.occlusion !== 'clear' ||
-        fruit.source.cutSite?.kind !== 'synthetic-source-boundary'
+        stem?.kind !== 'synthetic-source-boundary'
       ) {
         continue
       }
 
       const [x, y, z] = fruit.position
-      const cost =
-        Math.hypot(x - origin[0], z - origin[2], y - 0.88) +
-        2 * (x - fruit.plant.position[0])
+      const stopZ = Math.min(until, Math.max(from, z - 0.25))
+      const cost = Math.hypot(x - lane.x - 1.12, y - 0.88, z - nearZ)
 
-      if (cost < score) {
-        score = cost
-        selected = fruit
+      if (cost >= score) {
+        continue
       }
+
+      const offset = new T.Vector3(lane.x, 0, stopZ)
+      const transform = new T.Matrix4().makeRotationY(fruit.plant.yaw)
+
+      transform.setPosition(...fruit.plant.position)
+      const candidate: HarvestTarget = {
+        radius: fruit.source.radius,
+        center: new T.Vector3(x, y, z).sub(offset).toArray(),
+        cutSite: new T.Vector3(...stem.position)
+          .applyMatrix4(transform)
+          .sub(offset)
+          .toArray()
+      }
+      const pose = initialSession(candidate)
+
+      if (!aim(pose, 0) || !aim(pose, 1)) {
+        continue
+      }
+
+      selected = fruit
+      target = candidate
+      origin[2] = stopZ
+      score = cost
     }
   }
 
-  let target: HarvestTarget | null = null
+  // Frame the station from inside the bay, even in a shortened greenhouse.
+  const rearRoom = site.length - origin[2] - 0.1
+  const frontRoom = origin[2] - 0.1
+  const cameraDepth =
+    rearRoom >= 2.4 || rearRoom >= frontRoom
+      ? Math.min(2.4, rearRoom)
+      : -Math.min(2.4, frontRoom)
 
-  if (
-    selected &&
-    selected.source.cutSite?.kind === 'synthetic-source-boundary'
-  ) {
-    origin[0] = selected.position[0] - 1.12
-    origin[2] = selected.position[2] - 0.25
-    const transform = new T.Matrix4().makeRotationY(selected.plant.yaw)
-
-    transform.setPosition(...selected.plant.position)
-    const offset = new T.Vector3(...origin)
-
-    target = {
-      radius: selected.source.radius,
-      center: new T.Vector3(...selected.position).sub(offset).toArray(),
-      cutSite: new T.Vector3(...selected.source.cutSite.position)
-        .applyMatrix4(transform)
-        .sub(offset)
-        .toArray()
-    }
+  return {
+    cameraDepth,
+    bay: lane.strip.bay,
+    origin,
+    selected,
+    target,
+    travel: { min: from - origin[2], max: until - origin[2] }
   }
-
-  return { origin, selected, target, aisleX: 2 * bayWidth - origin[0] }
 }
+
+export type HarvestStation = NonNullable<
+  ReturnType<typeof selectHarvestStation>
+>
 
 type Triangles = Extract<SpatialShape, { kind: 'triangles' }>
 
@@ -97,7 +173,7 @@ export function mountHarvestField(
   parent: T.Scene,
   scene: PreparedScene,
   view: ViewState,
-  station: ReturnType<typeof selectHarvestStation>
+  station: HarvestStation
 ) {
   const field = new T.Group()
 

@@ -111,13 +111,12 @@ export async function bootstrap(
   })
 
   const placeHarvester = () => {
-    const station = selectHarvestStation(
-      geometry.getScene(),
-      config.width,
-      view
-    )
+    const station = selectHarvestStation(geometry.getScene(), config, view)
 
-    installation.position.set(...station.origin)
+    installation.visible = !!station
+    if (station) {
+      installation.position.set(...station.origin)
+    }
 
     return station
   }
@@ -620,6 +619,8 @@ export async function bootstrap(
       getSceneDemand: sceneDemandWorkspace.get,
       isCurrentSceneDemand: sceneDemandWorkspace.isCurrent,
       subscribeSceneDemand: sceneDemandWorkspace.subscribe,
+
+      getHarvestStation: () => station,
 
       getConfiguration: () => config,
 
