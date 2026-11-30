@@ -244,7 +244,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@asyra/asyra-whiteboard@workspace:apps/asyra-whiteboard":
+"@asyra/asyra-whiteboard@workspace:*, @asyra/asyra-whiteboard@workspace:apps/asyra-whiteboard":
   version: 0.0.0-use.local
   resolution: "@asyra/asyra-whiteboard@workspace:apps/asyra-whiteboard"
   dependencies:
@@ -625,6 +625,22 @@ __metadata:
     lodash: "npm:^4.18.1"
     typescript: "npm:^5.7.2"
     vitest: "npm:^3.2.6"
+  languageName: unknown
+  linkType: soft
+
+"@asyra/whiteboard@workspace:sdk/whiteboard":
+  version: 0.0.0-use.local
+  resolution: "@asyra/whiteboard@workspace:sdk/whiteboard"
+  dependencies:
+    "@asyra/asyra-whiteboard": "workspace:*"
+    "@types/react": "npm:^19.2.18"
+    typescript: "npm:^5.7.2"
+    vite: "npm:^6.4.4"
+  peerDependencies:
+    react: ^19.0.0
+  peerDependenciesMeta:
+    react:
+      optional: true
   languageName: unknown
   linkType: soft
 

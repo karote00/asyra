@@ -68,8 +68,21 @@ canvas parity without a tested accessible object-navigation alternative.
 
 ## Public boundaries
 
-The future SDK package coordinate is proposed as `@asyra/whiteboard`; it does
-not exist yet. Public names and option types must be reviewed before publishing.
+`@asyra/whiteboard` v0.1.0 embeds the public App workspace. The separately owned
+[SDK contract](../../sdk/plans/whiteboard-sdk-plan.md) defines JavaScript/React,
+iframe isolation, typed node metadata, host providers and named UI slots.
+The App `mountWorkspace` owns session/controller/UI/resize and awaited teardown;
+its standalone entry supplies URL/room bootstrap, while `mountEmbedded` supplies
+host document/storage options. Both consume the same commands and projections.
+
+Custom definitions register a builtin shape, style and scalar field defaults.
+Canonical board properties retain optional `nodeType` and `fields` under the
+existing document version. Builtins use empty metadata; unknown schemas, unsafe
+fields and wrong scalar types reject before writes. Type identity is immutable.
+Load, clipboard and ordered inbound changes use the same schema admission.
+Host journals and assets acknowledge durable work and asynchronous close. A failed
+close remains observable; a fresh mount is admitted only after retired Core reset.
+UI flags are booleans and invalid presentation fails before provider opening.
 
 | Input surface                                                       | Expected output and failure contract                                                           |
 | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |

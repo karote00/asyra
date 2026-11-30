@@ -5,6 +5,7 @@ import { createBoardController } from './controllers/board'
 import type { RoomSession } from './collaboration/provider'
 import {
   WorkspaceView,
+  validatePresentation,
   type WorkspaceRuntime,
   type WorkspaceViewOptions
 } from './app/workspace-view'
@@ -36,6 +37,7 @@ export async function mountWorkspace(
     throw new Error('This container already owns a board; await destroy first')
   }
 
+  validatePresentation(options.presentation)
   occupied.add(container)
   let opened: OpenedWorkspace | undefined
   let session: ReturnType<typeof createSession> | undefined
@@ -134,6 +136,7 @@ export async function mountWorkspace(
           throw new Error('Board is disposed')
         }
 
+        validatePresentation(next)
         presentation = next
         render()
       },

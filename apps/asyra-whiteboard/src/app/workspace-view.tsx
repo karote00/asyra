@@ -144,12 +144,28 @@ function Zoom({ controller }: { controller: BoardController }) {
   )
 }
 
-export interface WorkspaceViewOptions {
-  hideUI?: boolean
-  toolbar?: boolean
-  inspector?: boolean
-  documentActions?: boolean
-  embedded?: boolean
+const VIEW_FLAGS = [
+  'hideUI',
+  'toolbar',
+  'inspector',
+  'documentActions',
+  'embedded'
+] as const
+
+export type WorkspaceViewOptions = Partial<
+  Record<(typeof VIEW_FLAGS)[number], boolean>
+>
+
+export function validatePresentation(options: WorkspaceViewOptions = {}) {
+  for (const [key, value] of Object.entries(options)) {
+    if (!VIEW_FLAGS.includes(key as (typeof VIEW_FLAGS)[number])) {
+      throw new Error('Unknown presentation option: ' + key)
+    }
+
+    if (value !== undefined && typeof value !== 'boolean') {
+      throw new Error(key + ' must be a boolean')
+    }
+  }
 }
 
 export interface WorkspaceRuntime {

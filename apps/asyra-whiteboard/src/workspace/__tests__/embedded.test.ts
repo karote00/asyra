@@ -211,3 +211,28 @@ it('awaits asset disposal and surfaces provider close failures', async () => {
   expect(recovered.getIds()).toEqual([])
   await recovered.destroy()
 })
+
+it('rejects invalid presentation flags before opening storage', async () => {
+  const journal: BoardJournal = {
+    read: vi.fn(async () => ({ checkpoint: null, records: [] })),
+    initialize: vi.fn(async () => undefined),
+    append: vi.fn(async () => undefined),
+    close: vi.fn()
+  }
+  let mounted: Awaited<ReturnType<typeof mountEmbedded>> | undefined
+
+  try {
+    await expect(
+      mountEmbedded(container(), {
+        ui: { hideUI: 'false' } as never,
+        storage: journal,
+        assets: assets()
+      }).then((editor) => {
+        mounted = editor
+      })
+    ).rejects.toThrow('hideUI must be a boolean')
+    expect(journal.read).not.toHaveBeenCalled()
+  } finally {
+    await mounted?.destroy()
+  }
+})

@@ -1,0 +1,56 @@
+{
+  "name": "@asyra/whiteboard",
+  "version": "0.1.0",
+  "description": "Embeddable whiteboard with typed custom nodes, local autosave and host-owned integrations",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md",
+    "llms.txt",
+    "examples"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./internal/workspace-assets": {
+      "browser": {
+        "webpack": "./dist/workspace-production.js",
+        "development": "./dist/workspace-development.js",
+        "default": "./dist/workspace-production.js"
+      },
+      "default": "./dist/workspace-production.js"
+    }
+  },
+  "scripts": {
+    "build:whiteboard": "node build.mjs",
+    "test:ci": "node --test --test-concurrency=1 ../../fixtures/whiteboard/__tests__/consumer.test.mjs"
+  },
+  "devDependencies": {
+    "@asyra/asyra-whiteboard": "workspace:*",
+    "@types/react": "^19.2.18",
+    "typescript": "^5.7.2",
+    "vite": "^6.4.4"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karote00/asyra.git",
+    "directory": "sdk/whiteboard"
+  }
+}

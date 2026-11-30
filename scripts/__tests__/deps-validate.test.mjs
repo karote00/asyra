@@ -88,7 +88,11 @@ test('validates SDK peer types and private build inputs from their packed owners
     rootDir: repositoryRoot
   })
 
-  for (const owner of ['@asyra/design', '@asyra/simulation']) {
+  for (const owner of [
+    '@asyra/design',
+    '@asyra/simulation',
+    '@asyra/whiteboard'
+  ]) {
     assert.deepEqual([...(missingDependencies.get(owner) ?? [])], [])
   }
 })
@@ -202,4 +206,41 @@ test('allows a workspace to import one of its own public subpaths', () => {
     }),
     []
   )
+})
+
+test('private SDK build imports follow explicit package files without exempting published sources', () => {
+  const validate = (packedFiles, relativeFile = 'build-inputs/workspace.ts') =>
+    validateSourceImports({
+      workspaceName: '@asyra/example',
+      relativeFile,
+      source: "import { editor } from '@asyra/ui-context'",
+      dependencies: [],
+      devDependencies: ['@asyra/ui-context'],
+      packedFiles,
+      workspaceNames
+    })
+
+  assert.deepEqual(validate(['dist', 'README.md', 'examples', 'llms.txt']), [])
+  assert.deepEqual(validate(['dist', 'examples'], 'build.mjs'), [])
+  for (const files of [
+    ['dist', 'build-inputs'],
+    ['dist', 'build-inputs/workspace.ts'],
+    ['dist', './build-inputs/'],
+    ['dist', 'build.mjs'],
+    ['dist', '**/*'],
+    ['dist', '.'],
+    ['src']
+  ]) {
+    assert.deepEqual(validate(files), ['@asyra/ui-context'])
+  }
+
+  for (const source of [
+    'src/index.ts',
+    'examples/main.js',
+    'build-inputs-extra/main.ts'
+  ]) {
+    assert.deepEqual(validate(['dist', 'examples', 'llms.txt'], source), [
+      '@asyra/ui-context'
+    ])
+  }
 })

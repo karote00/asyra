@@ -75,8 +75,10 @@ public workspace owns the actual session, Features, rendering and UI. The SDK
 only owns host embedding, lifecycle and distribution; do not fork board logic.
 
 Allowed owners: `apps/asyra-whiteboard` public workspace and its direct App
-consumers/tests; `sdk/whiteboard`; `fixtures/whiteboard`; this plan and its flow;
+consumers/tests and directly changed App workspace contracts/Flow references; `sdk/whiteboard`; `fixtures/whiteboard`; this plan and its flow;
 SDK public documentation/indexes; direct workspace/build/CI/release declarations.
+The dependency validator and its focused regression own the necessary distinction
+between unpublished build inputs and shipped SDK examples/AI instructions.
 The task-context owner-path validator and regression are included because the
 existing SDK plan namespace must be usable in the required PR association.
 No changes to Design or Framework runtime semantics, new external dependencies,
@@ -285,3 +287,59 @@ instance before retiring the current instance. Replacement opens a new temporary
 board unless the caller explicitly supplies a new storage destination; the prior
 saved board is never overwritten. Reusing live provider objects or the current
 storage key is rejected. Schema definitions and presentation remain configured.
+
+Asset prerequisite result: the App public entry builds to two portable assets;
+the runtime is 628,102 bytes gzip, below 8 MiB. The standalone declaration rollup
+contains no workspace imports. The builder rejects forbidden backend/AI modules.
+
+## Current execution - Binding owner
+
+Inputs: attached host, typed options and the qualified runtime asset set. Outputs:
+a facade whose commands resolve the current isolated instance, durable observer
+registrations, host slots and awaited replacement/disposal. Allowed implementation
+is `sdk/whiteboard/src` and build inputs. Keep provider admission in the App;
+only enforce host/lifetime and replacement ownership here. No global host key
+handlers, no editable snapshot cache and no duplicated geometry. Validate with
+real browser consumers, Strict Mode/SSR and declaration inference before closure.
+
+
+## Final owner review and qualification
+
+The six SDK owner boundaries are implemented. The final App-preserving slice
+rejects malformed UI flags before opening providers; its permanent regression
+failed first. An old provider close error is still returned to the host, while an
+already validated replacement in its independent realm stays usable. Failed
+App teardown remains an error; resetting the retired Core permits an explicit
+fresh mount without preserving failed session state. Update only the matching
+App lifecycle/public-seam contract references for this extraction.
+
+Current focused results: 82 App unit/integration tests, 32 App browser cases with
+zero failures/skips/retries, and 16 independently installed SDK consumer cases
+pass. All five role journeys run; JS and React cover development and production,
+SSR import/hydration, Strict Mode and early cancellation. The AI exercise is a
+public-only agent-authored implementation, not an independent model benchmark.
+Types, lint, release/task-context/CI-owner tests (93 cases) pass.
+
+At 100/1,000/10,000 objects, browser import took 328/715/3915 ms, an edit took
+36/46/76 ms, and recovery took 268/507/2999 ms. These are observed qualification
+measurements within the formal App budgets, not a cross-product performance claim.
+The bundled runtime is 628,195 bytes gzip; no backend/AI runtime enters the bundle.
+Installed declarations contain no workspace imports and production module
+inventories stay within the clean consumer. Bundled licenses are retained.
+
+Inspected actual screenshots from APP_URL=http://127.0.0.1:5199 and the recorded
+consumer URLs: desktop properties, sharing, 320px title focus/toolbars, transform
+corner detail, installed mobile example, and the AI ticket controls. Expected
+selection/overlay states, readable controls and non-overlapping layouts match.
+The temporary consumer URLs and screenshots are recorded in
+`tmp/whiteboard/consumers/results.json`; App images are under `test-results`.
+Logs use the `.yarn/whiteboard-sdk-final-` prefix. Broad local/remote delivery gates
+and the main rebase remain open; these focused results are not merge approval.
+
+
+The dependency gate found that its private-build rule only admitted packages
+shipping `dist` and Markdown, rejecting an SDK that also ships examples and
+`llms.txt`. Formal tests reproduced this. The validator now derives private build
+ownership from explicit package files; published build inputs, ambiguous globs
+and ordinary source/example imports still require production dependencies. No
+App dependency is added to the consumer archive and no package is exempted by name.
