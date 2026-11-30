@@ -99,7 +99,9 @@ bias and RMS under their own measurement reference. The stripped-wafer export
 contains the complete continuous-field run, material stack, units and method.
 Neither comparison certifies a production bath or across-wafer uniformity.
 
-A newly retained wafer run plays from patterned resist, through continuous wet
+A newly retained wafer run plays from dry patterned resist through a schematic bath fill and wafer immersion.
+The inlet supplies labeled etchant and the liquid level rises before the wafer
+lowers to the surface. Exposure stays at zero until contact. Playback then follows continuous wet
 etch exposure and rinse, to the stripped surface. The die cutaway exposes the
 oxide interface under the mask. Bath exposure determines removal. Rinse holds
 the endpoint and strip reveals it. Pause, scrub, resume, change speed or replay

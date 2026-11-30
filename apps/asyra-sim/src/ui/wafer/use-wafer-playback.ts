@@ -1,17 +1,28 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PlaybackClock } from '@asyra/simulation'
 
-export type ProcessStage = 'mask' | 'etch' | 'rinse' | 'strip'
+export type ProcessStage = 'mask' | 'load' | 'etch' | 'rinse' | 'strip'
 
-const bathStart = 1
+const loadStart = 1
+const loadDuration = 4
+const bathStart = loadStart + loadDuration
 const bathDuration = 10
 const rinseStart = bathStart + bathDuration
 const stripTime = rinseStart + 2
 const framesPerSecond = 24
 
 function sample(time: number) {
-  if (time < bathStart) {
+  if (time < loadStart) {
     return { time, stage: 'mask' as const, fraction: 0 }
+  }
+
+  if (time < bathStart) {
+    return {
+      time,
+      stage: 'load' as const,
+      fraction: 0,
+      loading: (time - loadStart) / loadDuration
+    }
   }
 
   if (time < rinseStart) {
@@ -32,6 +43,10 @@ function sample(time: number) {
 function timeAt(stage: ProcessStage, fraction: number) {
   if (stage === 'mask') {
     return 0
+  }
+
+  if (stage === 'load') {
+    return loadStart + loadDuration / 4
   }
 
   if (stage === 'etch') {
@@ -118,11 +133,9 @@ export function useWaferPlayback(
 
   function seek(stage: ProcessStage, fraction = 0) {
     pause()
-    setFrame({
-      time: timeAt(stage, fraction),
-      stage,
-      fraction: stage === 'etch' ? fraction : Number(stage !== 'mask')
-    })
+    const time = timeAt(stage, fraction)
+
+    setFrame(stage === 'etch' ? { time, stage, fraction } : sample(time))
   }
 
   function changeSpeed(rate: number) {

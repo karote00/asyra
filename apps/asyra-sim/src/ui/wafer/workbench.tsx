@@ -20,6 +20,7 @@ import {
   useWaferExperiment
 } from './use-wafer-experiment'
 import {
+  BathLoading,
   MaskMap,
   SectionPlot,
   SurfacePlot,
@@ -276,7 +277,7 @@ function WaferInspection({
   const site = sites[index]
   const travel = site.travelNm * portion,
     remaining = oxideRemaining(recipe.oxideNm, travel, 0)
-  let playLabel = portion === 0 ? 'Play process' : 'Resume process'
+  let playLabel = playback.time === 0 ? 'Play process' : 'Resume process'
 
   if (stage === 'strip') {
     playLabel = 'Replay process'
@@ -337,6 +338,7 @@ function WaferInspection({
           {(
             [
               ['mask', 'Patterned resist'],
+              ['load', 'Fill bath and immerse'],
               ['etch', 'Wet etch'],
               ['rinse', 'Rinse'],
               ['strip', 'After strip']
@@ -420,27 +422,35 @@ function WaferInspection({
         <section className={panel + ' max-[850px]:-order-1'}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2>Die topography</h2>
-              <button
-                aria-pressed={cutaway}
-                className="aria-pressed:bg-[#264457] aria-pressed:text-white"
-                onClick={() => setCutaway((value) => !value)}
-              >
-                Cutaway
-              </button>
+              <h2>{stage === 'load' ? 'Etch bath' : 'Die topography'}</h2>
+              {stage !== 'load' && (
+                <button
+                  aria-pressed={cutaway}
+                  className="aria-pressed:bg-[#264457] aria-pressed:text-white"
+                  onClick={() => setCutaway((value) => !value)}
+                >
+                  Cutaway
+                </button>
+              )}
             </div>
             <span className="text-xs text-sim-muted">
-              32 × 22 µm mask field
+              {stage === 'load'
+                ? 'Equipment schematic'
+                : '32 × 22 µm mask field'}
             </span>
           </div>
           <div className="mt-3 rounded-lg bg-[#eef4f6]">
-            <SurfacePlot
-              recipe={recipe}
-              travel={travel}
-              stage={stage}
-              cut={cutaway ? cut : undefined}
-              section={section}
-            />
+            {stage === 'load' ? (
+              <BathLoading progress={playback.loading} />
+            ) : (
+              <SurfacePlot
+                recipe={recipe}
+                travel={travel}
+                stage={stage}
+                cut={cutaway ? cut : undefined}
+                section={section}
+              />
+            )}
           </div>
           <div className="my-3 flex flex-wrap gap-4 text-xs">
             {[

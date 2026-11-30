@@ -191,6 +191,36 @@ test('W04 animates wafer removal, pauses the moving interface and replays the re
   const front = page.getByTestId('oxide-interface')
 
   await expect(pause).toBeVisible()
+  const loading = page.getByRole('button', { name: 'Fill bath and immerse' })
+  const bath = page.getByRole('img', {
+    name: 'Etchant supply and wafer immersion'
+  })
+
+  await expect(loading).toHaveAttribute('aria-pressed', 'true')
+  await expect(bath.getByText('Buffered oxide etchant')).toBeVisible()
+  const level = bath.getByTestId('etchant-level')
+  const firstLevel = Number(await level.getAttribute('y'))
+
+  await expect(bath.getByLabel('Incoming etchant')).toBeVisible()
+  await expect
+    .poll(async () => Number(await level.getAttribute('y')))
+    .toBeLessThan(firstLevel)
+  await pause.click()
+  const pausedLevel = await level.getAttribute('y')
+
+  await page.waitForTimeout(180)
+  expect(await level.getAttribute('y')).toBe(pausedLevel)
+  await expect(output).toHaveText('0 s of wet etching')
+  await expect(page.getByText('500 nm', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Resume process' }).click()
+  await expect(bath.getByText('Lowering wafer')).toBeVisible()
+  const wafer = bath.getByLabel('Wafer holder')
+  const firstPosition = await wafer.getAttribute('transform')
+
+  await expect
+    .poll(() => wafer.getAttribute('transform'))
+    .not.toBe(firstPosition)
+  await expect(output).toHaveText('0 s of wet etching')
   await expect(
     page.getByRole('button', { name: 'Wet etch', exact: true })
   ).toHaveAttribute('aria-pressed', 'true')
