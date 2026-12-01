@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 251,
+  "revision": 257,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -590,7 +590,7 @@
             "Single-line title; bounded share/error popovers and focus-contained text modal; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
             "Share creates an explicit copy and cancels obsolete requests; imported boards navigate to a fresh local identity without room credentials; tooltips escape scrolling clips within the viewport",
             "Validation messages preserve adjacent field alignment; multi-selection contours consume retained world rectangles or arrow endpoints without canonical geometry changes",
-            "Local/host save feedback is a fixed-width icon beside the title: delayed 500ms activity, quiet saved check, persistent failure label with explicit retry, hover/focus and tap details. Temporary boards never claim durability; shared status remains separate. UI timers never delay writes and are released on unmount."
+            "Local/host autosave is passive after acknowledgement and during short writes, with no confirmation icon or reserved status width. The title card sizes to its committed text and remains bounded while editing. Show activity after 500ms and persistent failure/temporary information with details and retry; closing recovered details returns focus to the canvas. Shared status stays separate; presentation timers never delay writes and end on unmount."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -1385,41 +1385,38 @@
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "5fdeb0abe81c1ff6fc6edfb4ac2be720f70aff38e49fa2d95d1db5e7f04c1f18",
+        "binding": "5a6f7ac5a391d99e0c1e2f21e1f038aa5037159633f36cde2dd09ad5a96c0159",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "summary": "Compact autosave header correction passes 21 focused App tests, 35 affected Chrome cases and 3 packed SDK cases, plus App/SDK builds, naming and scoped lint. Unchanged owner evidence remains at its existing source; this is a presentation correction, not a new full release qualification.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "tmp/title-autosave/unit-final.log",
+          "tmp/title-autosave/browser-final.log",
+          "tmp/title-autosave/save-final.log",
+          "tmp/title-autosave/consumer-final.log",
+          "tmp/title-autosave/build-final.log",
+          "tmp/title-autosave/sdk-build-final.log",
+          "tmp/title-autosave/source.json"
         ],
-        "at": "2026-12-01T11:08:11.158Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-01T13:51:29.851Z",
+        "executionId": "whiteboard-title-autosave-20261201",
         "caseId": "whiteboard-present-cases"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "45ea3677d88bcd90dab13c3794c7f7af59616433d7bf279c23434c7d562ef50c",
+        "binding": "57549ea1461e797359b53e98089c0ae61efa82f8bafbd41c2a666dfab291720f",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "summary": "Reviewed passive successful autosave, text-sized idle header, bounded stable editing, delayed activity, truthful failure recovery and keyboard focus. Inspected live App screenshots at 320/1440px and the packed SDK example. Dialog sharing/text consumers preserve their focus behavior.",
         "details": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "tmp/title-autosave/browser-final",
+          "tmp/title-autosave/save-final",
+          "tmp/whiteboard/consumers/results.json"
         ],
-        "at": "2026-12-01T11:08:11.161Z"
+        "at": "2026-12-01T13:51:29.856Z"
       },
       {
         "nodeId": "persist",
@@ -1625,41 +1622,38 @@
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
-        "binding": "e447c187b9b0934d1384f707b1e37978ec1cdc45acab0c4c5f69874e831034aa",
+        "binding": "b815bbb3a6a2e5af567909ab175fd5c635d0e6f043f6b4a3c78cff5de5e39adf",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "summary": "Compact autosave header correction passes 21 focused App tests, 35 affected Chrome cases and 3 packed SDK cases, plus App/SDK builds, naming and scoped lint. Unchanged owner evidence remains at its existing source; this is a presentation correction, not a new full release qualification.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "tmp/title-autosave/unit-final.log",
+          "tmp/title-autosave/browser-final.log",
+          "tmp/title-autosave/save-final.log",
+          "tmp/title-autosave/consumer-final.log",
+          "tmp/title-autosave/build-final.log",
+          "tmp/title-autosave/sdk-build-final.log",
+          "tmp/title-autosave/source.json"
         ],
-        "at": "2026-12-01T11:08:11.198Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-01T13:51:29.861Z",
+        "executionId": "whiteboard-title-autosave-20261201",
         "caseId": "whiteboard-integrated-release"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
         "kind": "manual",
-        "binding": "b557708f9ec91c42bb801fd32c0488eaae3977227095f25622d5b3ce09e2b9c4",
+        "binding": "d63e4a43cd90b6a4dc4cd689e53353b8f7e35fe14c7b955d64ee77c6e7ec6ec5",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "summary": "Reviewed passive successful autosave, text-sized idle header, bounded stable editing, delayed activity, truthful failure recovery and keyboard focus. Inspected live App screenshots at 320/1440px and the packed SDK example. Dialog sharing/text consumers preserve their focus behavior.",
         "details": [
           "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "tmp/title-autosave/browser-final",
+          "tmp/title-autosave/save-final",
+          "tmp/whiteboard/consumers/results.json"
         ],
-        "at": "2026-12-01T11:08:11.201Z"
+        "at": "2026-12-01T13:51:29.865Z"
       }
     ],
     "notes": [],
@@ -1683,7 +1677,7 @@
       },
       {
         "nodeId": "present",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "a66fb286ab8bcb19bb63758bcaff196910dc0934e01699984c9cf6cd442f40e9"
       },
       {
         "nodeId": "persist",

@@ -23,9 +23,10 @@ npx vite node_modules/@asyra/whiteboard/examples --host 127.0.0.1
 
 Open the local URL printed by Vite. Choose Rectangle, drag on the canvas, then use
 the right panel to change fill and border. Click the board title to rename it.
-Undo reverses your last edit. Wait for the check icon beside the board title;
-hover, focus or click **Save status** to confirm **Saved on this device**. Reload
-to restore the board. Browser storage belongs to this browser profile and origin; export JSON
+Undo reverses your last edit. Edits save automatically; there is no confirmation
+button. Longer writes show activity, and a persistent warning exposes details and
+retry if storage fails. Reload restores the saved board. Browser storage belongs
+to this browser profile and origin; export JSON
 from the document menu to keep a portable copy. Changing the local server port
 changes the storage origin. This repository does not publish the archive for you.
 After a registry release, `npm install @asyra/whiteboard@0.1.0 vite` is equivalent.

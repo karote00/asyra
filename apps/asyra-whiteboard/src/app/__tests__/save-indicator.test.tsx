@@ -35,32 +35,26 @@ async function mount(phase: SaveState, location: 'device' | 'host' = 'device') {
   return state
 }
 
-it('delays activity without claiming pending writes are saved and cancels fast-save timers', async () => {
+it('delays visible activity and cancels fast-save timers without requiring confirmation', async () => {
   const state = await mount({ phase: 'saved' })
 
-  const button = () => {
-    const element = container.querySelector('button')
+  const status = () => container.querySelector('[role="status"]') as HTMLElement
 
-    if (!element) {
-      throw new Error('Missing save status')
-    }
-
-    return element
-  }
-
+  expect(container.querySelector('button')).toBeNull()
   await act(async () => state.set({ phase: 'saving' }))
-  expect(button().textContent).toBe('Saving changes…')
+  expect(status().textContent).toBe('Saving automatically…')
   await act(async () => vi.advanceTimersByTime(499))
-  expect(button().dataset.saveActivity).toBe('false')
+  expect(container.querySelector('button')).toBeNull()
   await act(async () => vi.advanceTimersByTime(1))
-  expect(button().dataset.saveActivity).toBe('true')
+  expect(status().dataset.saveActivity).toBe('true')
+  expect(container.querySelector('button')).not.toBeNull()
   await act(async () => state.set({ phase: 'saved' }))
-  expect(button().dataset.saveActivity).toBe('false')
+  expect(container.querySelector('button')).toBeNull()
   await act(async () => state.set({ phase: 'saving' }))
   await act(async () => vi.advanceTimersByTime(100))
   await act(async () => state.set({ phase: 'saved' }))
   expect(vi.getTimerCount()).toBe(0)
-  expect(button().textContent).toBe('Saved on this device')
+  expect(status().textContent).toBe('Saved automatically on this device')
   await act(async () => state.set({ phase: 'saving' }))
   await act(async () => root.unmount())
   expect(vi.getTimerCount()).toBe(0)
@@ -108,15 +102,14 @@ it('keeps a failed queue visible during retry until real acknowledgement without
     await retry
   })
   expect(container.querySelector('[role="alert"]')).toBeNull()
-  expect(container.querySelector('button')?.textContent).toBe(
-    'Saved on this device'
-  )
+  expect(container.querySelector('button')).toBeNull()
+  expect(container.textContent).toContain('Saved automatically on this device')
   expect(queue.pendingCount).toBe(0)
   await act(async () => queue.close())
 })
 
 it.each([
-  [{ phase: 'saved' }, 'host', 'Saved to connected storage'],
+  [{ phase: 'saved' }, 'host', 'Saved automatically to connected storage'],
   [{ phase: 'temporary' }, 'device', 'Temporary board']
 ] as const)(
   'never labels host or temporary storage as device durability: %s',
@@ -126,3 +119,8 @@ it.each([
     expect(container.textContent).not.toContain('Saved on this device')
   }
 )
+
+it('requires no confirmation control after an automatic save', async () => {
+  await mount({ phase: 'saved' })
+  expect(container.querySelector('button')).toBeNull()
+})

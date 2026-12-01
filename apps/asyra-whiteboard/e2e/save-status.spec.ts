@@ -1,62 +1,27 @@
 import { test, expect } from '@playwright/test'
 
 for (const width of [1440, 320]) {
-  test(`save feedback stays beside the title at ${width}px`, async ({
+  test(`automatic saves need no confirmation at ${width}px`, async ({
     page
   }, info) => {
     await page.setViewportSize({ width, height: 800 })
     await page.goto('/')
-    const status = page.getByRole('button', {
-      name: 'Save status',
-      exact: true
-    })
+    const status = page.getByRole('status', { name: 'Autosave', exact: true })
     const title = page.getByRole('textbox', { name: 'Board name' })
 
     await expect(status).toHaveAttribute('data-save-state', 'saved')
-    const before = await title.boundingBox()
-    const statusBox = await status.boundingBox()
-    const undo = await page
-      .getByRole('button', { name: 'Undo', exact: true })
-      .boundingBox()
-
-    if (!before || !statusBox || !undo) {
-      throw new Error('Missing header controls')
-    }
-
-    expect(before.x + before.width).toBeLessThanOrEqual(statusBox.x)
-    expect(statusBox.x + statusBox.width).toBeLessThan(undo.x)
-    await status.hover()
-    await expect(status.getByRole('tooltip')).toHaveText('Saved on this device')
-    await page.screenshot({
-      path: info.outputPath(`save-tooltip-${width}.png`)
-    })
-    await status.click()
-    const details = page.getByRole('dialog', { name: 'Save details' })
-
-    await expect(details).toContainText('Saved on this device')
+    await expect(status).toHaveText('Saved automatically on this device')
     await expect(
-      details.getByRole('button', { name: 'Retry saving' })
+      page.getByRole('button', { name: 'Save status', exact: true })
     ).toHaveCount(0)
-    const box = await details.boundingBox()
-
-    if (!box) {
-      throw new Error('Missing save details')
-    }
-
-    expect(box.x).toBeGreaterThanOrEqual(0)
-    expect(box.x + box.width).toBeLessThanOrEqual(width)
-    await page.screenshot({
-      path: info.outputPath(`save-details-${width}.png`)
-    })
-    await page.keyboard.press('Escape')
-    await expect(details).toHaveCount(0)
-    await expect(status).toBeFocused()
     await title.fill('Saved workshop')
     await title.press('Enter')
     await expect(status).toHaveAttribute('data-save-state', 'saved')
-    expect(await title.boundingBox()).toEqual(before)
     await page.reload()
     await expect(title).toHaveValue('Saved workshop')
+    await expect(
+      page.getByRole('button', { name: 'Save status', exact: true })
+    ).toHaveCount(0)
     await page.mouse.move(width - 10, 400)
     await page.screenshot({ path: info.outputPath(`save-idle-${width}.png`) })
   })
@@ -92,7 +57,7 @@ test('failed saves remain visible, retry truthfully and recover without shifting
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
   const title = page.getByRole('textbox', { name: 'Board name' })
-  const status = page.getByRole('button', { name: 'Save status', exact: true })
+  const status = page.getByRole('status', { name: 'Autosave', exact: true })
   const before = await title.boundingBox()
 
   await title.fill('Recovered workshop')
@@ -121,10 +86,10 @@ test('failed saves remain visible, retry truthfully and recover without shifting
 
   expect(warning.height).toBeLessThanOrEqual(12)
   expect(icon.y + icon.height).toBeLessThanOrEqual(warning.y)
-  expect(await title.boundingBox()).toEqual(before)
+  expect((await title.boundingBox())?.x).toBe(before?.x)
   await page.mouse.move(300, 300)
   await page.screenshot({ path: info.outputPath('save-failed-320.png') })
-  await status.click()
+  await status.getByRole('button', { name: 'Save status', exact: true }).click()
   const details = page.getByRole('dialog', { name: 'Save details' })
 
   await expect(details).toContainText('Storage write aborted')
@@ -138,9 +103,28 @@ test('failed saves remain visible, retry truthfully and recover without shifting
   await details.getByRole('button', { name: 'Retry saving' }).click()
   await expect(status).toHaveAttribute('data-save-state', 'saved')
   await expect(page.getByRole('alert')).toHaveCount(0)
-  await expect(details).toContainText('Saved on this device')
+  await expect(details).toContainText('Saved automatically on this device')
+  await info.attach('recovered-dialog-focus', {
+    contentType: 'application/json',
+    body: JSON.stringify(
+      await page.evaluate(() => ({
+        activeTag: document.activeElement?.tagName,
+        activeLabel: document.activeElement?.getAttribute('aria-label'),
+        modalOpen: document.querySelector('dialog')?.open
+      }))
+    )
+  })
+  await expect(
+    details.getByRole('button', { name: 'Done', exact: true })
+  ).toBeFocused()
   await page.keyboard.press('Escape')
-  expect(await title.boundingBox()).toEqual(before)
+  await expect(
+    page.getByRole('application', { name: 'Whiteboard canvas' })
+  ).toBeFocused()
+  await expect(
+    page.getByRole('button', { name: 'Save status', exact: true })
+  ).toHaveCount(0)
+  expect((await title.boundingBox())?.x).toBe(before?.x)
   await page.reload()
   await expect(title).toHaveValue('Recovered workshop')
   expect(errors).toEqual([])
@@ -175,14 +159,14 @@ test('slow acknowledgements show activity and respect reduced motion', async ({
   })
   await page.goto('/')
   const title = page.getByRole('textbox', { name: 'Board name' })
-  const status = page.getByRole('button', { name: 'Save status', exact: true })
+  const status = page.getByRole('status', { name: 'Autosave', exact: true })
 
   await title.fill('Pending workshop')
   await title.press('Enter')
   await expect(status).toHaveAttribute('data-save-state', 'saving')
   await expect(status).toHaveAttribute('data-save-activity', 'true')
   await status.hover()
-  await expect(status.getByRole('tooltip')).toHaveText('Saving changes…')
+  await expect(status.getByRole('tooltip')).toHaveText('Saving automatically…')
   await page.screenshot({ path: info.outputPath('save-pending-1440.png') })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(status.locator('svg')).toHaveCSS('animation-name', 'none')
@@ -193,3 +177,75 @@ test('slow acknowledgements show activity and respect reduced motion', async ({
   )
   await expect(status).toHaveAttribute('data-save-state', 'saved')
 })
+
+for (const width of [1440, 320]) {
+  test(`compact automatic-save header has no trailing empty space at ${width}px`, async ({
+    page
+  }, info) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    const title = page.getByRole('textbox', { name: 'Board name' })
+
+    await expect(title).toHaveValue('Workspace 1')
+
+    const dimensions = () =>
+      title.evaluate((input: HTMLInputElement) => {
+        const box = input.getBoundingClientRect()
+        const card = input.parentElement?.parentElement?.getBoundingClientRect()
+        const style = getComputedStyle(input)
+        const context = document.createElement('canvas').getContext('2d')
+
+        if (!card || !context) {
+          throw new Error('Missing header or text measurement context')
+        }
+
+        context.font = style.font
+        const textRight =
+          box.left +
+          parseFloat(style.paddingLeft) +
+          context.measureText(input.value).width
+
+        return { width: card.width, rightGap: card.right - textRight }
+      })
+
+    const initial = await dimensions()
+
+    expect(initial.rightGap).toBeLessThanOrEqual(18)
+    expect(initial.rightGap).toBeGreaterThanOrEqual(8)
+    await expect(
+      page.getByRole('button', { name: 'Save status', exact: true })
+    ).toHaveCount(0)
+    await title.fill('A')
+    await title.press('Enter')
+    expect((await dimensions()).width).toBeLessThan(initial.width - 40)
+    await title.click()
+    const short = await title.boundingBox()
+
+    if (!short) {
+      throw new Error('Missing editable title')
+    }
+
+    expect(short.width).toBeGreaterThanOrEqual(120)
+
+    await title.fill(
+      'A long name that remains inside the available header while editing'
+    )
+    expect(await title.boundingBox()).toEqual(short)
+    await title.press('Enter')
+    const titleBox = await title.boundingBox()
+    const undo = await page
+      .getByRole('button', { name: 'Undo', exact: true })
+      .boundingBox()
+
+    if (!titleBox || !undo) {
+      throw new Error('Missing title or Undo control')
+    }
+
+    expect(titleBox.x + titleBox.width).toBeLessThan(undo.x)
+    await title.fill('Workspace 1')
+    await title.press('Enter')
+    await page.screenshot({
+      path: info.outputPath(`compact-title-${width}.png`)
+    })
+  })
+}

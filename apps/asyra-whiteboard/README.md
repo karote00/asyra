@@ -86,10 +86,11 @@ applies text and Escape cancels. Clipboard permission errors are shown in readab
 focus-contained dialog with Cancel/Apply; shared links and file failures use the
 same dismissal/focus owner. Startup failures offer retry or a new local board.
 
-Local saves use the icon beside the title: a check confirms browser storage,
-activity appears for longer writes, and a persistent warning offers retry on
-failure. Hover, focus or click **Save status** for details. Shared sessions show
-their separate connection status. Export JSON for a portable backup.
+Local edits save automatically with no confirmation button or success icon.
+The title card fits its name; long names stay within the available header width.
+Only longer writes show activity. A persistent warning exposes failure details
+and retry. Shared sessions show their separate connection status; temporary SDK
+boards explicitly report that changes are not saved. Export JSON for a backup.
 
 ## Ownership and limits
 

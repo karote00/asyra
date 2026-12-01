@@ -10,11 +10,13 @@ export function Dialog({
   label,
   onClose,
   anchor,
+  returnFocus,
   children
 }: {
   label: string
   onClose(): void
   anchor?: RefObject<HTMLElement | null>
+  returnFocus?: RefObject<HTMLElement | null>
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -61,11 +63,13 @@ export function Dialog({
       observer.disconnect()
       window.removeEventListener('resize', place)
       dialog.close()
-      if (previous instanceof HTMLElement && previous.isConnected) {
-        previous.focus({ preventScroll: true })
+      const target = returnFocus?.current ?? previous
+
+      if (target instanceof HTMLElement && target.isConnected) {
+        target.focus({ preventScroll: true })
       }
     }
-  }, [anchor])
+  }, [anchor, returnFocus])
 
   return (
     <dialog

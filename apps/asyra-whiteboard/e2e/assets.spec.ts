@@ -51,7 +51,7 @@ test('image bytes survive reload, portable import into a clean client and PNG ex
   await page.getByLabel('Height', { exact: true }).fill('160')
   await page.getByLabel('Height', { exact: true }).press('Enter')
   await expect(
-    page.getByRole('button', { name: 'Save status', exact: true })
+    page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
   await expect(

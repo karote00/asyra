@@ -9,7 +9,7 @@ import type { RoomSession } from '../collaboration/provider'
 import { SharedStatus, PeerCursors } from './shared-session'
 import { DocumentMenu } from './document-menu'
 import { TransformHandles } from './transform-handles'
-import type { PointerEvent } from 'react'
+import { useRef, type PointerEvent } from 'react'
 import { TOOL_SHORTCUTS } from '../config/shortcuts'
 import type { createSession } from '../init/session'
 import { type BoardController, type Tool } from '../controllers/board'
@@ -165,6 +165,8 @@ export function WorkspaceView({
   runtime: WorkspaceRuntime
   options?: WorkspaceViewOptions
 }) {
+  const canvas = useRef<HTMLDivElement>(null)
+
   const point = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
 
@@ -174,6 +176,7 @@ export function WorkspaceView({
   return (
     <main className="relative h-full w-full overflow-hidden text-slate-800">
       <div
+        ref={canvas}
         role="application"
         aria-label="Whiteboard canvas"
         tabIndex={0}
@@ -222,7 +225,9 @@ export function WorkspaceView({
             ) : (
               <h1 className="text-xs">Asyra Whiteboard</h1>
             )}
-            {!runtime.room && <SaveIndicator session={runtime.session} />}
+            {!runtime.room && (
+              <SaveIndicator session={runtime.session} returnFocus={canvas} />
+            )}
           </div>
           {runtime && (
             <div className="pointer-events-auto flex flex-col items-end gap-1">

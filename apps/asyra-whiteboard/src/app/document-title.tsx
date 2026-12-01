@@ -31,7 +31,15 @@ export function DocumentTitle({
   }
 
   return (
-    <div className="relative w-44 min-w-0">
+    <div
+      className={`relative grid h-8 min-w-0 max-w-52 ${draft !== null ? 'w-52' : ''}`}
+    >
+      <span
+        aria-hidden="true"
+        className="invisible overflow-hidden whitespace-pre px-2 text-[13px] font-semibold"
+      >
+        {name}
+      </span>
       <input
         aria-label="Board name"
         aria-invalid={Boolean(error)}
@@ -78,7 +86,8 @@ export function DocumentTitle({
             e.currentTarget.blur()
           }
         }}
-        className="h-8 w-full min-w-0 rounded-md px-2 text-[13px] font-semibold text-slate-800 outline-none hover:bg-slate-50 focus:bg-slate-50 focus:ring-1 focus:ring-inset focus:ring-blue-500"
+        title={name}
+        className="absolute inset-0 h-8 w-full min-w-0 rounded-md px-2 text-[13px] font-semibold text-slate-800 outline-none hover:bg-slate-50 focus:bg-slate-50 focus:ring-1 focus:ring-inset focus:ring-blue-500"
       />
       {error && (
         <p

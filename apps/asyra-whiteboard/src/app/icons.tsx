@@ -9,7 +9,6 @@ import {
 const paths = {
   copy: 'M9 8h12v13H9Z M16 8V3H3v13h6',
   check: 'm5 12 4 4L19 6',
-  storage: 'M4 3h13l3 3v15H4Z M8 3v6h8V3 M8 21v-7h8v7',
   warning: 'M12 3 2 21h20Z M12 9v5 M12 17h.01',
   info: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 11v6 M12 7h.01',
   loading: 'M21 12a9 9 0 1 1-9-9',
