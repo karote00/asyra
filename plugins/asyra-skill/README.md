@@ -11,8 +11,7 @@ and marketplace entries are **`asyra-skill`**.
 
 ### Moving from the previous identity
 
-Versions through 0.1.11 used `asyra-agent`. This candidate changes the identity;
-updating the old installation does not rename it. Preserve local customizations,
+Versions through 0.1.11 used `asyra-agent`. Updating the old installation does not rename it. Preserve local customizations,
 remove the old Skill/plugin through the installer or host that installed it,
 then install `asyra-skill` using one route below. For a manually copied Skill,
 remove only the old Skill folder you installed after reviewing its contents.
@@ -35,14 +34,14 @@ proof in your product; the Skill does not supply an automatic optimizer.
 
 ## Release status and support
 
-**0.1.20 is a release candidate.** The
-<a href="https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.19" target="_blank" rel="noopener noreferrer">0.1.19 release archives</a>
-pin that published version. GitHub installations that follow `main` load its
+Download the
+<a href="https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.22" target="_blank" rel="noopener noreferrer">0.1.22 release archives</a>
+for the published Skill and its checksums. GitHub installations that follow `main` load its
 merged source. Verify the installed `pluginVersion` in a fresh session.
 
 | Surface                                 | Delivery                              | What is established                                                                                    |
 | --------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Codex desktop and CLI                   | Plugin or standalone Skill            | Existing installation routes; fresh 0.1.20 loading and product trials pending                          |
+| Codex desktop and CLI                   | Plugin or standalone Skill            | Codex CLI loaded public 0.1.22 and verified an SDK workaround migration in a clean project             |
 | Claude Code                             | Plugin or standalone Skill            | Shared packaging; fresh native trials pending                                                          |
 | Claude Desktop                          | Skill ZIP upload                      | 0.1.7 loading observed; user reported GitHub-to-ZIP upload/loading of 0.1.8; no complete product trial |
 | Grok Build CLI                          | Standalone Skill or compatible plugin | Local 0.1.7 plugin and reference loading observed; product trials pending, free quota exhausted        |
@@ -61,7 +60,7 @@ Automatic installation from the name alone has not been verified.
 
 External users can obtain the source from
 <a href="https://github.com/karote00/asyra" target="_blank" rel="noopener noreferrer">karote00/asyra</a>.
-No maintainer worktree is required. Use a reviewed release ref when available;
+No maintainer worktree is required. Use the tag `asyra-skill-v0.1.22` for the published source;
 `main` follows merged development. Inspect its plugin version rather than
 assuming the newest GitHub Release and `main` are identical. A source checkout
 contains the complete Skill at `plugins/asyra-skill/skills/asyra-skill`.
@@ -71,7 +70,7 @@ below. Do not describe that private local path as a public installation source.
 
 ## Install and update with a Skill installer
 
-Choose **one** route per product. Run these commands from your product's root
+For the published version, follow the [release archive instructions](#start-with-the-same-skill-everywhere). Choose OpenSkills below to follow development on `main`. Choose **one** route per product. Run these commands from your product's root
 folder, with Node.js/npm and Git available. No account registration or separate
 upload to an installer service is required: OpenSkills reads our public GitHub
 repository. These commands install project files; they do not install Asyra
@@ -124,8 +123,7 @@ the Asyra instructions for each installer.
 
 ## Start with the same Skill everywhere
 
-From the chosen source checkout, copy the **entire**
-`plugins/asyra-skill/skills/asyra-skill` folder to one of these locations:
+Extract `asyra-skill-0.1.22.zip` from the [release archives](#release-status-and-support). Place the **entire** extracted `asyra-skill/` folder in your host’s project or personal skills directory. If using the tagged source checkout, copy `plugins/asyra-skill/skills/asyra-skill` to the same location:
 
 | Host        | Project installation                    | Personal installation           |
 | ----------- | --------------------------------------- | ------------------------------- |
@@ -162,23 +160,21 @@ same reviewed source as the plugin package, never edited separately.
 ### Desktop - no terminal required
 
 1. Open **Plugins > Add > Add a marketplace**.
-2. For this unpublished candidate, use the absolute path of its checkout as
-   **Source**. Git ref and sparse paths do not apply to a local source.
+2. Enter `karote00/asyra` as **Source** and `asyra-skill-v0.1.22` as the Git ref. Leave sparse paths empty.
 3. Add the marketplace, select **Asyra**, find **Asyra Skill**, and install it.
    Adding the marketplace alone does not install the plugin.
 4. Start a fresh conversation in your product folder and verify the bundle.
 
-For the public GitHub source, enter `karote00/asyra`; use a reviewed Git ref
-and leave sparse paths empty. A pinned ref does not
+A pinned ref does not
 advance when you refresh the marketplace. Inspect an existing `asyra` source
 before adding another; do not assume it is replaced automatically.
 
 ### CLI
 
-For the merged public source, with a CLI supporting these commands:
+For the published version, run:
 
 ```sh
-codex plugin marketplace add karote00/asyra --ref main
+codex plugin marketplace add karote00/asyra --ref asyra-skill-v0.1.22
 codex plugin add asyra-skill@asyra
 ```
 
@@ -197,7 +193,7 @@ product folder and invoke `$asyra-skill` in a fresh conversation.
 ## Claude Code plugin
 
 Use a Claude Code version supporting plugins. In a Claude Code session, add
-the candidate checkout by its absolute path, then select and install the plugin:
+a checkout of tag `asyra-skill-v0.1.22` by its absolute path, then select and install the plugin:
 
 ```text
 /plugin marketplace add /absolute/path/to/asyra-checkout
@@ -217,14 +213,9 @@ used by Codex, and both generated manifests use one release identity.
 
 ## Claude Desktop Skill upload
 
-The observed local 0.1.7 route was **Customize > Skills > Add skill > Upload
-skill**. Export the complete Skill using the command above and ZIP it with
-`asyra-skill/SKILL.md`, `asyra-skill/bundle.json` and `asyra-skill/references/`
-under the same root. Upload and enable that Skill, then start a new conversation.
-Use a standalone Skill archive when one is provided by a reviewed release;
-a full plugin/source archive is a different artifact.
+Download `asyra-skill-0.1.22.zip` from the [release archives](#release-status-and-support). In **Customize > Skills > Add skill > Upload skill**, upload the standalone ZIP, enable the Skill and start a new conversation.
 
-This trial established uploaded reference access in Claude Desktop, not local
+The earlier upload trial established reference access in Claude Desktop, not local
 repository editing, arbitrary command execution or GitHub self-installation.
 Check the capabilities available in the actual session before requesting product
 implementation. Account/client capabilities may differ; do not purchase access
@@ -256,7 +247,7 @@ references/apps/starter-app/docs/ARCHITECTURE.md exists. Use only the installed
 Skill files, not the Asyra development checkout. Do not modify files.
 ```
 
-Expect **0.1.20** for this candidate. `pluginVersion` remains the compatibility
+Expect **0.1.22** when installing from the release archives or tag. `pluginVersion` remains the compatibility
 field for the shared Skill version even in standalone installations. The record
 also contains the full plugin distribution inventory; entries outside the Skill
 subtree do not need to exist beside a standalone Skill. Its hashes detect drift,

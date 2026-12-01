@@ -116,6 +116,12 @@ for (const width of [320, 820, 1440]) {
         exact: true
       })
     ).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: '0.1.22 release archives and checksums' })
+    ).toHaveAttribute(
+      'href',
+      'https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.22'
+    )
     for (const command of [
       'npx openskills@1.5.0 update asyra-skill',
       'npx openskills@1.5.0 sync --yes'
