@@ -60,11 +60,11 @@
     },
     {
       "id": "start/install-skill",
-      "pageSha256": "12107e111b0f22adaeb9d39a594bf1142c3dd37b8aad93d7fea1dd62cb301e52",
+      "pageSha256": "b306b6483b64a41bb34de104a1ea6a4f6ca63fd4e97ecaaa17b89759d5431337",
       "sources": [
         {
           "path": "plugins/asyra-skill/README.md",
-          "sha256": "be429d6f37d6eba7ef7da5a517ccf22aca53b6d35a3b4ced94dad7c131450776"
+          "sha256": "5b25d4527fda92354a1b33a09cd06c91093a028e63876b8928ef17d9612259ff"
         },
         {
           "path": "sdk/design/README.md",

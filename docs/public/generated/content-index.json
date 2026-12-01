@@ -180,7 +180,7 @@
       "wordCount": 707
     },
     {
-      "contentSha256": "12107e111b0f22adaeb9d39a594bf1142c3dd37b8aad93d7fea1dd62cb301e52",
+      "contentSha256": "b306b6483b64a41bb34de104a1ea6a4f6ca63fd4e97ecaaa17b89759d5431337",
       "description": "Install or update the Skill, verify the loaded version and ask for a board with local autosave.",
       "headings": [
         {
@@ -226,7 +226,7 @@
       "path": "start/install-skill.md",
       "section": "Start",
       "title": "Install Asyra Skill in your product",
-      "wordCount": 469
+      "wordCount": 468
     },
     {
       "contentSha256": "55c4974292c59d12682333c845cdd3d80203e8e4e738fa3f1126754c2503bf08",

@@ -1033,3 +1033,21 @@ test('public Skill distribution advertises only maintained installer routes', ()
     )
   }
 })
+
+test('current installation guides point to the published Skill release', () => {
+  const { identity } = JSON.parse(read(ROOT, `${PLUGIN}/bundle.config.json`))
+  const tag = `${identity.name}-v0.1.22`
+  const releaseUrl = `https://github.com/karote00/asyra/releases/tag/${tag}`
+  const guide = 'docs/public/start/install-skill.md'
+
+  for (const file of [
+    'README.md',
+    guide,
+    `${PLUGIN}/README.md`,
+    `${PLUGIN}/${SKILL}/references/${guide}`
+  ]) {
+    assert.ok(read(ROOT, file).includes(releaseUrl), file)
+  }
+
+  assert.ok(read(ROOT, `${PLUGIN}/README.md`).includes(`--ref ${tag}`))
+})

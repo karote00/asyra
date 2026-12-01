@@ -32,7 +32,7 @@ boundaries, and downstream projections.
 - [Create an Asyra Design app](#complete-design-product)
 - [Install `@asyra/core`](#advanced-composition)
 
-For a pinned installation, use the <a href="https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.19" target="_blank" rel="noopener noreferrer">Skill 0.1.19 release archives</a>. To follow the GitHub main branch with OpenSkills, run these commands in your product folder:
+For a pinned installation, use the <a href="https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.22" target="_blank" rel="noopener noreferrer">Skill 0.1.22 release archives</a>. To follow the GitHub main branch with OpenSkills, run these commands in your product folder:
 
 ```sh
 npx openskills@1.5.0 install karote00/asyra/plugins/asyra-skill/skills/asyra-skill --universal --yes

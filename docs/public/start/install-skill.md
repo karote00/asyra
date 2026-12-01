@@ -8,22 +8,19 @@ Asyra Skill supplies shared development instructions and maintained reference
 guides to your existing coding agent. Plugins provide tool-specific installation
 wrappers around the same Skill. See the
 [Asyra Skill installation guide](../../../plugins/asyra-skill/README.md) for
-available routes, candidate versions and actual host validation status.
+installation paths and host validation status.
 The host agent owns reasoning, implementation and verification. This development
 Skill is separate from the optional in-app `@asyra/ai-agent-runtime`.
 
 ## Install and update in your product
 
-For the published Skill, use the [0.1.19 release archives and checksums](https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.19). Choose the standalone Skill ZIP or plugin ZIP for your host. The GitHub install commands below follow the repository’s main branch and may install a newer candidate.
+Download the [0.1.22 release archives and checksums](https://github.com/karote00/asyra/releases/tag/asyra-skill-v0.1.22). For a standalone installation, extract the complete `asyra-skill/` folder from `asyra-skill-0.1.22.zip` into your host's project skills directory. For Codex, use `.agents/skills/`. For Claude Desktop, upload the standalone ZIP directly. The release also includes the plugin ZIP and SHA256SUMS.
 
-Choose one installation route, then run its commands from your product root.
-The installer fetches the public GitHub source directly; maintainers do not need
-to register or upload another package. Node.js/npm and Git are required.
-The complete Skill includes `SKILL.md`, `bundle.json` and `references/`.
+Start a new session and verify that the loaded `bundle.json` reports `pluginVersion` **0.1.22**.
 
 ### OpenSkills
 
-Requires Node.js **20.6.0 or newer** for the pinned installer.
+Choose this route to follow the development branch. OpenSkills installs from GitHub main and can load a newer candidate. Run the commands from your product root with Git and Node.js **20.6.0 or newer**.
 
 For agents that read `AGENTS.md` and can execute shell commands:
 
