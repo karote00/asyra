@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "whole-robot",
-  "revision": 89,
+  "revision": 92,
   "definition": {
     "title": "Whole robot operation",
     "purpose": "Manually commission the joints and harvest one simulated tomato",
@@ -153,7 +153,7 @@
       {
         "id": "planted-harvest",
         "title": "Harvest one planted tomato",
-        "objective": "The clearance owner checks a stationary same-side hand and cutter against the selected source, neighbouring plants, net, robot and basket throughout joint travel. The session owns the attached, supported, cut, carried and deposited fruit. The console plays accepted joint and tool motion. An obstructed segment leaves its last safe state visible. The source mesh, installed tools and basket remain the geometric authority. A bounded supported translation bends the original two plant-side segments about their fixed junction. Use the same bent cut ring for display, collision and blade actuation. Reject unreachable, overstretched or obstructed poses and require return before opening on an attached bent fruit. The paired stance must fit the configured soil interval. Resolve the cutter, three-pad support and basket endpoints from the selected target and measured grip. Revalidate taught approach waypoints, tool strokes, extraction and deposit against the installed scene. The console shows initialization until the greenhouse is ready. Show the start action in the first desktop and phone viewport or explain an unavailable lane. Entering selects the paired stance and target. Show route check, obstruction guidance, each admitted next action and completion. Offer supported bending separately with the same source envelope and its own stance checks. Disclose manual controls on demand.",
+        "objective": "The clearance owner checks a stationary same-side hand and cutter against the selected source, neighbouring plants, net, robot and basket throughout joint travel. The session owns the attached, supported, cut, carried and deposited fruit. The console plays accepted joint and tool motion. An obstructed segment leaves its last safe state visible. The source mesh, installed tools and basket remain the geometric authority. A bounded supported translation bends the original two plant-side segments about their fixed junction. Use the same bent cut ring for display, collision and blade actuation. Reject unreachable, overstretched or obstructed poses and require return before opening on an attached bent fruit. The paired stance must fit the configured soil interval. Resolve the cutter, three-pad support and basket endpoints from the selected target and measured grip. Revalidate taught approach waypoints, tool strokes, extraction and deposit against the installed scene. The console shows initialization until the greenhouse is ready. Show the start action in the first desktop and phone viewport. The greenhouse workspace renders an unavailable lane directly from its station result, before loading the operator console. Entering selects the paired stance and target. Show route check, obstruction guidance, each admitted next action and completion. Offer supported bending separately with the same source envelope and its own stance checks. Disclose manual controls on demand.",
         "owner": "Whole robot simulator",
         "required": true,
         "applicable": true,
@@ -332,11 +332,11 @@
         "status": "passed",
         "binding": "bc4dedb71d5e5cc5d2e25dee6deca36893f084b6bcc203e3c0e365cfd709a748",
         "actor": "playwright",
-        "executionId": "ddb1d7de-a2a7-4266-83f6-3ab3382ffb7a",
+        "executionId": "7b781c04-5b63-46da-968b-1c9ccfbecaa1",
         "caseId": "df9f5e9b69d3c7813bf485a9f1d119d9e1080d83dc1117d2c4a6657cf65c1520",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:40:42.097Z"
+        "at": "2026-12-01T18:35:25.799Z"
       },
       {
         "nodeId": "operation",
@@ -408,91 +408,91 @@
         "criterionId": "attached-offset",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5bdca5e5a12b51bf2159adc6649127c6b2af665497babc99949d7382b48bb67",
+        "binding": "bcfe561776c9b8e7b137322f14b7c051f2a7ec3cad248718fc222b631f2d6462",
         "actor": "vitest",
-        "executionId": "d400c9a2-684f-49bf-ab4f-486c3aaff212",
+        "executionId": "04cc32fe-c39c-4d7a-8621-69be4b8e12fe",
         "caseId": "091cb6b838d2e101f917958073bf0f3025155d59e1a7ff800dbe422f3ee7ffe7",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T18:04:19.425Z"
+        "at": "2026-12-01T18:37:41.953Z"
       },
       {
         "nodeId": "planted-harvest",
         "criterionId": "jaw-opening",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5bdca5e5a12b51bf2159adc6649127c6b2af665497babc99949d7382b48bb67",
+        "binding": "bcfe561776c9b8e7b137322f14b7c051f2a7ec3cad248718fc222b631f2d6462",
         "actor": "vitest",
-        "executionId": "d400c9a2-684f-49bf-ab4f-486c3aaff212",
+        "executionId": "04cc32fe-c39c-4d7a-8621-69be4b8e12fe",
         "caseId": "7ad2d5ba882d2b9140399b1d83fe1e632f90d62ce94dbfcf90a7cdd2bffcf782",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T18:04:19.425Z"
+        "at": "2026-12-01T18:37:41.953Z"
       },
       {
         "nodeId": "planted-harvest",
         "criterionId": "tool-intersection",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5bdca5e5a12b51bf2159adc6649127c6b2af665497babc99949d7382b48bb67",
+        "binding": "bcfe561776c9b8e7b137322f14b7c051f2a7ec3cad248718fc222b631f2d6462",
         "actor": "vitest",
-        "executionId": "d400c9a2-684f-49bf-ab4f-486c3aaff212",
+        "executionId": "04cc32fe-c39c-4d7a-8621-69be4b8e12fe",
         "caseId": "1445e68e3278c1d05c4b6a84017ed2f6908cf044e636e2865734b61c9224781d",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T18:04:19.425Z"
+        "at": "2026-12-01T18:37:41.953Z"
       },
       {
         "nodeId": "planted-harvest",
         "criterionId": "pedicel-operation",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5bdca5e5a12b51bf2159adc6649127c6b2af665497babc99949d7382b48bb67",
+        "binding": "bcfe561776c9b8e7b137322f14b7c051f2a7ec3cad248718fc222b631f2d6462",
         "actor": "playwright",
-        "executionId": "5bbddc5f-6930-41e7-86d6-d9e1745db6e3",
+        "executionId": "bfe06108-1c76-4d7a-972d-1cffa99f339c",
         "caseId": "d4772f645ddd0a1e00583d73ef636eb90168ef71b616230b49e1c9d3e9d28717",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:54:21.141Z"
+        "at": "2026-12-01T18:36:28.876Z"
       },
       {
         "nodeId": "planted-harvest",
         "criterionId": "source-to-basket",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5bdca5e5a12b51bf2159adc6649127c6b2af665497babc99949d7382b48bb67",
+        "binding": "bcfe561776c9b8e7b137322f14b7c051f2a7ec3cad248718fc222b631f2d6462",
         "actor": "playwright",
-        "executionId": "5bbddc5f-6930-41e7-86d6-d9e1745db6e3",
+        "executionId": "bfe06108-1c76-4d7a-972d-1cffa99f339c",
         "caseId": "644a4f5efc313a87591aebb6c037e70d6fa5b83c3faf70897ab58177ff9ddc59",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:54:21.139Z"
+        "at": "2026-12-01T18:36:28.876Z"
       },
       {
         "nodeId": "planted-harvest",
         "criterionId": "pedicel-geometry",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5bdca5e5a12b51bf2159adc6649127c6b2af665497babc99949d7382b48bb67",
+        "binding": "bcfe561776c9b8e7b137322f14b7c051f2a7ec3cad248718fc222b631f2d6462",
         "actor": "vitest",
-        "executionId": "d400c9a2-684f-49bf-ab4f-486c3aaff212",
+        "executionId": "04cc32fe-c39c-4d7a-8621-69be4b8e12fe",
         "caseId": "4b5a4cd82b8dd51f5561859f2832eeeea5fbd017b60315b2246a3b435d4007fe",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T18:04:19.425Z"
+        "at": "2026-12-01T18:37:41.953Z"
       },
       {
         "nodeId": "planted-harvest",
         "criterionId": "mounted-support",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5bdca5e5a12b51bf2159adc6649127c6b2af665497babc99949d7382b48bb67",
+        "binding": "bcfe561776c9b8e7b137322f14b7c051f2a7ec3cad248718fc222b631f2d6462",
         "actor": "vitest",
-        "executionId": "d400c9a2-684f-49bf-ab4f-486c3aaff212",
+        "executionId": "04cc32fe-c39c-4d7a-8621-69be4b8e12fe",
         "caseId": "79513dd64a42f21c5699c05650eee84aed69243398df641d8aa67bf736193e80",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T18:04:19.425Z"
+        "at": "2026-12-01T18:37:41.953Z"
       }
     ],
     "notes": [],

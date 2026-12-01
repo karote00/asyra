@@ -1,3 +1,4 @@
+import './harvester.css'
 import { LanguageSelector, useTranslation, localizeError } from './i18n/locale'
 import { useCameraFlight } from './use-camera-flight'
 import {
@@ -668,10 +669,24 @@ function SceneWorkspace({
           )}
         </div>
       </div>
-      {operating && (!runtime || !stage) && pendingConsole}
-      {operating && runtime && stage && (
+      {operating && !runtime && pendingConsole}
+      {operating && runtime && !station && (
+        <fieldset disabled className="bench-panel bg-white">
+          <section className="machine-guide">
+            <h2>{t('machine.titleGuide')}</h2>
+            <p role="status">{t('machine.noLane')}</p>
+            <p>{t('machine.adjustLane')}</p>
+          </section>
+        </fieldset>
+      )}
+      {operating && runtime && stage && station && (
         <Suspense fallback={pendingConsole}>
-          <Harvester runtime={runtime} station={station} stage={stage} />
+          <Harvester
+            key={station.paired ? 'paired' : String(station.fixedStance)}
+            runtime={runtime}
+            station={station}
+            stage={stage}
+          />
         </Suspense>
       )}
     </div>

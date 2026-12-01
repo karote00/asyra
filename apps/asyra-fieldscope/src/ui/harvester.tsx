@@ -32,7 +32,6 @@ import { inspectPart, type ReviewPart } from '../engine/harvester-view'
 import { Dial } from './arm-bench'
 import { useTranslation } from './i18n/locale'
 import './arm-bench.css'
-import './harvester.css'
 
 const references = {
   chassis: new URL(
@@ -110,29 +109,7 @@ interface FieldProps {
   stage: HTMLDivElement
 }
 
-export function Harvester(
-  props: FieldProps & { station: HarvestStation | undefined }
-) {
-  const { t } = useTranslation()
-
-  return props.station ? (
-    <OperatingHarvester
-      key={props.station.paired ? 'paired' : String(props.station.fixedStance)}
-      {...props}
-      station={props.station}
-    />
-  ) : (
-    <fieldset disabled className="bench-panel">
-      <section className="machine-guide">
-        <h2>{t('machine.titleGuide')}</h2>
-        <p role="status">{t('machine.noLane')}</p>
-        <p>{t('machine.adjustLane')}</p>
-      </section>
-    </fieldset>
-  )
-}
-
-function OperatingHarvester({
+export function Harvester({
   runtime,
   stage,
   station
