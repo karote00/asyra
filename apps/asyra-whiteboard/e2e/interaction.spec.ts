@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 
 async function draw(
   page: Page,
@@ -18,7 +19,7 @@ async function draw(
 test('native clipboard preserves a fragment and IME composition does not commit prematurely', async ({
   page,
   context
-}) => {
+}, info) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/')
   await draw(page, 'Sticky note', 350, 240, 220, 180)
@@ -40,6 +41,10 @@ test('native clipboard preserves a fragment and IME composition does not commit 
   await expect
     .poll(async () => page.evaluate(() => navigator.clipboard.readText()))
     .toContain('board-fragment')
+  const original = JSON.parse(
+    await page.evaluate(() => navigator.clipboard.readText())
+  ).nodes[0].sourceId
+
   await page.keyboard.press('ControlOrMeta+v')
   await expect(
     page.getByRole('navigation', { name: 'Object navigation' })
@@ -48,9 +53,21 @@ test('native clipboard preserves a fragment and IME composition does not commit 
   await expect(text).toHaveValue('協作白板輸入法測試')
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(
-    page.getByRole('navigation', { name: 'Object navigation' })
-  ).toContainText('1 objects')
+  const pending = page.waitForEvent('download')
+
+  await page.getByRole('button', { name: 'Export JSON', exact: true }).click()
+  const file = info.outputPath('clipboard-undo.json')
+
+  await (await pending).saveAs(file)
+  const saved = JSON.parse(await readFile(file, 'utf8'))
+  const nodes = Object.values(saved.core.sceneTree.elements) as {
+    id: string
+    type: string
+  }[]
+
+  expect(
+    nodes.filter((node) => node.type !== 'workspace').map((node) => node.id)
+  ).toEqual([original])
 })
 
 test('rounded borders and wrapped labels remain coherent at normal and enlarged scale', async ({

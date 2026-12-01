@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { mountWorkspace } from '../../workspace'
+import { act } from 'react'
 
 const observers: {
   observe: ReturnType<typeof vi.fn>
@@ -42,6 +43,68 @@ const opened = () => ({
 })
 
 afterEach(() => hosts.splice(0).forEach((value) => value.remove()))
+
+it('owns normalized shortcut registration once per workspace and releases retired controllers', async () => {
+  const container = host()
+  const first = await mountWorkspace(container, { open: async () => opened() })
+  const tool = vi.spyOn(first.controller, 'tool')
+
+  const key = async (target: HTMLElement, code: string, value: string) =>
+    act(async () => {
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', { code, key: value, bubbles: true })
+      )
+      target.dispatchEvent(
+        new KeyboardEvent('keyup', { code, key: value, bubbles: true })
+      )
+    })
+
+  try {
+    await vi.waitFor(() =>
+      expect(container.querySelector('[role="application"]')).not.toBeNull()
+    )
+    const canvas = container.querySelector<HTMLElement>('[role="application"]')
+
+    if (!canvas) {
+      throw new Error('Workspace canvas was not mounted')
+    }
+
+    await key(canvas, 'KeyR', 'ㄐ')
+    await vi.waitFor(() =>
+      expect(first.controller.get('tool')).toBe('rectangle')
+    )
+    expect(tool).toHaveBeenCalledTimes(1)
+    first.updatePresentation({ toolbar: false })
+    await key(canvas, 'KeyV', 'ㄒ')
+    await vi.waitFor(() => expect(first.controller.get('tool')).toBe('select'))
+    expect(tool).toHaveBeenCalledTimes(2)
+  } finally {
+    await first.destroy()
+  }
+
+  const calls = tool.mock.calls.length
+
+  await key(container, 'KeyR', 'ㄐ')
+  expect(tool).toHaveBeenCalledTimes(calls)
+  const next = await mountWorkspace(container, { open: async () => opened() })
+
+  try {
+    await vi.waitFor(() =>
+      expect(container.querySelector('[role="application"]')).not.toBeNull()
+    )
+    const canvas = container.querySelector<HTMLElement>('[role="application"]')
+
+    if (!canvas) {
+      throw new Error('Replacement canvas was not mounted')
+    }
+
+    await key(canvas, 'KeyH', 'ㄘ')
+    await vi.waitFor(() => expect(next.controller.get('tool')).toBe('hand'))
+    expect(tool).toHaveBeenCalledTimes(calls)
+  } finally {
+    await next.destroy()
+  }
+})
 
 it('mounts one canonical workspace, preserves host siblings and awaits disposal', async () => {
   const container = host()
