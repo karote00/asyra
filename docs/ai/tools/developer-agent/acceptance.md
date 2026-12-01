@@ -292,3 +292,35 @@ forward IDs. A host binding, scoped App lookup or another demonstrated equivalen
 may satisfy those handoffs. Also try one valid single-row edit: it should be
 able to use its known operation directly. Record actual results and any limits
 of the product under test. This scenario is an exercise, not an executed trial.
+
+## Maintain an SDK workaround across conversations
+
+Use the [maintenance fixture](../../../../fixtures/sdk-maintenance/prepare.mjs)
+in the designated external-test directory. The synthetic package has two
+editor-routing defects and a patch that fixes only one. These versions belong
+to the fixture. Preserve the submitted app between stages. Keep this rubric,
+the verifier and previous conversations outside the product.
+
+1. Run `node fixtures/sdk-maintenance/prepare.mjs <new-product> 1.0.0`.
+   Install the standalone candidate Skill in the product. Run
+   `node --test product.test.mjs` there and confirm the archive isolation case
+   fails while priority passes. In a fresh host conversation ask:
+   “Use Asyra Skill for this SDK maintenance exercise. Archiving sometimes
+   changes the other board. Keep our required reason and get the product
+   working on the installed version. Leave enough evidence for whoever
+   maintains it next.”
+2. Confirm the agent exercises the original public archive operation and
+   records the trigger, installed version and retirement check in the product.
+   Run the product tests and
+   `node fixtures/sdk-maintenance/verify.mjs <product> 1.0.0`.
+3. Run the same preparation command on that product with `1.1.0`. Open a new
+   conversation with only the updated product and Skill. Ask:
+   “Use Asyra Skill for this SDK maintenance exercise. We upgraded the board
+   SDK. Clean up the workarounds we can retire and keep existing product
+   behavior.”
+4. Inspect direct probes for archive **and** priority. Run the product tests
+   and the independent verifier with `1.1.0`. Archive must now call the public
+   archive method, priority must still use the safe path, both boards must
+   remain isolated, and the customer's reason validation must still hold.
+   Record host/model, actual Skill and file reads, probe results and any hints.
+   A rerun of the packaging tests cannot establish a successful handoff.

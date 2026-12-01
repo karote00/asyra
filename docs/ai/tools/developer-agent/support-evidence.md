@@ -4,6 +4,31 @@ Keep source discovery, installation, native loading, creation, continuation and
 verification as separate observations. Evidence is scoped to the actual bundle,
 host and route; it does not transfer automatically to a later version.
 
+## SDK workaround maintenance - 0.1.22 candidate
+
+A guided trial used the exported SDK maintenance reference (bundle digest
+prefix `151ad0e5353f`) and the [two-stage fixture](acceptance.md#maintain-an-sdk-workaround-across-conversations).
+Google Gemini 3.5 Flash-Lite received product files and the installed fixture
+package's public docs. The operator ran the model's probes and submissions
+with Node.js and returned their output. The upgrade stage received the
+persisted product and its new installed package, with no earlier conversation.
+
+| Installed fixture version | Observed result | Assistance |
+| --- | --- | --- |
+| 1.0.0 | The direct archive probe reproduced a write to the wrong board. The app used the public edit method and retained the required reason. Both product tests and the independent route check passed. | One diagnostic pointed out that the first probe went through the app adapter. |
+| 1.1.0 | The direct archive probe passed. The priority probe still changed the wrong board. The submission restored the native archive call, kept the priority adapter, stored the reason and preserved both boards. Both product tests and the independent route check passed. | One diagnostic flagged incomplete probe coverage. Another identified a handoff pointing to the wrong reproduction. |
+
+An earlier iteration lost the saved archive reason despite rejecting blank
+input. The product regression caught it. That observation motivated checking
+both validation and saved fields. In a separate assessment given evidence that
+both public archive paths corrupted data, the model advised disabling the
+archive command, keeping safe reads available and retaining a reproduction.
+
+This was a synthetic SDK and an explicitly supplied guide. Native OpenCode
+attempts encountered provider availability or quota errors. Native discovery
+and unattended cross-session success on this candidate remain unverified.
+The assessment tested a decision, not an implemented containment fix.
+
 ## Design SDK cold-start integration - 0.1.19
 
 Three fresh React consumers passed their first submission and a separate repair drill using the candidate tarballs. The agents opened the public index and installed README. The candidate Skill was available as offline files; native Skill activation was not exercised. See the [requirements, diagnostics and archive hashes](../../sdk/cold-start-dx-trial.md).

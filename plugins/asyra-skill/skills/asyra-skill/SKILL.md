@@ -1,6 +1,6 @@
 ---
 name: asyra-skill
-description: Embed a drawing board with local autosave in an existing product, add simulation playback, build or extend an Asyra product, turn a product idea into an Asyra App, assess Asyra adoption or optimization in an existing project, diagnose Asyra integration and ownership problems, or design an embedded AI assistant with App prompts, registered tools and provider handoffs. Use for Asyra development and feasibility requests; exclude unrelated development and operating the in-app AI chat.
+description: Embed a drawing board with local autosave in an existing product, add simulation playback, build or extend an Asyra product, turn a product idea into an Asyra App, assess Asyra adoption or optimization in an existing project, diagnose Asyra SDK bugs, maintain app-owned workarounds across upgrades, or design an embedded AI assistant with App prompts, registered tools and provider handoffs. Use for Asyra development and feasibility requests; exclude unrelated development and operating the in-app AI chat.
 ---
 
 # Asyra Skill
@@ -15,7 +15,7 @@ The host remains responsible for reasoning, execution and general product qualit
 ## Trigger Signals
 
 Use for creating an Asyra App, extending an existing Asyra project, integrating
-its public packages, assessing whether Asyra fits an existing product problem,
+its public packages, reviewing existing SDK workarounds, assessing whether Asyra fits an existing product problem,
 or repairing an Asyra-specific behavior.
 
 ## Do Not Use When
@@ -98,6 +98,11 @@ supply package names or an architecture design you can establish yourself.
    - For time-based playback of a host model, use the
      [Simulation SDK](references/sdk/simulation/README.md). For a host-owned
      canvas and custom tool lifetime, use the [Canvas SDK](references/sdk/canvas/README.md).
+   - When an SDK integration breaks or the user asks which workarounds can
+     be removed, follow [Maintain an SDK integration](references/sdk/README.md#maintain-an-sdk-integration).
+     Run the original public operation against the installed package separately
+     from the app path. Use the owning SDK's release and migration guidance for
+     its APIs and documents. Keep product rules and app-owned data with the host.
    - Use the host's package registry or supplied candidate archives. Inspect
      installed versions and declarations. When the SDK covers the request,
      complete and verify that integration in the host's own app. If a required
