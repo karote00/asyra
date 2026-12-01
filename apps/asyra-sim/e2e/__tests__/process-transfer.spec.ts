@@ -63,7 +63,10 @@ test('B01 transfers one cleared interval and repeats the linked run after export
     page.getByLabel('Retained wafer run').locator('option')
   ).toHaveCount(1)
   await page.getByRole('button', { name: 'After strip', exact: true }).click()
-  await page.screenshot({ path: info.outputPath('linked-wafer.png') })
+  await page.screenshot({
+    path: info.outputPath('linked-wafer.png'),
+    animations: 'disabled'
+  })
   const raw = await portable(page)
 
   expect(raw.version).toBe(4)
@@ -186,4 +189,35 @@ test('B01 preserves the source run through transfer cancellation and undo', asyn
     page.getByRole('button', { name: 'Transfer developed pattern' })
   ).toBeVisible()
   await expect(page.getByLabel('Retained exposure')).toHaveValue(id)
+})
+
+test('the example links preserve the project and return to the exposure that produced the mask', async ({
+  page
+}) => {
+  await source(page)
+  const origin = await page.getByLabel('Retained exposure').inputValue()
+
+  await transfer(page)
+  const project = new URL(page.url()).searchParams.get('projectId')
+  const time = page.getByLabel('Exposure (s)', { exact: true })
+
+  await time.fill('5')
+  await time.press('Enter')
+  await page.getByRole('button', { name: 'Run lithography' }).click()
+  await expect(page.getByLabel('Retained exposure')).not.toHaveValue(origin)
+  await expect(page.getByTestId('persistence-status')).toContainText(
+    'Saved locally'
+  )
+  const wafer = page.getByRole('link', { name: 'Wafer etch', exact: true })
+
+  await expect(wafer).toHaveAttribute(
+    'href',
+    new RegExp('projectId=' + project),
+    { timeout: 1200 }
+  )
+  await wafer.click()
+  await expect(page.getByText('Transfer mask', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Lithography', exact: true }).focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Retained exposure')).toHaveValue(origin)
 })

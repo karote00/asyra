@@ -240,8 +240,8 @@ export function OpticalScene({
   return (
     <svg
       ref={svg}
-      viewBox="0 0 768 402"
-      className="block w-full bg-[#10212c]"
+      viewBox="0 0 768 429"
+      className="block max-h-[52svh] w-full bg-[#10212c] @max-[36rem]:[&_text]:text-[20px] @max-[24rem]:[&_text]:text-[28px]"
       role="group"
       aria-label="Light projection and resist cross-section"
       onPointerMove={(e) => {
@@ -290,7 +290,7 @@ export function OpticalScene({
         />
       ))}
       <text x={left} y="28" fill="#a3bbc7" fontSize="12">
-        Wafer cross-section
+        {stage === 3 ? 'Wafer detail' : 'Wafer cross-section'}
       </text>
       <text
         x={left + width}
@@ -299,7 +299,7 @@ export function OpticalScene({
         textAnchor="end"
         fontSize="12"
       >
-        365 nm - two-beam illumination
+        365 nm light
       </text>
       {stage === 3 && depths && (
         <g aria-label="Developed line plan view">
@@ -313,7 +313,7 @@ export function OpticalScene({
             textAnchor="end"
             fontSize="12"
           >
-            Plan view - ideal 18 µm line
+            Plan view - 18 µm line
           </text>
           <rect
             x={left}
@@ -445,6 +445,15 @@ export function OpticalScene({
                   }
                 }}
               >
+                {onMove && (
+                  <rect
+                    x={i === 0 ? -108 : 22}
+                    y="-58"
+                    width="86"
+                    height="64"
+                    fill="transparent"
+                  />
+                )}
                 <path
                   d={i === 0 ? 'M0,-12 L-23,-30 H-52' : 'M0,-12 L23,-30 H52'}
                   stroke={colors[i]}
@@ -452,9 +461,9 @@ export function OpticalScene({
                 />
                 <rect
                   x={i === 0 ? -100 : 30}
-                  y="-44"
+                  y="-47"
                   width="70"
-                  height="27"
+                  height="33"
                   rx="6"
                   fill="#213745"
                   stroke={colors[i]}
@@ -467,7 +476,8 @@ export function OpticalScene({
                   fill="#edf5f8"
                   textAnchor="middle"
                 >
-                  Head {i === 0 ? 'A' : 'B'}
+                  <tspan className="@max-[36rem]:hidden">Head </tspan>
+                  {i === 0 ? 'A' : 'B'}
                 </text>
                 <rect
                   x="-7"
@@ -550,7 +560,7 @@ export function OpticalScene({
           </text>
         </g>
       ))}
-      <text x="384" y="394" fill="#a3bbc7" textAnchor="middle" fontSize="11">
+      <text x="384" y="412" fill="#a3bbc7" textAnchor="middle" fontSize="11">
         Die position (µm)
       </text>
     </svg>

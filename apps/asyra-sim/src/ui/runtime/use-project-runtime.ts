@@ -20,6 +20,13 @@ const emptySnapshot = () => emptyState
 
 const emptySubscribe = () => () => undefined
 
+export function useProjectId(session?: ProjectSession) {
+  return useSyncExternalStore(
+    session?.subscribe ?? emptySubscribe,
+    () => session?.getState().project?.id
+  )
+}
+
 export function useProjectRuntime(
   host: HTMLElement | null,
   onRuntime: (runtime: SimRuntime | null) => void,
@@ -35,6 +42,20 @@ export function useProjectRuntime(
   useEffect(() => {
     if (!host) {
       return
+    }
+
+    // The process workbenches use native DOM controls above a hidden render
+    // surface. Let the browser move focus and activate those controls before
+    // the window-level canvas shortcuts see the event.
+    const nativeNavigation = (event: KeyboardEvent) => {
+      if (['Tab', 'Enter', ' '].includes(event.key)) {
+        event.stopPropagation()
+      }
+    }
+
+    if (example !== 'robot') {
+      document.addEventListener('keydown', nativeNavigation)
+      document.addEventListener('keyup', nativeNavigation)
     }
 
     const controller = new RuntimeController((snapshot, prepared) =>
@@ -143,6 +164,8 @@ export function useProjectRuntime(
       .catch(() => undefined)
 
     return () => {
+      document.removeEventListener('keydown', nativeNavigation)
+      document.removeEventListener('keyup', nativeNavigation)
       window.removeEventListener('beforeunload', beforeUnload)
 
       unsubscribePersistence()

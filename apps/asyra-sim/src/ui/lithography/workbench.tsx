@@ -10,6 +10,43 @@ import { Inspection } from './inspection'
 
 const noop = () => undefined
 
+function OpticalHeader({
+  session,
+  ready,
+  linkedHref,
+  openLinked
+}: {
+  session?: ProjectSession
+  ready: boolean
+  linkedHref?: string
+  openLinked?: () => Promise<void>
+}) {
+  return (
+    <WorkspaceHeader title="Interference lithography">
+      <a
+        href={linkedHref ?? '?example=wafer'}
+        onClick={(event) => {
+          if (
+            linkedHref &&
+            openLinked &&
+            event.button === 0 &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey
+          ) {
+            event.preventDefault()
+            void openLinked()
+          }
+        }}
+      >
+        {linkedHref ? 'Wafer etch' : 'Wafer example'}
+      </a>
+      {session && <ProjectControls session={session} ready={ready} />}
+    </WorkspaceHeader>
+  )
+}
+
 function Experiment({
   runtime,
   session
@@ -19,6 +56,10 @@ function Experiment({
 }) {
   const {
     recipe,
+    viewer,
+    reviewing,
+    linkedRun,
+    currentProjectId,
     runs,
     run,
     transfer,
@@ -44,7 +85,12 @@ function Experiment({
   } = useLithography(runtime, session)
 
   if (!recipe) {
-    return <p>Opening optical project…</p>
+    return (
+      <>
+        <OpticalHeader session={session} ready={false} />
+        <p>Opening optical project…</p>
+      </>
+    )
   }
 
   function transferControls() {
@@ -83,97 +129,131 @@ function Experiment({
     )
   }
 
-  return (
-    <main className="mx-auto max-w-[1440px] p-3 md:p-5">
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <Inspection
-          placement={placement}
-          onPlacementError={onPlacementError}
-          key={run?.id ?? 'setup'}
-          recipe={run?.source ?? recipe}
-          run={run}
-          autoPlay={!!run && run.id === autoplay}
-          onMove={
-            !run && !busy
-              ? (i, h) => {
-                  const next = structuredClone(recipe)
+  const linkedHref =
+    linkedRun && currentProjectId
+      ? '?' +
+        new URLSearchParams({ example: 'wafer', projectId: currentProjectId })
+      : undefined
 
-                  next.heads[i] = h
-                  edit(next)
-                }
-              : undefined
-          }
-        />
-        <aside className="space-y-4 rounded-lg border border-sim-divider bg-sim-surface p-4">
-          <h2>Exposure recipe</h2>
-          <form
-            ref={form}
-            onSubmit={(e) => {
-              e.preventDefault()
-              void execute()
-            }}
-          >
-            <RecipeControls recipe={recipe} disabled={busy} edit={edit} />
-          </form>
-          <div className="flex flex-wrap gap-2">
-            <button
-              disabled={busy}
-              className="bg-sim-accent font-semibold text-white hover:bg-sim-accent-hover"
-              onClick={() => void execute()}
+  return (
+    <>
+      <OpticalHeader
+        session={session}
+        ready
+        linkedHref={linkedHref}
+        openLinked={openWafer}
+      />
+      <main className="mx-auto max-w-[1440px] p-3 md:p-5">
+        <div className="flex flex-col gap-3 lg:grid lg:items-start lg:gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div ref={viewer} className="min-w-0 scroll-mt-16">
+            <Inspection
+              placement={placement}
+              onPlacementError={onPlacementError}
+              key={run?.id ?? 'setup'}
+              recipe={run?.source ?? recipe}
+              run={run}
+              autoPlay={!!run && run.id === autoplay}
+              onMove={
+                !run && !busy
+                  ? (i, h) => {
+                      const next = structuredClone(recipe)
+
+                      next.heads[i] = h
+                      edit(next)
+                    }
+                  : undefined
+              }
             >
-              Run lithography
-            </button>
-            {busy ? (
-              <button onClick={cancel}>Cancel run</button>
-            ) : (
-              <button disabled={!canUndo} onClick={() => void undo()}>
-                Undo
-              </button>
-            )}
+              {run && (
+                <div className="flex flex-wrap items-center gap-2 border-t border-sim-divider px-4 py-3">
+                  <h3 className="mr-1">Wafer etch</h3>
+                  {transferControls()}
+                </div>
+              )}
+            </Inspection>
           </div>
-          {runs.length > 0 && (
-            <label>
-              Retained exposure
-              <select
-                value={run?.id ?? ''}
-                onChange={(e) => selectRun(e.target.value)}
-              >
-                <option value="">Edit source placement</option>
-                {runs.map((r, i) => (
-                  <option value={r.id} key={r.id}>
-                    {'Run ' +
-                      (i + 1) +
-                      ' - ' +
-                      (r.source.velocity ? 'Scan' : 'Stationary') +
-                      ' - ' +
-                      r.source.exposure +
-                      ' s'}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {run && (
-            <div className="space-y-2 border-t border-sim-divider pt-3">
-              <h3>Wafer etch</h3>
-              {transferControls()}
+          <aside className="contents lg:block lg:space-y-4 lg:rounded-lg lg:border lg:border-sim-divider lg:bg-sim-surface lg:p-4">
+            <div className="order-first sticky top-0 z-10 flex min-h-12 items-center gap-2 rounded-lg border border-sim-divider bg-sim-surface px-3 py-2 lg:static lg:min-h-0 lg:border-0 lg:p-0">
+              <strong className="mr-auto text-sm lg:hidden">Lithography</strong>
+              {reviewing && run ? (
+                <button
+                  className="whitespace-nowrap bg-sim-accent px-2.5 font-semibold text-white hover:bg-sim-accent-hover"
+                  onClick={() => edit(run.source)}
+                >
+                  Use this recipe
+                </button>
+              ) : (
+                <button
+                  disabled={busy}
+                  className="whitespace-nowrap bg-sim-accent px-2.5 font-semibold text-white hover:bg-sim-accent-hover"
+                  onClick={() => void execute()}
+                >
+                  {busy ? 'Running…' : 'Run lithography'}
+                </button>
+              )}
+              {busy ? (
+                <button onClick={cancel}>Cancel run</button>
+              ) : (
+                <button disabled={!canUndo} onClick={() => void undo()}>
+                  Undo
+                </button>
+              )}
             </div>
-          )}
-          {error && (
-            <p role="alert" className="text-sm">
-              {error}
-            </p>
-          )}
-          {saveFailed && (
-            <button onClick={() => void retry()}>Retry saving</button>
-          )}
-        </aside>
-      </div>
-      <p className="mt-3 text-xs text-sim-muted">
-        Synthetic positive resist - scalar paraxial model - index-matched
-        layers. The depth axis is enlarged.
-      </p>
-    </main>
+            <div className="min-w-0 space-y-4 rounded-lg border border-sim-divider bg-sim-surface p-4 lg:rounded-none lg:border-0 lg:p-0">
+              <h2>{reviewing ? 'Saved exposure recipe' : 'Exposure recipe'}</h2>
+              <form
+                ref={form}
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void execute()
+                }}
+              >
+                <RecipeControls
+                  key={reviewing ? run?.id : 'edit'}
+                  recipe={run?.source ?? recipe}
+                  disabled={busy || reviewing}
+                  edit={edit}
+                />
+              </form>
+              {runs.length > 0 && (
+                <label>
+                  Retained exposure
+                  <select
+                    value={run?.id ?? ''}
+                    onChange={(e) => selectRun(e.target.value)}
+                  >
+                    <option value="">Edit source placement</option>
+                    {runs.map((r, i) => (
+                      <option value={r.id} key={r.id}>
+                        {'Run ' +
+                          (i + 1) +
+                          ' - ' +
+                          (r.source.velocity ? 'Scan' : 'Stationary') +
+                          ' - ' +
+                          r.source.exposure +
+                          ' s'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {error && (
+                <p role="alert" className="text-sm">
+                  {error}
+                </p>
+              )}
+              {saveFailed && (
+                <button onClick={() => void retry()}>Retry saving</button>
+              )}
+            </div>
+          </aside>
+        </div>
+        <p className="mt-3 text-xs text-sim-muted">
+          Synthetic positive resist - scalar paraxial model - index-matched
+          layers. The depth axis is enlarged.
+        </p>
+      </main>
+    </>
   )
 }
 
@@ -183,15 +263,9 @@ export function LithographyWorkbench() {
 
   return (
     <div className="min-h-dvh bg-sim-page text-sim-text">
-      <WorkspaceHeader title="Interference lithography">
-        <a href="?example=wafer">Wafer etch</a>
-        {resources && (
-          <ProjectControls
-            session={resources.session}
-            ready={lifecycle.status === 'ready'}
-          />
-        )}
-      </WorkspaceHeader>
+      {(!lifecycle.runtime || lifecycle.status !== 'ready' || !resources) && (
+        <OpticalHeader session={resources?.session} ready={false} />
+      )}
       <div
         ref={setHost}
         className="pointer-events-none absolute size-px overflow-hidden opacity-0"

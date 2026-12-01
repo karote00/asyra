@@ -10,9 +10,12 @@ import type { ProjectSession } from '../../storage/project-session'
 import { transferOpening } from '../../analysis/lithography/transfer'
 import type { OpticalRecipe } from '../../analysis/lithography/model'
 
+import { useProjectId } from '../runtime/use-project-runtime'
+
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 export function useLithography(runtime: SimRuntime, session: ProjectSession) {
+  const currentProjectId = useProjectId(session)
   const { recipe, runs, linkedRun } = useSyncExternalStore(
     runtime.opticalView.subscribe,
     runtime.opticalView.getSnapshot
@@ -21,7 +24,9 @@ export function useLithography(runtime: SimRuntime, session: ProjectSession) {
     (listen) => runtime.views.subscribe((s) => s.historyDepth, listen),
     runtime.getHistoryDepth
   )
-  const [selected, select] = useState<string | null>(null),
+  const [selected, select] = useState<string | null>(() =>
+      new URLSearchParams(location.search).get('exposureId')
+    ),
     [autoplay, setAutoplay] = useState(''),
     [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false),
@@ -43,6 +48,8 @@ export function useLithography(runtime: SimRuntime, session: ProjectSession) {
     selected === ''
       ? undefined
       : (runs.find((r) => r.id === selected) ?? runs.at(-1))
+  const reviewing = !!run && autoplay !== run.id
+  const viewer = useRef<HTMLDivElement>(null)
   const transfer = useMemo(() => {
     if (!run) {
       return null
@@ -83,6 +90,16 @@ export function useLithography(runtime: SimRuntime, session: ProjectSession) {
   async function execute() {
     if (running.current || !form.current?.reportValidity()) {
       return
+    }
+
+    if (reviewing) {
+      return
+    }
+
+    const top = viewer.current?.getBoundingClientRect().top
+
+    if (top !== undefined && (top < 0 || top > window.innerHeight / 2)) {
+      viewer.current?.scrollIntoView({ block: 'start' })
     }
 
     running.current = true
@@ -136,6 +153,10 @@ export function useLithography(runtime: SimRuntime, session: ProjectSession) {
 
   return {
     recipe,
+    viewer,
+    reviewing,
+    linkedRun,
+    currentProjectId,
     runs,
     run,
     transfer,

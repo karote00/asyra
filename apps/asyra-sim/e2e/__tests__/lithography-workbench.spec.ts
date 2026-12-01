@@ -215,3 +215,166 @@ test('unrecognized example names still open the default wafer workflow', async (
     page.getByRole('heading', { name: 'Wafer oxide etch', exact: true })
   ).toBeVisible()
 })
+
+test('keeps the start action, head labels and playback in reach from the narrow recipe', async ({
+  page
+}, info) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  const size = { width: 320, height: 568 }
+
+  await page.setViewportSize(size)
+  await open(page)
+  const start = page.getByRole('button', { name: 'Run lithography' })
+
+  await expect(start).toBeInViewport({ ratio: 1, timeout: 1200 })
+  const head = page.getByRole('button', { name: 'Move head 1' }).locator('text')
+  const pixels = await head.evaluate(
+    (el) =>
+      parseFloat(getComputedStyle(el).fontSize) *
+      ((el as unknown as SVGGraphicsElement).getScreenCTM()?.a ?? 0)
+  )
+
+  expect(pixels).toBeGreaterThanOrEqual(10)
+  const plot = page.getByLabel('Light projection and resist cross-section')
+  const axis = await plot
+    .getByText('Die position (µm)', { exact: true })
+    .boundingBox()
+  const tick = await plot.getByText('0', { exact: true }).boundingBox()
+
+  if (!axis || !tick) {
+    throw new Error('Missing wafer axis')
+  }
+
+  expect(axis.y).toBeGreaterThanOrEqual(tick.y + tick.height)
+
+  await page.getByText('Projection heads and scan', { exact: true }).click()
+  const shutter = page.getByLabel('Shutter open (%)')
+
+  await shutter.scrollIntoViewIfNeeded()
+  await expect(start).toBeInViewport({ ratio: 1 })
+  await start.click()
+  await expect(
+    page.getByRole('button', { name: 'Pause', exact: true })
+  ).toBeEnabled()
+  await expect(
+    page.getByLabel('Light projection and resist cross-section')
+  ).toBeInViewport({ ratio: 0.85 })
+  await page.getByRole('button', { name: 'Development', exact: true }).click()
+  await expect(page.getByLabel('Developed widths')).toContainText('1.27 µm')
+  await expect(page.getByTestId('through-opening')).toBeInViewport()
+  await page.screenshot({
+    path: info.outputPath('narrow-development.png'),
+    animations: 'disabled'
+  })
+  const next = page
+    .getByLabel('Process viewer')
+    .getByRole('button', { name: 'Transfer developed pattern' })
+
+  await expect(next).toBeVisible({ timeout: 1200 })
+  await next.click()
+  await page.getByRole('button', { name: 'Create wafer mask' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Open wafer etch' })
+  ).toBeEnabled()
+})
+
+test('shows the saved settings when revisiting an exposure and can reuse them for the next run', async ({
+  page
+}) => {
+  await open(page)
+  await solve(page)
+  const original = await page.getByLabel('Retained exposure').inputValue()
+
+  await edit(page, 'Exposure (s)', '5')
+  await solve(page)
+  await page.getByLabel('Retained exposure').selectOption(original)
+  const exposure = page.getByLabel('Exposure (s)', { exact: true })
+
+  await expect(exposure).toHaveValue('3', { timeout: 1200 })
+  await expect(exposure).toBeDisabled()
+  await page.getByRole('button', { name: 'Use this recipe' }).click()
+  await expect(exposure).toBeEnabled()
+  await expect(exposure).toHaveValue('3')
+  await solve(page)
+  await expect(
+    page.getByLabel('Retained exposure').locator('option:checked')
+  ).toContainText('3 s')
+})
+
+for (const screen of [
+  { width: 473, height: 676, theme: 'dark', stage: 'Projection', unit: 'W/m²' },
+  {
+    width: 768,
+    height: 1024,
+    theme: 'light',
+    stage: 'Absorption',
+    unit: 'MW/m³'
+  },
+  { width: 1366, height: 768, theme: 'dark', stage: 'Exposure', unit: 'J/m²' },
+  { width: 1728, height: 878, theme: 'light', stage: 'Development', unit: 'nm' }
+] as const) {
+  test(
+    'reaches ' + screen.stage + ' by keyboard at ' + screen.width + ' px',
+    async ({ page }, info) => {
+      await page.setViewportSize({ width: screen.width, height: screen.height })
+      await page.emulateMedia({ colorScheme: screen.theme })
+      await open(page)
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-theme',
+        screen.theme
+      )
+      const start = page.getByRole('button', { name: 'Run lithography' })
+      const scene = page.getByLabel('Light projection and resist cross-section')
+
+      await expect(start).toBeInViewport({ ratio: 1 })
+      await expect(scene).toBeInViewport({ ratio: 1 })
+      if (screen.width === 473) {
+        await page.screenshot({ path: info.outputPath('projection-setup.png') })
+      }
+
+      await page.keyboard.press('Tab')
+      await expect(
+        page.getByRole('link', { name: 'Wafer example' })
+      ).toBeFocused()
+      for (
+        let i = 0;
+        i < 12 &&
+        !(await start.evaluate((el) => el === document.activeElement));
+        i++
+      ) {
+        await page.keyboard.press('Tab')
+      }
+
+      await expect(start).toBeFocused()
+      await page.keyboard.press('Enter')
+      const stage = page.getByRole('button', {
+        name: screen.stage,
+        exact: true
+      })
+
+      await stage.focus()
+      await page.keyboard.press('Space')
+      await expect(stage).toHaveAttribute('aria-pressed', 'true')
+      await expect(page.getByLabel('Optical reading')).toContainText(
+        screen.unit
+      )
+      await expect(scene).toBeInViewport({ ratio: 0.9 })
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth)
+      ).toBeLessThanOrEqual(screen.width)
+      await page.screenshot({
+        path: info.outputPath(screen.stage.toLowerCase() + '.png'),
+        animations: 'disabled'
+      })
+      const playhead = page.getByRole('slider', { name: 'Process playback' })
+
+      await playhead.focus()
+      const before = await playhead.inputValue()
+
+      await page.keyboard.press(
+        screen.stage === 'Development' ? 'ArrowLeft' : 'ArrowRight'
+      )
+      await expect(playhead).not.toHaveValue(before)
+    }
+  )
+}

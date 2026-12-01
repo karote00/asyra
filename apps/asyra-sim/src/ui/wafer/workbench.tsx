@@ -15,7 +15,7 @@ import {
 import { downloadText } from '../projects/download-project'
 import { WorkspaceHeader } from '../shell/workspace-header'
 import { ProjectControls } from '../projects/project-controls'
-import { useProjectRuntime } from '../runtime/use-project-runtime'
+import { useProjectId, useProjectRuntime } from '../runtime/use-project-runtime'
 import {
   maskText,
   recipeFields,
@@ -890,7 +890,17 @@ export function WaferWorkbench() {
     'wafer'
   )
 
-  const projectId = resources?.session.getState().project?.id
+  const projectId = useProjectId(resources?.session)
+
+  const optical = lifecycle.runtime?.opticalView.getSnapshot()
+  const opticalParams = new URLSearchParams({ example: 'lithography' })
+
+  if (optical?.recipe && projectId) {
+    opticalParams.set('projectId', projectId)
+    if (optical.linkedRun) {
+      opticalParams.set('exposureId', optical.linkedRun)
+    }
+  }
 
   return (
     <div className="min-h-dvh bg-sim-page text-sim-text">
@@ -899,19 +909,7 @@ export function WaferWorkbench() {
           aria-label="Examples"
           className="flex items-center gap-5 max-[520px]:flex-col max-[520px]:items-start max-[520px]:gap-0 max-[520px]:text-xs"
         >
-          <a
-            href={
-              lifecycle.runtime?.opticalView.getSnapshot().recipe && projectId
-                ? '?' +
-                  new URLSearchParams({
-                    example: 'lithography',
-                    projectId
-                  })
-                : '?example=lithography'
-            }
-          >
-            Lithography
-          </a>
+          <a href={'?' + opticalParams}>Lithography</a>
           <a href="?example=robot">
             Robot arm<span className="max-[520px]:sr-only"> example</span>
           </a>

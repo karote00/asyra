@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 92,
+  "revision": 93,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -1736,104 +1736,104 @@
         "criterionId": "head-pose",
         "kind": "automated",
         "status": "passed",
-        "binding": "6defca712da0e86a52d18df709370e8193a5e295b4af7e08a7e46f95c660381c",
+        "binding": "0357c5157469426e3fd8547b4570159f0c43418d1bef74d9b3949ef077f4843a",
         "actor": "playwright",
-        "executionId": "d93858f7-d1d9-4202-916b-bcebba967cda",
+        "executionId": "f7648342-8232-4f47-8ef7-1b2aed174941",
         "caseId": "6f7a5294eb43885a9215e99b692b36d88a5377d74ce9aec5169ea8b9f257ef28",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:47:01.268Z"
+        "at": "2026-12-01T18:26:52.999Z"
       },
       {
         "nodeId": "lithography-workbench",
         "criterionId": "l06-stages",
         "kind": "automated",
         "status": "passed",
-        "binding": "0034313429a3a9a3efdcdca6f87f292315f7e061db414180922cff42680d784e",
+        "binding": "db870f703f8da02e392479942e86ffd6cb96fb9803c256e299cf764263629693",
         "actor": "playwright",
-        "executionId": "d93858f7-d1d9-4202-916b-bcebba967cda",
+        "executionId": "f7648342-8232-4f47-8ef7-1b2aed174941",
         "caseId": "501dd9394f2bb5119a978570416fc78a1ccedadb17d9925306ced03f3d6d0437",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:47:01.268Z"
+        "at": "2026-12-01T18:26:53.000Z"
       },
       {
         "nodeId": "lithography-workbench",
         "criterionId": "l06-playback",
         "kind": "automated",
         "status": "passed",
-        "binding": "0034313429a3a9a3efdcdca6f87f292315f7e061db414180922cff42680d784e",
+        "binding": "db870f703f8da02e392479942e86ffd6cb96fb9803c256e299cf764263629693",
         "actor": "playwright",
-        "executionId": "d93858f7-d1d9-4202-916b-bcebba967cda",
+        "executionId": "f7648342-8232-4f47-8ef7-1b2aed174941",
         "caseId": "7503b76f5cf394bcb517f419a5993bd9e84f9ef951d445adac6b9f70404c955f",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:47:01.268Z"
+        "at": "2026-12-01T18:26:53.000Z"
       },
       {
         "nodeId": "lithography-workbench",
         "criterionId": "l06-paired",
         "kind": "automated",
         "status": "passed",
-        "binding": "0034313429a3a9a3efdcdca6f87f292315f7e061db414180922cff42680d784e",
+        "binding": "db870f703f8da02e392479942e86ffd6cb96fb9803c256e299cf764263629693",
         "actor": "playwright",
-        "executionId": "d93858f7-d1d9-4202-916b-bcebba967cda",
+        "executionId": "f7648342-8232-4f47-8ef7-1b2aed174941",
         "caseId": "54ce4a827e406b28575f51dc0090e352ffcbcf4061d59a2d104aaa195d809853",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:47:01.268Z"
+        "at": "2026-12-01T18:26:53.000Z"
       },
       {
         "nodeId": "lithography-workbench",
         "criterionId": "l06-lifecycle",
         "kind": "automated",
         "status": "passed",
-        "binding": "0034313429a3a9a3efdcdca6f87f292315f7e061db414180922cff42680d784e",
+        "binding": "db870f703f8da02e392479942e86ffd6cb96fb9803c256e299cf764263629693",
         "actor": "playwright",
-        "executionId": "d93858f7-d1d9-4202-916b-bcebba967cda",
+        "executionId": "f7648342-8232-4f47-8ef7-1b2aed174941",
         "caseId": "6fb82c6df5baff8dc3fbd51cae0a8a944e72bdad44f8e251bef77d054f7feba6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:47:01.268Z"
+        "at": "2026-12-01T18:26:53.000Z"
       },
       {
         "nodeId": "transfer",
         "criterionId": "b01-replay",
         "kind": "automated",
         "status": "passed",
-        "binding": "b353ee87883230246de53f5fb3d5dc16829e97b5ac35689907c3ac32abfa453e",
+        "binding": "7f675735c32a92f30b8756ae63bf1df84d72faa894d5e7ae76760f4510a836b3",
         "actor": "playwright",
-        "executionId": "d93858f7-d1d9-4202-916b-bcebba967cda",
+        "executionId": "f7648342-8232-4f47-8ef7-1b2aed174941",
         "caseId": "dd35aa9b668efe6c86f0fc4a48a10e1148aa9d16b42bb4b69a06cc3c0723c14e",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:47:01.268Z"
+        "at": "2026-12-01T18:26:53.000Z"
       },
       {
         "nodeId": "transfer",
         "criterionId": "b01-reject",
         "kind": "automated",
         "status": "passed",
-        "binding": "b353ee87883230246de53f5fb3d5dc16829e97b5ac35689907c3ac32abfa453e",
+        "binding": "7f675735c32a92f30b8756ae63bf1df84d72faa894d5e7ae76760f4510a836b3",
         "actor": "playwright",
-        "executionId": "d93858f7-d1d9-4202-916b-bcebba967cda",
+        "executionId": "f7648342-8232-4f47-8ef7-1b2aed174941",
         "caseId": "2142c22d6db452f893b51191ffe7462e291248a54eb51e42cee249ce74a8fd30",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:47:01.268Z"
+        "at": "2026-12-01T18:26:53.000Z"
       },
       {
         "nodeId": "transfer",
         "criterionId": "b01-undo",
         "kind": "automated",
         "status": "passed",
-        "binding": "b353ee87883230246de53f5fb3d5dc16829e97b5ac35689907c3ac32abfa453e",
+        "binding": "7f675735c32a92f30b8756ae63bf1df84d72faa894d5e7ae76760f4510a836b3",
         "actor": "playwright",
-        "executionId": "d93858f7-d1d9-4202-916b-bcebba967cda",
+        "executionId": "f7648342-8232-4f47-8ef7-1b2aed174941",
         "caseId": "048812b540aa91b42c60857a2b612ae0fc0c3b55afa4a44e1595138c49026365",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T17:47:01.268Z"
+        "at": "2026-12-01T18:26:53.000Z"
       },
       {
         "nodeId": "lithography-feasibility",

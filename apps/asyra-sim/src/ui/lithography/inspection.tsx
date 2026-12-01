@@ -1,5 +1,5 @@
 import { transferMask } from '../shared/process-materials'
-import { useEffect, useRef, useState, useMemo } from 'react'
+import { useEffect, useRef, useState, useMemo, type ReactNode } from 'react'
 import type { PlacementActions } from '../../features/optical-placement'
 import { PlaybackClock } from '@asyra/simulation'
 import type { OpticalRun } from '../../analysis/lithography/process'
@@ -36,6 +36,7 @@ function maskWidths(run: OpticalRun, t: number) {
 }
 
 export function Inspection({
+  children,
   recipe,
   run,
   autoPlay,
@@ -45,6 +46,7 @@ export function Inspection({
 }: {
   placement: PlacementActions
   onPlacementError: (e: unknown) => void
+  children?: ReactNode
   recipe: OpticalRecipe
   run?: OpticalRun
   autoPlay: boolean
@@ -131,7 +133,7 @@ export function Inspection({
   )
   const reading = useMemo(() => {
     if (!frame) {
-      return 'Drag a head or use the source controls to set its position.'
+      return 'Drag a head to aim the light, or run the default recipe.'
     }
 
     if (stage === 0) {
@@ -165,7 +167,7 @@ export function Inspection({
 
   return (
     <section
-      className="min-w-0 overflow-hidden rounded-lg border border-sim-divider bg-sim-surface"
+      className="@container min-w-0 overflow-hidden rounded-lg border border-sim-divider bg-sim-surface"
       aria-label="Process viewer"
     >
       <div className="flex items-center justify-between gap-2 border-b border-sim-divider px-4 py-3">
@@ -201,23 +203,24 @@ export function Inspection({
         ))}
       </div>
       <div className="space-y-3 p-4">
-        <div className="flex flex-wrap gap-1">
-          {stageNames.map((name, i) => (
-            <button
-              key={name}
-              disabled={!run}
-              aria-pressed={stage === i}
-              className={
-                stage === i
-                  ? 'bg-sim-selected text-sim-selected-text border-sim-focus font-bold'
-                  : ''
-              }
-              onClick={() => seek(stageTimes[i])}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
+        {run && (
+          <div className="grid grid-cols-2 gap-1 @min-[28rem]:flex @min-[28rem]:flex-wrap">
+            {stageNames.map((name, i) => (
+              <button
+                key={name}
+                aria-pressed={stage === i}
+                className={
+                  stage === i
+                    ? 'bg-sim-selected text-sim-selected-text border-sim-focus font-bold'
+                    : ''
+                }
+                onClick={() => seek(stageTimes[i])}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
         <output className="block font-semibold" aria-label="Optical reading">
           {reading}
         </output>
@@ -262,6 +265,13 @@ export function Inspection({
                 onChange={(e) => seek(Number(e.target.value))}
               />
             </div>
+            {stage < 2 && (
+              <p className="text-xs text-sim-secondary">
+                {stage === 0
+                  ? 'Brighter violet shows stronger light inside the resist.'
+                  : 'Brighter teal shows where the resist absorbs more light.'}
+              </p>
+            )}
             {stage === 2 && (
               <p className="text-xs text-sim-secondary">
                 Amber shows unreacted resist. Dark regions received more
@@ -285,6 +295,7 @@ export function Inspection({
           </>
         )}
       </div>
+      {children}
     </section>
   )
 }

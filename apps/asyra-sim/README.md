@@ -24,7 +24,9 @@ projected light, absorbed power, exposure and developed pattern on the same
 lateral axis. **Development** aligns the plan view with a cross-section through
 the dashed line. For a single through-opening, select **Transfer developed
 pattern**, **Create wafer mask** and **Open wafer etch**. The wafer uses the
-measured opening on every printable die. The linked project retains both runs.
+measured opening on every printable die. Its **Lithography** link returns to the
+exposure that produced the mask. Selecting a retained exposure shows its saved
+settings. Select **Use this recipe** to use those settings for a new run.
 The synthetic resist parameters and ideal 18 µm line transfer support numerical
 experiments. Real process prediction requires material and tool calibration.
 
