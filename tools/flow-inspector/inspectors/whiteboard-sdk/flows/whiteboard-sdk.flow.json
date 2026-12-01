@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 201,
+  "revision": 211,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; SDK extraction is separately planned.",
@@ -71,7 +71,9 @@
         ],
         "implementationRefs": [
           "apps/asyra-whiteboard/src/controllers/board.ts",
-          "apps/asyra-whiteboard/src/features/commands.ts"
+          "apps/asyra-whiteboard/src/features/commands.ts",
+          "apps/asyra-whiteboard/src/config/shortcuts.ts",
+          "apps/asyra-whiteboard/src/features/shortcuts.ts"
         ],
         "actions": []
       },
@@ -407,7 +409,8 @@
           "conditions": [
             "Only after registration and awaited prior teardown",
             "App-relative APP_URL configuration is shared by Vite and Playwright; invalid settings fail with actionable setup instructions",
-            "Standalone and embedded consumers share mountWorkspace; validate presentation before opening providers"
+            "Standalone and embedded consumers share mountWorkspace; validate presentation before opening providers",
+            "Register shortcut Features before Core startup; unregister input before teardown and let Core drain retired Feature execution"
           ],
           "bypasses": [
             "Invalid configuration rejects startup"
@@ -450,22 +453,26 @@
             "Editable session and valid tool policy",
             "Resize fixes the opposite anchor in world/parent coordinates; rotation preserves center; Shift constrains proportions or 15-degree increments; preview cancel restores canonical state",
             "Camera zoom uses actual viewport center; navigation reveals retained projected geometry; modifier-safe shortcuts do not enter from text fields or overlays",
-            "Image insertion centers world dimensions at the current viewport center, including non-unit zoom"
+            "Image insertion centers world dimensions at the current viewport center, including non-unit zoom",
+            "Physical keyboard shortcuts enter through Core Input System registration and Feature execution, independent of the active text layout; held releases/repeats, editable/modal targets, IME composition and foreign hosts are admitted explicitly"
           ],
           "bypasses": [
             "Read-only and invalid commands reject; camera is local"
           ],
           "allowedContributors": [
-            "App controllers and public Feature registration"
+            "App controllers and public Feature registration",
+            "Core Input System key map and normalized held keyboard metadata"
           ],
           "forbiddenContributors": [
-            "Direct SDK writes or a second history stack"
+            "Direct SDK writes or a second history stack",
+            "Parallel window keyboard listeners or character-based shortcut matching"
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
             "apps/asyra-whiteboard/src/features",
             "apps/asyra-whiteboard/src/controllers",
-            "apps/asyra-whiteboard/src/domain/transform.ts"
+            "apps/asyra-whiteboard/src/domain/transform.ts",
+            "apps/asyra-whiteboard/src/config/shortcuts.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -1186,64 +1193,66 @@
       {
         "nodeId": "compose",
         "criterionId": "proof",
-        "binding": "4a3434da09d0c805c6188184695af13652b4f14bb49e5a91cb81fad03bd8477f",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-compose-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "binding": "82eb36b6008601e0c4f689cbff173646dc24701921ff777df6e01acc862a9aa9",
+        "actor": "Codex - Whiteboard task owner",
+        "at": "2026-12-01T03:05:16.075Z",
+        "summary": "Focused shortcut correction passes 10 workspace tests, 10 browser cases and 3 packed SDK cases; types, lint, naming and SDK build pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/whiteboard-input-shortcuts/unit-final.log",
+          "tmp/whiteboard-input-shortcuts/final.log",
+          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
         ],
-        "at": "2026-11-30T21:11:09.438Z"
+        "executionId": "whiteboard-shortcuts-20261201",
+        "caseId": "whiteboard-compose-cases"
       },
       {
         "nodeId": "compose",
         "criterionId": "review",
-        "binding": "4cabea84e24f4da7d475837a9c3b607bdd03f5bb4ecab0cd90ef354c246d497f",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "binding": "1a4263e4f3723396fa3c73f67e636a00179256e156a2d0f79c363d513f51e48e",
+        "actor": "Codex - Whiteboard task owner",
+        "at": "2026-12-01T03:05:16.080Z",
+        "summary": "Reviewed Core registration before startup, physical-key admission, Feature/controller handoff, editable/modal/read-only isolation and awaited Core teardown.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
-        ],
-        "at": "2026-11-30T21:11:09.471Z"
+          "tmp/whiteboard-input-shortcuts/unit-final.log",
+          "tmp/whiteboard-input-shortcuts/final.log",
+          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
+        ]
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
-        "binding": "5110268e3c5bac5db24f2edb603b3fec710b6c703b312c3a8267599421ec804d",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-intent-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "binding": "a7f6bea444ea6f4aac59e3d80dc20f6fd0a0ca1ef53426d4b50d8a764a864689",
+        "actor": "Codex - Whiteboard task owner",
+        "at": "2026-12-01T03:05:16.088Z",
+        "summary": "Focused shortcut correction passes 10 workspace tests, 10 browser cases and 3 packed SDK cases; types, lint, naming and SDK build pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/whiteboard-input-shortcuts/unit-final.log",
+          "tmp/whiteboard-input-shortcuts/final.log",
+          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
         ],
-        "at": "2026-11-30T21:11:09.442Z"
+        "executionId": "whiteboard-shortcuts-20261201",
+        "caseId": "whiteboard-intent-cases"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
-        "binding": "c620702fdb22155cd798ae9629a0529afdf865946cd50e895ef67b5cc14d5610",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "binding": "9d53d8f6078baf372ffb94ee2554066490a522dc0dcf4734bf27fc43aeea8ed3",
+        "actor": "Codex - Whiteboard task owner",
+        "at": "2026-12-01T03:05:16.092Z",
+        "summary": "Reviewed Core registration before startup, physical-key admission, Feature/controller handoff, editable/modal/read-only isolation and awaited Core teardown.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
-        ],
-        "at": "2026-11-30T21:11:09.474Z"
+          "tmp/whiteboard-input-shortcuts/unit-final.log",
+          "tmp/whiteboard-input-shortcuts/final.log",
+          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
+        ]
       },
       {
         "nodeId": "write",
@@ -1310,33 +1319,34 @@
       {
         "nodeId": "present",
         "criterionId": "proof",
-        "binding": "aaa823b8aedc8f522559c0a3bf09794c7d75f32d7b6db1167b3054d759bae99e",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-present-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "binding": "27a9353dc35e912da41654eed5e98ecfac2b08bd9c47b32f2eb44929a12f427e",
+        "actor": "Codex - Whiteboard task owner",
+        "at": "2026-12-01T03:05:16.098Z",
+        "summary": "Focused shortcut correction passes 10 workspace tests, 10 browser cases and 3 packed SDK cases; types, lint, naming and SDK build pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/whiteboard-input-shortcuts/unit-final.log",
+          "tmp/whiteboard-input-shortcuts/final.log",
+          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
         ],
-        "at": "2026-11-30T21:11:09.452Z"
+        "executionId": "whiteboard-shortcuts-20261201",
+        "caseId": "whiteboard-present-cases"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
-        "binding": "7d5478834a67560a1a6afb1d51344eb9fce2bd6215499a6eae7010a89230f737",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "binding": "ae578a0e1ac2940ce54e4fb5c070d94d88ae9504b0d709da2698d08eb01e7e38",
+        "actor": "Codex - Whiteboard task owner",
+        "at": "2026-12-01T03:05:16.102Z",
+        "summary": "Reviewed Core registration before startup, physical-key admission, Feature/controller handoff, editable/modal/read-only isolation and awaited Core teardown.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
-        ],
-        "at": "2026-11-30T21:11:09.485Z"
+          "tmp/whiteboard-input-shortcuts/unit-final.log",
+          "tmp/whiteboard-input-shortcuts/final.log",
+          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
+        ]
       },
       {
         "nodeId": "persist",
@@ -1532,11 +1542,11 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "72e67467429d54d97555ecfaf420a4cce28b45b9609bcd3bb79de8eed0ae7baf"
       },
       {
         "nodeId": "intent",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "93dfe2283a803c82e4115d00f505bfd4f301a0277f47e0f01e1a6af1cc710f64"
       },
       {
         "nodeId": "write",
@@ -1548,7 +1558,7 @@
       },
       {
         "nodeId": "present",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "c0473af71ae8c2520913b507f2b336f7ea2fe30d314dc9fb2ca303db8306dec4"
       },
       {
         "nodeId": "persist",

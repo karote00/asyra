@@ -34,7 +34,10 @@ v1 commitments. This customer hypothesis still needs design-partner validation.
 
 Desktop Chrome, Safari and Firefox are the proposed supported browser set;
 mobile touch and stylus require an explicit device qualification pass before a
-support promise. Keyboard access and IME-safe text editing are v1 requirements.
+support promise. Keyboard access and IME-safe text editing are v1 requirements. Shortcuts use
+Core Input System physical keys and Feature execution, independent of the text
+input layout. Editable fields, contenteditable surfaces and modal controls retain
+native editing; releasing or holding a tool key must not dispatch another switch.
 Use English and Traditional Chinese IME cases. Do not promise screen-reader
 canvas parity without a tested accessible object-navigation alternative.
 

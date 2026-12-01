@@ -301,6 +301,36 @@ test(
         preserved: 'First',
         recovered: 'Shared'
       })
+      const canvas = page
+        .frameLocator('iframe')
+        .first()
+        .getByRole('application')
+
+      const key = async (code, value) => {
+        await canvas.dispatchEvent('keydown', { code, key: value })
+        await canvas.dispatchEvent('keyup', { code, key: value })
+      }
+
+      await canvas.focus()
+      await key('KeyR', 'ㄐ')
+      await expect
+        .poll(() => page.evaluate(() => globalThis.fixture.editor.getTool()))
+        .toBe('rectangle')
+      assert.equal(
+        await page.evaluate(() => globalThis.fixture.second.getTool()),
+        'select'
+      )
+      await page.evaluate(() => globalThis.fixture.editor.setReadOnly(true))
+      await key('KeyH', 'ㄘ')
+      await expect
+        .poll(() => page.evaluate(() => globalThis.fixture.editor.getTool()))
+        .toBe('hand')
+      await key('KeyD', 'ㄎ')
+      assert.equal(
+        await page.evaluate(() => globalThis.fixture.editor.getTool()),
+        'hand'
+      )
+      await page.evaluate(() => globalThis.fixture.editor.setReadOnly(false))
       await page.evaluate(() => {
         const input = globalThis.document.createElement('input')
 

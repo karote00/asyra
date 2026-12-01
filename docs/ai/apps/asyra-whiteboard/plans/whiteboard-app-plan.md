@@ -623,3 +623,69 @@ A7 integration completed on 2026-12-01: PR #385 merged into main as
 on head `7e8e521d37dffc782307f11659fc507a2215adb0`. Unselected checks remain
 explicitly skipped by the scope contract. SDK delivery continues in its separate
 plan and pull request; no registry publication or deployment was performed.
+
+
+### A6 shortcut input correction - 2026-12-01
+
+The manual follow-up reproduces a missing Input System integration: the React
+view compared keyboard characters, so Traditional Chinese layout tool and edit
+keys failed while the existing English-only browser test passed.
+
+Bounded correction: App shortcut configuration, Feature registration, workspace
+lifetime, toolbar hints and their direct unit/browser/SDK consumers. Use Core's
+public keyMap, registerInputKeyCombinations and defineFeature, following Design's
+held-key admission and immediate history route. Input owns physical-key
+normalization; App admission excludes editable/modal targets, composition,
+foreign hosts and unwanted modifiers; Feature invokes the existing controller.
+Workspace teardown unregisters input and Core drains its Feature. No new
+Framework behavior, dependencies, saved identities or keyboard layout is added.
+New runtime-only identifiers live at the App shortcut configuration owner.
+
+Intent step: preserve current keys, field/modal isolation, read-only command
+policy, gesture cancellation, one Undo per edit, clipboard activation and SDK
+isolation. Compose owns registration/teardown; present consumes the same tool
+key descriptors and removes its parallel DOM keyboard handler. Formal red cases
+cover Chinese tool/edit keys and mounting/disposal. Required focused gates are
+shortcut/workspace tests, keyboard and transform browser cases, SDK consumer
+isolation, App type/lint, naming and Flow validation. Stop after these cases
+pass and the live 5198 instance serves the correction; unrelated owner audits
+and full repository validation are excluded.
+
+Bounded iteration review: Core closes registration at start, so compose creates
+the controller and registers its Feature before awaiting session.start; room
+activation remains after startup. The real browser now passes all nine Chinese
+tool keys. Remaining test corrections are evidence boundaries: dispatch into
+the actual canvas rather than its foreign host, await each Feature/React turn,
+and assert duplicate object count rather than an unspecified navigation order.
+The first red run already proves absent duplicate behavior (one object remains).
+Next gates stay on workspace lifecycle, physical edit/history keys and input
+isolation; no product fallback or unrelated implementation is introduced.
+
+The clipboard regression now verifies the exported canonical node identity after
+one Undo: the original remains and the pasted copy is absent. This strengthens
+the old status-text assertion, which prescribed an empty selection rather than
+the document result. No selection implementation was changed to satisfy it.
+
+Correction qualification: 10 workspace/embedded cases, 10 focused browser cases
+and 3 packed-consumer cases pass. Chinese physical tool/edit keys, English
+shortcuts, native clipboard identity after Undo, transform cancellation, text
+composition, editable/modal controls, host/board isolation, read-only tools,
+React development/production mounting and retired-controller isolation are
+covered. App types, changed-file lint, naming, SDK build and Flow admission pass.
+Evidence is retained at main-repository `tmp/whiteboard-input-shortcuts/`.
+Compose, intent and present carry current scoped source/proof observations. This
+follow-up does not requalify the prior whole-product integration claim; that
+integration observation remains stale rather than relabeling the old full run.
+The initial correction was qualified locally without a new PR. On 2026-12-01,
+Asa authorized a dedicated worktree, push, PR and merge after required CI passes.
+Delivery remains limited to this shortcut correction and its direct consumers;
+registry publication and unrelated implementation remain excluded.
+
+The dedicated delivery worktree is based on main `bd93b3462`. All ten transferred
+implementation/test/contract files match the reviewed local correction; only
+this plan adds delivery authorization. The same 10 workspace, 10 browser and 3
+packed-consumer cases pass there, along with App/SDK builds, changed-file lint,
+naming, Flow admission and dependency security audit. Delivery evidence lives
+at main-repository `tmp/whiteboard-input-shortcuts/delivery/`. The temporary
+5199 browser-test server is owned and closed by Playwright; 5198 stays available
+from the original manual-test worktree. Required remote CI remains the merge gate.

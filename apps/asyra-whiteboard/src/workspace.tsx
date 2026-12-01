@@ -2,6 +2,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { createSession } from './init/session'
 import { waitForCore } from './init/core-context'
 import { createBoardController } from './controllers/board'
+import { registerBoardShortcuts } from './features/shortcuts'
 import type { RoomSession } from './collaboration/provider'
 import {
   WorkspaceView,
@@ -45,6 +46,7 @@ export async function mountWorkspace(
   let resize: ResizeObserver | undefined
   let root: Root | undefined
   let closing: Promise<void> | undefined
+  let releaseShortcuts: (() => void) | undefined
   const surface = container.ownerDocument.createElement('div')
   const overlay = container.ownerDocument.createElement('div')
   const frame = container.ownerDocument.createElement('div')
@@ -60,6 +62,7 @@ export async function mountWorkspace(
     closing ??= (async () => {
       options.signal?.removeEventListener('abort', abort)
       resize?.disconnect()
+      releaseShortcuts?.()
       runtime?.controller.dispose()
       await Promise.resolve()
       root?.unmount()
@@ -93,13 +96,18 @@ export async function mountWorkspace(
     opened = await options.open()
     options.signal?.throwIfAborted()
     session = createSession(opened.options)
-    await session.start(surface)
-    options.signal?.throwIfAborted()
     runtime = {
       session,
-      controller: createBoardController(session),
-      room: opened.activate(session)
+      controller: createBoardController(session)
     }
+    releaseShortcuts = registerBoardShortcuts(
+      session.core,
+      runtime.controller,
+      frame
+    )
+    await session.start(surface)
+    options.signal?.throwIfAborted()
+    runtime.room = opened.activate(session)
     const active = session
 
     const updateSize = () => {

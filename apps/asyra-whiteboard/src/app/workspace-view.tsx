@@ -9,22 +9,23 @@ import { SharedStatus, PeerCursors } from './shared-session'
 import { DocumentMenu } from './document-menu'
 import { TransformHandles } from './transform-handles'
 import { useSyncExternalStore } from 'react'
-import { useEffect, type PointerEvent } from 'react'
+import type { PointerEvent } from 'react'
+import { TOOL_SHORTCUTS } from '../config/shortcuts'
 import { createSession } from '../init/session'
 import { type BoardController, type Tool } from '../controllers/board'
 import { useView } from './hooks'
 import './styles.css'
 type Session = ReturnType<typeof createSession>
-const tools: readonly [Tool, string, IconName, string][] = [
-  ['select', 'Select', 'select', 'V'],
-  ['hand', 'Pan', 'hand', 'H'],
-  ['rectangle', 'Rectangle', 'rectangle', 'R'],
-  ['ellipse', 'Ellipse', 'ellipse', 'O'],
-  ['note', 'Sticky note', 'note', 'N'],
-  ['text', 'Text', 'text', 'T'],
-  ['draw', 'Draw', 'draw', 'D'],
-  ['arrow', 'Arrow', 'arrow', 'A'],
-  ['frame', 'Frame', 'frame', 'F']
+const tools: readonly [Tool, string, IconName][] = [
+  ['select', 'Select', 'select'],
+  ['hand', 'Pan', 'hand'],
+  ['rectangle', 'Rectangle', 'rectangle'],
+  ['ellipse', 'Ellipse', 'ellipse'],
+  ['note', 'Sticky note', 'note'],
+  ['text', 'Text', 'text'],
+  ['draw', 'Draw', 'draw'],
+  ['arrow', 'Arrow', 'arrow'],
+  ['frame', 'Frame', 'frame']
 ]
 
 function Toolbar({
@@ -41,13 +42,13 @@ function Toolbar({
       aria-label="Drawing tools"
       className="pointer-events-auto flex w-fit items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white p-1.5 max-sm:gap-0 max-sm:p-0.5 shadow-lg shadow-slate-900/5"
     >
-      {tools.map(([tool, label, icon, shortcut]) => (
+      {tools.map(([tool, label, icon]) => (
         <IconButton
           key={tool}
           label={label}
           icon={icon}
-          shortcut={shortcut}
-          aria-keyshortcuts={shortcut.toLowerCase()}
+          shortcut={TOOL_SHORTCUTS[tool]}
+          aria-keyshortcuts={TOOL_SHORTCUTS[tool].toLowerCase()}
           tooltipAlign={tool === 'select' ? 'start' : 'end'}
           disabled={readOnly && tool !== 'select' && tool !== 'hand'}
           aria-pressed={current === tool}
@@ -181,89 +182,6 @@ export function WorkspaceView({
   runtime: WorkspaceRuntime
   options?: WorkspaceViewOptions
 }) {
-  useEffect(() => {
-    if (!runtime) {
-      return
-    }
-
-    function key(e: KeyboardEvent) {
-      if (
-        e.isComposing ||
-        (e.target as HTMLElement).closest('dialog[open]') ||
-        (e.target as HTMLElement).matches('input,textarea,select')
-      ) {
-        return
-      }
-
-      const c = runtime?.controller
-
-      if (!c) {
-        return
-      }
-
-      const mod = e.metaKey || e.ctrlKey
-      const key = e.key.toLowerCase()
-
-      if (mod && key === 'a') {
-        e.preventDefault()
-        c.selectAll()
-      } else if (
-        ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)
-      ) {
-        e.preventDefault()
-        const step = e.shiftKey ? 10 : 1
-
-        const direction = {
-          ArrowLeft: [-step, 0],
-          ArrowRight: [step, 0],
-          ArrowUp: [0, -step],
-          ArrowDown: [0, step]
-        }[e.key]
-
-        if (direction) {
-          c.nudge(direction[0], direction[1])
-        }
-      } else if (mod && key === 'z') {
-        e.preventDefault()
-        void (e.shiftKey ? c.redo() : c.undo())
-      } else if (mod && key === 'c') {
-        e.preventDefault()
-        void c.copyToClipboard()
-      } else if (mod && key === 'v') {
-        e.preventDefault()
-        void c.pasteFromClipboard()
-      } else if (mod && key === 'g') {
-        e.preventDefault()
-        if (e.shiftKey) {
-          c.ungroup()
-        } else {
-          c.group()
-        }
-      } else if (mod && key === 'd') {
-        e.preventDefault()
-        c.duplicate()
-      } else if (e.key === 'Delete' || e.key === 'Backspace') {
-        e.preventDefault()
-        c.remove()
-      } else if (e.key === 'Escape') {
-        c.cancel()
-      } else if (!mod && !e.altKey) {
-        const entry = tools.find(
-          ([, , , shortcut]) => shortcut.toLowerCase() === key
-        )
-
-        if (entry) {
-          e.preventDefault()
-          c.tool(entry[0])
-        }
-      }
-    }
-
-    window.addEventListener('keydown', key)
-
-    return () => window.removeEventListener('keydown', key)
-  }, [runtime])
-
   const point = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
 
