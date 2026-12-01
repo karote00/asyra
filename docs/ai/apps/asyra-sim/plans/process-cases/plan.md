@@ -2,9 +2,9 @@
 
 ## Status and task association
 
-Created 2026-11-07. Revised 2026-11-30 against main at `9ecf4c9af`.
+Created 2026-11-07. Revised 2026-12-02 against main at `c444e454a`.
 Milestone E delivers the patterned wafer oxide experiment and the directional
-section benchmark. Lithography and its handoff remain planned. Each case uses
+section benchmark. Milestones L and B now have runnable workbenches for two-beam exposure, development and geometric transfer into the wafer case. Each case uses
 self-authored MIT numerical code. The wafer spec records public measurement
 comparisons and the terms for including data in the MIT project.
 
@@ -279,4 +279,4 @@ to stated hardware, source, grid and time step; no unmeasured realtime promise.
 Whole-plan completion requires E, L and B journeys on the same source, accepted
 numerical/resource evidence, existing behavior preserved, and no required pending
 flow criterion. Publication, push, merge and external physical validation remain
-separate. The next milestone starts with the lithography feasibility gate.
+separate. The implemented lithography and wafer handoff are available for user product acceptance.

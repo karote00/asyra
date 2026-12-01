@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 83,
+  "revision": 96,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -536,7 +536,57 @@
           "docs/ai/apps/asyra-sim/specs/process-cases-v1.md",
           "docs/ai/apps/asyra-sim/plans/process-cases/plan.md"
         ],
-        "actions": []
+        "actions": [
+          {
+            "id": "vitest",
+            "label": "Verify numerical cases",
+            "kind": "command",
+            "argv": [
+              "yarn",
+              "workspace",
+              "@asyra/asyra-sim",
+              "test:local",
+              "src/analysis/__tests__/lithography-feasibility.test.ts"
+            ],
+            "cwd": ".",
+            "criterionIds": [
+              "wave",
+              "material"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/lithography/development.ts",
+              "apps/asyra-sim/src/analysis/lithography/exposure.ts",
+              "apps/asyra-sim/src/analysis/lithography/lithography.worker.ts",
+              "apps/asyra-sim/src/analysis/lithography/model.ts",
+              "apps/asyra-sim/src/analysis/lithography/optics.ts",
+              "apps/asyra-sim/src/analysis/lithography/process.ts",
+              "apps/asyra-sim/src/analysis/process-worker.ts"
+            ]
+          },
+          {
+            "id": "playwright",
+            "label": "Verify browser cases",
+            "kind": "command",
+            "argv": [
+              "node",
+              "apps/asyra-sim/scripts/run-e2e.mjs",
+              "src/analysis/__tests__/lithography-feasibility.browser.spec.ts"
+            ],
+            "cwd": ".",
+            "criterionIds": [
+              "worker-budget"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/lithography/development.ts",
+              "apps/asyra-sim/src/analysis/lithography/exposure.ts",
+              "apps/asyra-sim/src/analysis/lithography/lithography.worker.ts",
+              "apps/asyra-sim/src/analysis/lithography/model.ts",
+              "apps/asyra-sim/src/analysis/lithography/optics.ts",
+              "apps/asyra-sim/src/analysis/lithography/process.ts",
+              "apps/asyra-sim/src/analysis/process-worker.ts"
+            ]
+          }
+        ]
       },
       {
         "id": "optics",
@@ -595,7 +645,53 @@
           "apps/asyra-sim/src/features",
           "apps/asyra-sim/src/common-apis"
         ],
-        "actions": []
+        "actions": [
+          {
+            "id": "vitest",
+            "label": "Verify numerical cases",
+            "kind": "command",
+            "argv": [
+              "yarn",
+              "workspace",
+              "@asyra/asyra-sim",
+              "test:local",
+              "src/analysis/__tests__/process-optics.test.ts"
+            ],
+            "cwd": ".",
+            "criterionIds": [
+              "l01",
+              "l02"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/lithography/model.ts",
+              "apps/asyra-sim/src/analysis/lithography/optics.ts",
+              "apps/asyra-sim/src/common-apis/lithography.ts",
+              "apps/asyra-sim/src/features/optical-placement.ts",
+              "apps/asyra-sim/src/ui/lithography/optical-scene.tsx"
+            ]
+          },
+          {
+            "id": "playwright",
+            "label": "Verify browser cases",
+            "kind": "command",
+            "argv": [
+              "node",
+              "apps/asyra-sim/scripts/run-e2e.mjs",
+              "e2e/__tests__/optical-placement.spec.ts"
+            ],
+            "cwd": ".",
+            "criterionIds": [
+              "head-pose"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/lithography/model.ts",
+              "apps/asyra-sim/src/analysis/lithography/optics.ts",
+              "apps/asyra-sim/src/common-apis/lithography.ts",
+              "apps/asyra-sim/src/features/optical-placement.ts",
+              "apps/asyra-sim/src/ui/lithography/optical-scene.tsx"
+            ]
+          }
+        ]
       },
       {
         "id": "exposure",
@@ -643,7 +739,30 @@
           "apps/asyra-sim/src/analysis",
           "apps/asyra-sim/src/domain"
         ],
-        "actions": []
+        "actions": [
+          {
+            "id": "vitest",
+            "label": "Verify numerical cases",
+            "kind": "command",
+            "argv": [
+              "yarn",
+              "workspace",
+              "@asyra/asyra-sim",
+              "test:local",
+              "src/analysis/__tests__/process-exposure.test.ts"
+            ],
+            "cwd": ".",
+            "criterionIds": [
+              "l03",
+              "l05"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/lithography/exposure.ts",
+              "apps/asyra-sim/src/analysis/lithography/model.ts",
+              "apps/asyra-sim/src/analysis/lithography/optics.ts"
+            ]
+          }
+        ]
       },
       {
         "id": "development",
@@ -691,7 +810,29 @@
           "apps/asyra-sim/src/analysis",
           "apps/asyra-sim/src/domain"
         ],
-        "actions": []
+        "actions": [
+          {
+            "id": "vitest",
+            "label": "Verify numerical cases",
+            "kind": "command",
+            "argv": [
+              "yarn",
+              "workspace",
+              "@asyra/asyra-sim",
+              "test:local",
+              "src/analysis/__tests__/process-development.test.ts"
+            ],
+            "cwd": ".",
+            "criterionIds": [
+              "l04-travel",
+              "l04-access"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/lithography/development.ts",
+              "apps/asyra-sim/src/analysis/lithography/model.ts"
+            ]
+          }
+        ]
       },
       {
         "id": "lithography-workbench",
@@ -757,7 +898,63 @@
           "apps/asyra-sim/src",
           "apps/asyra-sim/e2e"
         ],
-        "actions": []
+        "actions": [
+          {
+            "id": "playwright",
+            "label": "Verify browser cases",
+            "kind": "command",
+            "argv": [
+              "node",
+              "apps/asyra-sim/scripts/run-e2e.mjs",
+              "e2e/__tests__/lithography-workbench.spec.ts"
+            ],
+            "cwd": ".",
+            "criterionIds": [
+              "l06-stages",
+              "l06-playback",
+              "l06-paired",
+              "l06-lifecycle"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/lithography/development.ts",
+              "apps/asyra-sim/src/analysis/lithography/exposure.ts",
+              "apps/asyra-sim/src/analysis/lithography/lithography.worker.ts",
+              "apps/asyra-sim/src/analysis/lithography/model.ts",
+              "apps/asyra-sim/src/analysis/lithography/optics.ts",
+              "apps/asyra-sim/src/analysis/lithography/process.ts",
+              "apps/asyra-sim/src/analysis/lithography/transfer.ts",
+              "apps/asyra-sim/src/analysis/process-worker.ts",
+              "apps/asyra-sim/src/analysis/wafer/process.ts",
+              "apps/asyra-sim/src/common-apis/lithography.ts",
+              "apps/asyra-sim/src/constants/feature-names.ts",
+              "apps/asyra-sim/src/constants/model.ts",
+              "apps/asyra-sim/src/features/analysis.ts",
+              "apps/asyra-sim/src/features/edit-workcell.ts",
+              "apps/asyra-sim/src/features/optical-placement.ts",
+              "apps/asyra-sim/src/init/bootstrap.ts",
+              "apps/asyra-sim/src/init/components.ts",
+              "apps/asyra-sim/src/init/optical-view.ts",
+              "apps/asyra-sim/src/init/properties.ts",
+              "apps/asyra-sim/src/init/registered-views.ts",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/storage/etching-evidence.ts",
+              "apps/asyra-sim/src/storage/optical-evidence.ts",
+              "apps/asyra-sim/src/storage/project-format.ts",
+              "apps/asyra-sim/src/ui/lithography/inspection.tsx",
+              "apps/asyra-sim/src/ui/lithography/optical-scene.tsx",
+              "apps/asyra-sim/src/ui/lithography/recipe-controls.tsx",
+              "apps/asyra-sim/src/ui/lithography/use-lithography.ts",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/runtime/use-project-runtime.ts",
+              "apps/asyra-sim/src/ui/shared/process-materials.ts",
+              "apps/asyra-sim/src/ui/wafer/bath-loading.tsx",
+              "apps/asyra-sim/src/ui/wafer/die-surface.tsx",
+              "apps/asyra-sim/src/ui/wafer/material-views.tsx",
+              "apps/asyra-sim/src/ui/wafer/use-wafer-experiment.ts",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx"
+            ]
+          }
+        ]
       },
       {
         "id": "transfer",
@@ -822,7 +1019,62 @@
           "apps/asyra-sim/src/storage",
           "apps/asyra-sim/e2e"
         ],
-        "actions": []
+        "actions": [
+          {
+            "id": "playwright",
+            "label": "Verify browser cases",
+            "kind": "command",
+            "argv": [
+              "node",
+              "apps/asyra-sim/scripts/run-e2e.mjs",
+              "e2e/__tests__/process-transfer.spec.ts"
+            ],
+            "cwd": ".",
+            "criterionIds": [
+              "b01-replay",
+              "b01-reject",
+              "b01-undo"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/lithography/development.ts",
+              "apps/asyra-sim/src/analysis/lithography/exposure.ts",
+              "apps/asyra-sim/src/analysis/lithography/lithography.worker.ts",
+              "apps/asyra-sim/src/analysis/lithography/model.ts",
+              "apps/asyra-sim/src/analysis/lithography/optics.ts",
+              "apps/asyra-sim/src/analysis/lithography/process.ts",
+              "apps/asyra-sim/src/analysis/lithography/transfer.ts",
+              "apps/asyra-sim/src/analysis/process-worker.ts",
+              "apps/asyra-sim/src/analysis/wafer/process.ts",
+              "apps/asyra-sim/src/common-apis/lithography.ts",
+              "apps/asyra-sim/src/constants/feature-names.ts",
+              "apps/asyra-sim/src/constants/model.ts",
+              "apps/asyra-sim/src/features/analysis.ts",
+              "apps/asyra-sim/src/features/edit-workcell.ts",
+              "apps/asyra-sim/src/features/optical-placement.ts",
+              "apps/asyra-sim/src/init/bootstrap.ts",
+              "apps/asyra-sim/src/init/components.ts",
+              "apps/asyra-sim/src/init/optical-view.ts",
+              "apps/asyra-sim/src/init/properties.ts",
+              "apps/asyra-sim/src/init/registered-views.ts",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/storage/etching-evidence.ts",
+              "apps/asyra-sim/src/storage/optical-evidence.ts",
+              "apps/asyra-sim/src/storage/project-format.ts",
+              "apps/asyra-sim/src/ui/lithography/inspection.tsx",
+              "apps/asyra-sim/src/ui/lithography/optical-scene.tsx",
+              "apps/asyra-sim/src/ui/lithography/recipe-controls.tsx",
+              "apps/asyra-sim/src/ui/lithography/use-lithography.ts",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/runtime/use-project-runtime.ts",
+              "apps/asyra-sim/src/ui/shared/process-materials.ts",
+              "apps/asyra-sim/src/ui/wafer/bath-loading.tsx",
+              "apps/asyra-sim/src/ui/wafer/die-surface.tsx",
+              "apps/asyra-sim/src/ui/wafer/material-views.tsx",
+              "apps/asyra-sim/src/ui/wafer/use-wafer-experiment.ts",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx"
+            ]
+          }
+        ]
       }
     ],
     "criteria": [
@@ -1138,11 +1390,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "7e9a39c4c085e81b169a8342fddf25ed01a3db095183bbd67eca6829e85c17f6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.312Z"
+        "at": "2026-12-01T19:11:26.677Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1187,11 +1439,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "fc9acbb01679ff08c4cb63d5dca2e9e4d72c4928bd5c0057fc7c9f13148a17e1",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.313Z"
+        "at": "2026-12-01T19:11:26.678Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1200,11 +1452,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "99611df8747cd62f69505c9ae5d91c082d593a1ca92eb84712ada5691bf4e0a9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.313Z"
+        "at": "2026-12-01T19:11:26.678Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1213,11 +1465,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "25e646bd2c9a1820ca3755a3af82e5f78880f65f961f6ad67a139e2f45f678c6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.313Z"
+        "at": "2026-12-01T19:11:26.678Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1226,11 +1478,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "82f5995b92ee92b96418b7e8d5cb689ea32f5eb6e31e6f2d9663c5d86b4b3fc9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.313Z"
+        "at": "2026-12-01T19:11:26.678Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1239,11 +1491,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "707983035b0feea62f7e8084e0b811289eb9ad1810ae95a5532dddc595d4fca8",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.314Z"
+        "at": "2026-12-01T19:11:26.679Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1252,11 +1504,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "9cb5ebf98bd7ec4600199d8ea957e32b3c988639589e2e128abb778db3df9b40",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.314Z"
+        "at": "2026-12-01T19:11:26.679Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1265,11 +1517,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "cffbc5a33933963ecafad3bf51a7b6bcc61a1329621914591fe13ed4021bf99e",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.314Z"
+        "at": "2026-12-01T19:11:26.679Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1291,11 +1543,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "4299744e33cf83d16e11c86fda43044b26cfd2fc9e6d3d883acc0d59090ea9a0",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.314Z"
+        "at": "2026-12-01T19:11:26.679Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1317,11 +1569,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "87bc20352ac9570276f5043a39f47fe881bcd03711f44026df69ed8a3d39103b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.314Z"
+        "at": "2026-12-01T19:11:26.679Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1330,11 +1582,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "b38c984506ef525f9ccda5cdfa70dc953946894268c2e782b65da2adc3a3c457",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.314Z"
+        "at": "2026-12-01T19:11:26.679Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1343,11 +1595,11 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "c99802960dac0d9de8d25e609a07fd07c2e5175f59c94585880534cc106c2ba5",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.314Z"
+        "at": "2026-12-01T19:11:26.679Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1356,11 +1608,292 @@
         "status": "passed",
         "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
         "actor": "playwright",
-        "executionId": "e6e49da1-4592-449f-ad3f-5be2e0ab0b30",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
         "caseId": "73291736ab2879c66e760e674588abc96b89209e4b396eeb4c552957a2b7d579",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T13:50:22.314Z"
+        "at": "2026-12-01T19:11:26.679Z"
+      },
+      {
+        "nodeId": "lithography-feasibility",
+        "criterionId": "wave",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "12a877789a319b35a44b70974acb6c8cbcfb0cf417b54f770a9232157b2e8def",
+        "actor": "vitest",
+        "executionId": "8235513c-f7ab-4118-a093-a318c4c69276",
+        "caseId": "77225331f1a1ce4b28aede05f1443781041378cd0b707c6ab6ef4607a3d6be94",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T17:32:21.086Z"
+      },
+      {
+        "nodeId": "lithography-feasibility",
+        "criterionId": "material",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "12a877789a319b35a44b70974acb6c8cbcfb0cf417b54f770a9232157b2e8def",
+        "actor": "vitest",
+        "executionId": "8235513c-f7ab-4118-a093-a318c4c69276",
+        "caseId": "faeadf8dbea5f45446ba38fa1fa29b187ac3562d78c11884c0fca14e024d84d8",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T17:32:21.087Z"
+      },
+      {
+        "nodeId": "optics",
+        "criterionId": "l01",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f3c83e0ed79b44076e2caf10af9cbb0939bdb7a5015bf0511b0bc0335930cd0d",
+        "actor": "vitest",
+        "executionId": "8235513c-f7ab-4118-a093-a318c4c69276",
+        "caseId": "324d44f50f3516ccb48f880fcc16fbb23588853806347e1d8a00955c0e8820b9",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T17:32:21.087Z"
+      },
+      {
+        "nodeId": "optics",
+        "criterionId": "l02",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f3c83e0ed79b44076e2caf10af9cbb0939bdb7a5015bf0511b0bc0335930cd0d",
+        "actor": "vitest",
+        "executionId": "8235513c-f7ab-4118-a093-a318c4c69276",
+        "caseId": "0a2da69d1ccd2909662b5f64865b08880d495a1df582399803b34a9152ec7369",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T17:32:21.087Z"
+      },
+      {
+        "nodeId": "exposure",
+        "criterionId": "l03",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "899952d79c14b056f9608a360b8be96dd0b76bcafbb7437b527a941db4621ad9",
+        "actor": "vitest",
+        "executionId": "8235513c-f7ab-4118-a093-a318c4c69276",
+        "caseId": "8ca495f53cac9ad6f6de7456e30f51f989978461652e8fb82cf4e6d92f03e070",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T17:32:21.087Z"
+      },
+      {
+        "nodeId": "exposure",
+        "criterionId": "l05",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "899952d79c14b056f9608a360b8be96dd0b76bcafbb7437b527a941db4621ad9",
+        "actor": "vitest",
+        "executionId": "8235513c-f7ab-4118-a093-a318c4c69276",
+        "caseId": "58160d693fbd9809003f32957900ee1d27937510aef4a74b6dd8bdf8654b84f8",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T17:32:21.087Z"
+      },
+      {
+        "nodeId": "development",
+        "criterionId": "l04-travel",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "1c6285056afffbc3ed1c8b052fd1a21b376db5449540946117e0f95c5f072a23",
+        "actor": "vitest",
+        "executionId": "8235513c-f7ab-4118-a093-a318c4c69276",
+        "caseId": "8cc137bdb3686ef30f570af0fff527e4d100a85ad288bd57b054b7e8d28e9fee",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T17:32:21.087Z"
+      },
+      {
+        "nodeId": "development",
+        "criterionId": "l04-access",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "1c6285056afffbc3ed1c8b052fd1a21b376db5449540946117e0f95c5f072a23",
+        "actor": "vitest",
+        "executionId": "8235513c-f7ab-4118-a093-a318c4c69276",
+        "caseId": "a0b85930af94e13e37030225c2e65b093a531f23404ee7c9748e5f085541e125",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T17:32:21.087Z"
+      },
+      {
+        "nodeId": "lithography-feasibility",
+        "criterionId": "worker-budget",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "9bfafca6a0d2605d9e994fcab94a6d664d6eea4409b4057e3252ea1bd1891f5c",
+        "actor": "playwright",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "caseId": "bffaeac29916e0d61ccd28788a631376e41deb3948cbd971f3a8e850d63f95a8",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T19:11:26.679Z"
+      },
+      {
+        "nodeId": "optics",
+        "criterionId": "head-pose",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "0357c5157469426e3fd8547b4570159f0c43418d1bef74d9b3949ef077f4843a",
+        "actor": "playwright",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "caseId": "6f7a5294eb43885a9215e99b692b36d88a5377d74ce9aec5169ea8b9f257ef28",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T19:11:26.679Z"
+      },
+      {
+        "nodeId": "lithography-workbench",
+        "criterionId": "l06-stages",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "529495adcf5ccf31a2d7c0fc65ef247d9172a7656e98b9a483669b7e13ef3ec7",
+        "actor": "playwright",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "caseId": "501dd9394f2bb5119a978570416fc78a1ccedadb17d9925306ced03f3d6d0437",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T19:11:26.679Z"
+      },
+      {
+        "nodeId": "lithography-workbench",
+        "criterionId": "l06-playback",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "529495adcf5ccf31a2d7c0fc65ef247d9172a7656e98b9a483669b7e13ef3ec7",
+        "actor": "playwright",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "caseId": "7503b76f5cf394bcb517f419a5993bd9e84f9ef951d445adac6b9f70404c955f",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T19:11:26.679Z"
+      },
+      {
+        "nodeId": "lithography-workbench",
+        "criterionId": "l06-paired",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "529495adcf5ccf31a2d7c0fc65ef247d9172a7656e98b9a483669b7e13ef3ec7",
+        "actor": "playwright",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "caseId": "54ce4a827e406b28575f51dc0090e352ffcbcf4061d59a2d104aaa195d809853",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T19:11:26.680Z"
+      },
+      {
+        "nodeId": "lithography-workbench",
+        "criterionId": "l06-lifecycle",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "529495adcf5ccf31a2d7c0fc65ef247d9172a7656e98b9a483669b7e13ef3ec7",
+        "actor": "playwright",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "caseId": "6fb82c6df5baff8dc3fbd51cae0a8a944e72bdad44f8e251bef77d054f7feba6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T19:11:26.680Z"
+      },
+      {
+        "nodeId": "transfer",
+        "criterionId": "b01-replay",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bd85f1bebe15c3ff54922ec9550ac5d3dbc770a844fd451e349adfa1a2ef12c9",
+        "actor": "playwright",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "caseId": "dd35aa9b668efe6c86f0fc4a48a10e1148aa9d16b42bb4b69a06cc3c0723c14e",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T19:11:26.680Z"
+      },
+      {
+        "nodeId": "transfer",
+        "criterionId": "b01-reject",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bd85f1bebe15c3ff54922ec9550ac5d3dbc770a844fd451e349adfa1a2ef12c9",
+        "actor": "playwright",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "caseId": "2142c22d6db452f893b51191ffe7462e291248a54eb51e42cee249ce74a8fd30",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T19:11:26.680Z"
+      },
+      {
+        "nodeId": "transfer",
+        "criterionId": "b01-undo",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bd85f1bebe15c3ff54922ec9550ac5d3dbc770a844fd451e349adfa1a2ef12c9",
+        "actor": "playwright",
+        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "caseId": "048812b540aa91b42c60857a2b612ae0fc0c3b55afa4a44e1595138c49026365",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T19:11:26.680Z"
+      },
+      {
+        "nodeId": "lithography-feasibility",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "a6acaac712a4f7518295d191378795e2a259581aa1810d43a7b587afc364d26d",
+        "actor": "Implementation self-review",
+        "summary": "Reviewed the single-beam, attenuation, reaction and developer references with the fixed-grid Worker run, storage estimate and cancellation measurement.",
+        "at": "2026-12-01T17:39:00.096Z"
+      },
+      {
+        "nodeId": "optics",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "c2a0749b73c98368cd6f01d98e57b0dbe785872055711f7a09b8831e5daaf97e",
+        "actor": "Implementation self-review",
+        "summary": "Reviewed controlled coherence and phase, normalized finite beams, edge error and pose admission. Verified exclusive head placement, cancellation and one Undo through the workbench.",
+        "at": "2026-12-01T17:39:00.096Z"
+      },
+      {
+        "nodeId": "exposure",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "f6942a9033e7b46c138e102d914650a91c8b65f03928a574214c2765222966a9",
+        "actor": "Implementation self-review",
+        "summary": "Compared stationary and moving dose, shutter closure, constant-irradiance reaction and feedback refinement. Verified the stationary frozen field is reused within a solve.",
+        "at": "2026-12-01T17:39:00.096Z"
+      },
+      {
+        "nodeId": "development",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "8fad012c3ce29d733683fe3041bf2d7190e7ff0b80652d5ececc886ede48999f",
+        "actor": "Implementation self-review",
+        "summary": "Checked constant and layered rates, an impermeable barrier and substrate stopping. Inspected the same connected through-opening in the plan and section views.",
+        "at": "2026-12-01T17:39:00.097Z"
+      },
+      {
+        "nodeId": "lithography-workbench",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "4f0f0f5ce59aa2a764b57a2518148c4a8624f37e062864c1d4dcded449edd01e",
+        "actor": "Implementation self-review",
+        "summary": "Inspected desktop and narrow screens. Verified playback leaves immutable fields unchanged, recipe edits produce a new run, and cancelled analysis and failed saves preserve earlier results.",
+        "at": "2026-12-01T17:39:00.097Z"
+      },
+      {
+        "nodeId": "transfer",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "bd075466ac68e5bc4ab190c873a739568cb1919be918b4a3e9ad7b2777a5b904",
+        "actor": "Implementation self-review",
+        "summary": "Verified the one-line die projection and consistent material color in the wafer workbench. Reopened the exported combined project and reran the wafer. Invalid units, residual film, multiple openings, cancellation and Undo have explicit coverage.",
+        "at": "2026-12-01T17:39:00.097Z"
       }
     ],
     "notes": [],

@@ -91,6 +91,9 @@ describe('project identity migration at the load boundary', () => {
   })
   it('uses only neutral component and property types for new documents', () => {
     expect(Object.values(ComponentTypes)).toEqual([
+      'optical-experiment',
+      'optical-head',
+      'optical-result',
       'wafer-substrate',
       'wafer-process-result',
       'etching-section',
@@ -98,6 +101,9 @@ describe('project identity migration at the load boundary', () => {
       ...legacyTypes.map((entry) => entry[1])
     ])
     expect(Object.values(PropertyTypes)).toEqual([
+      'illumination-properties',
+      'emitter-properties',
+      'exposure-properties',
       'wafer-recipe-properties',
       'wafer-result-properties',
       'etching-section-properties',

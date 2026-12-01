@@ -7,7 +7,14 @@ import {
 } from '../constants'
 import { installModelProperties } from './properties'
 
+import {
+  PropertyTypes as FrameworkProperties,
+  DefaultPositionData
+} from '@asyra/utils'
 const componentNames = {
+  OPTICAL: 'Optical experiment',
+  OPTICAL_HEAD: 'Projection head',
+  OPTICAL_RESULT: 'Developed resist',
   WAFER: 'Wafer',
   WAFER_RESULT: 'Wafer result',
   ETCHING: 'Etching section',
@@ -20,7 +27,14 @@ const componentNames = {
 
 export function installModelComponents(core: Core): void {
   installModelProperties(core)
+  core.definePropertyComponent({
+    type: FrameworkProperties.POSITION,
+    defaults: { ...DefaultPositionData, scaleX: 1, scaleY: 1 }
+  })
   for (const key of [
+    'OPTICAL',
+    'OPTICAL_HEAD',
+    'OPTICAL_RESULT',
     'WAFER',
     'WAFER_RESULT',
     'ETCHING',
@@ -35,11 +49,21 @@ export function installModelComponents(core: Core): void {
       idPrefix: ComponentTypes[key],
       namePrefix: componentNames[key],
       isContainer:
+        key === 'OPTICAL' ||
         key === 'WAFER' ||
         key === 'ETCHING' ||
         key === 'BODY' ||
         key === 'CANDIDATE',
       properties: [
+        ...(key === 'OPTICAL_HEAD'
+          ? [
+              {
+                name: FrameworkProperties.POSITION,
+                type: FrameworkProperties.POSITION,
+                alias: ['x', 'y', 'rotation', 'scaleX', 'scaleY']
+              }
+            ]
+          : []),
         {
           name: PropertyNames[key],
           type: PropertyTypes[key],

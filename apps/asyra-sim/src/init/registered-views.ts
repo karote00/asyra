@@ -40,7 +40,8 @@ interface ElementIdentity {
 export function installRegisteredViews(
   core: Core,
   readRuns: () => readonly RunRecord[],
-  loadIssues: readonly ModelLoadIssue[]
+  loadIssues: readonly ModelLoadIssue[],
+  opticalChange?: (recipe: boolean, runs: boolean, wafer: boolean) => void
 ) {
   let disposed = false
 
@@ -276,6 +277,9 @@ export function installRegisteredViews(
       experiments = false,
       runs = false,
       membership = false
+    let opticalRecipe = false,
+      opticalRuns = false,
+      wafer = false
     const selected = requestedCandidate
 
     for (const id of affected) {
@@ -284,6 +288,21 @@ export function installRegisteredViews(
 
         if (!element) {
           continue
+        }
+
+        if (
+          element.type === ComponentTypes.OPTICAL ||
+          element.type === ComponentTypes.OPTICAL_HEAD
+        ) {
+          opticalRecipe = true
+        }
+
+        if (element.type === ComponentTypes.OPTICAL_RESULT) {
+          opticalRuns = true
+        }
+
+        if (element.type === ComponentTypes.WAFER) {
+          wafer = true
         }
 
         const candidate = candidateOf(element, identities)
@@ -316,6 +335,7 @@ export function installRegisteredViews(
       }
     }
 
+    opticalChange?.(opticalRecipe, opticalRuns, wafer)
     refresh(workcell, experiments, runs, membership)
   })
   const stopHistory = core.subscribeToTransactionStatus(() => {

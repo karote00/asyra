@@ -1,3 +1,7 @@
+import {
+  waferMaskMaterial,
+  openingSizeLabel
+} from '../shared/process-materials'
 import { type CSSProperties, useEffect, useRef, useMemo, useState } from 'react'
 import type { SimRuntime } from '../../init/bootstrap'
 import {
@@ -14,7 +18,7 @@ import {
 import { downloadText } from '../projects/download-project'
 import { WorkspaceHeader } from '../shell/workspace-header'
 import { ProjectControls } from '../projects/project-controls'
-import { useProjectRuntime } from '../runtime/use-project-runtime'
+import { useProjectId, useProjectRuntime } from '../runtime/use-project-runtime'
 import {
   maskText,
   recipeFields,
@@ -25,7 +29,6 @@ import {
   SectionPlot,
   WaferMap,
   filmColor,
-  resistColor,
   siliconColor,
   useFilmSection,
   bathColor
@@ -349,6 +352,14 @@ function WaferViewer({
     [sites]
   )
 
+  const transferredSize = useMemo(
+    () => (recipe.opticalTransfer ? openingSizeLabel(recipe.mask[0]) : null),
+    [recipe]
+  )
+  const maskMaterial = waferMaskMaterial(recipe)
+  const stripAction = recipe.opticalTransfer
+    ? 'Removing transfer mask'
+    : 'Removing photoresist'
   const equipment = stage === 'mask' || stage === 'load'
   const sceneTitle = {
     mask: 'Wafer above the bath',
@@ -358,7 +369,7 @@ function WaferViewer({
         : 'Moving in to the die',
     etch: 'Etching the oxide',
     rinse: 'Rinsing the wafer',
-    strip: playback.finished ? 'Etch complete' : 'Removing photoresist'
+    strip: playback.finished ? 'Etch complete' : stripAction
   }[stage]
 
   const materialStyle = {
@@ -382,6 +393,14 @@ function WaferViewer({
                 {equipment
                   ? `Ø ${recipe.diameterMm} mm wafer`
                   : `Die (${site.x}, ${site.y}) mm - 32 × 22 µm mask field`}
+                {transferredSize && (
+                  <span className="block">
+                    Transferred opening{' '}
+                    <strong aria-label="Transferred opening size">
+                      {transferredSize}
+                    </strong>
+                  </span>
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -415,7 +434,7 @@ function WaferViewer({
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-sim-divider bg-sim-raised px-[22px] py-1.5 text-[11px] text-sim-secondary max-[700px]:px-3">
             {[
-              [resistColor, 'Photoresist'],
+              [maskMaterial.surface, maskMaterial.label],
               [filmColor, 'Silicon dioxide'],
               [siliconColor, 'Silicon']
             ].map(([color, label]) => (
@@ -499,7 +518,13 @@ function WaferViewer({
           >
             {(
               [
-                ['mask', 'Patterned resist', 'Resist'],
+                [
+                  'mask',
+                  recipe.opticalTransfer
+                    ? 'Transferred mask'
+                    : 'Patterned resist',
+                  recipe.opticalTransfer ? 'Mask' : 'Resist'
+                ],
                 ['load', 'Immerse wafer', 'Immerse'],
                 ['etch', 'Wet etch', 'Etch'],
                 ['rinse', 'Rinse', 'Rinse'],
@@ -664,7 +689,7 @@ function WaferViewer({
           </div>
         </dl>
         <p className="mx-4 mt-2 text-xs text-sim-muted">
-          Vertical relief is exaggerated. The liquid and resist thicknesses are
+          Vertical relief is exaggerated. The liquid and mask thicknesses are
           schematic.
         </p>
         {run && <WitnessPanel run={run} site={site} />}
@@ -725,8 +750,11 @@ function Experiment({
           <section className="min-w-0">
             <h2>Process recipe</h2>
             <p className="my-2 text-xs leading-relaxed text-sim-secondary">
-              Buffered oxide etch through patterned resist on thermal SiO₂ / Si.
-              Rinse stops removal; strip reveals the transferred pattern.
+              {recipe.opticalTransfer
+                ? 'Buffered oxide etch through the ideal mask derived from the developed resist.'
+                : 'Buffered oxide etch through patterned resist on thermal SiO₂ / Si.'}{' '}
+              Rinsing stops removal. Stripping the mask reveals the etched
+              pattern.
             </p>
             <div className="grid grid-cols-2 gap-3">
               {recipeFields.map(([key, label]) => (
@@ -859,7 +887,7 @@ function Experiment({
               Reaction-limited isotropic oxide removal at constant bath
               conditions. The default field varies with radius. A fitted wafer
               map also models X and Y gradients at each die center. A 2 mm
-              exclusion surrounds complete dies. Silicon and intact resist are
+              exclusion surrounds complete dies. Silicon and the intact mask are
               ideal stops. Each die contains the same patterned process cell.
             </p>
           </details>
@@ -877,10 +905,30 @@ export function WaferWorkbench() {
     'wafer'
   )
 
+  const projectId = useProjectId(resources?.session)
+
+  const optical = lifecycle.runtime?.opticalView.getSnapshot()
+  const opticalParams = new URLSearchParams({ example: 'lithography' })
+
+  if (optical?.recipe && projectId) {
+    opticalParams.set('projectId', projectId)
+    if (optical.linkedRun) {
+      opticalParams.set('exposureId', optical.linkedRun)
+    }
+  }
+
   return (
     <div className="min-h-dvh bg-sim-page text-sim-text">
       <WorkspaceHeader title="Wafer oxide etch">
-        <a href="?example=robot">Robot arm example</a>
+        <nav
+          aria-label="Examples"
+          className="flex items-center gap-5 max-[520px]:flex-col max-[520px]:items-start max-[520px]:gap-0 max-[520px]:text-xs"
+        >
+          <a href={'?' + opticalParams}>Lithography</a>
+          <a href="?example=robot">
+            Robot arm<span className="max-[520px]:sr-only"> example</span>
+          </a>
+        </nav>
         {resources && (
           <ProjectControls
             session={resources.session}

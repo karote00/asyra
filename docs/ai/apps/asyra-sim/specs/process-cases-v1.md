@@ -2,7 +2,7 @@
 
 ## Status and authority
 
-Product contract, revised 2026-11-30. The process flow records accepted
+Product contract, revised 2026-12-02. The process flow records accepted
 implementation evidence for individual steps. The numerical implementations are original Asyra code under MIT. Public
 measurements may be used for comparison. Before distributing any external
 data file with Asyra, verify that its source grants redistribution, modification
@@ -13,7 +13,7 @@ third-party solver or bundled experimental dataset.
 
 The first case transfers patterned resist openings into silicon dioxide on a
 silicon wafer. A separate synthetic section benchmark verifies directional
-front evolution. The second case covers lithography and remains planned.
+front evolution. The second case follows two-beam illumination through developed positive resist and transfers one resolved opening to the wafer experiment.
 These cases are independent of the R0 release decision. The existing mechanical
 experiment remains supported. See [the plan](../plans/process-cases/plan.md).
 
@@ -354,10 +354,39 @@ optical properties are declared, not inserted after exposure.
    substrate block the front. Points with arrival time <= development time dissolve.
    No developer depletion, swelling or evolving dissolution chemistry is included.
 
-Choose a fixed wavelength and synthetic layer/beam scales at the lithography feasibility gate so the
-paraxial, sampling and finite-domain restrictions hold. A numerical wavelength
-is not a claim of a measured material response. Record every synthetic default
-and its units; do not reuse earlier literature parameters.
+The supplied recipe uses a 365 nm vacuum wavelength, a 2.2 µm beam waist and
+an index-matched stack. The 24 µm wide domain has 96 columns and eight 0.1 µm
+depth intervals. Two equal 4 W/m² heads start 8 µm above the resist, at lateral
+positions −0.48 and +0.48 µm and angles +0.06 and −0.06 rad. The default
+shutter stays open for 3 s. Synthetic base and reactive absorption are 0.18
+and 0.50 µm⁻¹, sensitivity is 0.065 m²/J, and the dark and clear dissolution
+rates are 0.008 and 0.34 µm/s with exponent 2. After 4 s of development,
+the default bottom opening is approximately 1.27 µm wide. The view enlarges
+the depth axis. Default playback keeps the heads and film in one cross-section.
+The amber-to-rust tint follows the retained concentration during exposure and
+stays on the surviving film during development. Blend between recorded frames
+for presentation and hold the reaction once the shutter closes. Intensity and
+absorption maps are opt-in. The optional developed plan view marks its section
+with a dashed line.
+
+The Worker advances 24 exposure intervals and retains seven physical-time
+frames plus the developer arrival field. Only a single substrate-reaching
+interval inside the lateral field transfers. The wafer receives ordered metre
+endpoints in the die frame and extrudes the interval into an 18 µm line,
+repeated on each printable die. Changing a mask manually detaches its origin.
+An exported version-4 project retains the source run, wafer recipe, material
+units and both process histories. These coefficients are synthetic and require
+experimental calibration for a specific resist and exposure tool.
+
+The default recipe was measured on 2026-12-02 using the source inputs bound
+to the lithography feasibility criteria, macOS on an Apple M3 Max with 48 GiB
+RAM, and local Chrome 158.0.8127.37 with SwiftShader for display. The CPU module
+Worker completed its first round trip in 32.0 ms and its next in 17.7 ms.
+Cancellation settled in 0.2 ms. The maximum sampled reaction identity residual
+was 1.34 × 10⁻¹⁵ or less. The JSON run used 456,314 bytes. The feasibility
+test counts 257,376 bytes for live numeric values and scratch buffers, assuming
+eight bytes per number and one byte per front-state flag. Browser heap and
+engine object overhead are outside this estimate.
 
 ### Lithography acceptance
 

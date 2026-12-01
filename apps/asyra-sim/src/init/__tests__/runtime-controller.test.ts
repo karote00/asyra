@@ -28,6 +28,11 @@ function runtime() {
   const resume = vi.fn()
   const value: SimRuntime = {
     getProcessExample: vi.fn(() => 'robot' as const),
+    opticalView: {
+      getSnapshot: vi.fn(),
+      refresh: vi.fn(),
+      subscribe: vi.fn(() => vi.fn())
+    },
     getWaferRecipe: vi.fn(() => null),
     getWaferRuns: vi.fn(() => []),
     getEtchingInput: vi.fn(() => null),
@@ -51,6 +56,7 @@ function runtime() {
       dispose: vi.fn()
     },
     features: {
+      placement: { start: vi.fn(), finish: vi.fn() },
       live: {
         getState: vi.fn(() => ({
           status: 'idle' as const,
@@ -68,6 +74,10 @@ function runtime() {
         sample: vi.fn()
       },
       edit: {
+        createOptical: vi.fn(),
+        editOptical: vi.fn(),
+        retainOptical: vi.fn(),
+        transferOptical: vi.fn(),
         createWafer: vi.fn(),
         editWafer: vi.fn(),
         retainWafer: vi.fn(),
@@ -106,6 +116,7 @@ function runtime() {
         discard: vi.fn()
       },
       analysis: {
+        runOptical: vi.fn(),
         runWafer: vi.fn(),
         runEtching: vi.fn(),
         run: vi.fn(),

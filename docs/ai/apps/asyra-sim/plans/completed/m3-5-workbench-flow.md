@@ -36,7 +36,7 @@ between preflight, playback, retained results and replay, not a solver defect.
 
 Product behavior is owned by the thin contract in
 [robot-workcell-v0.md](../../specs/robot-workcell-v0.md) and the matching `ui` route in
-the [R0 Inspector](../../../../../../tools/flow-inspector/inspectors/asyra-sim-r0-flow-inspector.html).
+the [R0 Inspector definition](../../../../../../tools/flow-inspector/inspectors/asyra-sim-r0-flow-inspector.data.cjs).
 Each implementation slice followed the full UI owner contract and a Step Execution
 Card before its tests or implementation. Preserve `snapshot`, `run`, storage and rendering
 ownership; change their contracts only if a concrete necessary handoff requires

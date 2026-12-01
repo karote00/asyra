@@ -1,3 +1,4 @@
+import { waferMaskMaterial } from '../shared/process-materials'
 import type { ProcessStage } from './use-wafer-playback'
 import { useMemo, type CSSProperties } from 'react'
 import {
@@ -9,8 +10,7 @@ import {
 } from '../../analysis/wafer/process'
 
 export const filmColor = '#75bdcb',
-  siliconColor = '#37465e',
-  resistColor = '#e5ad61'
+  siliconColor = '#37465e'
 
 export const bathColor = '#70b4ef'
 
@@ -193,7 +193,13 @@ export function MaskMap({
         </>
       )}
       <g opacity="var(--wafer-resist-opacity, 1)">
-        <rect x={-16} y={-11} width={32} height={22} fill={resistColor} />
+        <rect
+          x={-16}
+          y={-11}
+          width={32}
+          height={22}
+          fill={waferMaskMaterial(recipe).surface}
+        />
         {regions(0, travel >= oxideNm ? siliconColor : filmColor)}
       </g>
       <path
@@ -268,7 +274,7 @@ export function SectionPlot({
             y="10"
             width={b - a}
             height="6"
-            fill={resistColor}
+            fill={waferMaskMaterial(recipe).surface}
           />
         ))}
       </g>

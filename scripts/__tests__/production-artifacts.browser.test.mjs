@@ -234,6 +234,37 @@ test(
 )
 
 test(
+  'Sim production artifact transfers a developed line into the wafer Worker',
+  { timeout: 60_000 },
+  async (t) => {
+    const headers = parseGlobalHeaders(
+      await readFile(path.join(root, 'apps/asyra-sim/public/_headers'), 'utf8')
+    )
+    const server = await appServer('asyra-sim', headers)
+    const url = new URL('?example=lithography', server.url)
+    const page = await browserPage(t, url.href, server.close)
+
+    await page.getByRole('button', { name: 'Run lithography' }).click()
+    await page.getByRole('button', { name: 'Development', exact: true }).click()
+    await expect(page.getByLabel('Developed widths')).toContainText('1.27 µm')
+    await page
+      .getByRole('button', { name: 'Transfer developed pattern' })
+      .click()
+    await page.getByRole('button', { name: 'Create wafer mask' }).click()
+    await page.getByRole('button', { name: 'Open wafer etch' }).click()
+    await page.getByText('Recipe and saved runs', { exact: true }).click()
+    await page.getByRole('button', { name: 'Run wafer etch' }).click()
+    await expect(
+      page.getByLabel('Retained wafer run').locator('option')
+    ).toHaveCount(1)
+    await page.getByRole('button', { name: 'After strip', exact: true }).click()
+    await expect(page.getByTestId('site-material')).toHaveText(
+      'Exposed silicon'
+    )
+  }
+)
+
+test(
   'Design production artifact supports local editing and history without dev middleware',
   { timeout: 90_000 },
   async (t) => {
