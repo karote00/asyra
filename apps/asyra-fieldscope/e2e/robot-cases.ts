@@ -19,6 +19,12 @@ export async function runRobotWorkspace(
   await expect(page.getByText('空間模型已就緒')).toBeVisible({
     timeout: testInfo.timeout
   })
+  const sceneHost = page.getByTestId('scene')
+
+  // The chassis publishes its image role after the first rendered frame.
+  await sceneHost
+    .getByRole('img', { name: '四足採收機器人' })
+    .waitFor({ timeout: testInfo.timeout })
   if (locale === 'en') {
     await page
       .getByRole('combobox', { name: '語言', exact: true })
@@ -35,8 +41,6 @@ export async function runRobotWorkspace(
       })
       .click()
   }
-
-  const sceneHost = page.getByTestId('scene')
 
   await expect(
     page.getByRole('tab', { name: en ? 'Robot' : '機器人', exact: true })
