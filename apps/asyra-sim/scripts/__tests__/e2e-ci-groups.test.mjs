@@ -157,3 +157,10 @@ test('incomplete-group accounting uses only the selected browser inventory', () 
   assert.match(source, /groupRuns\.length < selectedGroups\.length/)
   assert.match(source, /selectedGroups\.slice\(groupRuns\.length\)/)
 })
+
+test('the wafer process browser suite has its own supervised time budget', () => {
+  const file = 'e2e/__tests__/wafer-process.spec.ts'
+  const group = CI_E2E_GROUPS.find(({ files }) => files.includes(file))
+
+  assert.deepEqual(group?.files, [file])
+})

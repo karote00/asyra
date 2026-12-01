@@ -32,6 +32,8 @@ import {
 } from './material-views'
 
 import { DieSurface } from './die-surface'
+import { MeasurementStudy } from './measurement-study'
+import { WaferTimeStudy } from './time-study'
 import { useWaferPlayback } from './use-wafer-playback'
 
 const panel = 'border-t border-sim-divider bg-sim-surface px-4 py-3'
@@ -236,18 +238,7 @@ function WitnessPanel({ run, site }: { run: WaferRun; site: EtchedDie }) {
   )
 }
 
-function WaferInspection({
-  recipe,
-  run,
-  autoStart,
-  saving,
-  speed,
-  setSpeed,
-  sourceControl,
-  showEtchant,
-  setShowEtchant,
-  acknowledge
-}: {
+interface WaferInspectionProps {
   recipe: WaferRecipe
   run?: WaferRun
   autoStart: boolean
@@ -258,11 +249,48 @@ function WaferInspection({
   setShowEtchant: (show: boolean) => void
   sourceControl: React.ReactNode
   acknowledge: () => void
-}) {
+}
+
+function WaferInspection(props: WaferInspectionProps) {
+  const { run, recipe } = props
   const sites = useMemo(
     () => run?.sites ?? waferTravelField(recipe),
     [run, recipe]
   )
+  const sortedTravel = useMemo(
+    () => sites.map((s) => s.travelNm).sort((a, b) => b - a),
+    [sites]
+  )
+
+  return (
+    <>
+      <WaferViewer {...props} sites={sites} sortedTravel={sortedTravel} />
+      <WaferTimeStudy
+        recipe={recipe}
+        slowestTravelNm={sortedTravel[sortedTravel.length - 1]}
+        fastestTravelNm={sortedTravel[0]}
+      />
+    </>
+  )
+}
+
+function WaferViewer({
+  recipe,
+  run,
+  autoStart,
+  saving,
+  speed,
+  setSpeed,
+  sourceControl,
+  showEtchant,
+  setShowEtchant,
+  acknowledge,
+  sites,
+  sortedTravel
+}: WaferInspectionProps & {
+  sites: readonly EtchedDie[]
+  sortedTravel: readonly number[]
+}) {
   const center = useMemo(
     () => sites.findIndex((s) => s.x === 0 && s.y === 0),
     [sites]
@@ -296,21 +324,17 @@ function WaferInspection({
   const site = sites[index]
   const travel = site.travelNm * portion,
     remaining = oxideRemaining(recipe.oxideNm, travel, 0)
-  let playLabel = playback.time === 0 ? 'Play process' : 'Resume process'
+  let playLabel = playback.atEtchStart ? 'Play etch' : 'Resume process'
 
   if (saving) {
     playLabel = 'Saving run…'
   } else if (playback.playing) {
     playLabel = 'Pause process'
   } else if (playback.finished) {
-    playLabel = 'Replay process'
+    playLabel = 'Replay etch'
   }
 
   const section = useFilmSection(recipe, cut, travel)
-  const sortedTravel = useMemo(
-    () => sites.map((s) => s.travelNm).sort((a, b) => b - a),
-    [sites]
-  )
   const firstUncleared = sortedTravel.findIndex(
     (travel) => travel * portion < recipe.oxideNm
   )
@@ -357,7 +381,7 @@ function WaferInspection({
               <p className="mt-0.5 text-[10px] text-sim-muted">
                 {equipment
                   ? `Ø ${recipe.diameterMm} mm wafer`
-                  : '32 × 22 µm mask field'}
+                  : `Die (${site.x}, ${site.y}) mm - 32 × 22 µm mask field`}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -461,6 +485,13 @@ function WaferInspection({
               </select>
             </label>
           </div>
+          <button
+            type="button"
+            className="w-fit text-xs"
+            onClick={playback.playFromLoading}
+          >
+            Play full process
+          </button>
           <div
             role="group"
             aria-label="Process stages"
@@ -524,7 +555,7 @@ function WaferInspection({
         onToggle={(event) => setInspectOpen(event.currentTarget.open)}
       >
         <summary className="mx-3 mb-0 w-fit rounded-md border border-sim-border bg-sim-raised px-3 py-2 text-xs hover:bg-sim-hover sm:mx-4">
-          <strong>Inspect and measure</strong>
+          <strong>Wafer map and measurements</strong>
         </summary>
         {inspectOpen && (
           <div className="grid max-w-[76rem] gap-5 p-4 lg:grid-cols-[minmax(190px,17rem)_minmax(0,1fr)]">
@@ -538,7 +569,7 @@ function WaferInspection({
                 sites={sites}
                 index={index}
                 onSite={choose}
-                started={portion > 0}
+                exposure={portion}
                 clearAbove={sortedTravel[openCount - 1] ?? Infinity}
               />
               <label className="mt-2">
@@ -554,9 +585,29 @@ function WaferInspection({
               <button className="mt-2" onClick={() => choose(center)}>
                 Center die
               </button>
+              <output
+                aria-label="Opening oxide comparison"
+                aria-live="off"
+                className="mt-2 block text-xs tabular-nums"
+              >
+                Selected {fmt(remaining)} nm - Center{' '}
+                {fmt(
+                  oxideRemaining(
+                    recipe.oxideNm,
+                    sites[center].travelNm * portion,
+                    0
+                  )
+                )}{' '}
+                nm
+              </output>
               <p className="mt-2 text-xs text-sim-muted">
-                {openCount} / {sites.length} dies cleared at their mask
-                openings. Green indicates exposed silicon.
+                At {fmt(recipe.seconds * portion)} s, {openCount} /{' '}
+                {sites.length} dies cleared at their mask openings. Green marks
+                exposed silicon.
+              </p>
+              <p className="mt-1 text-xs text-sim-muted">
+                Rates vary with distance from the center. Bath flow is outside
+                this model.
               </p>
             </section>
             <section className="min-w-0">
@@ -692,6 +743,12 @@ function Experiment({
                 </label>
               ))}
             </div>
+            {recipe.measurementMap && (
+              <p className="mt-2 text-xs text-sim-secondary">
+                Edge rate is the mean around the usable rim. Changing a rate,
+                diameter or provenance returns the recipe to a radial field.
+              </p>
+            )}
             <label className="mt-3">
               Rate provenance
               <input
@@ -769,8 +826,11 @@ function Experiment({
                 </select>
               </label>
               <p className="mt-2 text-xs text-sim-secondary">
-                {run.source.oxideNm} nm oxide - {run.source.centerRate} to{' '}
-                {run.source.edgeRate} nm/min - {run.source.rateSource}
+                {run.source.oxideNm} nm oxide -{' '}
+                {run.source.measurementMap
+                  ? 'Coordinate rate field'
+                  : `${run.source.centerRate} to ${run.source.edgeRate} nm/min`}{' '}
+                - {run.source.rateSource}
               </p>
               <button
                 className="mt-3"
@@ -786,16 +846,21 @@ function Experiment({
               </button>
             </section>
           )}
+          <MeasurementStudy
+            recipe={recipe}
+            apply={model.applyMap}
+            disabled={model.busy || !model.valid}
+          />
           <details className="md:col-span-full">
             <summary className="cursor-pointer font-semibold">
               Model assumptions
             </summary>
             <p className="mt-2 text-xs leading-relaxed">
               Reaction-limited isotropic oxide removal at constant bath
-              conditions. Center and edge rates interpolate radially at die
-              centers. A 2 mm exclusion surrounds complete dies. Silicon and
-              intact resist are ideal stops. Each die contains the same
-              patterned process cell.
+              conditions. The default field varies with radius. A fitted wafer
+              map also models X and Y gradients at each die center. A 2 mm
+              exclusion surrounds complete dies. Silicon and intact resist are
+              ideal stops. Each die contains the same patterned process cell.
             </p>
           </details>
         </div>

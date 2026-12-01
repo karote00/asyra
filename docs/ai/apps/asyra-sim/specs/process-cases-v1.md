@@ -108,7 +108,13 @@ playback column beside it holds stage selection, exposure and its readings.
 On smaller screens the controls follow the viewer. The section timeline and
 workspace width are bounded on ultrawide displays. Recipe,
 saved run tools, wafer map and section measurements are available on demand.
-Playback begins with a patterned wafer above a prepared etchant bath. The holder
+A fresh recipe opens paused at zero wet exposure on the center die. Play etch,
+newly retained playback and primary replay start at that instant. Play full
+process starts the full sequence with a patterned wafer above the prepared bath.
+Both entries use the same recipe and clock. The wafer map shades each printable
+die by remaining opening oxide and marks cleared openings in green. At a fixed
+time it compares the selected die with the center. Equal radii have equal
+rates in this empirical model; immersion does not perturb the rate field. The holder
 lowers the wafer beneath the surface. The view then moves continuously toward
 the selected die with a fixed orientation. The local material field resolves in
 place. Model exposure begins once the approach is complete and follows wet
@@ -117,7 +123,12 @@ oxide interface under the mask. Bath exposure determines removal. Rinse holds
 the endpoint and strip reveals it. Pause, scrub, resume, change speed or replay
 using the saved field. The die inspection starts at an oblique cutaway. Pointer
 drag and arrow keys orbit the die through a full turn and lower the viewing
-angle toward the cut. Reset view restores its original camera. The wafer map,
+angle toward the cut. Zoom at the wheel pointer, or use the zoom buttons and
+plus/minus keys at the view center (50–800%). Shift-drag and Shift-arrow keys
+pan the projected scene. On touch, two fingers pan and pinch about their
+midpoint. End the gesture on contact loss or scale handoff. User framing
+applies to the entire bath and die scene and stays fixed throughout playback.
+Reset view or Home restores both original framing and orbit. The wafer map,
 selected cut, exposure and saved field are independent of the inspection camera.
 The playback controls also preview the current recipe before its first retained
 run. Preview uses the same per-die rate field and leaves the saved history alone.
@@ -128,6 +139,44 @@ The viewer keeps that choice through stage changes, replay and source selection.
 During rinse the liquid fades, then during strip the resist fades. Both follow the
 playback clock, including pause and speed, at the final modeled oxide thickness.
 Playback holds the stripped surface at the current angle until the next user action. Reopened runs start paused at their endpoint.
+
+The time study evaluates whole seconds in the supported recipe range using
+the inspected wafer's field extrema across all printable dies. At the slow
+rate bound every opening must clear. At the fast rate bound the top lateral
+travel per mask edge must satisfy the entered limit. With no lateral limit,
+show the first possible clearance time. Show conflicting bounds explicitly.
+Rate variation is an assumed envelope, and the displayed source belongs to
+the inspected recipe. This read-only study is independent of the playback
+fraction, and does not create retained results or dispatch the Worker.
+
+### Coordinate measurement study
+
+Import local CSV under Recipe and saved runs. Coordinates are in millimetres
+from the wafer center in the orientation of the die map. Each labeled wafer
+and coordinate has one row. The row declares fit or check, initial and final
+oxide thickness in nm, exposure in seconds and optional top lateral recession
+per mask edge in nm from an independent patterned cross-section. A wafer ID
+override reserves every site of that wafer. Other rows keep their assigned roles.
+Fit partial film losses only. Predict remaining film at each check row using
+its own starting film and time, including fully cleared endpoints. Lateral
+measurements are used only for comparison. Report signed prediction minus
+measurement, bias, RMS and maximum absolute residual separately for each
+observable. Compare the held-out oxide RMS to a radial-only fit on the same
+training rows. Plot signed oxide errors by wafer in the original XY frame.
+Show the checked locations, measured and predicted values, and
+export the split, field coefficients, inputs and residuals together.
+
+Fit the empirical rate in nm/min by equal-weight least squares on
+[1, (x²+y²)/R², x/R, y/R], with R equal to the wafer radius less 2 mm.
+Require four independent fit directions in this basis, at least one held-out
+observation and supported positive rates across the usable disk. Refuse invalid
+or ill-conditioned inputs before altering the recipe. Applying publishes one
+undoable recipe edit. The raw map and split travel with the recipe, retained
+runs and portable projects. Playback, material geometry and exposure screening
+read the same fitted field. Manual rate, provenance or diameter changes detach
+the map. Demonstration measurements are explicitly synthetic. The field
+describes spatial variation under the measured conditions and does not resolve
+transient bath flow.
 
 ### External check of vertical oxide removal
 

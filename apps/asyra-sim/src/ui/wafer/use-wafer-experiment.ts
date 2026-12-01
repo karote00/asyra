@@ -1,4 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  resolveMeasurementMap,
+  type MeasurementMap
+} from '../../analysis/wafer/measurement-map'
 import type { SimRuntime } from '../../init/bootstrap'
 import {
   defaultWafer,
@@ -92,10 +96,15 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
     proposed.edgeRate !== recipe.edgeRate ||
     proposed.diameterMm !== recipe.diameterMm
   ) {
+    delete proposed.measurementMap
     proposed.rateSource = defaultWafer.rateSource
   }
 
   if (draft.rateSource !== undefined) {
+    if (draft.rateSource !== recipe.rateSource) {
+      delete proposed.measurementMap
+    }
+
     proposed.rateSource = draft.rateSource
   }
 
@@ -180,12 +189,7 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
     }
   }
 
-  async function calibrate(reference: string, coupons: BlanketCoupon[]) {
-    const calibrated = {
-      ...proposed,
-      ...fitWaferRates(proposed, reference, coupons)
-    }
-
+  async function applyRates(calibrated: WaferRecipe) {
     if (pending.current) {
       await pending.current
     }
@@ -197,9 +201,32 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
     }
   }
 
+  async function calibrate(reference: string, coupons: BlanketCoupon[]) {
+    const calibrated = {
+      ...proposed,
+      ...fitWaferRates(proposed, reference, coupons)
+    }
+
+    delete calibrated.measurementMap
+    await applyRates(calibrated)
+  }
+
+  async function applyMap(reference: string, input: MeasurementMap) {
+    const { field } = resolveMeasurementMap(input, proposed.diameterMm)
+
+    await applyRates({
+      ...proposed,
+      centerRate: field.centerRate,
+      edgeRate: field.edgeRate,
+      rateSource: reference.trim(),
+      measurementMap: input
+    })
+  }
+
   return {
     recipe,
     calibrate,
+    applyMap,
     valid,
     busy,
     error,

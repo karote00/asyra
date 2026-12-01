@@ -1,5 +1,5 @@
 import type { ProcessStage } from './use-wafer-playback'
-import { useMemo } from 'react'
+import { useMemo, type CSSProperties } from 'react'
 import {
   fieldWidth,
   maskDistance,
@@ -13,6 +13,9 @@ export const filmColor = '#75bdcb',
   resistColor = '#e5ad61'
 
 export const bathColor = '#70b4ef'
+
+const thickOxide = '#5286a4',
+  thinOxide = '#f4c66c'
 
 export function useFilmSection(
   recipe: WaferRecipe,
@@ -53,14 +56,14 @@ export function WaferMap({
   sites,
   index,
   onSite,
-  started,
+  exposure,
   clearAbove
 }: {
   recipe: WaferRecipe
   sites: readonly EtchedDie[]
   index: number
   onSite: (i: number) => void
-  started: boolean
+  exposure: number
   clearAbove: number
 }) {
   const diameter = recipe.diameterMm,
@@ -70,11 +73,11 @@ export function WaferMap({
   const tiles = useMemo(
     () =>
       sites.map((s, i) => {
-        let color = '#9ebbc8'
-
-        if (started) {
-          color = s.travelNm >= clearAbove ? '#468970' : '#69acbb'
-        }
+        const removedPercent = (100 * s.travelNm) / recipe.oxideNm
+        const color =
+          s.travelNm >= clearAbove
+            ? '#468970'
+            : `color-mix(in srgb, ${thickOxide}, ${thinOxide} calc(var(--wafer-exposure) * ${removedPercent}%))`
 
         return (
           <rect
@@ -95,27 +98,45 @@ export function WaferMap({
           </rect>
         )
       }),
-    [sites, index, onSite, pitch, started, clearAbove]
+    [sites, index, onSite, pitch, recipe.oxideNm, clearAbove]
   )
 
   return (
-    <svg
-      viewBox={[-r - 4, -r - 4, diameter + 8, diameter + 8].join(' ')}
-      role="img"
-      aria-label="Wafer map of printable dies"
-      className="mx-auto block w-full max-w-[235px]"
-    >
-      <circle r={r} fill="#243850" stroke="#859ead" strokeWidth={0.55} />
-      <circle
-        r={r - 2}
-        fill="none"
-        stroke="#94aabb"
-        strokeWidth={0.2}
-        strokeDasharray="1 1"
-      />
-      {tiles}
-      <path d={`M -1 ${r} l 1 -1.6 1 1.6`} fill="white" />
-    </svg>
+    <>
+      <svg
+        viewBox={[-r - 4, -r - 4, diameter + 8, diameter + 8].join(' ')}
+        role="img"
+        aria-label="Wafer map of printable dies"
+        style={{ '--wafer-exposure': exposure } as CSSProperties}
+        className="mx-auto block w-full max-w-[235px]"
+      >
+        <circle r={r} fill="#243850" stroke="#859ead" strokeWidth={0.55} />
+        <circle
+          r={r - 2}
+          fill="none"
+          stroke="#94aabb"
+          strokeWidth={0.2}
+          strokeDasharray="1 1"
+        />
+        {tiles}
+        <path d={`M -1 ${r} l 1 -1.6 1 1.6`} fill="white" />
+      </svg>
+      <div
+        className="mx-auto mt-2 flex max-w-[235px] items-center gap-2 text-[11px] tabular-nums text-sim-secondary"
+        aria-label="Remaining opening oxide scale"
+        role="group"
+      >
+        <span>{recipe.oxideNm} nm</span>
+        <span
+          aria-hidden="true"
+          className="h-2 flex-1 rounded-sm"
+          style={{
+            background: `linear-gradient(to right, ${thickOxide}, ${thinOxide})`
+          }}
+        />
+        <span>0 nm</span>
+      </div>
+    </>
   )
 }
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { seekWaferExposure } from '../wafer-playback'
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`toolbar actions use labeled 24px icons without a development badge in ${colorScheme} mode`, async ({
@@ -151,13 +152,15 @@ test('W08 shares the workcell appearance and theme preference across all example
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(mark).toHaveText(brand)
   expect(await color(header)).toBe(dark)
-  const plot = page.getByRole('img', { name: 'Wafer immersion' })
+  const plot = page.getByRole('img', {
+    name: 'Three-dimensional material topography'
+  })
 
   await expect(plot).toBeVisible()
   const background = page.getByRole('group', { name: 'Wafer viewport' })
 
   expect(await color(background)).toBe(viewport)
-  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
+  await seekWaferExposure(page, 0.5, 160)
   const face = page.getByTestId('oxide-interface')
   const geometry = await face.getAttribute('d')
 
@@ -167,9 +170,7 @@ test('W08 shares the workcell appearance and theme preference across all example
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(
-    page.getByRole('button', { name: 'Play process' })
-  ).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Play etch' })).toBeInViewport()
   await expect(
     header.getByRole('button', { name: 'Switch to dark mode' })
   ).toBeInViewport()

@@ -1,4 +1,11 @@
-import { hasExactOwnKeys } from '../../domain/records'
+import {
+  resolveMeasurementMap,
+  siteRate,
+  validMapInput,
+  type MeasurementMap,
+  type RateField
+} from './measurement-map'
+import { hasExactOwnKeys, isPlainRecord } from '../../domain/records'
 
 /** Local mask coordinates are micrometres. Site centers are millimetres. Film and travel are nanometres. */
 export interface MaskOpening {
@@ -17,6 +24,7 @@ export interface Witness {
 }
 export interface WaferRecipe {
   method: 'buffered-oxide-transfer-v1'
+  measurementMap?: MeasurementMap
   diameterMm: number
   pitchMm: number
   oxideNm: number
@@ -41,6 +49,8 @@ export interface WaferRun {
 }
 export const fieldWidth = 32,
   fieldHeight = 22
+export const waferExposureSeconds = { min: 1, max: 3600 } as const
+
 export const defaultWafer: WaferRecipe = {
   method: 'buffered-oxide-transfer-v1',
   diameterMm: 100,
@@ -74,9 +84,35 @@ export function validOpening(o: unknown): o is MaskOpening {
   )
 }
 
+function validMeasurementField(
+  input: unknown,
+  diameter: number,
+  center: number,
+  edge: number
+) {
+  if (!validMapInput(input)) {
+    return false
+  }
+
+  try {
+    const { field } = resolveMeasurementMap(input, diameter)
+
+    return field.centerRate === center && field.edgeRate === edge
+  } catch {
+    return false
+  }
+}
+
 export function validRecipe(r: unknown): r is WaferRecipe {
+  const mapped = isPlainRecord(r) && Object.hasOwn(r, 'measurementMap')
+
   return (
-    hasExactOwnKeys(r, Object.keys(defaultWafer)) &&
+    hasExactOwnKeys(
+      r,
+      mapped
+        ? [...Object.keys(defaultWafer), 'measurementMap']
+        : Object.keys(defaultWafer)
+    ) &&
     r.method === defaultWafer.method &&
     typeof r.diameterMm === 'number' &&
     [100, 150, 200, 300].includes(r.diameterMm) &&
@@ -84,14 +120,21 @@ export function validRecipe(r: unknown): r is WaferRecipe {
     within(r.oxideNm, 20, 3000) &&
     within(r.centerRate, 1, 1000) &&
     within(r.edgeRate, 1, 1000) &&
-    within(r.seconds, 1, 3600) &&
+    within(r.seconds, waferExposureSeconds.min, waferExposureSeconds.max) &&
     typeof r.rateSource === 'string' &&
     r.rateSource.trim().length > 0 &&
     r.rateSource.length <= 180 &&
     Array.isArray(r.mask) &&
     r.mask.length >= 1 &&
     r.mask.length <= 32 &&
-    r.mask.every(validOpening)
+    r.mask.every(validOpening) &&
+    (!mapped ||
+      validMeasurementField(
+        r.measurementMap,
+        r.diameterMm,
+        r.centerRate,
+        r.edgeRate
+      ))
   )
 }
 
@@ -115,20 +158,22 @@ export function waferSites(r: WaferRecipe): DieSite[] {
   return sites
 }
 
-function travel(r: WaferRecipe, s: DieSite) {
-  const radialFraction = (s.x * s.x + s.y * s.y) / (r.diameterMm / 2 - 2) ** 2
+function recipeField(r: WaferRecipe): RateField {
+  return r.measurementMap
+    ? resolveMeasurementMap(r.measurementMap, r.diameterMm).field
+    : { centerRate: r.centerRate, edgeRate: r.edgeRate, xSlope: 0, ySlope: 0 }
+}
 
-  return (
-    ((r.centerRate + (r.edgeRate - r.centerRate) * radialFraction) *
-      r.seconds) /
-    60
-  )
+function travel(r: WaferRecipe, s: DieSite, field: RateField) {
+  return (siteRate(field, s.x, s.y, r.diameterMm / 2 - 2) * r.seconds) / 60
 }
 
 export function waferTravelField(recipe: WaferRecipe): EtchedDie[] {
+  const field = recipeField(recipe)
+
   return waferSites(recipe).map((site) => ({
     ...site,
-    travelNm: travel(recipe, site)
+    travelNm: travel(recipe, site, field)
   }))
 }
 
@@ -162,6 +207,7 @@ export function validWaferRun(v: unknown): v is WaferRun {
   }
 
   const recipe = v.source,
+    field = recipeField(recipe),
     sites = waferSites(recipe)
 
   return (
@@ -172,7 +218,7 @@ export function validWaferRun(v: unknown): v is WaferRun {
         s.x === sites[i].x &&
         s.y === sites[i].y &&
         within(s.travelNm, 0, 60000) &&
-        Math.abs(s.travelNm - travel(recipe, sites[i])) <= 1e-9
+        Math.abs(s.travelNm - travel(recipe, sites[i], field)) <= 1e-9
     )
   )
 }
@@ -214,6 +260,51 @@ export function oxideRemaining(
     0,
     thicknessNm - Math.sqrt((travelNm - lateral) * (travelNm + lateral))
   )
+}
+
+/** At a mask edge, the ideal isotropic front travels one radius laterally per side. */
+export function etchTimeWindow(
+  recipe: WaferRecipe,
+  slowestTravelNm: number,
+  fastestTravelNm: number,
+  lateralLimitNm: number | null,
+  variationPercent: number
+) {
+  if (
+    !Number.isFinite(variationPercent) ||
+    variationPercent < 0 ||
+    variationPercent >= 100 ||
+    (lateralLimitNm !== null &&
+      (!Number.isFinite(lateralLimitNm) || lateralLimitNm < 0))
+  ) {
+    return null
+  }
+
+  const variation = variationPercent / 100
+  const slowest = slowestTravelNm * (1 - variation)
+  const fastest = fastestTravelNm * (1 + variation)
+  const clearance = (recipe.oxideNm * recipe.seconds) / slowest
+  const lateral =
+    lateralLimitNm === null
+      ? waferExposureSeconds.max
+      : Math.min(
+          waferExposureSeconds.max,
+          (lateralLimitNm / fastest) * recipe.seconds
+        )
+  // Preserve inclusive integer endpoints after floating-point rate conversion.
+  const earliest = Math.max(
+    waferExposureSeconds.min,
+    Math.ceil(clearance - 4 * Number.EPSILON * clearance)
+  )
+  const latest = Math.floor(lateral + 4 * Number.EPSILON * lateral)
+
+  return {
+    earliest,
+    latest,
+    feasible: earliest <= latest,
+    worstRemainingNm: oxideRemaining(recipe.oxideNm, slowest, 0),
+    worstLateralNm: fastest
+  }
 }
 
 export function compareWitness(run: WaferRun, w: Witness) {
@@ -289,7 +380,10 @@ export function fitWaferRates(
     rateSource: `${reference.trim()} - R=${radius} mm - r,before,after,t: ${coupons.map((c) => [c.radiusMm, c.beforeNm, c.afterNm, c.seconds].join(',')).join(' - ')}`
   }
 
-  if (!validRecipe({ ...recipe, ...fit })) {
+  const fittedRecipe = { ...recipe, ...fit }
+
+  delete fittedRecipe.measurementMap
+  if (!validRecipe(fittedRecipe)) {
     throw new Error(
       'Fit is outside the supported rate range or the reference is too long.'
     )
