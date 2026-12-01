@@ -87,7 +87,8 @@ controls preserve readable values while editing is unavailable.
 ## Whiteboard SDK v0.1.0
 
 [Whiteboard SDK](../../../sdk/whiteboard/README.md) embeds the shared Whiteboard
-App workspace. Its [separate extraction plan](plans/whiteboard-sdk-plan.md) and
+App workspace. Its [current contract](whiteboard.md),
+[separate extraction plan](plans/whiteboard-sdk-plan.md) and
 [architecture flow](plans/whiteboard/whiteboard.flow.json) own host lifecycle,
 typed extensions, adapters, packaging and five-role developer verification.
 The App retains its own product plan and canonical editing owners.

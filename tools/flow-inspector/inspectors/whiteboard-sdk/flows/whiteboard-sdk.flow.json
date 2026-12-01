@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 218,
+  "revision": 251,
   "definition": {
     "title": "Whiteboard App",
-    "purpose": "Deliver the accepted whiteboard App for manual testing; SDK extraction is separately planned.",
+    "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
     "nodes": [
       {
         "id": "compose",
@@ -1225,356 +1225,441 @@
         "nodeId": "compose",
         "criterionId": "proof",
         "kind": "automated",
+        "binding": "80753ba3c47ec55cbe207cde274773ef2ed28aebca75b1bb74b3516e9843477e",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "binding": "82eb36b6008601e0c4f689cbff173646dc24701921ff777df6e01acc862a9aa9",
-        "actor": "Codex - Whiteboard task owner",
-        "at": "2026-12-01T03:05:16.075Z",
-        "summary": "Focused shortcut correction passes 10 workspace tests, 10 browser cases and 3 packed SDK cases; types, lint, naming and SDK build pass.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/whiteboard-input-shortcuts/unit-final.log",
-          "tmp/whiteboard-input-shortcuts/final.log",
-          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "executionId": "whiteboard-shortcuts-20261201",
+        "at": "2026-12-01T11:08:11.130Z",
+        "executionId": "whiteboard-free-qualification-20261201",
         "caseId": "whiteboard-compose-cases"
       },
       {
         "nodeId": "compose",
         "criterionId": "review",
         "kind": "manual",
+        "binding": "3857fbfc223fbd721c3843d56d8dd54ff5ef49900b1b8014f2038f345b748ad3",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "binding": "1a4263e4f3723396fa3c73f67e636a00179256e156a2d0f79c363d513f51e48e",
-        "actor": "Codex - Whiteboard task owner",
-        "at": "2026-12-01T03:05:16.080Z",
-        "summary": "Reviewed Core registration before startup, physical-key admission, Feature/controller handoff, editable/modal/read-only isolation and awaited Core teardown.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "tmp/whiteboard-input-shortcuts/unit-final.log",
-          "tmp/whiteboard-input-shortcuts/final.log",
-          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
-        ]
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+        ],
+        "at": "2026-12-01T11:08:11.134Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
+        "binding": "7c1a9a45173363dd8c64687e0dd213bbb1c12909e41772e757facf06845a95ae",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "binding": "a7f6bea444ea6f4aac59e3d80dc20f6fd0a0ca1ef53426d4b50d8a764a864689",
-        "actor": "Codex - Whiteboard task owner",
-        "at": "2026-12-01T03:05:16.088Z",
-        "summary": "Focused shortcut correction passes 10 workspace tests, 10 browser cases and 3 packed SDK cases; types, lint, naming and SDK build pass.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/whiteboard-input-shortcuts/unit-final.log",
-          "tmp/whiteboard-input-shortcuts/final.log",
-          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "executionId": "whiteboard-shortcuts-20261201",
+        "at": "2026-12-01T11:08:11.137Z",
+        "executionId": "whiteboard-free-qualification-20261201",
         "caseId": "whiteboard-intent-cases"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
         "kind": "manual",
+        "binding": "9d3dba78b20dcfc4bcd22a6557c93c3889a45c98c291221301bb0dbcb3b943ff",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "binding": "9d53d8f6078baf372ffb94ee2554066490a522dc0dcf4734bf27fc43aeea8ed3",
-        "actor": "Codex - Whiteboard task owner",
-        "at": "2026-12-01T03:05:16.092Z",
-        "summary": "Reviewed Core registration before startup, physical-key admission, Feature/controller handoff, editable/modal/read-only isolation and awaited Core teardown.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "tmp/whiteboard-input-shortcuts/unit-final.log",
-          "tmp/whiteboard-input-shortcuts/final.log",
-          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
-        ]
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+        ],
+        "at": "2026-12-01T11:08:11.141Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
-        "binding": "0d3b4b10dd57317218e4e60c77e6ca139cf9c7a41a184a00387e3537ecb583bb",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
+        "binding": "e4fbc77fe22576bf92d6f1ed73eb002cb93f7fd4507c235a39cf07e00667430e",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-write-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "at": "2026-11-30T21:11:09.445Z"
+        "at": "2026-12-01T11:08:11.144Z",
+        "executionId": "whiteboard-free-qualification-20261201",
+        "caseId": "whiteboard-write-cases"
       },
       {
         "nodeId": "write",
         "criterionId": "review",
-        "binding": "9fc8f16a4a4e6856255f7b8942e058492425870562c2959c877ba86d3c87bc9b",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
+        "binding": "a44ccabde8bf799b1710ece1f471bb58ec0a944a7070531e0a5a0347ae2fab75",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
         ],
-        "at": "2026-11-30T21:11:09.478Z"
+        "at": "2026-12-01T11:08:11.148Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
-        "binding": "23426ffba311660d048f043fd0ba5129c8172021be54e58e1d6bb242d05a90d2",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
+        "binding": "22fb677ed7dbc04b642db464ee5fb9d31773331064739571e019b69c4696b432",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-project-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "at": "2026-11-30T21:11:09.449Z"
+        "at": "2026-12-01T11:08:11.151Z",
+        "executionId": "whiteboard-free-qualification-20261201",
+        "caseId": "whiteboard-project-cases"
       },
       {
         "nodeId": "project",
         "criterionId": "review",
-        "binding": "40518f839e8a58afd5cb1322e166074c2da92fc5c3a3c0c8e38917a313550884",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
+        "binding": "e116811f7585d7165ff25410760a045e1639bd2fd30d30c45ec6feb4756c5b55",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
         ],
-        "at": "2026-11-30T21:11:09.482Z"
+        "at": "2026-12-01T11:08:11.154Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
+        "binding": "5fdeb0abe81c1ff6fc6edfb4ac2be720f70aff38e49fa2d95d1db5e7f04c1f18",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "binding": "8b1497c75c80815c9cbe4a61404874d8672b01c40e6c48c01308f5571c6df234",
-        "actor": "Codex - Whiteboard task owner",
-        "summary": "Scoped save feedback passes 20 unit/integration cases, 33 related browser cases, final 10 visual cases and 3 packed SDK workflows; abort/retry and warning-layout regressions were reproduced before correction.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/save-status/unit-final.log",
-          "tmp/save-status/browser-final.log",
-          "tmp/save-status/visual-final.log",
-          "tmp/save-status/consumer-final.log",
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#save-feedback-follow-up---2026-12-01"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "at": "2026-12-01T04:27:03.040Z",
-        "executionId": "whiteboard-save-feedback-20261201",
+        "at": "2026-12-01T11:08:11.158Z",
+        "executionId": "whiteboard-free-qualification-20261201",
         "caseId": "whiteboard-present-cases"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
+        "binding": "45ea3677d88bcd90dab13c3794c7f7af59616433d7bf279c23434c7d562ef50c",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "binding": "e713fdc1cb658dc6c09aba7a2fa979fabb667824549e2bc97a5b55e1bd787a6a",
-        "actor": "Codex - Whiteboard task owner",
-        "summary": "Reviewed queue acknowledgement ownership, truthful device/host/temporary labels, presentation-only timer cleanup, persistent failure retry, unchanged SDK status strings and inspected desktop/320px screenshots.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "tmp/save-status/unit-final.log",
-          "tmp/save-status/browser-final.log",
-          "tmp/save-status/visual-final.log",
-          "tmp/save-status/consumer-final.log",
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#save-feedback-follow-up---2026-12-01"
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
         ],
-        "at": "2026-12-01T04:27:03.044Z"
+        "at": "2026-12-01T11:08:11.161Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
+        "binding": "ad1ef2c07e2933d129ae2e6455c2739b12bb031aa2354a6003a6c34c6254192d",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "binding": "437b7e47bd2f45b8338981f990cc809b25839eb079f335e9977c60f27a9ef6d7",
-        "actor": "Codex - Whiteboard task owner",
-        "summary": "Scoped save feedback passes 20 unit/integration cases, 33 related browser cases, final 10 visual cases and 3 packed SDK workflows; abort/retry and warning-layout regressions were reproduced before correction.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/save-status/unit-final.log",
-          "tmp/save-status/browser-final.log",
-          "tmp/save-status/visual-final.log",
-          "tmp/save-status/consumer-final.log",
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#save-feedback-follow-up---2026-12-01"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "at": "2026-12-01T04:27:03.029Z",
-        "executionId": "whiteboard-save-feedback-20261201",
+        "at": "2026-12-01T11:08:11.164Z",
+        "executionId": "whiteboard-free-qualification-20261201",
         "caseId": "whiteboard-persist-cases"
       },
       {
         "nodeId": "persist",
         "criterionId": "review",
         "kind": "manual",
+        "binding": "3709ee8ba832317c7fcdd39a8afc445aa32aee20196dba9cf5db358a9c31dffd",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "binding": "1722d55e6689583c8319af5f5273c3c5c8c3dcb38aeee5a4ec80da0dee64030c",
-        "actor": "Codex - Whiteboard task owner",
-        "summary": "Reviewed queue acknowledgement ownership, truthful device/host/temporary labels, presentation-only timer cleanup, persistent failure retry, unchanged SDK status strings and inspected desktop/320px screenshots.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "tmp/save-status/unit-final.log",
-          "tmp/save-status/browser-final.log",
-          "tmp/save-status/visual-final.log",
-          "tmp/save-status/consumer-final.log",
-          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#save-feedback-follow-up---2026-12-01"
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
         ],
-        "at": "2026-12-01T04:27:03.036Z"
+        "at": "2026-12-01T11:08:11.168Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
-        "binding": "fbd045b0051c9fa3a368f0632bf3d4d65ce3dd54921c4ffe4ffd4472fd22c8c5",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
+        "binding": "8712b6e3f7002d9a2eab9693e774dfae109c69b9487779b45c2c2f7549939114",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-sync-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "at": "2026-11-30T21:11:09.458Z"
+        "at": "2026-12-01T11:08:11.171Z",
+        "executionId": "whiteboard-free-qualification-20261201",
+        "caseId": "whiteboard-sync-cases"
       },
       {
         "nodeId": "sync",
         "criterionId": "review",
-        "binding": "b0a81630fca8f57a302a52b38b62238f7aecef1c7881ec17a3574f572a6fd2b5",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
+        "binding": "867949e006d75be1f87c75bdf0023d851bec3b661022a6accbe136f9aef5fa4f",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
         ],
-        "at": "2026-11-30T21:11:09.492Z"
+        "at": "2026-12-01T11:08:11.174Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
-        "binding": "36fcd509ace994992c3629daa2917492e588ae4d1bb3aad87afbf72596a01714",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
+        "binding": "86c12b3064fb6cca4262bcc40d2bf008b52a40f0cce48f4ed9c2cc11017812d5",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-apply-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "at": "2026-11-30T21:11:09.461Z"
+        "at": "2026-12-01T11:08:11.178Z",
+        "executionId": "whiteboard-free-qualification-20261201",
+        "caseId": "whiteboard-apply-cases"
       },
       {
         "nodeId": "apply",
         "criterionId": "review",
-        "binding": "872b2f857cec83380a670a67363ae4c069c5658df20abede0257021915b68a01",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
+        "binding": "b7332c7835eca3a8c779bbb8abd0c40953bf5b2405a5d10201e743c455ff4dcb",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
         ],
-        "at": "2026-11-30T21:11:09.495Z"
+        "at": "2026-12-01T11:08:11.182Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
-        "binding": "270f04c165c08146c05308d0761838e1e8834ff5d9f325a5975221f5b050c0f0",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
+        "binding": "b72cc82c9769b386459a86260f98a09bb871878ed56c13d9e5a903c198684604",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-dispose-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "at": "2026-11-30T21:11:09.465Z"
+        "at": "2026-12-01T11:08:11.185Z",
+        "executionId": "whiteboard-free-qualification-20261201",
+        "caseId": "whiteboard-dispose-cases"
       },
       {
         "nodeId": "dispose",
         "criterionId": "review",
-        "binding": "d1672ce0c4443b343abb0fb1d15448dbc30604c6af36076ab33aea75fe844eb3",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
+        "binding": "89eb7b5bcc2d16af53414b574f16ca283ba42491e3484d016fa652cc3a6a5012",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
         ],
-        "at": "2026-11-30T21:11:09.498Z"
+        "at": "2026-12-01T11:08:11.188Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
-        "binding": "d417602320a72638c85cf8959c95218c20efcbc7a1d542ec7a1b80154ba978ac",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
+        "binding": "fac52aa032eed9be25ae15b99f3fac9169f760a7bff15a13ee4f44e47a3f2552",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-assets-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "at": "2026-11-30T21:11:09.468Z"
+        "at": "2026-12-01T11:08:11.191Z",
+        "executionId": "whiteboard-free-qualification-20261201",
+        "caseId": "whiteboard-assets-cases"
       },
       {
         "nodeId": "assets",
         "criterionId": "review",
-        "binding": "579fef978a01429ac2804e58341860ea645b33501d5c49e6111e8a096c87653b",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
+        "binding": "c3a233dff481206f41de898549075dfb3d7ba6efa898429000d9d29df62bab9b",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
         ],
-        "at": "2026-11-30T21:11:09.501Z"
+        "at": "2026-12-01T11:08:11.194Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
-        "binding": "f2288d5c8c0d9c8276af9ecd792d51e4c28973b4b4ad4070ac3ec5c9cf7c1e4d",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
+        "binding": "e447c187b9b0934d1384f707b1e37978ec1cdc45acab0c4c5f69874e831034aa",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-integrated-release",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/free-completion/unit.log",
+          "tmp/free-completion/browser.log",
+          "tmp/free-completion/consumer.log",
+          "tmp/free-completion/build.log",
+          "tmp/free-completion/sdk-build.log",
+          "tmp/free-completion/design-green.log",
+          "tmp/free-completion/preset.log",
+          "tmp/free-completion/render.log",
+          "tmp/free-completion/source.json"
         ],
-        "at": "2026-11-30T21:11:09.505Z"
+        "at": "2026-12-01T11:08:11.198Z",
+        "executionId": "whiteboard-free-qualification-20261201",
+        "caseId": "whiteboard-integrated-release"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
-        "binding": "7cd929ea071d5292c15ec5e1582cee467ebf7abf3efaca42220a7cb82f916d8e",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
+        "binding": "b557708f9ec91c42bb801fd32c0488eaae3977227095f25622d5b3ce09e2b9c4",
+        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Delegated product review and five-role installed workflows accepted. React host cancellation, inbound host recovery and CI-owned test execution preserve the reviewed contract. Human usability research and independent AI benchmarks are not claimed; remote CI remains separate.",
+        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md",
-          "apps/asyra-whiteboard/test-results",
-          "tmp/whiteboard/consumers/results.json"
+          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+          "docs/ai/sdk/whiteboard.md",
+          "tmp/free-completion/browser",
+          "tmp/whiteboard/consumers/results.json",
+          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
         ],
-        "at": "2026-11-30T21:11:09.508Z"
+        "at": "2026-12-01T11:08:11.201Z"
       }
     ],
     "notes": [],
@@ -1582,43 +1667,43 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "72e67467429d54d97555ecfaf420a4cce28b45b9609bcd3bb79de8eed0ae7baf"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       },
       {
         "nodeId": "intent",
-        "revision": "93dfe2283a803c82e4115d00f505bfd4f301a0277f47e0f01e1a6af1cc710f64"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       },
       {
         "nodeId": "write",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       },
       {
         "nodeId": "project",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       },
       {
         "nodeId": "present",
-        "revision": "63838ba855bb4ca2881dabbf1dfa878d1e49085e46c02d81f38381030682918a"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       },
       {
         "nodeId": "persist",
-        "revision": "6665d55c456abe4a1f2509952fdd43be9e6d1b928c868e428ca06a5f91c371ee"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       },
       {
         "nodeId": "sync",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       },
       {
         "nodeId": "apply",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       },
       {
         "nodeId": "dispose",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       },
       {
         "nodeId": "assets",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
       }
     ],
     "warnings": []

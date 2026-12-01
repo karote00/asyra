@@ -1,7 +1,7 @@
 # Whiteboard SDK Extraction Plan
 
-Status: SDK v0.1.0 implemented and locally qualified. Updated: 2026-12-01.
-The associated SDK pull request owns remote CI and main integration. Registry
+Status: SDK v0.1.0 implemented, qualified and merged in PR #387. Updated: 2026-12-01.
+Final free-version qualification and plan closeout follow below. Registry
 publication remains a separate operation.
 
 The App owns canonical whiteboard behavior. This SDK owns embedding, typed host
@@ -61,7 +61,7 @@ Recheck current terms before making any competitive price comparison.
 
 ## P3 - Extract and prove the SDK
 
-Status: implementation and local qualification complete. Owner: Whiteboard task owner. Version: `0.1.0`.
+Status: implementation, qualification and main integration complete. Owner: Whiteboard task owner. Version: `0.1.0`.
 Asa authorized implementation, a separate worktree/PR, and merging after all
 required CI passes on 2026-12-01. App PR #385 merged as
 `478189c13dc4a48bf620c131aff6cc9e8c84b1b0` after 24 required checks passed.
@@ -379,3 +379,33 @@ missing default Chromium executable; the harness now explicitly uses installed
 Chrome in CI, matching Design. All 18 cases pass without PLAYWRIGHT_CHANNEL set,
 with the existing software WebGL flag and owned browser cleanup. No browser or
 dependency was installed. Logs retain both the failed launch and successful suite.
+
+## Free v0.1.0 completion - 2026-12-01
+
+SDK PR #387 merged as `b2d664b8a5698c654cbef135c24f6046f4d489ee` after all
+required checks passed. The latest integrated free version includes the App
+shortcut and quiet save-feedback follow-ups from PRs #389 and #390. Historical
+open-delivery notes above describe those earlier source checkpoints.
+
+Asa requested all free-version work completed while deferring registry
+publication and website updates. The unchanged product and five-role contract
+is maintained in [the current SDK contract](../whiteboard.md); this plan retains
+implementation history. Version 0.1.0, MIT, desktop Chrome qualification, ordered
+publication semantics and public API boundaries remain unchanged.
+
+The final same-source run passes 93 App tests, 39 Chrome E2E cases, 18 installed
+SDK cases and 54 direct shared-owner regressions. The package exercises every
+role in development/production, real archive installation, declarations, SSR,
+React hydration/Strict Mode, cancellation, durable providers and independent
+boards. The runtime is 629,471 bytes gzip. Both App and SDK Flow evaluations are
+done. Types/builds, lint, naming, dependencies, policy-based security audit,
+generated guides and the two selected local delivery gates pass. Evidence is in
+`tmp/free-completion`, `tmp/whiteboard/consumers/results.json` and
+`tmp/local-validation/751abe9c-4e81-45f8-bd2d-195947eba3c6`. Screenshots include
+the actual installed example and `ai-ticket.png` before teardown. These prove
+repeatable role workflows, not recruited-human or independent-model success.
+
+The App and SDK closeout PRs own their remaining exact-head CI and integration.
+The free-version engineering milestone has no remaining feature or developer
+workflow gap within this contract. Publication, website changes, commercial
+research and additional browser/device qualification remain separate work.

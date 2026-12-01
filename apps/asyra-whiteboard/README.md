@@ -1,7 +1,8 @@
 # Asyra Whiteboard
 
 Private, App-first whiteboard for local and shared editing. The Whiteboard SDK
-is separately planned; this workspace owns the complete App experience.
+embeds this workspace through its public composition; this workspace owns the
+complete App experience.
 
 ## Development
 
@@ -42,7 +43,7 @@ already installed Chrome channel. Keep source stable while browser tests run.
 
 The [App plan](../../docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md)
 records accepted scope, current evidence and remaining work. The separate
-[SDK plan](../../docs/ai/sdk/plans/whiteboard-sdk-plan.md) owns future extraction.
+[SDK plan](../../docs/ai/sdk/plans/whiteboard-sdk-plan.md) records the completed v0.1.0 extraction and installed-consumer qualification.
 
 ## Interaction guide
 
@@ -84,6 +85,11 @@ arrow keys nudge, Shift nudges by 10. Text composition is preserved; Ctrl/Cmd+En
 applies text and Escape cancels. Clipboard permission errors are shown in readable status. Text editing uses a
 focus-contained dialog with Cancel/Apply; shared links and file failures use the
 same dismissal/focus owner. Startup failures offer retry or a new local board.
+
+Local saves use the icon beside the title: a check confirms browser storage,
+activity appears for longer writes, and a persistent warning offers retry on
+failure. Hover, focus or click **Save status** for details. Shared sessions show
+their separate connection status. Export JSON for a portable backup.
 
 ## Ownership and limits
 
