@@ -32,6 +32,7 @@ import {
 } from './material-views'
 
 import { DieSurface } from './die-surface'
+import { WaferTimeStudy } from './time-study'
 import { useWaferPlayback } from './use-wafer-playback'
 
 const panel = 'border-t border-sim-divider bg-sim-surface px-4 py-3'
@@ -236,18 +237,7 @@ function WitnessPanel({ run, site }: { run: WaferRun; site: EtchedDie }) {
   )
 }
 
-function WaferInspection({
-  recipe,
-  run,
-  autoStart,
-  saving,
-  speed,
-  setSpeed,
-  sourceControl,
-  showEtchant,
-  setShowEtchant,
-  acknowledge
-}: {
+interface WaferInspectionProps {
   recipe: WaferRecipe
   run?: WaferRun
   autoStart: boolean
@@ -258,11 +248,48 @@ function WaferInspection({
   setShowEtchant: (show: boolean) => void
   sourceControl: React.ReactNode
   acknowledge: () => void
-}) {
+}
+
+function WaferInspection(props: WaferInspectionProps) {
+  const { run, recipe } = props
   const sites = useMemo(
     () => run?.sites ?? waferTravelField(recipe),
     [run, recipe]
   )
+  const sortedTravel = useMemo(
+    () => sites.map((s) => s.travelNm).sort((a, b) => b - a),
+    [sites]
+  )
+
+  return (
+    <>
+      <WaferViewer {...props} sites={sites} sortedTravel={sortedTravel} />
+      <WaferTimeStudy
+        recipe={recipe}
+        slowestTravelNm={sortedTravel[sortedTravel.length - 1]}
+        fastestTravelNm={sortedTravel[0]}
+      />
+    </>
+  )
+}
+
+function WaferViewer({
+  recipe,
+  run,
+  autoStart,
+  saving,
+  speed,
+  setSpeed,
+  sourceControl,
+  showEtchant,
+  setShowEtchant,
+  acknowledge,
+  sites,
+  sortedTravel
+}: WaferInspectionProps & {
+  sites: readonly EtchedDie[]
+  sortedTravel: readonly number[]
+}) {
   const center = useMemo(
     () => sites.findIndex((s) => s.x === 0 && s.y === 0),
     [sites]
@@ -307,10 +334,6 @@ function WaferInspection({
   }
 
   const section = useFilmSection(recipe, cut, travel)
-  const sortedTravel = useMemo(
-    () => sites.map((s) => s.travelNm).sort((a, b) => b - a),
-    [sites]
-  )
   const firstUncleared = sortedTravel.findIndex(
     (travel) => travel * portion < recipe.oxideNm
   )

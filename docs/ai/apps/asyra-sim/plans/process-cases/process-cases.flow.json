@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 73,
+  "revision": 77,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -300,7 +300,7 @@
       {
         "id": "wafer-transfer",
         "title": "Transfer patterned resist into wafer oxide",
-        "objective": "Freeze a material stack, reticle and site rate field. The process Worker owns transfer and endpoints. Read-only views evaluate immutable evidence at a time and site. Project storage rejects malformed or mixed process evidence. The default route completes the wafer journey. A fresh preview opens paused at zero wet exposure on the selected die. Newly retained runs and primary replay begin at wet exposure. The explicit full-process action starts the same SDK clock at the dry mask, then follows immersion, continuous zoom, wet exposure, rinse and strip. The first viewport centers playback. Recipe, history, map and section open on demand. A single camera follows the selected site and holds its orientation while immersion and approach complete at zero modeled exposure. The visible cut face and metrology share the same material field. A local camera orbits the die, preserving the planar wafer map, material state and playback. Reopened runs wait at their endpoint. Playback never dispatches a solve. The same site field supplies current recipe previews. Input can advance independently of surface drawing. A handoff ends the active drag and preserves orientation. The legend stays fixed. A viewer switch controls etchant visibility across scales independently of exposure. At full exposure the playback clock fades the etchant during rinse, then the resist during strip, and holds the same die and camera at the endpoint. The process routes share the workcell brand bar, theme preference and dark plotting surface. Theme changes affect presentation only. On wide displays playback, stages, exposure and readings stay together beside the viewport. Narrow layouts stack them; secondary tools open on demand. The wafer map shows remaining opening oxide from the same radial travel field at the same exposure and compares the selected die to the center.",
+        "objective": "Freeze a material stack, reticle and site rate field. The process Worker owns transfer and endpoints. Read-only views evaluate immutable evidence at a time and site. Project storage rejects malformed or mixed process evidence. The default route completes the wafer journey. A fresh preview opens paused at zero wet exposure on the selected die. Newly retained runs and primary replay begin at wet exposure. The explicit full-process action starts the same SDK clock at the dry mask, then follows immersion, continuous zoom, wet exposure, rinse and strip. The first viewport centers playback. Recipe, history, map and section open on demand. A single camera follows the selected site and holds its orientation while immersion and approach complete at zero modeled exposure. The visible cut face and metrology share the same material field. A local camera orbits the die, preserving the planar wafer map, material state and playback. Reopened runs wait at their endpoint. Playback never dispatches a solve. The same site field supplies current recipe previews. Input can advance independently of surface drawing. A handoff ends the active drag and preserves orientation. The legend stays fixed. A viewer switch controls etchant visibility across scales independently of exposure. At full exposure the playback clock fades the etchant during rinse, then the resist during strip, and holds the same die and camera at the endpoint. The process routes share the workcell brand bar, theme preference and dark plotting surface. Theme changes affect presentation only. On wide displays playback, stages, exposure and readings stay together beside the viewport. Narrow layouts stack them; secondary tools open on demand. The wafer map shows remaining opening oxide from the same radial travel field at the same exposure and compares the selected die to the center. An on-demand time study screens the inspected field for complete opening clearance under a user-supplied per-side top lateral travel limit and symmetric rate envelope. Its inputs and results do not change playback, recipe, or saved evidence.",
         "owner": "Sim wafer oxide process",
         "required": true,
         "applicable": true,
@@ -399,6 +399,24 @@
             "selector": {
               "producer": "playwright",
               "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W10 starts at wet etch and compares radial wafer sites at one exposure\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-time-solver",
+            "title": "matches exhaustive whole-second wafer screening for nominal and bounded rates",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/wafer-process.test.ts\",\"title\":\"matches exhaustive whole-second wafer screening for nominal and bounded rates\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-time-window",
+            "title": "W11 screens whole-second times against clearance and lateral travel without another run",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W11 screens whole-second times against clearance and lateral travel without another run\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -1073,140 +1091,166 @@
         "criterionId": "wafer-journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "playwright",
-        "executionId": "23274209-0266-44ca-9616-bfcc6fe9cd7e",
+        "executionId": "14422b57-08fb-4230-ab21-899bd9e0bc3a",
         "caseId": "7e9a39c4c085e81b169a8342fddf25ed01a3db095183bbd67eca6829e85c17f6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:19:37.391Z"
+        "at": "2026-12-01T11:02:41.381Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-geometry",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "vitest",
-        "executionId": "7afb5d29-7781-4e04-b06e-e621701af860",
+        "executionId": "61680105-c486-4842-8dea-0d087617bde6",
         "caseId": "0c3969bee579f197b03f203b1af5f0575dd639e111a79f0627f6fd5dddc427b7",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:18:28.491Z"
+        "at": "2026-12-01T11:01:02.256Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-evidence",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "vitest",
-        "executionId": "7afb5d29-7781-4e04-b06e-e621701af860",
+        "executionId": "61680105-c486-4842-8dea-0d087617bde6",
         "caseId": "c0584660fe2dcdcfb2d7d8cb8127f03331394dd0de1e939d1b838559eaaada3b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:18:28.492Z"
+        "at": "2026-12-01T11:01:02.257Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "910ac3761a6f01a78f698b462d01eb30cafb746641d388871f8bd7135e686fd1",
+        "binding": "4f1e1a007cc98bd4d95e8db05c2d0756bb154d0c43d03cb6d29d2a05073f8677",
         "actor": "Implementation self-review",
-        "summary": "Reviewed the live opening on desktop and phone, the optional loading path, and the whole-wafer thickness map. Compared the upper-left site and center at fixed exposure, mirror-site symmetry, primary and full playback, saved endpoints, gesture continuity and retained-run reuse.",
-        "at": "2026-12-01T04:19:55.526Z"
+        "summary": "Verified whole-wafer exposure bounds against exhaustive durations, conflicting rate scenarios, shared site results, source selection and the existing map, playback and retained run behavior. Inspected the live time study on desktop and phone.",
+        "at": "2026-12-01T11:03:10.130Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-playback",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "playwright",
-        "executionId": "23274209-0266-44ca-9616-bfcc6fe9cd7e",
+        "executionId": "14422b57-08fb-4230-ab21-899bd9e0bc3a",
         "caseId": "fc9acbb01679ff08c4cb63d5dca2e9e4d72c4928bd5c0057fc7c9f13148a17e1",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:19:37.392Z"
+        "at": "2026-12-01T11:02:41.382Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-camera",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "playwright",
-        "executionId": "23274209-0266-44ca-9616-bfcc6fe9cd7e",
+        "executionId": "14422b57-08fb-4230-ab21-899bd9e0bc3a",
         "caseId": "99611df8747cd62f69505c9ae5d91c082d593a1ca92eb84712ada5691bf4e0a9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:19:37.392Z"
+        "at": "2026-12-01T11:02:41.382Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-preview",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "playwright",
-        "executionId": "23274209-0266-44ca-9616-bfcc6fe9cd7e",
+        "executionId": "14422b57-08fb-4230-ab21-899bd9e0bc3a",
         "caseId": "25e646bd2c9a1820ca3755a3af82e5f78880f65f961f6ad67a139e2f45f678c6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:19:37.392Z"
+        "at": "2026-12-01T11:02:41.382Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-finish",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "playwright",
-        "executionId": "23274209-0266-44ca-9616-bfcc6fe9cd7e",
+        "executionId": "14422b57-08fb-4230-ab21-899bd9e0bc3a",
         "caseId": "82f5995b92ee92b96418b7e8d5cb689ea32f5eb6e31e6f2d9663c5d86b4b3fc9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:19:37.392Z"
+        "at": "2026-12-01T11:02:41.382Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "workbench-appearance",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "playwright",
-        "executionId": "23274209-0266-44ca-9616-bfcc6fe9cd7e",
+        "executionId": "14422b57-08fb-4230-ab21-899bd9e0bc3a",
         "caseId": "707983035b0feea62f7e8084e0b811289eb9ad1810ae95a5532dddc595d4fca8",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:19:37.392Z"
+        "at": "2026-12-01T11:02:41.382Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-responsive",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "playwright",
-        "executionId": "23274209-0266-44ca-9616-bfcc6fe9cd7e",
+        "executionId": "14422b57-08fb-4230-ab21-899bd9e0bc3a",
         "caseId": "9cb5ebf98bd7ec4600199d8ea957e32b3c988639589e2e128abb778db3df9b40",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:19:37.393Z"
+        "at": "2026-12-01T11:02:41.383Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-etch-entry",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30b8661b9397ec8d7f269943f0887da674b98dca18ec0870419eeb675787716",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
         "actor": "playwright",
-        "executionId": "23274209-0266-44ca-9616-bfcc6fe9cd7e",
+        "executionId": "14422b57-08fb-4230-ab21-899bd9e0bc3a",
         "caseId": "cffbc5a33933963ecafad3bf51a7b6bcc61a1329621914591fe13ed4021bf99e",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T04:19:37.393Z"
+        "at": "2026-12-01T11:02:41.383Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-time-solver",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
+        "actor": "vitest",
+        "executionId": "61680105-c486-4842-8dea-0d087617bde6",
+        "caseId": "2609ca6f05075d729bcc383ed31f6793000ca208f899d2e3c8981d4429655bf1",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T11:01:02.257Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-time-window",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "137bd109d642cf2ec3779bbd2a589bfe2e66a5dc077dedc8f9b2077d33fac9cd",
+        "actor": "playwright",
+        "executionId": "14422b57-08fb-4230-ab21-899bd9e0bc3a",
+        "caseId": "4299744e33cf83d16e11c86fda43044b26cfd2fc9e6d3d883acc0d59090ea9a0",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T11:02:41.383Z"
       }
     ],
     "notes": [],

@@ -841,3 +841,60 @@ test('W10 starts at wet etch and compares radial wafer sites at one exposure', a
   await expect(time).toHaveText('0 s of wet etching')
   expect(workers.filter((url) => url.includes('wafer.worker'))).toHaveLength(0)
 })
+
+test('W11 screens whole-second times against clearance and lateral travel without another run', async ({
+  page
+}, info) => {
+  const workers: string[] = []
+
+  page.on('worker', (w) => workers.push(w.url()))
+  await page.goto('/?example=wafer')
+  await openTools(page, 'Find etch time')
+  const result = page.getByLabel('Modeled exposure window')
+  const limit = page.getByLabel('Maximum lateral etch per side (nm)')
+  const spread = page.getByLabel('Rate variation (±%)')
+
+  await expect(result).toContainText('368 s')
+  await limit.press('e')
+  await expect(result).toHaveCount(0)
+  await page.locator('summary').filter({ hasText: 'Find etch time' }).click()
+  await openTools(page, 'Find etch time')
+  await expect(result).toHaveCount(0)
+  await limit.press('Backspace')
+  await expect(result).toContainText('368 s')
+  await limit.fill('650')
+  await expect(result).toHaveText('368–390 s')
+  await spread.fill('2')
+  await expect(result).toHaveText('376–382 s')
+  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
+  await expect(result).toHaveText('376–382 s')
+  await spread.fill('5')
+  await expect(result).toContainText('No feasible time')
+  await expect(page.getByLabel('Clearance requires')).toHaveText(
+    '388 s or longer'
+  )
+  await expect(page.getByLabel('Lateral limit allows')).toHaveText(
+    '371 s or shorter'
+  )
+  await spread.fill('100')
+  await expect(result).toHaveCount(0)
+  await spread.fill('0')
+  await limit.fill('650')
+  await page
+    .locator('details[open]')
+    .filter({ has: limit })
+    .screenshot({ path: info.outputPath('modeled-window.png') })
+  await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
+    '160 s of wet etching'
+  )
+  expect(workers.filter((url) => url.includes('wafer.worker'))).toHaveLength(0)
+  await openTools(page, 'Recipe and saved runs')
+  await page.getByLabel('Etch time (s)', { exact: true }).fill('360')
+  await page.getByRole('button', { name: 'Run wafer etch' }).click()
+  await expect(
+    page.getByLabel('Retained wafer run').locator('option')
+  ).toHaveCount(1)
+  await openTools(page, 'Find etch time')
+  await limit.fill('650')
+  await expect(result).toHaveText('368–390 s')
+})

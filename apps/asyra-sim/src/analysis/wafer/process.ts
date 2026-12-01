@@ -41,6 +41,8 @@ export interface WaferRun {
 }
 export const fieldWidth = 32,
   fieldHeight = 22
+export const waferExposureSeconds = { min: 1, max: 3600 } as const
+
 export const defaultWafer: WaferRecipe = {
   method: 'buffered-oxide-transfer-v1',
   diameterMm: 100,
@@ -84,7 +86,7 @@ export function validRecipe(r: unknown): r is WaferRecipe {
     within(r.oxideNm, 20, 3000) &&
     within(r.centerRate, 1, 1000) &&
     within(r.edgeRate, 1, 1000) &&
-    within(r.seconds, 1, 3600) &&
+    within(r.seconds, waferExposureSeconds.min, waferExposureSeconds.max) &&
     typeof r.rateSource === 'string' &&
     r.rateSource.trim().length > 0 &&
     r.rateSource.length <= 180 &&
@@ -214,6 +216,51 @@ export function oxideRemaining(
     0,
     thicknessNm - Math.sqrt((travelNm - lateral) * (travelNm + lateral))
   )
+}
+
+/** At a mask edge, the ideal isotropic front travels one radius laterally per side. */
+export function etchTimeWindow(
+  recipe: WaferRecipe,
+  slowestTravelNm: number,
+  fastestTravelNm: number,
+  lateralLimitNm: number | null,
+  variationPercent: number
+) {
+  if (
+    !Number.isFinite(variationPercent) ||
+    variationPercent < 0 ||
+    variationPercent >= 100 ||
+    (lateralLimitNm !== null &&
+      (!Number.isFinite(lateralLimitNm) || lateralLimitNm < 0))
+  ) {
+    return null
+  }
+
+  const variation = variationPercent / 100
+  const slowest = slowestTravelNm * (1 - variation)
+  const fastest = fastestTravelNm * (1 + variation)
+  const clearance = (recipe.oxideNm * recipe.seconds) / slowest
+  const lateral =
+    lateralLimitNm === null
+      ? waferExposureSeconds.max
+      : Math.min(
+          waferExposureSeconds.max,
+          (lateralLimitNm / fastest) * recipe.seconds
+        )
+  // Preserve inclusive integer endpoints after floating-point rate conversion.
+  const earliest = Math.max(
+    waferExposureSeconds.min,
+    Math.ceil(clearance - 4 * Number.EPSILON * clearance)
+  )
+  const latest = Math.floor(lateral + 4 * Number.EPSILON * lateral)
+
+  return {
+    earliest,
+    latest,
+    feasible: earliest <= latest,
+    worstRemainingNm: oxideRemaining(recipe.oxideNm, slowest, 0),
+    worstLateralNm: fastest
+  }
 }
 
 export function compareWitness(run: WaferRun, w: Witness) {

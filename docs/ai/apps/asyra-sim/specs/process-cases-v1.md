@@ -135,6 +135,15 @@ During rinse the liquid fades, then during strip the resist fades. Both follow t
 playback clock, including pause and speed, at the final modeled oxide thickness.
 Playback holds the stripped surface at the current angle until the next user action. Reopened runs start paused at their endpoint.
 
+The time study evaluates whole seconds in the supported recipe range using
+the inspected wafer's field extrema across all printable dies. At the slow
+rate bound every opening must clear. At the fast rate bound the top lateral
+travel per mask edge must satisfy the entered limit. With no lateral limit,
+show the first possible clearance time. Show conflicting bounds explicitly.
+Rate variation is an assumed envelope, and the displayed source belongs to
+the inspected recipe. This read-only study is independent of the playback
+fraction, and does not create retained results or dispatch the Worker.
+
 ### External check of vertical oxide removal
 
 At implementation revision `f34aeaed1`, run the default wafer for 60 s and

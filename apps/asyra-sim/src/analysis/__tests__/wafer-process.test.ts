@@ -6,6 +6,7 @@ import { expect, it, vi } from 'vitest'
 import {
   defaultWafer,
   fitWaferRates,
+  etchTimeWindow,
   waferMaterialState,
   solveWafer,
   validWaferRun,
@@ -208,4 +209,68 @@ it('merges opposing lateral fronts in an oxide bridge and preserves the film out
     500 - Math.sqrt(750 ** 2 - 500 ** 2 - 400 ** 2),
     8
   )
+})
+
+it('matches exhaustive whole-second wafer screening for nominal and bounded rates', () => {
+  for (const [centerRate, edgeRate, oxideNm] of [
+    [100, 75, 500],
+    [65, 130, 240],
+    [60, 60, 500],
+    [1, 1, 3000],
+    [1000, 1000, 20]
+  ]) {
+    const recipe = {
+      ...defaultWafer,
+      centerRate,
+      edgeRate,
+      oxideNm,
+      seconds: 137
+    }
+    const sites = solveWafer(recipe, 'screen').sites
+    const travel = sites.map((s) => s.travelNm)
+
+    for (const [limit, variation] of [
+      [650, 0],
+      [650, 2],
+      [650, 5],
+      [500, 0],
+      [0, 0],
+      [3000, 0]
+    ]) {
+      const actual = etchTimeWindow(
+        recipe,
+        Math.min(...travel),
+        Math.max(...travel),
+        limit,
+        variation
+      )
+      const passing: number[] = []
+
+      for (let t = 1; t <= 3600; t++) {
+        if (
+          sites.every((site) => {
+            const nominal = (site.travelNm * t) / recipe.seconds
+
+            return (
+              nominal * (1 - variation / 100) >= oxideNm - 1e-9 &&
+              nominal * (1 + variation / 100) <= limit + 1e-9
+            )
+          })
+        ) {
+          passing.push(t)
+        }
+      }
+
+      expect(actual?.feasible).toBe(Boolean(passing.length))
+      if (passing.length) {
+        expect([actual?.earliest, actual?.latest]).toEqual([
+          passing[0],
+          passing.at(-1)
+        ])
+      }
+    }
+  }
+
+  expect(etchTimeWindow(defaultWafer, 400, 500, -1, 0)).toBeNull()
+  expect(etchTimeWindow(defaultWafer, 400, 500, 650, 100)).toBeNull()
 })
