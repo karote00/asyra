@@ -1,4 +1,5 @@
 import { createNodeRegistry, type NodeRegistry } from '../domain/extensions'
+import { canBindArrowTarget } from '../domain/connections'
 import { containsNode, worldBounds } from '../domain/bounds'
 import { planTransform, subtreeIds } from './transforms'
 import { groupElements, ungroupElement } from '@asyra/preset'
@@ -48,7 +49,17 @@ export interface BoardCommands extends Record<string, unknown> {
     updates: readonly {
       id: string
       values: Partial<
-        Pick<BoardValues, 'x' | 'y' | 'width' | 'height' | 'rotation'>
+        Pick<
+          BoardValues,
+          | 'x'
+          | 'y'
+          | 'width'
+          | 'height'
+          | 'rotation'
+          | 'points'
+          | 'start'
+          | 'end'
+        >
       >
     }[]
   ): void
@@ -93,7 +104,7 @@ export function createBoardCommands(
         values.kind !== 'arrow' ||
         !target ||
         target.id === id ||
-        ['arrow', 'draw'].includes(target.kind)
+        !canBindArrowTarget(target)
       ) {
         throw new Error('Invalid arrow binding target')
       }
@@ -313,6 +324,10 @@ export function createBoardCommands(
       admit()
       const planned = updates.flatMap(({ id, values }) =>
         planTransform(core, projection, id, values)
+      )
+
+      planned.forEach(({ id, values }) =>
+        admitBindings({ ...projection.get(id), ...values }, id)
       )
 
       core.updateLocalComputedData(

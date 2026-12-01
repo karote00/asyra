@@ -54,7 +54,10 @@ Enter or blur saves, and Escape discards the draft. The title participates in
 Undo/Redo, local recovery and shared editing. Drag a corner or edge to resize,
 or drag just outside a corner to rotate around the center. Shift preserves
 proportions during resize and snaps rotation to 15-degree increments;
-arrows expose endpoint handles. Shift-select for grouping and alignment.
+arrows expose endpoint handles that move the existing arrow in place. Select an
+object and drag one of its four + handles to another object to connect them;
+drop on empty canvas for a free endpoint. Escape cancels without creating an
+edit. Shift-select for grouping and alignment.
 Use the object navigator to reach off-screen objects, and the Pan tool or zoom
 controls to navigate. Movement snaps to a 5-unit grid. Hover or focus icon
 buttons for their action names. Below 768px the bottom controls use two rows,

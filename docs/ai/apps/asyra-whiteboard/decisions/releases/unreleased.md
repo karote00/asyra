@@ -59,3 +59,56 @@ packed SDK consumer cases pass. App/SDK builds, scoped lint, naming, generated
 guide verification and task preflight pass. Agent screenshot review covers idle
 and editing headers at 320/1440px, failure/retry details and shared-dialog focus.
 The dependency audit passes with its existing transitive cross-spawn finding.
+
+## 2026-12-01 - Direct connectors and in-place endpoint previews
+
+Task contract: add direct connector handles to selected bindable objects and
+remove the duplicate arrow during endpoint dragging. This standalone correction
+starts at main 21b9a5025273e7e2c13edfc87eb6e3e40799bec8. Discovery is limited to
+Whiteboard controller, common API, projection and transform/drawing views, their
+direct tests/SDK consumer, and Design movement as an ownership reference.
+
+Reviewed flow: UI pointer capture enters the existing controller and registered
+Board Feature API. The write owner validates transient point/binding previews;
+the existing projection resolves one arrow for render, hit testing and export.
+Endpoint completion restores the preview then commits once; cancellation restores
+without history/publication. New connections retain only a transient gesture
+until creation commits. Preserve the App rollback-on-Escape policy; Design's
+commit-current interruption policy is intentionally not copied.
+
+Implementation slices: write owns preview admission and the shared domain binding
+predicate; intent owns endpoint restoration and connector gestures; present owns
+four constant-screen-size handles outside resize edges. Existing project and
+render owners consume their normal data, with no engine change or extra layer.
+Internal ConnectionSide/CONNECTION_ANCHORS identities belong to the binding
+domain; persisted schema, SDK API/version and wire names remain unchanged.
+
+Formal gates: first demonstrate the endpoint geometry/preview regression (the
+existing 19 gesture/transform/projection tests pass without detecting it). Add
+source-space cases for both endpoints, bind/detach, cancellation, one Undo/Redo,
+rotated parents and zoom; assert one affected geometry rebuild per move and no
+unrelated label/row work or publication. Add direct-creation, no-op, read-only,
+custom-node and pointer UI cases, then run affected App/packed SDK tests, builds,
+naming/lint and visual review of in-progress gestures at multiple zooms.
+
+Exclusions: routing/curved arrows, new schemas, collaboration policy, Framework
+redesign, unrelated UI, publication and website work. Close when these fixed
+cases pass, reviewed Flow evidence is current and CI passes for the task PR.
+
+Bounded review refinement: the packed SDK regression exposed pointer capture
+without focus transfer after the host programmatically selected an object.
+Escape stayed in the host document. The existing handle pointer-down owner now
+focuses its button without scrolling before capture; Core still owns keyboard
+admission and cancellation. The unchanged installed-consumer case proves the
+iframe handoff, in-place movement, cancellation and reload.
+
+Validation: 51 focused unit/integration tests pass. The affected 31-case browser
+run passed 30 cases; the 10,000-object recovery case missed its selection click
+after reload. Its unchanged isolated rerun passed (import 4014ms, edit 78ms,
+recovery 3128ms). After the iframe focus correction, all 22 connector/chrome/
+interaction cases and four packed SDK cases pass. App/SDK builds, scoped lint,
+naming, task preflight and generated guide verification pass. The dependency
+audit passes with the existing transitive cross-spawn finding. Visual review
+covers the four connection handles and both moving endpoints at 100%/144%, plus
+the installed editor. This is scoped correction evidence, not a new full release
+or 40,000-object qualification; unchanged owner evidence remains in place.

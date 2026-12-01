@@ -33,6 +33,7 @@ export function DrawingPreview({
 
   return (
     <svg
+      data-drawing-preview
       aria-hidden
       className="pointer-events-none absolute inset-0 h-full w-full"
     >
