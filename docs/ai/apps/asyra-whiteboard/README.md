@@ -13,5 +13,5 @@ Asyra Whiteboard is a focused infinite-canvas whiteboard App. The implemented
 Use the Framework contracts and the public custom-composition guide. Asyra
 Design is architectural evidence; it is not a dependency on its private source.
 
-The separately owned [SDK plan](../../sdk/plans/whiteboard-sdk-plan.md) covers
+The separately owned [SDK plan](../../sdk/plans/completed/whiteboard-sdk-plan.md) covers
 `@asyra/whiteboard` v0.1.0 extraction and five-role installed-consumer qualification.

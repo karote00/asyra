@@ -2,7 +2,7 @@
 
 The free MIT SDK embeds the Whiteboard App public workspace. This document owns
 the current SDK behavior and qualification contract; the
-[extraction plan](plans/whiteboard-sdk-plan.md) records implementation history.
+[extraction plan](plans/completed/whiteboard-sdk-plan.md) records implementation history.
 The [App contract](../apps/asyra-whiteboard/PRODUCT.md) owns canonical editing,
 geometry, persistence and the accepted ordered collaboration semantics.
 

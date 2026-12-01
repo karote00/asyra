@@ -82,7 +82,7 @@ test guide. Do not advance to SDK implementation before this inspection checkpoi
 
 ## SDK handoff
 
-[SDK plan](../../../../sdk/plans/whiteboard-sdk-plan.md) separately owns packaging,
+[SDK plan](../../../../sdk/plans/completed/whiteboard-sdk-plan.md) separately owns packaging,
 custom nodes, React/JavaScript embeds, multiple instances and commercial release.
 App internals must have a coherent workspace seam, but App completion does not
 claim clean-consumer SDK support or commercial release readiness.

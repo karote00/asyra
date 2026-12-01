@@ -9,7 +9,7 @@ extensions, UI composition, provider adapters, isolated instances, packaging,
 clean-consumer verification and commercial distribution. It must consume the
 App public workspace boundary without forking its domain behavior.
 
-Prerequisite: [Whiteboard App completion](../../apps/asyra-whiteboard/plans/completed/whiteboard-app-plan.md),
+Prerequisite: [Whiteboard App completion](../../../apps/asyra-whiteboard/plans/completed/whiteboard-app-plan.md),
 including collaboration, owner-tested performance and delegated App review,
 followed by its qualified main integration.
 
@@ -143,7 +143,7 @@ formal failures and the final diff.
 
 ### Reviewed owner steps and handoffs
 
-The architecture is recorded in [the SDK flow](whiteboard/whiteboard.flow.json).
+The architecture is recorded in [the SDK flow](../whiteboard/whiteboard.flow.json).
 Review conclusion: the existing App Feature API, projection, journal and assets
 supply the canonical paths. Design demonstrates supported iframe isolation and
 Vite asset emission; only these concepts are reused. App URL bootstrap must move
@@ -389,7 +389,7 @@ open-delivery notes above describe those earlier source checkpoints.
 
 Asa requested all free-version work completed while deferring registry
 publication and website updates. The unchanged product and five-role contract
-is maintained in [the current SDK contract](../whiteboard.md); this plan retains
+is maintained in [the current SDK contract](../../whiteboard.md); this plan retains
 implementation history. Version 0.1.0, MIT, desktop Chrome qualification, ordered
 publication semantics and public API boundaries remain unchanged.
 
@@ -409,3 +409,11 @@ The App and SDK closeout PRs own their remaining exact-head CI and integration.
 The free-version engineering milestone has no remaining feature or developer
 workflow gap within this contract. Publication, website changes, commercial
 research and additional browser/device qualification remain separate work.
+
+## Closeout
+
+Completed: 2026-12-01
+Reviewed source: 466f778f2e989b0ad764caa5f249668770404d42
+Outcome: the free MIT SDK v0.1.0 is implemented and integrated in PR #387; final combined qualification and App closeout merged in PR #391 after seven applicable checks passed. The reviewed tree matches the qualified source exactly.
+Decision: accept the existing JS/React, typed-node, host-provider, instance-lifecycle and five-role contract. Registry publication and website updates remain deferred; no version, license, API or runtime behavior changes during closeout.
+Exit criteria: all 18 installed-consumer cases, 93 App tests, 39 Chrome cases, 54 shared-owner regressions, builds/types/lint, dependency/security policy, generated guides and current Flow criteria passed. Screenshots and performance evidence are retained in the preceding final qualification record. No free-version feature or developer-workflow obligation remains open within the current desktop Chrome contract.
