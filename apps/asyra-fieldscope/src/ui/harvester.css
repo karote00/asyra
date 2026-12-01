@@ -151,3 +151,18 @@
 .machine-indication small {
   color: #526058;
 }
+
+.machine-recovery,
+.machine-leaf {
+  position: absolute;
+  z-index: 3;
+  left: 1rem;
+  bottom: 5.5rem;
+  display: grid;
+  gap: 0.2rem;
+  background: #173c34;
+  color: white;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.35rem;
+  pointer-events: none;
+}

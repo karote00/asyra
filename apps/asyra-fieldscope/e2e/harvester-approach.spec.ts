@@ -43,6 +43,10 @@ test('approaches one planted fruit and locates an obstruction at the same stance
     await expect(distance).toHaveText('0.00 m')
     await expect(page.locator('.bench-caption')).toContainText('果實連接果梗')
     if (kind === 'contact') {
+      await expect(view.locator('.machine-recovery')).toHaveAttribute(
+        'data-phase',
+        'exhausted'
+      )
       expect(await angles()).toEqual(initial)
       await expect(notice).toHaveAttribute('data-source', /.+/)
       await expect(notice).toHaveAttribute('data-triangle', /^\d+$/)

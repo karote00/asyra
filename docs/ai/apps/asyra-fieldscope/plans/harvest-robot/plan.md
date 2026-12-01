@@ -135,6 +135,9 @@ are not reinterpreted as a passing runtime admission.
 
 ## Active operating-runtime sequence
 
+The active fixed-stance W3 delivery uses the [arm study recovery and leaf release contract](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md#fixed-stance-recovery-and-reversible-foliage-contact). Prove automatic same-fruit recovery, independent arm control, terminal exhaustion and reversible source-leaf contact in the original greenhouse.
+
+
 1. **Contract reset - this slice.** Align the product, hardware, Inspector, API
    and active plan around the user-approved operating flow. Mark every proposed
    runtime owner as pending and preserve prior source/math evidence.

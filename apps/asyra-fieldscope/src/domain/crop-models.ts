@@ -101,6 +101,7 @@ export type CropSourceAnatomyRole =
   'leaf-blade' | 'leaf-vein-ribbon' | 'leaf-hair'
 
 export interface CropSourceAnatomyPatch {
+  readonly leafId?: string
   readonly id: string
   readonly role: CropSourceAnatomyRole
   readonly source: SourcePatch
@@ -420,6 +421,7 @@ function createModel(
   const sourceAnatomySpans = new Map<
     TriangleBuilder,
     {
+      leafId?: string
       role: CropSourceAnatomyRole
       indexStart: number
       indexCount: number
@@ -430,7 +432,8 @@ function createModel(
     builder: TriangleBuilder,
     role: CropSourceAnatomyRole,
     indexStart: number,
-    indexCount = builder.indices.length - indexStart
+    indexCount = builder.indices.length - indexStart,
+    leafId?: string
   ) => {
     if (!indexCount) {
       return
@@ -438,9 +441,11 @@ function createModel(
 
     const spans = sourceAnatomySpans.get(builder) ?? []
 
-    spans.push({ role, indexStart, indexCount })
+    spans.push({ role, indexStart, indexCount, leafId })
     sourceAnatomySpans.set(builder, spans)
   }
+
+  let nextLeaf = 0
 
   const appendLeaf = (
     base: Point3,
@@ -452,8 +457,10 @@ function createModel(
     const veinStart = veins.indices.length
 
     leaf(foliage, veins, base, angle, length, width, cucumber, distant)
-    recordSourceAnatomy(foliage, 'leaf-blade', bladeStart)
-    recordSourceAnatomy(veins, 'leaf-vein-ribbon', veinStart)
+    const leafId = 'leaf-' + nextLeaf++
+
+    recordSourceAnatomy(foliage, 'leaf-blade', bladeStart, undefined, leafId)
+    recordSourceAnatomy(veins, 'leaf-vein-ribbon', veinStart, undefined, leafId)
   }
 
   let leafletCount = 0,
@@ -1031,6 +1038,7 @@ function createModel(
           Object.freeze({
             id,
             role: span.role,
+            ...(span.leafId ? { leafId: span.leafId } : {}),
             source: Object.freeze({
               id,
               region,

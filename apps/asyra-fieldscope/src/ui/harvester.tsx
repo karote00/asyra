@@ -137,6 +137,18 @@ function OperatingHarvester({
   const [indication, setIndication] = useState<
     HarvestContact | 'reached' | null
   >(null)
+  const [busyArm, setBusyArm] = useState<number | null>(null)
+  const [recovery, setRecovery] = useState<{
+    arm: number
+    phase: 'searching' | 'detour' | 'resumed' | 'exhausted'
+  } | null>(null)
+  const [leafState, setLeafState] = useState<{
+    phase: 'seekingLeaf' | 'held' | 'restored' | 'returning' | 'unavailable'
+    id: string
+    offset: number
+  } | null>(null)
+  const heldLeaf = useRef<Parameters<Operation['flexLeaf']>[0] | null>(null)
+  const leafAmount = useRef(0)
   const [part, setPart] = useState<ReviewPart | null>(null)
   const current = useRef(s)
   const animation = useRef(0)
@@ -167,6 +179,7 @@ function OperatingHarvester({
       active = false
       cancelAnimationFrame(animation.current)
       view.current?.clearIndicator()
+      view.current?.restoreLeaf()
       view.current = null
     }
   }, [runtime, station])
@@ -191,7 +204,11 @@ function OperatingHarvester({
   }
 
   function update(fn: (next: Session) => void) {
-    clearIndication()
+    if (busyArm === null) {
+      clearIndication()
+      setRecovery(null)
+    }
+
     const next = structuredClone(current.current)
 
     fn(next)
@@ -288,6 +305,300 @@ function OperatingHarvester({
     f = s.fruit
   const locked = direction !== 0 || moving
 
+  const sharedBusy = busyArm !== null
+  const armLocked = locked || busyArm === index
+
+  function fixedApproach(op: Operation, owner: number) {
+    setBusyArm(owner)
+    setLeafState(null)
+    setOut(false)
+    setBlocked(null)
+    setRecovery(null)
+    let baseline = current.current
+    let search = op.clearance.directions(baseline, owner)
+    let retried = false
+
+    function armPose(pose: Session) {
+      const live = current.current
+      const arms = live.arms.slice()
+
+      arms[owner] = pose.arms[owner]
+
+      return { ...live, arms }
+    }
+
+    function retry() {
+      baseline = current.current
+      search = op.clearance.directions(baseline, owner)
+      retried = true
+      setRecovery({ arm: owner, phase: 'searching' })
+      animation.current = requestAnimationFrame(step)
+    }
+
+    function advanceRoute(path: Session[], n: number) {
+      if (n === path.length) {
+        op.showApproach(owner)
+        setIndication('reached')
+        setDetail(true)
+        setBusyArm(null)
+        if (retried) {
+          setRecovery({ arm: owner, phase: 'resumed' })
+        }
+
+        return
+      }
+
+      const from = current.current
+      const end = armPose(path[n])
+
+      if (
+        from.arms.some((arm, i) => i !== owner && arm !== baseline.arms[i]) &&
+        op.clearance.check(from, end)
+      ) {
+        retry()
+
+        return
+      }
+
+      let neighbors = from
+      const beginning = performance.now()
+
+      function tick(now: number) {
+        if (
+          neighbors !== current.current &&
+          op.clearance.check(current.current, armPose(end))
+        ) {
+          retry()
+
+          return
+        }
+
+        const t = Math.min(1, (now - beginning) / 550)
+
+        commit(armPose(interpolateHarvestPose(from, end, t * t * (3 - 2 * t))))
+        neighbors = current.current
+        if (t === 1) {
+          advanceRoute(path, n + 1)
+        } else {
+          animation.current = requestAnimationFrame(tick)
+        }
+      }
+
+      animation.current = requestAnimationFrame(tick)
+    }
+
+    function step() {
+      if (current.current !== baseline) {
+        retry()
+
+        return
+      }
+
+      const deadline = performance.now() + 10
+
+      do {
+        const next = search.next()
+
+        if (next.done) {
+          if (next.value.path) {
+            if (retried) {
+              setRecovery({ arm: owner, phase: 'detour' })
+            }
+
+            advanceRoute(next.value.path, 0)
+          } else {
+            const { contact } = next.value
+
+            if (contact) {
+              op.showApproach(owner, contact)
+              setIndication(contact)
+              setDetail(true)
+            }
+
+            setBlocked(contact?.layer ?? 'path')
+            setRecovery({ arm: owner, phase: 'exhausted' })
+            setBusyArm(null)
+          }
+
+          return
+        }
+
+        if (!retried) {
+          retried = true
+          setRecovery({ arm: owner, phase: 'searching' })
+          break
+        }
+      } while (performance.now() < deadline)
+
+      animation.current = requestAnimationFrame(step)
+    }
+
+    animation.current = requestAnimationFrame(step)
+  }
+
+  function operateLeaf(op: Operation) {
+    const owner = index
+    const start = current.current
+    const held = heldLeaf.current
+
+    if (!held) {
+      clearIndication()
+    }
+
+    setRecovery(null)
+    setBlocked(null)
+    setBusyArm(owner)
+
+    function flex(sweep: Parameters<Operation['flexLeaf']>[0], amount: number) {
+      heldLeaf.current = sweep
+      leafAmount.current = amount
+      op.flexLeaf(sweep, amount)
+    }
+
+    function fail() {
+      const active = heldLeaf.current
+
+      if (active) {
+        const fraction = Math.max(
+          0,
+          (leafAmount.current - active.touchFraction) /
+            (1 - active.touchFraction)
+        )
+
+        setLeafState({
+          phase: 'held',
+          id: active.leaf.id,
+          offset: active.offset.length() * fraction
+        })
+
+        return
+      }
+
+      setLeafState({ phase: 'unavailable', id: '', offset: 0 })
+      setBusyArm(null)
+    }
+
+    function travel(
+      from: Session,
+      to: Session,
+      progress: ((amount: number) => void) | undefined,
+      finish: () => void
+    ) {
+      const beginning = performance.now()
+      let accepted = 0
+
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - beginning) / 700)
+        const amount = t * t * (3 - 2 * t)
+        const next = structuredClone(current.current)
+
+        next.arms[owner] = interpolateHarvestPose(from, to, amount).arms[owner]
+        progress?.(amount)
+        if (op.clearance.check(current.current, next)) {
+          progress?.(accepted)
+          fail()
+
+          return
+        }
+
+        accepted = amount
+        commit(next)
+        if (t === 1) {
+          finish()
+        } else {
+          animation.current = requestAnimationFrame(tick)
+        }
+      }
+
+      animation.current = requestAnimationFrame(tick)
+    }
+
+    if (held) {
+      const before = leafAmount.current
+
+      setLeafState({
+        phase: 'returning',
+        id: held.leaf.id,
+        offset: held.offset.length()
+      })
+      travel(
+        start,
+        held.approach,
+        (t) => flex(held, before * (1 - t)),
+        () => {
+          op.restoreLeaf()
+          heldLeaf.current = null
+          setBusyArm(null)
+          setLeafState({ phase: 'restored', id: held.leaf.id, offset: 0 })
+        }
+      )
+
+      return
+    }
+
+    setLeafState({ phase: 'seekingLeaf', id: '', offset: 0 })
+    let baseline = start
+    let search = op.clearance.leafDirections(start, owner)
+
+    function seek() {
+      if (baseline !== current.current) {
+        baseline = current.current
+        search = op.clearance.leafDirections(baseline, owner)
+      }
+
+      const next = search.next()
+
+      if (!next.done) {
+        animation.current = requestAnimationFrame(seek)
+
+        return
+      }
+
+      const sweep = next.value
+
+      if (!sweep) {
+        fail()
+
+        return
+      }
+
+      const waypoints = [...sweep.prepare, sweep.approach]
+
+      function stageLeaf(n: number) {
+        if (n < waypoints.length) {
+          travel(current.current, waypoints[n], undefined, () =>
+            stageLeaf(n + 1)
+          )
+
+          return
+        }
+
+        if (!sweep) {
+          return
+        }
+
+        travel(
+          sweep.approach,
+          sweep.held,
+          (t) => flex(sweep, t),
+          () => {
+            heldLeaf.current = sweep
+            setDetail(true)
+            setLeafState({
+              phase: 'held',
+              id: sweep.leaf.id,
+              offset: sweep.offset.length()
+            })
+          }
+        )
+      }
+
+      stageLeaf(0)
+    }
+
+    animation.current = requestAnimationFrame(seek)
+  }
+
   function alignment(tray: boolean) {
     const operation = view.current
 
@@ -304,6 +615,13 @@ function OperatingHarvester({
       (arm.stroke === 0 || station.fixedStance) &&
       f.holder === null &&
       !f.cut
+
+    if (inspecting && station.fixedStance) {
+      fixedApproach(operation, index)
+
+      return
+    }
+
     const result = inspecting
       ? operation.clearance.approach(start, index, station.fixedStance)
       : undefined
@@ -342,12 +660,23 @@ function OperatingHarvester({
   }
 
   function releaseFruit(value: number) {
-    clearIndication()
+    if (!sharedBusy) {
+      clearIndication()
+    }
+
     const start = current.current
 
     const released = structuredClone(start)
 
     actuate(released, index, value)
+    if (
+      sharedBusy &&
+      (released.fruit.holder !== start.fruit.holder ||
+        released.fruit.cut !== start.fruit.cut)
+    ) {
+      return
+    }
+
     const operation = view.current
 
     if (!operation) {
@@ -397,6 +726,34 @@ function OperatingHarvester({
               <img src={references[part]} alt={t('machine.reference')} />
               <figcaption>{t('machine.reference')}</figcaption>
             </figure>
+          )}
+          {leafState && !part && (
+            <div
+              className="machine-leaf"
+              role="status"
+              data-phase={leafState.phase}
+              data-leaf={leafState.id}
+              data-offset={leafState.offset}
+            >
+              {t(`machine.leaf.${leafState.phase}`)}{' '}
+              {leafState.id && (
+                <small>
+                  {leafState.id} - {(leafState.offset * 1000).toFixed(1)} mm
+                </small>
+              )}
+              {leafState.id && <small>{t('machine.leaf.marker')}</small>}
+            </div>
+          )}
+          {recovery && !part && (
+            <div
+              className="machine-recovery"
+              role="status"
+              data-phase={recovery.phase}
+              data-arm={recovery.arm}
+            >
+              {t(`machine.${stations[recovery.arm]}`)} -{' '}
+              {t(`machine.${recovery.phase}`)}
+            </div>
           )}
           {indication && !part && (
             <div
@@ -462,12 +819,14 @@ function OperatingHarvester({
             <select
               aria-label={t('machine.target')}
               value={selected?.id ?? ''}
-              disabled={locked || f.cut || f.holder !== null}
+              disabled={locked || sharedBusy || f.cut || f.holder !== null}
               onChange={(event) => {
                 const next = view.current?.chooseFruit(event.target.value)
 
                 if (next) {
                   clearIndication()
+                  setRecovery(null)
+                  setLeafState(null)
                   commit(next)
                   setBlocked(null)
                   setOut(false)
@@ -527,7 +886,7 @@ function OperatingHarvester({
             </h2>
             <button
               className="bench-secondary"
-              disabled={locked || f.cut || f.holder !== null}
+              disabled={locked || sharedBusy || f.cut || f.holder !== null}
               onClick={() => runtime.setFixedStance(!station.fixedStance)}
             >
               {t(
@@ -577,7 +936,10 @@ function OperatingHarvester({
               <select
                 value={index}
                 onChange={(e) => {
-                  clearIndication()
+                  if (!sharedBusy) {
+                    clearIndication()
+                  }
+
                   setBlocked(null)
                   select(+e.target.value)
                   setOut(false)
@@ -592,7 +954,7 @@ function OperatingHarvester({
             </label>
             <fieldset
               disabled={
-                locked || (mode === 'arm' && f.holder === index && !f.cut)
+                armLocked || (mode === 'arm' && f.holder === index && !f.cut)
               }
             >
               {mode === 'leg'
@@ -627,7 +989,33 @@ function OperatingHarvester({
           {mode === 'arm' && (
             <section>
               <h2>{t(`bench.${arm.tool}`)}</h2>
-              <fieldset disabled={locked}>
+              {station.fixedStance && arm.tool === 'gripper' && (
+                <button
+                  disabled={
+                    (sharedBusy &&
+                      !(
+                        heldLeaf.current?.arm === index &&
+                        leafState?.phase === 'held'
+                      )) ||
+                    !!arm.stroke ||
+                    f.cut ||
+                    f.holder !== null ||
+                    leafState?.phase === 'returning'
+                  }
+                  onClick={() => {
+                    if (view.current) {
+                      operateLeaf(view.current)
+                    }
+                  }}
+                >
+                  {t(
+                    heldLeaf.current?.arm === index
+                      ? 'machine.releaseLeaf'
+                      : 'machine.sweepLeaf'
+                  )}
+                </button>
+              )}
+              <fieldset disabled={armLocked}>
                 {arm.tool === 'empty' ? (
                   <div className="bench-actions">
                     {(['gripper', 'shears'] as const).map((k) => (
@@ -659,7 +1047,9 @@ function OperatingHarvester({
                     />
                     <div className="bench-actions">
                       <button
-                        disabled={!s.target || f.cut || f.holder === index}
+                        disabled={
+                          sharedBusy || !s.target || f.cut || f.holder === index
+                        }
                         onClick={() => alignment(false)}
                       >
                         {t('machine.aim')}
@@ -701,6 +1091,11 @@ function OperatingHarvester({
                 clearIndication()
                 cancelAnimationFrame(animation.current)
                 setMoving(false)
+                setBusyArm(null)
+                heldLeaf.current = null
+                view.current?.restoreLeaf()
+                setLeafState(null)
+                setRecovery(null)
                 setPart(null)
                 drive(0)
                 setOut(false)

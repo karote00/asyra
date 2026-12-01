@@ -1,6 +1,13 @@
 import { orbitSpatialCamera, zoomSpatialCamera } from '@asyra/preset/spatial'
 import { SpatialBoundsOwner } from '@asyra/preset/spatial'
-import { Group, type Object3D } from 'three'
+import { separateLeaf } from '../engine/harvester-leaf'
+import {
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  SphereGeometry,
+  type Object3D
+} from 'three'
 import { approachIndicator } from '../engine/harvester-indicator'
 import type { HarvestContact } from '../engine/harvester-contact'
 import {
@@ -282,8 +289,66 @@ export async function bootstrap(
       })
     }
 
+    let leafTip: Mesh | undefined
+    let foliage: ReturnType<typeof separateLeaf> | undefined
+
+    function restoreLeaf() {
+      if (!foliage) {
+        return
+      }
+
+      clearance.releaseLeaf()
+      leafTip = undefined
+      foliage.moving.removeFromParent()
+      release(foliage.moving)
+      foliage = undefined
+      submitScene()
+    }
+
+    type Sweep = NonNullable<
+      ReturnType<ReturnType<typeof clearance.leafDirections>['next']>['value']
+    >
+
     const controller = {
       clearIndicator,
+      restoreLeaf,
+
+      flexLeaf(sweep: Sweep, amount: number) {
+        if (!foliage) {
+          foliage = separateLeaf(split.meshes, sweep.leaf)
+          const rest = sweep.leaf.tip.clone().applyMatrix4(sweep.leaf.frame)
+
+          clearIndicator()
+          indicator = approachIndicator(rest.toArray(), 0.005)
+          leafTip = new Mesh(
+            new SphereGeometry(0.0016, 12, 8),
+            new MeshBasicMaterial({
+              color: 0xff962a,
+              depthTest: false,
+              depthWrite: false
+            })
+          )
+          leafTip.renderOrder = 1003
+          indicator.add(leafTip)
+          installation.add(foliage.moving, indicator)
+          submitScene()
+          inspectPoint(sweep.contact.point, 0.24, true)
+        }
+
+        const fraction = Math.max(
+          0,
+          (amount - sweep.touchFraction) / (1 - sweep.touchFraction)
+        )
+        const offset = sweep.offset.clone().multiplyScalar(fraction)
+
+        clearance.bendLeaf(sweep.leaf, offset, sweep.contact, sweep.arm)
+        leafTip?.position
+          .copy(sweep.leaf.tip)
+          .add(offset)
+          .applyMatrix4(sweep.leaf.frame)
+        foliage.update(offset)
+        invalidate()
+      },
 
       showApproach(armIndex: number, contact?: HarvestContact) {
         clearIndicator()
@@ -303,7 +368,7 @@ export async function bootstrap(
       },
 
       get meshes() {
-        return split.meshes
+        return foliage?.meshes ?? split.meshes
       },
 
       get clearance() {
@@ -328,6 +393,7 @@ export async function bootstrap(
         }
 
         clearIndicator()
+        restoreLeaf()
         const replacement = separateHarvestFruit(farm, target)
 
         split.moving.removeFromParent()
@@ -384,6 +450,7 @@ export async function bootstrap(
       },
 
       dispose() {
+        restoreLeaf()
         clearIndicator()
         for (const object of [rig.machine, split.moving]) {
           object.removeFromParent()

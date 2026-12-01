@@ -281,6 +281,9 @@ validity and action hold/permission. Perception and actuation remain pending.
 
 ### W3 - Terrain, stance and whole-body motion admission
 
+For the mounted fixed-stance console, the clearance owner takes the installed arm, unchanged base, current neighboring poses, selected fruit and source triangles. A blocked direct sweep yields a temporary arm-local contact to the console. Recalculate an approach from that pose to the same target, recheck against live neighbors and execute only admitted waypoints. Exhaustion retains the last safe pose and witnessed obstacle. The crop source owns the anchored leaf surface. Only identified open-tool blade contact may displace it within the simulation limit. Release restores the same placed surface. The UI projects owner state into the original greenhouse and keeps independent joints available.
+
+
 Owner: Asyra FieldScope walking-motion admission.
 Inputs: current W1 demand and current W2 source/rig whose scene, definition and
 source identities are compatible for this evaluation; base and all arm/leg joint

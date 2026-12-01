@@ -118,7 +118,12 @@ function admitCropSourceAnatomy(
         return patch
       }
 
-      return Object.freeze({ id: patch.id, role: patch.role, source })
+      return Object.freeze({
+        id: patch.id,
+        role: patch.role,
+        ...(patch.leafId ? { leafId: patch.leafId } : {}),
+        source
+      })
     })
 
     if (
