@@ -20,7 +20,10 @@ import {
   type LegJoint,
   type Session
 } from '../domain/harvester-session'
-import { interpolateHarvestPose } from '../engine/harvester-clearance'
+import {
+  interpolateHarvestPose,
+  sampleHarvestPath
+} from '../engine/harvester-clearance'
 import { inspectPart, type ReviewPart } from '../engine/harvester-view'
 import { Dial } from './arm-bench'
 import { useTranslation } from './i18n/locale'
@@ -236,36 +239,31 @@ function OperatingHarvester({
   }
 
   function play(path: Session[], arrived?: () => void) {
-    setMoving(true)
     setBlocked(null)
+    if (!path.length) {
+      setMoving(false)
+      arrived?.()
 
-    const run = (n: number) => {
-      if (n === path.length) {
-        setMoving(false)
-        arrived?.()
-
-        return
-      }
-
-      const start = current.current
-      const end = path[n]
-      const beginning = performance.now()
-
-      const tick = (now: number) => {
-        const t = Math.min(1, (now - beginning) / 550)
-
-        commit(interpolateHarvestPose(start, end, t * t * (3 - 2 * t)))
-        if (t === 1) {
-          run(n + 1)
-        } else {
-          animation.current = requestAnimationFrame(tick)
-        }
-      }
-
-      animation.current = requestAnimationFrame(tick)
+      return
     }
 
-    run(0)
+    setMoving(true)
+    const start = current.current
+    const beginning = performance.now()
+
+    const tick = (now: number) => {
+      const { pose, done } = sampleHarvestPath(start, path, now - beginning)
+
+      commit(pose)
+      if (done) {
+        setMoving(false)
+        arrived?.()
+      } else {
+        animation.current = requestAnimationFrame(tick)
+      }
+    }
+
+    animation.current = requestAnimationFrame(tick)
   }
 
   useEffect(() => {

@@ -29,7 +29,10 @@ import { INITIAL_VIEW, buildSiteMeshes } from '../../render-app/site-projection'
 import { assembleHarvester } from '../harvester-rig'
 import { harvestCandidates, selectHarvestStation } from '../harvester-field'
 import { separateLeaf } from '../harvester-leaf'
-import { createHarvestClearance } from '../harvester-clearance'
+import {
+  createHarvestClearance,
+  sampleHarvestPath
+} from '../harvester-clearance'
 
 async function fixture() {
   const bytes = await readFile(
@@ -134,6 +137,30 @@ it('withholds the cutter when the reviewed gripper occupies the short-stem cutti
 
   expect(guard.plan(held, 1, false)).toBeUndefined()
   expect(held).toEqual(before)
+})
+
+it('samples a checked route on one clock when a frame crosses several waypoints', () => {
+  const start = initialSession(null)
+  const path = [10, 20, 30].map((wrist) => {
+    const next = structuredClone(start)
+
+    next.arms[0].wrist = wrist
+
+    return next
+  })
+
+  expect(sampleHarvestPath(start, [], 100)).toEqual({ pose: start, done: true })
+  expect(sampleHarvestPath(start, path, 0)).toEqual({
+    pose: start,
+    done: false
+  })
+  expect(sampleHarvestPath(start, path, 550).pose).toBe(path[0])
+  expect(sampleHarvestPath(start, path, 1375).pose.arms[0].wrist).toBe(25)
+  expect(sampleHarvestPath(start, path, 1650)).toEqual({
+    pose: path[2],
+    done: true
+  })
+  expect(sampleHarvestPath(start, path, 2400).pose).toBe(path[2])
 })
 
 it('rejects disjoint basket bounds before running oriented cell tests', async () => {

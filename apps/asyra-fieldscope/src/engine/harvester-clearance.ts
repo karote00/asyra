@@ -628,6 +628,28 @@ export function interpolateHarvestPose(
   return next
 }
 
+export function sampleHarvestPath(
+  start: Session,
+  path: readonly Session[],
+  elapsedMs: number
+) {
+  const position = Math.max(0, elapsedMs) / 550
+  const index = Math.floor(position)
+
+  if (index >= path.length) {
+    return { pose: path.at(-1) ?? start, done: true }
+  }
+
+  const from = index === 0 ? start : path[index - 1]
+  const t = position - index
+  const pose =
+    t === 0
+      ? from
+      : interpolateHarvestPose(from, path[index], t * t * (3 - 2 * t))
+
+  return { pose, done: false }
+}
+
 export function createHarvestClearance(
   scene: PreparedScene,
   station: HarvestStation,

@@ -76,7 +76,10 @@ test('operates both tools on the same wrist', async ({ bench }, info) => {
   await page.getByRole('button', { name: '重設姿態' }).click()
   await expect(elbow).toHaveValue('-52')
   await page.getByRole('link', { name: '返回溫室' }).click()
-  // Return readiness shares the case deadline, not the default five-second wait.
+  // Return readiness shares the case deadline while the greenhouse loads.
+  await page
+    .getByRole('img', { name: '四足採收機器人' })
+    .waitFor({ timeout: info.timeout })
   await expect(page.locator('a[href="?workspace=arm"]')).toBeVisible({
     timeout: info.timeout
   })

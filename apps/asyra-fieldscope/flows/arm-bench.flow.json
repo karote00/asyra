@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "arm-bench",
-  "revision": 25,
+  "revision": 26,
   "definition": {
     "title": "Manual arm operation",
     "purpose": "Review replaceable tools on the fixed arm.",
@@ -48,11 +48,11 @@
         "status": "passed",
         "binding": "0fab5128fc28766e4d2d35c21ddc62e408624cc0da82d9ab375811f1890a33c9",
         "actor": "playwright",
-        "executionId": "8971958b-c664-41a9-a5dc-d0e08fde6e78",
+        "executionId": "ee4ad815-9ba1-4599-8c1a-2ab88706f7dc",
         "caseId": "81c26388f126b85e2fb0ca1eb4fa039d76934e38f66f12f6f7427a364bb9cb15",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T13:37:42.600Z"
+        "at": "2026-12-01T15:19:41.610Z"
       }
     ],
     "notes": [],
