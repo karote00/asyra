@@ -123,7 +123,12 @@ oxide interface under the mask. Bath exposure determines removal. Rinse holds
 the endpoint and strip reveals it. Pause, scrub, resume, change speed or replay
 using the saved field. The die inspection starts at an oblique cutaway. Pointer
 drag and arrow keys orbit the die through a full turn and lower the viewing
-angle toward the cut. Reset view restores its original camera. The wafer map,
+angle toward the cut. Zoom at the wheel pointer, or use the zoom buttons and
+plus/minus keys at the view center (50–800%). Shift-drag and Shift-arrow keys
+pan the projected scene. On touch, two fingers pan and pinch about their
+midpoint. End the gesture on contact loss or scale handoff. User framing
+applies to the entire bath and die scene and stays fixed throughout playback.
+Reset view or Home restores both original framing and orbit. The wafer map,
 selected cut, exposure and saved field are independent of the inspection camera.
 The playback controls also preview the current recipe before its first retained
 run. Preview uses the same per-die rate field and leaves the saved history alone.

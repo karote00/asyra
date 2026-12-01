@@ -1,15 +1,8 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode
-} from 'react'
+import { useMemo, useState } from 'react'
 import { BathLoading } from './bath-loading'
 import { cameraAxes } from './wafer-camera'
-import { orbitSpatialCamera, type SpatialCamera } from '@asyra/preset/spatial'
+import type { SpatialCamera } from '@asyra/preset/spatial'
+import { OrbitViewport, initialCamera } from './orbit-viewport'
 import {
   fieldHeight,
   fieldWidth,
@@ -28,16 +21,6 @@ import type { ProcessStage } from './use-wafer-playback'
 
 const NX = 160,
   NY = 110
-
-const initialCamera: SpatialCamera = {
-  kind: 'camera',
-  position: [0.53, 0.43, 1],
-  target: [0, 0, 0],
-  fov: 45,
-  near: 0.01,
-  far: 10
-}
-const orbitLimits = { minPolar: Math.PI / 12, maxPolar: Math.PI * 0.46 }
 
 function dieProjection(
   camera: SpatialCamera,
@@ -568,185 +551,18 @@ export function DieSurface({
 
   return (
     <OrbitViewport camera={camera} setCamera={setCamera} equipment={equipment}>
-      <svg
-        viewBox="0 0 466 260"
-        role="img"
-        aria-label={
-          equipment
-            ? 'Wafer immersion'
-            : 'Three-dimensional material topography'
-        }
-        tabIndex={0}
-        aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Home"
-        className="block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing focus-visible:outline focus-visible:outline-2"
+      <BathLoading
+        progress={equipment ? (loading ?? 0) : 1}
+        camera={camera}
+        recipe={props.recipe}
+        site={site}
       >
-        <BathLoading
-          progress={equipment ? (loading ?? 0) : 1}
+        <SurfacePlot
+          {...props}
+          stage={equipment ? 'etch' : props.stage}
           camera={camera}
-          recipe={props.recipe}
-          site={site}
-        >
-          <SurfacePlot
-            {...props}
-            stage={equipment ? 'etch' : props.stage}
-            camera={camera}
-          />
-        </BathLoading>
-      </svg>
+        />
+      </BathLoading>
     </OrbitViewport>
-  )
-}
-
-function OrbitViewport({
-  camera,
-  setCamera,
-  equipment,
-  children
-}: {
-  camera: SpatialCamera
-  setCamera: (camera: SpatialCamera) => void
-  equipment: boolean
-  children: ReactNode
-}) {
-  const drag = useRef<{
-    target: HTMLDivElement
-    id: number
-    x: number
-    y: number
-    width: number
-    height: number
-    camera: SpatialCamera
-  } | null>(null)
-
-  const release = useCallback((id?: number) => {
-    const active = drag.current
-
-    if (!active || (id !== undefined && id !== active.id)) {
-      return
-    }
-
-    drag.current = null
-    if (active.target.hasPointerCapture(active.id)) {
-      active.target.releasePointerCapture(active.id)
-    }
-  }, [])
-
-  useLayoutEffect(() => () => release(), [equipment, release])
-
-  useEffect(() => {
-    const cancel = () => release()
-
-    window.addEventListener('blur', cancel)
-
-    return () => {
-      window.removeEventListener('blur', cancel)
-      cancel()
-    }
-  }, [release])
-
-  return (
-    <>
-      <div
-        className="h-[clamp(185px,62vw,320px)] sm:h-[clamp(215px,43dvh,440px)] lg:h-[clamp(360px,55dvh,580px)]"
-        onPointerDown={(event) => {
-          if (!event.isPrimary || event.button !== 0) {
-            return
-          }
-
-          const box = event.currentTarget.getBoundingClientRect()
-
-          drag.current = {
-            target: event.currentTarget,
-            id: event.pointerId,
-            x: event.clientX,
-            y: event.clientY,
-            width: box.width,
-            height: box.height,
-            camera
-          }
-          event.currentTarget.setPointerCapture(event.pointerId)
-        }}
-        onPointerMove={(event) => {
-          const start = drag.current
-
-          if (!start || start.id !== event.pointerId) {
-            return
-          }
-
-          if (
-            !(event.buttons & 1) ||
-            !event.currentTarget.hasPointerCapture(event.pointerId)
-          ) {
-            release(event.pointerId)
-
-            return
-          }
-
-          setCamera(
-            orbitSpatialCamera(
-              start.camera,
-              ((start.x - event.clientX) * 2 * Math.PI) / start.width,
-              ((start.y - event.clientY) * Math.PI) / start.height,
-              orbitLimits
-            )
-          )
-        }}
-        onPointerUp={(event) => release(event.pointerId)}
-        onPointerCancel={(event) => release(event.pointerId)}
-        onLostPointerCapture={(event) => release(event.pointerId)}
-        onKeyDown={(event) => {
-          if (event.key === 'Home') {
-            event.preventDefault()
-            setCamera(initialCamera)
-
-            return
-          }
-
-          const step = Math.PI / 12
-          const delta = {
-            ArrowLeft: [-step, 0],
-            ArrowRight: [step, 0],
-            ArrowUp: [0, -step],
-            ArrowDown: [0, step]
-          }[event.key]
-
-          if (!delta) {
-            return
-          }
-
-          event.preventDefault()
-          setCamera(orbitSpatialCamera(camera, delta[0], delta[1], orbitLimits))
-        }}
-      >
-        {children}
-      </div>
-      <div className="flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 border-t border-sim-viewport-divider bg-sim-viewport-bar px-[18px] py-1 text-[10px] text-sim-viewport-caption">
-        <span>Drag or use arrow keys to rotate</span>
-        <button
-          className="touch-manipulation border-sim-viewport-divider bg-transparent px-2 py-1 text-sim-viewport-text hover:bg-sim-viewport-divider"
-          disabled={camera === initialCamera}
-          onPointerUp={(event) => {
-            const button = event.currentTarget
-
-            if (
-              event.pointerType === 'touch' &&
-              event.isPrimary &&
-              button.hasPointerCapture(event.pointerId) &&
-              button.contains(
-                button.ownerDocument.elementFromPoint(
-                  event.clientX,
-                  event.clientY
-                )
-              )
-            ) {
-              setCamera(initialCamera)
-            }
-          }}
-          onClick={() => setCamera(initialCamera)}
-        >
-          Reset view
-        </button>
-      </div>
-    </>
   )
 }

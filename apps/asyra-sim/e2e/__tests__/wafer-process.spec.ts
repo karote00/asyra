@@ -1078,3 +1078,197 @@ test('W13 compares synthetic check sites on desktop and mobile', async ({
     })
   }
 })
+
+test('W14 zooms about a wafer edge and pans the scene independently of material exposure', async ({
+  page
+}, info) => {
+  const workers: string[] = []
+
+  page.on('worker', (worker) => workers.push(worker.url()))
+  await page.goto('/?example=wafer')
+  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.875')
+  const plot = page.getByRole('img', {
+    name: 'Three-dimensional material topography'
+  })
+  const face = page.getByTestId('oxide-interface')
+  const reset = page.getByRole('button', { name: 'Reset view' })
+  const geometry = await face.getAttribute('d')
+
+  const matrix = () =>
+    face.evaluate((node) => {
+      const m = (node as unknown as SVGGraphicsElement).getScreenCTM()
+
+      if (!m) {
+        throw Error('Missing surface transform')
+      }
+
+      return { a: m.a, d: m.d, e: m.e, f: m.f }
+    })
+
+  await plot.scrollIntoViewIfNeeded()
+  const base = await matrix()
+  const anchor = await face.evaluate((node) => {
+    const path = node as unknown as SVGPathElement
+    const ctm = path.getScreenCTM()
+
+    if (!ctm) {
+      throw Error('Missing interface transform')
+    }
+
+    const p = path
+      .getPointAtLength(path.getTotalLength() * 0.41)
+      .matrixTransform(ctm)
+
+    return { x: Math.round(p.x), y: Math.round(p.y) }
+  })
+
+  await page.mouse.move(anchor.x, anchor.y)
+  await page.mouse.wheel(0, -160)
+  await expect.poll(async () => (await matrix()).a).toBeGreaterThan(base.a)
+  const zoom = await matrix()
+  const ratio = zoom.a / base.a
+
+  expect(zoom.e + (anchor.x - base.e) * ratio).toBeCloseTo(anchor.x, 1)
+  expect(zoom.f + (anchor.y - base.f) * ratio).toBeCloseTo(anchor.y, 1)
+  await page.keyboard.down('Shift')
+  await page.mouse.down()
+  await page.mouse.move(anchor.x + 36, anchor.y - 22, { steps: 4 })
+  await page.mouse.up()
+  await page.keyboard.up('Shift')
+  const moved = await matrix()
+
+  expect(moved.e - zoom.e).toBeCloseTo(36, 0)
+  expect(moved.f - zoom.f).toBeCloseTo(-22, 0)
+  await expect(face).toHaveAttribute('d', geometry ?? '')
+  await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
+    '280 s of wet etching'
+  )
+  await page.getByRole('button', { name: 'Zoom in', exact: true }).click()
+  await plot.focus()
+  await plot.press('+')
+  await plot.press('Shift+ArrowLeft')
+  const magnification = page.getByLabel('View magnification')
+  const inspection = await magnification.innerText()
+
+  const frame = () => plot.locator(':scope > g').getAttribute('transform')
+
+  const framing = await frame()
+
+  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.95')
+  await expect(face).not.toHaveAttribute('d', geometry ?? '')
+  expect(await frame()).toBe(framing)
+  await plot.screenshot({ path: info.outputPath('wafer-zoom-pan.png') })
+  await page.getByRole('button', { name: 'Immerse wafer' }).click()
+  const bath = page.getByRole('img', { name: 'Wafer immersion' })
+
+  await bath.focus()
+  await expect(magnification).toHaveText(inspection)
+  expect(await bath.locator(':scope > g').getAttribute('transform')).toBe(
+    framing
+  )
+  await bath.press('Home')
+  await expect(reset).toBeDisabled()
+  await page.getByRole('button', { name: 'Wet etch', exact: true }).click()
+  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.875')
+  await expect(face).toHaveAttribute('d', geometry ?? '')
+  const plus = page.getByRole('button', { name: 'Zoom in', exact: true })
+
+  await plot.focus()
+  for (let i = 0; i < 16; i++) {
+    await plot.press('+')
+  }
+
+  await expect(plus).toBeDisabled()
+  for (let i = 0; i < 20; i++) {
+    await plot.press('-')
+  }
+
+  await expect(
+    page.getByRole('button', { name: 'Zoom out', exact: true })
+  ).toBeDisabled()
+  await reset.click()
+  await expect(reset).toBeDisabled()
+  expect(workers.filter((url) => url.includes('wafer.worker'))).toHaveLength(0)
+})
+
+test.describe('Wafer multitouch inspection', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
+  test('W15 pinches and translates the wafer with two fingers without a residual orbit', async ({
+    page
+  }, info) => {
+    await page.goto('/?example=wafer')
+    const plot = page.getByRole('img', {
+      name: 'Three-dimensional material topography'
+    })
+
+    await plot.scrollIntoViewIfNeeded()
+    const face = page.getByTestId('oxide-interface')
+    const before = await face.getAttribute('d')
+    const box = await plot.boundingBox()
+
+    if (!box) {
+      throw Error('Missing wafer viewport')
+    }
+
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2
+    const atCenter = await face.evaluate(
+      (node, center) => {
+        const ctm = (node as unknown as SVGGraphicsElement).getScreenCTM()
+
+        if (!ctm) {
+          throw Error('Missing interface transform')
+        }
+
+        const position = new DOMPoint(center.x, center.y).matrixTransform(
+          ctm.inverse()
+        )
+
+        return { x: position.x, y: position.y }
+      },
+      { x, y }
+    )
+    const touch = await page.context().newCDPSession(page)
+
+    try {
+      const points = (d: number, dx: number, dy: number) => [
+        { id: 1, x: x - d + dx, y: y + dy },
+        { id: 2, x: x + d + dx, y: y + dy }
+      ]
+
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: points(35, 0, 0)
+      })
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: points(70, 12, 8)
+      })
+      await expect(page.getByLabel('View magnification')).toHaveText('200%')
+      const shifted = await face.evaluate((node, p) => {
+        const ctm = (node as unknown as SVGGraphicsElement).getScreenCTM()
+
+        if (!ctm) {
+          throw Error('Missing interface transform')
+        }
+
+        const client = new DOMPoint(p.x, p.y).matrixTransform(ctm)
+
+        return { x: client.x, y: client.y }
+      }, atCenter)
+
+      expect(shifted.x).toBeCloseTo(x + 12, 0)
+      expect(shifted.y).toBeCloseTo(y + 8, 0)
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: []
+      })
+      await expect(face).toHaveAttribute('d', before ?? '')
+      await plot.screenshot({ path: info.outputPath('wafer-pinch.png') })
+      await page.getByRole('button', { name: 'Reset view' }).tap()
+      await expect(page.getByLabel('View magnification')).toHaveText('100%')
+    } finally {
+      await touch.detach()
+    }
+  })
+})

@@ -15,17 +15,16 @@ export const VIEWPORT_PADDING = 32
 const WHEEL_LINE_PIXELS = 16
 
 /** Two-finger scroll, mouse wheel and Chromium pinch share target-centered zoom. */
-export function wheelCamera(
-  camera: SpatialCamera,
+export function wheelDistanceFactor(
   event: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>,
   height: number
-): SpatialCamera {
+): number {
   if (
     !Number.isFinite(height) ||
     height <= 0 ||
     ![event.deltaX, event.deltaY].every(Number.isFinite)
   ) {
-    return camera
+    return 1
   }
 
   let dy = event.deltaY
@@ -36,15 +35,22 @@ export function wheelCamera(
     dy *= height
   }
 
-  if (!dy) {
+  return Math.exp(Math.max(-100, Math.min(100, dy)) * 0.002)
+}
+
+export function wheelCamera(
+  camera: SpatialCamera,
+  event: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode'>,
+  height: number
+): SpatialCamera {
+  const factor = wheelDistanceFactor(event, height)
+
+  if (factor === 1) {
     return camera
   }
 
   const radius = spatialCameraDistance(camera)
-  const next = Math.max(
-    0.15,
-    radius * Math.exp(Math.max(-100, Math.min(100, dy)) * 0.002)
-  )
+  const next = Math.max(0.15, radius * factor)
 
   return dollySpatialCamera(
     { ...camera, far: camera.far + Math.max(0, next - radius) },
