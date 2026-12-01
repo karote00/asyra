@@ -1092,6 +1092,11 @@ test('W14 zooms about a wafer edge and pans the scene independently of material 
   })
   const face = page.getByTestId('oxide-interface')
   const reset = page.getByRole('button', { name: 'Reset view' })
+
+  // Read the reference geometry from the settled material frame after seeking.
+  await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
+    '280 s of wet etching'
+  )
   const geometry = await face.getAttribute('d')
 
   const matrix = () =>
