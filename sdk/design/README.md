@@ -11,7 +11,7 @@ If your React 19 app already uses Design, keep its installed version and skip to
 npm install @asyra/design
 ```
 
-Free for commercial use. No account or license key required. [MIT License](LICENSE).
+The Design SDK is free for commercial use. No account or license key required. [MIT License](LICENSE).
 
 Paste this component into your app:
 

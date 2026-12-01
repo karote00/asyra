@@ -24,11 +24,11 @@
     },
     {
       "id": "overview",
-      "pageSha256": "c67384658b5aa00718d1da08a3c6e230e9ee41318c7a100ad82ac3a260b79c6a",
+      "pageSha256": "ada8682b40a6be1dfaa6c891cd4ed77f43b23dbed8c9ef46b8bf7dd13356d67d",
       "sources": [
         {
           "path": "sdk/design/README.md",
-          "sha256": "592d1cd8d420a2c817b17a4414f887a7b4153fc10d350744d7575c7d69e2887d"
+          "sha256": "c60effdd2990b4357647e86510ca39e721b9a6321a873d42f8374707c97c78f7"
         },
         {
           "path": "sdk/design/package.json",
@@ -68,7 +68,7 @@
         },
         {
           "path": "sdk/design/README.md",
-          "sha256": "592d1cd8d420a2c817b17a4414f887a7b4153fc10d350744d7575c7d69e2887d"
+          "sha256": "c60effdd2990b4357647e86510ca39e721b9a6321a873d42f8374707c97c78f7"
         }
       ]
     },

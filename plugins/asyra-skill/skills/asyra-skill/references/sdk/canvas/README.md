@@ -9,7 +9,7 @@ The host controls the DOM, layout and choice of tools.
 npm install @asyra/canvas
 ```
 
-Free for commercial use. No account or license key required. <a href="https://github.com/karote00/asyra/blob/main/sdk/canvas/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.
+The Canvas SDK is free for commercial use. No account or license key required. <a href="https://github.com/karote00/asyra/blob/main/sdk/canvas/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>.
 
 Given a `<canvas></canvas>` in the page, bind it in your browser module.
 

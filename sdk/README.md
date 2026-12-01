@@ -1,6 +1,6 @@
 # Asyra SDKs
 
-Free for commercial use. No account or license key required. [MIT License](../LICENSE).
+The Canvas, Design, Simulation and Whiteboard SDKs are free for commercial use. No account or license key required. [MIT License](../LICENSE).
 
 Choose an SDK based on what your application needs to do.
 

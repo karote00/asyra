@@ -6,7 +6,7 @@ Add timed playback to a canvas in your browser app.
 npm install @asyra/canvas @asyra/simulation
 ```
 
-Free for commercial use. No account or license key required. [MIT License](LICENSE).
+The Simulation SDK is free for commercial use. No account or license key required. [MIT License](LICENSE).
 
 Place a canvas in your page.
 

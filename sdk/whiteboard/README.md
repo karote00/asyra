@@ -19,7 +19,7 @@ npm install ./asyra-whiteboard-0.1.0.tgz vite
 npx vite node_modules/@asyra/whiteboard/examples --host 127.0.0.1
 ```
 
-Free for commercial use. No account or license key required. [MIT License](LICENSE).
+The Whiteboard SDK is free for commercial use. No account or license key required. [MIT License](LICENSE).
 
 Open the local URL printed by Vite. Choose Rectangle, drag on the canvas, then use
 the right panel to change fill and border. Select an object and drag a + handle
