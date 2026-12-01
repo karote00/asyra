@@ -1,5 +1,13 @@
 import { transferMask } from '../shared/process-materials'
-import { useEffect, useRef, useState, useMemo, type PointerEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useId,
+  useRef,
+  useState,
+  useMemo,
+  type PointerEvent
+} from 'react'
 import type { PlacementActions } from '../../features/optical-placement'
 import {
   optics,
@@ -7,10 +15,6 @@ import {
   type OpticalRecipe
 } from '../../analysis/lithography/model'
 import type { ExposureFrame } from '../../analysis/lithography/exposure'
-import {
-  clearedIntervals,
-  developedDepths
-} from '../../analysis/lithography/development'
 import type { OpticalRun } from '../../analysis/lithography/process'
 
 export const stageNames = [
@@ -32,48 +36,74 @@ const colors = ['#96aaff', '#f7bd74']
 
 const fmt = (x: number) => Number(x.toFixed(2))
 
+const fieldColors = {
+  material: [
+    [163, 84, 66],
+    [223, 173, 109]
+  ],
+  intensity: [
+    [27, 27, 27],
+    [163, 173, 255]
+  ],
+  absorbed: [
+    [27, 27, 27],
+    [108, 210, 201]
+  ],
+  concentration: [
+    [27, 27, 27],
+    [248, 185, 102]
+  ]
+} as const
+
 function MaterialField({
   values,
   max,
-  palette
+  mode,
+  opacity
 }: {
   values: number[]
   max: number
-  palette: number[]
+  mode: keyof typeof fieldColors
+  opacity: number
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
-  const [red, green, blue] = palette
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const ctx = ref.current?.getContext('2d')
 
     if (!ctx) {
       return
     }
 
-    const data = ctx.createImageData(optics.columns, optics.layers + 1)
+    const image = ctx.createImageData(optics.columns, optics.layers + 1)
+    const [low, high] = fieldColors[mode]
 
-    values.forEach((v, i) => {
-      const t = Math.max(0, Math.min(1, v / max))
+    for (let i = 0; i < values.length; i++) {
+      const t = Math.max(0, Math.min(1, values[i] / max))
 
-      for (const [c, color] of [red, green, blue].entries()) {
-        data.data[4 * i + c] = 27 + (color - 27) * t
+      for (let c = 0; c < 3; c++) {
+        image.data[4 * i + c] = low[c] + (high[c] - low[c]) * t
       }
 
-      data.data[4 * i + 3] = 255
-    })
-    ctx.putImageData(data, 0, 0)
-  }, [values, max, red, green, blue])
+      image.data[4 * i + 3] = 255
+    }
+
+    ctx.putImageData(image, 0, 0)
+  }, [values, max, mode])
 
   return (
-    <foreignObject x={left} y={surface} width={width} height={resist}>
-      <canvas
-        ref={ref}
-        width={optics.columns}
-        height={optics.layers + 1}
-        style={{ width: '100%', height: '100%' }}
-      />
-    </foreignObject>
+    <canvas
+      ref={ref}
+      width={optics.columns}
+      height={optics.layers + 1}
+      style={{
+        position: 'absolute',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        opacity
+      }}
+    />
   )
 }
 
@@ -81,6 +111,14 @@ export function OpticalScene({
   recipe,
   run,
   frame,
+  next,
+  shift,
+  lightOn,
+  fields,
+  plan,
+  lightBlend,
+  reactionBlend,
+  profile,
   stage,
   portion,
   onMove,
@@ -92,6 +130,14 @@ export function OpticalScene({
   recipe: OpticalRecipe
   run?: OpticalRun
   frame?: ExposureFrame
+  next?: ExposureFrame
+  shift: number
+  lightOn: boolean
+  fields: boolean
+  plan: boolean
+  lightBlend: number
+  reactionBlend: number
+  profile: { depths: number[]; openings: [number, number][] } | null
   stage: number
   portion: number
   onMove?: (index: number, h: OpticalHead) => void
@@ -145,17 +191,9 @@ export function OpticalScene({
   const heads = recipe.heads.map((h, i) =>
     preview?.index === i ? preview.head : h
   )
-  const shift = frame?.shift ?? 0
-  const developTime = recipe.development * portion
-  const depths = useMemo(
-    () =>
-      stage === 3 && run ? developedDepths(run.arrival, developTime) : null,
-    [stage, run, developTime]
-  )
-  const openings = useMemo(
-    () => (depths && run ? clearedIntervals(run.arrival, developTime) : []),
-    [depths, run, developTime]
-  )
+  const clipId = useId()
+  const depths = profile?.depths
+  const openings = profile?.openings
 
   function point(e: PointerEvent) {
     const m = svg.current?.getScreenCTM()
@@ -193,29 +231,24 @@ export function OpticalScene({
     }
   }
 
+  const bottom = surface + resist
+
+  const heightAt = (depth: number) =>
+    surface + (resist * depth) / optics.thickness
+
   const remaining = depths
-    ? 'M' +
+    ? `M${left},${heightAt(depths[0])} ` +
       depths
-        .map((depth, j) =>
-          [
-            left + (width * (j + 0.5)) / depths.length,
-            surface + (resist * depth) / optics.thickness
-          ].join(',')
+        .map(
+          (depth, i) =>
+            `L${left + (width * (i + 0.5)) / depths.length},${heightAt(depth)}`
         )
-        .join(' L') +
-      ' L' +
-      (left + width - width / (2 * depths.length)) +
-      ',' +
-      (surface + resist) +
-      ' L' +
-      (left + width / (2 * depths.length)) +
-      ',' +
-      (surface + resist) +
-      ' Z'
-    : ''
+        .join(' ') +
+      ` H${left + width} V${bottom} H${left} Z`
+    : `M${left},${surface} h${width} v${resist} h-${width} Z`
   const scale = useMemo(
     () =>
-      run
+      run && fields
         ? {
             intensity: Math.max(
               1,
@@ -227,15 +260,18 @@ export function OpticalScene({
             )
           }
         : null,
-    [run]
+    [run, fields]
   )
-  const field = [frame?.intensity, frame?.absorbed, frame?.concentration][stage]
-  const fieldMax = [scale?.intensity ?? 1, scale?.absorbed ?? 1, 1][stage]
-  const palettes: [number, number, number][] = [
-    [163, 173, 255],
-    [108, 210, 201],
-    [248, 185, 102]
-  ]
+  const mode =
+    fields && stage < 3
+      ? (['intensity', 'absorbed', 'concentration'] as const)[stage]
+      : 'material'
+  const measurement = mode === 'absorbed' || mode === 'intensity'
+  const channel = mode === 'material' ? 'concentration' : mode
+  const blend = measurement ? lightBlend : reactionBlend
+  const fieldMax = measurement ? (scale?.[mode] ?? 1) : 1
+  const liquid =
+    stage === 3 && recipe.development > 0 ? Math.min(1, portion * 6) : 0
 
   return (
     <svg
@@ -270,6 +306,9 @@ export function OpticalScene({
       }}
     >
       <defs>
+        <clipPath id={clipId}>
+          <path d={remaining} />
+        </clipPath>
         {colors.map((c, i) => (
           <linearGradient key={c} id={'beam-' + i} x1="0" x2="1" y1="0" y2="0">
             <stop stopColor={c} stopOpacity="0" />
@@ -290,7 +329,7 @@ export function OpticalScene({
         />
       ))}
       <text x={left} y="28" fill="#a3bbc7" fontSize="12">
-        {stage === 3 ? 'Wafer detail' : 'Wafer cross-section'}
+        {plan ? 'Wafer detail' : 'Wafer cross-section'}
       </text>
       <text
         x={left + width}
@@ -299,9 +338,9 @@ export function OpticalScene({
         textAnchor="end"
         fontSize="12"
       >
-        365 nm light
+        {stage === 3 && !plan ? 'Light off' : '365 nm light'}
       </text>
-      {stage === 3 && depths && (
+      {plan && depths && (
         <g aria-label="Developed line plan view">
           <text x={left} y="61" fill="#d6e3e8" fontSize="14" fontWeight="600">
             Developed pattern
@@ -334,7 +373,7 @@ export function OpticalScene({
               opacity={(0.45 * d) / optics.thickness}
             />
           ))}
-          {openings.map(([a, b]) => (
+          {openings?.map(([a, b]) => (
             <rect
               key={a}
               x={px(a)}
@@ -342,7 +381,6 @@ export function OpticalScene({
               width={px(b) - px(a)}
               height="108"
               fill={transferMask.surface}
-              data-testid="through-opening"
             />
           ))}
           <path
@@ -355,7 +393,7 @@ export function OpticalScene({
           </text>
         </g>
       )}
-      {stage !== 3 &&
+      {!plan &&
         heads.map((h, i) => {
           const x = px(h.x + shift),
             y = py(h.height),
@@ -374,27 +412,24 @@ export function OpticalScene({
 
           return (
             <g key={i}>
-              {stage < 3 &&
-                h.irradiance > 0 &&
-                recipe.shutter > 0 &&
-                (!frame || frame.time <= recipe.exposure * recipe.shutter) && (
-                  <g>
-                    <path
-                      d={`M ${x - radius},${y} H ${x + radius} L ${beamEnd + endRadius},${beamY} H ${beamEnd - endRadius} Z`}
-                      fill={'url(#beam-' + i + ')'}
-                    />
-                    <line
-                      x1={x}
-                      y1={y}
-                      x2={target}
-                      y2={surface}
-                      stroke={colors[i]}
-                      opacity=".85"
-                      strokeDasharray="6 4"
-                    />
-                    <circle cx={beamEnd} cy={beamY} r="2.5" fill={colors[i]} />
-                  </g>
-                )}
+              {lightOn && h.irradiance > 0 && (
+                <g>
+                  <path
+                    d={`M ${x - radius},${y} H ${x + radius} L ${beamEnd + endRadius},${beamY} H ${beamEnd - endRadius} Z`}
+                    fill={'url(#beam-' + i + ')'}
+                  />
+                  <line
+                    x1={x}
+                    y1={y}
+                    x2={beamEnd}
+                    y2={beamY}
+                    stroke={colors[i]}
+                    opacity=".85"
+                    strokeDasharray="6 4"
+                  />
+                  <circle cx={beamEnd} cy={beamY} r="2.5" fill={colors[i]} />
+                </g>
+              )}
               <g
                 transform={`translate(${x} ${y})`}
                 aria-label={'Move head ' + (i + 1)}
@@ -491,28 +526,54 @@ export function OpticalScene({
             </g>
           )
         })}
-      <rect
-        x={left}
-        y={surface}
-        width={width}
-        height={resist}
-        fill={depths ? '#16313b' : '#ac8451'}
-      />
-      {field && !depths && (
-        <MaterialField
-          values={field}
-          max={fieldMax}
-          palette={palettes[stage]}
-        />
+      {liquid > 0 && (
+        <g opacity={liquid}>
+          <rect
+            x={left}
+            y={surface - 12 * liquid}
+            width={width}
+            height={resist + 12 * liquid}
+            fill="#244953"
+          />
+          <line
+            x1={left}
+            x2={left + width}
+            y1={surface - 12 * liquid}
+            y2={surface - 12 * liquid}
+            stroke="#75b6c0"
+          />
+        </g>
       )}
-      {depths && (
-        <path
-          d={remaining}
-          fill="#dfad6d"
-          stroke="#f5cb91"
-          strokeWidth="1"
-          data-testid="developed-resist"
-        />
+      <path
+        d={remaining}
+        fill={measurement ? '#1b1b1b' : '#dfad6d'}
+        data-testid="developed-resist"
+      />
+      {frame && next && (!measurement || lightOn) && (
+        <g clipPath={`url(#${clipId})`}>
+          <foreignObject x={left} y={surface} width={width} height={resist}>
+            <div
+              style={{ position: 'relative', width: '100%', height: '100%' }}
+            >
+              <MaterialField
+                key={frame.time}
+                mode={mode}
+                values={frame[channel]}
+                max={fieldMax}
+                opacity={1}
+              />
+              {blend > 0 && frame !== next && (
+                <MaterialField
+                  key={next.time}
+                  mode={mode}
+                  values={next[channel]}
+                  max={fieldMax}
+                  opacity={blend}
+                />
+              )}
+            </div>
+          </foreignObject>
+        </g>
       )}
       <rect
         x={left}
@@ -535,15 +596,15 @@ export function OpticalScene({
         height="19"
         fill="#3a5266"
       />
-      {openings.map(([a, b]) => (
-        <line
+      {openings?.map(([a, b]) => (
+        <rect
           key={a}
-          x1={px(a)}
-          x2={px(b)}
-          y1={surface + resist + 1}
-          y2={surface + resist + 1}
-          stroke="#fff1be"
-          strokeWidth="3"
+          data-testid="through-opening"
+          x={px(a)}
+          y={bottom}
+          width={px(b) - px(a)}
+          height={3}
+          fill="#fff1be"
         />
       ))}
       {[-12, -8, -4, 0, 4, 8, 12].map((x) => (

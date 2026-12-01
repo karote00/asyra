@@ -25,15 +25,18 @@ const fmt = (v: number) => Number(v.toFixed(2))
 const action =
   'bg-sim-accent font-semibold text-white hover:bg-sim-accent-hover'
 
-function maskWidths(run: OpticalRun, t: number) {
-  return [0, optics.layers / 2, optics.layers].map((z) => {
-    const spans = clearedIntervals(run.arrival, t, z)
+const captions = [
+  'The projection heads direct light toward the resist.',
+  'The resist absorbs light. A rust tint marks where the material starts to react.',
+  'The rust tint shows where the developer can dissolve the resist more easily. The film is still intact.',
+  'The light is off. The blue developer dissolves the film from the surface down.'
+]
 
-    return spans.length === 1
-      ? fmt(spans[0][1] - spans[0][0]) + ' µm'
-      : spans.length + ' openings'
-  })
-}
+const fieldCaptions = [
+  'Brighter violet shows stronger light inside the resist.',
+  'Brighter teal shows where the resist absorbs more light.',
+  'Amber shows unreacted resist. Dark regions received more exposure.'
+]
 
 export function Inspection({
   children,
@@ -55,6 +58,8 @@ export function Inspection({
   const [time, setTime] = useState(run && !autoPlay ? end : 0),
     [speed, setSpeed] = useState(1),
     [playing, setPlaying] = useState(false)
+  const [fields, setFields] = useState(false)
+  const [plan, setPlan] = useState(false)
   const [clock] = useState(
     () =>
       new PlaybackClock({
@@ -75,6 +80,7 @@ export function Inspection({
   }
 
   function start(from: number, rate: number) {
+    setPlan(false)
     setPlaying(true)
     clock.play(
       from / rate,
@@ -97,7 +103,12 @@ export function Inspection({
     return () => clock.pause()
   }, [clock, autoPlay, run])
   const stage = Math.min(3, ends.filter((boundary) => time >= boundary).length)
-  const stageTimes = [ends[0] - 0.001, ends[0], ends[2] - 0.001, end]
+  const stageTimes = [
+    ends[0] * (1 - Number.EPSILON),
+    ends[0],
+    ends[2] * (1 - Number.EPSILON),
+    end
+  ]
   let playLabel = 'Play process'
 
   if (playing) {
@@ -110,60 +121,108 @@ export function Inspection({
     0,
     Math.min(1, (time - (stage ? ends[stage - 1] : 0)) / durations[stage])
   )
-  const frameIndex = [
-    0,
-    0,
-    Math.round(optics.intervals * portion),
-    optics.intervals
-  ][stage]
-  const frame = run?.frames[frameIndex]
-  // A resolved development time is shared by the profile, opening counts and dimensions.
-  const dt =
-    stage === 3 ? (Math.round(portion * 100) * recipe.development) / 100 : 0
-  const widths = useMemo(
-    () => (run && stage === 3 ? maskWidths(run, dt) : null),
-    [run, stage, dt]
+  // Absorption and reaction share one exposure clock. The first segment only
+  // illustrates the beam path. Seeking and playback read the same stored run.
+  const exposureFraction = Math.min(
+    1,
+    Math.max(0, (time - ends[0]) / (ends[2] - ends[0]))
   )
-  const residual = useMemo(
-    () =>
-      run && stage === 3
-        ? optics.thickness - Math.max(...developedDepths(run.arrival, dt))
-        : null,
-    [run, stage, dt]
-  )
+  const position = exposureFraction * optics.intervals
+  const shutterClosed =
+    exposureFraction > recipe.shutter || recipe.shutter === 0
+  // The first recorded sample after shutter closure contains the final dose
+  // and concentration. Keep that raster while the prescribed scan continues.
+  const index = shutterClosed
+    ? Math.ceil(recipe.shutter * optics.intervals)
+    : Math.floor(position)
+  const frame = run?.frames[index]
+  const next = shutterClosed
+    ? frame
+    : run?.frames[Math.min(index + 1, optics.intervals)]
+  const exposureTime = exposureFraction * recipe.exposure
+  const shutterTime = recipe.exposure * recipe.shutter
+  const lightOn =
+    stage < 3 &&
+    recipe.shutter > 0 &&
+    (!run || (recipe.exposure > 0 && exposureTime <= shutterTime))
+  // If the shutter closes inside this saved interval, the chemical change
+  // finishes at the shutter edge and holds for the rest of the interval.
+  const interval =
+    frame && next ? Math.min(next.time, shutterTime) - frame.time : 0
+  const reactionBlend =
+    interval > 0 && frame
+      ? Math.min(1, (exposureTime - frame.time) / interval)
+      : 0
+  const lightBlend = next && next.time <= shutterTime ? position - index : 0
+  const developing = stage === 3
+  const dt = developing ? portion * recipe.development : 0
+  const profile = useMemo(() => {
+    if (!run || !developing) {
+      return null
+    }
+
+    const depths = developedDepths(run.arrival, dt)
+    const rows = [0, optics.layers / 2, optics.layers].map((layer) =>
+      clearedIntervals(run.arrival, dt, layer)
+    )
+
+    return {
+      depths,
+      openings: rows[2],
+      residual: optics.thickness - Math.max(...depths),
+      widths: rows.map((spans) =>
+        spans.length === 1
+          ? fmt(spans[0][1] - spans[0][0]) + ' µm'
+          : spans.length + ' openings'
+      )
+    }
+  }, [run, developing, dt])
   const reading = useMemo(() => {
-    if (!frame) {
+    if (!frame || !next) {
       return 'Drag a head to aim the light, or run the default recipe.'
     }
 
+    if (profile) {
+      return (
+        fmt(dt) +
+        ' s development - thinnest remaining resist ' +
+        fmt(profile.residual * 1000) +
+        ' nm'
+      )
+    }
+
+    const field = (['intensity', 'absorbed', 'dose'] as const)[stage]
+    const blend = field === 'dose' ? reactionBlend : lightBlend
+    const source = frame[field],
+      target = next[field]
+    let peak = 0
+
+    if (field === 'dose' || lightOn) {
+      for (let i = 0; i < source.length; i++) {
+        peak = Math.max(peak, source[i] + (target[i] - source[i]) * blend)
+      }
+    }
+
     if (stage === 0) {
-      return 'Peak irradiance ' + fmt(Math.max(...frame.intensity)) + ' W/m²'
+      return 'Peak irradiance ' + fmt(peak) + ' W/m²'
     }
 
     if (stage === 1) {
-      return (
-        'Peak absorbed power density ' +
-        fmt(Math.max(...frame.absorbed) / 1e6) +
-        ' MW/m³'
-      )
+      return 'Peak absorbed power density ' + fmt(peak / 1e6) + ' MW/m³'
     }
 
-    if (stage === 2) {
-      return (
-        fmt(frame.time) +
-        ' s exposure - peak dose ' +
-        fmt(Math.max(...frame.dose)) +
-        ' J/m²'
-      )
-    }
-
-    return (
-      fmt(dt) +
-      ' s development - thinnest remaining resist ' +
-      fmt((residual ?? 0) * 1000) +
-      ' nm'
-    )
-  }, [frame, stage, dt, residual])
+    return fmt(exposureTime) + ' s exposure - peak dose ' + fmt(peak) + ' J/m²'
+  }, [
+    frame,
+    next,
+    stage,
+    exposureTime,
+    reactionBlend,
+    lightBlend,
+    lightOn,
+    profile,
+    dt
+  ])
 
   return (
     <section
@@ -181,14 +240,26 @@ export function Inspection({
         run={run}
         frame={frame}
         stage={stage}
-        portion={
-          stage === 3 && recipe.development ? dt / recipe.development : portion
-        }
+        next={next}
+        portion={portion}
+        shift={recipe.velocity * exposureTime}
+        lightOn={lightOn}
+        lightBlend={lightBlend}
+        reactionBlend={reactionBlend}
+        fields={fields}
+        plan={plan && developing}
+        profile={profile}
         onMove={onMove}
       />
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-sim-divider px-4 py-2 text-xs text-sim-secondary">
         {[
           ['#dfad6d', 'Positive resist'],
+          ...(run && (!fields || developing)
+            ? [['#a35442', 'Exposed resist']]
+            : []),
+          ...(developing && recipe.development > 0
+            ? [['#244953', 'Developer']]
+            : []),
           [transferMask.surface, transferMask.label],
           ['#6bbac6', 'Oxide'],
           ['#3a5266', 'Silicon']
@@ -221,7 +292,15 @@ export function Inspection({
             ))}
           </div>
         )}
-        <output className="block font-semibold" aria-label="Optical reading">
+        {run && (
+          <p className="text-sm font-semibold">
+            {fields && !developing ? fieldCaptions[stage] : captions[stage]}
+          </p>
+        )}
+        <output
+          className="block text-sim-secondary"
+          aria-label="Optical reading"
+        >
           {reading}
         </output>
         {run && (
@@ -265,20 +344,17 @@ export function Inspection({
                 onChange={(e) => seek(Number(e.target.value))}
               />
             </div>
-            {stage < 2 && (
-              <p className="text-xs text-sim-secondary">
-                {stage === 0
-                  ? 'Brighter violet shows stronger light inside the resist.'
-                  : 'Brighter teal shows where the resist absorbs more light.'}
-              </p>
+            {!developing && (
+              <label className="inline-flex flex-row items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={fields}
+                  onChange={(event) => setFields(event.target.checked)}
+                />
+                Show optical fields
+              </label>
             )}
-            {stage === 2 && (
-              <p className="text-xs text-sim-secondary">
-                Amber shows unreacted resist. Dark regions received more
-                exposure.
-              </p>
-            )}
-            {stage === 3 && widths && (
+            {profile && (
               <div
                 className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-sim-secondary"
                 aria-label="Developed widths"
@@ -286,11 +362,16 @@ export function Inspection({
                 {['Surface access', 'Mid-film width', 'Bottom opening'].map(
                   (label, i) => (
                     <span key={label}>
-                      {label} <b>{widths[i]}</b>
+                      {label} <b>{profile.widths[i]}</b>
                     </span>
                   )
                 )}
               </div>
+            )}
+            {profile && (
+              <button aria-pressed={plan} onClick={() => setPlan(!plan)}>
+                {plan ? 'Show projection heads' : 'Show plan view'}
+              </button>
             )}
           </>
         )}

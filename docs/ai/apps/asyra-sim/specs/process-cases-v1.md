@@ -362,7 +362,12 @@ shutter stays open for 3 s. Synthetic base and reactive absorption are 0.18
 and 0.50 µm⁻¹, sensitivity is 0.065 m²/J, and the dark and clear dissolution
 rates are 0.008 and 0.34 µm/s with exponent 2. After 4 s of development,
 the default bottom opening is approximately 1.27 µm wide. The view enlarges
-the depth axis and links its plan view to the section using a dashed line.
+the depth axis. Default playback keeps the heads and film in one cross-section.
+The amber-to-rust tint follows the retained concentration during exposure and
+stays on the surviving film during development. Blend between recorded frames
+for presentation and hold the reaction once the shutter closes. Intensity and
+absorption maps are opt-in. The optional developed plan view marks its section
+with a dashed line.
 
 The Worker advances 24 exposure intervals and retains seven physical-time
 frames plus the developer arrival field. Only a single substrate-reaching

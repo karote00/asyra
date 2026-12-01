@@ -378,3 +378,151 @@ for (const screen of [
     }
   )
 }
+
+test('follows one resist film continuously from illumination through dissolution', async ({
+  page
+}, info) => {
+  await page.addInitScript(() => {
+    const paint = CanvasRenderingContext2D.prototype.putImageData
+
+    CanvasRenderingContext2D.prototype.putImageData = function (
+      ...args: [ImageData, number, number]
+    ) {
+      if (this.canvas.width === 96 && this.canvas.height === 9) {
+        const root = document.documentElement
+
+        root.dataset.fieldWrites = String(
+          Number(root.dataset.fieldWrites ?? 0) + 1
+        )
+      }
+
+      return Reflect.apply(paint, this, args)
+    }
+  })
+  await open(page)
+  await solve(page)
+  const plot = page.getByLabel('Light projection and resist cross-section')
+  const slider = page.getByRole('slider', { name: 'Process playback' })
+
+  async function pixels(time: string) {
+    await slider.fill(time)
+    const points = await plot.evaluate((el) => {
+      const matrix = (el as unknown as SVGSVGElement).getScreenCTM()
+
+      if (!matrix) {
+        throw Error('Missing wafer coordinates')
+      }
+
+      const rect = el.getBoundingClientRect()
+
+      return [90, 384].map((x) => {
+        const p = new DOMPoint(x, 280).matrixTransform(matrix)
+
+        return [Math.floor(p.x - rect.left), Math.floor(p.y - rect.top)]
+      })
+    })
+    const png = (await plot.screenshot()).toString('base64')
+
+    return page.evaluate(
+      async ({ png, points }) => {
+        const raw = Uint8Array.from(atob(png), (c) => c.charCodeAt(0))
+        const bitmap = await createImageBitmap(
+          new Blob([raw], { type: 'image/png' })
+        )
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+        const ctx = canvas.getContext('2d')
+
+        if (!ctx) {
+          throw Error('Could not read rendered pixels')
+        }
+
+        ctx.drawImage(bitmap, 0, 0)
+        bitmap.close()
+
+        return points.map(([x, y]) =>
+          Array.from(ctx.getImageData(x, y, 1, 1).data).slice(0, 3)
+        )
+      },
+      { png, points }
+    )
+  }
+
+  const [amber] = await pixels('1.5')
+
+  expect(amber[0]).toBeGreaterThan(amber[2] + 60)
+  const head = plot.getByRole('button', { name: 'Move head 1' })
+  const position = await head.boundingBox()
+
+  const writes = () => page.locator('html').getAttribute('data-field-writes')
+
+  const transitions = []
+
+  await pixels('1.61')
+  const initialWrites = Number(await writes())
+
+  for (const time of ['1.7', '1.82', '1.94', '2.06', '2.18', '2.3']) {
+    const [edge, center] = await pixels(time)
+
+    expect(edge).toEqual(amber)
+    transitions.push(center.join(','))
+  }
+
+  expect(new Set(transitions).size).toBeGreaterThanOrEqual(5)
+  expect(Number(await writes()) - initialWrites).toBe(0)
+  const [, exposedCenter] = await pixels('6.19')
+
+  for (const time of ['3.19', '3.21', '6.21', '9.2']) {
+    const [edge, center] = await pixels(time)
+
+    if (time === '6.21') {
+      center.forEach((value, i) =>
+        expect(Math.abs(value - exposedCenter[i])).toBeLessThanOrEqual(2)
+      )
+    }
+
+    expect(edge).toEqual(amber)
+    expect(await head.boundingBox()).toEqual(position)
+    await expect(page.getByLabel('Developed line plan view')).toHaveCount(0)
+  }
+
+  await expect(page.getByLabel('Developed widths')).toContainText('1.27 µm')
+  await page.screenshot({
+    path: info.outputPath('continuous-development.png'),
+    animations: 'disabled'
+  })
+  await page.getByRole('button', { name: 'Show plan view' }).click()
+  await expect(page.getByLabel('Developed line plan view')).toBeVisible()
+  await page.getByRole('button', { name: 'Absorption', exact: true }).click()
+  await page.getByLabel('Show optical fields').check()
+  await expect(page.getByText(/Brighter teal/)).toBeVisible()
+  const [mapped] = await pixels('2.3')
+
+  expect(mapped).not.toEqual(amber)
+  await page.getByLabel('Show optical fields').uncheck()
+  expect((await pixels('2.3'))[0]).toEqual(amber)
+})
+
+test('holds the reacted film after a partial shutter while the projection heads finish scanning', async ({
+  page
+}) => {
+  await open(page)
+  await page.getByText('Projection heads and scan', { exact: true }).click()
+  await edit(page, 'Scan speed (µm/s)', '0.5')
+  await edit(page, 'Shutter open (%)', '25')
+  await solve(page)
+  const slider = page.getByLabel('Process playback')
+  const plot = page.getByLabel('Light projection and resist cross-section')
+  const film = plot.locator('foreignObject')
+  const head = plot.getByRole('button', { name: 'Move head 1' })
+
+  await slider.fill('2.8')
+  const closed = await film.screenshot()
+  const position = await head.getAttribute('transform')
+
+  await slider.fill('5.9')
+  expect(await film.screenshot()).toEqual(closed)
+  expect(await head.getAttribute('transform')).not.toEqual(position)
+  await page.getByLabel('Show optical fields').check()
+  await slider.fill('2.8')
+  await expect(page.getByLabel('Optical reading')).toContainText('0 MW/m³')
+})

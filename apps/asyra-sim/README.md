@@ -20,10 +20,11 @@ selectivity and one local process cell per patterned die.
 
 Open **Lithography** to set up two 365 nm projection heads above positive resist.
 Drag a head or edit its pose, then select **Run lithography**. Inspect the
-projected light, absorbed power, exposure and developed pattern on the same
-lateral axis. **Development** aligns the plan view with a cross-section through
-the dashed line. For a single through-opening, select **Transfer developed
-pattern**, **Create wafer mask** and **Open wafer etch**. The wafer uses the
+same wafer cross-section throughout illumination and development. The amber
+resist takes on a rust tint as it reacts. The blue developer then removes it
+from the surface. Select **Show optical fields** for measurement maps or
+**Show plan view** during development to examine the line from above.
+For a single through-opening, select **Transfer developed pattern**, **Create wafer mask** and **Open wafer etch**. The wafer uses the
 measured opening on every printable die. Its **Lithography** link returns to the
 exposure that produced the mask. Selecting a retained exposure shows its saved
 settings. Select **Use this recipe** to use those settings for a new run.
