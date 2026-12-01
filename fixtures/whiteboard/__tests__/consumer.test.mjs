@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
 import { before, after, test } from 'node:test'
 import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -1018,6 +1019,111 @@ test(
       )
       await page.mouse.click(origin.x + 565, origin.y + 300)
       assert.deepEqual(await endpoint.boundingBox(), before)
+    })
+  }
+)
+
+test(
+  'installed editor routes an image connection and keeps pinch inside its canvas',
+  { timeout },
+  async () => {
+    await withConsumer('readme', async (page, { cwd }) => {
+      await page.waitForFunction(() => globalThis.fixture)
+      const arrowId = await page.evaluate(async () => {
+        const { editor } = globalThis.fixture
+        const canvas = globalThis.document.createElement('canvas')
+
+        canvas.width = 180
+        canvas.height = 120
+        const context = canvas.getContext('2d')
+
+        context.fillStyle = '#2563eb'
+        context.fillRect(0, 0, 180, 120)
+        context.fillStyle = '#bfdbfe'
+        context.fillRect(40, 20, 40, 100)
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve))
+        const source = await editor.insertImage(blob)
+
+        editor.update([source], { x: 300, y: 240, width: 180, height: 120 })
+        const target = editor.create('rectangle', {
+          x: 650,
+          y: 240,
+          width: 180,
+          height: 120
+        })
+        const arrow = editor.create('arrow', {
+          start: { targetId: source, u: 0.5, v: 0 },
+          end: { targetId: target, u: 0, v: 0.5 },
+          text: 'Related'
+        })
+
+        editor.select([arrow])
+
+        return arrow
+      })
+      const frame = page.frameLocator('iframe')
+      const origin = await page.locator('iframe').boundingBox()
+
+      assert.ok(origin)
+      await page.mouse.click(origin.x + 900, origin.y + 500)
+      await page.mouse.click(origin.x + 550, origin.y + 222)
+      await expect(
+        frame.getByRole('button', { name: 'Move arrow end', exact: true })
+      ).toBeVisible()
+      await page.screenshot({ path: path.join(cwd, 'smart-image-route.png') })
+      const png = await page.evaluate(() =>
+        globalThis.fixture.editor.exportPng()
+      )
+
+      await writeFile(
+        path.join(cwd, 'smart-routing-export.png'),
+        Buffer.from(png.split(',')[1], 'base64')
+      )
+      const toolbar = frame.getByRole('navigation', { name: 'Drawing tools' })
+      const before = await toolbar.boundingBox()
+
+      assert.equal(
+        await frame.getByRole('application').evaluate((element) => {
+          const event = new globalThis.WheelEvent('wheel', {
+            bubbles: true,
+            cancelable: true,
+            ctrlKey: true,
+            deltaY: -200,
+            clientX: 600,
+            clientY: 400
+          })
+
+          element.dispatchEvent(event)
+
+          return event.defaultPrevented
+        }),
+        true
+      )
+      await expect(
+        frame.getByRole('navigation', { name: 'Zoom controls' })
+      ).toContainText('122%')
+      assert.deepEqual(await toolbar.boundingBox(), before)
+      const cover = await page.evaluate((arrow) => {
+        const { editor } = globalThis.fixture
+        const id = editor.create('rectangle', {
+          x: 350,
+          y: 180,
+          width: 500,
+          height: 300
+        })
+
+        editor.select([arrow])
+
+        return id
+      }, arrowId)
+      const blocked = frame
+        .getByRole('status')
+        .filter({ hasText: 'Connection blocked' })
+
+      await expect(blocked).toBeVisible()
+      await page.screenshot({ path: path.join(cwd, 'blocked-connection.png') })
+      await page.evaluate((id) => globalThis.fixture.editor.remove([id]), cover)
+      await expect(blocked).toHaveCount(0)
     })
   }
 )

@@ -29,20 +29,23 @@ function SelectionOutline({
     return null
   }
 
-  const endpoints = session.projection.geometry.get(id)
+  const route = session.projection.routes.get(id)
 
-  if (endpoints) {
+  if (route) {
     return (
       <svg
         aria-hidden
         className="absolute inset-0 h-full w-full overflow-visible"
       >
-        <line
+        <polyline
           data-selection-outline={id}
-          x1={camera.x + endpoints[0].x * zoom}
-          y1={camera.y + endpoints[0].y * zoom}
-          x2={camera.x + endpoints[1].x * zoom}
-          y2={camera.y + endpoints[1].y * zoom}
+          points={route.points
+            .map(
+              (point) =>
+                `${camera.x + point.x * zoom},${camera.y + point.y * zoom}`
+            )
+            .join(' ')}
+          fill="none"
           stroke="#3b82f6"
           strokeWidth={1}
         />
@@ -102,8 +105,26 @@ export function TransformHandles({
     )
   }
 
-  if (!node || session.readOnly) {
+  if (!node) {
     return null
+  }
+
+  const connection = session.projection.routes.get(node.id)
+  const notice = connection?.blocked ? (
+    <div
+      role="status"
+      className="pointer-events-none absolute z-30 max-w-60 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
+      style={{
+        left: camera.x + connection.midpoint.x * zoom + 16,
+        top: camera.y + connection.midpoint.y * zoom + 16
+      }}
+    >
+      Connection blocked - move overlapping objects apart.
+    </div>
+  ) : null
+
+  if (session.readOnly) {
+    return notice
   }
 
   const position = (x: number, y: number) => {
@@ -169,6 +190,7 @@ export function TransformHandles({
       data-transform-overlay
       className="pointer-events-none absolute inset-0"
     >
+      {notice}
       {node.kind === 'arrow' ? (
         (['start', 'end'] as const).map((kind, index) => {
           const endpoint = geometry?.[index]
@@ -183,7 +205,7 @@ export function TransformHandles({
                   left: camera.x + endpoint.x * zoom,
                   top: camera.y + endpoint.y * zoom
                 }}
-                className="pointer-events-auto absolute z-10 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-blue-600 bg-white"
+                className="pointer-events-auto absolute z-10 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-blue-600 bg-white focus:outline-none focus-visible:border-2"
               />
             )
           )
@@ -239,10 +261,10 @@ export function TransformHandles({
                   cursor,
                   transform: `translate(-50%, -50%) rotate(${node.rotation}rad)`
                 }}
-                className="group pointer-events-auto absolute z-20 flex h-5 w-5 items-center justify-center rounded-none bg-transparent"
+                className="group pointer-events-auto absolute z-20 flex h-5 w-5 items-center justify-center rounded-none bg-transparent focus:outline-none"
               >
                 <span
-                  className={`border border-blue-500 bg-white ${corner ? 'h-[7px] w-[7px]' : 'h-[5px] w-[5px] opacity-0 group-hover:opacity-100'}`}
+                  className={`border border-blue-500 bg-white group-focus-visible:border-2 ${corner ? 'h-[7px] w-[7px]' : 'h-[5px] w-[5px] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'}`}
                 />
               </button>
             )
@@ -265,7 +287,7 @@ export function TransformHandles({
                   node.width * u + ((u - 0.5) * 44) / zoom,
                   node.height * v + ((v - 0.5) * 44) / zoom
                 )}
-                className="pointer-events-auto absolute z-20 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 cursor-crosshair touch-none items-center justify-center rounded-full border border-blue-300 bg-white text-blue-600 shadow-sm hover:border-blue-600 hover:bg-blue-600 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+                className="pointer-events-auto absolute z-20 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 cursor-crosshair touch-none items-center justify-center rounded-full border border-blue-300 bg-white text-blue-600 hover:border-blue-600 hover:bg-blue-600 hover:text-white focus:outline-none focus-visible:border-2"
               >
                 <Icon name="plus" size={12} />
               </button>
@@ -287,7 +309,7 @@ export function TransformHandles({
                   cursor:
                     'url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2724%27 height=%2724%27 viewBox=%270 0 24 24%27%3E%3Cpath d=%27M5 15a8 8 0 0 1 14-7M19 3v5h-5%27 fill=%27none%27 stroke=%27white%27 stroke-width=%274%27/%3E%3Cpath d=%27M5 15a8 8 0 0 1 14-7M19 3v5h-5%27 fill=%27none%27 stroke=%27%2324262b%27 stroke-width=%272%27/%3E%3C/svg%3E") 12 12, crosshair'
                 }}
-                className="pointer-events-auto absolute z-10 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-none bg-transparent"
+                className="pointer-events-auto absolute z-10 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-none bg-transparent focus:outline-none"
               />
             )
           })}

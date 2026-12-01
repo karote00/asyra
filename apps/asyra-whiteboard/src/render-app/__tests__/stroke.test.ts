@@ -40,11 +40,16 @@ it('keeps each dash continuous across sampled curve vertices', () => {
   expect(lines).toHaveBeenCalledTimes(2)
 })
 
-it('centers the arrow label on resolved bindings rather than its original drawing box', () => {
-  const text = vi.fn()
+it('centers a readable arrow label on the shared routed midpoint', () => {
+  const text = vi.fn(),
+    backing = vi.fn()
   const graphic = new Proxy({} as RenderGraphics, {
     get(_target, key) {
       return (...args: unknown[]) => {
+        if (key === 'rect') {
+          backing(...args)
+        }
+
         if (key === 'text') {
           text(...args)
         }
@@ -60,6 +65,7 @@ it('centers the arrow label on resolved bindings rather than its original drawin
       { x: 100, y: 100 },
       { x: 300, y: 100 }
     ],
+    resolvedMidpoint: { x: 200, y: 50 },
     labelLayout: {
       text: 'Connection',
       x: 8,
@@ -71,9 +77,10 @@ it('centers the arrow label on resolved bindings rather than its original drawin
   }
 
   strategy(graphic, data as Parameters<typeof strategy>[1])
+  expect(backing).toHaveBeenCalledWith(146, 35, 108, 30)
   expect(text.mock.calls[0]?.[0]).toMatchObject({
     x: 150,
-    y: 87,
+    y: 37,
     text: 'Connection'
   })
 })

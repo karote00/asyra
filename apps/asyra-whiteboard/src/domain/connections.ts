@@ -12,3 +12,9 @@ export type ConnectionSide = keyof typeof CONNECTION_ANCHORS
 export function canBindArrowTarget(node: Pick<BoardValues, 'kind'>): boolean {
   return node.kind !== 'arrow' && node.kind !== 'draw'
 }
+
+export function blocksConnection(node: Pick<BoardValues, 'kind'>): boolean {
+  return (
+    canBindArrowTarget(node) && node.kind !== 'frame' && node.kind !== 'group'
+  )
+}

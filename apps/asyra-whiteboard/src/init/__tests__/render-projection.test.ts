@@ -57,3 +57,33 @@ it('invalidates an arrow subscriber when its target moves without rebuilding unr
     await session.dispose()
   }
 })
+
+it('measures wrapped arrow text once per layout change and reuses it while routing', async () => {
+  const session = createSession()
+
+  try {
+    await session.start(document.createElement('div'))
+    const measure = vi.fn((layout: { width?: number }) => ({
+      type: 'text-measurement' as const,
+      width: layout.width ?? 60,
+      height: 26,
+      lines: ['Related']
+    }))
+
+    session.core.measureText = measure
+    const id = session.commands.create('arrow', { text: 'Related' })
+
+    expect(session.core.getElementComputedData(id)?.labelLayout).toMatchObject({
+      width: 60
+    })
+    expect(measure).toHaveBeenCalledTimes(2)
+    session.commands.preview([{ id, values: { x: 100 } }])
+    session.commands.restorePreview([id])
+    session.commands.update([id], { border: '#ff0000' })
+    expect(measure).toHaveBeenCalledTimes(2)
+    session.commands.update([id], { text: 'Changed' })
+    expect(measure).toHaveBeenCalledTimes(4)
+  } finally {
+    await session.dispose()
+  }
+})

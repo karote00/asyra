@@ -21,7 +21,7 @@ v1 commitments. This customer hypothesis still needs design-partner validation.
 | Capability                                                                    | Local App alpha | SDK developer beta | Commercial v1               |
 | ----------------------------------------------------------------------------- | --------------- | ------------------ | --------------------------- |
 | Pan, zoom, select, move, resize, rotate, duplicate, delete, group, order      | Required        | Required           | Required                    |
-| Rectangle, ellipse, freehand, plain text, sticky note, straight arrow         | Required        | Required           | Required                    |
+| Rectangle, ellipse, freehand, plain text, sticky note, free/bound arrow         | Required        | Required           | Required                    |
 | Bound arrow endpoints and editable labels                                     | Required        | Required           | Required                    |
 | Local persistence, JSON import/export, PNG export                             | Required        | Required           | Required                    |
 | Image upload and durable asset references                                     | Required        | Host adapter       | Host adapter                |
@@ -30,7 +30,7 @@ v1 commitments. This customer hypothesis still needs design-partner validation.
 | Two simultaneous independent boards                                           | Lifecycle proof | Required           | Required                    |
 | Shared board, presence, reconnect and authorization                           | Required        | Required           | Required self-hosted option |
 | Managed collaboration hosting, billing portal, AI assistant                   | Excluded        | Excluded           | Deferred                    |
-| Rich text, video, comments, voting, timers, presentations, orthogonal routing | Deferred        | Deferred           | Deferred                    |
+| Rich text, video, comments, voting, timers, presentations | Deferred        | Deferred           | Deferred                    |
 
 Desktop Chrome, Safari and Firefox are the proposed supported browser set;
 mobile touch and stylus require an explicit device qualification pass before a
@@ -56,8 +56,14 @@ canvas parity without a tested accessible object-navigation alternative.
   consistent in editor, render and export and is decided in phase P0.
 - An arrow endpoint is either a free document-space point or an explicit binding
   to a target ID and normalized anchor. The binding owner derives its position;
-  render, hit testing and export consume the same derived geometry. Straight
-  arrows are v1; routing around obstacles is deferred.
+  render, hit testing and export consume the same derived geometry. Bound arrows route around object bodies with orthogonal segments and outward
+  endpoint leads; free arrows retain their authored line. Routing uses conservative
+  world bounds for rotated and curved objects, with clearance around the stroke.
+  Connection labels use the shared path midpoint and a readable opaque backing. New connection previews
+  consume this same routing owner before committing. Containers are not
+  obstacles to their contents. Routing refreshes during target or obstacle move,
+  resize and rotation, including preview, cancellation, undo and replay. An
+  enclosed bound port exposes a blocked route instead of crossing another body.
 - A selected bindable object exposes four screen-sized connection handles. Drag
   from a handle to another object to create a bound arrow without changing tools;
   release on empty canvas for a free endpoint. A click, return to the source,
@@ -286,3 +292,11 @@ after recovery, with the focused Retry button becoming Done. Closing save
 details returns focus to the canvas. No success toast is emitted.
 Timers/subscriptions end with the view.
 SDK string status remains formatted from the same typed persistence state.
+
+### Canvas gesture and handle presentation
+
+Trackpad pinch (Ctrl/Meta-wheel) uses Core Input System and a registered Feature
+to zoom the canvas around the pointer without zooming the page. Ordinary wheel
+pans; panel scrolling remains native. Navigation is available in read-only mode.
+Control points keep keyboard focus and cancellation, using at most 1-2px of
+border emphasis without an external outline, ring or shadow.

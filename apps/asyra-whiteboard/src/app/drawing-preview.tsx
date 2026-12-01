@@ -19,8 +19,9 @@ export function DrawingPreview({
     y = Math.min(preview.start.y, preview.end.y),
     width = Math.abs(preview.end.x - preview.start.x),
     height = Math.abs(preview.end.y - preview.start.y)
-  let points =
-    preview.tool === 'draw' ? preview.points : [preview.start, preview.end]
+  let points = ['draw', 'arrow'].includes(preview.tool)
+    ? preview.points
+    : [preview.start, preview.end]
 
   if (!['draw', 'arrow'].includes(preview.tool)) {
     points = shapeOutline({
@@ -37,6 +38,16 @@ export function DrawingPreview({
       aria-hidden
       className="pointer-events-none absolute inset-0 h-full w-full"
     >
+      {preview.blocked && (
+        <text
+          x={camera.x + preview.end.x * zoom + 12}
+          y={camera.y + preview.end.y * zoom - 12}
+          fill="#b45309"
+          fontSize={12}
+        >
+          Move outside overlapping objects
+        </text>
+      )}
       <g transform={`translate(${camera.x},${camera.y}) scale(${zoom})`}>
         <polyline
           points={points.map((point) => `${point.x},${point.y}`).join(' ')}

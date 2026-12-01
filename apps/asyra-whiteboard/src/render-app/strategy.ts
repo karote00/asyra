@@ -5,6 +5,8 @@ import type { EngineNeutralRenderStrategy, RenderGraphics } from '@asyra/core'
 import { setElementGeometryLocalBounds } from '@asyra/utils'
 import type { BoardValues, Point } from '../domain/model'
 
+const ARROW_LABEL_PADDING = { x: 4, y: 2 }
+
 function strokePolyline(
   g: RenderGraphics,
   points: readonly Point[],
@@ -111,6 +113,7 @@ export const createBoardStrategy =
   ): EngineNeutralRenderStrategy<
     BoardValues & {
       resolvedPoints?: Point[]
+      resolvedMidpoint?: Point
       shapeOutline?: Point[]
       labelLayout?: LabelLayout
     }
@@ -123,15 +126,16 @@ export const createBoardStrategy =
     g.rotation = data.rotation
     g.alpha = data.opacity
     let labelLayout = data.labelLayout
-    const endpoints = data.resolvedPoints ?? data.points
-    const first = endpoints[0],
-      last = endpoints.at(-1)
 
-    if (data.kind === 'arrow' && labelLayout && first && last) {
+    if (data.kind === 'arrow' && data.resolvedPoints?.length === 0) {
+      labelLayout = undefined
+    }
+
+    if (data.kind === 'arrow' && labelLayout && data.resolvedMidpoint) {
       labelLayout = {
         ...labelLayout,
-        x: (first.x + last.x - labelLayout.width) / 2,
-        y: (first.y + last.y - labelLayout.height) / 2
+        x: data.resolvedMidpoint.x - labelLayout.width / 2,
+        y: data.resolvedMidpoint.y - labelLayout.height / 2
       }
     }
 
@@ -152,15 +156,18 @@ export const createBoardStrategy =
           )
 
           if (labelLayout?.text) {
-            bounds.minX = Math.min(bounds.minX, labelLayout.x)
-            bounds.minY = Math.min(bounds.minY, labelLayout.y)
+            const padding =
+              data.kind === 'arrow' ? ARROW_LABEL_PADDING : { x: 0, y: 0 }
+
+            bounds.minX = Math.min(bounds.minX, labelLayout.x - padding.x)
+            bounds.minY = Math.min(bounds.minY, labelLayout.y - padding.y)
             bounds.maxX = Math.max(
               bounds.maxX,
-              labelLayout.x + labelLayout.width
+              labelLayout.x + labelLayout.width + padding.x
             )
             bounds.maxY = Math.max(
               bounds.maxY,
-              labelLayout.y + labelLayout.height
+              labelLayout.y + labelLayout.height + padding.y
             )
           }
 
@@ -242,6 +249,15 @@ export const createBoardStrategy =
 
     if (labelLayout?.text) {
       const layout = labelLayout
+
+      if (data.kind === 'arrow') {
+        g.rect(
+          layout.x - ARROW_LABEL_PADDING.x,
+          layout.y - ARROW_LABEL_PADDING.y,
+          layout.width + ARROW_LABEL_PADDING.x * 2,
+          layout.height + ARROW_LABEL_PADDING.y * 2
+        ).fill({ color: '#ffffff' })
+      }
 
       g.text(
         {
