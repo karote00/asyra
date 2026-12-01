@@ -7,7 +7,12 @@ import { worldBounds } from '../domain/bounds'
 import type { ClipboardNode } from '../common-apis/board'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import type { createSession } from '../init/session'
-import { hitNode, inversePoint } from '../domain/geometry'
+import {
+  CONNECTION_ANCHORS,
+  canBindArrowTarget,
+  type ConnectionSide
+} from '../domain/connections'
+import { hitNode, inversePoint, transformPoint } from '../domain/geometry'
 import type {
   BoardValues,
   BoardNode,
@@ -64,6 +69,7 @@ export function createBoardController(
     origins: Map<string, Point>
     points: Point[]
     camera: Point
+    source?: Anchor
   } | null = null
   let endpoint: {
     id: string
@@ -202,7 +208,7 @@ export function createBoardController(
   function anchor(point: Point, exclude?: string): Anchor | null {
     const target = hit(point, exclude)
 
-    if (!target || target.kind === 'arrow' || target.kind === 'draw') {
+    if (!target || !canBindArrowTarget(target)) {
       return null
     }
 
@@ -212,6 +218,28 @@ export function createBoardController(
       targetId: target.id,
       u: Math.max(0, Math.min(1, local.x / target.width)),
       v: Math.max(0, Math.min(1, local.y / target.height))
+    }
+  }
+
+  function endpointValues(screen: Point) {
+    if (!endpoint) {
+      return
+    }
+
+    const node = session.projection.worldNodes.get(endpoint.id)
+
+    if (!node) {
+      return
+    }
+
+    const point = world(screen)
+    const index = endpoint.key === 'start' ? 0 : 1
+
+    return {
+      points: endpoint.points.map((p, i) =>
+        inversePoint(node, i === index ? point : p)
+      ),
+      [endpoint.key]: anchor(point, endpoint.id)
     }
   }
 
@@ -329,6 +357,40 @@ export function createBoardController(
       }
     },
 
+    beginConnection(side: ConnectionSide, screen: Point) {
+      controller.cancel()
+      if (
+        session.readOnly ||
+        state.tool !== 'select' ||
+        state.selected.length !== 1
+      ) {
+        return
+      }
+
+      const node = session.projection.worldNodes.get(state.selected[0] ?? '')
+
+      if (!node || !canBindArrowTarget(node)) {
+        return
+      }
+
+      const [u, v] = CONNECTION_ANCHORS[side]
+      const start = transformPoint(node, {
+        x: node.width * u,
+        y: node.height * v
+      })
+
+      gesture = {
+        start,
+        screen,
+        tool: 'arrow',
+        ids: [],
+        origins: new Map(),
+        points: [start],
+        camera: state.camera,
+        source: { targetId: node.id, u, v }
+      }
+    },
+
     beginEndpoint(key: 'start' | 'end') {
       controller.cancel()
       if (session.readOnly) {
@@ -370,14 +432,12 @@ export function createBoardController(
 
     move(screen: Point, shift = false) {
       if (endpoint) {
-        const point = world(screen)
+        const id = endpoint.id
+        const values = endpointValues(screen)
 
-        set('preview', {
-          tool: 'arrow',
-          start: endpoint.key === 'start' ? point : endpoint.points[0],
-          end: endpoint.key === 'end' ? point : endpoint.points[1],
-          points: []
-        })
+        if (values) {
+          run(() => session.commands.preview([{ id, values }]))
+        }
 
         return
       }
@@ -452,29 +512,14 @@ export function createBoardController(
     end(screen: Point, shift = false) {
       set('preview', null)
       if (endpoint) {
-        const active = endpoint
+        const id = endpoint.id
+        const values = endpointValues(screen)
 
         endpoint = null
-        const node = session.projection.worldNodes.get(active.id)
-
-        if (!node) {
-          return
+        session.commands.restorePreview([id])
+        if (values) {
+          run(() => session.commands.update([id], values))
         }
-
-        const point = world(screen)
-        const points = active.points.map((p, index) =>
-          inversePoint(
-            node,
-            index === (active.key === 'start' ? 0 : 1) ? point : p
-          )
-        )
-
-        run(() =>
-          session.commands.update([active.id], {
-            points,
-            [active.key]: anchor(point, active.id)
-          })
-        )
 
         return
       }
@@ -536,6 +581,16 @@ export function createBoardController(
         return
       }
 
+      const endAnchor = g.tool === 'arrow' ? anchor(p) : null
+
+      if (
+        g.source &&
+        (Math.hypot(screen.x - g.screen.x, screen.y - g.screen.y) < 4 ||
+          endAnchor?.targetId === g.source.targetId)
+      ) {
+        return
+      }
+
       const x = Math.min(g.start.x, p.x),
         y = Math.min(g.start.y, p.y)
       const small = Math.hypot(dx, dy) < 4
@@ -569,8 +624,8 @@ export function createBoardController(
         }))
         patch.fill = 'none'
         if (g.tool === 'arrow') {
-          patch.start = anchor(g.start)
-          patch.end = anchor(p)
+          patch.start = g.source ?? anchor(g.start)
+          patch.end = endAnchor
         }
       }
 
@@ -600,6 +655,10 @@ export function createBoardController(
     },
 
     cancel() {
+      if (endpoint) {
+        session.commands.restorePreview([endpoint.id])
+      }
+
       endpoint = null
       set('preview', null)
       if (transform) {
@@ -850,7 +909,7 @@ export function createBoardController(
     },
 
     dispose() {
-      gesture = null
+      controller.cancel()
       listeners.clear()
     }
   }

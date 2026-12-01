@@ -58,6 +58,14 @@ canvas parity without a tested accessible object-navigation alternative.
   to a target ID and normalized anchor. The binding owner derives its position;
   render, hit testing and export consume the same derived geometry. Straight
   arrows are v1; routing around obstacles is deferred.
+- A selected bindable object exposes four screen-sized connection handles. Drag
+  from a handle to another object to create a bound arrow without changing tools;
+  release on empty canvas for a free endpoint. A click, return to the source,
+  Escape, pointer cancellation or tool interruption creates no document edit.
+- Editing an existing arrow endpoint previews that same arrow through the local
+  computed-data projection, preserving its style and opposite binding. No second
+  drawing preview is shown. Cancel restores canonical endpoints and bindings;
+  completion commits one Undo entry. Only changed arrows rebuild geometry.
 - Moving or resizing a target updates bound endpoints. Deleting a target detaches
   attached endpoints at their last resolved positions in the same transaction.
   Undo restores both target and bindings. Duplicating a selected subgraph remaps

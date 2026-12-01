@@ -960,3 +960,64 @@ for (const development of [true, false]) {
     }
   )
 }
+
+test(
+  'installed editor supports direct connectors and in-place endpoint editing',
+  { timeout },
+  async () => {
+    await withConsumer('readme', async (page) => {
+      await page.waitForFunction(() => globalThis.fixture)
+      await page.evaluate(async () => {
+        const { editor } = globalThis.fixture
+        const source = await editor.create('rectangle', {
+          x: 300,
+          y: 240,
+          width: 180,
+          height: 120
+        })
+
+        await editor.create('note', { x: 650, y: 240, width: 180, height: 120 })
+        await editor.select([source])
+      })
+      const frame = page.frameLocator('iframe')
+      const origin = await page.locator('iframe').boundingBox()
+
+      assert.ok(origin)
+      await frame
+        .getByRole('button', { name: 'Connect from right', exact: true })
+        .hover()
+      await page.mouse.down()
+      await page.mouse.move(origin.x + 650, origin.y + 300, { steps: 5 })
+      await page.mouse.up()
+      assert.equal(
+        await page.evaluate(() => globalThis.fixture.editor.getIds().length),
+        3
+      )
+      const endpoint = frame.getByRole('button', {
+        name: 'Move arrow end',
+        exact: true
+      })
+      const before = await endpoint.boundingBox()
+
+      assert.ok(before)
+      await endpoint.hover()
+      await page.mouse.down()
+      await page.mouse.move(origin.x + 650, origin.y + 450, { steps: 5 })
+      const moved = await endpoint.boundingBox()
+
+      assert.ok(moved)
+      assert.equal(moved.y - before.y, 150)
+      await expect(frame.locator('[data-drawing-preview]')).toHaveCount(0)
+      await page.keyboard.press('Escape')
+      await page.mouse.up()
+      assert.deepEqual(await endpoint.boundingBox(), before)
+      await page.evaluate(() => globalThis.fixture.editor.flush())
+      await page.reload()
+      await expect(frame.getByLabel('Object navigation')).toContainText(
+        '3 objects'
+      )
+      await page.mouse.click(origin.x + 565, origin.y + 300)
+      assert.deepEqual(await endpoint.boundingBox(), before)
+    })
+  }
+)

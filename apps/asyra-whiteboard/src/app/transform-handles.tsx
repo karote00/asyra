@@ -2,6 +2,12 @@ import type { PointerEvent } from 'react'
 import type { createSession } from '../init/session'
 import type { BoardController } from '../controllers/board'
 import { transformPoint } from '../domain/geometry'
+import { Icon } from './icons'
+import {
+  CONNECTION_ANCHORS,
+  canBindArrowTarget,
+  type ConnectionSide
+} from '../domain/connections'
 import { RESIZE_HANDLES, type ResizeHandle } from '../domain/transform'
 import { useNode, useView } from './hooks'
 
@@ -68,6 +74,7 @@ export function TransformHandles({
   controller: BoardController
 }) {
   const selected = useView(controller, 'selected')
+  const tool = useView(controller, 'tool')
   const local = useNode(
     session.projection,
     selected.length === 1 ? (selected[0] ?? '') : ''
@@ -118,14 +125,18 @@ export function TransformHandles({
   }
 
   const events = (
-    kind: 'resize' | 'rotate' | 'start' | 'end',
-    handle: ResizeHandle = 'se'
+    kind: 'resize' | 'rotate' | 'start' | 'end' | 'connect',
+    handle: ResizeHandle = 'se',
+    side: ConnectionSide = 'right'
   ) => ({
     onPointerDown(e: PointerEvent<HTMLButtonElement>) {
       e.preventDefault()
       e.stopPropagation()
+      e.currentTarget.focus({ preventScroll: true })
       e.currentTarget.setPointerCapture(e.pointerId)
-      if (kind === 'start' || kind === 'end') {
+      if (kind === 'connect') {
+        controller.beginConnection(side, point(e))
+      } else if (kind === 'start' || kind === 'end') {
         controller.beginEndpoint(kind)
       } else {
         controller.beginTransform(kind, point(e), handle)
@@ -236,6 +247,29 @@ export function TransformHandles({
               </button>
             )
           })}
+          {tool === 'select' &&
+            canBindArrowTarget(node) &&
+            (
+              Object.entries(CONNECTION_ANCHORS) as [
+                ConnectionSide,
+                readonly [number, number]
+              ][]
+            ).map(([side, [u, v]]) => (
+              <button
+                key={side}
+                type="button"
+                aria-label={`Connect from ${side}`}
+                title="Drag to connect"
+                {...events('connect', 'se', side)}
+                style={position(
+                  node.width * u + ((u - 0.5) * 44) / zoom,
+                  node.height * v + ((v - 0.5) * 44) / zoom
+                )}
+                className="pointer-events-auto absolute z-20 flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 cursor-crosshair touch-none items-center justify-center rounded-full border border-blue-300 bg-white text-blue-600 shadow-sm hover:border-blue-600 hover:bg-blue-600 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
+              >
+                <Icon name="plus" size={12} />
+              </button>
+            ))}
           {(['nw', 'ne', 'se', 'sw'] as const).map((handle) => {
             const [u, v] = RESIZE_HANDLES[handle]
 
