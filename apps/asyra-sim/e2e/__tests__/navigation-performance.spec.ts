@@ -5,7 +5,7 @@ for (const route of ['navigation', 'playback'] as const) {
   test(`profiles sustained ${route} through the ordinary workbench without model or history changes`, async ({
     page
   }, info) => {
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     const initialDepth = await readHistoryDepth(page)
     const canvas = page.getByTestId('workcell-canvas').locator('canvas')

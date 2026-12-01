@@ -1,8 +1,26 @@
 # Asyra Sim
 
-A local experiment workbench built on Asyra. The initial domain is a single
-robot workcell: geometric interference and clearance, not equipment control or
-industrial safety certification.
+The default **Wafer oxide etch** experiment starts with patterned photoresist on
+thermal silicon dioxide on a silicon wafer. Edit the die pitch, film thickness,
+reticle openings, rates and exposure time, then select **Run wafer etch**.
+Each new run plays the patterned wafer through bath exposure, rinse and resist
+strip. The cutaway shows the receding oxide and the etchant in each opening.
+Pause, scrub or change the playback speed to inspect a die. Replay a saved run
+without recalculating the process. A local material map, surface and movable
+section show the same stored material field. **Export stripped wafer** saves
+the field and its input recipe for downstream use.
+
+Default rates are engineering assumptions. **Fit rates from blanket wafers**
+accepts two partial oxide-loss measurements at different radii. The saved rate
+provenance retains their reference, radial scale, thicknesses and exposure
+times. **Compare measured oxide thickness** compares a separate, referenced
+measurement set with a retained run and exports each residual, RMS and bias.
+The model assumes constant bath conditions, isotropic oxide removal, ideal
+selectivity and one local process cell per patterned die.
+
+Open **Robot arm example** for the six-axis workcell. The directional section
+benchmark remains available at `?example=etching`. Saved project links reopen
+their original experiment. See the [process model and acceptance cases](../../docs/ai/apps/asyra-sim/specs/process-cases-v1.md).
 
 **Development checkpoint, not R0.** The current workbench can edit a synthetic
 six-axis model with complete original parts, navigate in 3D, Undo/Redo, and automatically

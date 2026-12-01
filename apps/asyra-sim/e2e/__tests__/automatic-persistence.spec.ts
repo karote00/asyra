@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 test('automatically persists committed edits and Undo across reload with one project identity', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
@@ -73,7 +73,7 @@ test('automatically persists committed edits and Undo across reload with one pro
 test('automatically retains completed evidence and reloads it without Retain or Save', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )

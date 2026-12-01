@@ -38,7 +38,7 @@ test('ordinary field observations preserve immutable evidence, opaque files and 
       external.push(request.url())
     }
   })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.getByRole('button', { name: 'Run analysis', exact: true }).click()
@@ -312,7 +312,7 @@ test('ordinary field observations preserve immutable evidence, opaque files and 
 test('pending attachments do not gate existing observation edits or their Undo and Redo', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.getByRole('button', { name: 'Run analysis', exact: true }).click()

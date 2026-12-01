@@ -23,7 +23,7 @@ for (const kind of ['clearance', 'collision']) {
   test(`cold manual dragging preserves ${kind} feedback and reuses checked targets`, async ({
     page
   }, info) => {
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     await page.getByRole('button', { name: 'Experiments', exact: true }).click()
     await page.getByLabel('Experiment', { exact: true }).selectOption({

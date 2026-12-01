@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('field completion preserves focus, units and consecutive edits with one Undo per field', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page
     .getByRole('treeitem', { name: '◇ fixture post', exact: true })
@@ -85,7 +85,7 @@ test('field completion preserves focus, units and consecutive edits with one Und
 test('native shape, role, visibility and joint edits update directly and reject invalid limits', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Add fixture', exact: true }).click()
   await page.getByLabel('Body role', { exact: true }).selectOption('tool')
@@ -121,7 +121,7 @@ test('native shape, role, visibility and joint edits update directly and reject 
 test('original-part and mount rotation fields commit without Set or Apply buttons and replay canonical angles', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page
     .getByRole('treeitem', { name: '◇ fixture post', exact: true })

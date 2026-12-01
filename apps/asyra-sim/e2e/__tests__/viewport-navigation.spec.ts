@@ -5,7 +5,7 @@ import { readHistoryDepth } from '../history-depth'
 test('starting a left-button view gesture preserves normal Object field completion', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const initialDepth = await readHistoryDepth(page)
 
@@ -37,7 +37,7 @@ for (const button of ['middle', 'left'] as const) {
   test(`Shift+${button} drag pans the normal scene without changing selection or history`, async ({
     page
   }, info) => {
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     await page
       .getByRole('treeitem', { name: '◉ J1 - Base yaw', exact: true })
@@ -134,7 +134,7 @@ for (const [modifier, width] of [
   test(`${modifier}+1 and Fit all share framing at ${width}px without model edits`, async ({
     page
   }, info) => {
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     await page
       .getByRole('treeitem', { name: '◇ fixture post', exact: true })

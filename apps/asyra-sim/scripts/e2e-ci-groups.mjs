@@ -90,6 +90,7 @@ export const CI_E2E_GROUPS = [
     name: 'browser-analysis-runtime',
     files: [
       'src/analysis/__tests__/runner.browser.spec.ts',
+      'src/analysis/__tests__/etching-feasibility.browser.spec.ts',
       'src/analysis/__tests__/budget-baseline.browser.spec.ts',
       'src/analysis/methods/__tests__/runtime.browser.spec.ts'
     ]
@@ -106,7 +107,9 @@ export const CI_E2E_GROUPS = [
     name: 'workbench-import',
     files: [
       'e2e/__tests__/trajectory-import.spec.ts',
-      'e2e/__tests__/workbench-flow.spec.ts'
+      'e2e/__tests__/workbench-flow.spec.ts',
+      'e2e/__tests__/etching-workbench.spec.ts',
+      'e2e/__tests__/wafer-process.spec.ts'
     ]
   },
   {

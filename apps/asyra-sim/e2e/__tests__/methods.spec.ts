@@ -26,7 +26,7 @@ async function download(page: Page, name: string) {
 test('method capabilities block an unsupported ordinary experiment without running or changing geometry', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   const depth = await page.getByTestId('history-depth').textContent()
@@ -74,7 +74,7 @@ test('a user builds spheres, selects an independent method, edits uncertainty, a
       external.push(request.url())
     }
   })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'New workcell', exact: true }).click()
   for (const [name, x, role] of [

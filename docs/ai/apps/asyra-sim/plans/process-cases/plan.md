@@ -2,18 +2,15 @@
 
 ## Status and task association
 
-Created: 2026-11-07. Status: planned; no numerical or product implementation has
-started. User direction: independently implement what is currently achievable,
-maintain MIT, and stop relying on third-party solver implementations, examples
-and experimental datasets for this effort. Existing framework/runtime dependencies
-are retained; no new package or native executable is selected.
+Created 2026-11-07. Revised 2026-11-30 against main at `9ecf4c9af`.
+Milestone E delivers the patterned wafer oxide experiment and the directional
+section benchmark. Lithography and its handoff remain planned. Each case uses
+self-authored MIT numerical code. The wafer spec records public measurement
+comparisons and the terms for including data in the MIT project.
 
-This is a new App process-experiment plan, separate from the R0 first-release
-roadmap and M6. Closeout owner: the coordinating agent in this user-owned chat,
-with user product acceptance. Do not inherit old M6 push or multi-agent authority.
-Base: `origin/main` at `5cf909b1fd8fd98991430124785de9bf52e322d7`.
-Planning branch: `codex/asyra-sim-process-cases-plan`.
-Worktree: `.worktrees/asyra-sim-process-cases-plan`.
+This plan owns the process experiments. The coordinating agent in this user-owned
+chat owns closeout with user product acceptance. R0 and M6 retain their existing
+release gates.
 
 Authoritative behavior: [process-cases-v1.md](../../specs/process-cases-v1.md).
 Task dependencies and current acceptance: [process-cases.flow.json](process-cases.flow.json).
@@ -21,29 +18,20 @@ No task is accepted merely because this document or its flow validates.
 
 ## Planning task contract
 
-This request creates this plan, its proposed specification, its flow document
-and the entry in [PLANS.md](../../PLANS.md). No production code, tests, runtime
-configuration, dependency, domain-knowledge, unrelated plan, release or remote
-operation is changed. Discovery is limited to current Sim ownership, relevant
-framework/public contracts, flow authoring and document checks. No external
-research or data is needed. Completion is a reviewable, structurally admitted
-plan with explicit numerical uncertainties and unexecuted implementation criteria.
-
-Checks for this planning slice: flow CLI admission/context, existing plan-flow
-document tests, naming checks, relative-link verification, scoped diff and
-whitespace review. No product accuracy or visual acceptance is asserted.
+The revised specification, flow and [plan index](../../PLANS.md) define the
+handoffs and acceptance cases for both experiments. Validate the flow and its
+dependency graph, check each planned selector, document links and naming.
+Implementation tasks publish their own numerical and product evidence.
 
 ## Delivery sequence
 
 - Milestone E: Tasks 1-4 deliver the independently verified etching journey.
-- Milestone L: Tasks 5-8 deliver all four lithography stages and timed source motion.
+- Milestone L: a lithography feasibility gate followed by Tasks 5-8 deliver all four lithography stages and timed source motion.
 - Milestone B: Task 9 connects compatible cleared openings to etching through a
   declared ideal geometric transfer. It depends on both standalone milestones.
 
-The current request authorizes planning only. Future implementation selects a
-bounded task below from a base containing this plan and follows the repository
-[task-context workflow](../../../../workflows/task-context.md). No new permission
-is needed to review this plan; production execution is not claimed here.
+Start each implementation task from a base containing its prerequisites and
+follow the [task-context workflow](../../../../workflows/task-context.md).
 
 ## Current-source feasibility review
 
@@ -62,39 +50,36 @@ is needed to review this plan; production execution is not claimed here.
   a separate numerical length scale and its validated local-to-scene transform.
 - Framework owns intent, transactions, canonical state, subscriptions and render
   mechanics. Sim owns process physics, units, model versions and failure semantics.
-- Start with self-authored TypeScript and typed arrays inside a module Worker.
-  Small direct transforms avoid an FFT dependency. This removes the earlier
-  proposed native Python service from the chosen direction. Browser runtime cost
-  is unproven; Task 1 must measure it before promising interactive computation.
-- Reuse immutable computed arrays for metrics and rendering within one run;
-  no model solve on camera movement, time-slice selection or UI re-render.
-  Avoid a cache until its dependencies, lifetime and work-count proof exist.
+- Sim uses the [Simulation SDK clock](../../../../../../sdk/simulation/src/playback-clock.ts)
+  in its viewport controls. Use it to select retained time slices in both
+  workbenches. The Worker owns the physical time grid and frozen input schedule.
+- The project encoder measures UTF-8 JSON after serializing the full envelope.
+  Sim's project session owns acknowledgement, recovery and portable export.
+  Measure the two-run comparison through those same owners.
+- Use self-authored TypeScript and typed arrays in a module Worker as the
+  numerical baseline. Revisit acceleration only if measurements identify a
+  limiting kernel at a required workload and an accelerated result can meet
+  the same error bounds.
 
-No numerical feasibility has been accepted. Main risks are strongly anisotropic
-fronts, mask-edge accuracy, optical approximation/sampling limits, coupled time
-steps, and browser memory/latency. Task 1 resolves or narrows these before product
-implementation. Source inspection establishes ownership, not successful execution.
+## Task 1 - Prove etching feasibility
 
-## Task 1 - Derive and prove bounded numerical feasibility
+Owner: Sim numerical model preparation. Inputs are the synthetic speed laws,
+material section and App limits. Produce independent E01-E05 oracles, permanent
+small proofs and an etching workload that fits the browser budget. Scope covers
+process analysis and its adjacent numerical and browser tests, plan, spec and flow.
 
-Owner: Sim numerical model preparation. Input: proposed specification and current
-App constraints. Output: independently derived oracle definitions, permanent
-small numerical proofs, final model restrictions and measured resource envelope.
-Allowed future scope: App analysis process modules and adjacent formal tests,
-this specification/plan/flow. No UI wiring or external solver/data imports.
+Derive the front sign, crystal-frame mapping, angular approximation and exact
+constant-rate plane advance.
+Measure plane displacement, circle shrinkage, and depth and undercut for one
+isotropic opening against the [etching acceptance cases](../../specs/process-cases-v1.md#etching-acceptance).
+Predeclare grid/time refinements and tolerances. Record errors and the measured
+browser baseline specified below. Size representative paired outputs for export.
+Freeze the shared geometry handoff as one ordered interval in metres on the
+material surface, together with its frame and source identity.
 
-Derive signs, units, crystal-frame mapping, speed-law bounds, numerical flux and
-stability conditions; independently derive plane/circle, wave, absorption,
-reaction, developer travel-time and scan-dose oracles. Choose synthetic defaults,
-finite domains and small fixed workloads. Retain every feasibility test as a
-formal test. Measure memory, elapsed time and stop latency under existing guards.
-Review all downstream handoffs before production entry. If the coupled model
-cannot meet the bounded envelope, revise the proposed model here, visibly, rather
-than substitute a renderer animation or lower the acceptance threshold silently.
-
-Exit: E01-E05 and L01-L05 proof designs are concrete, baseline errors/limits are
-recorded, source/model separation is clear, and no material numerical uncertainty
-is represented as passed. Required runtime claims remain unaccepted until tested.
+Exit when the etching proof cases and budget have current evidence. Revisit the
+etching model here if those measurements exceed its limits. Optical sampling,
+reaction, scan and development are evaluated at the lithography feasibility gate.
 
 ## Task 2 - Own process definitions and detached execution
 
@@ -123,13 +108,14 @@ mask, speed law and time schedule. Output: timed material interfaces and metrics
 Allowed future scope: process-owned `analysis`, pure domain validators and tests.
 
 Implement isotropic then synthetic cubic front propagation, normal/frame mapping,
-mask accessibility, stable stepping, controlled reinitialization and contour
-extraction. Numerical results are authoritative; UI provides no patch geometry.
+mask accessibility, exact-time plane offsets and contour extraction. Numerical results are authoritative; UI provides no patch geometry.
 No side/bottom boundary bypass. Use separate analytic calculations for test
 expectations. Failure belongs to the kernel, not storage or display.
 
 Exit: E01-E05 pass, including independent space/time refinement, boundary failures
-and material monotonicity; workload fits Task 1's fixed envelope or reports limits.
+and material monotonicity. The mask case measures central depth and each edge's
+undercut against the analytic travel distance. The workload fits Task 1's fixed
+envelope or reports limits.
 
 ## Task 4 - Deliver the complete etching workbench
 
@@ -142,18 +128,51 @@ and their tests. No numerical decisions in these consumers.
 
 Reuse current automatic persistence and edit history. New process results have
 explicit validated storage records, not modified historical collision records.
-Source-space contour/metric tests precede close-up browser evidence. Timeline
-playback labels computed slices; interpolation cannot become numerical evidence.
-Camera/time selection performs zero solver invocations. A failed storage write
-remains retryable. Preserve the existing portable-project ceiling.
+Source-space contour tests precede close-up browser evidence. Use the SDK clock
+to select stored slices. Count zero solver invocations while changing playback
+rate, seeking, pausing or moving the camera. Verify unchanged depth at the same
+simulated time. Exercise write failure and retry through Sim's storage owner.
 
-Exit: E06 and existing mechanical journeys pass; two synthetic variants compare
-and reopen without source drift. Milestone E completes only after both numerical
-and normal-product evidence are accepted. This is not R0 release acceptance.
+Exit when E06 passes, including comparison, export and reopen with two complete
+representative runs, the encoded-size limit case, and existing mechanical
+journeys. Compare recovered source identity, slices and measurements. Record
+peak working bytes and encoded project bytes for the same fixture. This
+completes Milestone E independently of the lithography proofs.
+
+### Wafer-scale process delivery
+
+Task 4 also owns the default wafer experiment. Start with a circular silicon wafer,
+a thermal oxide film and an already patterned resist. Repeat a rectangular mask
+layout at the centers of fully printable dies. Run buffered oxide etching, stop
+the bath and remove the resist to inspect the transferred pattern. Use a single
+saved rate field and 3D material removal law for wafer site endpoints, local
+surface, and a transverse section. Validate center/edge breakthrough, protected
+material, finite substrate stop, corner undercut and off-axis sections. Accept a
+separate measured film-thickness witness for comparison. Explicitly identify
+rate provenance and the limits of a transport-independent empirical model.
+
+The wafer Feature freezes the recipe and mask, computes a bounded per-die
+travel field in a module Worker, and retains it through project publications.
+Selection, stage and time only project this field. Import checks the envelope,
+layout and process evidence before replacing a document. The etching section
+benchmark and robot retain their existing project identities. Deliver through the
+normal default route, repeat a changed condition and reopen both runs.
+
+## Lithography feasibility gate before Task 5
+
+Depends on Task 4. Sim numerical model preparation owns the small analysis
+proofs, adjacent tests and updates to this spec, plan and flow. Use the section
+frame and opening contract from Task 1. Select the wavelength, beam widths,
+layer dimensions, sample spacing and track that resolve a compatible opening.
+Derive L01-L05 oracles for waves, absorption, reaction, developer travel time
+and scan dose. Separate optical approximation error from discretization error.
+Run a bounded coupled workload in a module Worker and measure its own cold/warm
+cost, memory and cancellation latency under the same reporting protocol as
+etching. Resolve failed accuracy or budget targets before starting Task 5.
 
 ## Task 5 - Implement source placement and scalar optical propagation
 
-Depends on Task 4. Owners: Sim optical domain and numerical method.
+Depends on the lithography feasibility gate. Owners: Sim optical domain and numerical method.
 Input: two source heads, coherence groups, phase, pose, finite-width beams and
 index-matched stack. Output: normalized boundary and internal complex fields,
 irradiance, absorbed-energy accounting and explicit approximation limits.
@@ -207,7 +226,9 @@ Allowed future scope: the same consumer owners as Task 4 plus optical controls.
 
 Show propagation, material absorption, reaction and developed contour with units.
 Support pose drag before run and prescribed constant-speed exposure motion.
-Keep draft gestures separate from frozen exposure. Compare stationary/scanned
+Vary the presentation rate and seek to the same retained slice using the SDK
+clock.
+The shutter and source pose follow the frozen exposure timeline. Compare stationary/scanned
 and phase/dose changes; export/reopen all required provenance and fields.
 
 Exit: L06 and mechanical/etching regressions pass, including one undo per drag,
@@ -231,16 +252,22 @@ combined artifacts remain traceable and distinguish ideal transfer from physics.
 
 ## Verification and preservation gates
 
-The flow's automated selectors are planned stable identities, not existing test
-producers. Each implementation task must map its named cases to permanent tests
-and publish current evidence before its criterion can pass. Empty observations
-mean unverified. Do not publish a whole milestone from a generic green exit code.
+Each automated criterion identifies one test by its file and full title under
+the App's Vitest or Playwright configuration. Two cases exercise existing
+mechanical behavior. Implement the planned cases at their owner task and publish
+individual observations using the supported reporter. Bind evidence to the
+tested model and production inputs when wiring the producer. A missing, skipped, interrupted or ambiguous case stays pending
+or incomplete. Manual review uses the corresponding current automated evidence.
+
+Use the [browser measurement protocol](../../specs/process-cases-v1.md#error-and-performance-criteria)
+for each feasibility gate. Keep scientific error, Worker runtime and rendering
+measurements identifiable on the same workload.
 
 Use existing Sim supervised test entrypoints for applicable unit/integration and
 browser cases; typecheck, lint and build at completed product slices. Naming
-checks precede identifiers and run after their first slice. Run existing heavy
-and clean-consumer gates at the applicable final integration checkpoint, preserving
-all guards. No new dependency/environment tool is authorized by this plan.
+checks precede identifiers and run after their first slice. At final integration, retain applicable heavy and clean-consumer gates under
+the repository rules for test scope, authorization and resource guards.
+No new dependency or environment tool is selected.
 
 Preservation scope: existing domain/trajectory admission, formal and live
 analysis, init/disposal, transaction history, project publications, run records,
@@ -252,4 +279,4 @@ to stated hardware, source, grid and time step; no unmeasured realtime promise.
 Whole-plan completion requires E, L and B journeys on the same source, accepted
 numerical/resource evidence, existing behavior preserved, and no required pending
 flow criterion. Publication, push, merge and external physical validation remain
-separate. The next task after planning is Task 1, not immediate UI construction.
+separate. The next milestone starts with the lithography feasibility gate.

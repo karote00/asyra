@@ -2,18 +2,19 @@
 
 ## Status and authority
 
-Proposed product contract, 2026-11-07. This is planning, not implemented behavior
-or numerical acceptance. The user selected self-authored implementations under
-MIT, with no external solver code, experimental datasets, literature fixtures or
-new research dependency for these two cases. Existing Asyra dependencies remain.
-General mathematical knowledge may be independently derived and implemented;
-previously inspected third-party implementations must not be translated or copied.
-No third-party numerical code or data is imported by this plan.
+Product contract, revised 2026-11-30. The process flow records accepted
+implementation evidence for individual steps. The numerical implementations are original Asyra code under MIT. Public
+measurements may be used for comparison. Before distributing any external
+data file with Asyra, verify that its source grants redistribution, modification
+and commercial use consistent with the project's MIT distribution, and retain
+its provenance and applicable notices. Keep the original license of external
+material explicit. The wafer case ships original example inputs and has no
+third-party solver or bundled experimental dataset.
 
-The first outcome is a verified synthetic etching experiment; the second is a
-complete synthetic lithography experiment. Neither predicts a named commercial
-material or certified manufacturing process. They extend the App without adding
-requirements to R0 or changing its release decision. The existing mechanical
+The first case transfers patterned resist openings into silicon dioxide on a
+silicon wafer. A separate synthetic section benchmark verifies directional
+front evolution. The second case covers lithography and remains planned.
+These cases are independent of the R0 release decision. The existing mechanical
 experiment remains supported. See [the plan](../plans/process-cases/plan.md).
 
 ## Shared user journey
@@ -25,9 +26,13 @@ use the existing Feature/API/transaction and automatic persistence route. There
 is no second Apply/Save requirement for ordinary edits. Export is explicit.
 Invalid input stays an editable draft and prevents execution; it never becomes a
 substitute valid result. Run freezes committed input. Later edits affect only a
-future run. One drag gesture creates one undoable edit; playback creates none.
+future run. One drag gesture creates one undoable edit. The Simulation SDK
+PlaybackClock selects existing slices for display. Seeking, changing playback
+rate or pausing must select the same field and metrics at the same simulated
+time with zero additional solves. Each slice displays its actual simulated time.
 
-Every example displays "Synthetic material - model verification". A successful
+The synthetic section and optical benchmarks display "Synthetic material - model verification".
+The wafer experiment identifies the physical stack, its rate provenance and ideal stops. A successful
 run means complete execution under the stated model, not verified real-world
 accuracy. No KOH concentration/temperature controls, commercial resist names,
 yield claims, ASML-equivalence claims or calibrated-material badges are present.
@@ -60,10 +65,96 @@ models require an explicit comparison alignment or are rejected as incomparable.
 Proposed initial ceilings: one active process job, at most 256 x 128 cells,
 32 retained slices, 30 s default / 120 s maximum wall deadline and 32 MiB of
 process result bytes. Combined portable projects retain their existing 64 MiB
-ceiling. Count allocated working arrays and output bytes before execution; Task 1
-must fix a working-memory ceiling and actual workload before production entry.
+ceiling for the complete UTF-8 JSON envelope. Measure Worker working arrays,
+retained result bytes and encoded project bytes separately. For each case, size
+two representative results with their snapshots and project metadata at its
+feasibility gate. Confirm actual encoded bytes through the production exporter
+at workbench acceptance. Specify both the working-memory ceiling and workload
+before implementing the corresponding solver.
 These are limits, not a promise that every admitted workload finishes. Invalid
 outputs, budgets and elapsed deadlines stop computation without fabricated data.
+
+## Wafer oxide pattern transfer
+
+The default process starts after resist development. Die centers form a square
+lattice inside a circular edge exclusion. A complete square die must fit inside
+the printable radius. Each carries the same mask cell, described by rectangles
+in micrometres in the local wafer plane. The saved method fixes the silicon
+substrate, thermal silicon dioxide and ideal adherent resist. The bath removes
+accessible oxide isotropically; rinse stops etching and an ideal strip exposes
+the resulting topography. No metal deposition is included.
+
+Measure a blanket oxide etch rate under matching bath conditions or enter an
+engineering assumption. A center and edge rate define a quadratic radial rate
+field sampled at die centers. Within each small mask cell the speed is constant.
+For lateral distance d to the union of mask openings, a material point at depth z
+is accessible at time t when d² + z² ≤ (v t)². Limit removal to the initial
+oxide thickness. Separate protected oxide, recessed oxide and exposed silicon.
+The continuous geometry includes rounded corners and merging fronts. The UI
+samples it for visualization. A reference measurement used to set a rate is
+calibration evidence; an independent measured remaining thickness checks the
+prediction. The two-coupon fit requires partial film loss at distinct radii;
+retain its reference and readings with the recipe. Export holdout residuals,
+bias and RMS under their own measurement reference. The stripped-wafer export
+contains the complete continuous-field run, material stack, units and method.
+Neither comparison certifies a production bath or across-wafer uniformity.
+
+Both process routes use the robot workcell brand bar, operating-system or saved
+light/dark preference, compact controls and dark plotting surface. Material colors
+retain the same meaning in either theme.
+
+The wafer workspace opens with one process viewer. At desktop widths a compact
+playback column beside it holds stage selection, exposure and its readings.
+On smaller screens the controls follow the viewer. The section timeline and
+workspace width are bounded on ultrawide displays. Recipe,
+saved run tools, wafer map and section measurements are available on demand.
+Playback begins with a patterned wafer above a prepared etchant bath. The holder
+lowers the wafer beneath the surface. The view then moves continuously toward
+the selected die with a fixed orientation. The local material field resolves in
+place. Model exposure begins once the approach is complete and follows wet
+etch exposure and rinse, to the stripped surface. The die cutaway exposes the
+oxide interface under the mask. Bath exposure determines removal. Rinse holds
+the endpoint and strip reveals it. Pause, scrub, resume, change speed or replay
+using the saved field. The die inspection starts at an oblique cutaway. Pointer
+drag and arrow keys orbit the die through a full turn and lower the viewing
+angle toward the cut. Reset view restores its original camera. The wafer map,
+selected cut, exposure and saved field are independent of the inspection camera.
+The playback controls also preview the current recipe before its first retained
+run. Preview uses the same per-die rate field and leaves the saved history alone.
+While an explicit save is pending, its playback controls show the saving state.
+They accept input once the retained result owns playback. A recipe edit switches inspection to the current recipe. The bath and die share one inspection camera. Active gestures end at the scale handoff. A fixed legend
+identifies the etchant. Its switch controls visibility in the bath, die and section.
+The viewer keeps that choice through stage changes, replay and source selection.
+During rinse the liquid fades, then during strip the resist fades. Both follow the
+playback clock, including pause and speed, at the final modeled oxide thickness.
+Playback holds the stripped surface at the current angle until the next user action. Reopened runs start paused at their endpoint.
+
+### External check of vertical oxide removal
+
+At implementation revision `f34aeaed1`, run the default wafer for 60 s and
+select the center die after strip. The opening retains 400 nm of the original
+500 nm film, giving a modeled vertical rate of 100 nm/min. The two reported
+measurements below were checked after fixing that input. Differences are model
+minus measurement.
+
+- Liang et al. measured 85 nm/min for thermally oxidized silicon dioxide in
+  their room-temperature buffered bath. The model is 15 nm/min higher
+  (17.6%). The comparison uses the thermal control in Table 2.
+  <a href="https://doi.org/10.3390/coatings12101411" target="_blank" rel="noopener noreferrer">Liang et al., Coatings (2022), section 3.2.3</a>.
+- Kirchner et al. measured a vertical rate of 1.8 ± 0.2 nm/s for wet thermal
+  oxide in their buffered bath across multiple sites and samples. Converted to
+  nm/min, this is 108 ± 12. The model is 8 nm/min lower, within that reported
+  range. Their Ti/Au mask enhanced lateral etching. This comparison uses only
+  vertical removal in the opening.
+  <a href="https://doi.org/10.1002/smll.202002290" target="_blank" rel="noopener noreferrer">Kirchner et al., Small (2020), Table 1 and accompanying measurements</a>.
+
+The studies used different baths. Each comparison checks the scale of an assumed
+rate; neither supplies a radial rate map or a resist-masked profile for this
+recipe. A facility-specific accuracy claim requires matched material, bath and
+independent measurements. The publications are © their respective authors and
+carry <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
+This document cites individual measured facts and gives Asyra's own conversions
+and comparisons. The articles, tables, images and raw datasets remain external.
 
 ## Etching case
 
@@ -85,12 +176,20 @@ silently wrapping or clipping the physical shape.
 
 ### Independently authored numerical model
 
-Represent the moving boundary with a signed distance field, negative in solid.
-For outward solid normal n, removal has normal speed -v(n), hence
-`phi_t - v(n) * |grad(phi)| = 0`. Use a monotone Hamilton-Jacobi discretization
-with a justified dissipation bound and stable time step. Reinitialization, when
-needed, must pass interface-displacement checks. Extract contours from the field;
-never replace a failed numerical result with a prescribed V shape.
+The fixed homogeneous section admits a directional discretization of the
+front equation `phi_t - v(n)*|grad(phi)| = 0` with negative phi in solid.
+For each unit normal `n` store a plane bounding the exposed segment. Its offset
+starts at the segment support `opening*abs(nx)/2` and advances by `v(n)*t`.
+The signed slack of each plane solves planar motion exactly. Their minimum is
+an implicit field whose nonnegative set gives the convex bath section. Clip it
+against the physical half-space and report its material-facing polygon.
+Increasing any offset can only enlarge the intersection. Time integration of
+each constant rate is exact and has no CFL or reinitialization step. Spatial
+error comes from directional sampling. Refine 32, 64 and 128 angle intervals,
+including exact principal axes and slow crystal diagonals. Check identical
+contours at shared times under independent output-schedule refinement.
+This construction requires the specified straight opening, homogeneous
+time-independent rates and mirror symmetry at the mask underside.
 
 First prove constant isotropic speed. Then use an explicitly synthetic cubic law:
 `v(n) = vSlow + (vFast - vSlow) * (3 * sum(n_i^4) - 1) / 2`,
@@ -103,7 +202,8 @@ Other laws require their own version and evidence, not extra hidden fixtures.
 
 Report maximum depth, remaining thickness, and left/right undercut relative to
 the original mask edges. Report sidewall slope only over a defined resolvable
-segment; sharp corners or missing segments yield unavailable, not invented angles.
+segment. Measure the angle to the mask plane when a single right-wall facet spans
+25% to 75% of maximum depth. Other slices report the angle as unavailable.
 
 ### Etching acceptance
 
@@ -114,12 +214,43 @@ segment; sharp corners or missing segments yield unavailable, not invented angle
 - E03: the synthetic law preserves cubic permutations/sign symmetry and its
   independently derived axis/diagonal speeds; changing frame placement preserves
   local results. These checks do not call the production speed helper as oracle.
-- E04: the fixed mask survives, exposed edges allow undercut, blocked initial
-  geometry is rejected, and the finite-domain boundary cannot invent material.
-- E05: independent spatial and temporal refinement and reinitialization tests
-  demonstrate convergence of depth, contour distance and undercut.
+- E04: take an initially flat half-space with one opening from a to b on the
+  surface and an ideal fixed mask elsewhere. At constant isotropic speed v,
+  the front reaches every point at depth z (positive into the material) whose
+  distance from the exposed segment equals `v*t` at time t. Its central depth
+  is `v*t`, and each end is a quarter circle of radius `v*t` below the mask. Before any side or bottom boundary is reached,
+  independently compare central depth, left undercut from a and right undercut
+  from b to v times t at multiple positive times, using E05's contour tolerance.
+  Measure lateral extremes at the underside of the intact mask. Separately test
+  rejection of inaccessible initial geometry and arrival at a finite-domain edge.
+- E05: angular refinement reduces contour error, and independently subdividing time
+  preserves depth, contour and undercut at shared times.
 - E06: the normal App journey supports rerun, comparison, export/reopen,
   invalid input, undo/redo, cancellation and immutable earlier evidence.
+  Export one project containing two distinct, complete representative runs and
+  reopen it. Compare both snapshots, times, contours and metrics to the originals.
+  Record the peak working bytes and the full UTF-8 export size. Exercise an
+  over-limit export, preserve both saved runs, and verify a subsequent supported
+  export succeeds. Verify zero solver calls during playback and reopen.
+
+### Etching verification baseline
+
+The 2026-11-30 reference run used the local Vite build, headless Chrome
+158.0.8127.37 on macOS with SwiftShader, an Apple M3 Max and 48 GiB RAM.
+The front kernel has Git blob `e5abd11e1054ecde5f0781892632fbb899172b9f`. At 128 angular intervals
+and nine slices from 0 to 12 s, the 32 µm by 10 µm section with an 8 µm
+opening and equal 0.3 µm/s rates has 3.6 µm analytic travel.
+Maximum sampled radial error was 0.271 nm. Cold and warm module Worker
+round trips took 24.3 ms and 2.7 ms. Request to runner cancellation settlement
+took 0.5 ms. Times are individual observations on this machine.
+
+The plane and two clipping buffers totaled 8,544 bytes. Packed numerical
+output (Float64 coordinates plus six scalar slots per slice) totaled
+17,360 bytes for the isotropic run and 7,376 bytes for the
+synthetic cubic run with a 0.15 µm/s slow rate. The complete two-run
+portable project was 74,405 UTF-8 bytes. Browser object overhead is outside
+the numerical buffer count. CI rechecks numerical accuracy, export size
+and stored evidence on its own hardware.
 
 ## Lithography case
 
@@ -174,7 +305,7 @@ optical properties are declared, not inserted after exposure.
    substrate block the front. Points with arrival time <= development time dissolve.
    No developer depletion, swelling or evolving dissolution chemistry is included.
 
-Choose a fixed wavelength and synthetic layer/beam scales during Task 1 so the
+Choose a fixed wavelength and synthetic layer/beam scales at the lithography feasibility gate so the
 paraxial, sampling and finite-domain restrictions hold. A numerical wavelength
 is not a claim of a measured material response. Record every synthetic default
 and its units; do not reuse earlier literature parameters.
@@ -201,6 +332,9 @@ and its units; do not reuse earlier literature parameters.
 - L06: the ordinary App shows all four stage results, developed profile, remaining
   resist, cleared openings and top/middle/bottom widths where defined; changes
   to poses, time, phase and development produce explainable comparisons.
+  Seeking or changing playback rate must preserve dose and developed geometry
+  at the same recorded times. Reopen and compare stationary and scanned results
+  through the same paired-export size checks as E06.
 
 ## Connecting the two cases
 
@@ -212,7 +346,8 @@ ideal resist removal, then run the etch kernel. This is a geometric handoff,
 not a physical hard-mask transfer/strip simulation. Keep the source run immutable
 and retain its identity, transforms, units and transfer assumptions in the child.
 
-Only a single supported long opening is admitted initially. Multiple disconnected
+Represent a single long opening by two ordered lateral endpoints in metres at
+the hard-mask surface, its material frame and the immutable source run identity. Multiple disconnected
 openings or incompatible scales must be rejected, not merged, dropped or resized.
 No silent nanometer-to-micrometer rescaling: choose synthetic optical parameters
 that give a resolved opening in the existing etch domain and numerical limits.
@@ -223,8 +358,9 @@ outside acceptance of B01.
 
 ## Error and performance criteria
 
-Task 1 derives independent oracle tolerances before executing implementation
-experiments. Initial targets: nonzero analytic bulk measurements within 1% and
+Each case fixes independent oracle tolerances at its own feasibility gate
+before running numerical experiments. Initial targets are 1% relative error
+for nonzero analytic bulk measurements and
 contour distance within two fine-grid cells on three declared nested grids;
 small/zero quantities use a declared absolute scale. Require decreasing error,
 not just a passing coarse picture. Refine space and time independently and test
@@ -234,9 +370,14 @@ this plan before production work; never weaken a scientific claim implicitly.
 
 Scalar optics acceptance includes a separate approximation error budget. Numerical
 convergence cannot establish accuracy of paraxial physics outside its domain.
-Reference workload, working-memory ceiling, cancellation latency and cold/warm
-runtime are measured and frozen at Task 1. A limit exceeded is a visible incomplete
-run; performance must not be rescued with skipped cells or fabricated slices.
+Benchmark the TypeScript module Worker on a fixed grid, time-step rule, output
+schedule and parameter set for each case. Record the source revision, full browser
+version and channel, OS, CPU, installed memory and execution mode. Report cold
+and warm elapsed time, peak live buffer bytes (state the accounting method),
+time from a cancel request to Worker retirement and maximum numerical error.
+Bind values to the workload and machine used. Record rendering backend separately
+for UI measurements. The current Sim browser suite uses Chrome with SwiftShader.
+Use the measured CPU baseline to decide whether a specific kernel needs GPU work.
 
 ## Existing behavior to preserve
 

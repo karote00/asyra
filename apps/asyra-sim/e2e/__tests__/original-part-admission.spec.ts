@@ -8,7 +8,7 @@ test('runs complete original parts with one geometry display and rejects surroga
     workers: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await expect(page.locator('.viewport-summary')).toContainText(
     '11 analysis parts'

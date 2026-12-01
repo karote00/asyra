@@ -27,6 +27,11 @@ const deferred = <T>() => {
 function runtime() {
   const resume = vi.fn()
   const value: SimRuntime = {
+    getProcessExample: vi.fn(() => 'robot' as const),
+    getWaferRecipe: vi.fn(() => null),
+    getWaferRuns: vi.fn(() => []),
+    getEtchingInput: vi.fn(() => null),
+    getEtchingRuns: vi.fn(() => []),
     experimentInputs: new ExperimentInputReader(),
     publicationEntry: vi.fn(),
     views: {
@@ -63,6 +68,12 @@ function runtime() {
         sample: vi.fn()
       },
       edit: {
+        createWafer: vi.fn(),
+        editWafer: vi.fn(),
+        retainWafer: vi.fn(),
+        createEtching: vi.fn(),
+        editEtching: vi.fn(),
+        retainEtching: vi.fn(),
         addObservation: vi.fn(),
         updateObservation: vi.fn(),
         removeObservation: vi.fn(),
@@ -95,6 +106,8 @@ function runtime() {
         discard: vi.fn()
       },
       analysis: {
+        runWafer: vi.fn(),
+        runEtching: vi.fn(),
         run: vi.fn(),
         cancel: vi.fn(),
         isRunning: vi.fn(() => false),

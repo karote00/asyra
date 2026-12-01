@@ -5,7 +5,7 @@ import { readHistoryDepth } from '../history-depth'
 test('direct toolbar replay updates completed trajectory and experiment fields', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
@@ -70,7 +70,7 @@ test('erroneous authored inputs persist independently, replay and reload, with i
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
@@ -171,7 +171,7 @@ test('erroneous authored inputs persist independently, replay and reload, with i
 test('undeclared units are undoable authored data and survive reopening without inferred defaults', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
@@ -211,7 +211,7 @@ test('undeclared units are undoable authored data and survive reopening without 
 test('finite interval edits persist independently while timing errors are immediately visible', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )

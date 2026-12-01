@@ -4,7 +4,7 @@ import { observePlaybackFeedback } from '../playback-observer'
 test('first-pass Play presents original-part collision feedback without a report', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.getByRole('tab', { name: 'Preview', exact: true }).click()

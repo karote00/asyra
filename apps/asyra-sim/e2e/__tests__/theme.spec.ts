@@ -4,7 +4,7 @@ test('theme icon retains an explicit choice without editing the experiment or lo
   page
 }, info) => {
   await page.emulateMedia({ colorScheme: 'light' })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const history = await page.getByTestId('history-depth').textContent()
 
@@ -65,7 +65,7 @@ test('system dark preference and blocked preference storage still allow switchin
       throw new Error('Storage denied')
     }
   })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page

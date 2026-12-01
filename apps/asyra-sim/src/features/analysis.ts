@@ -1,3 +1,8 @@
+import { WaferRunner } from '../analysis/wafer/runner'
+import type { WaferRecipe, WaferRun } from '../analysis/wafer/process'
+import { EtchingRunner } from '../analysis/etching/runner'
+import type { EtchingInput } from '../analysis/etching/model'
+import type { EtchingRun } from '../analysis/etching/result'
 import { cancelFeatureTask, invokeFeatureTask, type Core } from '@asyra/core'
 import type { ExperimentSnapshot } from '../analysis/contracts'
 import type { AnalysisResult } from '../analysis/result'
@@ -19,6 +24,11 @@ export type AnalysisFeatureApi = Record<string, unknown> & {
     snapshot: ExperimentSnapshot,
     options?: { signal?: AbortSignal }
   ): Promise<AnalysisResult>
+  runWafer(source: WaferRecipe): Promise<WaferRun>
+  runEtching(
+    input: EtchingInput,
+    options?: { signal?: AbortSignal }
+  ): Promise<EtchingRun>
   cancel(): boolean
   isRunning(): boolean
   getProgress(): AnalysisProgress | null
@@ -28,6 +38,8 @@ export function installAnalysisFeature(
   core: Core,
   service: AnalysisService
 ): AnalysisFeatureApi {
+  const wafer = new WaferRunner()
+  const etching = new EtchingRunner()
   const api: AnalysisFeatureApi = {
     run: (snapshot, options) => {
       const input = structuredClone(snapshot)
@@ -38,9 +50,22 @@ export function installAnalysisFeature(
       >(FeatureNames.ANALYZE_EXPERIMENT, { snapshot: input }, options)
     },
 
+    runWafer: (source) =>
+      invokeFeatureTask<{ wafer: WaferRecipe }, WaferRun>(
+        FeatureNames.ANALYZE_EXPERIMENT,
+        { wafer: structuredClone(source) }
+      ),
+
+    runEtching: (source, options) =>
+      invokeFeatureTask<{ etching: EtchingInput }, EtchingRun>(
+        FeatureNames.ANALYZE_EXPERIMENT,
+        { etching: structuredClone(source) },
+        options
+      ),
+
     cancel: () => cancelFeatureTask(FeatureNames.ANALYZE_EXPERIMENT),
 
-    isRunning: () => service.isRunning(),
+    isRunning: () => service.isRunning() || etching.running || wafer.running,
 
     getProgress: () => service.getProgress()
   }
@@ -51,6 +76,18 @@ export function installAnalysisFeature(
     api,
 
     task: (input: unknown, { signal }) => {
+      if (service.isRunning() || etching.running || wafer.running) {
+        throw new Error('Analysis already running')
+      }
+
+      if (input && typeof input === 'object' && 'wafer' in input) {
+        return wafer.run(input.wafer as WaferRecipe, signal)
+      }
+
+      if (input && typeof input === 'object' && 'etching' in input) {
+        return etching.run(input.etching as EtchingInput, signal)
+      }
+
       if (!input || typeof input !== 'object' || !('snapshot' in input)) {
         throw new Error('Invalid analysis Feature input')
       }
@@ -61,9 +98,12 @@ export function installAnalysisFeature(
       )
     }
   })
-  core.registerRuntimeCleanup(FeatureNames.ANALYZE_EXPERIMENT, () =>
-    service.dispose()
-  )
+  core.registerRuntimeCleanup(FeatureNames.ANALYZE_EXPERIMENT, () => {
+    wafer.dispose()
+    etching.dispose()
+
+    return service.dispose()
+  })
 
   return api
 }

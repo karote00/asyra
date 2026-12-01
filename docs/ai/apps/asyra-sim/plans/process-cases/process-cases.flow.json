@@ -2,27 +2,45 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 0,
+  "revision": 69,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
     "nodes": [
       {
         "id": "numerical-design",
-        "title": "Prove numerical feasibility",
-        "objective": "Proposed specification -> independent derivations, permanent proofs and fixed resource envelope. Own unresolved stability, accuracy and budget failures; block production until downstream handoffs are feasible. No UI or imported numerical code.",
+        "title": "Prove etching feasibility",
+        "objective": "Derive etching oracles, material-frame opening and stable grid/time steps. Measure the module Worker resource envelope and size paired results. Resolve etching feasibility before process execution.",
         "owner": "Sim numerical model preparation",
         "required": true,
         "applicable": true,
         "dependsOn": [],
         "criteria": [
           {
-            "id": "proof",
-            "title": "Independent E01-E05 and L01-L05 proofs and resource measurements",
+            "id": "front-model",
+            "title": "derives plane, circle and cubic limits in the section frame",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/numerical-design/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching-feasibility.test.ts\",\"title\":\"derives plane, circle and cubic limits in the section frame\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "opening",
+            "title": "resolves the isotropic opening and bounds refinement error on the reference grids",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching-feasibility.test.ts\",\"title\":\"resolves the isotropic opening and bounds refinement error on the reference grids\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "worker-budget",
+            "title": "measures etching error, cold and warm time, live bytes and cancellation latency",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching-feasibility.browser.spec.ts\",\"title\":\"measures etching error, cold and warm time, live bytes and cancellation latency\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -57,12 +75,39 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "Admission, lifetime, byte budgets and preserved mechanical execution",
+            "id": "admission",
+            "title": "rejects invalid settings and allocations above the process budget before starting a Worker",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/process-execution/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-execution.test.ts\",\"title\":\"rejects invalid settings and allocations above the process budget before starting a Worker\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "snapshot",
+            "title": "isolates the active snapshot from subsequent source edits",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-execution.test.ts\",\"title\":\"isolates the active snapshot from subsequent source edits\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "lifecycle",
+            "title": "settles cancellation, timeout and retired callbacks once",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-execution.test.ts\",\"title\":\"settles cancellation, timeout and retired callbacks once\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "mechanical-runner",
+            "title": "M3 analysis worker lifecycle validates a completed worker result and releases the worker",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/runner.test.ts\",\"title\":\"M3 analysis worker lifecycle validates a completed worker result and releases the worker\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -87,7 +132,7 @@
       {
         "id": "etching",
         "title": "Compute material removal",
-        "objective": "Frozen section, mask and speed law -> timed interfaces and metrics. Own unstable steps, inaccessible boundaries and convergence failures. No renderer geometry or boundary wrapping.",
+        "objective": "Frozen section, mask and speed law -> timed interfaces and metrics. Own unstable steps, inaccessible boundaries and convergence failures. No renderer geometry or boundary wrapping. Quantify center depth and left and right undercut against isotropic travel from the mask opening.",
         "owner": "Sim etching numerical method",
         "required": true,
         "applicable": true,
@@ -99,12 +144,57 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "E01-E05 analytic, symmetry, mask and convergence cases",
+            "id": "e01",
+            "title": "E01 preserves stationary fronts and advances planes by normal speed times duration",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/etching/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E01 preserves stationary fronts and advances planes by normal speed times duration\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e02",
+            "title": "E02 shrinks translated circles to the analytic radius across grid orientations",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E02 shrinks translated circles to the analytic radius across grid orientations\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e03",
+            "title": "E03 preserves cubic symmetry and local rates under scene placement",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E03 preserves cubic symmetry and local rates under scene placement\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e04-opening",
+            "title": "E04 matches central depth and both undercuts to isotropic travel beneath the intact mask",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E04 matches central depth and both undercuts to isotropic travel beneath the intact mask\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e04-boundary",
+            "title": "E04 rejects inaccessible cavities and reports finite-domain contact",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E04 rejects inaccessible cavities and reports finite-domain contact\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e05",
+            "title": "E05 refines angular sampling and preserves the front at shared output times",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/etching.test.ts\",\"title\":\"E05 refines angular sampling and preserves the front at shared output times\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -126,7 +216,7 @@
       {
         "id": "etching-workbench",
         "title": "Deliver etching journey",
-        "objective": "Process definitions and immutable results -> configure, run, compare, export and reopen. Own projection and persistence failures; numerical interpretation remains kernel-owned. No solve during playback.",
+        "objective": "Process definitions and immutable results -> configure, run, compare, export and reopen. Own projection and persistence failures; numerical interpretation remains kernel-owned. No solve during playback. Use the SDK clock for retained slices and measure complete UTF-8 project exports containing two runs.",
         "owner": "Sim UI and storage",
         "required": true,
         "applicable": true,
@@ -138,12 +228,57 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "E06 ordinary etching journey and mechanical regressions",
+            "id": "e06-edit",
+            "title": "E06 configures and compares two etching runs through undo, invalid edits and cancellation",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/etching-workbench/proof"
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 configures and compares two etching runs through undo, invalid edits and cancellation\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e06-playback",
+            "title": "E06 seeks, pauses and changes playback rate with unchanged slice metrics and zero solves",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 seeks, pauses and changes playback rate with unchanged slice metrics and zero solves\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e06-export",
+            "title": "E06 exports and reopens both etching runs with matching fields and provenance inside the UTF-8 budget",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 exports and reopens both etching runs with matching fields and provenance inside the UTF-8 budget\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e06-size",
+            "title": "E06 rejects an oversized export and preserves both runs for a subsequent supported export",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 rejects an oversized export and preserves both runs for a subsequent supported export\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "e06-retry",
+            "title": "E06 retries an unacknowledged storage write without losing etching evidence",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/etching-workbench.spec.ts\",\"title\":\"E06 retries an unacknowledged storage write without losing etching evidence\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "mechanical-journey",
+            "title": "single admission, actionable inputs, keyboard tabs, editing completion and focus-safe results",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/workbench-flow.spec.ts\",\"title\":\"single admission, actionable inputs, keyboard tabs, editing completion and focus-safe results\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -163,6 +298,175 @@
         "actions": []
       },
       {
+        "id": "wafer-transfer",
+        "title": "Transfer patterned resist into wafer oxide",
+        "objective": "Freeze a material stack, reticle and site rate field. The process Worker owns transfer and endpoints. Read-only views evaluate immutable evidence at a time and site. Project storage rejects malformed or mixed process evidence. The default route completes the wafer journey. A newly retained run starts SDK-clock playback through the dry mask, immersion into a prepared bath and a continuous zoom to the selected die, wet exposure, rinse and strip. The first viewport centers playback. Recipe, history, map and section open on demand. A single camera follows the selected site and holds its orientation while immersion and approach complete at zero modeled exposure. The visible cut face and metrology share the same material field. A local camera orbits the die, preserving the planar wafer map, material state and playback. Reopened runs wait at their endpoint. Playback never dispatches a solve. The same site field supplies current recipe previews. Input can advance independently of surface drawing. A handoff ends the active drag and preserves orientation. The legend stays fixed. A viewer switch controls etchant visibility across scales independently of exposure. At full exposure the playback clock fades the etchant during rinse, then the resist during strip, and holds the same die and camera at the endpoint. The process routes share the workcell brand bar, theme preference and dark plotting surface. Theme changes affect presentation only. On wide displays playback, stages, exposure and readings stay together beside the viewport. Narrow layouts stack them; secondary tools open on demand.",
+        "owner": "Sim wafer oxide process",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "nodeId": "etching-workbench",
+            "flowId": "sim-process-cases"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "wafer-geometry",
+            "title": "W01 transfers an editable mask across complete wafer dies and resolves depth, corners and silicon stop",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/wafer-process.test.ts\",\"title\":\"W01 transfers an editable mask across complete wafer dies and resolves depth, corners and silicon stop\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-evidence",
+            "title": "W02 rejects corrupt process evidence and compares independent thickness witnesses",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/wafer-process.test.ts\",\"title\":\"W02 rejects corrupt process evidence and compares independent thickness witnesses\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-journey",
+            "title": "W03 runs the patterned wafer, inspects two sites, strips resist and reopens immutable results",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W03 runs the patterned wafer, inspects two sites, strips resist and reopens immutable results\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-playback",
+            "title": "W04 animates wafer removal, pauses the moving interface and replays the retained process",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W04 animates wafer removal, pauses the moving interface and replays the retained process\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-camera",
+            "title": "W05 orbits the die at fixed exposure and restores its cutaway camera",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W05 orbits the die at fixed exposure and restores its cutaway camera\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-preview",
+            "title": "W06 previews the current recipe and confines each drag to its visible scene",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W06 previews the current recipe and confines each drag to its visible scene\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-finish",
+            "title": "W07 follows rinse and strip continuously and holds the final view",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W07 follows rinse and strip continuously and holds the final view\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "workbench-appearance",
+            "title": "W08 shares the workcell appearance and theme preference across all examples",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/toolbar.spec.ts\",\"title\":\"W08 shares the workcell appearance and theme preference across all examples\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "wafer-responsive",
+            "title": "W09 keeps wafer controls within reach across wide and narrow workspaces",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"W09 keeps wafer controls within reach across wide and narrow workspaces\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "review",
+            "title": "Contract, handoff and evidence review accepted",
+            "kind": "manual"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-cases-v1.md",
+          "docs/ai/apps/asyra-sim/plans/process-cases/plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src",
+          "apps/asyra-sim/e2e"
+        ],
+        "actions": []
+      },
+      {
+        "id": "lithography-feasibility",
+        "title": "Prove lithography feasibility",
+        "objective": "Use the accepted etching frame and opening to select synthetic optical scales. Derive wave, absorption, reaction, development and scan oracles. Measure optical approximation error, sampling and coupled Worker costs before implementing optics.",
+        "owner": "Sim numerical model preparation",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "nodeId": "wafer-transfer",
+            "flowId": "sim-process-cases"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "wave",
+            "title": "bounds wave and attenuation error on compatible beam and material grids",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/lithography-feasibility.test.ts\",\"title\":\"bounds wave and attenuation error on compatible beam and material grids\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "material",
+            "title": "checks solved reaction, developer travel and moving-window dose against independent limits",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/lithography-feasibility.test.ts\",\"title\":\"checks solved reaction, developer travel and moving-window dose against independent limits\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "worker-budget",
+            "title": "measures coupled optical error, cold and warm time, live bytes and cancellation latency",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/lithography-feasibility.browser.spec.ts\",\"title\":\"measures coupled optical error, cold and warm time, live bytes and cancellation latency\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "review",
+            "title": "Contract, handoff and evidence review accepted",
+            "kind": "manual"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-cases-v1.md",
+          "docs/ai/apps/asyra-sim/plans/process-cases/plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis",
+          "docs/ai/apps/asyra-sim/specs/process-cases-v1.md",
+          "docs/ai/apps/asyra-sim/plans/process-cases/plan.md"
+        ],
+        "actions": []
+      },
+      {
         "id": "optics",
         "title": "Propagate adjustable optical fields",
         "objective": "Admitted heads, coherence and stack -> fields, irradiance and optical accounting. Own angle, sampling and finite-domain rejection. No high-NA or general Maxwell claims.",
@@ -172,17 +476,35 @@
         "dependsOn": [
           {
             "flowId": "sim-process-cases",
-            "nodeId": "etching-workbench"
+            "nodeId": "lithography-feasibility"
           }
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "L01-L02 wave, phase, coherence, absorption and energy cases",
+            "id": "l01",
+            "title": "L01 resolves normalized fields, fringe pitch, phase shift and coherence groups",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/optics/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-optics.test.ts\",\"title\":\"L01 resolves normalized fields, fringe pitch, phase shift and coherence groups\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l02",
+            "title": "L02 balances energy and converges to exponential attenuation with bounded edge error",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-optics.test.ts\",\"title\":\"L02 balances energy and converges to exponential attenuation with bounded edge error\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "head-pose",
+            "title": "commits and undoes one head gesture within the supported optical plane",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/optical-placement.spec.ts\",\"title\":\"commits and undoes one head gesture within the supported optical plane\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -218,12 +540,21 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "L03 and L05 reaction, shutter, scan and feedback cases",
+            "id": "l03",
+            "title": "L03 matches constant-irradiance decay and converges with updated absorption",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/exposure/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-exposure.test.ts\",\"title\":\"L03 matches constant-irradiance decay and converges with updated absorption\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l05",
+            "title": "L05 matches stationary, closed-shutter and moving-window dose limits",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-exposure.test.ts\",\"title\":\"L05 matches stationary, closed-shutter and moving-window dose limits\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -257,12 +588,21 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "L04 constant, layered, blocked and refined development cases",
+            "id": "l04-travel",
+            "title": "L04 matches constant and layered developer travel times under refinement",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/development/proof"
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-development.test.ts\",\"title\":\"L04 matches constant and layered developer travel times under refinement\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l04-access",
+            "title": "L04 preserves inaccessible resist and stops at the substrate",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/process-development.test.ts\",\"title\":\"L04 preserves inaccessible resist and stops at the substrate\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -284,7 +624,7 @@
       {
         "id": "lithography-workbench",
         "title": "Deliver four-stage lithography journey",
-        "objective": "Source setup and four-stage artifacts -> reproducible stationary and scanned experiments. Own UI and persistence failures; preserve frozen evidence. No pointer timing as exposure or solve on playback.",
+        "objective": "Source setup and four-stage artifacts -> reproducible stationary and scanned experiments. Own UI and persistence failures; preserve frozen evidence. No pointer timing as exposure or solve on playback. Use the SDK clock for presentation and the frozen track for exposure. Reopen a paired stationary and scanned project.",
         "owner": "Sim UI and storage",
         "required": true,
         "applicable": true,
@@ -296,12 +636,39 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "L06 four-stage journey, pose undo and existing behavior",
+            "id": "l06-stages",
+            "title": "L06 compares all four stages after changing phase, exposure and development",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/lithography-workbench/proof"
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"L06 compares all four stages after changing phase, exposure and development\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l06-playback",
+            "title": "L06 preserves dose and developed geometry across playback rates and seeks",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"L06 preserves dose and developed geometry across playback rates and seeks\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l06-paired",
+            "title": "L06 reopens stationary and scanned results inside the encoded project budget",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"L06 reopens stationary and scanned results inside the encoded project budget\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "l06-lifecycle",
+            "title": "L06 preserves earlier evidence through cancelled runs and failed storage writes",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"L06 preserves earlier evidence through cancelled runs and failed storage writes\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -339,12 +706,30 @@
         ],
         "criteria": [
           {
-            "id": "proof",
-            "title": "B01 transfer, rejection, undo, export and replay cases",
+            "id": "b01-replay",
+            "title": "B01 transfers one cleared interval and repeats the linked run after export and reopen",
             "kind": "automated",
             "selector": {
-              "producer": "custom",
-              "identity": "sim-process-cases/transfer/proof"
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-transfer.spec.ts\",\"title\":\"B01 transfers one cleared interval and repeats the linked run after export and reopen\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "b01-reject",
+            "title": "B01 rejects residual film, multiple openings and incompatible frames or scales",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-transfer.spec.ts\",\"title\":\"B01 rejects residual film, multiple openings and incompatible frames or scales\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "b01-undo",
+            "title": "B01 preserves the source run through transfer cancellation and undo",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-transfer.spec.ts\",\"title\":\"B01 preserves the source run through transfer cancellation and undo\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -371,11 +756,11 @@
     "criteria": [
       {
         "id": "integrated-evidence",
-        "title": "E, L and B evidence and preservation gates pass on the same source",
+        "title": "verifies both standalone journeys and replays their linked mask transfer on the same build",
         "kind": "automated",
         "selector": {
-          "producer": "custom",
-          "identity": "sim-process-cases/integrated-evidence"
+          "producer": "playwright",
+          "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-integration.spec.ts\",\"title\":\"verifies both standalone journeys and replays their linked mask transfer on the same build\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
         }
       },
       {
@@ -386,10 +771,438 @@
     ]
   },
   "current": {
-    "observations": [],
+    "observations": [
+      {
+        "nodeId": "numerical-design",
+        "criterionId": "front-model",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "276411151c282039e51f08a6e51d7aa84323c47e281e812c1bf075b8a21c79b0",
+        "actor": "vitest",
+        "executionId": "0b9c8ddf-beca-4214-92b0-08d530c59435",
+        "caseId": "ce57aa477dc04ab03a6fa78d1ae51f2755a33d79d987680a2a2ff90725b459a0",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:43.347Z"
+      },
+      {
+        "nodeId": "numerical-design",
+        "criterionId": "opening",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "276411151c282039e51f08a6e51d7aa84323c47e281e812c1bf075b8a21c79b0",
+        "actor": "vitest",
+        "executionId": "0b9c8ddf-beca-4214-92b0-08d530c59435",
+        "caseId": "c24452282ad2873322e3c477522e2eb4c02eba55fcd4ac12b3e1cf48b4a3706c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:43.348Z"
+      },
+      {
+        "nodeId": "numerical-design",
+        "criterionId": "worker-budget",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "276411151c282039e51f08a6e51d7aa84323c47e281e812c1bf075b8a21c79b0",
+        "actor": "playwright",
+        "executionId": "efe75b7c-7128-4d23-9176-809778a3d17d",
+        "caseId": "94b6aa1aff19e24f1c0600cb1c740f153aecc6cc306b4c99942e52c12f63ab81",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:47.751Z"
+      },
+      {
+        "nodeId": "numerical-design",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "16f1fe86d038a6b4c86b1a33f1e6d0baef1ad8a31e751652cf9e3c0d5789adb5",
+        "actor": "Implementation self-review",
+        "summary": "Reviewed the fixed section geometry, independent analytic checks, angular refinement, real Worker measurement and memory accounting.",
+        "at": "2026-11-30T08:32:47.803Z"
+      },
+      {
+        "nodeId": "process-execution",
+        "criterionId": "admission",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ead63a1fed00737498e1a817b425c1f7cca6d7c2e2e98ee32713419c5a7f717e",
+        "actor": "vitest",
+        "executionId": "625c9f81-7512-4709-b22a-71094a27ca27",
+        "caseId": "e4dbc4c0166450222cdc8e793931caeaf51b190b3cb298a4c70a0695fb8dae85",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:48.535Z"
+      },
+      {
+        "nodeId": "process-execution",
+        "criterionId": "snapshot",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ead63a1fed00737498e1a817b425c1f7cca6d7c2e2e98ee32713419c5a7f717e",
+        "actor": "vitest",
+        "executionId": "625c9f81-7512-4709-b22a-71094a27ca27",
+        "caseId": "674be83d53061397562a042795e398e8a1068427632b0fdec541ecdcdf53dda4",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:48.535Z"
+      },
+      {
+        "nodeId": "process-execution",
+        "criterionId": "lifecycle",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ead63a1fed00737498e1a817b425c1f7cca6d7c2e2e98ee32713419c5a7f717e",
+        "actor": "vitest",
+        "executionId": "625c9f81-7512-4709-b22a-71094a27ca27",
+        "caseId": "6e3547b29f5f05b16b8c3d1a3f70bb749cc3b6be23fd22ff08087a34e4a9d67a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:48.536Z"
+      },
+      {
+        "nodeId": "process-execution",
+        "criterionId": "mechanical-runner",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ead63a1fed00737498e1a817b425c1f7cca6d7c2e2e98ee32713419c5a7f717e",
+        "actor": "vitest",
+        "executionId": "625c9f81-7512-4709-b22a-71094a27ca27",
+        "caseId": "da50ccc6bc05e0488c2aee707c2d700d500e30e1aed776edd54337d31a904b02",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:48.536Z"
+      },
+      {
+        "nodeId": "process-execution",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "844fe362dd2565fe235182427c76773331866406a182618a3fc3c2ee78dbdae5",
+        "actor": "Implementation self-review",
+        "summary": "Reviewed admission before allocation, snapshot isolation and one-job termination, including timeout, cancellation and late callbacks.",
+        "at": "2026-11-30T08:32:48.581Z"
+      },
+      {
+        "nodeId": "etching",
+        "criterionId": "e01",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "3d54e0abd26dbba232cb338a551dfc94ec93b20b8c695eaf3b2df14706b7cf5d",
+        "actor": "vitest",
+        "executionId": "5ae211bd-0980-4cdf-ba87-ecd116ea6f4f",
+        "caseId": "34a96cff9292ab38b5acc56d8af02dd167188592583487a3ef9810c81bcb2f46",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:49.168Z"
+      },
+      {
+        "nodeId": "etching",
+        "criterionId": "e02",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "3d54e0abd26dbba232cb338a551dfc94ec93b20b8c695eaf3b2df14706b7cf5d",
+        "actor": "vitest",
+        "executionId": "5ae211bd-0980-4cdf-ba87-ecd116ea6f4f",
+        "caseId": "27b41a349d01f0ac0fa4e7d4d01622095ae5b4b8131e84ceea18cb96fae0046b",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:49.169Z"
+      },
+      {
+        "nodeId": "etching",
+        "criterionId": "e03",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "3d54e0abd26dbba232cb338a551dfc94ec93b20b8c695eaf3b2df14706b7cf5d",
+        "actor": "vitest",
+        "executionId": "5ae211bd-0980-4cdf-ba87-ecd116ea6f4f",
+        "caseId": "01b8bfdc73dc9c08dacae0ca7ecf964c53d84cf92423c61dc923fa514bcd3f0e",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:49.169Z"
+      },
+      {
+        "nodeId": "etching",
+        "criterionId": "e04-opening",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "3d54e0abd26dbba232cb338a551dfc94ec93b20b8c695eaf3b2df14706b7cf5d",
+        "actor": "vitest",
+        "executionId": "5ae211bd-0980-4cdf-ba87-ecd116ea6f4f",
+        "caseId": "27269151a0d997a1b1aff59f0789e5b3fcea1a767bae5b66437a104601de9fb2",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:49.169Z"
+      },
+      {
+        "nodeId": "etching",
+        "criterionId": "e04-boundary",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "3d54e0abd26dbba232cb338a551dfc94ec93b20b8c695eaf3b2df14706b7cf5d",
+        "actor": "vitest",
+        "executionId": "5ae211bd-0980-4cdf-ba87-ecd116ea6f4f",
+        "caseId": "34d153883614161555c0571b51cee93c496eae5b2196b3ee5b849ab6c4a0d390",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:49.169Z"
+      },
+      {
+        "nodeId": "etching",
+        "criterionId": "e05",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "3d54e0abd26dbba232cb338a551dfc94ec93b20b8c695eaf3b2df14706b7cf5d",
+        "actor": "vitest",
+        "executionId": "5ae211bd-0980-4cdf-ba87-ecd116ea6f4f",
+        "caseId": "45dbb52ec6b66da0bbf2eea20df7d781ce9f6b6bdf666283cfb4355fbdf57b84",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T08:32:49.169Z"
+      },
+      {
+        "nodeId": "etching",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "1d8580810509dcf2afecce8cc437d4a7cefa7eeafdb5f5da1b54237a8fd6162c",
+        "actor": "Implementation self-review",
+        "summary": "Reviewed crystal directions, mask accessibility, domain contact, exact time integration, and contour measurements against the plane, circle and opening oracles.",
+        "at": "2026-11-30T08:32:49.213Z"
+      },
+      {
+        "nodeId": "etching-workbench",
+        "criterionId": "e06-edit",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
+        "actor": "playwright",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "caseId": "aa10ad84bdd234a0f7d77f910a50393daa93ae7d4b9bc96a5be6acc5bebe9afe",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T10:13:23.879Z"
+      },
+      {
+        "nodeId": "etching-workbench",
+        "criterionId": "e06-playback",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
+        "actor": "playwright",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "caseId": "70e8b9a2fcbec2a0ca6c4e655c224899cba8f90eb21dbd145e345fb7b873d406",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T10:13:23.880Z"
+      },
+      {
+        "nodeId": "etching-workbench",
+        "criterionId": "e06-export",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
+        "actor": "playwright",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "caseId": "f548b4894527b8041a5425b278024bb1667d9f79ed2ad0dddb9051c2210079a6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T10:13:23.880Z"
+      },
+      {
+        "nodeId": "etching-workbench",
+        "criterionId": "e06-size",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
+        "actor": "playwright",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "caseId": "6642ed7295d592d58acaa1298a2edbafe39b358b7fd3d092d571581ee11fcc7e",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T10:13:23.880Z"
+      },
+      {
+        "nodeId": "etching-workbench",
+        "criterionId": "e06-retry",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
+        "actor": "playwright",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "caseId": "b8b053faa7412e6a6e2e4726f74331e3ea3dadc1120f625b5caa78afb06a1fa8",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T10:13:23.880Z"
+      },
+      {
+        "nodeId": "etching-workbench",
+        "criterionId": "mechanical-journey",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
+        "actor": "playwright",
+        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "caseId": "b8bd8892418e1745959da76f41b72fdf0155e78f33daf75ffd839aa88c03fc54",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T10:13:23.880Z"
+      },
+      {
+        "nodeId": "etching-workbench",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "e5fde60a319c668c6838488f8ab29c3cadd1da69c8ad80b1fa79c6e9c975bdb8",
+        "actor": "Implementation self-review",
+        "summary": "Reopened original section archives and confirmed the section edit, failure, retry and robot selection journeys on the wafer-enabled build.",
+        "at": "2026-11-30T10:13:58.408Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-journey",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
+        "actor": "playwright",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
+        "caseId": "7e9a39c4c085e81b169a8342fddf25ed01a3db095183bbd67eca6829e85c17f6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T18:43:48.060Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-geometry",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
+        "actor": "vitest",
+        "executionId": "0691cbc7-7445-45d5-8496-b9df507420f9",
+        "caseId": "0c3969bee579f197b03f203b1af5f0575dd639e111a79f0627f6fd5dddc427b7",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T18:12:33.592Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-evidence",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
+        "actor": "vitest",
+        "executionId": "0691cbc7-7445-45d5-8496-b9df507420f9",
+        "caseId": "c0584660fe2dcdcfb2d7d8cb8127f03331394dd0de1e939d1b838559eaaada3b",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T18:12:33.593Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "85fa79119216fa70c101e2b1d8856476e23be1845ef7a1723d37cfb834f41bd7",
+        "actor": "Implementation self-review",
+        "summary": "Reviewed the actual desktop bath and wet etch, narrow workspace and the section and robot routes. Verified playback controls beside the desktop viewport, the compact slider, local readings, disclosures, and stacked narrow-screen actions.",
+        "at": "2026-11-30T18:43:52.101Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-playback",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
+        "actor": "playwright",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
+        "caseId": "fc9acbb01679ff08c4cb63d5dca2e9e4d72c4928bd5c0057fc7c9f13148a17e1",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T18:43:48.060Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-camera",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
+        "actor": "playwright",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
+        "caseId": "99611df8747cd62f69505c9ae5d91c082d593a1ca92eb84712ada5691bf4e0a9",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T18:43:48.060Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-preview",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
+        "actor": "playwright",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
+        "caseId": "25e646bd2c9a1820ca3755a3af82e5f78880f65f961f6ad67a139e2f45f678c6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T18:43:48.061Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-finish",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
+        "actor": "playwright",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
+        "caseId": "82f5995b92ee92b96418b7e8d5cb689ea32f5eb6e31e6f2d9663c5d86b4b3fc9",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T18:43:48.061Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "workbench-appearance",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
+        "actor": "playwright",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
+        "caseId": "707983035b0feea62f7e8084e0b811289eb9ad1810ae95a5532dddc595d4fca8",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T18:43:48.061Z"
+      },
+      {
+        "nodeId": "wafer-transfer",
+        "criterionId": "wafer-responsive",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b1ea4e484189ee303cad045cff22d54b1aac08549f555fb79d0a53e2970f40b6",
+        "actor": "playwright",
+        "executionId": "057b0fc5-0fae-4bf8-ade1-698a96ea484f",
+        "caseId": "9cb5ebf98bd7ec4600199d8ea957e32b3c988639589e2e128abb778db3df9b40",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-11-30T18:43:48.061Z"
+      }
+    ],
     "notes": [],
     "progress": [],
     "sources": [],
-    "warnings": []
+    "warnings": [
+      {
+        "id": "unmapped-7ef16bc17f98914a32f22ac6",
+        "nodeId": "integration",
+        "kind": "unmapped",
+        "summary": "Execution contains unmapped failures; update the explicit contract before resolving",
+        "details": [
+          "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveValue\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  getByLabel('Rate provenance')\nExpected: \u001b[32m\"Engineering assumption\"\u001b[39m\nReceived: \u001b[31m\"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveValue\" with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for getByLabel('Rate provenance')\u001b[22m\n\u001b[2m    5 × locator resolved to <input maxlength=\"180\" value=\"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"/>\u001b[22m\n\u001b[2m      - unexpected value \"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"\u001b[22m\n\u001b[2m    - waiting for \"http://127.0.0.1:5417/?example=wafer&projectId=67f935ba-0a97-43b0-8c4d-c0d4a84524f5\" navigation to finish...\u001b[22m\n\u001b[2m    - navigated to \"http://127.0.0.1:5417/?example=wafer&projectId=67f935ba-0a97-43b0-8c4d-c0d4a84524f5\"\u001b[22m\n\u001b[2m    7 × locator resolved to <input maxlength=\"180\" value=\"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"/>\u001b[22m\n\u001b[2m      - unexpected value \"Test coupons A | R=48 mm | r,before,after,t: 0,500,300,120 / 24,500,310,120\"\u001b[22m\n\n\n  110 |   await page.getByLabel('Center rate (nm/min)').fill('140')\n  111 |   await page.getByLabel('Center rate (nm/min)').press('Tab')\n> 112 |   await expect(page.getByLabel('Rate provenance')).toHaveValue('Engineering assumption')\n      |                                                    ^\n  113 |   await page.getByRole('button',{name:'Projects',exact:true}).click()\n  114 |   const portable=page.waitForEvent('download')\n  115 |   await page.getByRole('button',{name:'Export project',exact:true}).click()\n    at /Users/asa/Desktop/workspace/asra/.worktrees/sim-process-plan-refresh/apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts:112:52"
+        ],
+        "criterionIds": [],
+        "executionId": "060ec6d8-834a-401e-81f8-3330d62a6605",
+        "binding": "6ad57e3b31ba7f03aeb3cc438af54e3ffba7854080a176fb5743b3512710f4a3"
+      }
+    ]
   }
 }

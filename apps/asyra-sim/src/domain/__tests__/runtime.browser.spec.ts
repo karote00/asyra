@@ -30,7 +30,7 @@ function compareExactSquare(root: number, value: number): number {
 test('Chromium preserves binary64 subnormals and certified interval operations', async ({
   page
 }, testInfo) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const proof = await page.evaluate(async () => {
     const path = '/src/domain/interval.ts'
@@ -80,7 +80,7 @@ test('Chromium preserves binary64 subnormals and certified interval operations',
 test('Chromium uses the same stable joint direction algebra for preview and interval poses', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   const proof = await page.evaluate(async () => {
     const path = '/src/domain/kinematic-algebra.ts'
     const m = (await import(path)) as typeof import('../kinematic-algebra')

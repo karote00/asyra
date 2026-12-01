@@ -4,7 +4,7 @@ import { readHistoryDepth } from '../history-depth'
 test('Undo can remove the initial model and a blank workcell is editable', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const initialDepth = await readHistoryDepth(page)
 
@@ -34,7 +34,7 @@ test('normal CUSTOM workbench renders, edits, undoes, resizes, and picks canonic
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await expect(page.getByRole('treeitem')).toHaveCount(11)
   const canvas = page.getByTestId('workcell-canvas').locator('canvas')
@@ -178,7 +178,7 @@ test('normal CUSTOM workbench renders, edits, undoes, resizes, and picks canonic
 test('invalid original part placement is rejected without losing the existing model', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('treeitem', { name: '◇ fixture post' }).click()
   await page.locator('.visual-bindings > summary').click()
@@ -194,7 +194,7 @@ test('invalid original part placement is rejected without losing the existing mo
 test('invalid native part dimensions are rejected without losing the authored geometry', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Add fixture', exact: true }).click()
   const dimension = page.getByLabel('Shape 1 size (m) X', { exact: true })

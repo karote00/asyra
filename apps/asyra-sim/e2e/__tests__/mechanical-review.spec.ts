@@ -4,7 +4,7 @@ test('mechanical main bodies remain articulated during playback and report frame
   page
 }, info) => {
   await page.setViewportSize({ width: 1600, height: 1000 })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await expect(page.getByLabel('Candidate', { exact: true })).toHaveValue(/.+/)
   await page.getByLabel('Wireframe', { exact: true }).uncheck()

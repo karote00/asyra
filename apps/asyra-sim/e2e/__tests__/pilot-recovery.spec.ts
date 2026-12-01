@@ -60,7 +60,7 @@ test('the shipped missing-method project preserves history and blocks rerun with
       await route.abort()
     }
   })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await importProject(page, fixture)
   await page.getByLabel('Candidate', { exact: true }).selectOption({

@@ -1,3 +1,12 @@
+import { createWafer, editWafer, retainWafer } from '../common-apis/wafer'
+import type { WaferRecipe, WaferRun } from '../analysis/wafer/process'
+import {
+  createEtchingSection,
+  editSection,
+  retainSectionRun
+} from '../common-apis/etching'
+import type { EtchingInput } from '../analysis/etching/model'
+import type { EtchingRun } from '../analysis/etching/result'
 import {
   getSessionManager,
   redoWithRenderPolicy,
@@ -52,6 +61,34 @@ export function installEditingFeatures(
     )
 
   const api = {
+    createWafer: () => execute(() => createWafer(core)),
+
+    editWafer: (input: WaferRecipe) => {
+      const snapshot = structuredClone(input)
+
+      return execute(() => editWafer(core, snapshot))
+    },
+
+    retainWafer: (input: WaferRun) => {
+      const snapshot = structuredClone(input)
+
+      return execute(() => retainWafer(core, snapshot))
+    },
+
+    createEtching: () => execute(() => createEtchingSection(core)),
+
+    editEtching: (fields: Partial<EtchingInput>) => {
+      const patch = structuredClone(fields)
+
+      return execute(() => editSection(core, patch))
+    },
+
+    retainEtching: (run: EtchingRun) => {
+      const frozen = structuredClone(run)
+
+      return execute(() => retainSectionRun(core, frozen))
+    },
+
     addObservation: (runId: string, draft: ObservationDraft) => {
       const input = structuredClone(draft)
 

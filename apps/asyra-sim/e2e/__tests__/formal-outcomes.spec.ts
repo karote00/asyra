@@ -7,7 +7,7 @@ async function createSphereStudy(
   distance: string,
   threshold: string
 ) {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'New workcell', exact: true }).click()
   for (const [name, x, role] of [
@@ -168,7 +168,7 @@ for (const [outcome, distance, threshold, coverage, label, verdict] of [
 test('ordinary original-part timeout is retained without success and permits another run', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await showSetup(page, true)

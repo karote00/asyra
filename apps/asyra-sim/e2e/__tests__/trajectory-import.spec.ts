@@ -75,7 +75,7 @@ async function savedDefinition(
 test('external CSV declaration, conversion review, acceptance, Undo/Redo and reopening preserve source units', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await openImport(page)
   const experimentId = await page
@@ -229,7 +229,7 @@ for (const [width, theme] of [
   }, info) => {
     await page.setViewportSize({ width, height: 960 })
     await page.emulateMedia({ colorScheme: theme })
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     await openImport(page)
     const initial = await page.getByLabel('Trajectory source data').inputValue()
@@ -318,7 +318,7 @@ for (const [width, theme] of [
 test('editing initial canonical text retains units without a confirmation prompt', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await openImport(page)
   const input = page.getByLabel('Trajectory source data')
@@ -365,7 +365,7 @@ test('editing initial canonical text retains units without a confirmation prompt
 test('completed inline trajectory edits preserve source units through acknowledgements and persist without Apply', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await openImport(page)
   const id = await page.getByLabel('Experiment', { exact: true }).inputValue()

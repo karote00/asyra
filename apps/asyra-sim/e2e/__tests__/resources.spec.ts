@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 test('a rejected trajectory selection invalidates the old preview without changing the project', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const depth = await page.getByTestId('history-depth').textContent()
 
@@ -44,7 +44,7 @@ test('a rejected trajectory selection invalidates the old preview without changi
 test('an oversized GLB is rejected visibly without changing the canonical workcell', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const depth = await page.getByTestId('history-depth').textContent()
 

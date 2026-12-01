@@ -31,7 +31,7 @@ for (const maxIntervals of [2000, DEFAULT_EXPERIMENT_BUDGET.maxIntervals]) {
       acknowledgedWarningCodes: []
     })
 
-    await page.goto('/')
+    await page.goto('/?example=robot')
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     const measured = await page.evaluate(
       async ({ snapshot, moduleUrl }) => {

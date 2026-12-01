@@ -22,7 +22,7 @@ test('a large valid GLB requires an explicit resource acknowledgement without ma
 
   padded.set(source.binary)
   source.json.buffers[0].byteLength = padded.byteLength
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const depth = await page.getByTestId('history-depth').textContent()
 
@@ -97,7 +97,7 @@ async function chooseVisual(page: Page) {
 test('keeps an open source visible but blocks formal solid analysis without allocating an analysis Worker', async ({
   page
 }) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await page.locator('.glb-preview > summary').click()
@@ -186,7 +186,7 @@ test('previews, accepts, edits, undoes and reopens complete original part geomet
       external.push(request.url())
     }
   })
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const depth = await page.getByTestId('history-depth').textContent()
 
@@ -330,7 +330,7 @@ test('keeps a historical-only visual source available for replay after portable 
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await chooseVisual(page)
   await page
@@ -402,7 +402,7 @@ test('keeps a historical-only visual source available for replay after portable 
 test('shared transform preview rotates and scales an original part without history until acceptance', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   const depth = await readHistoryDepth(page)
 

@@ -4,7 +4,7 @@ import { expectAnalysisBlocked, showSetup, viewResults } from '../workflow'
 test('single admission, actionable inputs, keyboard tabs, editing completion and focus-safe results', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   await expect(
@@ -120,7 +120,7 @@ test('single admission, actionable inputs, keyboard tabs, editing completion and
 test('Worker delivery failure remains an explicit retained failure with no successful verdict', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByRole('status')).toHaveText('Local runtime ready')
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
   let intercepted = 0
@@ -150,7 +150,7 @@ test('Worker delivery failure remains an explicit retained failure with no succe
 test('a failed durable append keeps evidence and retries through the original storage owner', async ({
   page
 }, info) => {
-  await page.goto('/')
+  await page.goto('/?example=robot')
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )
