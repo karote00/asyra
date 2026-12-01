@@ -47,8 +47,8 @@ for (const development of [true, false]) {
           await title.fill('Release workshop')
           await title.press('Enter')
           await expect(
-            frame.getByRole('button', { name: 'Retry saving' })
-          ).toHaveText('Saved locally')
+            frame.getByRole('button', { name: 'Save status', exact: true })
+          ).toHaveAttribute('data-save-state', 'saved')
           await page.reload()
           await expect(
             frame.getByRole('textbox', { name: 'Board name', exact: true })
@@ -568,6 +568,7 @@ test(
 
         fail = false
         await board.flush()
+        const savedStatus = board.getSaveStatus()
         const portable = await board.getDocument()
         let disposed = false
         const closing = board.destroy().then(() => {
@@ -589,6 +590,7 @@ test(
           beforeCloseAcknowledgement,
           failure,
           status,
+          savedStatus,
           image: portable.assets.length,
           id: Boolean(id)
         }
@@ -602,6 +604,7 @@ test(
       assert.equal(result.beforeCloseAcknowledgement, false)
       assert.match(result.failure, /Storage offline/)
       assert.match(result.status, /Storage offline/)
+      assert.equal(result.savedStatus, 'Saved')
       assert.equal(result.image, 1)
       assert.equal(result.id, true)
     })

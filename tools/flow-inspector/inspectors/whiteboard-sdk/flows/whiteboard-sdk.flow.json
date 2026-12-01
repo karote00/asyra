@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 211,
+  "revision": 218,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; SDK extraction is separately planned.",
@@ -172,7 +172,9 @@
         ],
         "implementationRefs": [
           "apps/asyra-whiteboard/src/render-app/strategy.ts",
-          "apps/asyra-whiteboard/src/app/index.tsx"
+          "apps/asyra-whiteboard/src/app/index.tsx",
+          "apps/asyra-whiteboard/src/app/save-indicator.tsx",
+          "apps/asyra-whiteboard/src/app/workspace-view.tsx"
         ],
         "actions": []
       },
@@ -205,7 +207,10 @@
         ],
         "implementationRefs": [
           "apps/asyra-whiteboard/src/persistence/journal.ts",
-          "apps/asyra-whiteboard/src/persistence/transfer.ts"
+          "apps/asyra-whiteboard/src/persistence/transfer.ts",
+          "apps/asyra-whiteboard/src/init/session.ts",
+          "apps/asyra-whiteboard/src/workspace/embedded.ts",
+          "apps/asyra-whiteboard/src/persistence/save-state.ts"
         ],
         "actions": []
       },
@@ -573,7 +578,8 @@
           "inputs": [
             "Scoped rows, geometry, camera and asset handles",
             "artifact:projection",
-            "artifact:asset-handles"
+            "artifact:asset-handles",
+            "artifact:save-state"
           ],
           "outputs": [
             "artifact:present-result"
@@ -583,7 +589,8 @@
             "Icon controls retain accessible names and in-viewport tooltips; bottom controls share responsive layout and properties collapse below 768px; resize markers remain constant screen size",
             "Single-line title; bounded share/error popovers and focus-contained text modal; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
             "Share creates an explicit copy and cancels obsolete requests; imported boards navigate to a fresh local identity without room credentials; tooltips escape scrolling clips within the viewport",
-            "Validation messages preserve adjacent field alignment; multi-selection contours consume retained world rectangles or arrow endpoints without canonical geometry changes"
+            "Validation messages preserve adjacent field alignment; multi-selection contours consume retained world rectangles or arrow endpoints without canonical geometry changes",
+            "Local/host save feedback is a fixed-width icon beside the title: delayed 500ms activity, quiet saved check, persistent failure label with explicit retry, hover/focus and tap details. Temporary boards never claim durability; shared status remains separate. UI timers never delay writes and are released on unmount."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -592,7 +599,8 @@
             "Core render facade, UI providers and engine-neutral contracts"
           ],
           "forbiddenContributors": [
-            "Private Pixi calls or fallback product geometry"
+            "Private Pixi calls or fallback product geometry",
+            "Parsing status text as control state, save-success toasts or document reads for status rendering"
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
@@ -618,10 +626,12 @@
           ],
           "outputs": [
             "artifact:delivery",
-            "artifact:pending"
+            "artifact:pending",
+            "artifact:save-state"
           ],
           "conditions": [
-            "Non-empty document changes only"
+            "Non-empty document changes only",
+            "Queue emits typed saving/saved/error acknowledgement state; session supplies opening/temporary mode and device/host location. Public SDK text formats this state without changing queue scheduling, retry or durability."
           ],
           "bypasses": [
             "Temporary board reports no durability; failed writes remain pending"
@@ -634,7 +644,9 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-whiteboard/src/persistence"
+            "apps/asyra-whiteboard/src/persistence",
+            "apps/asyra-whiteboard/src/init/session.ts",
+            "apps/asyra-whiteboard/src/workspace/embedded.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -949,6 +961,16 @@
           "producedArtifacts": [
             "artifact:asset-work"
           ]
+        },
+        {
+          "id": "route:save-state",
+          "from": "persist",
+          "to": "present",
+          "kind": "handoff",
+          "predicate": "Persistence state changes or initial session mode is available",
+          "producedArtifacts": [
+            "artifact:save-state"
+          ]
         }
       ],
       "artifacts": [
@@ -1102,6 +1124,15 @@
             "dispose"
           ],
           "description": "Pending resource operations and retained handles"
+        },
+        {
+          "id": "artifact:save-state",
+          "ownerStepId": "persist",
+          "channel": "runtime",
+          "consumerStepIds": [
+            "present"
+          ],
+          "description": "Typed save phase, error and configured storage location; never inferred from display text"
         }
       ],
       "invariants": [
@@ -1321,16 +1352,18 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "27a9353dc35e912da41654eed5e98ecfac2b08bd9c47b32f2eb44929a12f427e",
+        "binding": "8b1497c75c80815c9cbe4a61404874d8672b01c40e6c48c01308f5571c6df234",
         "actor": "Codex - Whiteboard task owner",
-        "at": "2026-12-01T03:05:16.098Z",
-        "summary": "Focused shortcut correction passes 10 workspace tests, 10 browser cases and 3 packed SDK cases; types, lint, naming and SDK build pass.",
+        "summary": "Scoped save feedback passes 20 unit/integration cases, 33 related browser cases, final 10 visual cases and 3 packed SDK workflows; abort/retry and warning-layout regressions were reproduced before correction.",
         "details": [
-          "tmp/whiteboard-input-shortcuts/unit-final.log",
-          "tmp/whiteboard-input-shortcuts/final.log",
-          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
+          "tmp/save-status/unit-final.log",
+          "tmp/save-status/browser-final.log",
+          "tmp/save-status/visual-final.log",
+          "tmp/save-status/consumer-final.log",
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#save-feedback-follow-up---2026-12-01"
         ],
-        "executionId": "whiteboard-shortcuts-20261201",
+        "at": "2026-12-01T04:27:03.040Z",
+        "executionId": "whiteboard-save-feedback-20261201",
         "caseId": "whiteboard-present-cases"
       },
       {
@@ -1338,46 +1371,53 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "ae578a0e1ac2940ce54e4fb5c070d94d88ae9504b0d709da2698d08eb01e7e38",
+        "binding": "e713fdc1cb658dc6c09aba7a2fa979fabb667824549e2bc97a5b55e1bd787a6a",
         "actor": "Codex - Whiteboard task owner",
-        "at": "2026-12-01T03:05:16.102Z",
-        "summary": "Reviewed Core registration before startup, physical-key admission, Feature/controller handoff, editable/modal/read-only isolation and awaited Core teardown.",
+        "summary": "Reviewed queue acknowledgement ownership, truthful device/host/temporary labels, presentation-only timer cleanup, persistent failure retry, unchanged SDK status strings and inspected desktop/320px screenshots.",
         "details": [
-          "tmp/whiteboard-input-shortcuts/unit-final.log",
-          "tmp/whiteboard-input-shortcuts/final.log",
-          "tmp/whiteboard-input-shortcuts/sdk-consumer.log"
-        ]
+          "tmp/save-status/unit-final.log",
+          "tmp/save-status/browser-final.log",
+          "tmp/save-status/visual-final.log",
+          "tmp/save-status/consumer-final.log",
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#save-feedback-follow-up---2026-12-01"
+        ],
+        "at": "2026-12-01T04:27:03.044Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
-        "binding": "cd28181b7ba34c2c3ae1266f1815613be6a8cf5f2558ebdb413d9ef149faa0a1",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "automated",
         "status": "passed",
-        "executionId": "sdk-local-delivery-20261201",
-        "caseId": "whiteboard-persist-cases",
-        "summary": "Seven selected local delivery gates pass, including 86 App tests, 32 browser cases and 18 installed SDK journeys; clean-CI Chrome launch and React host cancellation pass.",
+        "binding": "437b7e47bd2f45b8338981f990cc809b25839eb079f335e9977c60f27a9ef6d7",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Scoped save feedback passes 20 unit/integration cases, 33 related browser cases, final 10 visual cases and 3 packed SDK workflows; abort/retry and warning-layout regressions were reproduced before correction.",
         "details": [
-          "tmp/local-validation/dc452108-d03b-4025-b9d0-c0a5bdd77bad/result.json",
-          ".yarn/whiteboard-sdk-ci-channel-green.log",
-          ".yarn/whiteboard-sdk-signal-red.log",
-          ".yarn/whiteboard-sdk-signal-green.log"
+          "tmp/save-status/unit-final.log",
+          "tmp/save-status/browser-final.log",
+          "tmp/save-status/visual-final.log",
+          "tmp/save-status/consumer-final.log",
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#save-feedback-follow-up---2026-12-01"
         ],
-        "at": "2026-11-30T21:11:09.455Z"
+        "at": "2026-12-01T04:27:03.029Z",
+        "executionId": "whiteboard-save-feedback-20261201",
+        "caseId": "whiteboard-persist-cases"
       },
       {
         "nodeId": "persist",
         "criterionId": "review",
-        "binding": "f6909ff45b325fc3efdb8da714335a30c57671ee29be5636b40a6f80514c7f9a",
-        "actor": "Codex - Whiteboard task owner",
         "kind": "manual",
         "status": "accepted",
-        "summary": "Reviewed canonical App preservation, scoped updates, lifecycle failure ownership and public package handoffs for this owner.",
+        "binding": "1722d55e6689583c8319af5f5273c3c5c8c3dcb38aeee5a4ec80da0dee64030c",
+        "actor": "Codex - Whiteboard task owner",
+        "summary": "Reviewed queue acknowledgement ownership, truthful device/host/temporary labels, presentation-only timer cleanup, persistent failure retry, unchanged SDK status strings and inspected desktop/320px screenshots.",
         "details": [
-          "docs/ai/sdk/plans/whiteboard-sdk-plan.md"
+          "tmp/save-status/unit-final.log",
+          "tmp/save-status/browser-final.log",
+          "tmp/save-status/visual-final.log",
+          "tmp/save-status/consumer-final.log",
+          "docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md#save-feedback-follow-up---2026-12-01"
         ],
-        "at": "2026-11-30T21:11:09.489Z"
+        "at": "2026-12-01T04:27:03.036Z"
       },
       {
         "nodeId": "sync",
@@ -1558,11 +1598,11 @@
       },
       {
         "nodeId": "present",
-        "revision": "c0473af71ae8c2520913b507f2b336f7ea2fe30d314dc9fb2ca303db8306dec4"
+        "revision": "63838ba855bb4ca2881dabbf1dfa878d1e49085e46c02d81f38381030682918a"
       },
       {
         "nodeId": "persist",
-        "revision": "552f9fe4a6b61acdbe9186e522000cbc4c57ceee60fd7641516ec0448d10789e"
+        "revision": "6665d55c456abe4a1f2509952fdd43be9e6d1b928c868e428ca06a5f91c371ee"
       },
       {
         "nodeId": "sync",

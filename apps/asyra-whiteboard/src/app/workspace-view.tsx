@@ -1,6 +1,7 @@
 import { TextDialog } from './text-dialog'
 import { Inspector } from './inspector'
 import { DocumentTitle } from './document-title'
+import { SaveIndicator } from './save-indicator'
 import { IconButton, type IconName } from './icons'
 import { DrawingPreview } from './drawing-preview'
 import { ObjectNavigation } from './object-navigation'
@@ -8,10 +9,9 @@ import type { RoomSession } from '../collaboration/provider'
 import { SharedStatus, PeerCursors } from './shared-session'
 import { DocumentMenu } from './document-menu'
 import { TransformHandles } from './transform-handles'
-import { useSyncExternalStore } from 'react'
 import type { PointerEvent } from 'react'
 import { TOOL_SHORTCUTS } from '../config/shortcuts'
-import { createSession } from '../init/session'
+import type { createSession } from '../init/session'
 import { type BoardController, type Tool } from '../controllers/board'
 import { useView } from './hooks'
 import './styles.css'
@@ -90,23 +90,6 @@ function Status({ controller }: { controller: BoardController }) {
         onClick={controller.dismissStatus}
       />
     </span>
-  )
-}
-
-function SaveIndicator({ session }: { session: Session }) {
-  const status = useSyncExternalStore(
-    session.saveStatus.subscribe,
-    session.saveStatus.get
-  )
-
-  return (
-    <button
-      onClick={() => void session.retrySaving()}
-      aria-label="Retry saving"
-      className="text-[10px] text-slate-500"
-    >
-      {status}
-    </button>
   )
 }
 
@@ -239,6 +222,7 @@ export function WorkspaceView({
             ) : (
               <h1 className="text-xs">Asyra Whiteboard</h1>
             )}
+            {!runtime.room && <SaveIndicator session={runtime.session} />}
           </div>
           {runtime && (
             <div className="pointer-events-auto flex flex-col items-end gap-1">
@@ -260,11 +244,7 @@ export function WorkspaceView({
                 />
               </div>
               <div className="max-w-44 text-right text-[10px]">
-                {runtime.room ? (
-                  <SharedStatus room={runtime.room} />
-                ) : (
-                  <SaveIndicator session={runtime.session} />
-                )}
+                {runtime.room && <SharedStatus room={runtime.room} />}
                 <Status controller={runtime.controller} />
               </div>
             </div>

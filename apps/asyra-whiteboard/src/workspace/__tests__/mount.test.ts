@@ -42,6 +42,62 @@ const opened = () => ({
   cancel: vi.fn(async () => undefined)
 })
 
+it('save feedback consumes acknowledgements without recapturing documents or refreshing title and geometry', async () => {
+  let acknowledge: () => void = () => undefined
+
+  const journal = {
+    read: async () => ({ checkpoint: null, records: [] }),
+
+    initialize: vi.fn(async () => undefined),
+    append: vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          acknowledge = resolve
+        })
+    ),
+    close: vi.fn()
+  }
+  const container = host()
+  const workspace = await mountWorkspace(container, {
+    open: async () => ({ ...opened(), options: { journal } })
+  })
+  const { session } = workspace
+
+  try {
+    await act(async () => {
+      session.commands.create('note', { text: 'Saved note' })
+    })
+    await vi.waitFor(() =>
+      expect(
+        container.querySelector('[data-save-state="saving"]')
+      ).not.toBeNull()
+    )
+    const save = vi.spyOn(session.core, 'save')
+    const read = vi.spyOn(session.core, 'getElementData')
+    const title = vi.fn()
+    const releaseTitle = session.title.subscribe(title)
+    const reads = session.projection.reads
+
+    await act(async () => {
+      acknowledge()
+      await session.retrySaving()
+    })
+    await vi.waitFor(() =>
+      expect(
+        container.querySelector('[data-save-state="saved"]')
+      ).not.toBeNull()
+    )
+    expect(journal.append).toHaveBeenCalledTimes(1)
+    expect(save).not.toHaveBeenCalled()
+    expect(read).not.toHaveBeenCalled()
+    expect(title).not.toHaveBeenCalled()
+    expect(session.projection.reads).toBe(reads)
+    releaseTitle()
+  } finally {
+    await workspace.destroy()
+  }
+})
+
 afterEach(() => hosts.splice(0).forEach((value) => value.remove()))
 
 it('owns normalized shortcut registration once per workspace and releases retired controllers', async () => {

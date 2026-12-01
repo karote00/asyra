@@ -1,5 +1,6 @@
 import type { CoreRawData } from '@asyra/utils'
 import type { SharedPublication } from '@asyra/core'
+import type { SaveState } from './save-state'
 
 export interface JournalRecord {
   sequence: number
@@ -79,7 +80,6 @@ export function openJournal(boardId: string): Promise<BoardJournal> {
             }
 
             tx.oncomplete = () => ok()
-            tx.onerror = () => fail(tx.error)
             tx.onabort = () =>
               fail(tx.error ?? new Error('Storage write aborted'))
           }),
@@ -92,12 +92,12 @@ export function openJournal(boardId: string): Promise<BoardJournal> {
 
 export function createSaveQueue(
   journal: Pick<BoardJournal, 'append'>,
-  status: (message: string) => void,
-  savedStatus = 'Saved locally'
+  status: (state: SaveState) => void
 ) {
   const pending: SharedPublication[] = []
   let draining: Promise<void> | undefined
   let stopped = false
+  let failure: string | undefined
 
   function drain(): Promise<void> {
     if (draining) {
@@ -106,6 +106,13 @@ export function createSaveQueue(
 
     draining = (async () => {
       try {
+        if (pending.length) {
+          status({
+            phase: 'saving',
+            ...(failure !== undefined ? { error: failure } : {})
+          })
+        }
+
         while (pending.length) {
           const publication = pending[0]
 
@@ -113,16 +120,15 @@ export function createSaveQueue(
             break
           }
 
-          status('Saving…')
           await journal.append(publication)
           pending.shift()
         }
 
-        status(savedStatus)
+        failure = undefined
+        status({ phase: 'saved' })
       } catch (error) {
-        status(
-          `Not saved: ${error instanceof Error ? error.message : String(error)}`
-        )
+        failure = error instanceof Error ? error.message : String(error)
+        status({ phase: 'error', error: failure })
         throw error
       } finally {
         draining = undefined

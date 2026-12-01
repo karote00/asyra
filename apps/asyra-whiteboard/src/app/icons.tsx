@@ -9,6 +9,10 @@ import {
 const paths = {
   copy: 'M9 8h12v13H9Z M16 8V3H3v13h6',
   check: 'm5 12 4 4L19 6',
+  storage: 'M4 3h13l3 3v15H4Z M8 3v6h8V3 M8 21v-7h8v7',
+  warning: 'M12 3 2 21h20Z M12 9v5 M12 17h.01',
+  info: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 11v6 M12 7h.01',
+  loading: 'M21 12a9 9 0 1 1-9-9',
   external: 'M14 3h7v7 M21 3 10 14 M10 5H4v15h15v-6',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   sliders: 'M4 7h16 M4 17h16 M8 4v6 M16 14v6',
@@ -80,15 +84,17 @@ export function IconButton({
   tooltipSide = 'top',
   tooltipAlign = 'center',
   shortcut,
+  tooltipLabel,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   icon: IconName
   label: string
   children?: ReactNode
-  size?: 'default' | 'compact' | 'narrow'
+  size?: 'default' | 'compact' | 'narrow' | 'status'
   tooltipSide?: 'top' | 'bottom'
   tooltipAlign?: 'start' | 'center' | 'end'
   shortcut?: string
+  tooltipLabel?: string
 }) {
   const button = useRef<HTMLButtonElement>(null)
   const tooltip = useRef<HTMLSpanElement>(null)
@@ -169,7 +175,7 @@ export function IconButton({
         setVisible(false)
         props.onBlur?.(event)
       }}
-      className={`group inline-flex shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-blue-50 aria-pressed:text-blue-600 disabled:hover:bg-transparent ${{ default: 'h-9 w-9', compact: 'h-8 w-8', narrow: 'h-8 w-6' }[size]} ${className}`}
+      className={`group inline-flex shrink-0 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 aria-pressed:bg-blue-50 aria-pressed:text-blue-600 disabled:hover:bg-transparent ${{ default: 'h-9 w-9', compact: 'h-8 w-8', narrow: 'h-8 w-6', status: 'h-8 w-14' }[size]} ${className}`}
     >
       <Icon name={icon} />
       <span
@@ -179,7 +185,7 @@ export function IconButton({
         style={position}
         className={`pointer-events-none fixed z-50 flex items-center gap-2 whitespace-nowrap rounded-md bg-slate-800 px-2 py-1 text-[11px] font-medium text-white ${visible ? 'visible' : 'invisible'}`}
       >
-        {label}
+        {tooltipLabel ?? label}
         {shortcut && (
           <kbd className="text-[10px] text-slate-300">{shortcut}</kbd>
         )}

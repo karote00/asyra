@@ -1,3 +1,4 @@
+import { saveStatusMessage } from '../persistence/save-state'
 import { mountWorkspace } from '../workspace'
 import {
   createAssets,
@@ -164,7 +165,7 @@ export async function mountEmbedded(
             document: restored?.checkpoint ?? initial?.core,
             records: restored?.records.map((record) => record.publication),
             initializeDocument: Boolean(initial && storage),
-            savedStatus: options.storage ? 'Saved' : 'Saved locally',
+            storageLocation: options.storage ? 'host' : 'device',
             readOnly: options.readOnly,
 
             onPublication(value: SharedPublication) {
@@ -347,7 +348,10 @@ export async function mountEmbedded(
     getSaveStatus() {
       admit()
 
-      return session.saveStatus.get()
+      return saveStatusMessage(
+        session.saveStatus.get(),
+        session.storageLocation
+      )
     },
 
     getReadOnly() {

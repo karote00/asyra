@@ -33,6 +33,9 @@ test('two clients converge, recover offline edits, and enforce view-only access'
     await expect(other.getByLabel('Shared status')).toHaveText(
       'Shared - connected'
     )
+    await expect(
+      page.getByRole('button', { name: 'Save status', exact: true })
+    ).toHaveCount(0)
     const title = page.getByRole('textbox', { name: 'Board name', exact: true })
 
     await title.fill('Shared workshop')
