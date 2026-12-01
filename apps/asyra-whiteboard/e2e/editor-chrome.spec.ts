@@ -9,7 +9,9 @@ test('editor chrome has named SVG actions, editable durable title and compact pr
   await expect(name).toBeVisible()
   await name.fill('Planning workshop')
   await name.press('Enter')
-  await expect(page.getByLabel('Retry saving')).toContainText('Saved locally')
+  await expect(
+    page.getByRole('button', { name: 'Save status', exact: true })
+  ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
   await expect(name).toHaveValue('Planning workshop')
   await name.fill('Discarded title')

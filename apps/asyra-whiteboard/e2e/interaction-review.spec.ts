@@ -127,7 +127,9 @@ test('import from a shared board opens a local identity without room credentials
   )
   await page.getByLabel('Import JSON', { exact: true }).setInputFiles(file)
   await expect(page).toHaveURL(/\?board=[^&]+$/)
-  await expect(page.getByLabel('Retry saving')).toHaveText('Saved locally')
+  await expect(
+    page.getByRole('button', { name: 'Save status', exact: true })
+  ).toHaveAttribute('data-save-state', 'saved')
   await expect(
     page.getByRole('navigation', { name: 'Object navigation' })
   ).toContainText('1')
@@ -166,7 +168,9 @@ test('title editing stays inside a single-line header at narrow widths', async (
   await title.fill('Workshop')
   await title.press('Enter')
   await expect(title).not.toBeFocused()
-  await expect(page.getByLabel('Retry saving')).toHaveText('Saved locally')
+  await expect(
+    page.getByRole('button', { name: 'Save status', exact: true })
+  ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
   await expect(title).toHaveValue('Workshop')
 })

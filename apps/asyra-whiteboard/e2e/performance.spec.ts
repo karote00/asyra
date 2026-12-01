@@ -74,9 +74,9 @@ for (const count of [100, 1000, 10000]) {
 
     await page.mouse.click(420, 300)
     await page.getByLabel('Fill', { exact: true }).fill('#ff0000')
-    await expect(page.getByRole('button', { name: 'Retry saving' })).toHaveText(
-      'Saved locally'
-    )
+    await expect(
+      page.getByRole('button', { name: 'Save status', exact: true })
+    ).toHaveAttribute('data-save-state', 'saved')
     const editMs = Date.now() - editStart
 
     await page.mouse.click(900, 700)

@@ -55,9 +55,9 @@ test('acknowledged local edits reopen with their style and text', async ({
     .getByRole('textbox', { name: 'Edit text', exact: true })
     .fill('Persisted workshop note')
   await page.getByRole('button', { name: 'Apply', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Retry saving' })).toHaveText(
-    'Saved locally'
-  )
+  await expect(
+    page.getByRole('button', { name: 'Save status', exact: true })
+  ).toHaveAttribute('data-save-state', 'saved')
   const url = page.url()
 
   await page.reload()
@@ -135,9 +135,9 @@ test('group, move, duplicate and ungroup preserve visible children after reload'
   await expect(
     page.getByRole('button', { name: 'Group selection', exact: true })
   ).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Retry saving' })).toHaveText(
-    'Saved locally'
-  )
+  await expect(
+    page.getByRole('button', { name: 'Save status', exact: true })
+  ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
   await expect(
     page.getByRole('button', { name: 'Sticky note', exact: true })
@@ -199,9 +199,9 @@ test('read-only URL allows selection and export but rejects edit controls', asyn
   await page.goto('/')
   await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
   await page.mouse.click(400, 300)
-  await expect(page.getByRole('button', { name: 'Retry saving' })).toHaveText(
-    'Saved locally'
-  )
+  await expect(
+    page.getByRole('button', { name: 'Save status', exact: true })
+  ).toHaveAttribute('data-save-state', 'saved')
   const url = new URL(page.url())
 
   url.searchParams.set('readonly', '1')

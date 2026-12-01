@@ -50,9 +50,9 @@ test('image bytes survive reload, portable import into a clean client and PNG ex
   await page.getByLabel('Width', { exact: true }).fill('320')
   await page.getByLabel('Height', { exact: true }).fill('160')
   await page.getByLabel('Height', { exact: true }).press('Enter')
-  await expect(page.getByRole('button', { name: 'Retry saving' })).toHaveText(
-    'Saved locally'
-  )
+  await expect(
+    page.getByRole('button', { name: 'Save status', exact: true })
+  ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
   await expect(
     page.getByRole('button', { name: 'Insert image', exact: true })

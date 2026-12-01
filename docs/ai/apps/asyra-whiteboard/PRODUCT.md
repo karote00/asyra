@@ -257,3 +257,20 @@ subscriptions when the selection view is no longer used.
 Asa delegated the complete App UI/UX/DX review to the agent on 2026-12-01.
 Agent review requires formal workflow evidence and actual screenshot inspection;
 it does not imply direct human aesthetic approval or SDK qualification.
+
+## Quiet save feedback
+
+Local and host-storage sessions show a fixed-width save icon beside the board
+name. A quiet check means acknowledged storage. Hover/focus or click/tap exposes
+the storage location and current details. Device storage, host storage and
+temporary boards have distinct truthful labels; shared-room status remains
+separate and does not claim a local save.
+
+Saving animation appears only after 500ms; pending work is never labeled saved.
+The delay is presentation-only and cannot debounce or defer storage. Failure
+shows a persistent warning and Save failed label without moving header controls.
+Details show the reason and a retry action. Failed retry stays visible; only an
+actual acknowledgement clears it. No successful-autosave toast is emitted.
+Timers/subscriptions end with the view, and save feedback does not read document
+geometry, serialize state or notify title consumers. SDK string status remains
+formatted from the same typed persistence state.

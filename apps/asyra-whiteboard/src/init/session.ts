@@ -9,6 +9,11 @@ import {
   publicationChanges
 } from '../persistence/publication'
 import { createSaveQueue, type BoardJournal } from '../persistence/journal'
+import {
+  saveStatusMessage,
+  type SaveLocation,
+  type SaveState
+} from '../persistence/save-state'
 import { createBoardStrategy } from '../render-app/strategy'
 import { BoardProjection } from '../projections/board'
 import {
@@ -34,7 +39,7 @@ export function createSession(
     nodes?: readonly NodeDefinition[]
     validateDocument?: boolean
     initializeDocument?: boolean
-    savedStatus?: string
+    storageLocation?: SaveLocation
     actorId?: string
     assets?: Assets
     readOnly?: boolean
@@ -110,18 +115,15 @@ export function createSession(
       nodes
     )
   )
-  const saveStatus = observableValue(
-    options.journal ? 'Opening…' : 'Temporary board'
-  )
+  const storageLocation = options.storageLocation ?? 'device'
+  const saveStatus = observableValue<SaveState>({
+    phase: options.journal ? 'opening' : 'temporary'
+  })
   const saveQueue = options.journal
-    ? createSaveQueue(
-        options.journal,
-        (message) => {
-          saveStatus.set(message)
-          options.onSaveStatus?.(message)
-        },
-        options.savedStatus
-      )
+    ? createSaveQueue(options.journal, (state) => {
+        saveStatus.set(state)
+        options.onSaveStatus?.(saveStatusMessage(state, storageLocation))
+      })
     : undefined
   const title = observableValue('Untitled board')
 
@@ -186,6 +188,7 @@ export function createSession(
     commands: feature.api,
     projection,
     saveStatus,
+    storageLocation,
     title,
 
     retrySaving: () => saveQueue?.retry(),
@@ -295,7 +298,7 @@ export function createSession(
         }
 
         if (options.journal) {
-          saveStatus.set(options.savedStatus ?? 'Saved locally')
+          saveStatus.set({ phase: 'saved' })
         }
       })
 

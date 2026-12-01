@@ -421,6 +421,67 @@ criterion remains missing until Asa reviews the revised App.
 
 ## A6 - Complete App UI, UX and DX review - 2026-12-01
 
+### Save feedback follow-up - 2026-12-01
+
+Asa accepted the existing measured performance baseline and authorized a new
+worktree, self-review, push, PR and merge after required CI passes for this slice.
+Scope: quiet save feedback beside the document title, its persistence-status
+handoff, direct App/installed-SDK consumers, permanent tests and current contracts.
+Exclude transport, document formats, save scheduling, dependencies, performance
+redesign and publication. Finish when the scoped gates and exact-head CI pass.
+
+Step cards and reviewed handoffs:
+- Persist: the existing ordered queue emits typed opening/saving/saved/error
+  state, with temporary mode owned by session composition. UI must not parse
+  display strings. Keep publication ordering, acknowledgement, retry, startup
+  and teardown unchanged. Preserve the SDK's string status API through a pure
+  formatting adapter. Session configuration distinguishes device and host storage.
+  New SaveState/SaveLocation names are internal, neutral and non-persisted.
+- Present: subscribe only inside SaveIndicator; use the existing SVG family,
+  title strip, tooltip and anchored Dialog. A fixed-width status target shows a
+  quiet check on success; saving animation appears after 500ms, with reduced
+  motion support. Before that threshold use a neutral icon, never a false saved
+  acknowledgement. Pointer hover, keyboard focus and click/tap reveal details.
+  Failure adds a persistent anchored warning label without shifting controls;
+  details offer retry and retain the error until a real acknowledgement. No toast.
+  Temporary and host storage never claim device durability. Shared sessions keep
+  their independent shared status, without a local saved check.
+
+Feasibility review: queue acknowledgements already own pending work; no new save
+timer or canonical store is needed. The 500ms timer affects presentation only,
+is cleaned on state change/unmount and never delays storage. Existing Dialog owns
+focus, Escape/outside dismissal and viewport bounds. Status changes perform zero
+document reads/writes or title notifications; permanent tests prove that boundary.
+Gates: queue/session/status tests, targeted App browser workflows and desktop/320px
+screenshots, installed consumer persistence/retry cases, App/SDK builds, scoped
+lint, naming, security audit and Flow admission. Review only this diff, direct
+consumers and these cases. No new repository-wide audit or whole-plan closeout.
+
+Local qualification: 20 focused unit/integration cases, 33 related App browser
+cases and 3 packed SDK cases passed. Screenshot review caught a wrapped warning
+label; its new height/icon-separation oracle failed before correction. The final
+56px status target keeps the 10px failure label on one line, with unchanged title
+bounds. Ten affected browser cases and the three installed SDK cases passed again
+after that correction. App/SDK builds, scoped lint, 17 naming cases and the security
+audit passed. Existing IndexedDB request errors could reject with null before the
+transaction aborted; append now settles at complete/abort, and real abort/retry/
+reload coverage proves a readable failure and recovery. No save schedule changed.
+
+Visual review uses the live App at APP_URL=http://127.0.0.1:5198, with screenshots
+in tmp/save-status/visual-final and prior related coverage in browser-final.
+Command: from the App, Playwright test e2e/save-status.spec.ts
+e2e/editor-chrome.spec.ts --reporter=line --output=../../tmp/save-status/visual-final.
+States: idle, hover/focus, details, delayed acknowledgement and failed/retried save;
+desktop 1440x800, 320x720/800, 390/640/1024px controls; 100% canvas zoom. The same
+user-facing browser route was checked without editing its document; opening and
+closing Save details preserves focus. Tests also cover reduced motion, temporary/
+host storage, shared status separation and zero document reads on acknowledgement.
+The task-owned 5198 server retains the previous shared-room directory and browser
+origin. Logs: tmp/save-status/{unit-final,browser-final,visual-final,consumer-final}.log.
+Persist/present receive current scoped Flow evidence; previous whole-product
+integration remains stale and is not relabeled as a fresh full qualification.
+Remote CI and merge remain the final delivery gates.
+
 Status: completed and qualified. Baseline: 2e0dcb947. Asa delegated the remaining App review
 and iteration to the agent; another user inspection is not a completion gate.
 
