@@ -32,6 +32,7 @@ import {
 } from './material-views'
 
 import { DieSurface } from './die-surface'
+import { MeasurementStudy } from './measurement-study'
 import { WaferTimeStudy } from './time-study'
 import { useWaferPlayback } from './use-wafer-playback'
 
@@ -742,6 +743,12 @@ function Experiment({
                 </label>
               ))}
             </div>
+            {recipe.measurementMap && (
+              <p className="mt-2 text-xs text-sim-secondary">
+                Edge rate is the mean around the usable rim. Changing a rate,
+                diameter or provenance returns the recipe to a radial field.
+              </p>
+            )}
             <label className="mt-3">
               Rate provenance
               <input
@@ -819,8 +826,11 @@ function Experiment({
                 </select>
               </label>
               <p className="mt-2 text-xs text-sim-secondary">
-                {run.source.oxideNm} nm oxide - {run.source.centerRate} to{' '}
-                {run.source.edgeRate} nm/min - {run.source.rateSource}
+                {run.source.oxideNm} nm oxide -{' '}
+                {run.source.measurementMap
+                  ? 'Coordinate rate field'
+                  : `${run.source.centerRate} to ${run.source.edgeRate} nm/min`}{' '}
+                - {run.source.rateSource}
               </p>
               <button
                 className="mt-3"
@@ -836,16 +846,21 @@ function Experiment({
               </button>
             </section>
           )}
+          <MeasurementStudy
+            recipe={recipe}
+            apply={model.applyMap}
+            disabled={model.busy || !model.valid}
+          />
           <details className="md:col-span-full">
             <summary className="cursor-pointer font-semibold">
               Model assumptions
             </summary>
             <p className="mt-2 text-xs leading-relaxed">
               Reaction-limited isotropic oxide removal at constant bath
-              conditions. Center and edge rates interpolate radially at die
-              centers. A 2 mm exclusion surrounds complete dies. Silicon and
-              intact resist are ideal stops. Each die contains the same
-              patterned process cell.
+              conditions. The default field varies with radius. A fitted wafer
+              map also models X and Y gradients at each die center. A 2 mm
+              exclusion surrounds complete dies. Silicon and intact resist are
+              ideal stops. Each die contains the same patterned process cell.
             </p>
           </details>
         </div>

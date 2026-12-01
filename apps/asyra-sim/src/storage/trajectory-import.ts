@@ -1,3 +1,4 @@
+import { parseCsv, CsvResourceError, type CsvRow } from '../domain/csv'
 import { hasExactOwnKeys } from '../domain/records'
 import {
   normalizeTrajectorySource,
@@ -45,11 +46,6 @@ export interface TrajectoryImportPreview {
   previewRows: readonly Readonly<Record<string, string>>[]
 }
 
-interface CsvRow {
-  line: number
-  cells: string[]
-}
-
 export const TRAJECTORY_IMPORT_LIMITS = Object.freeze({
   csvBytes: 8 * 1024 * 1024,
   jsonBytes: 1024 * 1024,
@@ -85,113 +81,6 @@ const emptyPreview = (
 
 const byteLength = (text: string): number =>
   new TextEncoder().encode(text).length
-
-class CsvResourceError extends Error {
-  constructor(
-    readonly code: string,
-    message: string
-  ) {
-    super(message)
-  }
-}
-
-function parseCsv(text: string): CsvRow[] {
-  const rows: CsvRow[] = []
-  let cells: string[] = [],
-    field = '',
-    line = 1,
-    rowLine = 1,
-    quoted = false,
-    closedQuote = false
-
-  const checkCapacity = () => {
-    if (rows.length >= TRAJECTORY_IMPORT_LIMITS.keyframes + 1) {
-      throw new CsvResourceError(
-        'too-many-rows',
-        `CSV exceeds ${TRAJECTORY_IMPORT_LIMITS.keyframes} trajectory rows.`
-      )
-    }
-
-    if (cells.length >= TRAJECTORY_IMPORT_LIMITS.columns) {
-      throw new CsvResourceError(
-        'too-many-columns',
-        `CSV exceeds ${TRAJECTORY_IMPORT_LIMITS.columns} columns.`
-      )
-    }
-  }
-
-  const finishField = () => {
-    checkCapacity()
-    cells.push(field.trim())
-    field = ''
-    closedQuote = false
-  }
-
-  const finishRow = () => {
-    finishField()
-    rows.push({ line: rowLine, cells })
-    cells = []
-    rowLine = line + 1
-  }
-
-  for (let index = 0; index < text.length; index++) {
-    checkCapacity()
-    const character = text[index]
-
-    if (quoted) {
-      if (character === '"') {
-        if (text[index + 1] === '"') {
-          field += '"'
-          index++
-        } else {
-          quoted = false
-          closedQuote = true
-        }
-      } else {
-        field += character
-        if (character === '\n') {
-          line++
-        }
-      }
-
-      continue
-    }
-
-    if (character === '"') {
-      if (field.length || closedQuote) {
-        throw new Error(`Unexpected quote on CSV line ${line}`)
-      }
-
-      quoted = true
-    } else if (character === ',') {
-      finishField()
-    } else if (character === '\n') {
-      finishRow()
-      line++
-    } else if (character === '\r') {
-      if (text[index + 1] !== '\n') {
-        finishRow()
-        line++
-      }
-    } else {
-      if (closedQuote && !/\s/.test(character)) {
-        throw new Error(`Unexpected content after quote on CSV line ${line}`)
-      }
-
-      field += character
-    }
-  }
-
-  if (quoted) {
-    throw new Error(`Unclosed quote on CSV line ${line}`)
-  }
-
-  if (field.length || cells.length || !rows.length) {
-    finishRow()
-  }
-
-  return rows
-}
 
 function validateMapping(
   mapping: unknown,
@@ -292,7 +181,12 @@ export function prepareTrajectoryCsv(text: string): PreparedTrajectoryCsv {
   let rows: CsvRow[]
 
   try {
-    rows = parseCsv(text.replace(/^\uFEFF/, ''))
+    rows = parseCsv(
+      text.replace(/^\uFEFF/, ''),
+      TRAJECTORY_IMPORT_LIMITS.keyframes,
+      TRAJECTORY_IMPORT_LIMITS.columns,
+      'trajectory'
+    )
   } catch (error) {
     return rejectedCsv(
       diagnostic(

@@ -144,6 +144,35 @@ Rate variation is an assumed envelope, and the displayed source belongs to
 the inspected recipe. This read-only study is independent of the playback
 fraction, and does not create retained results or dispatch the Worker.
 
+### Coordinate measurement study
+
+Import local CSV under Recipe and saved runs. Coordinates are in millimetres
+from the wafer center in the orientation of the die map. Each labeled wafer
+and coordinate has one row. The row declares fit or check, initial and final
+oxide thickness in nm, exposure in seconds and optional top lateral recession
+per mask edge in nm from an independent patterned cross-section. A wafer ID
+override reserves every site of that wafer. Other rows keep their assigned roles.
+Fit partial film losses only. Predict remaining film at each check row using
+its own starting film and time, including fully cleared endpoints. Lateral
+measurements are used only for comparison. Report signed prediction minus
+measurement, bias, RMS and maximum absolute residual separately for each
+observable. Compare the held-out oxide RMS to a radial-only fit on the same
+training rows. Plot signed oxide errors by wafer in the original XY frame.
+Show the checked locations, measured and predicted values, and
+export the split, field coefficients, inputs and residuals together.
+
+Fit the empirical rate in nm/min by equal-weight least squares on
+[1, (x²+y²)/R², x/R, y/R], with R equal to the wafer radius less 2 mm.
+Require four independent fit directions in this basis, at least one held-out
+observation and supported positive rates across the usable disk. Refuse invalid
+or ill-conditioned inputs before altering the recipe. Applying publishes one
+undoable recipe edit. The raw map and split travel with the recipe, retained
+runs and portable projects. Playback, material geometry and exposure screening
+read the same fitted field. Manual rate, provenance or diameter changes detach
+the map. Demonstration measurements are explicitly synthetic. The field
+describes spatial variation under the measured conditions and does not resolve
+transient bath flow.
+
 ### External check of vertical oxide removal
 
 At implementation revision `f34aeaed1`, run the default wafer for 60 s and

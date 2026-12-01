@@ -898,3 +898,183 @@ test('W11 screens whole-second times against clearance and lateral travel withou
   await limit.fill('650')
   await expect(result).toHaveText('368–390 s')
 })
+
+test('W12 imports coordinate measurements, reserves a wafer and reopens its fitted field', async ({
+  page
+}, info) => {
+  await page.goto('/?example=wafer')
+  await openTools(page, 'Recipe and saved runs')
+  await openTools(page, 'Calibrate from a wafer map')
+  const panel = page.getByRole('region', {
+    name: 'Coordinate measurement study'
+  })
+  const csv = [
+    'wafer,x_mm,y_mm,before_nm,after_nm,seconds,use,side_etch_nm',
+    'A,0,0,500,400,60,fit,',
+    'A,24,0,500,396,60,fit,',
+    'A,-24,0,500,412,60,fit,',
+    'A,0,24,500,408,60,fit,',
+    'A,0,-24,500,400,60,fit,',
+    'B,-24,24,500,422,60,fit,79',
+    'B,24,-24,500,394,60,check,106'
+  ].join('\n')
+  const file = panel.getByLabel('Measurement CSV file')
+
+  await file.setInputFiles({
+    name: 'lot-study.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv)
+  })
+  await panel.getByLabel('Study reference').fill('Fixture lot study')
+  await panel.getByLabel('Reserve entire wafer').fill('B')
+  await panel.getByRole('button', { name: 'Analyze measurements' }).click()
+  await expect(panel.getByText('5 fit sites - 2 check sites')).toBeVisible()
+  await expect(panel.getByRole('row', { name: /Opening oxide/ })).toContainText(
+    '2.00'
+  )
+  await expect(
+    panel.getByRole('row', { name: /Lateral recession/ })
+  ).toContainText('1.58')
+  const download = page.waitForEvent('download')
+
+  await panel.getByRole('button', { name: 'Export measurement report' }).click()
+  const path = await (await download).path()
+
+  if (!path) {
+    throw new Error('Missing coordinate measurement report')
+  }
+
+  const report = JSON.parse(await readFile(path, 'utf8'))
+
+  expect(report.input).toEqual({ csv, holdoutWafer: 'B' })
+  expect(
+    report.analysis.checks.map((s: { residualNm: number }) => s.residualNm)
+  ).toEqual([-2, 2])
+  await panel.getByRole('button', { name: 'Apply field to recipe' }).click()
+  await expect(page.getByLabel('Rate provenance')).toHaveValue(
+    'Fixture lot study'
+  )
+  await panel.getByText('Inspect check sites (2)').click()
+  await expect(
+    panel.getByRole('img', { name: 'Oxide residual map for wafer B' })
+  ).toBeVisible()
+  await expect(panel.getByText(/14.00 nm RMS oxide error/)).toBeVisible()
+  await panel.screenshot({ path: info.outputPath('coordinate-study.png') })
+  await openTools(page, 'Find etch time')
+  await page.getByLabel('Maximum lateral etch per side (nm)').fill('650')
+  await expect(page.getByLabel('Modeled exposure window')).toHaveText(
+    'No feasible time'
+  )
+  await expect(page.getByLabel('Clearance requires')).toHaveText(
+    '410 s or longer'
+  )
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await expect(page.getByLabel('Rate provenance')).toHaveValue(
+    'Engineering assumption'
+  )
+  await expect(page.getByLabel('Modeled exposure window')).toHaveText(
+    '368–390 s'
+  )
+  await page.getByRole('button', { name: 'Redo', exact: true }).click()
+  await expect(page.getByLabel('Clearance requires')).toHaveText(
+    '410 s or longer'
+  )
+  await page.getByRole('button', { name: 'Run wafer etch' }).click()
+  await expect(
+    page.getByLabel('Retained wafer run').locator('option')
+  ).toHaveCount(1)
+  await page.getByRole('button', { name: 'After strip' }).click()
+  await openTools(page, 'Wafer map and measurements')
+  const selected = page.getByLabel('Inspect die', { exact: true })
+
+  await selected.selectOption({ label: 'X -20, Y 20 mm' })
+  await expect(page.getByTestId('site-material')).toHaveText('Residual oxide')
+  await selected.selectOption({ label: 'X 20, Y -20 mm' })
+  await expect(page.getByTestId('site-material')).toHaveText('Exposed silicon')
+  await expect(page.getByTestId('persistence-status')).toContainText(
+    'Saved locally'
+  )
+  await page.reload()
+  await openTools(page, 'Recipe and saved runs')
+  await openTools(page, 'Calibrate from a wafer map')
+  await expect(panel.getByText('5 fit sites - 2 check sites')).toBeVisible()
+  await page.getByRole('button', { name: 'Projects', exact: true }).click()
+  const projectDownload = page.waitForEvent('download')
+
+  await page
+    .getByRole('button', { name: 'Export project', exact: true })
+    .click()
+  const archive = await (await projectDownload).path()
+
+  if (!archive) {
+    throw new Error('Missing portable measurement project')
+  }
+
+  await page
+    .getByLabel('Portable project file', { exact: true })
+    .setInputFiles({
+      name: 'measured.json',
+      mimeType: 'application/json',
+      buffer: await readFile(archive)
+    })
+  await expect(page.getByTestId('project-import-preview')).toContainText(
+    '1 retained run'
+  )
+  page.once('dialog', (dialog) => dialog.accept())
+  await page
+    .getByRole('button', { name: 'Import and replace current project' })
+    .click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await openTools(page, 'Recipe and saved runs')
+  await openTools(page, 'Calibrate from a wafer map')
+  await expect(panel.getByText('5 fit sites - 2 check sites')).toBeVisible()
+  await file.setInputFiles({
+    name: 'broken.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('wrong,header')
+  })
+  await panel.getByRole('button', { name: 'Analyze measurements' }).click()
+  await expect(panel.getByRole('alert')).toContainText('headers')
+  await expect(
+    panel.getByRole('button', { name: 'Apply field to recipe' })
+  ).toHaveCount(0)
+  await expect(page.getByLabel('Rate provenance')).toHaveValue(
+    'Fixture lot study'
+  )
+})
+
+test('W13 compares synthetic check sites on desktop and mobile', async ({
+  page
+}, info) => {
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 850 })
+    await page.goto('/?example=wafer')
+    await openTools(page, 'Recipe and saved runs')
+    await openTools(page, 'Calibrate from a wafer map')
+    const panel = page.getByRole('region', {
+      name: 'Coordinate measurement study'
+    })
+
+    await panel.getByRole('button', { name: 'Load synthetic example' }).click()
+    await panel.getByRole('button', { name: 'Analyze measurements' }).click()
+    await expect(panel.getByText(/14.00 nm RMS oxide error/)).toBeVisible()
+    await panel.getByText('Inspect check sites (2)').click()
+    const map = panel.getByRole('img', {
+      name: 'Oxide residual map for wafer B'
+    })
+
+    await expect(map.locator('circle').nth(1)).toHaveAttribute('cx', '-24')
+    await expect(map.locator('circle').nth(1)).toHaveAttribute('cy', '-24')
+    await expect(
+      panel.getByText(/422 measured, 420.00 predicted/)
+    ).toBeVisible()
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth
+      )
+    ).toBe(true)
+    await panel.screenshot({
+      path: info.outputPath('check-sites-' + width + '.png')
+    })
+  }
+})

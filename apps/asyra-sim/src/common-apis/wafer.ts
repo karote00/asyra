@@ -95,6 +95,10 @@ export function waferRunReader(core: Core) {
         Object.freeze(value.sites)
         value.source.mask.forEach(Object.freeze)
         Object.freeze(value.source.mask)
+        if (value.source.measurementMap) {
+          Object.freeze(value.source.measurementMap)
+        }
+
         Object.freeze(value.source)
         run = Object.freeze(value)
       }
