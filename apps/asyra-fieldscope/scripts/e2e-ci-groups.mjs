@@ -48,6 +48,8 @@ export const CI_E2E_GROUPS = [
       'e2e/arm-bench.spec.ts',
       'e2e/whole-robot.spec.ts',
       'e2e/harvester-recovery.spec.ts',
+      'e2e/harvester-planted-harvest.spec.ts',
+      'e2e/harvester-supported-bend.spec.ts',
       'e2e/harvester-leaf-release.spec.ts',
       'e2e/harvester-approach.spec.ts',
       'e2e/harvester-lane-history.spec.ts',

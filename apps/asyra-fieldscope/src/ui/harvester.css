@@ -166,3 +166,9 @@
   border-radius: 0.35rem;
   pointer-events: none;
 }
+
+.machine-harvest-stage {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}

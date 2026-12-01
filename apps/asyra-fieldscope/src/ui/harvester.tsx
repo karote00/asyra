@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import type { HarvestContact } from '../engine/harvester-contact'
 import type { MessageKey } from './i18n/messages'
 import type { FarmRuntime } from '../runtime/bootstrap'
+import type { HarvestMotion, HarvestStage } from '../engine/harvester-rehearsal'
 import type { HarvestStation } from '../engine/harvester-field'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -9,7 +10,7 @@ import {
   initialSession,
   inBasket,
   advance,
-  actuate,
+  bendSupportedFruit,
   equip,
   poseArm,
   armLimits,
@@ -54,6 +55,7 @@ const obstacleLabels = {
   arm: 'machine.arm',
   chassis: 'machine.part.chassis',
   path: 'machine.path',
+  pedicel: 'machine.pedicelLimit',
   withdraw: 'machine.withdraw'
 } as const
 
@@ -108,7 +110,7 @@ export function Harvester(
 
   return props.station ? (
     <OperatingHarvester
-      key={String(props.station.fixedStance)}
+      key={props.station.paired ? 'paired' : String(props.station.fixedStance)}
       {...props}
       station={props.station}
     />
@@ -147,6 +149,12 @@ function OperatingHarvester({
     id: string
     offset: number
   } | null>(null)
+  const [sequence, setSequence] = useState<{
+    expected: Session
+    remaining: HarvestMotion[]
+    completed?: HarvestStage
+  } | null>(null)
+  const [planning, setPlanning] = useState(false)
   const heldLeaf = useRef<Parameters<Operation['flexLeaf']>[0] | null>(null)
   const leafAmount = useRef(0)
   const [part, setPart] = useState<ReviewPart | null>(null)
@@ -306,17 +314,23 @@ function OperatingHarvester({
     f = s.fruit
   const locked = direction !== 0 || moving
 
+  const stanceLabel = station.fixedStance
+    ? 'machine.stationary'
+    : 'machine.walk'
   const sharedBusy = busyArm !== null
   const armLocked = locked || busyArm === index
 
-  function fixedApproach(op: Operation, owner: number) {
+  function fixedApproach(op: Operation, owner: number, support = false) {
     setBusyArm(owner)
     setLeafState(null)
     setOut(false)
     setBlocked(null)
     setRecovery(null)
     let baseline = current.current
-    let search = op.clearance.directions(baseline, owner)
+    const directions = support
+      ? op.clearance.supportDirections
+      : op.clearance.directions
+    let search = directions(baseline, owner)
     let retried = false
 
     function armPose(pose: Session) {
@@ -325,12 +339,16 @@ function OperatingHarvester({
 
       arms[owner] = pose.arms[owner]
 
-      return { ...live, arms }
+      return {
+        ...live,
+        arms,
+        fruit: support && pose.fruit.holder === owner ? pose.fruit : live.fruit
+      }
     }
 
     function retry() {
       baseline = current.current
-      search = op.clearance.directions(baseline, owner)
+      search = directions(baseline, owner)
       retried = true
       setRecovery({ arm: owner, phase: 'searching' })
       animation.current = requestAnimationFrame(step)
@@ -338,11 +356,18 @@ function OperatingHarvester({
 
     function advanceRoute(path: Session[], n: number) {
       if (n === path.length) {
-        op.showApproach(owner)
-        setIndication('reached')
+        if (support) {
+          op.focus(true)
+        } else {
+          op.showApproach(owner)
+          setIndication('reached')
+        }
+
         setDetail(true)
         setBusyArm(null)
-        if (retried) {
+        if (support) {
+          setRecovery(null)
+        } else if (retried) {
           setRecovery({ arm: owner, phase: 'resumed' })
         }
 
@@ -660,23 +685,139 @@ function OperatingHarvester({
     }
   }
 
+  function inspectHarvest() {
+    const op = view.current
+
+    if (!op) {
+      return
+    }
+
+    clearIndication()
+    setBlocked(null)
+    setSequence(null)
+    const start = current.current
+    const search = op.clearance.rehearse(start)
+
+    setMoving(true)
+    setPlanning(true)
+
+    function tick() {
+      const next = search.next()
+
+      if (!next.done) {
+        animation.current = requestAnimationFrame(tick)
+
+        return
+      }
+
+      setMoving(false)
+      setPlanning(false)
+      if (next.value.blocked) {
+        setBlocked(next.value.blocked)
+        const hit = next.value.collision
+
+        if (hit) {
+          op?.showApproach(hit.arm, hit.contact)
+          setIndication(hit.contact)
+          setDetail(true)
+        }
+
+        return
+      }
+
+      setSequence({ expected: start, remaining: next.value.stages })
+    }
+
+    animation.current = requestAnimationFrame(tick)
+  }
+
+  function operateStage() {
+    if (!sequence || sequence.expected !== current.current) {
+      return
+    }
+
+    const [next, ...remaining] = sequence.remaining
+
+    if (!next) {
+      return
+    }
+
+    select(
+      ['stageBlade', 'sever', 'withdrawBlade'].includes(next.stage) ? 1 : 0
+    )
+    setMode('arm')
+    play(next.path, () => {
+      setSequence({
+        expected: current.current,
+        remaining,
+        completed: next.stage
+      })
+      view.current?.focus(true)
+      setDetail(true)
+    })
+  }
+
+  function supportFruit() {
+    const operation = view.current
+
+    if (!operation) {
+      return
+    }
+
+    clearIndication()
+    fixedApproach(operation, index, true)
+  }
+
+  function flexFruit(mm: number | null) {
+    const start = current.current
+    const operation = view.current
+
+    if (!operation || !start.fruit.supportPose) {
+      return
+    }
+
+    const relative = start.fruit.bend?.tip ?? [0, 0, 0]
+    const yaw = (start.fruit.supportPose.yaw * Math.PI) / 180
+    const inward =
+      mm === null
+        ? 0
+        : -relative[0] * Math.cos(yaw) + relative[2] * Math.sin(yaw) + mm / 1000
+    const next = structuredClone(start)
+
+    if (!bendSupportedFruit(next, index, inward)) {
+      setBlocked('pedicel')
+
+      return
+    }
+
+    const reason = operation.clearance.check(start, next)
+
+    clearIndication()
+    if (reason) {
+      setBlocked(reason)
+
+      return
+    }
+
+    play([next])
+  }
+
   function releaseFruit(value: number) {
     const start = current.current
 
-    const released = structuredClone(start)
+    const operation = view.current
 
-    actuate(released, index, value)
+    if (!operation) {
+      return
+    }
+
+    const released = operation.clearance.toolStroke(start, index, value)
+
     if (
       sharedBusy &&
       (released.fruit.holder !== start.fruit.holder ||
         released.fruit.cut !== start.fruit.cut)
     ) {
-      return
-    }
-
-    const operation = view.current
-
-    if (!operation) {
       return
     }
 
@@ -880,9 +1021,7 @@ function OperatingHarvester({
         </section>
         <fieldset disabled={!!part}>
           <section>
-            <h2>
-              {t(station.fixedStance ? 'machine.stationary' : 'machine.walk')}
-            </h2>
+            <h2>{t(station.paired ? 'machine.paired' : stanceLabel)}</h2>
             <button
               className="bench-secondary"
               disabled={locked || sharedBusy || f.cut || f.holder !== null}
@@ -894,6 +1033,44 @@ function OperatingHarvester({
                   : 'machine.startFixed'
               )}
             </button>
+            {!station.paired && (
+              <button
+                disabled={locked || sharedBusy || f.cut || f.holder !== null}
+                onClick={() => runtime.setFixedStance(true, true)}
+              >
+                {t('machine.startPaired')}
+              </button>
+            )}
+            {station.paired && (
+              <div className="machine-harvest-stage" aria-live="polite">
+                {planning && <span>{t('machine.checkingHarvest')}</span>}
+                {sequence?.expected === s && sequence.completed && (
+                  <span data-completed={sequence.completed}>
+                    {t('machine.stageCompleted', {
+                      stage: t(`machine.harvest.${sequence.completed}`)
+                    })}
+                  </span>
+                )}
+                {sequence?.expected === s && sequence.remaining.length > 0 ? (
+                  <button
+                    disabled={locked || sharedBusy}
+                    onClick={operateStage}
+                  >
+                    {t(`machine.harvest.${sequence.remaining[0].stage}`)}
+                  </button>
+                ) : (
+                  !f.cut &&
+                  f.holder === null && (
+                    <button
+                      disabled={locked || sharedBusy}
+                      onClick={inspectHarvest}
+                    >
+                      {t('machine.checkHarvest')}
+                    </button>
+                  )
+                )}
+              </div>
+            )}
             <div className="bench-actions">
               {(
                 [
@@ -1049,6 +1226,46 @@ function OperatingHarvester({
                       >
                         {t('machine.aim')}
                       </button>
+                      {s.target?.pedicel &&
+                        arm.tool === 'gripper' &&
+                        !f.cut &&
+                        f.holder === null && (
+                          <button
+                            disabled={sharedBusy || arm.stroke !== 0}
+                            onClick={supportFruit}
+                          >
+                            {t('machine.supportFruit')}
+                          </button>
+                        )}
+                      {s.target?.pedicel && f.holder === index && !f.cut && (
+                        <>
+                          <output>
+                            {t('machine.bendDistance', {
+                              mm: (
+                                Math.hypot(...(f.bend?.tip ?? [0, 0, 0])) * 1000
+                              ).toFixed(1)
+                            })}
+                          </output>
+                          <button
+                            disabled={sharedBusy}
+                            onClick={() => flexFruit(1)}
+                          >
+                            {t('machine.tipIn')}
+                          </button>
+                          <button
+                            disabled={sharedBusy}
+                            onClick={() => flexFruit(-1)}
+                          >
+                            {t('machine.tipOut')}
+                          </button>
+                          <button
+                            disabled={sharedBusy || !f.bend}
+                            onClick={() => flexFruit(null)}
+                          >
+                            {t('machine.restoreStem')}
+                          </button>
+                        </>
+                      )}
                       {f.cut &&
                         f.holder === index &&
                         !inBasket(s, f.position) && (
@@ -1086,6 +1303,8 @@ function OperatingHarvester({
                 clearIndication()
                 cancelAnimationFrame(animation.current)
                 setMoving(false)
+                setSequence(null)
+                setPlanning(false)
                 setBusyArm(null)
                 heldLeaf.current = null
                 view.current?.restoreLeaf()

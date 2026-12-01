@@ -135,7 +135,7 @@ are not reinterpreted as a passing runtime admission.
 
 ## Active operating-runtime sequence
 
-The fixed-stance W3 approach, recovery and leaf-release stage merged in PR #386. The next installed-robot task is the [supported harvest of one planted tomato](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md#supported-harvest-of-one-planted-tomato). Its acceptance case runs from the selected source fruit to the mounted basket in the original greenhouse.
+The fixed-stance W3 approach, recovery and leaf-release stage merged in PR #386. The installed-robot continuation implements the [supported harvest of one planted tomato](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md#supported-harvest-of-one-planted-tomato). The paired-stance operating proof takes a source-selected ripe tomato through measured support, severing, withdrawal, loaded transport and deposit in the mounted basket. The adjacent-source rejection and the reversible pedicel exercise retain their separate Flow Inspector evidence. Field calibration of pedicel compliance and gripping forces remains open.
 
 
 1. **Contract reset - this slice.** Align the product, hardware, Inspector, API

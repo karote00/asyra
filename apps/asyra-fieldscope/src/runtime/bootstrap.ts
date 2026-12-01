@@ -11,6 +11,7 @@ import {
 import { approachIndicator } from '../engine/harvester-indicator'
 import type { HarvestContact } from '../engine/harvester-contact'
 import {
+  harvestCutPoint,
   initialSession,
   type Point,
   type Session
@@ -135,6 +136,7 @@ export async function bootstrap(
 
   const stationListeners = new Set<() => void>()
   let fixedStance = false
+  let pairedStance = false
   let operation: Awaited<ReturnType<typeof installOperation>> | undefined
   let pending: ReturnType<typeof installOperation> | undefined
   let parked: Group | undefined
@@ -154,7 +156,8 @@ export async function bootstrap(
       geometry.getScene(),
       config,
       view,
-      fixedStance
+      fixedStance,
+      pairedStance
     )
 
     installation.visible = !!station
@@ -258,7 +261,11 @@ export async function bootstrap(
       parked.visible = false
     }
 
-    installation.add(rig.machine, split.moving)
+    installation.add(rig.machine, split.moving, split.stem)
+    const cutMarker = approachIndicator([0, 0, 0], 0.003)
+
+    cutMarker.visible = false
+    installation.add(cutMarker)
     let indicator: Group | undefined
 
     function clearIndicator() {
@@ -396,10 +403,12 @@ export async function bootstrap(
         restoreLeaf()
         const replacement = separateHarvestFruit(farm, target)
 
+        split.stem.removeFromParent()
+        release(split.stem)
         split.moving.removeFromParent()
         release(split.moving)
         split = replacement
-        installation.add(replacement.moving)
+        installation.add(replacement.moving, replacement.stem)
         active = target
         clearance = createHarvestClearance(farm, active, rig)
         const fresh = initialSession(active.target)
@@ -418,6 +427,15 @@ export async function bootstrap(
         session = next
         rig.update(next)
         split.moving.position.set(...next.fruit.position)
+        split.updateStem(next.fruit.bend)
+        cutMarker.visible =
+          !!next.target?.pedicel &&
+          next.fruit.holder !== null &&
+          !next.fruit.cut
+        if (cutMarker.visible) {
+          cutMarker.position.set(...harvestCutPoint(next))
+        }
+
         invalidate()
       },
 
@@ -437,6 +455,29 @@ export async function bootstrap(
           return
         }
 
+        const target = session.target
+
+        if (
+          session.fruit.holder !== null &&
+          target?.pedicel &&
+          Math.hypot(
+            ...session.fruit.position.map((v, i) => v - target.center[i])
+          ) < 0.02
+        ) {
+          const [x, y, z] = harvestCutPoint(session).map(
+            (v, i) => v + origin[i]
+          )
+
+          publishCamera({
+            ...camera,
+            target: [x, y, z],
+            position: [x - 0.15, y + 0.018, z - 0.065],
+            fov: 43
+          })
+
+          return
+        }
+
         const [x, y, z] = session.fruit.position.map(
           (v, i) => v + source.origin[i]
         )
@@ -452,7 +493,12 @@ export async function bootstrap(
       dispose() {
         restoreLeaf()
         clearIndicator()
-        for (const object of [rig.machine, split.moving]) {
+        for (const object of [
+          rig.machine,
+          split.moving,
+          split.stem,
+          cutMarker
+        ]) {
           object.removeFromParent()
           release(object)
         }
@@ -913,14 +959,19 @@ export async function bootstrap(
         }
       },
 
-      setFixedStance(value: boolean) {
+      setFixedStance(value: boolean, paired = false) {
         const fruit = operation?.getSession().fruit
 
-        if (value === fixedStance || fruit?.cut || fruit?.holder != null) {
+        if (
+          (value === fixedStance && paired === pairedStance) ||
+          fruit?.cut ||
+          fruit?.holder != null
+        ) {
           return
         }
 
         fixedStance = value
+        pairedStance = value && paired
         station = placeHarvester()
         stationListeners.forEach((listener) => listener())
         referenceCamera = cameraPreset('inside', config, station)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { PedicelBend } from '../domain/harvester-pedicel'
 import { createLayout } from '../domain/greenhouse'
 import {
   configurationSite,
@@ -16,11 +17,92 @@ import type { PreparedScene, SceneFruit } from '../render-app/site-geometry'
 import type { ViewState } from '../render-app/site-projection'
 import type { HarvestTarget, Point } from '../domain/harvester-session'
 
+/** The two plant-side segments immediately precede the selected cut ring in its source tube. */
+export function sourcePedicel(fruit: SceneFruit) {
+  const cut = fruit.source.cutSite
+
+  if (
+    cut?.kind !== 'synthetic-source-boundary' ||
+    fruit.model.species !== 'tomato-yu-nu'
+  ) {
+    return
+  }
+
+  const stems = fruit.model.parts.find(
+    (part) => part.id === cut.boundary.partId
+  )
+  const range = stems?.patches.find(
+    (patch) => patch.id === cut.boundary.plantPatchId
+  )?.source.ranges[0]
+
+  if (!stems || !range || stems.shape.kind !== 'triangles') {
+    return
+  }
+
+  const ring = cut.boundary.sourceVertexIndices
+  const first = ring[0] - 2 * ring.length
+  const positions = stems.shape.positions
+
+  const center = (start: number) => {
+    const sum = new T.Vector3()
+
+    for (let j = 0; j < ring.length; j++) {
+      sum.add(new T.Vector3().fromArray(positions, 3 * (start + j)))
+    }
+
+    return sum.divideScalar(ring.length)
+  }
+
+  const root = center(first)
+  const radius = Math.max(
+    ...ring.map((_, j) =>
+      new T.Vector3().fromArray(positions, 3 * (first + j)).distanceTo(root)
+    )
+  )
+
+  return {
+    first,
+    size: ring.length,
+    radius,
+    from: range.indexStart - range.indexCount,
+    until: range.indexStart + range.indexCount,
+    root,
+    joint: center(first + ring.length)
+  }
+}
+
+function plantedTarget(fruit: SceneFruit, origin: T.Vector3): HarvestTarget {
+  const cut = fruit.source.cutSite
+
+  if (cut?.kind !== 'synthetic-source-boundary') {
+    throw new Error('Missing source cut ring')
+  }
+
+  const matrix = new T.Matrix4().makeRotationY(fruit.plant.yaw)
+
+  matrix.setPosition(new T.Vector3(...fruit.plant.position).sub(origin))
+  const tube = sourcePedicel(fruit)
+
+  return {
+    center: new T.Vector3(...fruit.position).sub(origin).toArray(),
+    cutSite: new T.Vector3(...cut.position).applyMatrix4(matrix).toArray(),
+    radius: fruit.source.radius,
+    halfHeight: fruit.source.length / 2,
+    ...(tube && {
+      pedicel: {
+        root: tube.root.applyMatrix4(matrix).toArray(),
+        joint: tube.joint.applyMatrix4(matrix).toArray()
+      }
+    })
+  }
+}
+
 export function selectHarvestStation(
   scene: PreparedScene,
   config: FarmConfiguration,
   view: ViewState,
-  fixedStance = false
+  fixedStance = false,
+  paired = false
 ) {
   const site = configurationSite(config)
   const rows = createPlantingRows(config)
@@ -53,7 +135,7 @@ export function selectHarvestStation(
       }
 
       return right - left >= 2 * walkingFootprint.halfWidth
-        ? [{ strip, x: (left + right) / 2 }]
+        ? [{ strip, left, x: (left + right) / 2 }]
         : []
     })
   const lane = lanes.find((lane) => lane.strip.bay === tomatoBay) ?? lanes[0]
@@ -64,10 +146,13 @@ export function selectHarvestStation(
     return undefined
   }
 
+  const workingX = paired
+    ? Math.max(lane.left + walkingFootprint.halfWidth, lane.x - 0.14)
+    : lane.x
   const nearZ = fixedStance
-    ? from
+    ? Math.min(until, from + (paired ? 0.2 : 0))
     : Math.max(from, Math.min(until, site.postSpacing / 2))
-  const origin: Point = [lane.x, 0, nearZ]
+  const origin: Point = [workingX, 0, nearZ]
   let selected: SceneFruit | undefined
   let target: HarvestTarget | null = null
   let score = Infinity
@@ -90,31 +175,19 @@ export function selectHarvestStation(
 
       const [x, y, z] = fruit.position
       const stopZ = fixedStance
-        ? from
+        ? nearZ
         : Math.min(until, Math.max(from, z + 0.22))
-      const cost = Math.hypot(
-        (x - lane.x) * 3,
-        (y - 1.02) * 2.4,
-        (z - nearZ) * 0.32
-      )
+      // Prefer a ripe source in the commissioned reach envelope of the paired stance.
+      const cost = paired
+        ? Math.hypot(x - workingX - 0.73, y - 0.62, z - nearZ + 0.83)
+        : Math.hypot((x - lane.x) * 3, (y - 1.02) * 2.4, (z - nearZ) * 0.32)
 
       if (cost >= score) {
         continue
       }
 
-      const offset = new T.Vector3(lane.x, 0, stopZ)
-      const transform = new T.Matrix4().makeRotationY(fruit.plant.yaw)
-
-      transform.setPosition(...fruit.plant.position)
-      const candidate: HarvestTarget = {
-        radius: fruit.source.radius,
-        halfHeight: fruit.source.length / 2,
-        center: new T.Vector3(x, y, z).sub(offset).toArray(),
-        cutSite: new T.Vector3(...stem.position)
-          .applyMatrix4(transform)
-          .sub(offset)
-          .toArray()
-      }
+      const offset = new T.Vector3(workingX, 0, stopZ)
+      const candidate = plantedTarget(fruit, offset)
       const pose = initialSession(candidate)
 
       if (!aim(pose, 0) || !aim(pose, 1)) {
@@ -139,6 +212,7 @@ export function selectHarvestStation(
   return {
     cameraDepth,
     fixedStance,
+    paired,
     bay: lane.strip.bay,
     origin,
     selected,
@@ -184,24 +258,7 @@ export function harvestCandidates(
         return []
       }
 
-      const cutSite = new T.Vector3(...cut.position)
-        .applyAxisAngle(new T.Vector3(0, 1, 0), selected.plant.yaw)
-        .add(new T.Vector3(...selected.plant.position))
-        .sub(origin)
-        .toArray()
-
-      return [
-        {
-          ...station,
-          selected,
-          target: {
-            center: center.toArray(),
-            cutSite,
-            radius: selected.source.radius,
-            halfHeight: selected.source.length / 2
-          }
-        }
-      ]
+      return [{ ...station, selected, target: plantedTarget(selected, origin) }]
     })
     .sort((a, b) => {
       const score = (s: typeof a) =>
@@ -249,6 +306,10 @@ export function separateHarvestFruit(
 ) {
   const selected = station.selected
   const moving = new T.Group()
+  const stem = new T.Group()
+  const tube = selected && sourcePedicel(selected)
+  let deform: ((bend: PedicelBend | null) => void) | undefined
+
   const meshes = scene.meshes.flatMap((item) => {
     const d = item.descriptor
     const prefix =
@@ -275,6 +336,65 @@ export function separateHarvestFruit(
     const others = d.instances.filter(
       (instance) => !instance.position.every((v, i) => v === plant.position[i])
     )
+    const flexible = part.id === 'stems' ? tube : undefined
+
+    if (flexible) {
+      const { first, size, from, until } = flexible
+      const shape = d.shape
+      const indices = shape.indices.slice(from, until).map((i) => i - first)
+      const positions = shape.positions.slice(first * 3, (first + 3 * size) * 3)
+      const g = geometry({
+        ...shape,
+        indices,
+        positions,
+        normals: undefined,
+        uvs: undefined,
+        colors: shape.colors?.slice(first * 3, (first + 3 * size) * 3)
+      })
+      const mesh = new T.Mesh(
+        g,
+        new T.MeshStandardMaterial({
+          color: d.color,
+          vertexColors: !!shape.colors,
+          side: T.DoubleSide
+        })
+      )
+
+      stem.add(mesh)
+      stem.position.set(...plant.position).sub(new T.Vector3(...station.origin))
+      stem.rotation.y = plant.yaw
+      const inverse = new T.Matrix4().makeRotationY(-plant.yaw)
+      const mid = new T.Vector3(),
+        tip = new T.Vector3()
+      let last: PedicelBend | null = null
+
+      deform = (bend) => {
+        if (last === bend || (!last && !bend)) {
+          return
+        }
+
+        last = bend
+        mid.set(...(bend?.joint ?? ([0, 0, 0] as const))).applyMatrix4(inverse)
+        tip.set(...(bend?.tip ?? ([0, 0, 0] as const))).applyMatrix4(inverse)
+        const attr = g.attributes.position
+
+        for (let i = size; i < size * 3; i++) {
+          const v = i < 2 * size ? mid : tip
+
+          attr.setXYZ(
+            i,
+            positions[3 * i] + v.x,
+            positions[3 * i + 1] + v.y,
+            positions[3 * i + 2] + v.z
+          )
+        }
+
+        attr.needsUpdate = true
+        g.computeVertexNormals()
+        g.computeBoundingSphere()
+      }
+    }
+
     const fixed: number[] = []
     const carried: number[] = []
 
@@ -286,7 +406,9 @@ export function separateHarvestFruit(
         k < span.indexStart + span.indexCount;
         k++
       ) {
-        out.push(d.shape.indices[k])
+        if (!flexible || k < flexible.from || k >= flexible.until) {
+          out.push(d.shape.indices[k])
+        }
       }
     }
 
@@ -329,5 +451,11 @@ export function separateHarvestFruit(
 
   moving.position.set(...(station.target?.center ?? [0, 0, 0]))
 
-  return { meshes, moving }
+  return {
+    meshes,
+    moving,
+    stem,
+
+    updateStem: (bend: PedicelBend | null) => deform?.(bend)
+  }
 }
