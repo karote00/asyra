@@ -1,8 +1,13 @@
+import { BoundsIndex, expandBounds } from '../domain/bounds-index'
+import { blocksConnection } from '../domain/connections'
+import { worldBounds } from '../domain/bounds'
+import { routeConnection, type ConnectionRoute } from '../domain/routing'
 import { shapeOutline } from '../domain/outline'
 import { prepareLabel, type LabelLayout } from '../domain/text-layout'
 import { EntityTypes } from '@asyra/utils'
 import {
   arrowEndpoints,
+  resolveAnchor,
   inversePoint,
   transformPoint
 } from '../domain/geometry'
@@ -12,6 +17,7 @@ import {
   BOARD_FRAME,
   DEFAULT_VALUES,
   type Point,
+  type Anchor,
   type BoardNode
 } from '../domain/model'
 
@@ -50,6 +56,16 @@ export class BoardProjection {
 
   readonly geometry = new Map<string, readonly [Point, Point]>()
 
+  readonly routes = new Map<string, ConnectionRoute>()
+
+  private obstacles = new BoundsIndex()
+
+  private routeBounds = new BoundsIndex()
+
+  get routingChecks() {
+    return this.obstacles.checks + this.routeBounds.checks
+  }
+
   geometryBuilds = 0
 
   reads = 0
@@ -80,6 +96,28 @@ export class BoardProjection {
         this.listeners.delete(id)
       }
     }
+  }
+
+  previewConnection(
+    start: Point,
+    end: Point,
+    source: Anchor | null,
+    target: Anchor | null
+  ) {
+    return routeConnection(
+      { start: source, end: target, borderWidth: DEFAULT_VALUES.borderWidth },
+      this.worldNodes,
+      [
+        resolveAnchor(source, start, this.worldNodes),
+        resolveAnchor(target, end, this.worldNodes)
+      ],
+      (bounds) =>
+        this.obstacles.query(bounds).flatMap((id) => {
+          const obstacle = this.obstacles.get(id)
+
+          return obstacle ? [{ id, bounds: obstacle }] : []
+        })
+    )
   }
 
   arrowsForTargets(ids: ReadonlySet<string>) {
@@ -141,6 +179,7 @@ export class BoardProjection {
     let membership = false
     const arrows = new Set<string>()
     const poses = new Set<string>()
+    const obstacleChanges = new Set<string>()
     const orderedParents = new Set<string>()
 
     for (const id of new Set(ids)) {
@@ -243,11 +282,25 @@ export class BoardProjection {
           !changedFields ||
           ['start', 'end', 'points'].some((key) => changedFields.has(key))
 
+        if (
+          !previous ||
+          geometryChanged ||
+          previous.kind !== node.kind ||
+          previous.borderWidth !== node.borderWidth
+        ) {
+          obstacleChanges.add(id)
+        }
+
         if (geometryChanged) {
           poses.add(id)
         }
 
-        if (node.kind === 'arrow' && (geometryChanged || bindingChanged)) {
+        if (
+          node.kind === 'arrow' &&
+          (geometryChanged ||
+            bindingChanged ||
+            previous?.borderWidth !== node.borderWidth)
+        ) {
           for (const endpoint of [previous?.start, previous?.end]) {
             if (endpoint) {
               this.dependents.get(endpoint.targetId)?.delete(id)
@@ -284,6 +337,9 @@ export class BoardProjection {
         this.frameIds.delete(id)
         this.worldNodes.delete(id)
         this.geometry.delete(id)
+        this.routes.delete(id)
+        this.routeBounds.delete(id)
+        obstacleChanges.add(id)
         this.outlines.delete(id)
         if (previous) {
           this.children.get(previous.parentId)?.delete(id)
@@ -374,6 +430,26 @@ export class BoardProjection {
       }
     }
 
+    for (const id of new Set([...poses, ...obstacleChanges])) {
+      const before = this.obstacles.get(id)
+      const node = this.worldNodes.get(id)
+      const after =
+        node && blocksConnection(node)
+          ? expandBounds(worldBounds(node), node.borderWidth / 2)
+          : undefined
+
+      if (before) {
+        this.routeBounds.query(before).forEach((arrow) => arrows.add(arrow))
+      }
+
+      if (after) {
+        this.obstacles.set(id, after)
+        this.routeBounds.query(after).forEach((arrow) => arrows.add(arrow))
+      } else {
+        this.obstacles.delete(id)
+      }
+    }
+
     for (const id of arrows) {
       const node = this.worldNodes.get(id)
 
@@ -384,17 +460,38 @@ export class BoardProjection {
       const resolved = arrowEndpoints(node, this.worldNodes)
 
       this.geometry.set(id, resolved)
+      const route = routeConnection(node, this.worldNodes, resolved, (bounds) =>
+        this.obstacles.query(bounds).flatMap((id) => {
+          const obstacle = this.obstacles.get(id)
+
+          return obstacle ? [{ id, bounds: obstacle }] : []
+        })
+      )
+
+      this.routes.set(id, route)
+      if (node.start || node.end) {
+        this.routeBounds.set(id, route.influence)
+      } else {
+        this.routeBounds.delete(id)
+      }
+
       const local = this.nodes.get(id)
 
       if (local) {
         this.nodes.set(id, { ...local })
       }
 
-      const points = resolved.map((point) => inversePoint(node, point))
+      const points = route.points.map((point) => inversePoint(node, point))
 
       this.geometryBuilds++
       this.core.updateLocalComputedData([
-        { elementId: id, values: { resolvedPoints: points } }
+        {
+          elementId: id,
+          values: {
+            resolvedPoints: points,
+            resolvedMidpoint: inversePoint(node, route.midpoint)
+          }
+        }
       ])
     }
 
@@ -501,6 +598,9 @@ export class BoardProjection {
     this.frameIds.clear()
     this.dependents.clear()
     this.geometry.clear()
+    this.routes.clear()
+    this.obstacles.clear()
+    this.routeBounds.clear()
     this.outlines.clear()
     this.worldNodes.clear()
     this.children.clear()

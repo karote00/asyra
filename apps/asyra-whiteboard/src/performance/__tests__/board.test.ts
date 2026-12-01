@@ -103,12 +103,20 @@ describe('mixed document budgets', () => {
         expect(session.projection.labelBuilds).toBe(before.labels)
         expect(session.projection.outlineBuilds).toBe(before.outlines)
         expect(session.projection.geometryBuilds).toBe(before.bindings)
+        const routes = new Map(session.projection.routes)
         const moveStart = performance.now()
 
         session.commands.move([{ id, x: 100, y: 100 }])
         const moveMs = performance.now() - moveStart
 
-        expect(session.projection.geometryBuilds - before.bindings).toBe(1)
+        // The moved body also enters the next row connection's influence region.
+        expect(session.projection.geometryBuilds - before.bindings).toBe(2)
+        expect(
+          [...session.projection.routes]
+            .filter(([id, route]) => route !== routes.get(id))
+            .map(([id]) => id)
+            .sort()
+        ).toEqual([ids[4], ids[54]].sort())
         expect(session.projection.worldBuilds - before.poses).toBe(1)
         process.stdout.write(
           JSON.stringify({

@@ -9,7 +9,7 @@ import type { RoomSession } from '../collaboration/provider'
 import { SharedStatus, PeerCursors } from './shared-session'
 import { DocumentMenu } from './document-menu'
 import { TransformHandles } from './transform-handles'
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 import { TOOL_SHORTCUTS } from '../config/shortcuts'
 import type { createSession } from '../init/session'
 import { type BoardController, type Tool } from '../controllers/board'
@@ -166,6 +166,14 @@ export function WorkspaceView({
   options?: WorkspaceViewOptions
 }) {
   const canvas = useRef<HTMLDivElement>(null)
+  const interaction = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    // The interactive surface sits above the engine canvas; Core owns its input.
+    if (interaction.current) {
+      runtime.session.core.setupInputSystem(interaction.current)
+    }
+  }, [runtime.session])
 
   const point = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -175,42 +183,39 @@ export function WorkspaceView({
 
   return (
     <main className="relative h-full w-full overflow-hidden text-slate-800">
-      <div
-        ref={canvas}
-        role="application"
-        aria-label="Whiteboard canvas"
-        tabIndex={0}
-        className="absolute inset-0 touch-none"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId)
-          runtime?.controller.begin(point(e), e.shiftKey, e.button === 1)
-        }}
-        onPointerMove={(e) => {
-          runtime?.controller.move(point(e))
-          runtime?.room?.cursor(runtime.controller.world(point(e)))
-        }}
-        onPointerUp={(e) => runtime?.controller.end(point(e))}
-        onLostPointerCapture={() => runtime?.controller.cancel()}
-        onPointerCancel={() => runtime?.controller.cancel()}
-        onDoubleClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
+      <div ref={interaction} className="absolute inset-0">
+        <div
+          ref={canvas}
+          role="application"
+          aria-label="Whiteboard canvas"
+          tabIndex={0}
+          className="absolute inset-0 touch-none"
+          onPointerDown={(e) => {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            runtime?.controller.begin(point(e), e.shiftKey, e.button === 1)
+          }}
+          onPointerMove={(e) => {
+            runtime?.controller.move(point(e))
+            runtime?.room?.cursor(runtime.controller.world(point(e)))
+          }}
+          onPointerUp={(e) => runtime?.controller.end(point(e))}
+          onLostPointerCapture={() => runtime?.controller.cancel()}
+          onPointerCancel={() => runtime?.controller.cancel()}
+          onDoubleClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
 
-          runtime?.controller.edit({
-            x: e.clientX - r.left,
-            y: e.clientY - r.top
-          })
-        }}
-        onWheel={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-
-          if (runtime) {
-            runtime.controller.zoom(
-              runtime.controller.get('zoom') * Math.exp(-e.deltaY * 0.001),
-              { x: e.clientX - r.left, y: e.clientY - r.top }
-            )
-          }
-        }}
-      />
+            runtime?.controller.edit({
+              x: e.clientX - r.left,
+              y: e.clientY - r.top
+            })
+          }}
+        />
+        <TransformHandles {...runtime} />
+        {runtime.room && (
+          <PeerCursors room={runtime.room} controller={runtime.controller} />
+        )}
+        <DrawingPreview controller={runtime.controller} />
+      </div>
       {!options.hideUI && (
         <header className="pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-2 md:inset-x-4 md:top-4">
           <div className="pointer-events-auto flex min-w-0 items-center gap-1 rounded-xl border border-slate-200/80 bg-white px-2 py-1.5 shadow-sm">
@@ -279,14 +284,9 @@ export function WorkspaceView({
               </div>
             </footer>
           )}
-          {!runtime.session.readOnly && <TransformHandles {...runtime} />}
-          {runtime.room && (
-            <PeerCursors room={runtime.room} controller={runtime.controller} />
-          )}
           {!options.hideUI && options.documentActions !== false && (
             <DocumentMenu {...runtime} embedded={options.embedded} />
           )}
-          <DrawingPreview controller={runtime.controller} />
           {!options.hideUI && options.inspector !== false && (
             <Inspector {...runtime} />
           )}

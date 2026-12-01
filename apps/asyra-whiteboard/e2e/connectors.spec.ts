@@ -63,15 +63,36 @@ test('direct connections bind, follow targets, undo and survive reload without s
   await page.mouse.down()
   await page.mouse.move(740, 420, { steps: 5 })
   await page.mouse.up()
-  await page.mouse.click(565, 360)
-  expect(await center(page, 'Move arrow end')).toEqual({ x: 650, y: 420 })
+  await page.getByRole('button', { name: 'Next object', exact: true }).click()
+
+  {
+    const start = await center(page, 'Move arrow start')
+    const end = await center(page, 'Move arrow end')
+
+    expect({ x: end.x - start.x, y: end.y - start.y }).toEqual({
+      x: 170,
+      y: 120
+    })
+  }
+
   await expect(
     page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
   await expect(page.getByLabel('Object navigation')).toContainText('3 objects')
-  await page.mouse.click(565, 360)
-  expect(await center(page, 'Move arrow end')).toEqual({ x: 650, y: 420 })
+  for (let i = 0; i < 3; i++) {
+    await page.getByRole('button', { name: 'Next object', exact: true }).click()
+  }
+
+  {
+    const start = await center(page, 'Move arrow start')
+    const end = await center(page, 'Move arrow end')
+
+    expect({ x: end.x - start.x, y: end.y - start.y }).toEqual({
+      x: 170,
+      y: 120
+    })
+  }
 })
 
 for (const key of ['start', 'end'] as const) {
@@ -142,4 +163,128 @@ test('connection cancellation and read-only views expose no accidental editing p
   await expect(page.getByRole('button', { name: /Connect from/ })).toHaveCount(
     0
   )
+})
+
+test('control points emphasize their border without an external focus ring', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await shape(page, 'Rectangle', 300, 240)
+  for (const name of ['Resize bottom right', 'Connect from right']) {
+    await page.keyboard.press('Tab')
+    const handle = page.getByRole('button', { name, exact: true })
+
+    await handle.focus()
+    const style = await handle.evaluate((element) => {
+      const css = getComputedStyle(element)
+
+      return {
+        outline: css.outlineWidth,
+        outlineStyle: css.outlineStyle,
+        focused: element === document.activeElement,
+        shadow: css.boxShadow,
+        border: css.borderTopWidth
+      }
+    })
+
+    expect(style.outlineStyle, name + JSON.stringify(style)).toBe('none')
+    expect(style.shadow).toBe('none')
+    expect(parseFloat(style.border)).toBeLessThanOrEqual(2)
+  }
+
+  await page.getByRole('button', { name: 'Arrow', exact: true }).click()
+  await page.mouse.move(520, 300)
+  await page.mouse.down()
+  await page.mouse.move(700, 500)
+  await page.mouse.up()
+  await page.keyboard.press('Tab')
+  const end = page.getByRole('button', { name: 'Move arrow end', exact: true })
+
+  await end.focus()
+  expect(
+    await end.evaluate((element) => getComputedStyle(element).outlineStyle)
+  ).toBe('none')
+  await page.screenshot({
+    path: info.outputPath('endpoint-focus.png'),
+    clip: { x: 650, y: 450, width: 100, height: 100 }
+  })
+  await page.keyboard.press('Escape')
+  await expect(end).toBeFocused()
+})
+
+test('smart connection previews and committed elbows are selectable outside object bodies', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await shape(page, 'Rectangle', 300, 240)
+  await shape(page, 'Sticky note', 650, 240)
+  await page.mouse.click(390, 300)
+  await page
+    .getByRole('button', { name: 'Connect from top', exact: true })
+    .hover()
+  await page.mouse.down()
+  await page.mouse.move(650, 300, { steps: 5 })
+  const preview = page.locator('[data-drawing-preview] polyline')
+
+  await expect(preview).toBeVisible()
+  expect(
+    (await preview.getAttribute('points'))?.split(' ').length
+  ).toBeGreaterThan(2)
+  await page.screenshot({
+    path: info.outputPath('smart-creation.png'),
+    clip: { x: 250, y: 160, width: 610, height: 280 }
+  })
+  await page.mouse.up()
+  await page.mouse.click(900, 600)
+  await page.mouse.click(550, 222)
+  await expect(
+    page.getByRole('button', { name: 'Move arrow end', exact: true })
+  ).toBeVisible()
+  await page.screenshot({
+    path: info.outputPath('smart-elbow.png'),
+    clip: { x: 250, y: 160, width: 610, height: 280 }
+  })
+})
+
+test('moving a third object reroutes the live canvas before pointer release', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await shape(page, 'Rectangle', 100, 300)
+  await shape(page, 'Rectangle', 650, 300)
+  await shape(page, 'Sticky note', 350, 600)
+  await page.mouse.click(190, 360)
+  await page
+    .getByRole('button', { name: 'Connect from right', exact: true })
+    .hover()
+  await page.mouse.down()
+  await page.mouse.move(650, 360, { steps: 4 })
+  await page.mouse.up()
+  await page.mouse.move(440, 660)
+  await page.mouse.down()
+  await page.mouse.move(440, 360, { steps: 8 })
+  await page.screenshot({
+    path: info.outputPath('obstacle-during-drag.png'),
+    clip: { x: 70, y: 240, width: 800, height: 260 }
+  })
+  await page.mouse.up()
+  await page.mouse.click(560, 282)
+  await expect(
+    page.getByRole('button', { name: 'Move arrow end', exact: true })
+  ).toBeVisible()
+  await page.getByRole('application').dispatchEvent('wheel', {
+    bubbles: true,
+    cancelable: true,
+    ctrlKey: true,
+    deltaY: -Math.log(1.44) / 0.001,
+    clientX: 400,
+    clientY: 400
+  })
+  await expect(
+    page.getByRole('navigation', { name: 'Zoom controls' })
+  ).toContainText('144%')
+  await page.screenshot({
+    path: info.outputPath('obstacle-route-144.png'),
+    clip: { x: 0, y: 140, width: 1040, height: 480 }
+  })
 })

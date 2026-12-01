@@ -42,9 +42,11 @@ it.each(['start', 'end'] as const)(
 
       expect(session.projection.geometry.get(arrow)).toEqual(expected)
       expect(controller.get('preview')).toBeNull()
-      expect(
-        session.core.getElementComputedData(arrow)?.resolvedPoints
-      ).toEqual(expected)
+      const rendered = session.core.getElementComputedData(arrow)
+        ?.resolvedPoints as { x: number; y: number }[]
+
+      expect([rendered[0], rendered.at(-1)]).toEqual(expected)
+      expect(rendered).toEqual(session.projection.routes.get(arrow)?.points)
       expect(session.projection.get(arrow)).toMatchObject({
         border: '#be123c',
         borderWidth: 5,

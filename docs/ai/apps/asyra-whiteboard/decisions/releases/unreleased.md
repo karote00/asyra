@@ -112,3 +112,122 @@ audit passes with the existing transitive cross-spawn finding. Visual review
 covers the four connection handles and both moving endpoints at 100%/144%, plus
 the installed editor. This is scoped correction evidence, not a new full release
 or 40,000-object qualification; unchanged owner evidence remains in place.
+
+## 2026-12-01 - Live smart connections and canvas navigation
+
+Task contract: standalone follow-up to completed App/SDK plans, based on main
+14655bf4315d6d59c079af8095c02e96954e0030. Correct control-point focus styling and
+trackpad navigation; add obstacle-aware bound connections with immediate rerouting
+while moving, resizing or rotating either endpoint target or another obstacle.
+Discovery and mutations are limited to Whiteboard input composition, controller,
+connection domain/projection and direct UI/render/export consumers, formal tests,
+App/SDK guides and the affected existing Flow. Design wheel Features and public
+Core Input System contracts are references. No package installation, Framework
+redesign, persisted schema/API changes, publishing or website work is authorized.
+
+Reviewed flow and feasibility: Core watches the actual interaction surface and
+normalizes non-passive wheel input. A registered navigation Feature invokes local
+camera commands: Ctrl/Meta-wheel pinches zoom around the pointer, ordinary wheel
+pans, and panel scrolling remains native. Transform handles retain keyboard focus
+for Escape but use a one-pixel inset border emphasis, without an external ring.
+The projection owns endpoint resolution plus obstacle-aware polyline routes;
+render/export, picking and selection consume that completed route. Bound ports
+leave/approach their target outward before the orthogonal route, preserving exact
+normalized anchors (an explicitly interior anchor must first exit its own target).
+Free arrows remain freely placed lines. Container frames/groups do not block
+connections inside their contents. Overlapping obstacles that enclose a bound
+port report a blocked route rather than substituting a line through the obstacle.
+
+Work ownership: retained world bounds and route influence bounds belong to the
+projection lifetime, indexed by identity and current world pose. Update only
+changed objects/descendants; query old/new obstacle regions for affected routes.
+Reroute affected arrows once per preview update, reusing the result in consumers.
+Color/text/camera changes do not reroute. Cancellation, undo, reload, deletion and
+remote application use the same invalidation path. Formal work counters and a
+large unrelated scene verify bounded updates together with fresh-output equality.
+No renderer scan or separate UI geometry is allowed.
+
+Execution cards:
+- Present - PRODUCT editing/navigation; Flow present conditions and App boundary.
+  Input is focus on an existing handle; output is a visible 1px border emphasis
+  without outline/shadow. Keep pointer capture and Escape. Test first in the real
+  App, then inspect endpoint/resize/connection controls at two zooms. Stop on any
+  control that loses keyboard operation or gains an external ring.
+- Intent - PRODUCT navigation; Flow intent, compose and present handoffs.
+  Register wheel input/Feature before startup, attach Core to the canvas hit
+  surface after mounting, retire registration on teardown. Core normalizes input;
+  controller owns camera changes. No DOM wheel listener or React wheel mutation.
+  Test pinch default cancellation, pointer anchoring, pan, modifier release,
+  read-only/embedded use and independent panel scrolling before advancement.
+- Project - PRODUCT connections; Flow project domain/projection boundary.
+  Inputs are admitted nodes, bindings and canonical/preview deltas; output is one
+  resolved route or an explicit blocked result. Domain routing may inspect only
+  projected obstacle bounds; no private renderer APIs or downstream re-solving.
+  Test the reported top-edge image connection, third-party obstacles, rotated
+  targets, live movement/resize, cancellation, deletion and load/replay before
+  wiring route consumers. Stop on stale or intersecting paths and unbounded work.
+- Present - consume the completed route for rendering, hit tests and selection;
+  existing export uses the same graphics. Test route segments and terminal arrow
+  direction, retained endpoint handles, export and real App/packed SDK gestures.
+  No local fallback geometry. Review normal and magnified screenshots.
+
+DoD: formal red-before-green regressions, affected unit/integration/E2E and packed
+SDK gates, bounded performance proof, App/SDK builds, naming/lint, synchronized
+Flow evidence, live visual review and all applicable PR CI passing. Stop after
+these reported behaviors and their direct regressions are corrected.
+
+Focus oracle refinement: Chrome retains the declared outline width when its
+computed style is none. The formal assertion therefore checks the absence of
+outline paint (`outline-style: none`) plus no shadow and bounded border width,
+rather than incorrectly requiring the unused width to become zero. The baseline
+solid outline fails the corrected oracle; keyboard focus remains present.
+
+Accepted work-count update: in the existing mixed-scene fixture, moving the first
+object enters the next row connection's influence region. The old endpoint-only
+expectation of one rebuilt arrow is superseded by exactly two affected routes;
+the test now checks their identities as well as the count. The dedicated 2,000-
+object proof still requires one local route update, zero unrelated row/label work
+and fewer than 30 spatial candidate checks. A separate 40,000-entry index case
+checks exact membership and bounded lookup; this does not claim 40,000-object FPS.
+
+Browser-fixture iteration: the existing target-follow test clicked the old
+straight chord, which is no longer a routed segment. Object navigation selects
+the known arrow but also centers the camera. The revised test uses that supported
+selection path and asserts the exact endpoint vector in screen space, preserving
+its movement/reload obligation independently of camera translation. The separate
+elbow case verifies direct path picking. No runtime correction or tolerance
+relaxation is needed for this fixture mismatch.
+
+Presentation review refinement: a routed label correctly followed the shared
+midpoint but the line crossed its glyphs. Give the prepared arrow label an opaque
+backing, with matching render/export bounds, through public RenderGraphics. This
+is label presentation; the canonical route and its hit testing remain unchanged.
+A formal renderer assertion first reproduced the missing backing.
+
+Label-owner iteration after export inspection: the backing exposed that prepared
+arrow label width was still the generic node wrapping box, leaving an excessive
+gap despite correct route geometry. Replace that presentation-only assumption:
+project owns an arrow label's fitted measured width, and present consumes it
+unchanged for text, backing and export bounds. The next bounded slice touches
+only domain/text-layout and its existing formal test, then reruns label work-
+count, rendering and installed-image export cases. Notes retain their box width;
+routing never remeasures text. Public-API review confirms a constrained
+measurement reports the wrapping box.
+After wrapping/fitting, project performs one unconstrained measurement of the
+final text to obtain its width. Both measurements occur only on label changes;
+no renderer measurement or extra cache is needed.
+
+Validation: 117 App unit/integration cases pass, including remote obstacle
+application and exact route/measurement work counts. All 50 App Chrome cases
+passed before the final label-width correction; the 8 affected connection/asset
+cases and 5 packed SDK consumer cases passed again after that correction. App/SDK
+builds, TypeScript, scoped lint, naming, task-context preflight and Skill bundle
+synchronization pass. Dependency audit passes with one existing transitive
+finding and no direct findings. Inspected actual image routes, live obstacle
+movement, endpoint controls at 100%/144%, blocked-route presentation and PNG
+export; the fitted label now leaves only its intended text padding. Browser
+gesture evidence uses desktop Chrome wheel/pinch automation, not physical
+trackpad or Safari qualification. The 40,000-entry index proof establishes
+bounded spatial lookup, not a new 40,000-object rendering/FPS claim. Unchanged
+owner evidence remains retained; this is a bounded correction, not SDK release
+qualification or publication.

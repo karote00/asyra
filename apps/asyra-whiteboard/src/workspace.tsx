@@ -2,6 +2,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { createSession } from './init/session'
 import { waitForCore } from './init/core-context'
 import { createBoardController } from './controllers/board'
+import { registerBoardNavigation } from './features/navigation'
 import { registerBoardShortcuts } from './features/shortcuts'
 import type { RoomSession } from './collaboration/provider'
 import {
@@ -47,6 +48,7 @@ export async function mountWorkspace(
   let root: Root | undefined
   let closing: Promise<void> | undefined
   let releaseShortcuts: (() => void) | undefined
+  let releaseNavigation: (() => void) | undefined
   const surface = container.ownerDocument.createElement('div')
   const overlay = container.ownerDocument.createElement('div')
   const frame = container.ownerDocument.createElement('div')
@@ -63,6 +65,7 @@ export async function mountWorkspace(
       options.signal?.removeEventListener('abort', abort)
       resize?.disconnect()
       releaseShortcuts?.()
+      releaseNavigation?.()
       runtime?.controller.dispose()
       await Promise.resolve()
       root?.unmount()
@@ -101,6 +104,11 @@ export async function mountWorkspace(
       controller: createBoardController(session)
     }
     releaseShortcuts = registerBoardShortcuts(
+      session.core,
+      runtime.controller,
+      frame
+    )
+    releaseNavigation = registerBoardNavigation(
       session.core,
       runtime.controller,
       frame

@@ -24,7 +24,9 @@ npx vite node_modules/@asyra/whiteboard/examples --host 127.0.0.1
 Open the local URL printed by Vite. Choose Rectangle, drag on the canvas, then use
 the right panel to change fill and border. Select an object and drag a + handle
 to another object to connect them; drag an arrow endpoint to rebind or detach it.
-Escape cancels a drag. Click the board title to rename it.
+Bound connections route around objects and update during dragging. Pinch to zoom
+the canvas and scroll with two fingers to pan. Escape cancels a drag.
+Click the board title to rename it.
 Undo reverses your last edit. Edits save automatically; there is no confirmation
 button. Longer writes show activity, and a persistent warning exposes details and
 retry if storage fails. Reload restores the saved board. Browser storage belongs

@@ -44,6 +44,7 @@ export interface ViewState {
     start: Point
     end: Point
     points: readonly Point[]
+    blocked?: boolean
   } | null
   draft: { id: string; text: string } | null
 }
@@ -162,7 +163,7 @@ export function createBoardController(
         !hitNode(
           node,
           point,
-          session.projection.geometry.get(node.id),
+          session.projection.routes.get(node.id)?.points,
           6 / state.zoom,
           session.projection.outlines.get(node.id)
         )
@@ -300,6 +301,10 @@ export function createBoardController(
 
     style(patch: Partial<BoardValues>) {
       return run(() => session.commands.update(state.selected, patch))
+    },
+
+    pan(dx: number, dy: number) {
+      camera({ x: state.camera.x + dx, y: state.camera.y + dy })
     },
 
     zoom(scale: number, anchor?: Point) {
@@ -500,11 +505,22 @@ export function createBoardController(
       }
 
       if (gesture.tool !== 'select' || !gesture.ids.length) {
+        const route =
+          gesture.tool === 'arrow'
+            ? session.projection.previewConnection(
+                gesture.start,
+                p,
+                gesture.source ?? anchor(gesture.start),
+                anchor(p)
+              )
+            : undefined
+
         set('preview', {
           tool: gesture.tool,
           start: gesture.start,
           end: p,
-          points: gesture.points
+          points: route ? route.points : gesture.points,
+          blocked: route?.blocked
         })
       }
     },

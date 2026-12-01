@@ -22,17 +22,19 @@ export function prepareLabel(
     return empty
   }
 
-  const measured = measure({
-    text: node.text,
-    width,
+  const typography = {
     fontFamily: 'Arial',
     fontSize: node.fontSize,
-    fontWeight: 'normal',
-    fontStyle: 'normal',
+    fontWeight: 'normal' as const,
+    fontStyle: 'normal' as const,
     letterSpacing: 0,
     lineHeight
-  })
+  }
+  const measured = measure({ text: node.text, width, ...typography })
   const lines = measured.lines.slice(0, Math.floor(height / lineHeight))
+  const text = lines.join('\n')
+  const fittedWidth =
+    node.kind === 'arrow' ? measure({ text, ...typography }).width : width
   const fittedHeight = lines.length * lineHeight
   let y = 8
 
@@ -45,10 +47,10 @@ export function prepareLabel(
   }
 
   return {
-    text: lines.join('\n'),
+    text,
     x: 8,
     y,
-    width,
+    width: fittedWidth,
     height: fittedHeight,
     lineHeight
   }

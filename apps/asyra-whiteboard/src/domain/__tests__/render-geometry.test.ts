@@ -61,3 +61,24 @@ describe('shared shape and label preparation', () => {
     expect(measure).toHaveBeenCalledTimes(1)
   })
 })
+
+it('sizes an arrow label to measured text while retaining a note wrapping box', () => {
+  const measure = vi.fn((layout: { width?: number }) => ({
+    type: 'text-measurement' as const,
+    width: layout.width ?? 50,
+    height: 26,
+    lines: ['Short']
+  }))
+  const arrow = prepareLabel(
+    createValues('arrow', { width: 400, height: 100, text: 'Short' }),
+    measure
+  )
+  const note = prepareLabel(
+    createValues('note', { width: 400, height: 100, text: 'Short' }),
+    measure
+  )
+
+  expect(arrow.width).toBe(50)
+  expect(note.width).toBe(384)
+  expect(measure).toHaveBeenCalledTimes(3)
+})

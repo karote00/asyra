@@ -66,7 +66,7 @@ export function segmentDistance(p: Point, a: Point, b: Point): number {
 export function hitNode(
   node: BoardNode,
   p: Point,
-  resolved: readonly [Point, Point] | undefined,
+  resolved: readonly Point[] | undefined,
   tolerance = 6,
   outline?: readonly Point[]
 ): boolean {
@@ -75,9 +75,14 @@ export function hitNode(
       throw new Error('Missing projected arrow geometry')
     }
 
-    const [a, b] = resolved
+    return resolved.slice(1).some((b, i) => {
+      const a = resolved[i]
 
-    return segmentDistance(p, a, b) <= Math.max(tolerance, node.borderWidth / 2)
+      return (
+        a !== undefined &&
+        segmentDistance(p, a, b) <= Math.max(tolerance, node.borderWidth / 2)
+      )
+    })
   }
 
   const q = inversePoint(node, p)
