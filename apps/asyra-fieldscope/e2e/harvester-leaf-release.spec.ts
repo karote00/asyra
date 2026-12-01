@@ -6,8 +6,11 @@ test('deflects and releases one anchored greenhouse leaflet', async ({
 }, info) => {
   test.setTimeout(120_000)
   await page.goto('/?workspace=robot')
-  await page.getByRole('button', { name: '到行首開始固定站姿驗證' }).click()
+  await page.getByRole('button', { name: '試彎果梗' }).click()
   const panel = page.locator('.harvester .bench-panel:not(:disabled)')
+
+  await panel.getByRole('heading', { name: '果梗彎曲測試' }).waitFor()
+  await panel.getByText('手動操控', { exact: true }).click()
 
   await panel
     .getByRole('combobox', { name: '目標果實' })

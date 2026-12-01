@@ -6,8 +6,11 @@ test('approaches one planted fruit and locates an obstruction at the same stance
 }, info) => {
   test.setTimeout(90_000)
   await page.goto('/?workspace=robot')
-  await page.getByRole('button', { name: '到行首開始固定站姿驗證' }).click()
+  await page.getByRole('button', { name: '試彎果梗' }).click()
   const panel = page.locator('.harvester .bench-panel:not(:disabled)')
+
+  await panel.getByRole('heading', { name: '果梗彎曲測試' }).waitFor()
+  await panel.getByText('手動操控', { exact: true }).click()
 
   await expect(
     panel.getByRole('heading', { name: '行首固定站姿' })

@@ -146,11 +146,15 @@ export function selectHarvestStation(
     return undefined
   }
 
-  const workingX = paired
-    ? Math.max(lane.left + walkingFootprint.halfWidth, lane.x - 0.14)
-    : lane.x
+  const pairedX = Math.max(
+    lane.left + walkingFootprint.halfWidth,
+    lane.x - 0.14
+  )
+  const pairedZ = Math.min(until, from + 0.2)
+  const workingX = paired ? pairedX : lane.x
+  const fixedZ = paired ? pairedZ : from
   const nearZ = fixedStance
-    ? Math.min(until, from + (paired ? 0.2 : 0))
+    ? fixedZ
     : Math.max(from, Math.min(until, site.postSpacing / 2))
   const origin: Point = [workingX, 0, nearZ]
   let selected: SceneFruit | undefined
@@ -178,8 +182,8 @@ export function selectHarvestStation(
         ? nearZ
         : Math.min(until, Math.max(from, z + 0.22))
       // Prefer a ripe source in the commissioned reach envelope of the paired stance.
-      const cost = paired
-        ? Math.hypot(x - workingX - 0.73, y - 0.62, z - nearZ + 0.83)
+      const cost = fixedStance
+        ? Math.hypot(x - pairedX - 0.73, y - 0.62, z - pairedZ + 0.83)
         : Math.hypot((x - lane.x) * 3, (y - 1.02) * 2.4, (z - nearZ) * 0.32)
 
       if (cost >= score) {

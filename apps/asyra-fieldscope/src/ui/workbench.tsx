@@ -97,19 +97,25 @@ export function Workbench() {
 
   return (
     <ConfigurationRuntime.Provider value={runtime}>
-      <div className="min-h-screen">
+      <div
+        className={operating ? 'min-h-screen robot-workspace' : 'min-h-screen'}
+      >
         <header className="flex min-h-20 flex-wrap items-center justify-between gap-4 border-b border-[#dce1d6] bg-[#fafbf7] px-5 py-4 lg:px-8">
           <Brand />
           <div className="flex flex-wrap items-center gap-3 text-sm">
-            <span className="font-medium text-[#305d44]">
-              {t('app.workspace')}
-            </span>
-            <a
-              className="rounded-lg border border-[#cdd7c8] px-3 py-2 font-medium"
-              href="?workspace=arm"
-            >
-              {t('bench.title')}
-            </a>
+            {!operating && (
+              <>
+                <span className="font-medium text-[#305d44]">
+                  {t('app.workspace')}
+                </span>
+                <a
+                  className="rounded-lg border border-[#cdd7c8] px-3 py-2 font-medium"
+                  href="?workspace=arm"
+                >
+                  {t('bench.title')}
+                </a>
+              </>
+            )}
             <a
               className="rounded-lg bg-[#2e5741] px-3 py-2 text-white"
               href={operating ? './' : '?workspace=robot'}
@@ -129,33 +135,41 @@ export function Workbench() {
             >
               {t(operating ? 'bench.return' : 'machine.title')}
             </a>
-            <ReferenceLibrary />
+            {!operating && <ReferenceLibrary />}
             <LanguageSelector />
-            <span className="hidden text-[#8d968d] sm:inline">
-              {t('app.monitoring')}
-            </span>
-            <span className="rounded-full border border-[#dce4cf] bg-[#edf2e5] px-3 py-1 text-xs text-[#62764e]">
-              {t('app.phase')}
-            </span>
+            {!operating && (
+              <>
+                <span className="hidden text-[#8d968d] sm:inline">
+                  {t('app.monitoring')}
+                </span>
+                <span className="rounded-full border border-[#dce4cf] bg-[#edf2e5] px-3 py-1 text-xs text-[#62764e]">
+                  {t('app.phase')}
+                </span>
+              </>
+            )}
           </div>
         </header>
         <main className="mx-auto max-w-[1900px] px-4 py-6 lg:px-8">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <div className="mb-2 text-[10px] font-medium tracking-[0.22em] text-[#8b9884]">
-                {t('app.environment')}
+          {operating ? (
+            <h1 className="mb-3 text-xl font-semibold">{t('machine.title')}</h1>
+          ) : (
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div className="mb-2 text-[10px] font-medium tracking-[0.22em] text-[#8b9884]">
+                  {t('app.environment')}
+                </div>
+                <h1 className="text-2xl font-semibold tracking-tight">
+                  {t('app.heading')}
+                </h1>
+                <p className="mt-2 text-sm text-[#818b7d]">
+                  {t('app.description')}
+                </p>
               </div>
-              <h1 className="text-2xl font-semibold tracking-tight">
-                {t('app.heading')}
-              </h1>
-              <p className="mt-2 text-sm text-[#818b7d]">
-                {t('app.description')}
-              </p>
+              <div className="flex gap-6 text-right">
+                <FarmMetrics />
+              </div>
             </div>
-            <div className="flex gap-6 text-right">
-              <FarmMetrics />
-            </div>
-          </div>
+          )}
           <SceneWorkspace onReady={setRuntime} operating={operating} />
           <div className="mt-6">
             <CrossSection />
@@ -389,6 +403,24 @@ function SceneWorkspace({
     }
   }
 
+  const pendingConsole = (
+    <fieldset disabled className="bench-panel p-5">
+      <p role="status">
+        {t(error ? 'scene.machineError' : 'scene.machineLoading')}
+      </p>
+    </fieldset>
+  )
+  const cameraControls = (
+    <div
+      className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2"
+      data-testid="viewport-toolbar"
+    >
+      {runtime && <CameraToolbar runtime={runtime} onError={setError} />}
+      {runtime && <ZoomControls runtime={runtime} />}
+      {runtime && <MovementSpeedControl runtime={runtime} />}
+    </div>
+  )
+
   return (
     <div
       className={
@@ -410,14 +442,14 @@ function SceneWorkspace({
             }
           }}
         />
-        <div
-          className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-2"
-          data-testid="viewport-toolbar"
-        >
-          {runtime && <CameraToolbar runtime={runtime} onError={setError} />}
-          {runtime && <ZoomControls runtime={runtime} />}
-          {runtime && <MovementSpeedControl runtime={runtime} />}
-        </div>
+        {operating ? (
+          <details className="machine-camera-controls">
+            <summary>{t('machine.cameraControls')}</summary>
+            {cameraControls}
+          </details>
+        ) : (
+          cameraControls
+        )}
         <PanelToggle
           side="right"
           open={rightOpen}
@@ -607,7 +639,7 @@ function SceneWorkspace({
           {bay !== undefined && (
             <span>{t('machine.soilLane', { bay: bay + 1 })}</span>
           )}
-          {runtime && bay === undefined && (
+          {runtime && !operating && bay === undefined && (
             <span role="status">{t('machine.noLane')}</span>
           )}
           {runtime && bay !== undefined && machineState !== 'ready' && (
@@ -636,8 +668,9 @@ function SceneWorkspace({
           )}
         </div>
       </div>
+      {operating && (!runtime || !stage) && pendingConsole}
       {operating && runtime && stage && (
-        <Suspense>
+        <Suspense fallback={pendingConsole}>
           <Harvester runtime={runtime} station={station} stage={stage} />
         </Suspense>
       )}

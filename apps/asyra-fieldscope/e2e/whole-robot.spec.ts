@@ -13,6 +13,7 @@ const test = base.extend<{ fieldConsole: Page; directConsole: Page }>({
       await page.getByRole('link', { name: '整機操作台' }).click()
       await page.locator('.harvester .bench-panel:not(:disabled)').waitFor()
       expect(await page.evaluate(() => performance.timeOrigin)).toBe(origin)
+      await page.getByText('手動操控', { exact: true }).click()
       await use(page)
     },
     { timeout: 30000 }
@@ -22,6 +23,7 @@ const test = base.extend<{ fieldConsole: Page; directConsole: Page }>({
       await page.goto('/?workspace=robot')
       await page.locator('.harvester .bench-panel:not(:disabled)').waitFor()
       await expect(page.locator('canvas')).toHaveCount(1)
+      await page.getByText('手動操控', { exact: true }).click()
       await use(page)
     },
     { timeout: 30000 }
@@ -35,7 +37,9 @@ test('walks and operates independent joints', async ({
     page.getByText('第 3 棟行間土帶', { exact: true }).filter({ visible: true })
   ).toBeVisible()
   await page.getByRole('button', { name: '前進', exact: true }).click()
-  await expect(page.getByText(/玉女小番茄.*plant-/)).toBeVisible()
+  await expect(
+    page.getByLabel('目標果實').locator('option:checked')
+  ).toHaveText(/玉女小番茄 [0-9]+/)
   await expect(page.locator('.bench-caption')).not.toContainText('0.00 m')
   await page.waitForFunction(
     () =>

@@ -6,8 +6,11 @@ test('replans for the same tomato while another arm remains operable', async ({
 }, info) => {
   test.setTimeout(90_000)
   await page.goto('/?workspace=robot')
-  await page.getByRole('button', { name: '到行首開始固定站姿驗證' }).click()
+  await page.getByRole('button', { name: '試彎果梗' }).click()
   const panel = page.locator('.harvester .bench-panel:not(:disabled)')
+
+  await panel.getByRole('heading', { name: '果梗彎曲測試' }).waitFor()
+  await panel.getByText('手動操控', { exact: true }).click()
   const fruit = 'plant-2-7-left-0/fruit-6'
 
   await panel.getByRole('combobox', { name: '目標果實' }).selectOption(fruit)

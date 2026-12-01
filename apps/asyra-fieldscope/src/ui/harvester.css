@@ -172,3 +172,81 @@
   gap: 0.5rem;
   margin-block: 0.5rem;
 }
+
+.operating-field .machine-guide {
+  padding: 20px;
+}
+.machine-guide h2 {
+  color: #1d4231;
+}
+.machine-guide-content,
+.machine-harvest-stage {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+.machine-guide p,
+.machine-manual summary small {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #4f6357;
+}
+.machine-guide .machine-select {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.machine-guide-content > button,
+.machine-harvest-stage button {
+  min-height: 44px;
+}
+.machine-guide-content .machine-back {
+  justify-self: start;
+  background: transparent;
+  color: #365440;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.machine-manual {
+  border-top: 1px solid #d9e2d8;
+}
+.machine-manual > summary {
+  padding: 16px 20px;
+  color: #2d4c3b;
+  font-weight: 600;
+}
+.machine-manual > summary small {
+  display: block;
+  margin: 3px 0 0 17px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.machine-camera-controls {
+  width: 100%;
+}
+.machine-camera-controls summary {
+  width: fit-content;
+  padding: 4px 10px;
+  color: #365440;
+  font-size: 14px;
+}
+.machine-camera-controls[open] summary {
+  margin-bottom: 6px;
+}
+@media (max-width: 760px) {
+  .robot-workspace > header {
+    min-height: 0;
+    padding: 10px 16px;
+    gap: 8px;
+  }
+  .robot-workspace > main {
+    padding-block-start: 12px;
+  }
+  .operating-field .bench-stage [data-testid='scene'] {
+    height: clamp(160px, 30svh, 300px);
+  }
+  .operating-field .bench-stage {
+    min-height: 0;
+  }
+}
