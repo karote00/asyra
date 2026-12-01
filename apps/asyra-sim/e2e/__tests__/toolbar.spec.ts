@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { seekWaferExposure } from '../wafer-playback'
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`toolbar actions use labeled 24px icons without a development badge in ${colorScheme} mode`, async ({
@@ -159,7 +160,7 @@ test('W08 shares the workcell appearance and theme preference across all example
   const background = page.getByRole('group', { name: 'Wafer viewport' })
 
   expect(await color(background)).toBe(viewport)
-  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
+  await seekWaferExposure(page, 0.5, 160)
   const face = page.getByTestId('oxide-interface')
   const geometry = await face.getAttribute('d')
 

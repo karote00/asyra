@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+import { seekWaferExposure } from '../wafer-playback'
 
 async function openTools(page: Page, name: string) {
   const summary = page.locator('summary').getByText(name, { exact: true })
@@ -319,7 +320,7 @@ test('W05 orbits the die at fixed exposure and restores its cutaway camera', asy
     finishWorker()
   }
 
-  await slider.fill('0.5')
+  await seekWaferExposure(page, 0.5, 160)
   const panel = page
     .getByRole('heading', { name: 'Etching the oxide' })
     .locator('xpath=ancestor::section[1]')
@@ -453,7 +454,6 @@ test('W06 previews the current recipe and confines each drag to its visible scen
   await page.goto('/?example=wafer')
   const play = page.getByRole('button', { name: 'Play etch' })
   const speed = page.getByLabel('Playback speed')
-  const slider = page.getByRole('slider', { name: 'Bath exposure' })
   const reset = page.getByRole('button', { name: 'Reset view' })
 
   await expect(play).toBeEnabled()
@@ -529,7 +529,7 @@ test('W06 previews the current recipe and confines each drag to its visible scen
   ).toBe(true)
   const front = page.getByTestId('oxide-interface')
 
-  await slider.fill('0.5')
+  await seekWaferExposure(page, 0.5, 160)
   const still = await front.getAttribute('d')
 
   await page.mouse.move(x + 100, y + 10)
@@ -603,9 +603,7 @@ test('W07 follows rinse and strip continuously and holds the final view', async 
   page
 }, info) => {
   await page.goto('/?example=wafer')
-  const slider = page.getByRole('slider', { name: 'Bath exposure' })
-
-  await slider.fill('1')
+  await seekWaferExposure(page, 1, 320)
   const plot = page.getByRole('img', {
     name: 'Three-dimensional material topography'
   })
@@ -1086,17 +1084,13 @@ test('W14 zooms about a wafer edge and pans the scene independently of material 
 
   page.on('worker', (worker) => workers.push(worker.url()))
   await page.goto('/?example=wafer')
-  await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.875')
+  await seekWaferExposure(page, 0.875, 280)
   const plot = page.getByRole('img', {
     name: 'Three-dimensional material topography'
   })
   const face = page.getByTestId('oxide-interface')
   const reset = page.getByRole('button', { name: 'Reset view' })
 
-  // Read the reference geometry from the settled material frame after seeking.
-  await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
-    '280 s of wet etching'
-  )
   const geometry = await face.getAttribute('d')
 
   const matrix = () =>
