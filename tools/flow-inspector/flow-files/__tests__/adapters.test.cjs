@@ -3,6 +3,7 @@ const test = require('node:test'),
   assert = require('node:assert/strict'),
   fs = require('node:fs'),
   path = require('node:path')
+const { pathToFileURL } = require('node:url')
 const { directory } = require('./fixtures.cjs')
 const { initialize } = require('../project.cjs')
 const { capture, publish } = require('../adapters.cjs')
@@ -93,6 +94,54 @@ test('human summaries remove terminal formatting while full diagnostics remain i
   assert.equal(observation.summary.includes(String.fromCharCode(27)), false)
   assert.doesNotMatch(observation.summary, /at implementation/)
   assert.deepEqual(observation.details, [detail])
+})
+
+test('published diagnostics keep failure evidence and make project stack frames portable', (t) => {
+  const project = initialize(directory(t), 'playwright')
+  const receipt = capture(project)
+  const relative = 'tests/a failure.spec.ts:112:52'
+  const local = path.join(project.root, relative)
+  const assertion = 'Expected: ' + local + '\nReceived: other'
+  const external = '    at ' + project.root + '-sibling/example.js:4:5'
+  const detail = [
+    assertion,
+    '    at ' + local,
+    '    at run (' + local + ')',
+    '    at async ' +
+      pathToFileURL(path.join(project.root, 'impl.js')).href +
+      ':4:2',
+    external
+  ].join('\n')
+  const portable = [
+    assertion,
+    '    at ' + relative,
+    '    at run (' + relative + ')',
+    '    at async impl.js:4:2',
+    external
+  ].join('\n')
+  const failed = { ...record(receipt, 'failed'), details: [detail] }
+  const unmapped = {
+    ...failed,
+    selector: { ...failed.selector, title: 'unmapped' }
+  }
+
+  publish(project, receipt, [failed, unmapped])
+
+  const current = () =>
+    openProject(project.directory).snapshot().documents[0].current
+
+  assert.equal(current().observations[0].status, 'failed')
+  assert.deepEqual(current().observations[0].details, [portable])
+  assert.deepEqual(
+    current().warnings.find((w) => w.kind === 'unmapped').details,
+    [portable]
+  )
+
+  publish(project, capture(project), [], detail)
+  const warning = current().warnings.find((w) => w.kind === 'producer')
+
+  assert.deepEqual(warning.details, [portable])
+  assert.equal(warning.summary, portable)
 })
 
 for (const producer of ['vitest', 'playwright']) {

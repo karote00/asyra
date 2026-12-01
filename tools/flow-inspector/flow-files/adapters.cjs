@@ -5,6 +5,7 @@ const {
 } = require('../control-plane/runner-report.cjs')
 const path = require('node:path'),
   { randomUUID } = require('node:crypto')
+const { pathToFileURL } = require('node:url')
 const { stripVTControlCharacters } = require('node:util')
 const { openProject } = require('./store.cjs')
 const { admitProject } = require('./schema.cjs')
@@ -162,6 +163,41 @@ function capture(project, filter = {}, executionScope) {
   }
 }
 
+// Change only source locations in runner stack frames. Assertion text is evidence.
+function portableDiagnostics(root) {
+  const directory = path.join(root, path.sep)
+  const prefixes = [
+    directory,
+    directory.split(path.sep).join('/'),
+    pathToFileURL(directory).href
+  ]
+
+  return (text) =>
+    text.replace(/^[ \t]*at [^\r\n]+:\d+:\d+\)?(?=\r?$)/gm, (frame) => {
+      for (const prefix of prefixes) {
+        const index = frame.indexOf(prefix)
+
+        if (index < 0) {
+          continue
+        }
+
+        const start = frame.slice(0, index)
+
+        if (/^[ \t]*at (?:async )?$| \($/.test(start)) {
+          return (
+            start +
+            frame
+              .slice(index + prefix.length)
+              .split(path.sep)
+              .join('/')
+          )
+        }
+      }
+
+      return frame
+    })
+}
+
 function publish(project, receipt, records, diagnostic = '', options = {}) {
   if (
     !receipt ||
@@ -173,6 +209,9 @@ function publish(project, receipt, records, diagnostic = '', options = {}) {
     throw new Error('Invalid execution receipt')
   }
 
+  const portable = portableDiagnostics(project.root)
+
+  diagnostic = portable(diagnostic)
   const { cases, snapshot, store } = selection(project, receipt.filter)
 
   if (
@@ -247,14 +286,16 @@ function publish(project, receipt, records, diagnostic = '', options = {}) {
           executionId: receipt.executionId,
           caseId: c.identity,
           summary: stripVTControlCharacters(
-            record.summary || details.join('\n') || 'Test ' + record.status
+            portable(
+              record.summary || details.join('\n') || 'Test ' + record.status
+            )
           )
             .split('\n')
             .filter((line) => line.trim() && !/^\s*at\s/.test(line))
             .slice(0, 4)
             .join('\n')
             .slice(0, 600),
-          details,
+          details: details.map(portable),
           at: new Date().toISOString()
         })
       } else {
@@ -288,7 +329,10 @@ function publish(project, receipt, records, diagnostic = '', options = {}) {
         kind: 'unmapped',
         summary:
           'Execution contains unmapped failures; update the explicit contract before resolving',
-        details: unknown.flatMap((r) => r.details ?? []).slice(0, 10000),
+        details: unknown
+          .flatMap((r) => r.details ?? [])
+          .slice(0, 10000)
+          .map(portable),
         criterionIds: [],
         executionId: receipt.executionId,
         binding: nodeBinding(admitted, doc.flowId, 'integration')

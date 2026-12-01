@@ -1771,6 +1771,7 @@ test('developer Agent inputs select their packaging contract without product bui
     'plugins/asyra-skill/skills/asyra-skill/bundle.json',
     'plugins/asyra-skill/skills/asyra-skill/references/docs/public/index.md',
     'docs/ai/tools/developer-agent/baselines/0.1.1.bundle.json',
+    'fixtures/sdk-maintenance/verify.mjs',
     'scripts/developer-agent-bundle.mjs'
   ]) {
     const result = classifyChanges([file], manifests)

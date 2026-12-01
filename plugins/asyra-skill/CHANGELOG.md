@@ -1,5 +1,12 @@
 # Asyra Skill releases
 
+## 0.1.22 - SDK workaround maintenance
+
+- Diagnose host and SDK failures on the installed version, verify public
+  alternatives and leave a direct reproduction alongside the product test.
+- Recheck temporary adapters after upgrades and preserve product behavior when
+  the owning SDK fixes the original defect.
+
 ## 0.1.21 - Whiteboard SDK guide
 
 - Include the Whiteboard v0.1.0 public guide and package identity in offline SDK

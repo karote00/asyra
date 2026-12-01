@@ -25,3 +25,63 @@ explain how to install the local package archives.
 ask it to add a drawing board that saves automatically. The same Skill guides
 SDK selection, integration and verification. Use the Framework directly when
 your product needs behavior beyond the available SDK extension points.
+
+## Maintain an SDK integration
+
+### Diagnose a failure on the installed version
+
+Record the resolved package version and reproduce the symptom on a small copy
+of the affected document. Start with the operation named in the report.
+For a routing defect, invoke that exact operation on the first board while
+the second is active, then inspect both. A
+passing check of a different shortcut cannot explain the reported failure. Compare the app's control with the equivalent public
+operation on the same editor, using the installed declarations and documented
+preconditions. For a suspected built-in control defect, also exercise that
+control directly. Verify the affected editor and the underlying data after the
+operation. A passing command alongside a failing custom button can point to
+the app's event handler or provider. Fix the first reproducible failure.
+
+If a built-in path fails, try a supported alternative on that version. For
+example, an app button can issue a public command on its own editor if the
+built-in button misroutes it. Exercise the failure conditions, normal product
+behavior and affected contracts such as two-board isolation, Undo or reload.
+If every public route still corrupts data, contain the affected operation and
+keep safe reads available. Keep a minimal reproduction for the SDK owner.
+Private imports, direct document mutations and a second editable store bypass
+the very guarantees the reproduction should exercise.
+
+### Leave a workaround another developer can retire
+
+Keep a temporary adapter at the app's existing integration point. Alongside
+it or its regression, record the resolved SDK version, affected public API,
+trigger and expected result, an upstream issue if known, and how to run the
+direct reproduction. Keep the product regression green through the adapter.
+Keep the direct probe runnable independently, even while it demonstrates the
+upstream failure. Run the original failing product test again before reporting a repair.
+Record which surrounding behavior belongs to the product,
+such as requiring an archive reason. Ordinary custom UI needs no workaround
+record. Use the project's existing notes and tests.
+
+### Review workarounds after an update
+
+Read the lockfile and installed package metadata, then the owning SDK's release
+notes and migration guide for those versions. A Skill update can identify an
+available fix while the app still runs an affected version. Report that option
+and keep the working adapter until the user chooses an SDK upgrade. SDK-owned
+document conversions belong to the SDK. Follow its instructions for public API
+changes. The host owns its custom fields, business rules and integration code.
+
+Find candidates in integration modules, issue references, tests and history,
+including adapters without a workaround label. Trace callers and list each public operation the app bypasses, including
+those omitted from the release notes. Distinguish intentional customization
+from a temporary bypass. For each candidate, run
+the original public path **without the adapter** on the installed version
+under the original failure conditions. A changelog entry alone cannot verify
+a fix. When the probe passes, remove only the bypass, separate the upstream effect
+from any app-owned writes combined in the adapter. For example, a required
+archive reason must still reject blank input **and store the accepted reason**
+when the SDK takes over archiving. Run the original product tests and compare
+the resulting fields on each editor before marking the adapter retired. Retain coverage of the
+original failure. If the probe still fails or its intent cannot be established,
+keep the adapter and report why. In an assessment, report candidates and
+evidence before making changes.

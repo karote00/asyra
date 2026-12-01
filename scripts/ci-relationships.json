@@ -187,6 +187,7 @@
         ".agents/skills/*/SKILL.md",
         ".agents/skills/*/LICENSE.txt",
         "plugins/asyra-developer/**",
+        "fixtures/sdk-maintenance/**",
         "docs/ai/tools/developer-agent/*.md",
         "docs/ai/tools/developer-agent/baselines/*.bundle.json",
         "scripts/developer-agent-bundle.mjs"

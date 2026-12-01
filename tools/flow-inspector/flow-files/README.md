@@ -121,7 +121,9 @@ The directory allows at most 1,000 flow files, 4 MiB per file and 32 MiB total.
 Schema limits also bound arrays and text. Observation and warning `details`
 accept raw diagnostic strings up to 1 MiB each (including empty strings); the
 4 MiB document limit still applies. Producers keep summaries short and retain
-complete messages and structured failure diagnostics in these details. Current tool-owned attachments are
+complete messages and structured failure diagnostics in these details. Portable runner
+stack frames use project-relative source locations and retain line and column numbers.
+Current tool-owned attachments are
 content-addressed in `.attachments/`, up to 64 MiB each and 256 MiB per producer
 publication. Replaced references are removed only when no current observation
 uses them; project-owned files are never removed. Cleanup errors explicitly report

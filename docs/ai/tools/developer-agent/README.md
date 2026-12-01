@@ -66,12 +66,11 @@ or that a particular Codex client discovers the plugin.
 Use the permanent [acceptance scenarios](acceptance.md) for new-product creation
 and a subsequent feature extension in a fresh conversation. Review the delivered
 owners, UI subscriptions, measured updates, history, persistence and lifecycle;
-API usage alone is insufficient. Record actual loaded Skill location and bundle
+API usage alone is insufficient. For SDK maintenance, run the [two-conversation workaround trial](acceptance.md#maintain-an-sdk-workaround-across-conversations) against the same evolving consumer project. Record actual loaded Skill location and bundle
 version. The packaging relocation test proves relative resource resolution, not
 that the host or model always uses the correct path.
 
-Current candidate: 0.1.19, with public display name **Asyra Skill** and unified
-installation identity `asyra-skill`. See the [capability guidance plan](capability-guidance-plan.md)
+The [bundle configuration](../../../../plugins/asyra-skill/bundle.config.json) identifies the current candidate. Its public display name is **Asyra Skill** and its installation identity is `asyra-skill`. See the [capability guidance plan](capability-guidance-plan.md)
 and [support evidence](support-evidence.md). Previous native loading trials are
 versioned historical observations. The [Design SDK cold-start trials](../../sdk/cold-start-dx.md) measure consumer outcomes and record which resources the agent opened. A plugin
 is an installation wrapper; the host agent owns execution and product quality.
