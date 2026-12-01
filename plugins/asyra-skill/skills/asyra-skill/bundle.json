@@ -53,7 +53,7 @@
     "sdk/design/RELEASE_NOTES.md": "6ad1d6c9d4c96ad07648d860e14a9495f617c106e4f1fa073e27c2346882cbde",
     "sdk/design/UI.md": "2a5b85eef0d61e0af3b7b252b8d27ac4e464bb405b64c6afc3195415df0a0e99",
     "sdk/simulation/README.md": "b02f94fd5d56956bfcc9b248ab531e6e482b2e81c495b33c1ba5b7e11c39ec9d",
-    "sdk/whiteboard/README.md": "ee6178421c4869de4730cb8edfcc5f66c8bc377f8f9ce604930f56e04f3d432d"
+    "sdk/whiteboard/README.md": "b334c3a64f27d2f4e954c04c6dd24fe08493f201744833926fc296f27e418d90"
   },
   "referenceVersions": {
     "@asyra/ai-agent-runtime": "0.6.0",
@@ -139,7 +139,7 @@
     "skills/asyra-skill/references/sdk/design/RELEASE_NOTES.md": "ae81ffee4e49c93ec46a50e3d2670df12ee2b6df53e6b3c3b76cdb4ae4d6d89e",
     "skills/asyra-skill/references/sdk/design/UI.md": "417ce9711be2c14bb5338716b4a99ad609639e7318e48731aee4cd324c7a9aff",
     "skills/asyra-skill/references/sdk/simulation/README.md": "0ea69f033bdad8aa841fae1b982d422a6fd8a80a857601c934570b6c637766e9",
-    "skills/asyra-skill/references/sdk/whiteboard/README.md": "4541959ce7f83c3e34e771a0cd725618a949c42df6621452abfc6c34d4525727"
+    "skills/asyra-skill/references/sdk/whiteboard/README.md": "e66a017590df24dc2e5edcb5930854768fec7952bf275c4def1f3c0fcdc58f77"
   },
-  "contentDigest": "10987e7b114dc7db713f3d1ab76d080c7d7ed5a08ed900f31ad7774b73eb7631"
+  "contentDigest": "c4fab1eb669e2ed4d9e51f20c6749b19166ceec9db2044f990636221c990e7b0"
 }

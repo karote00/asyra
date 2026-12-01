@@ -73,12 +73,14 @@ Install `react` and `react-dom` in the host application. Import the optional ent
 import { Board } from '@asyra/whiteboard/react'
 
 export function App() {
-  return <Board
-    options={{ storageKey: 'react-board' }}
-    style={{ height: 640 }}
-    onReady={(editor) => console.log(editor.getTitle())}
-    onError={(error) => console.error(error)}
-  />
+  return (
+    <Board
+      options={{ storageKey: 'react-board' }}
+      style={{ height: 640 }}
+      onReady={(editor) => console.log(editor.getTitle())}
+      onError={(error) => console.error(error)}
+    />
+  )
 }
 ```
 
@@ -103,16 +105,26 @@ canvas renderers or custom geometry.
 ```ts
 import { createBoard } from '@asyra/whiteboard'
 
-const nodes = [{
-  id: 'ticket', name: 'Ticket', shape: 'note',
-  fields: { status: 'open', estimate: 0, approved: false }
-}] as const
+const nodes = [
+  {
+    id: 'ticket',
+    name: 'Ticket',
+    shape: 'note',
+    fields: { status: 'open', estimate: 0, approved: false }
+  }
+] as const
 const editor = await createBoard(document.querySelector('#board')!, { nodes })
-const id = editor.createNode('ticket', { x: 80, y: 120, text: 'Ship the prototype' }, { estimate: 3 })
+const id = editor.createNode(
+  'ticket',
+  { x: 80, y: 120, text: 'Ship the prototype' },
+  { estimate: 3 }
+)
 editor.updateFields('ticket', [id], { status: 'done' })
 const ticket = editor.getNode(id, 'ticket')
 console.log(ticket?.fields.estimate) // number
-const stop = editor.observeNode(id, () => console.log(editor.getNode(id, 'ticket')))
+const stop = editor.observeNode(id, () =>
+  console.log(editor.getNode(id, 'ticket'))
+)
 // stop() unsubscribes. destroy() also releases subscriptions.
 ```
 
@@ -127,6 +139,9 @@ and mixed-type batches reject before writes. A node's type cannot be changed.
   nodes. Use `insertImage(blob)` for PNG/JPEG/WebP (up to 8 MiB), and `group(ids)` /
   `ungroup(id)` for groups. Invalid values throw; read-only editing is rejected.
 - `select(ids)`, `setTool(tool)`, `rename(title)`, `undo()`, `redo()` share App behavior.
+  During a pointer gesture, content mutations reject with a busy error; finish or
+  cancel the gesture before issuing them. Tool, permission and history changes
+  cancel transient previews before taking effect.
   `copy(ids)` returns portable clipboard nodes; `paste(nodes)` creates new identities.
 - `getIds()`, `getSelection()`, `getNode(id)`, `getTitle()`, `getTool()`,
   `getSaveStatus()` and `getReadOnly()` read public state. Returned node data is copied.
