@@ -50,8 +50,23 @@ test('B01 transfers one cleared interval and repeats the linked run after export
     .evaluate((swatch) => getComputedStyle(swatch).backgroundColor)
   const runId = await page.getByLabel('Retained exposure').inputValue()
 
-  await transfer(page)
+  const width = await page
+    .getByText('Bottom opening', { exact: false })
+    .locator('b')
+    .innerText()
+  const dimensions =
+    width.replace(' µm', '') + ' × ' + optics.lineLength + ' µm'
+
+  await page.getByRole('button', { name: 'Transfer developed pattern' }).click()
+  await expect(page.getByLabel('Transferred opening size')).toHaveText(
+    dimensions,
+    { timeout: 1500 }
+  )
+  await page.getByRole('button', { name: 'Create wafer mask' }).click()
   await page.getByRole('button', { name: 'Open wafer etch' }).click()
+  await expect(page.getByLabel('Transferred opening size')).toHaveText(
+    dimensions
+  )
   await expect(page).toHaveURL(/example=wafer/)
   await expect(
     page.getByText('Transfer mask', { exact: true }).locator('i')

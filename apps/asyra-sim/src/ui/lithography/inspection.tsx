@@ -179,7 +179,7 @@ export function Inspection({
   }, [run, developing, dt])
   const reading = useMemo(() => {
     if (!frame || !next) {
-      return 'Drag a head to aim the light, or run the default recipe.'
+      return 'Run lithography to watch the resist change, or drag a projection head to reposition it.'
     }
 
     if (profile) {
@@ -251,6 +251,57 @@ export function Inspection({
         profile={profile}
         onMove={onMove}
       />
+      {run && (
+        <div
+          role="group"
+          aria-label="Playback controls"
+          className="grid grid-cols-[7.5rem_auto_minmax(0,24rem)] items-center gap-2 border-b border-sim-divider px-3 py-2 sm:px-4"
+        >
+          <button
+            className={action + ' whitespace-nowrap px-2'}
+            onClick={() =>
+              playing ? seek(time) : start(time >= end ? 0 : time, speed)
+            }
+          >
+            {playLabel}
+          </button>
+          <select
+            aria-label="Optical playback speed"
+            className="w-auto"
+            value={speed}
+            onChange={(e) => {
+              const v = Number(e.target.value)
+
+              setSpeed(v)
+              if (playing) {
+                start(cursor.current, v)
+              }
+            }}
+          >
+            {[0.5, 1, 2, 4].map((v) => (
+              <option key={v} value={v}>
+                {v}×
+              </option>
+            ))}
+          </select>
+          <input
+            className="w-full min-w-0"
+            aria-valuetext={
+              stageNames[stage] +
+              ', ' +
+              Math.round(portion * 100) +
+              '% through this stage'
+            }
+            aria-label="Process playback"
+            type="range"
+            min="0"
+            max={end}
+            step=".01"
+            value={time}
+            onChange={(e) => seek(Number(e.target.value))}
+          />
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-sim-divider px-4 py-2 text-xs text-sim-secondary">
         {[
           ['#dfad6d', 'Positive resist'],
@@ -293,57 +344,19 @@ export function Inspection({
           </div>
         )}
         {run && (
-          <p className="text-sm font-semibold">
+          <p className="text-sm font-semibold" aria-live="polite">
             {fields && !developing ? fieldCaptions[stage] : captions[stage]}
           </p>
         )}
         <output
           className="block text-sim-secondary"
           aria-label="Optical reading"
+          aria-live="off"
         >
           {reading}
         </output>
         {run && (
           <>
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                className={action}
-                onClick={() =>
-                  playing ? seek(time) : start(time >= end ? 0 : time, speed)
-                }
-              >
-                {playLabel}
-              </button>
-              <select
-                aria-label="Optical playback speed"
-                className="w-auto"
-                value={speed}
-                onChange={(e) => {
-                  const v = Number(e.target.value)
-
-                  setSpeed(v)
-                  if (playing) {
-                    start(cursor.current, v)
-                  }
-                }}
-              >
-                {[0.5, 1, 2, 4].map((v) => (
-                  <option key={v} value={v}>
-                    {v}×
-                  </option>
-                ))}
-              </select>
-              <input
-                className="min-w-32 max-w-96 flex-1"
-                aria-label="Process playback"
-                type="range"
-                min="0"
-                max={end}
-                step=".01"
-                value={time}
-                onChange={(e) => seek(Number(e.target.value))}
-              />
-            </div>
             {!developing && (
               <label className="inline-flex flex-row items-center gap-2">
                 <input

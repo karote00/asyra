@@ -1,4 +1,7 @@
-import { waferMaskMaterial } from '../shared/process-materials'
+import {
+  waferMaskMaterial,
+  openingSizeLabel
+} from '../shared/process-materials'
 import { type CSSProperties, useEffect, useRef, useMemo, useState } from 'react'
 import type { SimRuntime } from '../../init/bootstrap'
 import {
@@ -349,6 +352,10 @@ function WaferViewer({
     [sites]
   )
 
+  const transferredSize = useMemo(
+    () => (recipe.opticalTransfer ? openingSizeLabel(recipe.mask[0]) : null),
+    [recipe]
+  )
   const maskMaterial = waferMaskMaterial(recipe)
   const stripAction = recipe.opticalTransfer
     ? 'Removing transfer mask'
@@ -386,6 +393,14 @@ function WaferViewer({
                 {equipment
                   ? `Ø ${recipe.diameterMm} mm wafer`
                   : `Die (${site.x}, ${site.y}) mm - 32 × 22 µm mask field`}
+                {transferredSize && (
+                  <span className="block">
+                    Transferred opening{' '}
+                    <strong aria-label="Transferred opening size">
+                      {transferredSize}
+                    </strong>
+                  </span>
+                )}
               </p>
             </div>
             <div className="flex items-center gap-2">

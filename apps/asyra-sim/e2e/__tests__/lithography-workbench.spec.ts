@@ -379,6 +379,45 @@ for (const screen of [
   )
 }
 
+test('keeps the optical transport and cross-section together through each material stage', async ({
+  page
+}, info) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await open(page)
+  await page.getByRole('button', { name: 'Run lithography' }).click()
+  const pause = page.getByRole('button', { name: 'Pause', exact: true })
+  const timeline = page.getByRole('slider', { name: 'Process playback' })
+
+  await expect(pause).toBeInViewport({ ratio: 1, timeout: 1500 })
+  await pause.click()
+  const initial = await timeline.boundingBox()
+
+  if (!initial) {
+    throw new Error('Missing playback timeline')
+  }
+
+  for (const [value, stage] of [
+    ['0', 'Projection'],
+    ['2', 'Absorption'],
+    ['5', 'Exposure'],
+    ['9.2', 'Development']
+  ]) {
+    await timeline.fill(value)
+    await expect(timeline).toHaveAccessibleName('Process playback')
+    await expect(timeline).toHaveAttribute('aria-valuetext', new RegExp(stage))
+    await expect(timeline).toBeInViewport({ ratio: 1 })
+    await expect(
+      page.getByLabel('Light projection and resist cross-section')
+    ).toBeInViewport({ ratio: 1 })
+    const current = await timeline.boundingBox()
+
+    expect(current?.y).toBe(initial.y)
+    expect(current?.x).toBe(initial.x)
+  }
+
+  await page.screenshot({ path: info.outputPath('mobile-playback.png') })
+})
+
 test('follows one resist film continuously from illumination through dissolution', async ({
   page
 }, info) => {

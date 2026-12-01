@@ -1,4 +1,4 @@
-import type { WaferRecipe } from '../../analysis/wafer/process'
+import type { WaferRecipe, MaskOpening } from '../../analysis/wafer/process'
 
 export const transferMask = {
   label: 'Transfer mask',
@@ -17,4 +17,8 @@ const photoresist = {
 
 export function waferMaskMaterial(recipe: WaferRecipe) {
   return recipe.opticalTransfer ? transferMask : photoresist
+}
+
+export function openingSizeLabel({ w, h }: MaskOpening) {
+  return Number(w.toFixed(2)) + ' × ' + Number(h.toFixed(2)) + ' µm'
 }

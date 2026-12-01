@@ -6,6 +6,8 @@ import { useProjectRuntime } from '../runtime/use-project-runtime'
 import type { SimRuntime } from '../../init/bootstrap'
 import type { ProjectSession } from '../../storage/project-session'
 import { RecipeControls } from './recipe-controls'
+import { openingSizeLabel } from '../shared/process-materials'
+import { lineMask } from '../../analysis/lithography/transfer'
 import { Inspection } from './inspection'
 
 const noop = () => undefined
@@ -106,12 +108,15 @@ function Experiment({
       return <button onClick={() => void openWafer()}>Open wafer etch</button>
     }
 
-    if (confirm) {
+    if (confirm && transfer?.source) {
       return (
         <>
           <p className="text-xs">
-            Project the through-opening vertically onto an 18 µm long mask line
-            on every printable die. The source exposure is retained.
+            Use the final developed opening to make an ideal mask line measuring{' '}
+            <strong aria-label="Transferred opening size">
+              {openingSizeLabel(lineMask(transfer.source))}
+            </strong>{' '}
+            on each printable die.
           </p>
           <button onClick={() => void createMask()}>Create wafer mask</button>{' '}
           <button onClick={() => setConfirm(false)}>Cancel transfer</button>
