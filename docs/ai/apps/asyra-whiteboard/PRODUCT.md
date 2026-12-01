@@ -260,17 +260,21 @@ it does not imply direct human aesthetic approval or SDK qualification.
 
 ## Quiet save feedback
 
-Local and host-storage sessions show a fixed-width save icon beside the board
-name. A quiet check means acknowledged storage. Hover/focus or click/tap exposes
-the storage location and current details. Device storage, host storage and
-temporary boards have distinct truthful labels; shared-room status remains
-separate and does not claim a local save.
+Local and host-storage sessions save automatically. Acknowledged saves and short
+writes show no confirmation button, success icon or reserved status space. A
+passive accessible Autosave status reports the actual acknowledgement and storage
+location. Shared-room status remains separate; temporary boards retain a visible
+information control and never claim durability.
 
-Saving animation appears only after 500ms; pending work is never labeled saved.
-The delay is presentation-only and cannot debounce or defer storage. Failure
-shows a persistent warning and Save failed label without moving header controls.
-Details show the reason and a retry action. Failed retry stays visible; only an
-actual acknowledgement clears it. No successful-autosave toast is emitted.
-Timers/subscriptions end with the view, and save feedback does not read document
-geometry, serialize state or notify title consumers. SDK string status remains
-formatted from the same typed persistence state.
+The title card fits its committed name, capped by the available header width.
+Editing expands to a useful bounded width and stays stable while typing; long
+names remain editable without overlapping Undo/Redo. The name is the existing scoped title projection. CSS
+text sizing adds no document reads or measurement cache.
+
+Only writes lasting at least 500ms expose activity. This presentation delay never
+defers storage. Failure keeps a visible warning and Save failed label with details
+and retry; only a real acknowledgement clears it. Open details remain readable
+after recovery, with the focused Retry button becoming Done. Closing save
+details returns focus to the canvas. No success toast is emitted.
+Timers/subscriptions end with the view.
+SDK string status remains formatted from the same typed persistence state.

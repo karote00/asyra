@@ -56,7 +56,7 @@ test('acknowledged local edits reopen with their style and text', async ({
     .fill('Persisted workshop note')
   await page.getByRole('button', { name: 'Apply', exact: true }).click()
   await expect(
-    page.getByRole('button', { name: 'Save status', exact: true })
+    page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   const url = page.url()
 
@@ -136,7 +136,7 @@ test('group, move, duplicate and ungroup preserve visible children after reload'
     page.getByRole('button', { name: 'Group selection', exact: true })
   ).toBeVisible()
   await expect(
-    page.getByRole('button', { name: 'Save status', exact: true })
+    page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
   await expect(
@@ -200,7 +200,7 @@ test('read-only URL allows selection and export but rejects edit controls', asyn
   await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
   await page.mouse.click(400, 300)
   await expect(
-    page.getByRole('button', { name: 'Save status', exact: true })
+    page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   const url = new URL(page.url())
 

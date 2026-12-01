@@ -128,7 +128,7 @@ test('import from a shared board opens a local identity without room credentials
   await page.getByLabel('Import JSON', { exact: true }).setInputFiles(file)
   await expect(page).toHaveURL(/\?board=[^&]+$/)
   await expect(
-    page.getByRole('button', { name: 'Save status', exact: true })
+    page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   await expect(
     page.getByRole('navigation', { name: 'Object navigation' })
@@ -154,9 +154,9 @@ test('title editing stays inside a single-line header at narrow widths', async (
   await expect(
     page.locator('header').getByText('Asyra Whiteboard', { exact: true })
   ).toHaveCount(0)
+  await title.click()
   const before = await title.boundingBox()
 
-  await title.click()
   await title.fill('A long workshop name that stays inside the title field')
   expect(await title.boundingBox()).toEqual(before)
   expect(
@@ -169,7 +169,7 @@ test('title editing stays inside a single-line header at narrow widths', async (
   await title.press('Enter')
   await expect(title).not.toBeFocused()
   await expect(
-    page.getByRole('button', { name: 'Save status', exact: true })
+    page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
   await expect(title).toHaveValue('Workshop')

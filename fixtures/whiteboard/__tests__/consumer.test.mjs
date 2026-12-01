@@ -47,7 +47,7 @@ for (const development of [true, false]) {
           await title.fill('Release workshop')
           await title.press('Enter')
           await expect(
-            frame.getByRole('button', { name: 'Save status', exact: true })
+            frame.getByRole('status', { name: 'Autosave', exact: true })
           ).toHaveAttribute('data-save-state', 'saved')
           await page.reload()
           await expect(
