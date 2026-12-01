@@ -47,11 +47,12 @@ supply package names or an architecture design you can establish yourself.
    implement or verify a local product; state the limitation rather than claim
    files or checks were completed. Read [bundle identity](bundle.json). Its
    `pluginVersion` is the shared Skill release version, including standalone
-   Skill installs. Its `referenceVersions` identify the package versions used by these guides, not a promise of compatibility with
-   every project. Inspect the target's installed versions, public exports and
-   declarations before using an API. If versions differ, confirm the needed
-   API against that installation; resolve unavailable APIs before dependent
-   edits. Do not upgrade dependencies just to match the bundle.
+   Skill installs. Its `referenceVersions` record which package versions the bundled guides describe. For SDK work,
+   [choose the SDK version for the target app](references/sdk/README.md#choose-the-sdk-version).
+   Use the version resolved by the consuming workspace, restoring locked dependencies
+   with its package manager when needed. For a first installation, honor the requested
+   version or source and project constraints before defaulting to the current stable
+   release. A Skill update grants no permission to upgrade or downgrade the app.
 3. Distinguish an Asyra contributor checkout from an independent consumer.
    In a checkout with `docs/ai/workflows/agent-task.md`, use that workflow and
    current owner documents. In a consumer, use its own instructions and the
@@ -92,8 +93,7 @@ supply package names or an architecture design you can establish yourself.
      Move and edit the same control, then undo. For product-specific nodes
      and commands, start with [the ticket editor](references/sdk/design/README.md#build-an-editor-for-your-product).
      Check the created node, its saved fields and history on the owning board.
-     Prefer the installed package README and declarations when candidate and
-     registry versions differ. Diagnose failures from the compiler, browser
+     Diagnose failures from the compiler, browser
      console, save state and rendered controls before changing integration paths.
    - For time-based playback of a host model, use the
      [Simulation SDK](references/sdk/simulation/README.md). For a host-owned

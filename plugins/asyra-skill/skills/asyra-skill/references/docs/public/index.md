@@ -12,7 +12,7 @@ Choose the starting point that fits your project.
 
 ### Embed the Design SDK
 
-In an existing React 19 project, install the SDK:
+If your React 19 app already uses Design, use its installed version. For a first installation:
 
 ```sh
 npm install @asyra/design

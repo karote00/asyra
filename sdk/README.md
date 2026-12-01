@@ -9,6 +9,18 @@ Choose an SDK based on what your application needs to do.
 | Play a simulation and display a sample at each time step | [Simulation SDK](simulation/README.md). Attach playback tools to a Canvas binding. Your application supplies the model and renders each sample. |
 | Build my own tools on a canvas my application already owns | [Canvas SDK](canvas/README.md). Bind the existing HTML canvas with `createCanvas`, mount a tool session and release it when the view closes. Binding preserves existing pixels and registers no drawing tools. |
 
+## Choose the SDK version
+
+Work from the workspace that imports the SDK. Check its dependency declaration, the repository's lockfile and the package actually resolved there. A range such as `^0.2.0` can resolve to different patch versions in different projects. Use the resolved package's README, exports and type declarations when choosing an API.
+
+| Project state | What to do |
+| --- | --- |
+| The app already resolves the SDK | Use that version, even if it is older or newer than the Skill guide. Keep the dependency declaration and lockfile intact for ordinary feature work. |
+| The SDK is declared but dependencies have not been installed | Restore with the project's package manager and lockfile, for example `npm ci` or modern Yarn's `yarn install --immutable`. Check the version resolved by the app afterward. If the manifest and lockfile disagree, surface the conflict before changing the resolution. With no lockfile, honor the declared range or source and report the version installed. |
+| The SDK is new to this app | Honor an explicit version, supplied archive or version constraint, including a workspace catalog or override. With no preference or constraint, use the registry's current stable release. The install command in each quickstart is for this case. |
+
+If a requested API is missing, check for an equivalent public API in the installed package. Explain what works on that version and what an upgrade would enable. Change the SDK version and follow its migration guide only when the user chooses an upgrade. After an upgrade, [recheck the app's workarounds](#review-workarounds-after-an-update).
+
 ## Start with Design
 
 Follow the [React quickstart](design/README.md#draw-your-first-board-in-react)

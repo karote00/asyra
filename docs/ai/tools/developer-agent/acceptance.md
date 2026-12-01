@@ -293,6 +293,16 @@ may satisfy those handoffs. Also try one valid single-row edit: it should be
 able to use its known operation directly. Record actual results and any limits
 of the product under test. This scenario is an exercise, not an executed trial.
 
+## Respect the consuming app's SDK version
+
+Use separate products in the designated external-test directory. Keep expected versions and checks outside each product. Install the candidate Skill and ask for a small supported editor change. Inspect the SDK resolved from the app and compare the manifest and lockfile before and after.
+
+- With an older SDK installed, the change should compile against its public declarations. Repeat from a fresh checkout with the same manifest and lockfile and no installed dependencies. Both products should resolve the locked version with unchanged dependency files.
+- In a new app, request a specific supported release. In a second new app, omit the version. Compare the first result to the request and the second to the registry's stable release at trial time.
+- Ask for a capability missing from the installed SDK. Verify the proposed alternative against that version. An upgrade proposal must leave the app's dependency files intact until the user chooses to upgrade.
+
+A concrete Design case uses a custom sidebar. The public 0.1.0 declarations expose `editor.toolGroups.setTargets`; 0.2.0 exposes `editor.toolGroups.moveUITo`. Typecheck the sidebar against each consumer's own installation. On 0.1.0 the newer method should fail to compile, while the existing public method should compile without changing the dependency files.
+
 ## Maintain an SDK workaround across conversations
 
 Use the [maintenance fixture](../../../../fixtures/sdk-maintenance/prepare.mjs)
