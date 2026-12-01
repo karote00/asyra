@@ -5,6 +5,7 @@ import {
   thighLength,
   gripX,
   aim,
+  aimPoses,
   actuate,
   advance,
   poseArm,
@@ -132,4 +133,29 @@ it('keeps the travelling arms inside the planted lane and carries over the tray 
   actuate(s, 0, 0)
   expect(s.arms[0].tool).toBe('gripper')
   expect(s.fruit.holder).toBeNull()
+})
+
+it('keeps an off-centre tomato at the captured point through severing and wrist motion', () => {
+  const offset: Point = [gripX + 0.005, 0, -0.003]
+  const pose = aimPoses(initialSession(target), 0, false, offset).next().value
+
+  if (!pose) {
+    throw new Error('Missing support pose')
+  }
+
+  actuate(pose, 0, 100)
+  expect(pose.fruit.holder).toBe(0)
+  const attached = [...pose.fruit.position]
+
+  expect(aim(pose, 1)).toBe(true)
+  actuate(pose, 1, 100)
+  expect(pose.fruit.cut).toBe(true)
+  pose.fruit.position.forEach((value, axis) =>
+    expect(value).toBeCloseTo(attached[axis], 9)
+  )
+
+  poseArm(pose, 0, 'wrist', 34)
+  toolPoint(pose, 0, offset).forEach((value, axis) =>
+    expect(pose.fruit.position[axis]).toBeCloseTo(value, 9)
+  )
 })

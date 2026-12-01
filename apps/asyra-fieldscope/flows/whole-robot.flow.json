@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "whole-robot",
-  "revision": 54,
+  "revision": 57,
   "definition": {
     "title": "Whole robot operation",
     "purpose": "Manually commission the joints and harvest one simulated tomato",
@@ -147,6 +147,70 @@
           "src/engine/harvester-leaf.ts",
           "src/domain/crop-models.ts",
           "src/render-app/site-geometry.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "planted-harvest",
+        "title": "Harvest one planted tomato",
+        "objective": "The clearance owner checks a stationary same-side hand and cutter against the selected source, neighbouring plants, net, robot and basket throughout joint travel. The session owns the attached, supported, cut, carried and deposited fruit. The console plays accepted joint and tool motion. An obstructed segment leaves its last safe state visible. The source mesh, installed tools and basket remain the geometric authority.",
+        "owner": "Whole robot simulator",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "whole-robot",
+            "nodeId": "operation"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "source-to-basket",
+            "kind": "automated",
+            "title": "supports, cuts and deposits one planted tomato with both tools mounted",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/harvester-planted-harvest.spec.ts\",\"title\":\"supports, cuts and deposits one planted tomato with both tools mounted\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "attached-offset",
+            "kind": "automated",
+            "title": "keeps an off-centre tomato at the captured point through severing and wrist motion",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/domain/__tests__/harvester-session.test.ts\",\"title\":\"keeps an off-centre tomato at the captured point through severing and wrist motion\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "jaw-opening",
+            "kind": "automated",
+            "title": "admits the distal shear opening beside the calyx without cutting an unsupported planted fruit",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvester-clearance.test.ts\",\"title\":\"admits the distal shear opening beside the calyx without cutting an unsupported planted fruit\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "tool-intersection",
+            "kind": "automated",
+            "title": "rejects a same-side pair where the installed fixed jaw intersects the supporting finger at the planted tomato",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvester-clearance.test.ts\",\"title\":\"rejects a same-side pair where the installed fixed jaw intersects the supporting finger at the planted tomato\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "design/arm-study/PLAN.md#supported-harvest-of-one-planted-tomato"
+        ],
+        "implementationRefs": [
+          "src/domain/harvester-session.ts",
+          "src/domain/__tests__/harvester-session.test.ts",
+          "src/engine/harvester-clearance.ts",
+          "src/runtime/bootstrap.ts",
+          "src/ui/harvester.tsx",
+          "src/engine/__tests__/harvester-clearance.test.ts"
         ],
         "actions": []
       }
@@ -297,10 +361,55 @@
         "summary": "Test passed",
         "details": [],
         "at": "2026-12-01T11:06:53.165Z"
+      },
+      {
+        "nodeId": "planted-harvest",
+        "criterionId": "attached-offset",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "82380637ae52c3a0ce3f50340fd5b92a6f6471829b116a0bfc3567383ab30780",
+        "actor": "vitest",
+        "executionId": "20e40ae7-aa89-406a-a69f-bbb29d314234",
+        "caseId": "091cb6b838d2e101f917958073bf0f3025155d59e1a7ff800dbe422f3ee7ffe7",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T12:10:31.745Z"
+      },
+      {
+        "nodeId": "planted-harvest",
+        "criterionId": "jaw-opening",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "82380637ae52c3a0ce3f50340fd5b92a6f6471829b116a0bfc3567383ab30780",
+        "actor": "vitest",
+        "executionId": "20e40ae7-aa89-406a-a69f-bbb29d314234",
+        "caseId": "7ad2d5ba882d2b9140399b1d83fe1e632f90d62ce94dbfcf90a7cdd2bffcf782",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T12:10:31.745Z"
+      },
+      {
+        "nodeId": "planted-harvest",
+        "criterionId": "tool-intersection",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "82380637ae52c3a0ce3f50340fd5b92a6f6471829b116a0bfc3567383ab30780",
+        "actor": "vitest",
+        "executionId": "20e40ae7-aa89-406a-a69f-bbb29d314234",
+        "caseId": "1445e68e3278c1d05c4b6a84017ed2f6908cf044e636e2865734b61c9224781d",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-01T12:10:31.745Z"
       }
     ],
     "notes": [],
-    "progress": [],
+    "progress": [
+      {
+        "nodeId": "planted-harvest",
+        "status": "in-progress",
+        "reason": "Mounted geometry and capture continuity verified. The selected paired pose intersects finger 3; a supported path through deposit is still pending."
+      }
+    ],
     "sources": [],
     "warnings": []
   }

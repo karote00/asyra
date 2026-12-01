@@ -101,6 +101,7 @@ export function initialSession(target: HarvestTarget | null) {
     target,
     fruit: {
       position: target ? ([...target.center] as Point) : ([0, 0, 0] as Point),
+      gripOffset: [gripX, 0, 0] as Point,
       cut: false,
       holder: null as number | null,
       placed: false
@@ -187,9 +188,9 @@ function local(s: Session, i: number, p: Point) {
   )
 }
 
-function follow(s: Session) {
+export function updateHeldFruit(s: Session) {
   if (s.fruit.cut && s.fruit.holder !== null) {
-    s.fruit.position = toolPoint(s, s.fruit.holder, [gripX, 0, 0])
+    s.fruit.position = toolPoint(s, s.fruit.holder, s.fruit.gripOffset)
   }
 }
 
@@ -199,7 +200,7 @@ export function poseArm(s: Session, i: number, j: ArmJoint, value: number) {
   }
 
   s.arms[i][j] = Math.max(-armLimits[j], Math.min(armLimits[j], value))
-  follow(s)
+  updateHeldFruit(s)
 }
 
 export function advance(
@@ -255,7 +256,8 @@ export function actuate(s: Session, i: number, value: number) {
   }
 
   if (a.tool === 'gripper') {
-    const [x, y, z] = local(s, i, f.position).map((v) => v / harvestToolScale)
+    const contact = local(s, i, f.position)
+    const [x, y, z] = contact.map((v) => v / harvestToolScale)
 
     // The three finger inner radius at the fruit section contracts with stroke.
     const aperture = (stroke: number) =>
@@ -270,6 +272,7 @@ export function actuate(s: Session, i: number, value: number) {
       aperture(old) * harvestToolScale > s.target.radius &&
       aperture(a.stroke) * harvestToolScale <= s.target.radius
     ) {
+      f.gripOffset = contact
       f.holder = i
     }
 
@@ -310,7 +313,7 @@ export function actuate(s: Session, i: number, value: number) {
       y >= edge(a.stroke)
     ) {
       f.cut = true
-      follow(s)
+      updateHeldFruit(s)
     }
   }
 }
@@ -339,16 +342,18 @@ export function* aimPoses(s: Session, i: number, tray = false, pad?: Point) {
     dx = target[0] - base[0],
     dz = target[2] - base[2] - s.phase * stride
 
+  let contactPoint: Point = [gripX, 0, 0]
+
+  if (tray) {
+    contactPoint = s.fruit.gripOffset
+  } else if (a.tool === 'shears') {
+    contactPoint = [cutterX, -0.018 * harvestToolScale, 0.01 * harvestToolScale]
+  }
+
   for (const roll of a.tool === 'shears'
     ? [90, -90, 0, 180, 45, -45]
     : [0, 60, 30, 90]) {
-    const contact = rotateX(
-      pad ??
-        (a.tool === 'shears'
-          ? [cutterX, -0.018 * harvestToolScale, 0.01 * harvestToolScale]
-          : [gripX, 0, 0]),
-      roll * rad
-    )
+    const contact = rotateX(pad ?? contactPoint, roll * rad)
     const distance = Math.hypot(dx, dz)
 
     if (distance <= Math.abs(contact[2])) {
@@ -413,7 +418,7 @@ export function* aimPoses(s: Session, i: number, tray = false, pad?: Point) {
           const proposed = structuredClone(s)
 
           Object.assign(proposed.arms[i], candidate)
-          follow(proposed)
+          updateHeldFruit(proposed)
           yield proposed
         }
       }
@@ -430,7 +435,7 @@ export function aim(
   for (const pose of aimPoses(s, i, tray)) {
     if (accept(pose)) {
       Object.assign(s.arms[i], pose.arms[i])
-      follow(s)
+      updateHeldFruit(s)
 
       return true
     }

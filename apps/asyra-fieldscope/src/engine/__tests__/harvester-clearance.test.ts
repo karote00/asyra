@@ -1,10 +1,20 @@
-import { Mesh, Box3, Matrix4, Quaternion, Triangle, Vector3 } from 'three'
+import {
+  Mesh,
+  Box3,
+  Matrix4,
+  Quaternion,
+  Raycaster,
+  Triangle,
+  Vector3
+} from 'three'
 import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { expect, it } from 'vitest'
 import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
 import {
   advance,
+  aimPoses,
+  harvestToolScale,
   initialSession,
   gripX,
   toolPoint
@@ -452,3 +462,129 @@ it('admits an anchored source leaf sweep by one open finger in the planted green
   guard.releaseLeaf()
   expect(guard.check(result.approach, result.held)).toBe('tomatoes')
 }, 90000)
+
+async function plantedCutterFixture() {
+  const { site, rig } = await fixture()
+  const entrance = selectHarvestStation(
+    site,
+    DEFAULT_CONFIGURATION,
+    INITIAL_VIEW,
+    true
+  )
+
+  if (!entrance) {
+    throw new Error('Missing greenhouse station')
+  }
+
+  const fruit = harvestCandidates(site, entrance).find(
+    (s) => s.selected.id === 'plant-2-7-left-0/fruit-6'
+  )
+
+  if (!fruit) {
+    throw new Error('Missing planted tomato')
+  }
+
+  const guard = createHarvestClearance(site, fruit, rig)
+  const start = initialSession(fruit.target)
+  const pad: [number, number, number] = [
+    0.332 * harvestToolScale,
+    -0.005 * harvestToolScale,
+    0.01 * harvestToolScale
+  ]
+  const poses = aimPoses(start, 1, false, pad)
+  const goal = Array.from(poses).find((p) => {
+    const a = p.arms[1]
+
+    return (
+      a.wrist === 45 &&
+      a.tilt === 0 &&
+      a.elbow < 0 &&
+      Math.abs(a.shoulder + a.elbow + a.forearm + 30) < 1e-8
+    )
+  })
+
+  if (!goal) {
+    throw new Error('Missing distal shear pose')
+  }
+
+  return { rig, fruit, guard, start, pad, goal }
+}
+
+it('admits the distal shear opening beside the calyx without cutting an unsupported planted fruit', async () => {
+  const { fruit, guard, pad, goal } = await plantedCutterFixture()
+
+  toolPoint(goal, 1, pad).forEach((value, axis) =>
+    expect(value).toBeCloseTo(fruit.target.cutSite[axis], 8)
+  )
+  const adjacent = structuredClone(goal)
+
+  adjacent.arms[1].wrist += 0.001
+  expect(guard.check(adjacent, goal)).toBeNull()
+  const { actuate } = await import('../../domain/harvester-session')
+
+  actuate(goal, 1, 100)
+  expect(goal.fruit.cut).toBe(false)
+})
+
+it('rejects a same-side pair where the installed fixed jaw intersects the supporting finger at the planted tomato', async () => {
+  const { start, rig, guard, goal } = await plantedCutterFixture()
+  const support = Array.from(
+    aimPoses(start, 0, false, [gripX, 0, -0.01 * harvestToolScale])
+  ).find(
+    ({ arms: [a] }) =>
+      a.wrist === 60 &&
+      a.tilt === 80 &&
+      a.shoulder > 90 &&
+      a.elbow < 0 &&
+      Math.abs(a.shoulder + a.elbow + a.forearm + a.tilt - 15) < 1e-8
+  )
+
+  if (!support) {
+    throw new Error('Missing planted pair')
+  }
+
+  const { actuate } = await import('../../domain/harvester-session')
+
+  actuate(support, 0, 100)
+  expect(support.fruit.holder).toBe(0)
+  const proposed = structuredClone(support)
+
+  proposed.arms[1] = goal.arms[1]
+  expect(guard.check(support, proposed)).toBe('arm')
+  expect(support.fruit.cut).toBe(false)
+
+  // Independently intersect the rendered jaw edge with the mounted finger surface.
+  rig.update(proposed)
+  rig.machine.updateWorldMatrix(true, true)
+  const jaw = rig.machine
+    .getObjectByName('arm-1')
+    ?.getObjectByName('Fixed_jaw_grip_panel')
+  const finger = rig.machine
+    .getObjectByName('arm-0')
+    ?.getObjectByName('Finger-2')
+
+  if (!(jaw instanceof Mesh) || !finger) {
+    throw new Error('Missing installed jaw or finger')
+  }
+
+  const vertex = (i: number) =>
+    new Vector3()
+      .fromBufferAttribute(
+        jaw.geometry.attributes.position,
+        jaw.geometry.index?.getX(i) ?? i
+      )
+      .applyMatrix4(jaw.matrixWorld)
+
+  const a = vertex(154 * 3 + 2)
+  const b = vertex(154 * 3)
+
+  const reaches = (from: Vector3, to: Vector3) =>
+    new Raycaster(
+      from,
+      to.clone().sub(from).normalize(),
+      0,
+      from.distanceTo(to)
+    ).intersectObject(finger, true).length > 0
+
+  expect(reaches(a, b) || reaches(b, a)).toBe(true)
+})

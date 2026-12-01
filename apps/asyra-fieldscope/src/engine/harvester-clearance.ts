@@ -22,7 +22,7 @@ import {
   socketOffset,
   harvestToolScale,
   toolPoint,
-  gripX,
+  updateHeldFruit,
   type ArmJoint,
   type Session
 } from '../domain/harvester-session'
@@ -106,6 +106,31 @@ const rigCells = new WeakMap<
   { owner: T.Object3D; boxes: T.Box3[] }[]
 >()
 
+/** A clipped triangle has only original vertices and edge-plane intersections. */
+function boundShearSection(
+  bounds: T.Box3,
+  vertices: T.Vector3[],
+  lower: number,
+  upper: number,
+  scratch: T.Vector3
+) {
+  for (const [index, a] of vertices.entries()) {
+    const b = vertices[(index + 1) % 3]
+
+    if (a.x >= lower && a.x <= upper) {
+      bounds.expandByPoint(a)
+    }
+
+    for (const plane of [lower, upper]) {
+      if (Math.min(a.x, b.x) < plane && plane < Math.max(a.x, b.x)) {
+        bounds.expandByPoint(
+          scratch.copy(a).lerp(b, (plane - a.x) / (b.x - a.x))
+        )
+      }
+    }
+  }
+}
+
 function armCells(root: T.Object3D) {
   const cached = rigCells.get(root)
 
@@ -114,7 +139,8 @@ function armCells(root: T.Object3D) {
   }
 
   root.updateWorldMatrix(true, true)
-  const groups = new Map<T.Object3D, Map<number, T.Box3>>()
+  const groups = new Map<T.Object3D, Map<number, T.Box3>[]>()
+  const vertices = [new T.Vector3(), new T.Vector3(), new T.Vector3()]
   const point = new T.Vector3()
 
   root.traverse((mesh) => {
@@ -128,26 +154,30 @@ function armCells(root: T.Object3D) {
       owner = owner.parent
     }
 
-    const cells = groups.get(owner) ?? new Map<number, T.Box3>()
+    const shear =
+      owner.name === 'Blade_pivot' || owner.name === 'Detachable_shears'
+    const streams = groups.get(owner) ?? []
 
-    groups.set(owner, cells)
+    // The fixed jaw, drive housing and inserts have open space between their surfaces.
+    if (!streams.length || shear) {
+      streams.push(new Map<number, T.Box3>())
+    }
+
+    const cells = streams[streams.length - 1]
+
+    groups.set(owner, streams)
     const matrix = owner.matrixWorld.clone().invert().multiply(mesh.matrixWorld)
     const pos = mesh.geometry.attributes.position
     const indices = mesh.geometry.index
     const size = indices?.count ?? pos.count
-    const width =
-      owner.name.startsWith('Finger-') ||
-      owner.name === 'Blade_pivot' ||
-      owner.name === 'Detachable_shears'
-        ? 0.018
-        : 0.065
+    const width = owner.name.startsWith('Finger-') || shear ? 0.018 : 0.065
     const triangle = new T.Box3()
 
     for (let k = 0; k < size; k += 3) {
       triangle.makeEmpty()
       for (let j = k; j < k + 3; j++) {
         triangle.expandByPoint(
-          point
+          vertices[j - k]
             .fromBufferAttribute(pos, indices ? indices.getX(j) : j)
             .applyMatrix4(matrix)
         )
@@ -165,15 +195,21 @@ function armCells(root: T.Object3D) {
           cells.set(b, box)
         }
 
-        box.union(triangle)
-        box.min.x = Math.max(box.min.x, b * width)
-        box.max.x = Math.min(box.max.x, (b + 1) * width)
+        if (shear) {
+          boundShearSection(box, vertices, b * width, (b + 1) * width, point)
+        } else {
+          box.union(triangle)
+          box.min.x = Math.max(box.min.x, b * width)
+          box.max.x = Math.min(box.max.x, (b + 1) * width)
+        }
       }
     }
   })
   const parts = [...groups].map(([owner, bins]) => ({
     owner,
-    boxes: [...bins.values()]
+    boxes: bins.flatMap((stream) =>
+      [...stream.values()].filter((box) => !box.isEmpty())
+    )
   }))
 
   rigCells.set(root, parts)
@@ -488,9 +524,7 @@ export function interpolateHarvestPose(
       arm[key] += (end.arms[i][key] - arm[key]) * t
     }
   })
-  if (next.fruit.cut && next.fruit.holder !== null) {
-    next.fruit.position = toolPoint(next, next.fruit.holder, [gripX, 0, 0])
-  }
+  updateHeldFruit(next)
 
   if (
     start.fruit.holder !== null &&
@@ -766,7 +800,7 @@ export function createHarvestClearance(
         const i = changed[0]
 
         const distance = (s: Session) =>
-          new T.Vector3(...toolPoint(s, i, [gripX, 0, 0])).distanceTo(
+          new T.Vector3(...toolPoint(s, i, s.fruit.gripOffset)).distanceTo(
             new T.Vector3(...s.fruit.position)
           )
 
@@ -856,9 +890,7 @@ export function createHarvestClearance(
       const staging = structuredClone(rotateFirst ? start : end)
 
       staging.arms[i].yaw = rotateFirst ? end.arms[i].yaw : start.arms[i].yaw
-      if (staging.fruit.holder === i && staging.fruit.cut) {
-        staging.fruit.position = toolPoint(staging, i, [gripX, 0, 0])
-      }
+      updateHeldFruit(staging)
 
       if (!check(start, staging) && !check(staging, end)) {
         return [staging, end]
