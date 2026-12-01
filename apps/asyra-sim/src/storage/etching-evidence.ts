@@ -1,3 +1,4 @@
+import { inspectOpticalEvidence } from './optical-evidence'
 import { validRecipe, validWaferRun } from '../analysis/wafer/process'
 import { isPlainRecord } from '../domain/records'
 import {
@@ -117,5 +118,7 @@ export function inspectEtchingDocument(document: unknown) {
     throw new Error('Invalid etching run membership')
   }
 
-  return { hasSection: !!section, count: runs.size }
+  const opticalCount = inspectOpticalEvidence(elements, document.props)
+
+  return { hasSection: !!section, count: runs.size + opticalCount }
 }

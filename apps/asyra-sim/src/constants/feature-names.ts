@@ -1,4 +1,8 @@
+export const InputSystemEvents = {
+  PLACE_OPTICAL_HEAD: 'input.placeOpticalHead'
+} as const
 export const EditingFeatureNames = {
+  PLACE_OPTICAL_HEAD: 'place-optical-head',
   EDIT_WORKCELL: 'asyra-sim.edit-workcell'
 } as const
 export const HistoryFeatureNames = { HISTORY: 'asyra-sim.history' } as const

@@ -89,6 +89,9 @@ export function useWaferExperiment(runtime: SimRuntime, revision: number) {
 
   if (draft.mask !== undefined) {
     proposed.mask = parseMask(draft.mask)
+    if (maskText(proposed.mask) !== maskText(recipe.mask)) {
+      delete proposed.opticalTransfer
+    }
   }
 
   if (

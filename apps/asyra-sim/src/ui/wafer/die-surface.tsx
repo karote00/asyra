@@ -1,3 +1,4 @@
+import { waferMaskMaterial } from '../shared/process-materials'
 import { useMemo, useState } from 'react'
 import { BathLoading } from './bath-loading'
 import { cameraAxes } from './wafer-camera'
@@ -11,12 +12,7 @@ import {
   type EtchedDie,
   type WaferRecipe
 } from '../../analysis/wafer/process'
-import {
-  bathColor,
-  resistColor,
-  siliconColor,
-  type FilmSection
-} from './material-views'
+import { bathColor, siliconColor, type FilmSection } from './material-views'
 import type { ProcessStage } from './use-wafer-playback'
 
 const NX = 160,
@@ -92,7 +88,8 @@ function resistCells(mask: WaferRecipe['mask'], front: number) {
 function resistLayer(
   { xs, ys, cells }: ReturnType<typeof resistCells>,
   relief: number,
-  view: ReturnType<typeof dieProjection>
+  view: ReturnType<typeof dieProjection>,
+  material: ReturnType<typeof waferMaskMaterial>
 ) {
   const tops: string[] = [],
     walls: string[] = []
@@ -152,19 +149,19 @@ function resistLayer(
 
   return (
     <g
-      aria-label="Patterned photoresist"
+      aria-label={'Patterned ' + material.label.toLowerCase()}
       opacity="var(--wafer-resist-opacity, 1)"
     >
       <path
         d={walls.join('')}
-        fill="#c58d46"
-        stroke="#c58d46"
+        fill={material.wall}
+        stroke={material.wall}
         strokeWidth=".1"
       />
       <path
         d={tops.join('')}
-        fill={resistColor}
-        stroke={resistColor}
+        fill={material.surface}
+        stroke={material.surface}
         strokeWidth=".15"
       />
     </g>
@@ -232,8 +229,8 @@ function SurfacePlot({
     [recipe.mask, cut]
   )
   const resist = useMemo(
-    () => resistLayer(maskCells, relief, view),
-    [maskCells, relief, view]
+    () => resistLayer(maskCells, relief, view, waferMaskMaterial(recipe)),
+    [maskCells, relief, view, recipe.opticalTransfer]
   )
   const heights = useMemo(() => {
     return grid.distances.map((d) => oxideRemaining(recipe.oxideNm, travel, d))

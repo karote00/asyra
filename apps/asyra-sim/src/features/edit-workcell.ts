@@ -1,3 +1,11 @@
+import {
+  createOptical,
+  editOptical,
+  retainOptical,
+  transferOptical
+} from '../common-apis/lithography'
+import type { OpticalRecipe } from '../analysis/lithography/model'
+import type { OpticalRun } from '../analysis/lithography/process'
 import { createWafer, editWafer, retainWafer } from '../common-apis/wafer'
 import type { WaferRecipe, WaferRun } from '../analysis/wafer/process'
 import {
@@ -61,6 +69,22 @@ export function installEditingFeatures(
     )
 
   const api = {
+    createOptical: () => execute(() => createOptical(core)),
+
+    editOptical: (source: OpticalRecipe) => {
+      const recipe = structuredClone(source)
+
+      return execute(() => editOptical(core, recipe))
+    },
+
+    retainOptical: (source: OpticalRun) => {
+      const run = structuredClone(source)
+
+      return execute(() => retainOptical(core, run))
+    },
+
+    transferOptical: (id: string) => execute(() => transferOptical(core, id)),
+
     createWafer: () => execute(() => createWafer(core)),
 
     editWafer: (input: WaferRecipe) => {

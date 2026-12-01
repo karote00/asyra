@@ -18,6 +18,16 @@ measurement set with a retained run and exports each residual, RMS and bias.
 The model assumes constant bath conditions, isotropic oxide removal, ideal
 selectivity and one local process cell per patterned die.
 
+Open **Lithography** to set up two 365 nm projection heads above positive resist.
+Drag a head or edit its pose, then select **Run lithography**. Inspect the
+projected light, absorbed power, exposure and developed pattern on the same
+lateral axis. **Development** aligns the plan view with a cross-section through
+the dashed line. For a single through-opening, select **Transfer developed
+pattern**, **Create wafer mask** and **Open wafer etch**. The wafer uses the
+measured opening on every printable die. The linked project retains both runs.
+The synthetic resist parameters and ideal 18 µm line transfer support numerical
+experiments. Real process prediction requires material and tool calibration.
+
 Open **Robot arm example** for the six-axis workcell. The directional section
 benchmark remains available at `?example=etching`. Saved project links reopen
 their original experiment. See the [process model and acceptance cases](../../docs/ai/apps/asyra-sim/specs/process-cases-v1.md).

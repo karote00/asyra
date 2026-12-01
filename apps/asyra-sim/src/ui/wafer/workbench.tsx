@@ -1,3 +1,4 @@
+import { waferMaskMaterial } from '../shared/process-materials'
 import { type CSSProperties, useEffect, useRef, useMemo, useState } from 'react'
 import type { SimRuntime } from '../../init/bootstrap'
 import {
@@ -25,7 +26,6 @@ import {
   SectionPlot,
   WaferMap,
   filmColor,
-  resistColor,
   siliconColor,
   useFilmSection,
   bathColor
@@ -349,6 +349,10 @@ function WaferViewer({
     [sites]
   )
 
+  const maskMaterial = waferMaskMaterial(recipe)
+  const stripAction = recipe.opticalTransfer
+    ? 'Removing transfer mask'
+    : 'Removing photoresist'
   const equipment = stage === 'mask' || stage === 'load'
   const sceneTitle = {
     mask: 'Wafer above the bath',
@@ -358,7 +362,7 @@ function WaferViewer({
         : 'Moving in to the die',
     etch: 'Etching the oxide',
     rinse: 'Rinsing the wafer',
-    strip: playback.finished ? 'Etch complete' : 'Removing photoresist'
+    strip: playback.finished ? 'Etch complete' : stripAction
   }[stage]
 
   const materialStyle = {
@@ -415,7 +419,7 @@ function WaferViewer({
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-sim-divider bg-sim-raised px-[22px] py-1.5 text-[11px] text-sim-secondary max-[700px]:px-3">
             {[
-              [resistColor, 'Photoresist'],
+              [maskMaterial.surface, maskMaterial.label],
               [filmColor, 'Silicon dioxide'],
               [siliconColor, 'Silicon']
             ].map(([color, label]) => (
@@ -499,7 +503,13 @@ function WaferViewer({
           >
             {(
               [
-                ['mask', 'Patterned resist', 'Resist'],
+                [
+                  'mask',
+                  recipe.opticalTransfer
+                    ? 'Transferred mask'
+                    : 'Patterned resist',
+                  recipe.opticalTransfer ? 'Mask' : 'Resist'
+                ],
                 ['load', 'Immerse wafer', 'Immerse'],
                 ['etch', 'Wet etch', 'Etch'],
                 ['rinse', 'Rinse', 'Rinse'],
@@ -664,7 +674,7 @@ function WaferViewer({
           </div>
         </dl>
         <p className="mx-4 mt-2 text-xs text-sim-muted">
-          Vertical relief is exaggerated. The liquid and resist thicknesses are
+          Vertical relief is exaggerated. The liquid and mask thicknesses are
           schematic.
         </p>
         {run && <WitnessPanel run={run} site={site} />}
@@ -725,8 +735,11 @@ function Experiment({
           <section className="min-w-0">
             <h2>Process recipe</h2>
             <p className="my-2 text-xs leading-relaxed text-sim-secondary">
-              Buffered oxide etch through patterned resist on thermal SiO₂ / Si.
-              Rinse stops removal; strip reveals the transferred pattern.
+              {recipe.opticalTransfer
+                ? 'Buffered oxide etch through the ideal mask derived from the developed resist.'
+                : 'Buffered oxide etch through patterned resist on thermal SiO₂ / Si.'}{' '}
+              Rinsing stops removal. Stripping the mask reveals the etched
+              pattern.
             </p>
             <div className="grid grid-cols-2 gap-3">
               {recipeFields.map(([key, label]) => (
@@ -859,7 +872,7 @@ function Experiment({
               Reaction-limited isotropic oxide removal at constant bath
               conditions. The default field varies with radius. A fitted wafer
               map also models X and Y gradients at each die center. A 2 mm
-              exclusion surrounds complete dies. Silicon and intact resist are
+              exclusion surrounds complete dies. Silicon and the intact mask are
               ideal stops. Each die contains the same patterned process cell.
             </p>
           </details>
@@ -877,9 +890,24 @@ export function WaferWorkbench() {
     'wafer'
   )
 
+  const projectId = resources?.session.getState().project?.id
+
   return (
     <div className="min-h-dvh bg-sim-page text-sim-text">
       <WorkspaceHeader title="Wafer oxide etch">
+        <a
+          href={
+            lifecycle.runtime?.opticalView.getSnapshot().recipe && projectId
+              ? '?' +
+                new URLSearchParams({
+                  example: 'lithography',
+                  projectId
+                })
+              : '?example=lithography'
+          }
+        >
+          Lithography
+        </a>
         <a href="?example=robot">Robot arm example</a>
         {resources && (
           <ProjectControls

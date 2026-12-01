@@ -1,3 +1,12 @@
+import { ProcessWorker } from '../analysis/process-worker'
+import {
+  validOpticalRecipe,
+  type OpticalRecipe
+} from '../analysis/lithography/model'
+import {
+  validOpticalRun,
+  type OpticalRun
+} from '../analysis/lithography/process'
 import { WaferRunner } from '../analysis/wafer/runner'
 import type { WaferRecipe, WaferRun } from '../analysis/wafer/process'
 import { EtchingRunner } from '../analysis/etching/runner'
@@ -24,6 +33,7 @@ export type AnalysisFeatureApi = Record<string, unknown> & {
     snapshot: ExperimentSnapshot,
     options?: { signal?: AbortSignal }
   ): Promise<AnalysisResult>
+  runOptical(source: OpticalRecipe): Promise<OpticalRun>
   runWafer(source: WaferRecipe): Promise<WaferRun>
   runEtching(
     input: EtchingInput,
@@ -38,6 +48,19 @@ export function installAnalysisFeature(
   core: Core,
   service: AnalysisService
 ): AnalysisFeatureApi {
+  const optical = new ProcessWorker<OpticalRecipe, OpticalRun>(
+    () =>
+      new Worker(
+        new URL(
+          '../analysis/lithography/lithography.worker.ts',
+          import.meta.url
+        ),
+        { type: 'module' }
+      ),
+    validOpticalRecipe,
+    validOpticalRun,
+    'Lithography'
+  )
   const wafer = new WaferRunner()
   const etching = new EtchingRunner()
   const api: AnalysisFeatureApi = {
@@ -49,6 +72,12 @@ export function installAnalysisFeature(
         AnalysisResult
       >(FeatureNames.ANALYZE_EXPERIMENT, { snapshot: input }, options)
     },
+
+    runOptical: (source) =>
+      invokeFeatureTask<{ optical: OpticalRecipe }, OpticalRun>(
+        FeatureNames.ANALYZE_EXPERIMENT,
+        { optical: structuredClone(source) }
+      ),
 
     runWafer: (source) =>
       invokeFeatureTask<{ wafer: WaferRecipe }, WaferRun>(
@@ -65,7 +94,11 @@ export function installAnalysisFeature(
 
     cancel: () => cancelFeatureTask(FeatureNames.ANALYZE_EXPERIMENT),
 
-    isRunning: () => service.isRunning() || etching.running || wafer.running,
+    isRunning: () =>
+      service.isRunning() ||
+      etching.running ||
+      wafer.running ||
+      optical.running,
 
     getProgress: () => service.getProgress()
   }
@@ -76,8 +109,22 @@ export function installAnalysisFeature(
     api,
 
     task: (input: unknown, { signal }) => {
-      if (service.isRunning() || etching.running || wafer.running) {
+      if (
+        service.isRunning() ||
+        etching.running ||
+        wafer.running ||
+        optical.running
+      ) {
         throw new Error('Analysis already running')
+      }
+
+      if (
+        input &&
+        typeof input === 'object' &&
+        'optical' in input &&
+        validOpticalRecipe(input.optical)
+      ) {
+        return optical.run(input.optical, signal)
       }
 
       if (input && typeof input === 'object' && 'wafer' in input) {
@@ -99,6 +146,7 @@ export function installAnalysisFeature(
     }
   })
   core.registerRuntimeCleanup(FeatureNames.ANALYZE_EXPERIMENT, () => {
+    optical.dispose()
     wafer.dispose()
     etching.dispose()
 

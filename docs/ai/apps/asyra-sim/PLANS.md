@@ -39,14 +39,15 @@
 2. [Self-authored etching and lithography cases](plans/process-cases/plan.md)
    - Planning authorized 2026-11-07: implement synthetic process models ourselves
      under MIT, without external solver code or experimental datasets.
-   - Revised 2026-11-30. Etching has its own numerical feasibility and workbench
+   - Revised 2026-12-02. Etching has its own numerical feasibility and workbench
      acceptance, including the analytic mask opening and paired export/reopen.
      A separate optical feasibility gate precedes four-stage lithography with
      adjustable and timed source heads. Ideal mask transfer follows both cases.
    - Milestone E opens a patterned wafer oxide process by default. It retains
      the original directional section benchmark and robot arm
-     example. The process flow tracks its numerical and browser evidence. The
-     lithography and transfer criteria remain pending.
+     example. Milestones L and B provide adjustable projection heads, four-stage
+     inspection and a single-line handoff to the wafer. The process flow tracks
+     numerical and browser evidence. User product acceptance remains open.
 
 ## Completed Work
 

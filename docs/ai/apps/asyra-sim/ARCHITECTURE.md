@@ -282,6 +282,27 @@ contract, and an unready later step still blocks that step's implementation.
 
 ## 5. Data Categories
 
+### Lithography and wafer handoff
+
+The Sim composition registers the optical experiment, two emitter children
+and retained results in the Core scene. The emitters use the Framework
+position property for their pose. A registered exclusive placement Feature
+owns each pointer session. Its transient preview ends in one canonical edit.
+Keyboard and numeric edits call the same recipe mutation through a Feature.
+
+The analysis Feature takes a detached recipe and owns the cancellable module
+Worker. The edit Feature retains validated fields in a separate transaction.
+A publication-driven Core UI property and scoped React subscriptions update
+the inspection view. Immutable numerical fields are read once per retained
+element lifetime. The SDK playback clock selects physical-time frames.
+The numerical solver has no dependency on rendering or playback speed.
+
+Transfer validates the selected result and creates or updates a wafer root in
+the same project. The source remains a child of the optical root. The normal
+project session journals edits, Undo and results. Portable import validates
+the optical stack, units, source identity and mask endpoints before replacing
+the document. The existing wafer solver consumes the resulting die-local mask.
+
 ### Interactive projection boundaries
 
 Core integration (2026-09-08): composition registers local canonical channels

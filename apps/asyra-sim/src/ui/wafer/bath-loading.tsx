@@ -1,7 +1,8 @@
+import { waferMaskMaterial } from '../shared/process-materials'
 import { useMemo, type ReactNode } from 'react'
 import type { SpatialCamera } from '@asyra/preset/spatial'
 import type { EtchedDie, WaferRecipe } from '../../analysis/wafer/process'
-import { bathColor, resistColor, siliconColor } from './material-views'
+import { bathColor, siliconColor } from './material-views'
 import { cameraAxes } from './wafer-camera'
 
 function ease(value: number) {
@@ -25,6 +26,7 @@ export function BathLoading({
   children: ReactNode
 }) {
   const { sinYaw, cosYaw, sinTilt, cosTilt } = cameraAxes(camera)
+  const maskMaterial = waferMaskMaterial(recipe)
   const descent = ease(progress / 0.47)
   const approach = ease((progress - 0.5) / 0.5)
   const height = 119 - 87 * descent
@@ -140,8 +142,8 @@ export function BathLoading({
             <g transform={plane(0)}>
               <circle
                 r={radius}
-                fill={resistColor}
-                stroke="#956d3e"
+                fill={maskMaterial.surface}
+                stroke={maskMaterial.edge}
                 strokeWidth=".8"
               />
               <path d={grid} fill="none" stroke="#986c38" strokeWidth=".65" />
@@ -151,7 +153,7 @@ export function BathLoading({
                 y={sz - tile * 0.42}
                 width={tile * 0.84}
                 height={tile * 0.84}
-                fill="#ffe1a3"
+                fill={maskMaterial.highlight}
                 stroke="#694b2c"
                 strokeWidth="1.2"
               />

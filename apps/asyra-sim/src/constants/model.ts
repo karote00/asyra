@@ -1,6 +1,12 @@
+export const opticalId = 'optics:interference'
+export const headIds = ['optics:head-a', 'optics:head-b'] as const
 export const waferId = 'wafer:oxide-process'
 export const sectionId = 'etching:section'
 export const ComponentTypes = {
+  OPTICAL: 'optical-experiment',
+  OPTICAL_HEAD: 'optical-head',
+  OPTICAL_RESULT: 'optical-result',
+
   WAFER: 'wafer-substrate',
   WAFER_RESULT: 'wafer-process-result',
   ETCHING: 'etching-section',
@@ -11,6 +17,10 @@ export const ComponentTypes = {
   RUN_REFERENCE: 'sim-run-reference'
 } as const
 export const PropertyTypes = {
+  OPTICAL: 'illumination-properties',
+  OPTICAL_HEAD: 'emitter-properties',
+  OPTICAL_RESULT: 'exposure-properties',
+
   WAFER: 'wafer-recipe-properties',
   WAFER_RESULT: 'wafer-result-properties',
   ETCHING: 'etching-section-properties',
@@ -21,6 +31,10 @@ export const PropertyTypes = {
   RUN_REFERENCE: 'sim-run-reference-properties'
 } as const
 export const PropertyNames = {
+  OPTICAL: 'illumination',
+  OPTICAL_HEAD: 'emitter',
+  OPTICAL_RESULT: 'exposure',
+
   WAFER: 'waferRecipe',
   WAFER_RESULT: 'waferResult',
   ETCHING: 'section',
@@ -31,6 +45,10 @@ export const PropertyNames = {
   RUN_REFERENCE: 'runReference'
 } as const
 export const PropertyFields = {
+  OPTICAL: 'illuminationSettings',
+  OPTICAL_HEAD: 'emitterSettings',
+  OPTICAL_RESULT: 'exposureEvidence',
+
   WAFER: 'processRecipe',
   WAFER_RESULT: 'processEvidence',
   ETCHING: 'sectionInput',

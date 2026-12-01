@@ -1,4 +1,9 @@
 import {
+  lineMask,
+  validTransfer,
+  type OpticalTransfer
+} from '../lithography/transfer'
+import {
   resolveMeasurementMap,
   siteRate,
   validMapInput,
@@ -24,6 +29,7 @@ export interface Witness {
 }
 export interface WaferRecipe {
   method: 'buffered-oxide-transfer-v1'
+  opticalTransfer?: OpticalTransfer
   measurementMap?: MeasurementMap
   diameterMm: number
   pitchMm: number
@@ -103,16 +109,21 @@ function validMeasurementField(
   }
 }
 
+function sameOpening(a: MaskOpening, b: MaskOpening) {
+  return a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h
+}
+
 export function validRecipe(r: unknown): r is WaferRecipe {
   const mapped = isPlainRecord(r) && Object.hasOwn(r, 'measurementMap')
 
+  const linked = isPlainRecord(r) && Object.hasOwn(r, 'opticalTransfer')
+
   return (
-    hasExactOwnKeys(
-      r,
-      mapped
-        ? [...Object.keys(defaultWafer), 'measurementMap']
-        : Object.keys(defaultWafer)
-    ) &&
+    hasExactOwnKeys(r, [
+      ...Object.keys(defaultWafer),
+      ...(mapped ? ['measurementMap'] : []),
+      ...(linked ? ['opticalTransfer'] : [])
+    ]) &&
     r.method === defaultWafer.method &&
     typeof r.diameterMm === 'number' &&
     [100, 150, 200, 300].includes(r.diameterMm) &&
@@ -128,6 +139,10 @@ export function validRecipe(r: unknown): r is WaferRecipe {
     r.mask.length >= 1 &&
     r.mask.length <= 32 &&
     r.mask.every(validOpening) &&
+    (!linked ||
+      (validTransfer(r.opticalTransfer) &&
+        r.mask.length === 1 &&
+        sameOpening(r.mask[0], lineMask(r.opticalTransfer)))) &&
     (!mapped ||
       validMeasurementField(
         r.measurementMap,

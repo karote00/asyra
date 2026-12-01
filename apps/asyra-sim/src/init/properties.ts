@@ -1,4 +1,11 @@
 import {
+  opticalDefaults,
+  illuminationSettings,
+  validSettings,
+  validEmitter
+} from '../analysis/lithography/model'
+import { validOpticalRun } from '../analysis/lithography/process'
+import {
   defaultWafer,
   validRecipe,
   validWaferRun
@@ -136,6 +143,25 @@ export function validCandidateParameters(
 
 export function installModelProperties(core: Core): void {
   const definitions = [
+    {
+      type: PropertyTypes.OPTICAL,
+      key: PropertyFields.OPTICAL,
+      defaultValue: illuminationSettings(opticalDefaults),
+      validate: validSettings
+    },
+    {
+      type: PropertyTypes.OPTICAL_HEAD,
+      key: PropertyFields.OPTICAL_HEAD,
+      defaultValue: { irradiance: 4 },
+      validate: validEmitter
+    },
+    {
+      type: PropertyTypes.OPTICAL_RESULT,
+      key: PropertyFields.OPTICAL_RESULT,
+      defaultValue: null,
+
+      validate: (v: unknown) => v === null || validOpticalRun(v)
+    },
     {
       type: PropertyTypes.WAFER,
       key: PropertyFields.WAFER,

@@ -1,3 +1,7 @@
+import { installOpticalPlacement } from '../features/optical-placement'
+import { installOpticalView } from './optical-view'
+import { opticalRecipe } from '../common-apis/lithography'
+import { opticalId } from '../constants'
 import { waferRecipe, waferRunReader } from '../common-apis/wafer'
 import { inspectEtchingDocument } from '../storage/etching-evidence'
 import { sectionId, waferId } from '../constants'
@@ -87,7 +91,7 @@ export async function bootstrap(
   provider?: RenderEngineProvider,
   snapshot?: ProjectSnapshot,
   prepared?: VisualAssetArchive,
-  example: 'robot' | 'etching' | 'wafer' = 'robot'
+  example: 'robot' | 'etching' | 'wafer' | 'lithography' = 'robot'
 ) {
   const experimentInputs = new ExperimentInputReader()
   const core = currentCore
@@ -227,6 +231,7 @@ export async function bootstrap(
       )
     }
 
+    const placement = installOpticalPlacement(core)
     const editing = installEditingFeatures(core, {
       validateVisuals: (workcell) => {
         resolvePartWorkcell(workcell, visuals.resolveWorkcell(workcell))
@@ -295,6 +300,7 @@ export async function bootstrap(
       }
     )
     const features = {
+      placement: guardCommands(placement, assertAccepting),
       live: {
         ...guardCommands(
           {
@@ -358,6 +364,13 @@ export async function bootstrap(
         }
       },
       analysis: {
+        runOptical: () => {
+          assertAccepting()
+          live.cancel()
+
+          return analysis.runOptical(opticalRecipe(core))
+        },
+
         runWafer: () => {
           assertAccepting()
           live.cancel()
@@ -435,10 +448,12 @@ export async function bootstrap(
       )
     }
 
+    const opticalView = installOpticalView(core)
     const views = installRegisteredViews(
       core,
       () => captureRuns(core.getCanonicalOwnerSnapshot()),
-      loadIssues
+      loadIssues,
+      opticalView.refresh
     )
 
     subscriptions.add(views.dispose)
@@ -451,6 +466,10 @@ export async function bootstrap(
       height,
       backgroundColor: 0x101f2a
     })
+    if (!snapshot && example === 'lithography') {
+      await features.edit.createOptical()
+    }
+
     if (!snapshot && example === 'wafer') {
       await features.edit.createWafer()
     }
@@ -536,13 +555,22 @@ export async function bootstrap(
     views.selectCandidate(views.getSnapshot().candidates[0]?.id ?? null)
 
     return {
-      getProcessExample: (): 'robot' | 'etching' | 'wafer' => {
+      getProcessExample: (): 'robot' | 'etching' | 'wafer' | 'lithography' => {
+        if (
+          core.getElementData(opticalId) &&
+          (example !== 'wafer' || !core.getElementData(waferId))
+        ) {
+          return 'lithography'
+        }
+
         if (core.getElementData(waferId)) {
           return 'wafer'
         }
 
         return core.getElementData(sectionId) ? 'etching' : 'robot'
       },
+
+      opticalView,
 
       getWaferRecipe: () =>
         core.getElementData(waferId) ? waferRecipe(core) : null,

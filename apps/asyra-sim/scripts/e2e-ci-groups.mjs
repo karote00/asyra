@@ -112,6 +112,15 @@ export const CI_E2E_GROUPS = [
     ]
   },
   {
+    name: 'lithography-process',
+    files: [
+      'e2e/__tests__/optical-placement.spec.ts',
+      'e2e/__tests__/lithography-workbench.spec.ts',
+      'e2e/__tests__/process-transfer.spec.ts',
+      'src/analysis/__tests__/lithography-feasibility.browser.spec.ts'
+    ]
+  },
+  {
     name: 'wafer-process',
     files: ['e2e/__tests__/wafer-process.spec.ts']
   },

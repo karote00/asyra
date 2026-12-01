@@ -23,7 +23,7 @@ const emptySubscribe = () => () => undefined
 export function useProjectRuntime(
   host: HTMLElement | null,
   onRuntime: (runtime: SimRuntime | null) => void,
-  example: 'robot' | 'etching' | 'wafer' = 'robot'
+  example: 'robot' | 'etching' | 'wafer' | 'lithography' = 'robot'
 ) {
   const [resources, setResources] = useState<{
     controller: RuntimeController
@@ -75,7 +75,9 @@ export function useProjectRuntime(
           runtime.publicationEntry(publication, session.getKnownResources())
         )
 
-        setRevision((value) => value + 1)
+        if (example !== 'lithography') {
+          setRevision((value) => value + 1)
+        }
       })
 
       onRuntime(runtime)
