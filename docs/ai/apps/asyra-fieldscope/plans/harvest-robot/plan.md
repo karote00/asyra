@@ -135,6 +135,9 @@ are not reinterpreted as a passing runtime admission.
 
 ## Active operating-runtime sequence
 
+The active fixed-stance W3 delivery uses the [arm study recovery and leaf release contract](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md#fixed-stance-recovery-and-reversible-foliage-contact). Prove automatic same-fruit recovery, independent arm control, terminal exhaustion and reversible source-leaf contact in the original greenhouse.
+
+
 1. **Contract reset - this slice.** Align the product, hardware, Inspector, API
    and active plan around the user-approved operating flow. Mark every proposed
    runtime owner as pending and preserve prior source/math evidence.
@@ -153,6 +156,7 @@ are not reinterpreted as a passing runtime admission.
    overrun behavior.
    W3a completes explicit selection, stowed fast screening and selected
    projection. Candidate-local stepping/contact classification remains pending.
+   The [fixed-stance fruit approach](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md#w3---fixed-stance-fruit-approach) is the first manual local-avoidance slice for the installed gripper. Its two planted-fruit cases exercise one fixed base pose, an admitted approach and an obstruction shown at its source.
 4. **Observation and same-side harvest.** Add greenhouse film/weather/time,
    illumination, shadow, glare, occlusion, depth, calibration and confidence to
    observation evidence. The preferred four-arm robot has two independent

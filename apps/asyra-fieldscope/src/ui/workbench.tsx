@@ -237,7 +237,7 @@ function SceneWorkspace({
   >('loading')
   const [runtime, setRuntime] = useState<FarmRuntime | null>(null)
   const station = useSyncExternalStore(
-    runtime?.subscribeConfiguration ?? (() => () => undefined),
+    runtime?.subscribeHarvestStation ?? (() => () => undefined),
     () => runtime?.getHarvestStation()
   )
   const bay = station?.bay

@@ -1,7 +1,20 @@
 import { orbitSpatialCamera, zoomSpatialCamera } from '@asyra/preset/spatial'
 import { SpatialBoundsOwner } from '@asyra/preset/spatial'
-import { Group, type Object3D } from 'three'
-import { initialSession, type Session } from '../domain/harvester-session'
+import { separateLeaf } from '../engine/harvester-leaf'
+import {
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  SphereGeometry,
+  type Object3D
+} from 'three'
+import { approachIndicator } from '../engine/harvester-indicator'
+import type { HarvestContact } from '../engine/harvester-contact'
+import {
+  initialSession,
+  type Point,
+  type Session
+} from '../domain/harvester-session'
 import { createHarvestClearance } from '../engine/harvester-clearance'
 import { createGreenhouseDriver } from '../engine/greenhouse-driver'
 import {
@@ -120,6 +133,8 @@ export async function bootstrap(
     silent: true
   })
 
+  const stationListeners = new Set<() => void>()
+  let fixedStance = false
   let operation: Awaited<ReturnType<typeof installOperation>> | undefined
   let pending: ReturnType<typeof installOperation> | undefined
   let parked: Group | undefined
@@ -135,7 +150,12 @@ export async function bootstrap(
       parked.visible = true
     }
 
-    const station = selectHarvestStation(geometry.getScene(), config, view)
+    const station = selectHarvestStation(
+      geometry.getScene(),
+      config,
+      view,
+      fixedStance
+    )
 
     installation.visible = !!station
     if (station) {
@@ -239,9 +259,116 @@ export async function bootstrap(
     }
 
     installation.add(rig.machine, split.moving)
+    let indicator: Group | undefined
+
+    function clearIndicator() {
+      if (indicator) {
+        indicator.removeFromParent()
+        release(indicator)
+        indicator = undefined
+        invalidate()
+      }
+    }
+
+    const origin = source.origin
+
+    function inspectPoint(
+      point: Point,
+      distance: number,
+      fromEntrance: boolean
+    ) {
+      const [x, y, z] = point.map((v, i) => v + origin[i])
+
+      publishCamera({
+        ...camera,
+        target: [x, y, z],
+        position: fromEntrance
+          ? [x - distance * 0.65, y + distance * 0.93, z - distance * 0.75]
+          : [x - distance, y + distance * 0.42, z + distance * 0.62],
+        fov: 43
+      })
+    }
+
+    let leafTip: Mesh | undefined
+    let foliage: ReturnType<typeof separateLeaf> | undefined
+
+    function restoreLeaf() {
+      if (!foliage) {
+        return
+      }
+
+      clearance.releaseLeaf()
+      leafTip = undefined
+      foliage.moving.removeFromParent()
+      release(foliage.moving)
+      foliage = undefined
+      submitScene()
+    }
+
+    type Sweep = NonNullable<
+      ReturnType<ReturnType<typeof clearance.leafDirections>['next']>['value']
+    >
+
     const controller = {
+      clearIndicator,
+      restoreLeaf,
+
+      flexLeaf(sweep: Sweep, amount: number) {
+        if (!foliage) {
+          foliage = separateLeaf(split.meshes, sweep.leaf)
+          const rest = sweep.leaf.tip.clone().applyMatrix4(sweep.leaf.frame)
+
+          clearIndicator()
+          indicator = approachIndicator(rest.toArray(), 0.005)
+          leafTip = new Mesh(
+            new SphereGeometry(0.0016, 12, 8),
+            new MeshBasicMaterial({
+              color: 0xff962a,
+              depthTest: false,
+              depthWrite: false
+            })
+          )
+          leafTip.renderOrder = 1003
+          indicator.add(leafTip)
+          installation.add(foliage.moving, indicator)
+          submitScene()
+          inspectPoint(sweep.contact.point, 0.24, true)
+        }
+
+        const fraction = Math.max(
+          0,
+          (amount - sweep.touchFraction) / (1 - sweep.touchFraction)
+        )
+        const offset = sweep.offset.clone().multiplyScalar(fraction)
+
+        clearance.bendLeaf(sweep.leaf, offset, sweep.contact, sweep.arm)
+        leafTip?.position
+          .copy(sweep.leaf.tip)
+          .add(offset)
+          .applyMatrix4(sweep.leaf.frame)
+        foliage.update(offset)
+        invalidate()
+      },
+
+      showApproach(armIndex: number, contact?: HarvestContact) {
+        clearIndicator()
+        const point = contact?.point ?? session.fruit.position
+        const radius = contact ? 0.017 : (active.target?.radius ?? 0.015) * 1.65
+
+        const link =
+          contact &&
+          rig.machine
+            .getObjectByName('arm-' + armIndex)
+            ?.getObjectByName(contact.part)
+
+        indicator = approachIndicator(point, radius, contact, link)
+        installation.add(indicator)
+        inspectPoint(point, contact ? 0.29 : 0.42, !contact)
+        invalidate()
+      },
+
       get meshes() {
-        return split.meshes
+        return foliage?.meshes ?? split.meshes
       },
 
       get clearance() {
@@ -265,6 +392,8 @@ export async function bootstrap(
           return session
         }
 
+        clearIndicator()
+        restoreLeaf()
         const replacement = separateHarvestFruit(farm, target)
 
         split.moving.removeFromParent()
@@ -321,6 +450,8 @@ export async function bootstrap(
       },
 
       dispose() {
+        restoreLeaf()
+        clearIndicator()
         for (const object of [rig.machine, split.moving]) {
           object.removeFromParent()
           release(object)
@@ -359,6 +490,7 @@ export async function bootstrap(
     geometry.prepareScene(config, meshes)
     sceneBounds = measureScene(meshes, localBounds)
     station = placeHarvester()
+    stationListeners.forEach((listener) => listener())
     referenceCamera = cameraPreset(view.camera, config, station)
     camera = referenceCamera
     publishCamera(camera)
@@ -648,6 +780,7 @@ export async function bootstrap(
 
       if (stationChanged) {
         station = placeHarvester()
+        stationListeners.forEach((listener) => listener())
       }
 
       if (
@@ -675,6 +808,7 @@ export async function bootstrap(
     localBounds.dispose()
     observer?.disconnect()
     subscription?.unsubscribe()
+    stationListeners.clear()
     configListeners.clear()
     listeners.clear()
     zoomListeners.clear()
@@ -770,6 +904,29 @@ export async function bootstrap(
       subscribeSceneDemand: sceneDemandWorkspace.subscribe,
 
       getHarvestStation: () => station,
+
+      subscribeHarvestStation(listener: () => void) {
+        stationListeners.add(listener)
+
+        return () => {
+          stationListeners.delete(listener)
+        }
+      },
+
+      setFixedStance(value: boolean) {
+        const fruit = operation?.getSession().fruit
+
+        if (value === fixedStance || fruit?.cut || fruit?.holder != null) {
+          return
+        }
+
+        fixedStance = value
+        station = placeHarvester()
+        stationListeners.forEach((listener) => listener())
+        referenceCamera = cameraPreset('inside', config, station)
+        publishCamera(referenceCamera)
+        submitScene()
+      },
 
       operate: () => (pending ??= installOperation()),
 

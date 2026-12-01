@@ -315,12 +315,7 @@ export function actuate(s: Session, i: number, value: number) {
   }
 }
 
-export function aim(
-  s: Session,
-  i: number,
-  tray = false,
-  accept: (pose: Session) => boolean = () => true
-) {
+export function* aimPoses(s: Session, i: number, tray = false, pad?: Point) {
   const a = s.arms[i]
 
   if (
@@ -329,7 +324,7 @@ export function aim(
     a.tool === 'empty' ||
     (s.fruit.holder === i && !s.fruit.cut)
   ) {
-    return false
+    return
   }
 
   let target = s.fruit.position
@@ -348,15 +343,16 @@ export function aim(
     ? [90, -90, 0, 180, 45, -45]
     : [0, 60, 30, 90]) {
     const contact = rotateX(
-      a.tool === 'shears'
-        ? [cutterX, -0.018 * harvestToolScale, 0.01 * harvestToolScale]
-        : [gripX, 0, 0],
+      pad ??
+        (a.tool === 'shears'
+          ? [cutterX, -0.018 * harvestToolScale, 0.01 * harvestToolScale]
+          : [gripX, 0, 0]),
       roll * rad
     )
     const distance = Math.hypot(dx, dz)
 
     if (distance <= Math.abs(contact[2])) {
-      return false
+      return
     }
 
     const yaw = (-Math.atan2(dz, dx) + Math.asin(contact[2] / distance)) / rad
@@ -418,18 +414,76 @@ export function aim(
 
           Object.assign(proposed.arms[i], candidate)
           follow(proposed)
-          if (!accept(proposed)) {
-            continue
-          }
-
-          Object.assign(a, candidate)
-          follow(s)
-
-          return true
+          yield proposed
         }
       }
     }
   }
+}
+
+export function aim(
+  s: Session,
+  i: number,
+  tray = false,
+  accept: (pose: Session) => boolean = () => true
+) {
+  for (const pose of aimPoses(s, i, tray)) {
+    if (accept(pose)) {
+      Object.assign(s.arms[i], pose.arms[i])
+      follow(s)
+
+      return true
+    }
+  }
 
   return false
+}
+
+/** Retract radially and lower the open hand while preserving its proposed support orientation. */
+export function gripperEntry(
+  goal: Session,
+  i: number,
+  inward: number,
+  down: number
+) {
+  const arm = goal.arms[i]
+  const first = arm.shoulder * rad
+  const second = (arm.shoulder + arm.elbow) * rad
+  const x =
+    lengths[0] * Math.cos(first) + lengths[1] * Math.cos(second) - inward
+  const y = lengths[0] * Math.sin(first) + lengths[1] * Math.sin(second) - down
+  const cosine =
+    (x * x + y * y - lengths[0] ** 2 - lengths[1] ** 2) /
+    (2 * lengths[0] * lengths[1])
+
+  if (Math.abs(cosine) > 1) {
+    return
+  }
+
+  const elbow = Math.sign(arm.elbow) * Math.acos(cosine)
+  const shoulder =
+    (Math.atan2(y, x) -
+      Math.atan2(
+        lengths[1] * Math.sin(elbow),
+        lengths[0] + lengths[1] * Math.cos(elbow)
+      )) /
+    rad
+  const forearm =
+    ((arm.shoulder + arm.elbow + arm.forearm - shoulder - elbow / rad + 540) %
+      360) -
+    180
+
+  if (
+    Math.abs(shoulder) > armLimits.shoulder ||
+    Math.abs(elbow / rad) > armLimits.elbow ||
+    Math.abs(forearm) > armLimits.forearm
+  ) {
+    return
+  }
+
+  const entry = structuredClone(goal)
+
+  Object.assign(entry.arms[i], { shoulder, elbow: elbow / rad, forearm })
+
+  return entry
 }

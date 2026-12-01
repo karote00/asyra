@@ -1,12 +1,19 @@
+import { Mesh, Box3, Matrix4, Quaternion, Triangle, Vector3 } from 'three'
 import { readFile } from 'node:fs/promises'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { expect, it } from 'vitest'
 import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
-import { advance, initialSession } from '../../domain/harvester-session'
+import {
+  advance,
+  initialSession,
+  gripX,
+  toolPoint
+} from '../../domain/harvester-session'
 import { SiteGeometry } from '../../render-app/site-geometry'
 import { INITIAL_VIEW, buildSiteMeshes } from '../../render-app/site-projection'
 import { assembleHarvester } from '../harvester-rig'
-import { selectHarvestStation } from '../harvester-field'
+import { harvestCandidates, selectHarvestStation } from '../harvester-field'
+import { separateLeaf } from '../harvester-leaf'
 import { createHarvestClearance } from '../harvester-clearance'
 
 async function fixture() {
@@ -209,3 +216,239 @@ it('stops a closing blade inside the other mounted tool even when the pedicel is
   expect(state.fruit.cut).toBe(false)
   expect(state.arms[1].stroke).toBe(0)
 })
+
+it('locates a rejected approach on the planted triangle intersecting the moving part', async () => {
+  const { site, station, rig } = await fixture()
+  const start = initialSession(station.target)
+  const before = structuredClone(start)
+  const result = createHarvestClearance(site, station, rig).approach(start, 0)
+
+  expect(result.path).toBeUndefined()
+  const contact = result.contact
+
+  expect(contact).toBeDefined()
+  if (!contact) {
+    throw new Error('Missing planted obstacle witness')
+  }
+
+  const item = site.meshes.find((mesh) => mesh.id === contact.source)
+
+  if (!item || item.descriptor.shape.kind !== 'triangles') {
+    throw new Error('Missing authored obstacle triangle')
+  }
+
+  const { shape, instances, rotation, position } = item.descriptor
+  const frame = new Matrix4().makeRotationFromQuaternion(
+    new Quaternion(...rotation)
+  )
+
+  frame.setPosition(
+    new Vector3(...position).sub(new Vector3(...station.origin))
+  )
+  if (instances) {
+    const instance = instances.find((p) =>
+      p.position.every((v, k) => v === contact.instance?.[k])
+    )
+
+    if (!instance) {
+      throw new Error('Missing obstacle placement')
+    }
+
+    frame.multiply(
+      new Matrix4()
+        .makeRotationY(instance.yaw)
+        .setPosition(...instance.position)
+    )
+  }
+
+  for (const [vertex, reported] of contact.triangle.entries()) {
+    const index = shape.indices[contact.triangleIndex * 3 + vertex]
+    const source = new Vector3()
+      .fromArray(shape.positions, index * 3)
+      .applyMatrix4(frame)
+
+    expect(source.distanceTo(new Vector3(...reported))).toBeLessThan(1e-7)
+  }
+
+  expect(contact.part.length).toBeGreaterThan(0)
+  const triangle = new Triangle(
+    ...(contact.triangle.map((p) => new Vector3(...p)) as [
+      Vector3,
+      Vector3,
+      Vector3
+    ])
+  )
+  const point = new Vector3(...contact.point)
+
+  expect(
+    triangle.closestPointToPoint(point, new Vector3()).distanceTo(point)
+  ).toBeLessThan(1e-7)
+  const local = point.applyMatrix4(
+    new Matrix4().fromArray(contact.transform).invert()
+  )
+
+  expect(
+    new Box3(new Vector3(...contact.min), new Vector3(...contact.max))
+      .expandByScalar(1e-7)
+      .containsPoint(local)
+  ).toBe(true)
+  expect(start).toEqual(before)
+})
+
+it('admits a full open-gripper approach from below and holds an obstructed fruit at the same planted stance', async () => {
+  const { rig, site } = await fixture()
+  const station = selectHarvestStation(
+    site,
+    DEFAULT_CONFIGURATION,
+    INITIAL_VIEW,
+    true
+  )
+
+  if (!station) {
+    throw new Error('Missing entrance station')
+  }
+
+  const candidates = harvestCandidates(site, station)
+
+  for (const [id, reachable] of [
+    ['plant-2-7-left-0/fruit-6', true],
+    ['plant-2-7-left-0/fruit-2', false]
+  ] as const) {
+    const fruit = candidates.find((s) => s.selected.id === id)
+
+    if (!fruit) {
+      throw new Error('Missing planted target ' + id)
+    }
+
+    const start = initialSession(fruit.target)
+    const before = structuredClone(start)
+    const guard = createHarvestClearance(site, fruit, rig)
+    const result = guard.approach(start, 0)
+
+    expect(start).toEqual(before)
+    if (!reachable) {
+      expect(result.contact).toBeDefined()
+      expect(result.path).toBeUndefined()
+      continue
+    }
+
+    const path = result.path
+
+    if (!path) {
+      throw new Error('Missing supported approach')
+    }
+
+    expect(path?.length).toBeGreaterThan(1)
+    for (const [index, pose] of path.entries()) {
+      expect(guard.check(path[index - 1] ?? start, pose)).toBeNull()
+      expect(pose.phase).toBe(0)
+      expect(pose.legs).toEqual(start.legs)
+      expect(pose.arms.slice(1)).toEqual(start.arms.slice(1))
+      expect(pose.arms[0].stroke).toBe(0)
+      expect(pose.arms[0].tool).toBe('gripper')
+      expect(pose.fruit).toEqual(start.fruit)
+    }
+
+    expect(result.contact).toBeUndefined()
+    const final = path[path.length - 1]
+    const beforeEntry = toolPoint(path[path.length - 2], 0, [gripX, 0, 0])
+
+    expect(beforeEntry[1]).toBeLessThan(
+      fruit.target.center[1] - fruit.target.halfHeight
+    )
+    expect(
+      new Vector3(...toolPoint(final, 0, [gripX, 0, 0])).distanceTo(
+        new Vector3(...fruit.target.center)
+      )
+    ).toBeLessThan(1e-6)
+  }
+})
+
+it('admits an anchored source leaf sweep by one open finger in the planted greenhouse', async () => {
+  const { site, rig } = await fixture()
+  const station = selectHarvestStation(
+    site,
+    DEFAULT_CONFIGURATION,
+    INITIAL_VIEW,
+    true
+  )
+
+  if (!station) {
+    throw new Error('Missing fixed stance')
+  }
+
+  const fruit = harvestCandidates(site, station).find((f) =>
+    f.selected.id.endsWith('/fruit-6')
+  )
+
+  if (!fruit) {
+    throw new Error('Missing planted tomato')
+  }
+
+  const start = initialSession(fruit.target)
+  const guard = createHarvestClearance(site, fruit, rig)
+  const search = guard.leafDirections(start, 0)
+  let attempt = search.next()
+
+  while (!attempt.done) {
+    attempt = search.next()
+  }
+
+  const result = attempt.value
+
+  expect(result).toBeDefined()
+  if (!result) {
+    throw new Error('No admitted leaf contact')
+  }
+
+  expect(result.contact.part).toMatch(/^Finger-/)
+  expect(result.leaf.weight(result.leaf.base)).toBe(0)
+  expect(result.offset.length()).toBeGreaterThan(0.002)
+  expect(result.offset.length()).toBeLessThanOrEqual(0.03)
+  let from = start
+
+  for (const next of [...result.prepare, result.approach]) {
+    expect(guard.check(from, next)).toBeNull()
+    from = next
+  }
+
+  expect(guard.check(result.approach, result.held)).toBe('tomatoes')
+  guard.bendLeaf(result.leaf, result.offset, result.contact, 0)
+  expect(guard.check(result.approach, result.held)).toBeNull()
+  expect(guard.check(result.held, result.approach)).toBeNull()
+  expect(guard.leafDirections(start, 0, 0).next().value).toBeUndefined()
+  const projected = separateLeaf(site.meshes, result.leaf)
+  const blade = projected.moving.children[0]
+
+  if (!(blade instanceof Mesh)) {
+    throw new Error('Missing blade mesh')
+  }
+
+  const positions = blade.geometry.attributes.position
+  const rest = Array.from(positions.array)
+  const tipVertex = Array.from({ length: positions.count }, (_, i) => i).find(
+    (i) =>
+      result.leaf.weight(new Vector3().fromBufferAttribute(positions, i)) >
+      0.999
+  )
+
+  if (tipVertex === undefined) {
+    throw new Error('Missing distal blade geometry')
+  }
+
+  const original = new Vector3().fromBufferAttribute(positions, tipVertex)
+
+  for (const fraction of [1, 0.75, 0.5, 0.25, 0]) {
+    projected.update(result.offset.clone().multiplyScalar(fraction))
+    expect(
+      new Vector3()
+        .fromBufferAttribute(positions, tipVertex)
+        .distanceTo(original)
+    ).toBeCloseTo(result.offset.length() * fraction, 5)
+    expect(Array.from(positions.array).slice(0, 3)).toEqual(rest.slice(0, 3))
+  }
+
+  expect(Array.from(positions.array)).toEqual(rest)
+  guard.releaseLeaf()
+  expect(guard.check(result.approach, result.held)).toBe('tomatoes')
+}, 90000)
