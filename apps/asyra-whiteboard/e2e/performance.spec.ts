@@ -59,6 +59,7 @@ for (const count of [100, 1000, 10000]) {
       }
     }
 
+    await expect(page.getByLabel('Import JSON', { exact: true })).toBeEnabled()
     const started = Date.now()
 
     await page.getByLabel('Import JSON', { exact: true }).setInputFiles({

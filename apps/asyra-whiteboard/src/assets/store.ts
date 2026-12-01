@@ -60,6 +60,23 @@ export function createAssets(repository: AssetRepository) {
   const pending = new Map<string, Promise<void>>()
   let disposed = false
   let decodes = 0
+  const operations = new Set<Promise<unknown>>()
+  let disposal: Promise<void> | undefined
+
+  function own<T>(operation: () => Promise<T>): Promise<T> {
+    if (disposed) {
+      return Promise.reject(new Error('Image provider is closed'))
+    }
+
+    const pendingOperation = Promise.resolve().then(operation)
+
+    operations.add(pendingOperation)
+    void pendingOperation
+      .finally(() => operations.delete(pendingOperation))
+      .catch(() => undefined)
+
+    return pendingOperation
+  }
 
   async function load(id: string, blob: Blob, persist: boolean) {
     if (disposed) {
@@ -137,7 +154,7 @@ export function createAssets(repository: AssetRepository) {
     }
   }
 
-  return {
+  const api = {
     get decodeCount() {
       return decodes
     },
@@ -226,18 +243,47 @@ export function createAssets(repository: AssetRepository) {
       }
     },
 
-    async dispose() {
-      disposed = true
-      await Promise.allSettled(pending.values())
-      for (const value of loaded.values()) {
-        value.fill.dispose()
-        value.canvas.width = 1
-        value.canvas.height = 1
+    dispose() {
+      if (disposal) {
+        return disposal
       }
 
-      loaded.clear()
-      await repository.close()
+      disposed = true
+      disposal = (async () => {
+        await Promise.allSettled(operations)
+        await Promise.allSettled(pending.values())
+        for (const value of loaded.values()) {
+          value.fill.dispose()
+          value.canvas.width = 1
+          value.canvas.height = 1
+        }
+
+        loaded.clear()
+        await repository.close()
+      })()
+
+      return disposal
     }
+  }
+
+  return {
+    get decodeCount() {
+      return api.decodeCount
+    },
+
+    has: api.has,
+    get: api.get,
+
+    add: (blob: Blob) => own(() => api.add(blob)),
+
+    prepare: (ids: readonly string[]) => own(() => api.prepare(ids)),
+
+    export: (ids: readonly string[]) => own(() => api.export(ids)),
+
+    import: (records: readonly PortableAsset[]) =>
+      own(() => api.import(records)),
+
+    dispose: api.dispose
   }
 }
 

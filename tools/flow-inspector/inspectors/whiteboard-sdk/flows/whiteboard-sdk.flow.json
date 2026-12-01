@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 290,
+  "revision": 336,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -416,7 +416,8 @@
             "App-relative APP_URL configuration is shared by Vite and Playwright; invalid settings fail with actionable setup instructions",
             "Standalone and embedded consumers share mountWorkspace; validate presentation before opening providers",
             "Register shortcut Features before Core startup; unregister input before teardown and let Core drain retired Feature execution",
-            "Register canvas navigation Feature/input before startup and retire input before controller teardown; Core watches the actual interaction surface through its public API."
+            "Register canvas navigation Feature/input before startup and retire input before controller teardown; Core watches the actual interaction surface through its public API.",
+            "One active mount per default runtime; reject overlapping mounts before opening providers. Register interaction Features, tasks and preview layer before start."
           ],
           "bypasses": [
             "Invalid configuration rejects startup"
@@ -434,7 +435,8 @@
             "apps/asyra-whiteboard/vite.config.ts",
             "apps/asyra-whiteboard/playwright.config.ts",
             "apps/asyra-whiteboard/src/workspace.tsx",
-            "apps/asyra-whiteboard/src/workspace"
+            "apps/asyra-whiteboard/src/workspace",
+            "apps/asyra-whiteboard/src/render-layers"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -462,7 +464,8 @@
             "Image insertion centers world dimensions at the current viewport center, including non-unit zoom",
             "Physical keyboard shortcuts enter through Core Input System registration and Feature execution, independent of the active text layout; held releases/repeats, editable/modal targets, IME composition and foreign hosts are admitted explicitly",
             "Direct connections start from a selected bindable object side, use its normalized source anchor, and create one arrow on drag completion. Click, drop on source, cancellation and tool interruption create no edit. Endpoint drags preview the existing arrow, restore on cancellation and commit one update; no separate drawing overlay represents an edited arrow.",
-            "Core normalized non-passive wheel input zooms around the pointer for Ctrl/Meta pinch and pans otherwise. Camera changes remain local and available read-only; panels retain native scrolling. Hit testing consumes the projected polyline."
+            "Core normalized non-passive wheel input zooms around the pointer for Ctrl/Meta pinch and pans otherwise. Camera changes remain local and available read-only; panels retain native scrolling. Hit testing consumes the projected polyline.",
+            "Core Input System admits canvas/handle mouse input. Feature session state owns drag lifecycle; exceptions, Escape, tool/permission/history interruption restore previews and roll back. Sync external writes reject active gestures. Indexed full-containment marquee updates live and Shift unions the initial selection. Detached Feature tasks own clipboard/image I/O outside transactions and check abort before accepted-result writes."
           ],
           "bypasses": [
             "Read-only and invalid commands reject; camera is local"
@@ -481,7 +484,11 @@
             "apps/asyra-whiteboard/src/controllers",
             "apps/asyra-whiteboard/src/domain/transform.ts",
             "apps/asyra-whiteboard/src/config/shortcuts.ts",
-            "apps/asyra-whiteboard/src/config/navigation.ts"
+            "apps/asyra-whiteboard/src/config/navigation.ts",
+            "apps/asyra-whiteboard/src/common-apis/interaction.ts",
+            "apps/asyra-whiteboard/src/config/pointer.ts",
+            "packages/utils/src/constants/pointer.ts",
+            "packages/input-system/src/__tests__/middle-pointer.test.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -508,7 +515,8 @@
             "Preset ungroup composes removed parent rotation into each child pose",
             "Workspace rename uses canonical name; completed center-preserving transforms commit once",
             "Custom node fields are validated against the session registry before one canonical transaction",
-            "Endpoint previews validate points and binding targets through the existing common API, update local computed data only, and restore from canonical properties before a single completed edit."
+            "Endpoint previews validate points and binding targets through the existing common API, update local computed data only, and restore from canonical properties before a single completed edit.",
+            "Edit-result selection shares the edit transaction; ordinary selection is immediate and non-undoable. Undo/Redo consumes Core history without UI repair."
           ],
           "bypasses": [
             "No-op and rollback create no saved edit"
@@ -550,7 +558,8 @@
             "Changed semantic dependency only",
             "Workspace title observes only canonical name publications; unrelated board changes do not notify title consumers or rebuild geometry",
             "Selected-row views share stable snapshots and subscriptions; unrelated rows and draft keystrokes cause no selected-row reads",
-            "Resolve bound-arrow routes with outward endpoint leads and orthogonal obstacle avoidance. Projected world obstacle and route influence bounds invalidate only affected arrows during pose previews, completion, cancel, undo and replay. Free arrows remain authored lines; enclosed bound ports produce an explicit blocked route. Containers do not obstruct their contents. New connection previews query the same routing producer without creating canonical nodes. Prepared arrow labels use measured fitted width; movement reuses that layout without measuring text again."
+            "Resolve bound-arrow routes with outward endpoint leads and orthogonal obstacle avoidance. Projected world obstacle and route influence bounds invalidate only affected arrows during pose previews, completion, cancel, undo and replay. Free arrows remain authored lines; enclosed bound ports produce an explicit blocked route. Containers do not obstruct their contents. New connection previews query the same routing producer without creating canonical nodes. Prepared arrow labels use measured fitted width; movement reuses that layout without measuring text again.",
+            "Controller snapshots observe Core selection/publication channels and viewport observables; external writes and history update views without a second writable selection/camera owner."
           ],
           "bypasses": [
             "Unrelated changes do not rebuild bindings"
@@ -574,7 +583,8 @@
             "apps/asyra-whiteboard/src/domain/connections.ts",
             "apps/asyra-whiteboard/src/domain/routing.ts",
             "apps/asyra-whiteboard/src/domain/bounds-index.ts",
-            "apps/asyra-whiteboard/src/domain/text-layout.ts"
+            "apps/asyra-whiteboard/src/domain/text-layout.ts",
+            "apps/asyra-whiteboard/src/controllers/board.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -605,7 +615,9 @@
             "Validation messages preserve adjacent field alignment; multi-selection contours consume retained world rectangles or arrow endpoints without canonical geometry changes",
             "Local/host autosave is passive after acknowledgement and during short writes, with no confirmation icon or reserved status width. The title card sizes to its committed text and remains bounded while editing. Show activity after 500ms and persistent failure/temporary information with details and retry; closing recovered details returns focus to the canvas. Shared status stays separate; presentation timers never delay writes and end on unmount.",
             "Selected bindable objects expose four constant-screen-size connector handles outside resize edges. Existing arrow endpoint handles follow the shared resolved projection during dragging; only new drawing gestures use the drawing-preview overlay. Pointer capture focuses the active handle in its owning document so Core keyboard cancellation also works in an embedded editor.",
-            "Transform handles use only a 1-2px border emphasis, without external focus outline/ring/shadow. The actual canvas interaction surface hands wheel input to Core. Render, export and selection consume the shared route, with an explicit blocked-route indication and unchanged endpoint controls. Arrow labels consume the projected path midpoint with an opaque backing included in render/export bounds."
+            "Transform handles use only a 1-2px border emphasis, without external focus outline/ring/shadow. The actual canvas interaction surface hands wheel input to Core. Render, export and selection consume the shared route, with an explicit blocked-route indication and unchanged endpoint controls. Arrow labels consume the projected path midpoint with an opaque backing included in render/export bounds.",
+            "Registered overlay layer owns drawing/marquee output; retained preview geometry is projected only on preview/camera change. DOM handles describe targets and own focus/capture only.",
+            "Preview revisions and cancellation are transient Core system-property writes, using Core render invalidation even when membership and selection do not change."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -617,11 +629,15 @@
             "Private Pixi calls or fallback product geometry",
             "Parsing status text as control state, save-success toasts or document reads for status rendering"
           ],
-          "cacheDimensions": [],
+          "cacheDimensions": [
+            "Preview revision identity owns prepared world geometry; viewport position and zoom invalidate only screen projection; end/cancel clears the overlay."
+          ],
           "implementationBoundary": [
             "apps/asyra-whiteboard/src/render-app",
             "apps/asyra-whiteboard/src/app",
-            "apps/asyra-whiteboard/src/domain/geometry.ts"
+            "apps/asyra-whiteboard/src/domain/geometry.ts",
+            "apps/asyra-whiteboard/src/render-layers",
+            "apps/asyra-whiteboard/src/config/system-properties.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -724,7 +740,8 @@
           "conditions": [
             "Supported schema, origin, permissions and generation",
             "Workspace-only name updates validate non-empty values up to 120 characters; ordered acknowledgements use current before-evidence and skip equal after-values",
-            "Registered custom schemas admit node metadata consistently for load, clipboard and ordered incoming changes"
+            "Registered custom schemas admit node metadata consistently for load, clipboard and ordered incoming changes",
+            "Coalesced property creations remain ordered Props-owned changes before scene insertion inside the same remote transaction; server admission is independent of browser runtime registration."
           ],
           "bypasses": [
             "Invalid external input preserves active board; replay is not new intent"
@@ -764,7 +781,8 @@
             "artifact:dispose-result"
           ],
           "conditions": [
-            "Close admission and await actual completion"
+            "Close admission and await actual completion",
+            "Close input admission, abort/drain Core Feature sessions and tasks, then run App provider/subscription cleanup through Core runtime cleanup. Cleanup failure blocks successor creation; retired controllers reject work."
           ],
           "bypasses": [
             "Repeated dispose shares completion; failed cleanup rejects replacement; an explicit fresh mount waits for retired Core reset"
@@ -781,7 +799,8 @@
             "apps/asyra-whiteboard/src/collaboration",
             "apps/asyra-whiteboard/src/assets",
             "apps/asyra-whiteboard/src/workspace.tsx",
-            "apps/asyra-whiteboard/src/workspace"
+            "apps/asyra-whiteboard/src/workspace",
+            "apps/asyra-whiteboard/src/controllers"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -804,7 +823,8 @@
             "artifact:asset-work"
           ],
           "conditions": [
-            "Validate type, size and decoded dimensions before use; durable references require durable bytes"
+            "Validate type, size and decoded dimensions before use; durable references require durable bytes",
+            "Track complete admitted provider operations, including hashing, export reads and FileReader, and drain them before close; closed admission rejects new work."
           ],
           "bypasses": [
             "Rejected upload leaves document unchanged; failed persistence remains retryable"
@@ -1241,469 +1261,441 @@
         "nodeId": "compose",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "abb1c78fb2da0d98775391098c23c0fb7c639e5bb1a81bb7975a7522c35274cb",
+        "binding": "34209acdb919ad530704f3592dda0f224484902738350b7c2239c885ca7cfbaa",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Bounded smart-connection correction: 117 App unit/integration cases pass, including remote application, scoped route invalidation and retained label measurement. All 50 App Chrome cases passed before the final label-width correction; 8 affected connection/asset cases and 5 packed SDK cases passed afterward. App/SDK builds, TypeScript, lint and naming pass. Unchanged owners retain prior evidence; no new full SDK release or 40,000-object FPS qualification.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:30.853Z",
-        "executionId": "whiteboard-smart-connections-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-compose-cases"
       },
       {
         "nodeId": "compose",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "a81b48b04085bd28bab3914ef6514b58a8ead110213e89029d11fce892a30290",
+        "binding": "fbe560549eca0047ecd10247921b5ed2f8fbd708b1c23c59fbb51185799e7840",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed each affected architecture owner, inputs/outputs, conditions, bypasses, contributors, failure/lifetime boundaries and accepted behavior. Core owns non-passive wheel admission; projection owns shared routing and prepared labels; consumers do not re-solve. Inspected real App and packed SDK image routes/export, live third-obstacle movement, blocked routes and border-only handle focus at 100%/144%. Evidence is desktop Chrome automation, not physical trackpad/Safari qualification.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:49.548Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "aa89538130fa71cb9306a16f71ae4b41eb06f374ea45f97104735e7682f9bf76",
+        "binding": "20f4f17c48201c963b5e4a7bfb717af17bb8a17314403275eabe399882b1491f",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Bounded smart-connection correction: 117 App unit/integration cases pass, including remote application, scoped route invalidation and retained label measurement. All 50 App Chrome cases passed before the final label-width correction; 8 affected connection/asset cases and 5 packed SDK cases passed afterward. App/SDK builds, TypeScript, lint and naming pass. Unchanged owners retain prior evidence; no new full SDK release or 40,000-object FPS qualification.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:30.860Z",
-        "executionId": "whiteboard-smart-connections-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-intent-cases"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "00415004568902890b506e106824df8b107acaba907b1495aefd85ed4dcd0a92",
+        "binding": "d6a01a118dc07b641d0b623c6bc178a76ac85373e0000985d2f983264487422d",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed each affected architecture owner, inputs/outputs, conditions, bypasses, contributors, failure/lifetime boundaries and accepted behavior. Core owns non-passive wheel admission; projection owns shared routing and prepared labels; consumers do not re-solve. Inspected real App and packed SDK image routes/export, live third-obstacle movement, blocked routes and border-only handle focus at 100%/144%. Evidence is desktop Chrome automation, not physical trackpad/Safari qualification.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:49.555Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "5fab25dcbda187273cb387b7fe67edba68c05cbdd0b81f42c186d39db6b0eab5",
+        "binding": "84f946dc9599e4c2483245b31e06954de7c90b2c38686194859a0b6237ca3e41",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Direct connectors and in-place endpoint previews pass 51 focused unit/integration cases, 22 affected Chrome cases and 4 packed SDK cases, with App/SDK builds, naming and scoped lint. The separate connector screenshot run passes all 4 cases. An initial 10,000-object recovery selection failure passed unchanged in isolation; its initial log remains retained. Unchanged owner evidence is preserved; no new complete release or 40,000-object claim.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/connectors/unit-final.log",
-          "tmp/connectors/focus-final.log",
-          "tmp/connectors/visual-final.log",
-          "tmp/connectors/consumer-focus-final.log",
-          "tmp/connectors/browser-final.log",
-          "tmp/connectors/performance-isolated.log",
-          "tmp/connectors/build-final.log",
-          "tmp/connectors/sdk-build.log",
-          "tmp/connectors/source.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T14:34:40.574Z",
-        "executionId": "whiteboard-connectors-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-write-cases"
       },
       {
         "nodeId": "write",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "770d7afe1abe992e9d4af0309a591ff5b6347afb6f179a72ce22d09fdb18fb22",
+        "binding": "d1ca5e0922602a1e3a0bc8dc4e788c4f5fa9182b88bf39eba6d64cbb0147cb04",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed the existing Feature/common-API handoff, normalized binding admission, local computed-data preview, cancellation and one-Undo commit. Inspected four handle spacing, both moving endpoints at 100%/144%, and the installed iframe editor. Pointer-down focus restores Core keyboard cancellation in embedded consumers; render and projection ownership remain unchanged.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "tmp/connectors/visual-final",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T14:34:40.579Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "bec33ee14034305eef4b925c9a9372c767ee411cfd2f798ce24242597273eec1",
+        "binding": "b2116b3e364ab9362ec44cd319571dfde091da5af9028439929992b53248c65c",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Bounded smart-connection correction: 117 App unit/integration cases pass, including remote application, scoped route invalidation and retained label measurement. All 50 App Chrome cases passed before the final label-width correction; 8 affected connection/asset cases and 5 packed SDK cases passed afterward. App/SDK builds, TypeScript, lint and naming pass. Unchanged owners retain prior evidence; no new full SDK release or 40,000-object FPS qualification.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:30.867Z",
-        "executionId": "whiteboard-smart-connections-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-project-cases"
       },
       {
         "nodeId": "project",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "ef383473761317a3e6e7f9c10f4eed193918084222247cf59fbab41c9b682d46",
+        "binding": "7e1585c100822d8598f43e5592e6366f8dcf689e15062b4550d4c6a0ba32e14d",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed each affected architecture owner, inputs/outputs, conditions, bypasses, contributors, failure/lifetime boundaries and accepted behavior. Core owns non-passive wheel admission; projection owns shared routing and prepared labels; consumers do not re-solve. Inspected real App and packed SDK image routes/export, live third-obstacle movement, blocked routes and border-only handle focus at 100%/144%. Evidence is desktop Chrome automation, not physical trackpad/Safari qualification.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:49.558Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "0cd0468087275291c27bbfce72df22527475acea9f06b8b2a12f1848de8821fb",
+        "binding": "6b3752f0381e0f7cfcf83d032fe9aa1fdc6c219d50e4ecb9041f04ed39d90337",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Bounded smart-connection correction: 117 App unit/integration cases pass, including remote application, scoped route invalidation and retained label measurement. All 50 App Chrome cases passed before the final label-width correction; 8 affected connection/asset cases and 5 packed SDK cases passed afterward. App/SDK builds, TypeScript, lint and naming pass. Unchanged owners retain prior evidence; no new full SDK release or 40,000-object FPS qualification.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:30.873Z",
-        "executionId": "whiteboard-smart-connections-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-present-cases"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "af2cfe3077253080cf7d3a7d235c219db65fe594c3426c7f9ada03a9f1a331fe",
+        "binding": "e0d158260916b8bc3f09fa792b697ffe3e5f40ea699b7eea9d32574282cff336",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed each affected architecture owner, inputs/outputs, conditions, bypasses, contributors, failure/lifetime boundaries and accepted behavior. Core owns non-passive wheel admission; projection owns shared routing and prepared labels; consumers do not re-solve. Inspected real App and packed SDK image routes/export, live third-obstacle movement, blocked routes and border-only handle focus at 100%/144%. Evidence is desktop Chrome automation, not physical trackpad/Safari qualification.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:49.562Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "ad1ef2c07e2933d129ae2e6455c2739b12bb031aa2354a6003a6c34c6254192d",
+        "binding": "70b6f2be2208aa66020e61c9e6207842b220fd8cf7f7985578de9255e69d4c1f",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.164Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-persist-cases"
       },
       {
         "nodeId": "persist",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "3709ee8ba832317c7fcdd39a8afc445aa32aee20196dba9cf5db358a9c31dffd",
+        "binding": "938ff2d2a187f0241b2af8f8b826856da562e3bbdef65b8402c811f0c08e9eb0",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.168Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "8712b6e3f7002d9a2eab9693e774dfae109c69b9487779b45c2c2f7549939114",
+        "binding": "a5f0dcb5dda2d2faaf08810abae80b42d38d42195cd09d5146b81a768cdcfb7b",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.171Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-sync-cases"
       },
       {
         "nodeId": "sync",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "867949e006d75be1f87c75bdf0023d851bec3b661022a6accbe136f9aef5fa4f",
+        "binding": "53958063cc5b6017abc7dd0af48f2dc6e85e61f90ae96507a414ab871f7a34ef",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.174Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "86c12b3064fb6cca4262bcc40d2bf008b52a40f0cce48f4ed9c2cc11017812d5",
+        "binding": "b8e749ddd28a7da344d7dc696cd64f2cf51cb3b43548aaab106ef8f5e8570eca",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.178Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-apply-cases"
       },
       {
         "nodeId": "apply",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "b7332c7835eca3a8c779bbb8abd0c40953bf5b2405a5d10201e743c455ff4dcb",
+        "binding": "f6b67904fd60598345672d581a8843590af87816c76f10c4b395e04b275c22e3",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.182Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "b72cc82c9769b386459a86260f98a09bb871878ed56c13d9e5a903c198684604",
+        "binding": "9d801cd90a81c12d76011acdaa6a669a7eac9a81adcb75546b619b356e1d0e3d",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.185Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-dispose-cases"
       },
       {
         "nodeId": "dispose",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "89eb7b5bcc2d16af53414b574f16ca283ba42491e3484d016fa652cc3a6a5012",
+        "binding": "b99a867f8b5cff19492fd0456f4102fe0de1f695a5207a27d9959f6f2c92572d",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.188Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "fac52aa032eed9be25ae15b99f3fac9169f760a7bff15a13ee4f44e47a3f2552",
+        "binding": "0bb9719b8e748f4fa0856d088c019a981aef80aef72c0916c8fa10fe6cb97138",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.191Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
         "caseId": "whiteboard-assets-cases"
       },
       {
         "nodeId": "assets",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "c3a233dff481206f41de898549075dfb3d7ba6efa898429000d9d29df62bab9b",
+        "binding": "d92947f884396ef172fbc134ecfd5301bf811a5f21c66df88f4a68f351980bc9",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T11:08:11.194Z"
+        "at": "2026-12-01T17:27:36.736Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
-        "binding": "8f6857141f26b024390b2ec9113c86428220b3cfc048b3cda2a334d1e0eb85b0",
+        "binding": "fb50f66087f6da68f537012ac6f16136c3338162a1ba55b55a093c0db6b0876b",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Bounded smart-connection correction: 117 App unit/integration cases pass, including remote application, scoped route invalidation and retained label measurement. All 50 App Chrome cases passed before the final label-width correction; 8 affected connection/asset cases and 5 packed SDK cases passed afterward. App/SDK builds, TypeScript, lint and naming pass. Unchanged owners retain prior evidence; no new full SDK release or 40,000-object FPS qualification.",
+        "summary": "137 App tests, 52 Chrome E2E cases, 20 installed SDK cases and applicable Framework/build/quality gates pass.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:49.566Z",
-        "executionId": "whiteboard-smart-connections-20261201",
-        "caseId": "whiteboard-integrated-release"
+        "at": "2026-12-01T17:27:36.736Z",
+        "executionId": "whiteboard-framework-e7396f13637e",
+        "caseId": "whiteboard-integration-cases"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
         "kind": "manual",
-        "binding": "16d699a8b6c7151a0f6f2b487c0dfecdff9066ec32660de447b18ed9baefaa94",
+        "binding": "724ba5725feb5ee634b0668d6de8ac0ef00f74ea1696c81ae591cd9468431fd7",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed each affected architecture owner, inputs/outputs, conditions, bypasses, contributors, failure/lifetime boundaries and accepted behavior. Core owns non-passive wheel admission; projection owns shared routing and prepared labels; consumers do not re-solve. Inspected real App and packed SDK image routes/export, live third-obstacle movement, blocked routes and border-only handle focus at 100%/144%. Evidence is desktop Chrome automation, not physical trackpad/Safari qualification.",
+        "summary": "Reviewed the requested Framework alignment, full handoffs and real App screenshots. Preview invalidation reaches the final pointer and clears without document edits; live indexed marquee, routing, history, provider retirement and five-role SDK behavior are preserved.",
         "details": [
-          "tmp/smart-connections/source.json",
-          "tmp/smart-connections/unit-closure.log",
-          "tmp/smart-connections/browser-all.log",
-          "tmp/smart-connections/visual-closure.log",
-          "tmp/smart-connections/consumer-closure.log",
-          "tmp/smart-connections/app-build-closure.log",
-          "tmp/smart-connections/sdk-build-closure.log",
-          "tmp/smart-connections/visual-closure",
-          "tmp/whiteboard/consumers/consumer-P1aSWB/smart-routing-export.png",
-          "tmp/whiteboard/consumers/results.json"
+          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
+          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
+          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
+          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
+          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
+          "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T15:39:49.570Z"
+        "at": "2026-12-01T17:27:36.736Z"
       }
     ],
     "notes": [],
@@ -1711,43 +1703,47 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "2cbea890d18b324b3261f6d7ee23148325d91cd3d15048bc0663b74a962f2ba1"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       },
       {
         "nodeId": "intent",
-        "revision": "2cbea890d18b324b3261f6d7ee23148325d91cd3d15048bc0663b74a962f2ba1"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       },
       {
         "nodeId": "write",
-        "revision": "933f42ea47ef262a8752cac444c23e90a45d707849d1a0b085f64efc9d284d10"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       },
       {
         "nodeId": "project",
-        "revision": "2cbea890d18b324b3261f6d7ee23148325d91cd3d15048bc0663b74a962f2ba1"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       },
       {
         "nodeId": "present",
-        "revision": "2cbea890d18b324b3261f6d7ee23148325d91cd3d15048bc0663b74a962f2ba1"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       },
       {
         "nodeId": "persist",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       },
       {
         "nodeId": "sync",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       },
       {
         "nodeId": "apply",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       },
       {
         "nodeId": "dispose",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       },
       {
         "nodeId": "assets",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+      },
+      {
+        "nodeId": "integration",
+        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
       }
     ],
     "warnings": []

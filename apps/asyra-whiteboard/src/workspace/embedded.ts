@@ -291,21 +291,21 @@ export async function mountEmbedded(
 
     setTool(tool: Tool) {
       admit()
-      controller.tool(tool)
+
+      return controller.tool(tool)
     },
 
-    setReadOnly(value: boolean) {
+    async setReadOnly(value: boolean) {
       admit()
       if (typeof value !== 'boolean') {
         throw new Error('readOnly must be a boolean')
       }
 
-      controller.cancel()
+      await session.setReadOnly(value)
       if (value) {
-        controller.tool('select')
+        await controller.tool('select')
       }
 
-      session.setReadOnly(value)
       workspace.updatePresentation({ ...options.ui, embedded: true })
     },
 
@@ -426,7 +426,7 @@ export async function mountEmbedded(
     async insertImage(blob: Blob) {
       admit()
 
-      return insertImage(session, controller, blob)
+      return insertImage(controller, blob)
     },
 
     async undo() {

@@ -148,6 +148,7 @@ large unrelated scene verify bounded updates together with fresh-output equality
 No renderer scan or separate UI geometry is allowed.
 
 Execution cards:
+
 - Present - PRODUCT editing/navigation; Flow present conditions and App boundary.
   Input is focus on an existing handle; output is a visible 1px border emphasis
   without outline/shadow. Keep pointer capture and Escape. Test first in the real
@@ -231,3 +232,136 @@ trackpad or Safari qualification. The 40,000-entry index proof establishes
 bounded spatial lookup, not a new 40,000-object rendering/FPS claim. Unchanged
 owner evidence remains retained; this is a bounded correction, not SDK release
 qualification or publication.
+
+## 2026-12-02 - Framework alignment follow-up
+
+Standalone task at main 4739175aaafcb9ab95a5caef62dde2fc8add86b5. The completed
+App/SDK plans remain release history; this follow-up corrects the App ownership
+gaps requested by Asa, including previews and marquee selection.
+
+Frozen discovery: trace Whiteboard composition, input/Features, controller and
+common APIs, state observations, render/projection work, persistence/assets and
+teardown against the corresponding Design implementation and public Framework
+contracts. Review their direct App and installed SDK consumers and formal tests.
+The pass found independent React pointer dispatch and gesture state, copied
+selection/camera state, an SVG preview outside render registration, full-scene
+marquee scans (and Shift-marquee moving old selection), clipboard I/O inside a
+Feature transaction, unowned asynchronous image work, provider teardown before
+Feature quiescence, and overlapping default-runtime mounts. Canonical schemas,
+transactions, ordered collaboration and scoped connection routing are retained.
+
+Scope: Whiteboard owners above, their formal tests, direct SDK consumers, current
+App specification and existing SDK Flow. Framework/Design are references unless
+a direct public-contract defect is proved. No new dependencies, persisted schema
+or SDK API/version change, UI redesign, publication, website or new platform
+qualification. After this discovery, review only this diff, its direct consumers
+and regressions, plus the fixed gates below.
+
+Reviewed architecture and execution cards:
+
+1. Project - Core owns selection and viewport. The controller observes public
+   selection/publication channels and system-property observables, retaining only
+   stable read snapshots. Commands write Core; external writes, undo, remote
+   removal and reset follow the same projection. Prove notifications and no
+   unrelated geometry work before advancing.
+2. Intent/write - Input System normalizes canvas and handle mouse input; DOM
+   adapters only describe targets, focus and capture. A registered Feature
+   session owns gesture state and the transaction lifetime; common operations
+   calculate previews and final edits. Escape, tool/permission interruption and
+   history cancel the transient gesture before the next action, preserving the
+   App's rollback policy. Exceptions restore previews and roll back. Synchronous
+   SDK writes reject an active gesture instead of joining its transaction.
+   Marquee queries Core's index, filters full containment and adds the initial
+   selection for Shift; read-only selection and camera remain available.
+3. Present - register the transient drawing/marquee overlay through Core's public
+   render layer API. Retain prepared geometry per preview revision; unchanged
+   frames do no drawing work, camera changes only project it. Keep accessible
+   DOM handles and blocked-route feedback. Existing endpoint previews still
+   update the one canonical object's computed projection.
+4. Compose/dispose/assets - detached Feature tasks own clipboard/image I/O, with
+   abort admission checks before finite canonical writes and no open transaction
+   across I/O. Close input, let Core abort/drain Features, then clean App resources
+   through runtime cleanup. Cleanup failure blocks a successor runtime. Reject
+   concurrent mounts sharing a runtime before opening providers; isolated SDK
+   iframe runtimes remain independent. Retired commands reject further work.
+
+Each segment uses its matching existing Flow owner and PRODUCT contract; inputs,
+outputs, bypasses, failure owners and implementation boundaries are reviewed
+before edits and after its focused gate. Baseline: 117 existing App tests and
+naming pass without detecting the reported ownership gaps. Add permanent failing
+regressions first, then implement the owner correction and review before advancing.
+
+DoD: new behavior/work-count regressions; all App unit and Chrome E2E tests; packed
+SDK consumer qualification; App/SDK builds/types, scoped lint, naming, dependency
+audit, generated guide and task-context checks; same-source Flow observations;
+real local-App visual review at normal/magnified and narrow sizes; diff review;
+rebase main, push/PR, all applicable CI passing and merge. Existing performance
+gates and bounded indexed-selection/preview counters cover performance claims.
+
+Bounded direct-consumer refinement: native mouse tests found that the Framework
+normalizer generated middle-button keys but filtered them out because PointerKey
+omitted those phases. The permanent Input System regression fails on the base.
+Add the three phases at the existing utils registry owner and consume those
+constants in Whiteboard. This preserves its existing middle-button pan behavior
+through Input System; no parallel DOM business listener or new input API is added.
+Include utils/Input System gates and Design input consumers in final validation.
+
+The same native test caught selection observation registration before startup:
+read the admitted selection change's after value at channel delivery, since a
+consumer must not rely on other observers having run first. Publication/replay
+observation still reads final Core selection. The test checks native dispatch,
+Feature ownership, visible preview and one Undo, beyond direct controller calls.
+
+Bounded integration iteration: 46/50 Chrome cases pass. The remaining owner
+correction is edit-result selection: immediate Core observation exposes that
+copy/create selection was not recorded with the edit, and controller Undo tried
+to repair selection afterward. The write owner will wrap the edit and its result
+selection in one transaction; ordinary selection stays non-undoable. A permanent
+duplicate/Undo/Redo regression fails first. Preserve the existing selected-object
+behavior through history rather than maintaining a UI history cache.
+
+Browser endpoint assertions will compare at sub-pixel rendering tolerance (less
+than one CSS pixel), since native MouseEvent coordinates are integral in Chrome;
+source-space geometry tests retain exact expected values. Import qualification
+will await the enabled file control after export before starting its timer. The
+asset-owner regression also proves that admitted exports must drain before close;
+track whole provider operations, including identity work and FileReader, rather
+than only decoder promises. No new discovery class or product scope is added.
+
+Bounded replay correction (apply owner): the selection transaction exposes
+coalesced property deliveries for multiple scene insertions. The old adapter
+attached every pending property to the first element, violating exact ownership.
+Follow Design's canonical property-component path: preserve property creations
+as ordered Props-owned operations before scene insertions, inside the same remote
+transaction. Keep subtree restore snapshots intact. Admission stays pure on the
+server; no browser registration table is available there. Both the grouped
+create/move/duplicate/ungroup replay and a Node-only admission regression failed
+before the correction. Verify full persisted geometry, zero replay history,
+ordered acknowledgements and the existing concurrent-client browser case.
+
+Packed-consumer refinement at dispose: host errors can originate in another
+iframe realm. Preserve their structural message when reporting Core cleanup
+failure; a local `instanceof Error` must not erase the provider cause. The
+foreign-realm permanent regression fails before the correction. SDK replacement
+still uses a separately admitted iframe runtime, while failed same-runtime
+retirement remains blocked. No public lifecycle contract is changed.
+
+Visual-review correction at present/project: the source-space marquee endpoint
+stopped at the last selection-changing input because private preview state did
+not request a Render frame. Like Design area selection, register a transient Core
+system property and observe it in the controller. Every preview change/clear now
+uses Core's render invalidation; the layer still retains unchanged geometry.
+The permanent Core-state regression and live screenshot boundary oracle fail
+first. Prove the final pointer corner and cleared corner, no document publication
+or Undo, retained-layer work counts, and the full App/SDK consumer gates.
+
+Validation on the final follow-up source: 137 App unit tests, 52 Chrome E2E
+cases and all 20 packed SDK consumer cases pass. Direct Framework evidence is
+105 utils, 42 Input System and 21 Design consumer tests. App/SDK builds, types,
+scoped lint, naming, generated public docs and task preflight pass. The dependency
+audit passes with its recorded transitive cross-spawn advisory. Live App and
+installed SDK screenshots were inspected separately at normal/magnified and
+narrow widths; the exact marquee endpoint and clearing are browser assertions.
+The 100/1000/10000-object gates and retained/indexed work-count proofs pass.
+Evidence is under tmp/framework-alignment and the current Flow observations.
+No registry publication, version change or website feature update is included.

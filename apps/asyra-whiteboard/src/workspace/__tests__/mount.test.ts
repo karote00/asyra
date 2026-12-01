@@ -240,3 +240,152 @@ it('rejects detached hosts and retires failed opens without consuming the host',
 
   await next.destroy()
 })
+
+it('registers drawing previews with the Core render lifecycle', async () => {
+  const { getCore } = await import('../../init/core-context')
+  const register = vi.spyOn(getCore(), 'registerRenderLayer')
+  const container = host()
+  const workspace = await mountWorkspace(container, {
+    open: async () => opened()
+  })
+
+  try {
+    expect(
+      register.mock.calls.some(
+        ([layer]) => layer.name === 'board-preview-layer'
+      )
+    ).toBe(true)
+    await workspace.controller.tool('rectangle')
+    await workspace.controller.begin({ x: 100, y: 100 })
+    await workspace.controller.move({ x: 180, y: 160 })
+    expect(container.querySelector('svg[data-drawing-preview]')).toBeNull()
+  } finally {
+    await workspace.destroy()
+  }
+})
+
+it('rejects overlapping runtime mounts before opening another provider', async () => {
+  let finish: (value: ReturnType<typeof opened>) => void = () => undefined
+
+  const first = mountWorkspace(host(), {
+    open: () =>
+      new Promise((resolve) => {
+        finish = resolve
+      })
+  })
+
+  await vi.waitFor(() => expect(hosts[0]?.children.length).toBe(1))
+  await Promise.resolve()
+  const open = vi.fn(async () => opened())
+  let second: Awaited<ReturnType<typeof mountWorkspace>> | undefined
+
+  try {
+    await expect(
+      mountWorkspace(host(), { open }).then((value) => {
+        second = value
+      })
+    ).rejects.toThrow(/runtime|board/i)
+    expect(open).not.toHaveBeenCalled()
+  } finally {
+    await second?.destroy()
+    finish(opened())
+    await (await first).destroy()
+  }
+})
+
+it('routes native mouse input through Core and Feature sessions without React pointer decisions', async () => {
+  const { getSessionManager } = await import('@asyra/core')
+  const container = host()
+  const workspace = await mountWorkspace(container, {
+    open: async () => opened()
+  })
+
+  try {
+    await vi.waitFor(() =>
+      expect(
+        container.querySelector('[data-board-pointer="canvas"]')
+      ).not.toBeNull()
+    )
+    const canvas = container.querySelector<HTMLElement>(
+      '[data-board-pointer="canvas"]'
+    )
+
+    if (!canvas) {
+      throw new Error('Canvas was not mounted')
+    }
+
+    const point = vi.fn(() => canvas)
+    const original = document.elementFromPoint
+
+    document.elementFromPoint = point
+    try {
+      const id = workspace.session.commands.create('rectangle', {
+        x: 100,
+        y: 100
+      })
+
+      expect({
+        point: workspace.controller.world({ x: 120, y: 120 }),
+        candidates: workspace.session.core.getElementIdsInBounds({
+          x: 114,
+          y: 114,
+          width: 12,
+          height: 12
+        })
+      }).toEqual({ point: { x: 120, y: 120 }, candidates: [id] })
+      await act(async () => {
+        canvas.dispatchEvent(
+          new MouseEvent('mousedown', {
+            bubbles: true,
+            button: 0,
+            buttons: 1,
+            clientX: 120,
+            clientY: 120
+          })
+        )
+      })
+      await vi.waitFor(() =>
+        expect(getSessionManager().getAllActiveSessions().size).toBe(1)
+      )
+      expect(
+        [...getSessionManager().getAllActiveSessions().values()][0]?.states
+          .values()
+          .next().value
+      ).toMatchObject({ gesture: { ids: [id], screen: { x: 120, y: 120 } } })
+      await act(async () => {
+        canvas.dispatchEvent(
+          new MouseEvent('mousemove', {
+            bubbles: true,
+            buttons: 1,
+            clientX: 220,
+            clientY: 120
+          })
+        )
+      })
+      await vi.waitFor(() =>
+        expect(workspace.session.projection.get(id)?.x).toBe(200)
+      )
+      await act(async () => {
+        canvas.dispatchEvent(
+          new MouseEvent('mouseup', {
+            bubbles: true,
+            button: 0,
+            buttons: 0,
+            clientX: 220,
+            clientY: 120
+          })
+        )
+      })
+      await vi.waitFor(() =>
+        expect(getSessionManager().getAllActiveSessions().size).toBe(0)
+      )
+      expect(workspace.session.core.getUndoHistoryDepth()).toBe(2)
+      await workspace.session.undo()
+      expect(workspace.session.projection.get(id)?.x).toBe(100)
+    } finally {
+      document.elementFromPoint = original
+    }
+  } finally {
+    await workspace.destroy()
+  }
+})

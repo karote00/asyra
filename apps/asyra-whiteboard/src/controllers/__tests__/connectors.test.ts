@@ -34,8 +34,8 @@ it.each(['start', 'end'] as const)(
       const geometry = session.projection.geometryBuilds
 
       publications.mockClear()
-      controller.beginEndpoint(key)
-      controller.move({ x: 520, y: 550 })
+      await controller.beginEndpoint(key)
+      await controller.move({ x: 520, y: 550 })
       const expected = initial?.map((point, i) =>
         i === (key === 'start' ? 0 : 1) ? { x: 520, y: 550 } : point
       )
@@ -59,12 +59,12 @@ it.each(['start', 'end'] as const)(
       expect(publications).not.toHaveBeenCalled()
       expect(await session.core.save()).toEqual(before)
       expect(session.core.getUndoHistoryDepth()).toBe(history)
-      controller.cancel()
+      await controller.cancel()
       expect(session.projection.geometry.get(arrow)).toEqual(initial)
       expect(await session.core.save()).toEqual(before)
-      controller.beginEndpoint(key)
-      controller.move({ x: 520, y: 550 })
-      controller.end({ x: 520, y: 550 })
+      await controller.beginEndpoint(key)
+      await controller.move({ x: 520, y: 550 })
+      await controller.end({ x: 520, y: 550 })
       expect(session.projection.geometry.get(arrow)).toEqual(expected)
       expect(session.core.getUndoHistoryDepth()).toBe(history + 1)
       await session.undo()
@@ -72,7 +72,7 @@ it.each(['start', 'end'] as const)(
       await session.redo()
       expect(session.projection.geometry.get(arrow)).toEqual(expected)
       release()
-      controller.dispose()
+      await controller.dispose()
     } finally {
       await session.dispose()
     }
@@ -115,16 +115,16 @@ it('keeps endpoint preview coordinates correct inside a rotated parent and zoome
     controller.select([arrow])
     const point = transformPoint(node, { x: 240, y: 160 })
 
-    controller.beginEndpoint('end')
-    controller.move({ x: point.x * 2, y: point.y * 2 })
+    await controller.beginEndpoint('end')
+    await controller.move({ x: point.x * 2, y: point.y * 2 })
     expect(session.projection.geometry.get(arrow)?.[1].x).toBeCloseTo(point.x)
     expect(session.projection.geometry.get(arrow)?.[1].y).toBeCloseTo(point.y)
-    controller.tool('rectangle')
+    await controller.tool('rectangle')
     expect(session.projection.get(arrow)?.points).toEqual([
       { x: 0, y: 0 },
       { x: 200, y: 100 }
     ])
-    controller.dispose()
+    await controller.dispose()
   } finally {
     await session.dispose()
   }
@@ -154,15 +154,15 @@ it('creates a bound connector directly from a custom node and preserves one Undo
     controller.select([source])
     const depth = session.core.getUndoHistoryDepth()
 
-    controller.beginConnection('right', { x: 300, y: 160 })
-    controller.move({ x: 500, y: 160 })
+    await controller.beginConnection('right', { x: 300, y: 160 })
+    await controller.move({ x: 500, y: 160 })
     expect(session.core.getCanonicalElementCount()).toBe(2)
     expect(controller.get('preview')).toMatchObject({
       tool: 'arrow',
       start: { x: 280, y: 160 },
       end: { x: 500, y: 160 }
     })
-    controller.end({ x: 500, y: 160 })
+    await controller.end({ x: 500, y: 160 })
     const id = controller.get('selected')[0] ?? ''
 
     expect(controller.get('tool')).toBe('select')
@@ -178,7 +178,7 @@ it('creates a bound connector directly from a custom node and preserves one Undo
     await session.redo()
     session.commands.move([{ id: target, x: 600, y: 200 }])
     expect(session.projection.geometry.get(id)?.[1]).toEqual({ x: 600, y: 260 })
-    controller.dispose()
+    await controller.dispose()
   } finally {
     await session.dispose()
   }
@@ -195,33 +195,33 @@ it('cancels direct connections without edits and never starts them from read-onl
     const depth = session.core.getUndoHistoryDepth()
 
     controller.select([source])
-    controller.beginConnection('right', { x: 300, y: 160 })
-    controller.end({ x: 300, y: 160 })
-    controller.beginConnection('right', { x: 300, y: 160 })
-    controller.move({ x: 500, y: 160 })
-    controller.cancel()
-    controller.beginConnection('right', { x: 300, y: 160 })
-    controller.end({ x: 180, y: 160 })
-    controller.beginConnection('right', { x: 300, y: 160 })
-    controller.move({ x: 500, y: 160 })
-    controller.tool('rectangle')
-    controller.end({ x: 500, y: 160 })
+    await controller.beginConnection('right', { x: 300, y: 160 })
+    await controller.end({ x: 300, y: 160 })
+    await controller.beginConnection('right', { x: 300, y: 160 })
+    await controller.move({ x: 500, y: 160 })
+    await controller.cancel()
+    await controller.beginConnection('right', { x: 300, y: 160 })
+    await controller.end({ x: 180, y: 160 })
+    await controller.beginConnection('right', { x: 300, y: 160 })
+    await controller.move({ x: 500, y: 160 })
+    await controller.tool('rectangle')
+    await controller.end({ x: 500, y: 160 })
     expect(controller.get('preview')).toBeNull()
     expect(session.core.getUndoHistoryDepth()).toBe(depth)
     expect(session.core.getCanonicalElementCount()).toBe(2)
-    controller.tool('select')
+    await controller.tool('select')
     session.setReadOnly(true)
-    controller.beginConnection('right', { x: 300, y: 160 })
-    controller.move({ x: 500, y: 160 })
-    controller.end({ x: 500, y: 160 })
+    await controller.beginConnection('right', { x: 300, y: 160 })
+    await controller.move({ x: 500, y: 160 })
+    await controller.end({ x: 500, y: 160 })
     expect(session.core.getCanonicalElementCount()).toBe(2)
     session.setReadOnly(false)
     controller.select([line])
-    controller.beginConnection('right', { x: 300, y: 160 })
-    controller.move({ x: 500, y: 160 })
-    controller.end({ x: 500, y: 160 })
+    await controller.beginConnection('right', { x: 300, y: 160 })
+    await controller.move({ x: 500, y: 160 })
+    await controller.end({ x: 500, y: 160 })
     expect(session.core.getCanonicalElementCount()).toBe(2)
-    controller.dispose()
+    await controller.dispose()
   } finally {
     await session.dispose()
   }
@@ -267,12 +267,12 @@ it.each([
 
       controller.zoom(zoom, { x: 0, y: 0 })
       controller.select([source])
-      controller.beginConnection(side, {
+      await controller.beginConnection(side, {
         x: expected.x * zoom,
         y: expected.y * zoom
       })
-      controller.move({ x: -1000 * zoom, y: -1000 * zoom })
-      controller.end({ x: -1000 * zoom, y: -1000 * zoom })
+      await controller.move({ x: -1000 * zoom, y: -1000 * zoom })
+      await controller.end({ x: -1000 * zoom, y: -1000 * zoom })
       const arrow = controller.get('selected')[0] ?? ''
 
       expect(session.projection.geometry.get(arrow)?.[0].x).toBeCloseTo(
@@ -291,7 +291,7 @@ it.each([
         x: -1000,
         y: -1000
       })
-      controller.dispose()
+      await controller.dispose()
     } finally {
       await session.dispose()
     }
@@ -321,8 +321,8 @@ it('restores an endpoint preview on disposal and rebinds through the ordinary pr
     const controller = createBoardController(session)
 
     controller.select([arrow])
-    controller.beginEndpoint('end')
-    controller.move({ x: 400, y: 160 })
+    await controller.beginEndpoint('end')
+    await controller.move({ x: 400, y: 160 })
     expect(session.projection.get(arrow)?.end).toEqual({
       targetId: target,
       u: 0,
@@ -332,7 +332,7 @@ it('restores an endpoint preview on disposal and rebinds through the ordinary pr
       x: 400,
       y: 160
     })
-    controller.dispose()
+    await controller.dispose()
     expect(session.projection.geometry.get(arrow)).toEqual(before)
     expect(session.projection.get(arrow)?.end).toBeNull()
     expect(session.core.getUndoHistoryDepth()).toBe(2)

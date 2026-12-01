@@ -75,3 +75,41 @@ describe('durable image ownership', () => {
     await assets.dispose()
   })
 })
+
+it('drains an admitted export before closing its provider and rejects later exports', async () => {
+  let finish: (value: AssetRecord) => void = () => undefined
+
+  const get = vi.fn(
+    () =>
+      new Promise<AssetRecord>((resolve) => {
+        finish = resolve
+      })
+  )
+  const close = vi.fn()
+  const assets = createAssets({
+    get,
+
+    put: async () => undefined,
+
+    close
+  })
+  const exporting = assets.export(['export-fixture'])
+
+  await vi.waitFor(() => expect(get).toHaveBeenCalledTimes(1))
+  const closing = assets.dispose()
+
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(close).not.toHaveBeenCalled()
+  } finally {
+    finish({
+      id: 'export-fixture',
+      blob: new Blob(['image'], { type: 'image/png' })
+    })
+    await exporting
+    await closing
+  }
+
+  await expect(assets.export(['export-fixture'])).rejects.toThrow('closed')
+  expect(close).toHaveBeenCalledTimes(1)
+})

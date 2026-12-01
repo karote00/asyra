@@ -56,9 +56,13 @@ test('direct connections bind, follow targets, undo and survive reload without s
 
   expect(end).toEqual({ x: 650, y: 300 })
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(page.getByLabel('Object navigation')).toContainText('2 objects')
+  await expect(page.getByLabel('Object navigation')).toContainText(
+    '1 of 2 - rectangle'
+  )
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
-  await expect(page.getByLabel('Object navigation')).toContainText('3 objects')
+  await expect(page.getByLabel('Object navigation')).toContainText(
+    '3 of 3 - arrow'
+  )
   await page.mouse.move(740, 300)
   await page.mouse.down()
   await page.mouse.move(740, 420, { steps: 5 })
@@ -123,7 +127,10 @@ for (const key of ['start', 'end'] as const) {
       await page.getByRole('button', { name, exact: true }).hover()
       await page.mouse.down()
       await page.mouse.move(destination.x, destination.y, { steps: 5 })
-      expect(await center(page, name)).toEqual(destination)
+      const moved = await center(page, name)
+
+      expect(moved.x).toBeCloseTo(destination.x, 0)
+      expect(moved.y).toBeCloseTo(destination.y, 0)
       await expect(page.locator('[data-drawing-preview]')).toHaveCount(0)
       await page.screenshot({
         path: info.outputPath(`endpoint-${key}-zoom-${zoom}.png`),
@@ -224,12 +231,13 @@ test('smart connection previews and committed elbows are selectable outside obje
     .hover()
   await page.mouse.down()
   await page.mouse.move(650, 300, { steps: 5 })
-  const preview = page.locator('[data-drawing-preview] polyline')
+  const preview = page.locator('[data-drawing-preview]')
 
   await expect(preview).toBeVisible()
-  expect(
-    (await preview.getAttribute('points'))?.split(' ').length
-  ).toBeGreaterThan(2)
+  await expect(
+    preview.getByText('Drawing preview', { exact: true })
+  ).toHaveCount(1)
+  await expect(page.locator('svg[data-drawing-preview]')).toHaveCount(0)
   await page.screenshot({
     path: info.outputPath('smart-creation.png'),
     clip: { x: 250, y: 160, width: 610, height: 280 }

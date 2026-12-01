@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import type { SharedPublication } from '@asyra/core'
 import { createSession } from '../../init/session'
+import { DEFAULT_VALUES } from '../../domain/model'
 import { documentPublication, publicationChanges } from '../publication'
 describe('canonical journal replay', () => {
   it('replays create, style, delete and Undo without generating local history or outbound echoes', async () => {
@@ -133,6 +134,60 @@ it('rejects malformed remote channels and invalid board field writes before cano
     )
     expect(() => publicationChanges(invalid)).toThrow()
     expect(session.projection.get(id)?.width).toBe(200)
+  } finally {
+    await session.dispose()
+  }
+})
+
+it('replays grouped edits and result selection from the same outer transaction', async () => {
+  const { createBoardController } = await import('../../controllers/board')
+  const records: SharedPublication[] = []
+  let session = createSession({
+    onPublication: (value) => {
+      const document = documentPublication(value)
+
+      if (document) {
+        records.push(document)
+      }
+    }
+  })
+
+  await session.start(document.createElement('div'))
+  const initial = await session.core.save()
+  const controller = createBoardController(session)
+  const first = session.commands.create('note', { x: 350, y: 260 })
+  const second = session.commands.create('note', { x: 650, y: 260 })
+
+  controller.select([first, second])
+  controller.group()
+  await controller.begin({ x: 400, y: 300 })
+  await controller.end({ x: 450, y: 350 })
+  controller.duplicate()
+  controller.ungroup()
+
+  const values = () =>
+    session.projection
+      .getIds()
+      .map((id) =>
+        Object.fromEntries(
+          Object.entries(session.projection.get(id) ?? {}).filter(
+            ([key]) =>
+              key === 'id' ||
+              key === 'parentId' ||
+              Object.hasOwn(DEFAULT_VALUES, key)
+          )
+        )
+      )
+
+  const expected = values()
+
+  await controller.dispose()
+  await session.dispose()
+  session = createSession({ document: initial, records })
+  try {
+    await session.start(document.createElement('div'))
+    expect(values()).toEqual(expected)
+    expect(session.core.getUndoHistoryDepth()).toBe(0)
   } finally {
     await session.dispose()
   }

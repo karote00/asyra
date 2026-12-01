@@ -1,4 +1,3 @@
-import type { PointerEvent } from 'react'
 import type { createSession } from '../init/session'
 import type { BoardController } from '../controllers/board'
 import { transformPoint } from '../domain/geometry'
@@ -133,53 +132,14 @@ export function TransformHandles({
     return { left: camera.x + point.x * zoom, top: camera.y + point.y * zoom }
   }
 
-  const point = (e: PointerEvent<HTMLButtonElement>) => {
-    const overlay = e.currentTarget.closest('[data-transform-overlay]')
-
-    if (!overlay) {
-      throw new Error('Missing transform overlay')
-    }
-
-    const rect = overlay.getBoundingClientRect()
-
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top }
-  }
-
   const events = (
     kind: 'resize' | 'rotate' | 'start' | 'end' | 'connect',
     handle: ResizeHandle = 'se',
     side: ConnectionSide = 'right'
   ) => ({
-    onPointerDown(e: PointerEvent<HTMLButtonElement>) {
-      e.preventDefault()
-      e.stopPropagation()
-      e.currentTarget.focus({ preventScroll: true })
-      e.currentTarget.setPointerCapture(e.pointerId)
-      if (kind === 'connect') {
-        controller.beginConnection(side, point(e))
-      } else if (kind === 'start' || kind === 'end') {
-        controller.beginEndpoint(kind)
-      } else {
-        controller.beginTransform(kind, point(e), handle)
-      }
-    },
-
-    onPointerMove(e: PointerEvent<HTMLButtonElement>) {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        controller.move(point(e), e.shiftKey)
-      }
-    },
-
-    onPointerUp(e: PointerEvent<HTMLButtonElement>) {
-      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-        controller.end(point(e), e.shiftKey)
-        e.currentTarget.releasePointerCapture(e.pointerId)
-      }
-    },
-
-    onLostPointerCapture: () => controller.cancel(),
-
-    onPointerCancel: () => controller.cancel()
+    'data-board-pointer': kind,
+    'data-transform-handle': handle,
+    'data-connection-side': side
   })
 
   const geometry = session.projection.geometry.get(node.id)

@@ -246,7 +246,7 @@
         },
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "51128162da8c4a4d78fb7c986bedb8dbbd676dd7bbe19d15b910b549cc109c16"
+          "sha256": "4bf064abeae50392f10e2c7dd52ae53541c6328d301e92e385aab8159b29ce50"
         },
         {
           "path": "docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md",
@@ -618,7 +618,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "51128162da8c4a4d78fb7c986bedb8dbbd676dd7bbe19d15b910b549cc109c16"
+          "sha256": "4bf064abeae50392f10e2c7dd52ae53541c6328d301e92e385aab8159b29ce50"
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
@@ -720,7 +720,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "51128162da8c4a4d78fb7c986bedb8dbbd676dd7bbe19d15b910b549cc109c16"
+          "sha256": "4bf064abeae50392f10e2c7dd52ae53541c6328d301e92e385aab8159b29ce50"
         },
         {
           "path": "packages/input-system/package.json",

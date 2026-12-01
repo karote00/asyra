@@ -18,7 +18,7 @@ export function registerBoardShortcuts(
     exclusive: true,
     executionMode: 'immediate',
 
-    async execution(snapshot: SystemContextSnapshotWithDetail) {
+    execution(snapshot: SystemContextSnapshotWithDetail) {
       const command = snapshot.detail?.command as ShortcutCommand | undefined
 
       if (!command) {
@@ -30,7 +30,7 @@ export function registerBoardShortcuts(
       } else if (command.type === 'nudge') {
         controller.nudge(command.dx, command.dy)
       } else {
-        await controller[command.action]()
+        void controller[command.action]()
       }
 
       return command

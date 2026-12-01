@@ -1,0 +1,129 @@
+import type { Core } from '@asyra/core'
+import {
+  InputType,
+  MouseButton,
+  PointerKey,
+  type RawInputEvent
+} from '@asyra/utils'
+import { INTERACTION_INPUT, type PointerIntent } from '../features/interaction'
+import { CONNECTION_ANCHORS } from '../domain/connections'
+import { RESIZE_HANDLES } from '../domain/transform'
+
+export const EDIT_INPUT = 'board-edit-input'
+export const EDIT_FEATURE = 'board-edit'
+
+export function pointerCombinations(
+  scope: HTMLElement
+): Parameters<Core['registerInputKeyCombinations']>[0] {
+  function admit(raw: RawInputEvent, start = false) {
+    if (!scope.isConnected) {
+      return false
+    }
+
+    const canvas = scope.querySelector<HTMLElement>(
+      '[data-board-pointer="canvas"]'
+    )
+
+    if (!canvas) {
+      return false
+    }
+
+    const rect = canvas.getBoundingClientRect()
+    const screen = {
+      x: raw.pointer.clientX - rect.left,
+      y: raw.pointer.clientY - rect.top
+    }
+    const intent: PointerIntent = {
+      kind: 'canvas',
+      screen,
+      shift: raw.modifiers.shift,
+      pan: raw.pointer.button === MouseButton.MIDDLE
+    }
+
+    if (start) {
+      const target = scope.ownerDocument
+        .elementFromPoint(raw.pointer.clientX, raw.pointer.clientY)
+        ?.closest<HTMLElement>('[data-board-pointer]')
+
+      if (!target || !scope.contains(target)) {
+        return false
+      }
+
+      const kind = target.dataset.boardPointer
+
+      if (kind === 'connect') {
+        const side = target.dataset.connectionSide
+
+        if (!side || !(side in CONNECTION_ANCHORS)) {
+          return false
+        }
+
+        intent.kind = kind
+        intent.side = side as PointerIntent['side']
+      } else if (kind === 'resize' || kind === 'rotate') {
+        const handle = target.dataset.transformHandle
+
+        if (!handle || !(handle in RESIZE_HANDLES)) {
+          return false
+        }
+
+        intent.kind = kind
+        intent.handle = handle as PointerIntent['handle']
+      } else if (kind === 'start' || kind === 'end') {
+        intent.kind = kind
+      } else if (kind !== 'canvas') {
+        return false
+      }
+    }
+
+    raw.detail = { pointerIntent: intent }
+  }
+
+  const combinations: Parameters<Core['registerInputKeyCombinations']>[0] = {
+    [INTERACTION_INPUT + '.start']: [],
+    [INTERACTION_INPUT + '.update']: [],
+    [INTERACTION_INPUT + '.end']: [],
+    [EDIT_INPUT]: [
+      {
+        type: InputType.POINTER,
+        keys: [PointerKey.MOUSE_DOUBLE_CLICK],
+
+        callback: (raw) => admit(raw, true)
+      }
+    ]
+  }
+
+  for (const [down, move, up] of [
+    [
+      PointerKey.LEFT_MOUSE_DOWN,
+      PointerKey.LEFT_MOUSE_MOVE,
+      PointerKey.LEFT_MOUSE_UP
+    ],
+    [
+      PointerKey.MIDDLE_MOUSE_DOWN,
+      PointerKey.MIDDLE_MOUSE_MOVE,
+      PointerKey.MIDDLE_MOUSE_UP
+    ]
+  ]) {
+    combinations[INTERACTION_INPUT + '.start']?.push({
+      type: InputType.POINTER,
+      keys: [down],
+
+      callback: (raw) => admit(raw, true)
+    })
+    combinations[INTERACTION_INPUT + '.update']?.push({
+      type: InputType.POINTER,
+      keys: [down, move],
+
+      callback: (raw) => admit(raw)
+    })
+    combinations[INTERACTION_INPUT + '.end']?.push({
+      type: InputType.POINTER,
+      keys: [up],
+
+      callback: (raw) => admit(raw)
+    })
+  }
+
+  return combinations
+}

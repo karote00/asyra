@@ -1,7 +1,9 @@
 import { createRoot, type Root } from 'react-dom/client'
+import { createDrawingPreviewLayer } from './render-layers/drawing-preview'
 import { createSession } from './init/session'
 import { waitForCore } from './init/core-context'
 import { createBoardController } from './controllers/board'
+import { registerBoardPointer } from './features/pointer'
 import { registerBoardNavigation } from './features/navigation'
 import { registerBoardShortcuts } from './features/shortcuts'
 import type { RoomSession } from './collaboration/provider'
@@ -13,6 +15,7 @@ import {
 } from './app/workspace-view'
 
 const occupied = new WeakSet<HTMLElement>()
+let runtimeOccupied = false
 
 export interface OpenedWorkspace {
   options: Parameters<typeof createSession>[0]
@@ -39,8 +42,13 @@ export async function mountWorkspace(
     throw new Error('This container already owns a board; await destroy first')
   }
 
+  if (runtimeOccupied) {
+    throw new Error('This runtime already owns a board; await destroy first')
+  }
+
   validatePresentation(options.presentation)
   occupied.add(container)
+  runtimeOccupied = true
   let opened: OpenedWorkspace | undefined
   let session: ReturnType<typeof createSession> | undefined
   let runtime: WorkspaceRuntime | undefined
@@ -48,6 +56,7 @@ export async function mountWorkspace(
   let root: Root | undefined
   let closing: Promise<void> | undefined
   let releaseShortcuts: (() => void) | undefined
+  let releasePointer: (() => void) | undefined
   let releaseNavigation: (() => void) | undefined
   const surface = container.ownerDocument.createElement('div')
   const overlay = container.ownerDocument.createElement('div')
@@ -66,22 +75,23 @@ export async function mountWorkspace(
       resize?.disconnect()
       releaseShortcuts?.()
       releaseNavigation?.()
-      runtime?.controller.dispose()
+      releasePointer?.()
       await Promise.resolve()
-      root?.unmount()
       try {
+        root?.unmount()
+      } finally {
         try {
-          await runtime?.room?.dispose()
-        } finally {
+          // Core owns collaboration quiescence and drains it with Features.
           if (session) {
             await session.dispose()
           } else {
             await opened?.cancel()
           }
+        } finally {
+          frame.remove()
+          occupied.delete(container)
+          runtimeOccupied = false
         }
-      } finally {
-        frame.remove()
-        occupied.delete(container)
       }
     })()
 
@@ -103,6 +113,14 @@ export async function mountWorkspace(
       session,
       controller: createBoardController(session)
     }
+    session.core.registerRenderLayer(
+      createDrawingPreviewLayer(runtime.controller)
+    )
+    releasePointer = registerBoardPointer(
+      session.core,
+      runtime.controller,
+      frame
+    )
     releaseShortcuts = registerBoardShortcuts(
       session.core,
       runtime.controller,
@@ -116,6 +134,19 @@ export async function mountWorkspace(
     await session.start(surface)
     options.signal?.throwIfAborted()
     runtime.room = opened.activate(session)
+    if (runtime.room) {
+      const room = runtime.room
+
+      // Open/activation is already complete; Core now owns this active transport's retirement.
+      session.core.registerCollaborationSession({
+        prepare: () => undefined,
+
+        activate: () => undefined,
+
+        dispose: () => room.dispose()
+      })
+    }
+
     const active = session
 
     const updateSize = () => {
