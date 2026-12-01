@@ -9,7 +9,7 @@ import type { RoomSession } from '../collaboration/provider'
 import { SharedStatus, PeerCursors } from './shared-session'
 import { DocumentMenu } from './document-menu'
 import { TransformHandles } from './transform-handles'
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, type PointerEvent } from 'react'
 import { TOOL_SHORTCUTS } from '../config/shortcuts'
 import type { createSession } from '../init/session'
 import { type BoardController, type Tool } from '../controllers/board'
@@ -168,7 +168,7 @@ export function WorkspaceView({
   const canvas = useRef<HTMLDivElement>(null)
   const interaction = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // The interactive surface sits above the engine canvas; Core owns its input.
     if (interaction.current) {
       runtime.session.core.setupInputSystem(interaction.current)

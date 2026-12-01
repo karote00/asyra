@@ -365,3 +365,21 @@ narrow widths; the exact marquee endpoint and clearing are browser assertions.
 The 100/1000/10000-object gates and retained/indexed work-count proofs pass.
 Evidence is under tmp/framework-alignment and the current Flow observations.
 No registry publication, version change or website feature update is included.
+
+CI follow-up at present/compose: the installed connector case missed selection
+after reload. All 20 cases pass locally in Chrome, so a retry alone does not
+establish the cause. Review found the interactive DOM surface only transfers
+input ownership in a passive React effect, after layout can already expose it.
+Core/Design establishes input before readiness. The bounded present-owner slice
+adds a native first-layout connection selection regression, proves it fails,
+then binds the actual surface before paint through Core's existing public API.
+Keep Feature arbitration, geometry, persistence and test time limits unchanged.
+Verify App units, Chrome E2E, packed SDK consumers, builds/types and scoped
+quality gates; refresh same-source Flow evidence before pushing the correction.
+
+The first-layout native-input regression fails before the change and passes
+afterward. Final follow-up evidence is 138 App unit tests, 52 Chrome E2E cases
+and 20 installed Chrome SDK consumer cases, all passing. App/SDK builds, types,
+lint, naming, public docs, offline bundle and task preflight pass. Reviewed the
+live marquee and installed connection screenshots on this source. Evidence:
+tmp/framework-alignment/*-readiness.log and input-readiness-{red,green}.log.

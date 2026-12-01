@@ -304,8 +304,10 @@ border emphasis without an external outline, ring or shadow.
 ### Framework interaction ownership
 
 Canvas/handle mouse input, wheel and physical shortcuts enter Core Input System
-and registered Features. Feature sessions own drag state, previews and one edit
-transaction. Escape, tool changes, permission changes and history actions cancel
+and registered Features. The interactive DOM surface binds Core input during
+layout, before its first paint can expose controls to the user. Feature sessions
+own drag state, previews and one edit transaction. Escape, tool changes,
+permission changes and history actions cancel
 the transient gesture before the next action; cancellation creates no edit.
 Synchronous embedded mutations during an active gesture reject with a busy error.
 Selection and camera views observe Core, including external commands and history.
