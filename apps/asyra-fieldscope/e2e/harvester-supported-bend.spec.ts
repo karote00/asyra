@@ -1,3 +1,4 @@
+import { captureReviewImage } from './renderer-environment'
 import { expect, test } from '@playwright/test'
 
 test('supports a planted tomato, moves its cut ring and returns it before opening', async ({
@@ -21,11 +22,11 @@ test('supports a planted tomato, moves its cut ring and returns it before openin
   const restore = panel.getByRole('button', { name: '果梗回正' })
 
   await expect(restore).toBeEnabled()
-  await page.screenshot({ path: info.outputPath('supported-bend.png') })
+  await captureReviewImage(page, info, 'supported-bend.png')
   await panel.getByRole('button', { name: '果梗回正' }).click()
   await expect(panel.getByText('果梗切點位移 0.0 mm')).toBeVisible()
   await expect(panel.getByRole('button', { name: '果梗回正' })).toBeDisabled()
-  await page.screenshot({ path: info.outputPath('restored-pedicel.png') })
+  await captureReviewImage(page, info, 'restored-pedicel.png')
   await panel
     .getByRole('slider', { name: '夾指閉合', exact: true })
     .press('Home')

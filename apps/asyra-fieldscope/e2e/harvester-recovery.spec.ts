@@ -1,3 +1,4 @@
+import { captureReviewImage } from './renderer-environment'
 import { expect, test } from '@playwright/test'
 
 test('replans for the same tomato while another arm remains operable', async ({
@@ -37,7 +38,9 @@ test('replans for the same tomato while another arm remains operable', async ({
     fruit
   )
   await expect(wrist).toHaveValue(moved)
-  await page
-    .locator('.scene-workspace')
-    .screenshot({ path: info.outputPath('resumed.png') })
+  await captureReviewImage(
+    page.locator('.scene-workspace'),
+    info,
+    'resumed.png'
+  )
 })

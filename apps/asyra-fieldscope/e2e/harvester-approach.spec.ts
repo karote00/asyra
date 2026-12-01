@@ -1,3 +1,4 @@
+import { captureReviewImage } from './renderer-environment'
 import { expect, test } from '@playwright/test'
 
 test('approaches one planted fruit and locates an obstruction at the same stance', async ({
@@ -64,6 +65,6 @@ test('approaches one planted fruit and locates an obstruction at the same stance
     }
 
     await view.scrollIntoViewIfNeeded()
-    await view.screenshot({ path: info.outputPath(kind + '.png') })
+    await captureReviewImage(view, info, kind + '.png')
   }
 })

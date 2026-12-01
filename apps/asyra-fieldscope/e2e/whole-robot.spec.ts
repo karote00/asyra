@@ -1,3 +1,4 @@
+import { captureReviewImage } from './renderer-environment'
 import { test as base, expect, type Page } from '@playwright/test'
 
 // Navigation and WebGL startup have their own bounded fixture. Each operation
@@ -54,7 +55,7 @@ test('walks and operates independent joints', async ({
   await page.getByLabel('部位').selectOption('1')
   await expect(page.getByRole('slider', { name: '腕部旋轉' })).toHaveValue('15')
   await expect(page.locator('.bench-caption b')).toHaveText(distance)
-  await page.screenshot({ path: info.outputPath('robot.png') })
+  await captureReviewImage(page, info, 'robot.png')
   await page.getByRole('link', { name: '返回溫室' }).click()
   await expect(page.getByText('空間模型已就緒')).toBeVisible()
 })
@@ -95,9 +96,7 @@ test('compares five assembled components with their selected drawings', async ({
     await page
       .locator('.machine-reference img')
       .evaluate(async (element) => (element as HTMLImageElement).decode())
-    await page
-      .locator('.bench-stage')
-      .screenshot({ path: info.outputPath(part + '.png') })
+    await captureReviewImage(page.locator('.bench-stage'), info, part + '.png')
   }
 
   await selector.selectOption('')
@@ -127,7 +126,7 @@ test('articulates each joint on all four legs in the planted field', async ({
   }
 
   expect((await canvas.screenshot()).equals(original)).toBe(false)
-  await page.screenshot({ path: info.outputPath('legs.png') })
+  await captureReviewImage(page, info, 'legs.png')
 })
 
 test('opens the planted greenhouse with the articulated harvester', async ({
@@ -144,7 +143,7 @@ test('opens the planted greenhouse with the articulated harvester', async ({
   const scene = page.getByTestId('scene')
 
   await expect(scene.getByRole('img', { name: '四足採收機器人' })).toBeVisible()
-  await page.screenshot({ path: info.outputPath('greenhouse-harvester.png') })
+  await captureReviewImage(page, info, 'greenhouse-harvester.png')
 })
 
 test('operates on the same navigable greenhouse canvas', async ({ page }) => {
@@ -189,7 +188,9 @@ test('holds the last safe greenhouse pose when the selected tomato has no clear 
   ).toEqual(before)
   await expect(page.locator('.bench-caption')).toContainText('果實連接果梗')
   await page.getByTestId('scene').scrollIntoViewIfNeeded()
-  await page
-    .locator('.scene-workspace')
-    .screenshot({ path: info.outputPath('blocked-harvest.png') })
+  await captureReviewImage(
+    page.locator('.scene-workspace'),
+    info,
+    'blocked-harvest.png'
+  )
 })

@@ -1,3 +1,4 @@
+import { captureReviewImage } from './renderer-environment'
 import { expect, test } from '@playwright/test'
 
 test('supports, cuts and deposits one planted tomato with both tools mounted', async ({
@@ -24,7 +25,7 @@ test('supports, cuts and deposits one planted tomato with both tools mounted', a
     { timeout: 45000 }
   )
   await expect(page.locator('.bench-caption')).toContainText('果實連接果梗')
-  await page.screenshot({ path: info.outputPath('blocked.png') })
+  await captureReviewImage(page, info, 'blocked.png')
   await target.selectOption('plant-2-7-left-0/fruit-6')
   await panel.getByRole('button', { name: '驗證採收路徑' }).click()
   const status = page.locator('.bench-caption')
@@ -48,7 +49,7 @@ test('supports, cuts and deposits one planted tomato with both tools mounted', a
     await expect(status).toContainText('0.00 m')
     await expect(target).toHaveValue('plant-2-7-left-0/fruit-6')
     if (image) {
-      await page.screenshot({ path: info.outputPath(image + '.png') })
+      await captureReviewImage(page, info, image + '.png')
     }
   }
 
