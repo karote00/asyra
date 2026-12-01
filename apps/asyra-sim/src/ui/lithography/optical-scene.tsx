@@ -398,6 +398,10 @@ export function OpticalScene({
           const x = px(h.x + shift),
             y = py(h.height),
             target = px(h.x + shift + Math.sin(h.angle) * h.height)
+          // The section scales depth and lateral distance differently. Orient
+          // the housing about its outlet using the projected beam axis.
+          const tiltDegrees =
+            (Math.atan2(x - target, surface - y) * 180) / Math.PI
           const radius = (optics.waist * width) / optics.width
           const trace = stage === 0 && run ? portion : 1
           const beamEnd = (1 - trace) * x + trace * target,
@@ -490,18 +494,9 @@ export function OpticalScene({
                   />
                 )}
                 <path
-                  d={i === 0 ? 'M0,-12 L-23,-30 H-52' : 'M0,-12 L23,-30 H52'}
+                  d={i === 0 ? 'M0,-12 L-23,-30 H-41' : 'M0,-12 L23,-30 H41'}
                   stroke={colors[i]}
                   fill="none"
-                />
-                <rect
-                  x={i === 0 ? -100 : 30}
-                  y="-47"
-                  width="70"
-                  height="33"
-                  rx="6"
-                  fill="#213745"
-                  stroke={colors[i]}
                 />
                 <text
                   x={i === 0 ? -65 : 65}
@@ -514,14 +509,18 @@ export function OpticalScene({
                   <tspan className="@max-[36rem]:hidden">Head </tspan>
                   {i === 0 ? 'A' : 'B'}
                 </text>
-                <rect
-                  x="-7"
-                  y="-20"
-                  width="14"
-                  height="20"
-                  rx="3"
-                  fill={colors[i]}
-                />
+                <g transform={`rotate(${tiltDegrees})`}>
+                  <rect
+                    x="-7"
+                    y="-32"
+                    width="14"
+                    height="32"
+                    rx="3"
+                    fill={colors[i]}
+                  />
+                  <path d="M-5,-25 H5" stroke="#253e50" strokeWidth="2" />
+                  <path d="M-5,-1.5 H5" stroke="#f3fbff" strokeWidth="3" />
+                </g>
               </g>
             </g>
           )
