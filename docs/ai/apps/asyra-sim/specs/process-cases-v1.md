@@ -108,7 +108,13 @@ playback column beside it holds stage selection, exposure and its readings.
 On smaller screens the controls follow the viewer. The section timeline and
 workspace width are bounded on ultrawide displays. Recipe,
 saved run tools, wafer map and section measurements are available on demand.
-Playback begins with a patterned wafer above a prepared etchant bath. The holder
+A fresh recipe opens paused at zero wet exposure on the center die. Play etch,
+newly retained playback and primary replay start at that instant. Play full
+process starts the full sequence with a patterned wafer above the prepared bath.
+Both entries use the same recipe and clock. The wafer map shades each printable
+die by remaining opening oxide and marks cleared openings in green. At a fixed
+time it compares the selected die with the center. Equal radii have equal
+rates in this empirical model; immersion does not perturb the rate field. The holder
 lowers the wafer beneath the surface. The view then moves continuously toward
 the selected die with a fixed orientation. The local material field resolves in
 place. Model exposure begins once the approach is complete and follows wet

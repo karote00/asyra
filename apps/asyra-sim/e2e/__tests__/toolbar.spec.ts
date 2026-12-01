@@ -151,7 +151,9 @@ test('W08 shares the workcell appearance and theme preference across all example
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(mark).toHaveText(brand)
   expect(await color(header)).toBe(dark)
-  const plot = page.getByRole('img', { name: 'Wafer immersion' })
+  const plot = page.getByRole('img', {
+    name: 'Three-dimensional material topography'
+  })
 
   await expect(plot).toBeVisible()
   const background = page.getByRole('group', { name: 'Wafer viewport' })
@@ -167,9 +169,7 @@ test('W08 shares the workcell appearance and theme preference across all example
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.setViewportSize({ width: 390, height: 844 })
-  await expect(
-    page.getByRole('button', { name: 'Play process' })
-  ).toBeInViewport()
+  await expect(page.getByRole('button', { name: 'Play etch' })).toBeInViewport()
   await expect(
     header.getByRole('button', { name: 'Switch to dark mode' })
   ).toBeInViewport()

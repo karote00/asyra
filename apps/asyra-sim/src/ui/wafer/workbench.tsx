@@ -296,14 +296,14 @@ function WaferInspection({
   const site = sites[index]
   const travel = site.travelNm * portion,
     remaining = oxideRemaining(recipe.oxideNm, travel, 0)
-  let playLabel = playback.time === 0 ? 'Play process' : 'Resume process'
+  let playLabel = playback.atEtchStart ? 'Play etch' : 'Resume process'
 
   if (saving) {
     playLabel = 'Saving run…'
   } else if (playback.playing) {
     playLabel = 'Pause process'
   } else if (playback.finished) {
-    playLabel = 'Replay process'
+    playLabel = 'Replay etch'
   }
 
   const section = useFilmSection(recipe, cut, travel)
@@ -357,7 +357,7 @@ function WaferInspection({
               <p className="mt-0.5 text-[10px] text-sim-muted">
                 {equipment
                   ? `Ø ${recipe.diameterMm} mm wafer`
-                  : '32 × 22 µm mask field'}
+                  : `Die (${site.x}, ${site.y}) mm - 32 × 22 µm mask field`}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -461,6 +461,13 @@ function WaferInspection({
               </select>
             </label>
           </div>
+          <button
+            type="button"
+            className="w-fit text-xs"
+            onClick={playback.playFromLoading}
+          >
+            Play full process
+          </button>
           <div
             role="group"
             aria-label="Process stages"
@@ -524,7 +531,7 @@ function WaferInspection({
         onToggle={(event) => setInspectOpen(event.currentTarget.open)}
       >
         <summary className="mx-3 mb-0 w-fit rounded-md border border-sim-border bg-sim-raised px-3 py-2 text-xs hover:bg-sim-hover sm:mx-4">
-          <strong>Inspect and measure</strong>
+          <strong>Wafer map and measurements</strong>
         </summary>
         {inspectOpen && (
           <div className="grid max-w-[76rem] gap-5 p-4 lg:grid-cols-[minmax(190px,17rem)_minmax(0,1fr)]">
@@ -538,7 +545,7 @@ function WaferInspection({
                 sites={sites}
                 index={index}
                 onSite={choose}
-                started={portion > 0}
+                exposure={portion}
                 clearAbove={sortedTravel[openCount - 1] ?? Infinity}
               />
               <label className="mt-2">
@@ -554,9 +561,29 @@ function WaferInspection({
               <button className="mt-2" onClick={() => choose(center)}>
                 Center die
               </button>
+              <output
+                aria-label="Opening oxide comparison"
+                aria-live="off"
+                className="mt-2 block text-xs tabular-nums"
+              >
+                Selected {fmt(remaining)} nm - Center{' '}
+                {fmt(
+                  oxideRemaining(
+                    recipe.oxideNm,
+                    sites[center].travelNm * portion,
+                    0
+                  )
+                )}{' '}
+                nm
+              </output>
               <p className="mt-2 text-xs text-sim-muted">
-                {openCount} / {sites.length} dies cleared at their mask
-                openings. Green indicates exposed silicon.
+                At {fmt(recipe.seconds * portion)} s, {openCount} /{' '}
+                {sites.length} dies cleared at their mask openings. Green marks
+                exposed silicon.
+              </p>
+              <p className="mt-1 text-xs text-sim-muted">
+                Rates vary with distance from the center. Bath flow is outside
+                this model.
               </p>
             </section>
             <section className="min-w-0">

@@ -82,7 +82,7 @@ export function useWaferPlayback(
       })
   )
   const [frame, setFrame] = useState(() =>
-    sample(hasRun && !autoStart ? endTime : 0)
+    sample(hasRun && !autoStart ? endTime : bathStart)
   )
   const [playing, setPlaying] = useState(false)
   const pause = useCallback(() => {
@@ -118,7 +118,7 @@ export function useWaferPlayback(
   useEffect(() => {
     if (autoStart && hasRun) {
       if (!document.hidden) {
-        playFrom(0, speed)
+        playFrom(bathStart, speed)
       }
 
       acknowledge()
@@ -173,6 +173,10 @@ export function useWaferPlayback(
     seek,
     changeSpeed,
 
-    play: () => playFrom(playTime === endTime ? 0 : playTime, speed)
+    atEtchStart: playTime === bathStart,
+
+    playFromLoading: () => playFrom(0, speed),
+
+    play: () => playFrom(playTime === endTime ? bathStart : playTime, speed)
   }
 }
