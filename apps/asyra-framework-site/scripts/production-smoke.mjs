@@ -86,9 +86,20 @@ for (const [route, copy] of [
   const routeResponse = await fetch(new URL(route, origin))
 
   assert.equal(routeResponse.status, 200, route)
-  const routeText = (await routeResponse.text())
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
+  const html = (await routeResponse.text()).replace(
+    /<script\b[^>]*>[\s\S]*?<\/script>/giu,
+    ''
+  )
+
+  for (const [code] of html.matchAll(/<code\b[^>]*>[\s\S]*?<\/code>/giu)) {
+    assert.doesNotMatch(
+      code,
+      /<[^>]+(?:data-cfemail=|\/cdn-cgi\/l\/email-protection)/iu,
+      `Obfuscated code on ${route}`
+    )
+  }
+
+  const routeText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
 
   assert.match(
     routeText,

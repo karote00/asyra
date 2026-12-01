@@ -112,6 +112,15 @@ test(
       assert.ok(headers.includes(`  ${key}: ${value}\n`))
     }
 
+    for (const route of ['/docs', '/docs/*']) {
+      assert.ok(
+        headers.includes(
+          `${route}\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n`
+        ),
+        `Cloudflare must preserve command text on ${route}`
+      )
+    }
+
     assert.match(
       headers,
       /\/_next\/static\/\*\n {2}Cache-Control: public, max-age=31536000, immutable/u
