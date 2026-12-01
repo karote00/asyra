@@ -34,7 +34,7 @@ single robot workcell**, not a complete factory simulator.
 - [Framework documentation](../../framework/README.md) remains authoritative for
   Framework contracts.
 - Implementation follows the dedicated
-  [R0 Inspector](../../../../tools/flow-inspector/inspectors/asyra-sim-r0-flow-inspector.html)
+  [R0 Inspector definition](../../../../tools/flow-inspector/inspectors/asyra-sim-r0-flow-inspector.data.cjs)
   and each bounded owner contract. The [CUSTOM engine contract](specs/custom-engine-v0.md)
   defines the current adapter boundary. The
   [runtime profile](specs/runtime-profile-v0.md) freezes initial environment,
