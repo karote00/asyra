@@ -82,7 +82,7 @@ test guide. Do not advance to SDK implementation before this inspection checkpoi
 
 ## SDK handoff
 
-[SDK plan](../../../sdk/plans/whiteboard-sdk-plan.md) separately owns packaging,
+[SDK plan](../../../../sdk/plans/whiteboard-sdk-plan.md) separately owns packaging,
 custom nodes, React/JavaScript embeds, multiple instances and commercial release.
 App internals must have a coherent workspace seam, but App completion does not
 claim clean-consumer SDK support or commercial release readiness.
@@ -806,3 +806,11 @@ remain in `tmp/free-completion/browser` and `tmp/whiteboard/consumers`; commands
 and full summaries remain in `tmp/free-completion`. Both current Flow evaluations
 are done. Review server PID 65436 serves this worktree at
 `http://127.0.0.1:5198`, preserving the existing room directory and browser origin.
+
+## Closeout
+
+Completed: 2026-12-01
+Reviewed source: 6ec7fdbb090e8e5831bf95f4e53a6ff1cd96e31f
+Outcome: the free App is implemented, integrated and qualified; 93 App tests, 39 Chrome E2E cases, 18 installed SDK cases and 54 shared-owner regressions pass. Current Flow evaluations are done. See the final qualification section for logs, screenshot review and measured budgets.
+Decision: accept the existing desktop Chrome App contract and delegated UI/UX/DX review. SDK extraction is implemented and separately owned; registry publication and website updates remain deferred.
+Exit criteria: canonical editing, styles, transforms, input/IME, local recovery/assets, portable transfer, ordered collaboration, responsive UI and bounded-work cases pass on the reviewed source; documentation and current evidence agree.

@@ -9,7 +9,7 @@ extensions, UI composition, provider adapters, isolated instances, packaging,
 clean-consumer verification and commercial distribution. It must consume the
 App public workspace boundary without forking its domain behavior.
 
-Prerequisite: [Whiteboard App completion](../../apps/asyra-whiteboard/plans/whiteboard-app-plan.md),
+Prerequisite: [Whiteboard App completion](../../apps/asyra-whiteboard/plans/completed/whiteboard-app-plan.md),
 including collaboration, owner-tested performance and delegated App review,
 followed by its qualified main integration.
 

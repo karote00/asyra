@@ -7,7 +7,7 @@ Asyra Whiteboard is a focused infinite-canvas whiteboard App. The implemented
 
 - [Product contract](PRODUCT.md)
 - [Active plans](PLANS.md)
-- [App implementation plan](plans/whiteboard-app-plan.md)
+- [App implementation plan](plans/completed/whiteboard-app-plan.md)
 - [Flow contract](../../../../tools/flow-inspector/inspectors/whiteboard-sdk/flows/whiteboard-sdk.flow.json)
 
 Use the Framework contracts and the public custom-composition guide. Asyra

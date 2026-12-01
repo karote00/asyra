@@ -41,7 +41,7 @@ require a development server address.
 Start the configured development server before running E2E. Tests use the
 already installed Chrome channel. Keep source stable while browser tests run.
 
-The [App plan](../../docs/ai/apps/asyra-whiteboard/plans/whiteboard-app-plan.md)
+The [App plan](../../docs/ai/apps/asyra-whiteboard/plans/completed/whiteboard-app-plan.md)
 records accepted scope, current evidence and remaining work. The separate
 [SDK plan](../../docs/ai/sdk/plans/whiteboard-sdk-plan.md) records the completed v0.1.0 extraction and installed-consumer qualification.
 
