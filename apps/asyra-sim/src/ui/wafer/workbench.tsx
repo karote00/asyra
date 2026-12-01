@@ -895,20 +895,27 @@ export function WaferWorkbench() {
   return (
     <div className="min-h-dvh bg-sim-page text-sim-text">
       <WorkspaceHeader title="Wafer oxide etch">
-        <a
-          href={
-            lifecycle.runtime?.opticalView.getSnapshot().recipe && projectId
-              ? '?' +
-                new URLSearchParams({
-                  example: 'lithography',
-                  projectId
-                })
-              : '?example=lithography'
-          }
+        <nav
+          aria-label="Examples"
+          className="flex items-center gap-5 max-[520px]:flex-col max-[520px]:items-start max-[520px]:gap-0 max-[520px]:text-xs"
         >
-          Lithography
-        </a>
-        <a href="?example=robot">Robot arm example</a>
+          <a
+            href={
+              lifecycle.runtime?.opticalView.getSnapshot().recipe && projectId
+                ? '?' +
+                  new URLSearchParams({
+                    example: 'lithography',
+                    projectId
+                  })
+                : '?example=lithography'
+            }
+          >
+            Lithography
+          </a>
+          <a href="?example=robot">
+            Robot arm<span className="max-[520px]:sr-only"> example</span>
+          </a>
+        </nav>
         {resources && (
           <ProjectControls
             session={resources.session}
