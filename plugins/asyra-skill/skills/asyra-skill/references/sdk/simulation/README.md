@@ -8,6 +8,8 @@ Add timed playback to a canvas in your browser app.
 npm install @asyra/canvas @asyra/simulation
 ```
 
+Free for commercial use under the <a href="https://github.com/karote00/asyra/blob/main/sdk/simulation/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>. No registration or license key is required.
+
 Place a canvas in your page.
 
 ```html

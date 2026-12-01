@@ -11,6 +11,8 @@ If your React 19 app already uses Design, keep its installed version and skip to
 npm install @asyra/design
 ```
 
+Free for commercial use under the [MIT License](LICENSE). No registration or license key is required.
+
 Paste this component into your app:
 
 ```tsx

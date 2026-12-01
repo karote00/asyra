@@ -19,6 +19,8 @@ npm install ./asyra-whiteboard-0.1.0.tgz vite
 npx vite node_modules/@asyra/whiteboard/examples --host 127.0.0.1
 ```
 
+Free for commercial use under the [MIT License](LICENSE). No registration or license key is required.
+
 Open the local URL printed by Vite. Choose Rectangle, drag on the canvas, then use
 the right panel to change fill and border. Select an object and drag a + handle
 to another object to connect them; drag an arrow endpoint to rebind or detach it.

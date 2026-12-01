@@ -16,6 +16,8 @@ If your React 19 app already uses Design, use its installed version. For a first
 npm install @asyra/design
 ```
 
+The Design SDK is free to use in commercial products under the MIT License. No registration or license key is required. When distributing copies or substantial portions of the SDK, include the copyright and permission notices from its `LICENSE` file.
+
 Use this component in the page that needs the editor:
 
 ```tsx
