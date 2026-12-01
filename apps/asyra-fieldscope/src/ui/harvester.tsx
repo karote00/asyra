@@ -201,14 +201,11 @@ function OperatingHarvester({
   function clearIndication() {
     view.current?.clearIndicator()
     setIndication(null)
+    setRecovery(null)
+    setLeafState(null)
   }
 
   function update(fn: (next: Session) => void) {
-    if (busyArm === null) {
-      clearIndication()
-      setRecovery(null)
-    }
-
     const next = structuredClone(current.current)
 
     fn(next)
@@ -219,6 +216,10 @@ function OperatingHarvester({
       drive(0)
 
       return false
+    }
+
+    if (busyArm === null) {
+      clearIndication()
     }
 
     commit(next)
@@ -660,10 +661,6 @@ function OperatingHarvester({
   }
 
   function releaseFruit(value: number) {
-    if (!sharedBusy) {
-      clearIndication()
-    }
-
     const start = current.current
 
     const released = structuredClone(start)
@@ -688,6 +685,10 @@ function OperatingHarvester({
     setBlocked(reason)
     if (reason) {
       return
+    }
+
+    if (!sharedBusy) {
+      clearIndication()
     }
 
     if (start.fruit.holder === index && released.fruit.placed) {
@@ -825,8 +826,6 @@ function OperatingHarvester({
 
                 if (next) {
                   clearIndication()
-                  setRecovery(null)
-                  setLeafState(null)
                   commit(next)
                   setBlocked(null)
                   setOut(false)
@@ -936,10 +935,6 @@ function OperatingHarvester({
               <select
                 value={index}
                 onChange={(e) => {
-                  if (!sharedBusy) {
-                    clearIndication()
-                  }
-
                   setBlocked(null)
                   select(+e.target.value)
                   setOut(false)
@@ -1094,8 +1089,6 @@ function OperatingHarvester({
                 setBusyArm(null)
                 heldLeaf.current = null
                 view.current?.restoreLeaf()
-                setLeafState(null)
-                setRecovery(null)
                 setPart(null)
                 drive(0)
                 setOut(false)

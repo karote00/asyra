@@ -36,4 +36,15 @@ test('deflects and releases one anchored greenhouse leaflet', async ({
   await page
     .locator('.scene-workspace')
     .screenshot({ path: info.outputPath('restored.png') })
+  await panel
+    .getByRole('combobox', { name: '部位', exact: true })
+    .selectOption({ label: '右後' })
+  await expect(status).toHaveAttribute('data-phase', 'restored')
+  await panel
+    .getByRole('slider', { name: '腕部旋轉', exact: true })
+    .press('ArrowRight')
+  await expect(
+    panel.getByRole('slider', { name: '腕部旋轉', exact: true })
+  ).toHaveValue('1')
+  await expect(status).toHaveCount(0)
 })

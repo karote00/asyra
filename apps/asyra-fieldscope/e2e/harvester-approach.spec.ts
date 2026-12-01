@@ -51,6 +51,13 @@ test('approaches one planted fruit and locates an obstruction at the same stance
       await expect(notice).toHaveAttribute('data-source', /.+/)
       await expect(notice).toHaveAttribute('data-triangle', /^\d+$/)
       await expect(notice).toContainText('藍框')
+      const part = panel.getByRole('combobox', { name: '部位', exact: true })
+      const triangle = await notice.getAttribute('data-triangle')
+
+      await part.selectOption({ label: '右後' })
+      await expect(notice).toHaveAttribute('data-target', fruit)
+      expect(await notice.getAttribute('data-triangle')).toBe(triangle)
+      await part.selectOption({ label: '左前' })
     } else {
       expect(await angles()).not.toEqual(initial)
       await expect(notice).toContainText('托果工具已從下方就位')
