@@ -7,6 +7,10 @@ It includes drawing tools, text, sticky notes, arrows, frames, images, selection
 Figma-style transform handles, appearance controls, Undo/Redo and local autosave.
 The runtime and CSS are included; React is optional.
 
+Desktop Chrome is qualified for v0.1.0. Safari, Firefox, touch and stylus are not
+yet qualified. Ordered collaboration requires a host service; general CRDT merging
+and selective Undo are outside this version. Registry publication is deferred.
+
 ## Try it without writing application code
 
 Install the release archive and Vite in an empty folder, then launch the included
@@ -19,8 +23,9 @@ npx vite node_modules/@asyra/whiteboard/examples --host 127.0.0.1
 
 Open the local URL printed by Vite. Choose Rectangle, drag on the canvas, then use
 the right panel to change fill and border. Click the board title to rename it.
-Undo reverses your last edit. Wait for **Saved locally**, then reload: the board
-returns. Browser storage belongs to this browser profile and origin; export JSON
+Undo reverses your last edit. Wait for the check icon beside the board title;
+hover, focus or click **Save status** to confirm **Saved on this device**. Reload
+to restore the board. Browser storage belongs to this browser profile and origin; export JSON
 from the document menu to keep a portable copy. Changing the local server port
 changes the storage origin. This repository does not publish the archive for you.
 After a registry release, `npm install @asyra/whiteboard@0.1.0 vite` is equivalent.

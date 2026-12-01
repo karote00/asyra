@@ -1,0 +1,86 @@
+# Whiteboard SDK v0.1.0 Contract
+
+The free MIT SDK embeds the Whiteboard App public workspace. This document owns
+the current SDK behavior and qualification contract; the
+[extraction plan](plans/whiteboard-sdk-plan.md) records implementation history.
+The [App contract](../apps/asyra-whiteboard/PRODUCT.md) owns canonical editing,
+geometry, persistence and the accepted ordered collaboration semantics.
+
+Desktop Chrome is qualified. Safari, Firefox, mobile touch and stylus require
+separate qualification before support is advertised. No generic CRDT, selective
+Undo, arbitrary custom renderer, managed service or license enforcement is added.
+Registry publication, website updates and commercial research are separate work.
+
+## Product and developer contract
+
+- `createBoard(container, options)` returns an awaited editor; invalid detached
+  or occupied containers fail explicitly. Each instance owns a same-origin iframe
+  realm, as Design does, isolating framework singletons, CSS, focus and history.
+  No cross-origin frame or sandbox escape contract is offered. Host CSP must allow
+  the emitted same-origin script/style assets and the documented canvas styles.
+- React `Board` mounts only in an effect and awaits cleanup before reuse. SSR import,
+  hydration, Strict Mode, early unmount and repeated destroy must be safe. Host
+  rendering never imports the bundled workspace at module evaluation time.
+- App `mountWorkspace` composes one session/controller/resize observer and UI;
+  standalone App supplies URL/room bootstrap. Embedded mode has host-owned
+  document replacement and no App sharing/backend navigation. Default tools,
+  selection, property panels, image insertion and exports reuse App components.
+  UI flags and host action slots provide a supported path to custom controls.
+- Public editing calls use the App Feature/common API. Selection, tool, title,
+  save status, membership and individual-node observation reuse their scoped
+  projections. Camera movement and unrelated field edits never serialize a full
+  document or rebuild unrelated geometry. Subscribers receive cleanup functions.
+- Custom nodes use stable host-defined IDs, scalar field defaults and a supported
+  builtin shape/style. Persist `nodeType` and `fields` in the existing board
+  property schema; no SDK-side editable model. Registration validates duplicate,
+  reserved and malformed IDs/fields before startup. Fields are typed and validated
+  in canonical commands, clipboard, load and remote apply. Type identity is
+  immutable after creation. Unknown schemas reject startup/import before mutation;
+  original input and saved data stay recoverable. Arbitrary React canvas nodes
+  and custom geometry/renderers are outside v0.1.0.
+- Storage consumes one initial checkpoint and ordered document publications using
+  the existing App journal. Default `storageKey` uses local IndexedDB; an explicit
+  host journal is mutually exclusive with that key. No key means temporary state.
+  Asset repository acknowledgements precede node references. Flush/retry/destroy
+  expose failures and drain actual work. Provider callbacks are owned by one mount.
+- Collaboration exposes admitted publication receive and document publication
+  subscription. Hosts own authentication, server ordering, durable outbox,
+  acknowledgement and replay deduplication. This is an adapter seam, not a turnkey
+  backend or CRDT guarantee. Received events do not echo or enter local Undo.
+- Export/import use the App portable document and assets. Replacement validates
+  first, waits for old teardown and rejects late callbacks; failure is observable.
+  No silent clearing of local documents or destructive recovery fallback.
+- Packaged declarations contain no private App paths or unresolved workspace
+  dependencies. Runtime assets are bundled once per distribution, evaluated once
+  per mounted frame and removed on disposal. React remains an optional peer.
+  v0.1.0 retains the repository MIT license and includes third-party notices.
+
+## Five role acceptance
+
+| Role | Public-only task | Acceptance |
+| --- | --- | --- |
+| Non-programmer | Follow a plain-language launch recipe and edit the ready example through labeled UI; give the packaged brief to an AI assistant | No hand-written application code required for the example; draw, rename, change fill/border, Undo and reload restore the same node; errors name the remedy |
+| Beginner | Copy the documented React quickstart with a storage key | Typecheck/build succeed; visible nonzero board, editing and reload recovery in development and production; no private imports or hidden setup |
+| Advanced | Add a typed ticket node, action and inspector/control using public observations | Fields infer their scalar types; invalid fields/types fail compilation/runtime; edits, clipboard, Undo and reload preserve metadata |
+| Expert | Supply host journal/assets, mount two boards, receive publications and replace/dispose | Independent history/input; ordered durable writes; no inbound echo; failures surface; no callbacks or resources after awaited teardown |
+| AI | Implement the packaged product brief from `llms.txt`, examples and public declarations; execute the same consumer checks | Public-only source, no invented APIs, explicit save/error/cleanup paths, typed custom node and observable UI; machine-readable commands and expected outcomes |
+
+These are reproducible role-oriented integration tests and an agent-authored
+public API exercise, not recruited human usability research or independent
+cold-start model success rates. Report that limit. The AI task has no privileged
+runtime APIs; tests inspect behavior and installed artifacts. Do not spawn
+subagents without Asa's separate explicit request.
+
+## Qualification gates
+
+App unit/integration/E2E preservation including mixed 100/1,000/10,000 workloads;
+new owner tests; SDK JS/React clean-consumer development/production browser cases;
+SSR/declarations; scope-sensitive local validation; naming, lint, build, dependency
+and security checks; flow admission and current criterion evidence; exact-head CI.
+Use one browser worker and the existing process/resource guards. Archive size
+budget: 8 MiB gzip for the embedded runtime; loader and React binding each 30 KiB
+uncompressed. These are v0.1.0 packaging bounds, not runtime FPS claims.
+
+Use the [public guide](../../../sdk/whiteboard/README.md) and
+[installed-consumer guide](../../../fixtures/whiteboard/README.md) for executable
+setup and verification. Version 0.1.0 and MIT remain unchanged.

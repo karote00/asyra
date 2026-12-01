@@ -82,7 +82,7 @@ test guide. Do not advance to SDK implementation before this inspection checkpoi
 
 ## SDK handoff
 
-[SDK plan](../../../sdk/plans/whiteboard-sdk-plan.md) separately owns packaging,
+[SDK plan](../../../../sdk/plans/whiteboard-sdk-plan.md) separately owns packaging,
 custom nodes, React/JavaScript embeds, multiple instances and commercial release.
 App internals must have a coherent workspace seam, but App completion does not
 claim clean-consumer SDK support or commercial release readiness.
@@ -750,3 +750,67 @@ naming, Flow admission and dependency security audit. Delivery evidence lives
 at main-repository `tmp/whiteboard-input-shortcuts/delivery/`. The temporary
 5199 browser-test server is owned and closed by Playwright; 5198 stays available
 from the original manual-test worktree. Required remote CI remains the merge gate.
+
+## Free v0.1.0 final qualification - 2026-12-01
+
+Asa requested completion of the free version, excluding SDK publication and
+website updates. This continuation qualifies the already merged App and SDK on
+base `6cc95a360d777870d6f0fb184896ae9f0fc39120`. The SDK remains 0.1.0 and MIT.
+The separate SDK extraction is implemented and merged in PR #387; shortcuts
+merged in PR #389 and quiet save feedback in PR #390. Historical progress above
+records those earlier checkpoints and does not describe current open work.
+
+Bounded scope: App/SDK documentation, current Flow evidence, separate plan
+closeouts and direct generated guide consumers. Discovery is limited to the
+current App product contract, SDK P3 acceptance, App and installed-consumer tests,
+current guide claims and references to these two plans. No new runtime feature,
+public API, dependency, browser-support promise, license or document format.
+Failures in these existing free-version gates must be resolved at their owner.
+
+Run the complete App unit/browser suite (including ordered collaboration and
+100/1,000/10,000-object budgets), SDK build and all 18 installed-consumer cases,
+scoped lint/types, dependency/security checks, current Flow admission, generated
+guide checks and closeout/reference tests. Inspect actual Chrome screenshots
+from the same 5198 review server. Review the exact qualified source before each
+plan moves; App and SDK retain separate closeout PRs. Stop after these PRs pass
+required CI and merge. Publication, website updates, customer research, new
+commercial terms, advanced deferred features and device expansion remain excluded.
+
+Review found only documentation/evidence drift: App indexes still describe an
+unstarted SDK, the SDK quickstart names removed save text, and App integration
+evidence predates the save-feedback change. The SDK's unchanged current product
+and five-role contract now has a stable owner at `docs/ai/sdk/whiteboard.md`, so
+archiving implementation history does not retire or alter the active contract.
+
+Final qualification passed on the current free-version source: 93 App unit and
+integration tests, 39 Chrome E2E cases (no failures, skips or retries), and all
+18 installed SDK cases. Direct preservation gates passed 27 Preset group,
+21 Design hierarchy and 6 Render resource tests. The first Design invocation
+needed its declared AI-runtime build; after that build, both selected files pass.
+App build/types, App/SDK lint, naming and dependency admission pass. Security
+audit passes with retained indirect-only findings under the repository policy.
+The generated Skill guide matches its source; 62 contract checks pass, with the
+unrelated opt-in real installer test skipped. Both selected local delivery gates
+pass in `tmp/local-validation/751abe9c-4e81-45f8-bd2d-195947eba3c6`.
+
+Measured 100 / 1,000 / 10,000 mixed objects: import 338 / 891 / 5032 ms;
+acknowledged edit 38 / 59 / 117 ms; recovery 286 / 679 / 3335 ms. All formal
+budgets pass. SDK runtime is 629,471 bytes gzip. These are local measurements
+and do not establish a 40,000-object or cross-device performance guarantee.
+
+Actual screenshots inspected: desktop properties; 320px title, share and save
+popovers; persistent failure/retry; enlarged shape styles and selection corners;
+installed 320px example and the AI ticket before teardown. Post-disposal blank
+consumer screenshots are cleanup evidence, not a UI acceptance claim. Artifacts
+remain in `tmp/free-completion/browser` and `tmp/whiteboard/consumers`; commands
+and full summaries remain in `tmp/free-completion`. Both current Flow evaluations
+are done. Review server PID 65436 serves this worktree at
+`http://127.0.0.1:5198`, preserving the existing room directory and browser origin.
+
+## Closeout
+
+Completed: 2026-12-01
+Reviewed source: 6ec7fdbb090e8e5831bf95f4e53a6ff1cd96e31f
+Outcome: the free App is implemented, integrated and qualified; 93 App tests, 39 Chrome E2E cases, 18 installed SDK cases and 54 shared-owner regressions pass. Current Flow evaluations are done. See the final qualification section for logs, screenshot review and measured budgets.
+Decision: accept the existing desktop Chrome App contract and delegated UI/UX/DX review. SDK extraction is implemented and separately owned; registry publication and website updates remain deferred.
+Exit criteria: canonical editing, styles, transforms, input/IME, local recovery/assets, portable transfer, ordered collaboration, responsive UI and bounded-work cases pass on the reviewed source; documentation and current evidence agree.

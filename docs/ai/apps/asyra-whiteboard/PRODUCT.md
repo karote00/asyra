@@ -72,7 +72,7 @@ canvas parity without a tested accessible object-navigation alternative.
 ## Public boundaries
 
 `@asyra/whiteboard` v0.1.0 embeds the public App workspace. The separately owned
-[SDK contract](../../sdk/plans/whiteboard-sdk-plan.md) defines JavaScript/React,
+[SDK contract](../../sdk/whiteboard.md) defines JavaScript/React,
 iframe isolation, typed node metadata, host providers and named UI slots.
 The App `mountWorkspace` owns session/controller/UI/resize and awaited teardown;
 its standalone entry supplies URL/room bootstrap, while `mountEmbedded` supplies
@@ -123,8 +123,8 @@ application. Framework field fallback remains its own contract; App admission
 must reject destructive incompatibility before that path. Export reports
 missing assets/fonts and unsupported custom renderers rather than exporting a
 silently incomplete image. App JSON carries referenced PNG/JPEG/WebP bytes with content-addressed IDs.
-Import validates and decodes them before opening a new board. The future SDK
-will expose the host asset transfer contract separately.
+Import validates and decodes them before opening a new board. The SDK exposes
+the host asset transfer contract separately.
 
 Persistence consumes committed document publications through one session owner.
 Runtime commit, local recovery, remote acceptance and durable server storage are
