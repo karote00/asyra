@@ -73,3 +73,12 @@ test('production smoke rejects missing, duplicate, unexpected and wrong-origin s
     assert.match(result.stderr, /AssertionError/u)
   }
 })
+
+test('production smoke rejects obfuscated command text even when scripts contain the original', () => {
+  const result = exercise(`routes.set('/docs', routes.get('/docs') +
+    '<pre><code>npx <span><a data-cfemail="1234">[email protected]</a></span> install</code></pre>' +
+    '<script>npx openskills@1.5.0 install</script>')`)
+
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /Obfuscated code on \/docs/u)
+})

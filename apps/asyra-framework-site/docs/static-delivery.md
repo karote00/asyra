@@ -11,7 +11,10 @@ keeps missing paths, including the retired `/story`, as genuine 404 responses.
 Security headers are owned by `lib/site-security-headers.mjs` and emitted into
 the native Pages `_headers` file by `scripts/prepare-static.mjs`. Only hashed
 Next.js assets receive immutable one-year caching; other files retain the
-platform's default revalidation behavior.
+platform's default revalidation behavior. Documentation responses add
+`Cache-Control: no-transform` so Cloudflare delivers literal package versions
+in code blocks and inline commands. Readers can select and copy these commands
+with JavaScript disabled.
 
 ## Media
 

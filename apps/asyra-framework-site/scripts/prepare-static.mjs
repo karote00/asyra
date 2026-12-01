@@ -18,6 +18,10 @@ await writeFile(
   [
     '/*',
     ...headers.map(({ key, value }) => `  ${key}: ${value}`),
+    ...['/docs', '/docs/*'].flatMap((route) => [
+      route,
+      '  Cache-Control: public, max-age=0, must-revalidate, no-transform'
+    ]),
     '/_next/static/*',
     '  Cache-Control: public, max-age=31536000, immutable',
     ''
