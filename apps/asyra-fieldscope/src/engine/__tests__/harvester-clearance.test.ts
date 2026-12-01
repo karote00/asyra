@@ -10,7 +10,7 @@ import {
 import { readFile } from 'node:fs/promises'
 import { OBB } from 'three/examples/jsm/math/OBB.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { createLayout } from '../../domain/greenhouse'
 import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
 import {
@@ -34,7 +34,7 @@ import {
   sampleHarvestPath
 } from '../harvester-clearance'
 
-async function fixture() {
+async function prepareGreenhouse() {
   const bytes = await readFile(
     new URL('../../../design/arm-study/arm.glb', import.meta.url)
   )
@@ -42,7 +42,6 @@ async function fixture() {
     Uint8Array.from(bytes).buffer,
     ''
   )
-  const rig = assembleHarvester(scene)
   const geometry = new SiteGeometry()
   const site = geometry.prepareScene(
     DEFAULT_CONFIGURATION,
@@ -58,7 +57,16 @@ async function fixture() {
     throw new Error('Expected in-bay operating station')
   }
 
-  return { rig, site, station }
+  return { scene, site, station }
+}
+
+let greenhouse: ReturnType<typeof prepareGreenhouse> | undefined
+
+async function fixture() {
+  // Share the authored crop and unloaded model; each case owns its articulated hierarchy.
+  const { scene, site, station } = await (greenhouse ??= prepareGreenhouse())
+
+  return { rig: assembleHarvester(scene.clone(true)), site, station }
 }
 
 it('keeps blocked crop approaches on their last accepted pose and admits folded travel', async () => {
@@ -370,7 +378,7 @@ it('locates a rejected approach on the planted triangle intersecting the moving 
   expect(start).toEqual(before)
 })
 
-it('admits a full open-gripper approach from below and holds an obstructed fruit at the same planted stance', async () => {
+async function planPlantedApproach(id: string) {
   const { rig, site } = await fixture()
   const station = selectHarvestStation(
     site,
@@ -383,61 +391,77 @@ it('admits a full open-gripper approach from below and holds an obstructed fruit
     throw new Error('Missing entrance station')
   }
 
-  const candidates = harvestCandidates(site, station)
+  const fruit = harvestCandidates(site, station).find(
+    (s) => s.selected.id === id
+  )
 
-  for (const [id, reachable] of [
-    ['plant-2-7-left-0/fruit-6', true],
-    ['plant-2-7-left-0/fruit-2', false]
-  ] as const) {
-    const fruit = candidates.find((s) => s.selected.id === id)
-
-    if (!fruit) {
-      throw new Error('Missing planted target ' + id)
-    }
-
-    const start = initialSession(fruit.target)
-    const before = structuredClone(start)
-    const guard = createHarvestClearance(site, fruit, rig)
-    const result = guard.approach(start, 0)
-
-    expect(start).toEqual(before)
-    if (!reachable) {
-      expect(result.contact).toBeDefined()
-      expect(result.path).toBeUndefined()
-      continue
-    }
-
-    const path = result.path
-
-    if (!path) {
-      throw new Error('Missing supported approach')
-    }
-
-    expect(path?.length).toBeGreaterThan(1)
-    for (const [index, pose] of path.entries()) {
-      expect(guard.check(path[index - 1] ?? start, pose)).toBeNull()
-      expect(pose.phase).toBe(0)
-      expect(pose.legs).toEqual(start.legs)
-      expect(pose.arms.slice(1)).toEqual(start.arms.slice(1))
-      expect(pose.arms[0].stroke).toBe(0)
-      expect(pose.arms[0].tool).toBe('gripper')
-      expect(pose.fruit).toEqual(start.fruit)
-    }
-
-    expect(result.contact).toBeUndefined()
-    const final = path[path.length - 1]
-    const beforeEntry = toolPoint(path[path.length - 2], 0, [gripX, 0, 0])
-
-    expect(beforeEntry[1]).toBeLessThan(
-      fruit.target.center[1] - fruit.target.halfHeight
-    )
-    expect(
-      new Vector3(...toolPoint(final, 0, [gripX, 0, 0])).distanceTo(
-        new Vector3(...fruit.target.center)
-      )
-    ).toBeLessThan(1e-6)
+  if (!fruit) {
+    throw new Error('Missing planted target ' + id)
   }
-})
+
+  const start = initialSession(fruit.target)
+  const before = structuredClone(start)
+  const guard = createHarvestClearance(site, fruit, rig)
+  const result = guard.approach(start, 0)
+
+  return { before, start, fruit, guard, result }
+}
+
+describe.each([
+  { kind: 'reachable', id: 'plant-2-7-left-0/fruit-6', reachable: true },
+  { kind: 'obstructed', id: 'plant-2-7-left-0/fruit-2', reachable: false }
+])(
+  'fixed-stance open-gripper approach to the $kind planted fruit',
+  ({ id, reachable }) => {
+    let attempt: Awaited<ReturnType<typeof planPlantedApproach>>
+
+    beforeAll(async () => {
+      attempt = await planPlantedApproach(id)
+    })
+
+    it('independently checks the returned sweep or contact against the source', () => {
+      const { before, start, fruit, guard, result } = attempt
+
+      expect(start).toEqual(before)
+      if (!reachable) {
+        expect(result.contact).toBeDefined()
+        expect(result.path).toBeUndefined()
+
+        return
+      }
+
+      const path = result.path
+
+      if (!path) {
+        throw new Error('Missing supported approach')
+      }
+
+      expect(path.length).toBeGreaterThan(1)
+      for (const [index, pose] of path.entries()) {
+        expect(guard.check(path[index - 1] ?? start, pose)).toBeNull()
+        expect(pose.phase).toBe(0)
+        expect(pose.legs).toEqual(start.legs)
+        expect(pose.arms.slice(1)).toEqual(start.arms.slice(1))
+        expect(pose.arms[0].stroke).toBe(0)
+        expect(pose.arms[0].tool).toBe('gripper')
+        expect(pose.fruit).toEqual(start.fruit)
+      }
+
+      expect(result.contact).toBeUndefined()
+      const final = path[path.length - 1]
+      const beforeEntry = toolPoint(path[path.length - 2], 0, [gripX, 0, 0])
+
+      expect(beforeEntry[1]).toBeLessThan(
+        fruit.target.center[1] - fruit.target.halfHeight
+      )
+      expect(
+        new Vector3(...toolPoint(final, 0, [gripX, 0, 0])).distanceTo(
+          new Vector3(...fruit.target.center)
+        )
+      ).toBeLessThan(1e-6)
+    })
+  }
+)
 
 it('admits an anchored source leaf sweep by one open finger in the planted greenhouse', async () => {
   const { site, rig } = await fixture()

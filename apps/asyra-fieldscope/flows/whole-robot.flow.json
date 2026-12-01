@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "whole-robot",
-  "revision": 77,
+  "revision": 78,
   "definition": {
     "title": "Whole robot operation",
     "purpose": "Manually commission the joints and harvest one simulated tomato",
@@ -408,11 +408,11 @@
         "status": "passed",
         "binding": "280f58e01b83b53e477cb873049f1356d3b17115977f02baaa486beeef00ad0e",
         "actor": "vitest",
-        "executionId": "5b056152-8fd8-4d06-8294-e2a91acd9bb7",
+        "executionId": "3354529b-6e8f-4c95-a85e-a9754e84cc6f",
         "caseId": "091cb6b838d2e101f917958073bf0f3025155d59e1a7ff800dbe422f3ee7ffe7",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T15:21:57.021Z"
+        "at": "2026-12-01T16:11:07.166Z"
       },
       {
         "nodeId": "planted-harvest",
@@ -421,11 +421,11 @@
         "status": "passed",
         "binding": "280f58e01b83b53e477cb873049f1356d3b17115977f02baaa486beeef00ad0e",
         "actor": "vitest",
-        "executionId": "5b056152-8fd8-4d06-8294-e2a91acd9bb7",
+        "executionId": "3354529b-6e8f-4c95-a85e-a9754e84cc6f",
         "caseId": "7ad2d5ba882d2b9140399b1d83fe1e632f90d62ce94dbfcf90a7cdd2bffcf782",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T15:21:57.022Z"
+        "at": "2026-12-01T16:11:07.166Z"
       },
       {
         "nodeId": "planted-harvest",
@@ -434,11 +434,11 @@
         "status": "passed",
         "binding": "280f58e01b83b53e477cb873049f1356d3b17115977f02baaa486beeef00ad0e",
         "actor": "vitest",
-        "executionId": "5b056152-8fd8-4d06-8294-e2a91acd9bb7",
+        "executionId": "3354529b-6e8f-4c95-a85e-a9754e84cc6f",
         "caseId": "1445e68e3278c1d05c4b6a84017ed2f6908cf044e636e2865734b61c9224781d",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T15:21:57.022Z"
+        "at": "2026-12-01T16:11:07.166Z"
       },
       {
         "nodeId": "planted-harvest",
@@ -473,11 +473,11 @@
         "status": "passed",
         "binding": "280f58e01b83b53e477cb873049f1356d3b17115977f02baaa486beeef00ad0e",
         "actor": "vitest",
-        "executionId": "5b056152-8fd8-4d06-8294-e2a91acd9bb7",
+        "executionId": "3354529b-6e8f-4c95-a85e-a9754e84cc6f",
         "caseId": "4b5a4cd82b8dd51f5561859f2832eeeea5fbd017b60315b2246a3b435d4007fe",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T15:21:57.022Z"
+        "at": "2026-12-01T16:11:07.166Z"
       },
       {
         "nodeId": "planted-harvest",
@@ -486,11 +486,11 @@
         "status": "passed",
         "binding": "280f58e01b83b53e477cb873049f1356d3b17115977f02baaa486beeef00ad0e",
         "actor": "vitest",
-        "executionId": "5b056152-8fd8-4d06-8294-e2a91acd9bb7",
+        "executionId": "3354529b-6e8f-4c95-a85e-a9754e84cc6f",
         "caseId": "79513dd64a42f21c5699c05650eee84aed69243398df641d8aa67bf736193e80",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T15:21:57.022Z"
+        "at": "2026-12-01T16:11:07.166Z"
       }
     ],
     "notes": [],
