@@ -670,7 +670,11 @@ export function createHarvestClearance(
     inverse: T.Matrix4
     name: string
   }
-  const prepared = arms.map(() => ({ key: '', cells: [] as Cell[] }))
+  const prepared = arms.map(() => ({
+    key: '',
+    cells: [] as Cell[],
+    bounds: new T.Box3()
+  }))
   const basket = rig.machine.getObjectByName('receiving-basket')
 
   if (!basket) {
@@ -767,17 +771,24 @@ export function createHarvestClearance(
         })
       })
 
-      prepared[i] = { key, cells: next }
+      const bounds = new T.Box3()
+
+      for (const cell of next) {
+        bounds.union(cell.bounds)
+      }
+
+      prepared[i] = { key, cells: next, bounds }
 
       return next
     })
 
     deck.center.z = session.phase * stride
-    const obstacles = tray.map((box) =>
-      new OBB().fromBox3(
-        box.clone().translate(new T.Vector3(0, 0, session.phase * stride))
-      )
+    const deckBounds = new T.Box3().setFromCenterAndSize(
+      deck.center,
+      deck.halfSize.clone().multiplyScalar(2)
     )
+    const chassisOffset = new T.Vector3(0, 0, session.phase * stride)
+    const obstacles = tray.map((box) => box.clone().translate(chassisOffset))
     const bending =
       !!session.fruit.bend && Math.hypot(...session.fruit.bend.tip) > 1e-8
 
@@ -816,7 +827,7 @@ export function createHarvestClearance(
         return 'chassis'
       }
 
-      if (obstacles.some((part) => part.intersectsBox3(envelope))) {
+      if (obstacles.some((part) => part.intersectsBox(envelope))) {
         return 'basket'
       }
 
@@ -906,7 +917,7 @@ export function createHarvestClearance(
             return 'chassis'
           }
 
-          if (obstacles.some((part) => part.intersectsBox3(box))) {
+          if (obstacles.some((part) => part.intersectsBox(box))) {
             return 'basket'
           }
 
@@ -941,6 +952,10 @@ export function createHarvestClearance(
         }
       }
 
+      const neighbours = prepared.filter(
+        (arm, j) => j !== i && arm.bounds.intersectsBox(prepared[i].bounds)
+      )
+
       for (const cell of cells[i]) {
         if (
           leafPose &&
@@ -969,19 +984,25 @@ export function createHarvestClearance(
           if (
             !cell.name.startsWith('arm-') &&
             cell.name !== 'Shoulder' &&
+            cell.bounds.intersectsBox(deckBounds) &&
             cell.obb.intersectsOBB(deck)
           ) {
             return 'chassis'
           }
 
-          if (obstacles.some((obstacle) => cell.obb.intersectsOBB(obstacle))) {
+          if (
+            obstacles.some(
+              (box) =>
+                cell.bounds.intersectsBox(box) && cell.obb.intersectsBox3(box)
+            )
+          ) {
             return 'basket'
           }
 
-          for (let j = 0; j < cells.length; j++) {
+          for (const arm of neighbours) {
             if (
-              i !== j &&
-              cells[j].some(
+              cell.bounds.intersectsBox(arm.bounds) &&
+              arm.cells.some(
                 (b) =>
                   cell.bounds.intersectsBox(b.bounds) &&
                   cell.obb.intersectsOBB(b.obb)

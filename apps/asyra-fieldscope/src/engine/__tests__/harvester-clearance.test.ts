@@ -8,6 +8,7 @@ import {
   Vector3
 } from 'three'
 import { readFile } from 'node:fs/promises'
+import { OBB } from 'three/examples/jsm/math/OBB.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { expect, it } from 'vitest'
 import { createLayout } from '../../domain/greenhouse'
@@ -133,6 +134,39 @@ it('withholds the cutter when the reviewed gripper occupies the short-stem cutti
 
   expect(guard.plan(held, 1, false)).toBeUndefined()
   expect(held).toEqual(before)
+})
+
+it('rejects disjoint basket bounds before running oriented cell tests', async () => {
+  const { rig, site, station } = await fixture()
+  const basket = rig.machine.getObjectByName('receiving-basket')
+
+  if (!basket) {
+    throw new Error('Expected the mounted receiving basket')
+  }
+
+  basket.position.x += 20
+  const guard = createHarvestClearance({ ...site, meshes: [] }, station, rig)
+  const start = initialSession(null)
+  const end = structuredClone(start)
+
+  end.arms[0].wrist += 1
+  const intersect = OBB.prototype.intersectsOBB
+  let distantTests = 0
+
+  OBB.prototype.intersectsOBB = function (other, epsilon) {
+    if (other.center.x > 10 && this.center.x < 2) {
+      distantTests++
+    }
+
+    return intersect.call(this, other, epsilon)
+  }
+
+  try {
+    expect(guard.check(start, end)).toBeNull()
+    expect(distantTests).toBe(0)
+  } finally {
+    OBB.prototype.intersectsOBB = intersect
+  }
 })
 
 it('retains the wrist attachment and deposits a supported load in a clear work envelope', async () => {
