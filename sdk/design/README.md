@@ -5,7 +5,7 @@ Use the built-in workspace or mount its controls in your own product.
 
 ## Draw your first board in React
 
-In an existing React 19 project, install the Design SDK:
+If your React 19 app already uses Design, keep its installed version and skip to the component below. To add Design to an app for the first time:
 
 ```sh
 npm install @asyra/design

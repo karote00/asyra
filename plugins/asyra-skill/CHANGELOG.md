@@ -1,5 +1,10 @@
 # Asyra Skill releases
 
+## 0.1.23 - Unreleased
+
+- Guide SDK integration using the version resolved by the consuming app. Restore existing lockfiles and honor a requested version or source on first install.
+- Point current installation instructions to the published 0.1.22 Skill archives.
+
 ## 0.1.22 - SDK workaround maintenance
 
 - Diagnose host and SDK failures on the installed version, verify public

@@ -70,7 +70,7 @@ After installation, open a new conversation in the product and ask:
 Add a drawing board that saves automatically.
 ```
 
-For an existing React product, the agent should install the Design SDK and give the board a stable storage key. Draw a shape, wait for the local save and reload the page to verify the result. To write the component yourself, follow [Embed the Design SDK](../index.md#embed-the-design-sdk).
+For a React product, the agent should reuse the app's Design SDK or add it on first use, then give the board a stable storage key. Updating the Skill leaves the app's SDK version in the team's control. Draw a shape, wait for the local save and reload the page to verify the result. To write the component yourself, follow [Embed the Design SDK](../index.md#embed-the-design-sdk).
 
 ## Next
 
