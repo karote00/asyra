@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 336,
+  "revision": 369,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -1261,12 +1261,12 @@
         "nodeId": "compose",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "34209acdb919ad530704f3592dda0f224484902738350b7c2239c885ca7cfbaa",
+        "binding": "d3f87e91533ee8eca32f72fd7f04814848259a1789d16ba94b75376f549e2cd6",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1274,20 +1274,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-compose-cases"
       },
       {
         "nodeId": "compose",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "fbe560549eca0047ecd10247921b5ed2f8fbd708b1c23c59fbb51185799e7840",
+        "binding": "85b51d37b646f772aca16700c0bcb466e7d9f890eabe5b87a986d685b6022f62",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1295,18 +1295,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "20f4f17c48201c963b5e4a7bfb717af17bb8a17314403275eabe399882b1491f",
+        "binding": "1827c4642284ff95b290506410bc51a3e0b38518fdd3fe355e68e2ae4abff7f1",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1314,20 +1314,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-intent-cases"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "d6a01a118dc07b641d0b623c6bc178a76ac85373e0000985d2f983264487422d",
+        "binding": "a965ab2ba94d354d2049b9902611777c4201cd13f7b175a5a2474e57b61b2ac6",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1335,18 +1335,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "84f946dc9599e4c2483245b31e06954de7c90b2c38686194859a0b6237ca3e41",
+        "binding": "c7b9ecedc6672f07b147a67cdf60aa3b4060a84fb6919a6e1b91091989b83bb7",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1354,20 +1354,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-write-cases"
       },
       {
         "nodeId": "write",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "d1ca5e0922602a1e3a0bc8dc4e788c4f5fa9182b88bf39eba6d64cbb0147cb04",
+        "binding": "11f529ea9b3360f7976308ba9a220f9b05635fabc0db4d68507e964870f4d2b8",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1375,18 +1375,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "b2116b3e364ab9362ec44cd319571dfde091da5af9028439929992b53248c65c",
+        "binding": "787149edfbf5c28c389b1d1a0c08ea1086078b1045b31fd32534e595832457de",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1394,20 +1394,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-project-cases"
       },
       {
         "nodeId": "project",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "7e1585c100822d8598f43e5592e6366f8dcf689e15062b4550d4c6a0ba32e14d",
+        "binding": "ef6f2bf68deed8dae8adc85e389c501cc4b3869d91139edbd431741ebe91db99",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1415,18 +1415,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "6b3752f0381e0f7cfcf83d032fe9aa1fdc6c219d50e4ecb9041f04ed39d90337",
+        "binding": "101001ab87eab4163de389c1dd921ef0bf5d0b9a3489126765c787755ea36077",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1434,20 +1434,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-present-cases"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "e0d158260916b8bc3f09fa792b697ffe3e5f40ea699b7eea9d32574282cff336",
+        "binding": "f7c5f14439679d90d8d27e5c804de06084b09ca2273f1813f7c591d35f65fd34",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1455,18 +1455,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "70b6f2be2208aa66020e61c9e6207842b220fd8cf7f7985578de9255e69d4c1f",
+        "binding": "e8a084e6cf57d4ac7556759fec03d69e04823a46f36eff064f5de2f8cd15b457",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1474,20 +1474,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-persist-cases"
       },
       {
         "nodeId": "persist",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "938ff2d2a187f0241b2af8f8b826856da562e3bbdef65b8402c811f0c08e9eb0",
+        "binding": "b47d4bc3c77e89d7439ef874b14f7b9a8c268e21fe35031fe04b744a9741af34",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1495,18 +1495,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "a5f0dcb5dda2d2faaf08810abae80b42d38d42195cd09d5146b81a768cdcfb7b",
+        "binding": "b054a10cd122062082a75cac11ac98567156f911b0b60fe95b3c5efbf0fa1a19",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1514,20 +1514,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-sync-cases"
       },
       {
         "nodeId": "sync",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "53958063cc5b6017abc7dd0af48f2dc6e85e61f90ae96507a414ab871f7a34ef",
+        "binding": "e917867c1453b39ce9d3335a77098095380951cbc34d4d66f488a0b41f2ce79d",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1535,18 +1535,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "b8e749ddd28a7da344d7dc696cd64f2cf51cb3b43548aaab106ef8f5e8570eca",
+        "binding": "36ae49c1097683596952ab228e2450aeeb75a7065a9109b58c0e6acc2c160a35",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1554,20 +1554,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-apply-cases"
       },
       {
         "nodeId": "apply",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "f6b67904fd60598345672d581a8843590af87816c76f10c4b395e04b275c22e3",
+        "binding": "df28ddbf1950f4bfc59820b52b8221555e16a61f63d678062dad8cee850e526b",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1575,18 +1575,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "9d801cd90a81c12d76011acdaa6a669a7eac9a81adcb75546b619b356e1d0e3d",
+        "binding": "d5010f39decfa05103b95f45579975e1ac300e499ef57bf6e3252578597cc05c",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1594,20 +1594,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-dispose-cases"
       },
       {
         "nodeId": "dispose",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "b99a867f8b5cff19492fd0456f4102fe0de1f695a5207a27d9959f6f2c92572d",
+        "binding": "f7fd89de89a8b53fdf29654933787110150262c7c8ba860c4d246349d48a1bf0",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1615,18 +1615,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "0bb9719b8e748f4fa0856d088c019a981aef80aef72c0916c8fa10fe6cb97138",
+        "binding": "8be46d5f1aa300b08110c215593db345c44b188381ad15969c953baa6b6ed9ae",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1634,20 +1634,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-assets-cases"
       },
       {
         "nodeId": "assets",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "d92947f884396ef172fbc134ecfd5301bf811a5f21c66df88f4a68f351980bc9",
+        "binding": "3c02835b060fb59c98b73782c059adcd1afacb9854675af63a40949b2ed7ad61",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1655,18 +1655,18 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
-        "binding": "fb50f66087f6da68f537012ac6f16136c3338162a1ba55b55a093c0db6b0876b",
+        "binding": "e5029e02a2b4139f2a61345f758c0e33e9c7c35bd80d81bb31f3777a13cf161c",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
         "summary": "137 App tests, 52 Chrome E2E cases, 20 installed SDK cases and applicable Framework/build/quality gates pass.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1674,20 +1674,20 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z",
-        "executionId": "whiteboard-framework-e7396f13637e",
+        "at": "2026-12-01T17:28:36.739Z",
+        "executionId": "whiteboard-framework-a103b3908265",
         "caseId": "whiteboard-integration-cases"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
         "kind": "manual",
-        "binding": "724ba5725feb5ee634b0668d6de8ac0ef00f74ea1696c81ae591cd9468431fd7",
+        "binding": "4da9d872016fd07bd8f6ba76aa26a2d8f1f13b730e4a991a32e4f973dabada4f",
         "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
         "summary": "Reviewed the requested Framework alignment, full handoffs and real App screenshots. Preview invalidation reaches the final pointer and clears without document edits; live indexed marquee, routing, history, provider retirement and five-role SDK behavior are preserved.",
         "details": [
-          "Source: e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d",
+          "Source: a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472",
           "App: 137 unit tests and 52 Chrome E2E cases; SDK: 20 clean installed consumer cases across five roles.",
           "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
           "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
@@ -1695,7 +1695,7 @@
           "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
           "Logs: tmp/framework-alignment/app-unit-release.log, app-e2e-release.log, sdk-consumers-release.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
         ],
-        "at": "2026-12-01T17:27:36.736Z"
+        "at": "2026-12-01T17:28:36.739Z"
       }
     ],
     "notes": [],
@@ -1703,47 +1703,47 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "intent",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "write",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "project",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "present",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "persist",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "sync",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "apply",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "dispose",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "assets",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       },
       {
         "nodeId": "integration",
-        "revision": "e7396f13637e1daac3b6414ddffabd31c867bbbe745fbd42097dc4518b4ab39d"
+        "revision": "a103b390826508e3b07571fe2055e4a01be9e9bc0f22f91d4207911c34376472"
       }
     ],
     "warnings": []
