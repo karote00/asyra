@@ -114,8 +114,8 @@ assistive technology; this alone does not provide screen-reader canvas parity.
   obstacle intervals are shared across every preference and endpoint candidate
   in one admission pass. Authored values
   are not rewritten by this derived adjustment. Bound leg composition removes
-  duplicate vertices and collinear retraced excursions before route cost and
-  presentation; meaningful bends and border endpoints remain. Free arrows retain authored
+  duplicate vertices and collinear retraced excursions after whole-route search
+  and before midpoint and presentation; meaningful bends and border endpoints remain. Free arrows retain authored
   polylines. Labels, picking, selection, fit and export share the prepared route.
   Only changed route inputs reroute; repeated preview positions, camera, text
   and color changes reuse it. Endpoint/label controls retain pointer priority,

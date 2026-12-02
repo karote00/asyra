@@ -1,6 +1,6 @@
 # Whiteboard Connection Routing
 
-Status: active - implementation and App/SDK qualification passed; final local gates and PR CI pending.
+Status: active - implementation and App/SDK qualification passed; PR CI and merge pending.
 Coordinating and closeout owner: the Whiteboard task owner in this conversation.
 Base: `d370327b1a73d5f720fd0e46ee385237451b2279`, published in PR #409.
 The completed interaction checkpoint remains on the same branch and worktree.
@@ -204,5 +204,9 @@ different diagram-layout capabilities, not a claim of this single-route solver.
 - Evidence: `tmp/whiteboard-routing-complete/` (formal red/green logs, final App
   units/browser, installed consumers, performance and visual metadata/images).
   Security audit passes with existing transitive findings and no direct findings.
-  Scope-sensitive local validation, current Flow publication and PR CI remain
-  delivery obligations before merge.
+  All six selected local validation groups pass on source `870c109fd`: dependency
+  and shared checks, site (177 browser cases), App (90 browser cases), Flow
+  Inspector and installed SDK consumers. The unchanged-source continuation
+  retains the first two passing groups and records matching input fingerprints.
+  Current Flow evaluation is done on source fingerprint `57a9d5d7f4d0`, including
+  every owner and integration criterion. Exact-head PR CI remains the merge gate.
