@@ -7,6 +7,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { expect } from '@playwright/test'
 import { prepare, finish, withConsumer, root } from './consumer-support.mjs'
+import { verifyRoutingIntent } from './routing-consumer.mjs'
 
 before(prepare)
 after(finish)
@@ -40,6 +41,9 @@ for (const development of [true, false]) {
             frame.getByLabel('Border style', { exact: true })
           ).toHaveValue('solid')
           await frame.getByRole('button', { name: 'Redo', exact: true }).click()
+          await frame
+            .getByRole('button', { name: 'Hide fill', exact: true })
+            .click()
           const title = frame.getByRole('textbox', {
             name: 'Board name',
             exact: true
@@ -58,14 +62,66 @@ for (const development of [true, false]) {
           await expect(
             frame.getByLabel('Border style', { exact: true })
           ).toHaveValue('dashed')
+          await expect(
+            frame.getByRole('button', { name: 'Show fill', exact: true })
+          ).toBeVisible()
+          await expect(
+            frame.getByLabel('Fill hex', { exact: true })
+          ).toHaveValue('#ffffff')
+          await frame
+            .getByRole('button', { name: 'Show fill', exact: true })
+            .click()
+          const canvas = frame.getByRole('application')
+
+          await canvas.focus()
+          await canvas.press('Shift+Digit1')
+          const topLeft = await frame
+            .getByRole('button', { name: 'Resize top left', exact: true })
+            .boundingBox()
+          const bottomRight = await frame
+            .getByRole('button', { name: 'Resize bottom right', exact: true })
+            .boundingBox()
+
+          assert.ok(topLeft && bottomRight)
+          const fitted = {
+            x: topLeft.x + topLeft.width / 2,
+            y: topLeft.y + topLeft.height / 2,
+            width: bottomRight.x - topLeft.x,
+            height: bottomRight.y - topLeft.y
+          }
+          const properties = await frame
+            .getByRole('complementary', { name: 'Object properties' })
+            .boundingBox()
+          const viewport = await canvas.boundingBox()
+
+          assert.ok(fitted && properties && viewport)
+          assert.ok(fitted.x >= viewport.x + 19)
+          assert.ok(fitted.x + fitted.width <= properties.x - 19)
+          assert.ok(fitted.y >= viewport.y + 19)
+          assert.ok(fitted.height > 160)
+          assert.ok(
+            Math.abs(
+              fitted.x + fitted.width / 2 - (viewport.x + viewport.width / 2)
+            ) < 1
+          )
+          assert.ok(
+            Math.abs(
+              fitted.y + fitted.height / 2 - (viewport.y + viewport.height / 2)
+            ) < 1
+          )
           await page.setViewportSize({ width: 320, height: 720 })
           const rectangles = []
 
-          for (const name of [
-            'Drawing tools',
-            'Zoom controls',
-            'Object navigation'
-          ]) {
+          await expect(
+            frame.getByRole('button', { name: 'Browse objects', exact: true })
+          ).toHaveCount(0)
+          await expect(
+            frame.getByRole('navigation', {
+              name: 'Object navigation',
+              exact: true
+            })
+          ).toHaveCount(0)
+          for (const name of ['Drawing tools', 'Zoom controls']) {
             const rectangle = await frame
               .getByRole('navigation', { name, exact: true })
               .boundingBox()
@@ -1014,9 +1070,9 @@ test(
       assert.deepEqual(await endpoint.boundingBox(), before)
       await page.evaluate(() => globalThis.fixture.editor.flush())
       await page.reload()
-      await expect(frame.getByLabel('Object navigation')).toContainText(
-        '3 objects'
-      )
+      await expect(
+        frame.getByRole('status', { name: 'Board objects' })
+      ).toContainText('3 objects')
       await page.mouse.click(origin.x + 565, origin.y + 300)
       assert.deepEqual(await endpoint.boundingBox(), before)
     })
@@ -1065,8 +1121,17 @@ test(
       const origin = await page.locator('iframe').boundingBox()
 
       assert.ok(origin)
+      const routeSegment = await frame
+        .locator('[data-connection-segment]')
+        .first()
+        .boundingBox()
+
+      assert.ok(routeSegment)
       await page.mouse.click(origin.x + 900, origin.y + 500)
-      await page.mouse.click(origin.x + 550, origin.y + 222)
+      await page.mouse.click(
+        routeSegment.x + routeSegment.width / 2,
+        routeSegment.y + routeSegment.height / 2
+      )
       await expect(
         frame.getByRole('button', { name: 'Move arrow end', exact: true })
       ).toBeVisible()
@@ -1079,6 +1144,7 @@ test(
         path.join(cwd, 'smart-routing-export.png'),
         Buffer.from(png.split(',')[1], 'base64')
       )
+      await verifyRoutingIntent(page, arrowId)
       const toolbar = frame.getByRole('navigation', { name: 'Drawing tools' })
       const before = await toolbar.boundingBox()
 
@@ -1088,7 +1154,7 @@ test(
             bubbles: true,
             cancelable: true,
             ctrlKey: true,
-            deltaY: -200,
+            deltaY: -100 * Math.log(1.5),
             clientX: 600,
             clientY: 400
           })
@@ -1101,7 +1167,7 @@ test(
       )
       await expect(
         frame.getByRole('navigation', { name: 'Zoom controls' })
-      ).toContainText('122%')
+      ).toContainText('150%')
       assert.deepEqual(await toolbar.boundingBox(), before)
       const cover = await page.evaluate((arrow) => {
         const { editor } = globalThis.fixture

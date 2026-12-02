@@ -5,6 +5,7 @@ export const BOARD_FRAME = 'board-frame'
 export const BOARD_PROPERTY = 'board-data'
 export const BOARD_FEATURE = 'board-commands'
 export const DOCUMENT_VERSION = 1
+export const MAX_ROUTE_WAYPOINTS = 256
 export const NODE_KINDS = [
   'rectangle',
   'ellipse',
@@ -21,6 +22,9 @@ export type NodeKind = (typeof NODE_KINDS)[number]
 export interface Point extends Record<string, unknown> {
   x: number
   y: number
+}
+export interface RouteWaypoint extends Point {
+  tangent?: number
 }
 export interface Anchor extends Record<string, unknown> {
   targetId: string
@@ -41,17 +45,20 @@ export interface BoardValues {
   rotation: number
   fill: string
   fillOpacity: number
+  fillVisible: boolean
   border: string
   borderWidth: number
   borderStyle: 'solid' | 'dashed' | 'dotted' | 'none'
   opacity: number
   radius: number
   text: string
+  labelPosition: number
   fontSize: number
   textColor: string
   textAlign: 'left' | 'center' | 'right'
   verticalAlign: 'top' | 'middle' | 'bottom'
   points: Point[]
+  waypoints: RouteWaypoint[]
   start: Anchor | null
   end: Anchor | null
   assetId: string
@@ -71,17 +78,20 @@ export const DEFAULT_VALUES: BoardValues = {
   rotation: 0,
   fill: '#ffffff',
   fillOpacity: 1,
+  fillVisible: true,
   border: '#334155',
   borderWidth: 2,
   borderStyle: 'solid',
   opacity: 1,
   radius: 8,
   text: '',
+  labelPosition: 0.5,
   fontSize: 20,
   textColor: '#1e293b',
   textAlign: 'center',
   verticalAlign: 'middle',
   points: [],
+  waypoints: [],
   start: null,
   end: null,
   assetId: ''
@@ -153,6 +163,9 @@ export const VALIDATORS: Record<
   rotation: numberIn(-1e6, 1e6),
   fill: color,
   fillOpacity: numberIn(0, 1),
+
+  fillVisible: (value) => typeof value === 'boolean',
+
   border: color,
   borderWidth: numberIn(0, 100),
   borderStyle: enumValue(['solid', 'dashed', 'dotted', 'none']),
@@ -161,6 +174,7 @@ export const VALIDATORS: Record<
 
   text: (v) => typeof v === 'string' && v.length <= 100000,
 
+  labelPosition: numberIn(0, 1),
   fontSize: numberIn(6, 300),
   textColor: color,
   textAlign: enumValue(['left', 'center', 'right']),
@@ -170,6 +184,17 @@ export const VALIDATORS: Record<
     Array.isArray(v) &&
     v.length <= 100000 &&
     v.every((p) => p && numberIn(-1e7, 1e7)(p.x) && numberIn(-1e7, 1e7)(p.y)),
+
+  waypoints: (v) =>
+    Array.isArray(v) &&
+    v.length <= MAX_ROUTE_WAYPOINTS &&
+    v.every(
+      (p) =>
+        p &&
+        numberIn(-1e7, 1e7)(p.x) &&
+        numberIn(-1e7, 1e7)(p.y) &&
+        (p.tangent === undefined || numberIn(-Math.PI, Math.PI)(p.tangent))
+    ),
 
   start: anchor,
   end: anchor,
@@ -200,6 +225,7 @@ export function createValues(
   const values = {
     ...DEFAULT_VALUES,
     points: [],
+    waypoints: [],
     fields: {},
     kind,
     ...(kind === 'note'
@@ -234,4 +260,12 @@ export function validateTitle(value: unknown): asserts value is string {
   if (typeof value !== 'string' || !value.trim() || value.length > 120) {
     throw new Error('Board name must contain 1 to 120 characters')
   }
+}
+
+export function isFillVisible(
+  values: Pick<BoardValues, 'kind' | 'fill' | 'fillVisible'>
+) {
+  return (
+    values.fillVisible && (values.kind === 'image' || values.fill !== 'none')
+  )
 }

@@ -2056,6 +2056,10 @@ class RenderSceneTree {
     })
   }
 
+  needsFrameFlush() {
+    return this.pendingFlush || this.hasPendingChanges()
+  }
+
   hasPendingChanges() {
     return this.pendingFrameFlush || this.pendingElementUpdates.size > 0
   }
@@ -2262,7 +2266,7 @@ const installPendingRenderLayer = (store: RenderSceneTree) => {
 
       shouldUpdate: () =>
         token === pendingRenderRuntimeToken &&
-        (activeRenderSceneTree?.hasPendingChanges() ?? false),
+        (activeRenderSceneTree?.needsFrameFlush() ?? false),
 
       update: () =>
         token === pendingRenderRuntimeToken &&

@@ -2,12 +2,12 @@ import { expect, it, vi } from 'vitest'
 import { createSession } from '../../init/session'
 import { createBoardController } from '../board'
 
-it('zooms at the actual viewport center and reveals off-screen objects without document work', async () => {
+it('zooms at the actual viewport center without document work', async () => {
   const session = createSession()
 
   try {
     await session.start(document.createElement('div'))
-    const id = session.commands.create('rectangle', {
+    session.commands.create('rectangle', {
       x: 2500,
       y: 2400,
       width: 180,
@@ -24,13 +24,6 @@ it('zooms at the actual viewport center and reveals off-screen objects without d
 
     controller.zoom(2)
     expect(controller.get('camera')).toEqual({ x: -450, y: -350 })
-    controller.select([])
-    controller.navigate(1)
-    expect(controller.get('selected')).toEqual([id])
-    const camera = controller.get('camera')
-
-    expect(camera.x + 2590 * 2).toBeCloseTo(450)
-    expect(camera.y + 2460 * 2).toBeCloseTo(350)
     expect(scan).not.toHaveBeenCalled()
     expect(session.projection.worldBuilds).toBe(builds)
     expect(session.core.getUndoHistoryDepth()).toBe(depth)

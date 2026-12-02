@@ -64,6 +64,14 @@ Registry publication, website updates and commercial research are separate work.
 
 ## Five role acceptance
 
+The inherited App UI uses direct canvas selection, pan and zoom, without a visible
+object navigator. Physical Shift+1 fits all content into the current visible
+canvas, including in read-only embedded boards, without saving a camera change.
+Fill visibility uses canonical `fillVisible`, independently of
+color and opacity; the eye control preserves those values through history and recovery.
+Public `update` and custom node style defaults accept this boolean. Rendering
+and PNG export share the same field; no SDK-side visibility cache is introduced.
+
 | Role           | Public-only task                                                                                                                | Acceptance                                                                                                                                                    |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Non-programmer | Follow a plain-language launch recipe and edit the ready example through labeled UI; give the packaged brief to an AI assistant | No hand-written application code required for the example; draw, rename, change fill/border, Undo and reload restore the same node; errors name the remedy    |
@@ -91,3 +99,26 @@ uncompressed. These are v0.1.0 packaging bounds, not runtime FPS claims.
 Use the [public guide](../../../sdk/whiteboard/README.md) and
 [installed-consumer guide](../../../fixtures/whiteboard/README.md) for executable
 setup and verification. Version 0.1.0 and MIT remain unchanged.
+
+### Connection routing
+
+The public `NodeProperties.waypoints` inherits App schema admission: at most 256
+local points with optional finite local tangent radians in [-pi, pi]. Segment
+drags save one midpoint/tangent preference and retain unrelated authored intent;
+derived bends are never saved. The same canonical route supplies border ports,
+contours, selection controls, hit testing, label gaps and export. Physically open
+narrow gaps remain usable; enclosed ports report blocked. The contextual Reset
+route action and `update([id], { waypoints: [] })` share the canonical edit path.
+Installed-consumer tests verify validation, clipboard, reset/Undo and autosave
+recovery. See the App connection-routing plan for geometry, drag, visual and
+work-count qualification; no separate SDK router or global crossing optimizer
+is introduced.
+
+### Canvas presentation parity
+
+The packaged workspace shares App geometry and input owners: selected objects
+show curve/path contours through Core overlays; Core-adaptively sampled curves preserve rounded
+fill and stroke in canvas and export. Physical Shift+1 centers content on the
+whole embedded canvas, with visible chrome constraining scale symmetrically.
+Trackpad pixel pinch deltas restore browser scale and preserve the pointer anchor
+through the shared viewport utility. These changes add no SDK API or saved fields.

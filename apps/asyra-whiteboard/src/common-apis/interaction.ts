@@ -1,3 +1,5 @@
+import { createSegmentDrag, type SegmentDrag } from './arrow-segments'
+import { createLabelDrag, type LabelDrag } from './arrow-label'
 import {
   resizeFromAnchor,
   rotateAroundCenter,
@@ -23,6 +25,8 @@ import type { Tool, ViewState } from '../controllers/board'
 
 export interface InteractionState {
   [key: string]: unknown
+  segment: SegmentDrag | null
+  label: LabelDrag | null
   gesture: {
     start: Point
     screen: Point
@@ -34,6 +38,7 @@ export interface InteractionState {
     points: Point[]
     camera: Point
     source?: Anchor
+    targetId?: string
   } | null
   endpoint: {
     id: string
@@ -56,7 +61,10 @@ export function createInteractionOperations(
     set<K extends keyof ViewState>(key: K, value: ViewState[K]): void
   }
 ) {
+  const segmentDrag = createSegmentDrag(session)
+  const labelDrag = createLabelDrag(session)
   const set = view.set
+  let editTarget: string | undefined
 
   function transformValues(
     interaction: InteractionState,
@@ -117,7 +125,18 @@ export function createInteractionOperations(
         continue
       }
 
+      const label = session.projection.arrowPresentations.get(id)?.label
+      const local = label ? inversePoint(node, point) : undefined
+      const hitsLabel =
+        label &&
+        local &&
+        local.x >= label.x &&
+        local.x <= label.x + label.width &&
+        local.y >= label.y &&
+        local.y <= label.y + label.height
+
       if (
+        !hitsLabel &&
         !hitNode(
           node,
           point,
@@ -251,15 +270,74 @@ export function createInteractionOperations(
     moved,
     camera,
 
+    beginSegment(
+      interaction: InteractionState,
+      index: number,
+      screen: Point,
+      clickCount = 1,
+      shift = false
+    ) {
+      const ids = view.get('selected')
+
+      if (clickCount < 2) {
+        editTarget = !shift && ids.length === 1 ? ids[0] : undefined
+      } else if (shift || editTarget !== ids[0]) {
+        editTarget = undefined
+      }
+
+      if (view.get('tool') === 'select' && ids.length === 1 && ids[0]) {
+        interaction.segment = segmentDrag.begin(
+          ids[0],
+          index,
+          world(screen),
+          2 / view.get('zoom')
+        )
+      }
+    },
+
+    beginLabel(interaction: InteractionState, screen: Point) {
+      const ids = view.get('selected')
+
+      if (ids.length === 1 && ids[0]) {
+        interaction.label = labelDrag.begin(ids[0], world(screen))
+      }
+    },
+
+    textTarget(screen: Point) {
+      const target = hit(world(screen))
+      const admitted =
+        target?.id === editTarget &&
+        view.get('tool') === 'select' &&
+        view.get('selected').length === 1 &&
+        view.get('selected')[0] === target?.id
+
+      editTarget = undefined
+
+      return admitted ? target : undefined
+    },
+
     begin(
       interaction: InteractionState,
       screen: Point,
       shift = false,
-      pan = false
+      pan = false,
+      clickCount = 1
     ) {
       const start = world(screen),
         target = hit(start),
         tool = pan ? 'hand' : view.get('tool')
+
+      if (clickCount < 2) {
+        editTarget =
+          tool === 'select' &&
+          !shift &&
+          view.get('selected').length === 1 &&
+          view.get('selected')[0] === target?.id
+            ? target?.id
+            : undefined
+      } else if (shift || tool !== 'select' || editTarget !== target?.id) {
+        editTarget = undefined
+      }
 
       if (tool === 'select') {
         if (target) {
@@ -282,6 +360,7 @@ export function createInteractionOperations(
         screen,
         tool,
         ids: target ? view.get('selected') : [],
+        targetId: target?.id,
         initialSelection: view.get('selected'),
         additive: shift,
         origins: new Map(
@@ -376,6 +455,18 @@ export function createInteractionOperations(
     },
 
     move(interaction: InteractionState, screen: Point, shift = false) {
+      if (interaction.segment) {
+        segmentDrag.move(interaction.segment, world(screen))
+
+        return
+      }
+
+      if (interaction.label) {
+        labelDrag.move(interaction.label, world(screen))
+
+        return
+      }
+
       if (interaction.endpoint) {
         const id = interaction.endpoint.id
         const values = endpointValues(interaction, screen)
@@ -478,6 +569,20 @@ export function createInteractionOperations(
     },
 
     end(interaction: InteractionState, screen: Point, shift = false) {
+      if (interaction.segment) {
+        segmentDrag.end(interaction.segment, world(screen))
+        interaction.segment = null
+
+        return
+      }
+
+      if (interaction.label) {
+        labelDrag.end(interaction.label, world(screen))
+        interaction.label = null
+
+        return
+      }
+
       set('preview', null)
       if (interaction.endpoint) {
         const id = interaction.endpoint.id
@@ -528,6 +633,12 @@ export function createInteractionOperations(
           )
         } else if (!g.ids.length && Math.hypot(dx, dy) > 2) {
           marquee(g, p)
+        } else if (g.targetId && !g.additive && Math.hypot(dx, dy) <= 2) {
+          select([g.targetId])
+        }
+
+        if (Math.hypot(dx, dy) > 2) {
+          editTarget = undefined
         }
 
         return
@@ -609,6 +720,17 @@ export function createInteractionOperations(
     },
 
     cancel(interaction: InteractionState) {
+      editTarget = undefined
+      if (interaction.segment) {
+        segmentDrag.cancel(interaction.segment)
+      }
+
+      interaction.segment = null
+      if (interaction.label) {
+        labelDrag.cancel(interaction.label)
+      }
+
+      interaction.label = null
       if (interaction.endpoint) {
         session.interactionCommands.restorePreview([interaction.endpoint.id])
       }

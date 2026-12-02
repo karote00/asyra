@@ -1,10 +1,11 @@
-import { TextDialog } from './text-dialog'
+import { TextEditor } from './text-editor'
 import { Inspector } from './inspector'
 import { DocumentTitle } from './document-title'
 import { SaveIndicator } from './save-indicator'
 import { IconButton, type IconName } from './icons'
 import { DrawingPreview } from './drawing-preview'
-import { ObjectNavigation } from './object-navigation'
+import { ObjectCount } from './object-count'
+import { formatZoom } from './viewport'
 import type { RoomSession } from '../collaboration/provider'
 import { SharedStatus, PeerCursors } from './shared-session'
 import { DocumentMenu } from './document-menu'
@@ -36,11 +37,32 @@ function Toolbar({
   readOnly: boolean
 }) {
   const current = useView(controller, 'tool')
+  const strip = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const container = strip.current
+    const button = container?.querySelector('[aria-pressed="true"]')
+
+    if (!container || !button) {
+      return
+    }
+
+    const viewport = container.getBoundingClientRect()
+    const target = button.getBoundingClientRect()
+
+    // Reveal the active tool without scrolling an embedded editor's host page.
+    if (target.left < viewport.left) {
+      container.scrollLeft -= viewport.left - target.left
+    } else if (target.right > viewport.right) {
+      container.scrollLeft += target.right - viewport.right
+    }
+  }, [current])
 
   return (
     <nav
+      ref={strip}
       aria-label="Drawing tools"
-      className="pointer-events-auto flex w-fit items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white p-1.5 max-sm:gap-0 max-sm:p-0.5 shadow-lg shadow-slate-900/5"
+      className="pointer-events-auto flex w-fit max-w-full touch-pan-x items-center gap-0.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1.5 max-md:gap-0 max-md:p-1 shadow-lg shadow-slate-900/5"
     >
       {tools.map(([tool, label, icon]) => (
         <IconButton
@@ -53,7 +75,7 @@ function Toolbar({
           disabled={readOnly && tool !== 'select' && tool !== 'hand'}
           aria-pressed={current === tool}
           onClick={() => controller.tool(tool)}
-          className="max-sm:h-8 max-sm:w-8"
+          className="max-md:h-8 max-md:w-8"
         />
       ))}
     </nav>
@@ -67,10 +89,10 @@ function Status({ controller }: { controller: BoardController }) {
     return null
   }
 
-  if (status === 'Copied') {
+  if (status === 'Copied' || status === 'Cut') {
     return (
       <span role="status" className="text-[11px] text-slate-500">
-        Copied
+        {status}
       </span>
     )
   }
@@ -103,24 +125,30 @@ function Zoom({ controller }: { controller: BoardController }) {
     >
       <IconButton
         label="Zoom out"
+        shortcut="-"
+        aria-keyshortcuts="-"
         icon="minus"
-        onClick={() => controller.zoom(zoom / 1.2)}
+        onClick={() => controller.zoomOut()}
         size="compact"
       />
       <span className="w-11 text-center text-[11px] tabular-nums text-slate-600">
-        {Math.round(zoom * 100)}%
+        {formatZoom(zoom)}
       </span>
       <IconButton
         label="Zoom in"
+        shortcut="+"
+        aria-keyshortcuts="+"
         icon="plus"
-        onClick={() => controller.zoom(zoom * 1.2)}
+        onClick={() => controller.zoomIn()}
         size="compact"
       />
       <IconButton
         tooltipAlign="end"
         label="Reset zoom"
+        shortcut="0"
+        aria-keyshortcuts="0"
         icon="reset"
-        onClick={() => controller.zoom(1)}
+        onClick={() => controller.zoomReset()}
         size="compact"
         className="border-l border-slate-100 rounded-l-none"
       />
@@ -167,6 +195,7 @@ export function WorkspaceView({
 }) {
   const canvas = useRef<HTMLDivElement>(null)
   const interaction = useRef<HTMLDivElement>(null)
+  const panning = useView(runtime.controller, 'panning')
 
   useLayoutEffect(() => {
     // The interactive surface sits above the engine canvas; Core owns its input.
@@ -192,8 +221,16 @@ export function WorkspaceView({
           )
 
           if (target) {
-            target.focus({ preventScroll: true })
-            target.setPointerCapture(event.pointerId)
+            const capture =
+              target.dataset.boardPointer === 'segment'
+                ? canvas.current
+                : target
+
+            if (target.dataset.boardPointer !== 'segment' || !panning) {
+              capture?.focus({ preventScroll: true })
+            }
+
+            capture?.setPointerCapture(event.pointerId)
           }
         }}
       >
@@ -201,8 +238,10 @@ export function WorkspaceView({
           ref={canvas}
           role="application"
           aria-label="Whiteboard canvas"
+          aria-keyshortcuts="Shift+1"
           tabIndex={0}
           className="absolute inset-0 touch-none"
+          style={{ cursor: panning ? 'grab' : undefined }}
           data-board-pointer="canvas"
           onPointerMove={(e) =>
             runtime.room?.cursor(runtime.controller.world(point(e)))
@@ -213,9 +252,13 @@ export function WorkspaceView({
           <PeerCursors room={runtime.room} controller={runtime.controller} />
         )}
         <DrawingPreview controller={runtime.controller} />
+        <TextEditor session={runtime.session} controller={runtime.controller} />
       </div>
       {!options.hideUI && (
-        <header className="pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-2 md:inset-x-4 md:top-4">
+        <header
+          data-viewport-inset="top"
+          className={`pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-2 md:inset-x-4 md:top-4 ${options.inspector !== false ? 'max-md:pr-14' : ''}`}
+        >
           <div className="pointer-events-auto flex min-w-0 items-center gap-1 rounded-xl border border-slate-200/80 bg-white px-2 py-1.5 shadow-sm">
             <span
               aria-hidden="true"
@@ -234,23 +277,6 @@ export function WorkspaceView({
           </div>
           {runtime && (
             <div className="pointer-events-auto flex flex-col items-end gap-1">
-              <div className="flex rounded-xl border border-slate-200/80 bg-white p-1 shadow-sm">
-                <IconButton
-                  tooltipSide="bottom"
-                  label="Undo"
-                  icon="undo"
-                  disabled={runtime.session.readOnly}
-                  onClick={() => void runtime.controller.undo()}
-                />
-                <IconButton
-                  tooltipSide="bottom"
-                  tooltipAlign="end"
-                  label="Redo"
-                  icon="redo"
-                  disabled={runtime.session.readOnly}
-                  onClick={() => void runtime.controller.redo()}
-                />
-              </div>
               <div className="max-w-44 text-right text-[10px]">
                 {runtime.room && <SharedStatus room={runtime.room} />}
                 <Status controller={runtime.controller} />
@@ -261,15 +287,14 @@ export function WorkspaceView({
       )}
       {runtime && (
         <>
+          {!options.hideUI && <ObjectCount session={runtime.session} />}
           {!options.hideUI && (
             <footer
               aria-label="Canvas controls"
-              className="pointer-events-none absolute inset-x-3 bottom-3 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 md:inset-x-4 md:bottom-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+              data-viewport-inset="bottom"
+              className="pointer-events-none absolute inset-x-3 bottom-3 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:inset-x-4 md:bottom-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
             >
-              <div className="min-w-0 w-full max-w-48 justify-self-start">
-                <ObjectNavigation {...runtime} />
-              </div>
-              <div className="col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1">
+              <div className="min-w-0 max-w-full justify-self-start md:col-start-2">
                 {options.toolbar !== false && (
                   <Toolbar
                     controller={runtime.controller}
@@ -282,13 +307,42 @@ export function WorkspaceView({
               </div>
             </footer>
           )}
-          {!options.hideUI && options.documentActions !== false && (
-            <DocumentMenu {...runtime} embedded={options.embedded} />
+          {!options.hideUI && (
+            <div
+              role="toolbar"
+              aria-label="Board actions"
+              data-viewport-inset="top"
+              className="absolute left-3 top-[76px] z-30 flex items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white p-1 text-xs shadow-sm md:left-4 md:top-[84px]"
+            >
+              <IconButton
+                tooltipSide="bottom"
+                tooltipAlign="start"
+                label="Undo"
+                icon="undo"
+                disabled={runtime.session.readOnly}
+                onClick={() => void runtime.controller.undo()}
+              />
+              <IconButton
+                tooltipSide="bottom"
+                label="Redo"
+                icon="redo"
+                disabled={runtime.session.readOnly}
+                onClick={() => void runtime.controller.redo()}
+              />
+              {options.documentActions !== false && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="mx-1 my-1 w-px self-stretch bg-slate-200"
+                  />
+                  <DocumentMenu {...runtime} embedded={options.embedded} />
+                </>
+              )}
+            </div>
           )}
           {!options.hideUI && options.inspector !== false && (
             <Inspector {...runtime} />
           )}
-          <TextDialog controller={runtime.controller} />
         </>
       )}
     </main>

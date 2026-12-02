@@ -1,3 +1,4 @@
+import { createSelectionContourLayer } from './render-layers/selection-contours'
 import { createRoot, type Root } from 'react-dom/client'
 import { createDrawingPreviewLayer } from './render-layers/drawing-preview'
 import { createSession } from './init/session'
@@ -6,6 +7,7 @@ import { createBoardController } from './controllers/board'
 import { registerBoardPointer } from './features/pointer'
 import { registerBoardNavigation } from './features/navigation'
 import { registerBoardShortcuts } from './features/shortcuts'
+import { fitViewport } from './app/viewport'
 import type { RoomSession } from './collaboration/provider'
 import {
   WorkspaceView,
@@ -111,8 +113,12 @@ export async function mountWorkspace(
     session = createSession(opened.options)
     runtime = {
       session,
-      controller: createBoardController(session)
+      controller: createBoardController(session, () => fitViewport(frame))
     }
+    session.core.unregisterRenderLayer('selection-overlay-layer')
+    session.core.registerRenderLayer(
+      createSelectionContourLayer(session.core, session.projection)
+    )
     session.core.registerRenderLayer(
       createDrawingPreviewLayer(runtime.controller)
     )

@@ -35,7 +35,9 @@ the right panel to change fill and border. Select an object and drag a + handle
 to another object to connect them; drag an arrow endpoint to rebind or detach it.
 Bound connections route around objects and update during dragging. Pinch to zoom
 the canvas and scroll with two fingers to pan. Escape cancels a drag.
+Press Shift+1 to fit all objects inside the canvas, clear of the visible controls.
 Click the board title to rename it.
+Use the fill eye icon to hide/show a fill while retaining its color and opacity.
 Undo reverses your last edit. Edits save automatically; there is no confirmation
 button. Longer writes show activity, and a persistent warning exposes details and
 retry if storage fails. Reload restores the saved board. Browser storage belongs
@@ -153,6 +155,14 @@ A drawing or marquee preview is transient. Press Escape to cancel the gesture
 without creating a document edit. Await teardown before reusing the host so
 in-flight clipboard and image operations can drain before their providers close.
 
+`fillVisible` controls fill visibility independently of `fill` and `fillOpacity`.
+For example, `editor.update([id], { fillVisible: false })` hides the fill while
+preserving its settings through Undo, autosave, reload and export. Set it to
+`true` to show the retained color. A color of `'none'` still means no color fill;
+assign a color when enabling one through the API. The UI's Show fill action
+initializes the node kind's default color for that explicit empty-color state.
+Custom node style defaults may also set `fillVisible`.
+
 - `create(kind, properties)`, `update(ids, properties)`, `remove(ids)` edit builtin
   nodes. Use `insertImage(blob)` for PNG/JPEG/WebP (up to 8 MiB), and `group(ids)` /
   `ungroup(id)` for groups. Invalid values throw; read-only editing is rejected.
@@ -174,6 +184,23 @@ in-flight clipboard and image operations can drain before their providers close.
   removing or reusing the container. Disposal errors remain observable; keep a
   portable backup if a provider cannot persist. Browser unload cannot promise
   completion of asynchronous network writes.
+
+Bound arrows use one obstacle-aware route for display, picking, labels and export.
+Dragging a segment saves its midpoint and direction, while other bends remain
+automatic. Endpoints stay on the target borders when objects move. The contextual
+Reset route button clears manual adjustments; the public equivalent is
+`editor.update([arrowId], { waypoints: [] })`.
+
+`waypoints` accepts up to 256 local-space points. Each may include `tangent`, a
+finite local-space angle in radians from `-Math.PI` to `Math.PI`; the prepared
+route passes the point with an incident segment on the nearest world cardinal
+axis. Rotation transforms the angle; uniform group scaling preserves it. Plain
+points constrain position only. Covered preferences project to the nearest free
+boundary without changing saved values. Undo, clipboard, autosave and reload
+retain authored preferences, not generated bends. Physically enclosed ports
+report a blocked connection. Preferred spacing may shrink in an open narrow gap;
+objects remain hard obstacles. Global crossing minimization and shared-edge lane
+layout are outside this single-connection router's contract.
 
 ## Host UI and accessibility
 

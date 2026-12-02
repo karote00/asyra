@@ -42,6 +42,7 @@ export interface BoardCommands extends Record<string, unknown> {
   ungroup(id: string): readonly string[]
   create(kind: NodeKind, patch?: Partial<BoardValues>): string
   update(ids: readonly string[], patch: Partial<BoardValues>): void
+  setFillVisibility(ids: readonly string[], visible: boolean): void
   move(updates: readonly { id: string; x: number; y: number }[]): void
   remove(ids: readonly string[]): void
   select(ids: readonly string[]): readonly string[]
@@ -57,7 +58,9 @@ export interface BoardCommands extends Record<string, unknown> {
           | 'width'
           | 'height'
           | 'rotation'
+          | 'labelPosition'
           | 'points'
+          | 'waypoints'
           | 'start'
           | 'end'
         >
@@ -634,6 +637,37 @@ export function createBoardCommands(
           }
 
           return id
+        },
+        { failureKind: 'handler-error' }
+      )
+    },
+
+    setFillVisibility(ids, visible) {
+      admit()
+      validatePatch({ fillVisible: visible })
+      const updates = ids.map((id) => {
+        const node = projection.get(id)
+
+        if (!node) {
+          throw new Error('Unknown board object')
+        }
+
+        return {
+          id,
+          values: {
+            fillVisible: visible,
+            ...(visible && node.fill === 'none'
+              ? { fill: createValues(node.kind).fill }
+              : {})
+          }
+        }
+      })
+
+      runTransaction(
+        () => {
+          for (const { id, values } of updates) {
+            api.update([id], values)
+          }
         },
         { failureKind: 'handler-error' }
       )

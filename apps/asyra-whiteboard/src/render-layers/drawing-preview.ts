@@ -1,7 +1,8 @@
 import { createOverlayLayerRegistration, type OverlayCanvas } from '@asyra/core'
 import type { BoardController, ViewState } from '../controllers/board'
 import type { Point } from '../domain/model'
-import { shapeOutline } from '../domain/outline'
+import { prepareShape, type ShapePath } from '../domain/shape-path'
+import { drawShapeContour } from './shape-contour'
 
 export const PREVIEW_LAYER = 'board-preview-layer'
 
@@ -11,6 +12,8 @@ export function createPreviewUpdate(view: Pick<BoardController, 'get'>) {
   let camera: Point | undefined
   let zoom: number | undefined
   let points: readonly Point[] = []
+  let path: ShapePath | undefined
+  let origin = { x: 0, y: 0 }
 
   return (canvas: OverlayCanvas) => {
     const next = view.get('preview')
@@ -22,19 +25,27 @@ export function createPreviewUpdate(view: Pick<BoardController, 'get'>) {
     }
 
     if (next !== preview) {
+      path = undefined
       if (!next) {
         points = []
       } else if (next.tool === 'draw' || next.tool === 'arrow') {
         points = next.points
       } else {
-        points = shapeOutline({
+        const shape = prepareShape({
           kind: next.tool === 'ellipse' ? 'ellipse' : 'rectangle',
           width: Math.abs(next.end.x - next.start.x),
           height: Math.abs(next.end.y - next.start.y),
           radius: next.tool === 'select' ? 0 : 8
-        }).map((point) => ({
-          x: point.x + Math.min(next.start.x, next.end.x),
-          y: point.y + Math.min(next.start.y, next.end.y)
+        })
+
+        origin = {
+          x: Math.min(next.start.x, next.end.x),
+          y: Math.min(next.start.y, next.end.y)
+        }
+        path = next.tool === 'select' ? undefined : shape.shapePath
+        points = shape.shapeOutline.map((point) => ({
+          x: point.x + origin.x,
+          y: point.y + origin.y
         }))
       }
     }
@@ -57,7 +68,17 @@ export function createPreviewUpdate(view: Pick<BoardController, 'get'>) {
       join: 'round' as const
     }
 
-    if (next.tool === 'select') {
+    if (path) {
+      drawShapeContour(
+        canvas,
+        path,
+        (point) => ({
+          x: (point.x + origin.x) * nextZoom + nextCamera.x,
+          y: (point.y + origin.y) * nextZoom + nextCamera.y
+        }),
+        stroke
+      )
+    } else if (next.tool === 'select') {
       canvas.polygon(projected, { color: stroke.color, alpha: 0.08 }, stroke)
     } else {
       canvas.polyline(projected, stroke)

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { createSession } from '../init/session'
 import type { BoardController } from '../controllers/board'
-import { validatePatch, type BoardValues } from '../domain/model'
+import { isFillVisible, validatePatch, type BoardValues } from '../domain/model'
 import { useNodes, useView } from './hooks'
 import { DraftField, ColorField } from './property-field'
 import { IconButton } from './icons'
@@ -9,8 +9,10 @@ type Session = ReturnType<typeof createSession>
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-3 border-b border-slate-100 px-4 py-3 last:border-0">
-      <h3 className="text-[11px] font-semibold text-slate-500">{title}</h3>
+    <section
+      aria-label={title}
+      className="grid gap-3 border-b border-slate-100 px-4 py-3 last:border-0"
+    >
       {children}
     </section>
   )
@@ -31,6 +33,10 @@ function Fields({
   if (!node) {
     return null
   }
+
+  const visibleFills = nodes.filter(isFillVisible).length
+  const allFillsVisible = visibleFills === nodes.length
+  const mixedFillVisibility = visibleFills > 0 && !allFillsVisible
 
   function common(key: keyof BoardValues) {
     const first = nodes[0]?.[key]
@@ -137,9 +143,15 @@ function Fields({
             <div className="grid grid-cols-[1fr_auto] items-end gap-2">
               {field('fill', 'Fill', 'color')}
               <IconButton
-                label="No fill"
-                icon="none"
-                onClick={() => controller.style({ fill: 'none' })}
+                label={allFillsVisible ? 'Hide fill' : 'Show fill'}
+                icon={allFillsVisible ? 'eye' : 'eyeClosed'}
+                tooltipLabel={
+                  mixedFillVisibility
+                    ? 'Show fill - mixed visibility'
+                    : undefined
+                }
+                aria-pressed={mixedFillVisibility ? 'mixed' : allFillsVisible}
+                onClick={() => controller.setFillVisibility(!allFillsVisible)}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -149,8 +161,18 @@ function Fields({
           </Section>
           <Section title="Stroke">
             <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
+              <div className="col-span-2 grid grid-cols-[1fr_auto] items-end gap-2">
                 {field('border', 'Border', 'color')}
+                {nodes.length === 1 &&
+                  node.kind === 'arrow' &&
+                  (node.start || node.end) &&
+                  node.waypoints.length > 0 && (
+                    <IconButton
+                      label="Reset route"
+                      icon="reset"
+                      onClick={() => controller.style({ waypoints: [] })}
+                    />
+                  )}
               </div>
               {field('borderWidth', 'Border width')}
               {choice('borderStyle', 'Border style', [
@@ -166,6 +188,8 @@ function Fields({
               {field('fontSize', 'Font size')}
               <IconButton
                 label="Edit text"
+                shortcut="Enter"
+                aria-keyshortcuts="Enter"
                 icon="text"
                 onClick={() => controller.edit()}
               />
@@ -190,17 +214,23 @@ function Fields({
         <div className="flex">
           <IconButton
             label="Bring to front"
+            shortcut="⌘/Ctrl ⇧ ]"
+            aria-keyshortcuts="Meta+Shift+] Control+Shift+]"
             icon="front"
             onClick={() => controller.order('front')}
           />
           <IconButton
             label="Send to back"
+            shortcut="⌘/Ctrl ⇧ ["
+            aria-keyshortcuts="Meta+Shift+[ Control+Shift+["
             icon="back"
             onClick={() => controller.order('back')}
           />
           {node.kind === 'group' && (
             <IconButton
               label="Ungroup"
+              shortcut="⌘/Ctrl ⇧ G"
+              aria-keyshortcuts="Meta+Shift+g Control+Shift+g"
               icon="ungroup"
               onClick={() => controller.ungroup()}
             />
@@ -209,11 +239,15 @@ function Fields({
         <div className="flex">
           <IconButton
             label="Duplicate"
+            shortcut="⌘/Ctrl D"
+            aria-keyshortcuts="Meta+d Control+d"
             icon="duplicate"
             onClick={() => controller.duplicate()}
           />
           <IconButton
             label="Delete"
+            shortcut="⌫ / Delete"
+            aria-keyshortcuts="Backspace Delete"
             icon="delete"
             onClick={() => controller.remove()}
           />
@@ -235,31 +269,23 @@ export function Inspector({
 
   return (
     <>
-      <div className="absolute right-3 top-[76px] z-30 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:hidden">
+      <div
+        data-viewport-inset="top"
+        className="absolute right-3 top-3 z-30 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:hidden"
+      >
         <IconButton
           tooltipAlign="end"
-          label="Object properties"
-          icon="sliders"
+          label={expanded ? 'Close properties' : 'Object properties'}
+          icon={expanded ? 'close' : 'sliders'}
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         />
       </div>
       <aside
+        data-viewport-inset="right"
         aria-label="Object properties"
         className={`absolute right-3 top-[128px] z-20 max-h-[calc(100dvh-260px)] w-60 overflow-y-auto rounded-xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/5 md:right-4 md:top-[84px] md:max-h-[calc(100dvh-178px)] ${expanded ? '' : 'max-md:hidden'}`}
       >
-        <div className="sticky top-0 z-10 flex h-11 items-center justify-between border-b border-slate-100 bg-white px-4">
-          <h2 className="text-xs font-semibold text-slate-800">Properties</h2>
-          <div className="md:hidden">
-            <IconButton
-              tooltipAlign="end"
-              tooltipSide="bottom"
-              label="Close properties"
-              icon="close"
-              onClick={() => setExpanded(false)}
-            />
-          </div>
-        </div>
         {selected.length > 1 && !session.readOnly && (
           <div className="border-b border-slate-100 p-2">
             <div className="flex justify-between">
@@ -276,6 +302,8 @@ export function Inspector({
             </div>
             <IconButton
               label="Group selection"
+              shortcut="⌘/Ctrl G"
+              aria-keyshortcuts="Meta+g Control+g"
               icon="group"
               onClick={() => controller.group()}
             />

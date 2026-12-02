@@ -20,17 +20,21 @@ export function registerBoardPointer(
     execution(snapshot: SystemContextSnapshotWithDetail) {
       const input = snapshot.detail?.pointerIntent as PointerIntent | undefined
 
-      if (input?.kind === 'canvas') {
+      if (input?.kind === 'canvas' || input?.kind === 'segment') {
         controller.edit(input.screen)
+      } else if (input?.kind === 'label') {
+        controller.edit()
       }
 
       return null
     }
   })
-  const release = core.registerInputKeyCombinations(pointerCombinations(scope))
+  const release = core.registerInputKeyCombinations(
+    pointerCombinations(scope, () => controller.get('panning'))
+  )
 
   const cancel = () => {
-    void controller.cancel().catch(() => undefined)
+    void controller.cancelInteraction().catch(() => undefined)
   }
 
   const lostCapture = (event: PointerEvent) => {

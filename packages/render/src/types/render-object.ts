@@ -1571,15 +1571,32 @@ export class RenderGraphics extends RenderContainer {
   stroke(style: unknown): this {
     const value =
       typeof style === 'object' && style !== null
-        ? (style as { width?: unknown; color?: unknown; alpha?: unknown })
+        ? (style as {
+            width?: unknown
+            color?: unknown
+            alpha?: unknown
+            join?: unknown
+          })
         : {}
     const width = typeof value.width === 'number' ? value.width : 1
+    const join = value.join
+
+    if (
+      join !== undefined &&
+      join !== 'miter' &&
+      join !== 'round' &&
+      join !== 'bevel'
+    ) {
+      throw new Error('Unsupported stroke join')
+    }
+
     const operationIndex = this.drawOperations.length
 
     this.drawOperations.push({
       type: 'stroke',
       paint: normalizePaint(value),
-      width
+      width,
+      ...(join === undefined ? {} : { join })
     })
     this.paintStyles.set(operationIndex, value)
 

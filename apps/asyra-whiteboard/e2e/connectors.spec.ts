@@ -1,3 +1,4 @@
+import { readRoute } from './route-assertions'
 import { test, expect, type Page } from '@playwright/test'
 
 async function shape(page: Page, tool: string, x: number, y: number) {
@@ -56,18 +57,25 @@ test('direct connections bind, follow targets, undo and survive reload without s
 
   expect(end).toEqual({ x: 650, y: 300 })
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(page.getByLabel('Object navigation')).toContainText(
-    '1 of 2 - rectangle'
+  await expect(page.getByRole('status', { name: 'Board objects' })).toHaveText(
+    '2 objects'
   )
+  await expect(page.getByLabel('X', { exact: true })).toHaveValue('300')
+  await expect(
+    page.getByRole('button', { name: 'Move arrow end', exact: true })
+  ).toHaveCount(0)
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
-  await expect(page.getByLabel('Object navigation')).toContainText(
-    '3 of 3 - arrow'
+  await expect(page.getByRole('status', { name: 'Board objects' })).toHaveText(
+    '3 objects'
   )
+  await expect(
+    page.getByRole('button', { name: 'Move arrow end', exact: true })
+  ).toBeVisible()
   await page.mouse.move(740, 300)
   await page.mouse.down()
   await page.mouse.move(740, 420, { steps: 5 })
   await page.mouse.up()
-  await page.getByRole('button', { name: 'Next object', exact: true }).click()
+  await page.mouse.click(500, 300)
 
   {
     const start = await center(page, 'Move arrow start')
@@ -83,10 +91,10 @@ test('direct connections bind, follow targets, undo and survive reload without s
     page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
-  await expect(page.getByLabel('Object navigation')).toContainText('3 objects')
-  for (let i = 0; i < 3; i++) {
-    await page.getByRole('button', { name: 'Next object', exact: true }).click()
-  }
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('3 objects')
+  await page.mouse.click(500, 300)
 
   {
     const start = await center(page, 'Move arrow start')
@@ -158,10 +166,14 @@ test('connection cancellation and read-only views expose no accidental editing p
   await page.mouse.move(650, 500, { steps: 5 })
   await page.keyboard.press('Escape')
   await page.mouse.up()
-  await expect(page.getByLabel('Object navigation')).toContainText('1 of 1')
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('1 objects')
   await expect(page.locator('[data-drawing-preview]')).toHaveCount(0)
   await source.click()
-  await expect(page.getByLabel('Object navigation')).toContainText('1 of 1')
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('1 objects')
   await expect(
     page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
@@ -216,7 +228,10 @@ test('control points emphasize their border without an external focus ring', asy
     clip: { x: 650, y: 450, width: 100, height: 100 }
   })
   await page.keyboard.press('Escape')
-  await expect(end).toBeFocused()
+  await expect(end).toHaveCount(0)
+  await expect(
+    page.getByText('Nothing selected', { exact: true })
+  ).toBeVisible()
 })
 
 test('smart connection previews and committed elbows are selectable outside object bodies', async ({
@@ -243,8 +258,17 @@ test('smart connection previews and committed elbows are selectable outside obje
     clip: { x: 250, y: 160, width: 610, height: 280 }
   })
   await page.mouse.up()
+  const points = await readRoute(page)
+  const top = Math.min(...points.map((point) => point.y))
+  const corners = points.filter((point) => Math.abs(point.y - top) < 0.001)
+
+  expect(top).toBeLessThan(240)
+  expect(corners.length).toBeGreaterThanOrEqual(2)
   await page.mouse.click(900, 600)
-  await page.mouse.click(550, 222)
+  await page.mouse.click(
+    corners.reduce((sum, point) => sum + point.x, 0) / corners.length,
+    top
+  )
   await expect(
     page.getByRole('button', { name: 'Move arrow end', exact: true })
   ).toBeVisible()
@@ -276,7 +300,8 @@ test('moving a third object reroutes the live canvas before pointer release', as
     clip: { x: 70, y: 240, width: 800, height: 260 }
   })
   await page.mouse.up()
-  await page.mouse.click(560, 282)
+  // Pick the outward source lead, whose border and obstacle clearance are fixed.
+  await page.mouse.click(290, 360)
   await expect(
     page.getByRole('button', { name: 'Move arrow end', exact: true })
   ).toBeVisible()
@@ -284,7 +309,7 @@ test('moving a third object reroutes the live canvas before pointer release', as
     bubbles: true,
     cancelable: true,
     ctrlKey: true,
-    deltaY: -Math.log(1.44) / 0.001,
+    deltaY: -100 * Math.log(1.44),
     clientX: 400,
     clientY: 400
   })

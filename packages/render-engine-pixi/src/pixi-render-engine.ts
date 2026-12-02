@@ -910,7 +910,8 @@ export class PixiRenderEngine implements RenderEngine {
       case 'stroke':
         graphics.stroke({
           ...(this.resolvePaint(operation.paint) as object),
-          width: operation.width
+          width: operation.width,
+          ...(operation.join === undefined ? {} : { join: operation.join })
         } as never)
         break
     }

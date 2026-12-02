@@ -18,19 +18,19 @@ v1 commitments. This customer hypothesis still needs design-partner validation.
 
 ## Delivery tiers
 
-| Capability                                                                    | Local App alpha | SDK developer beta | Commercial v1               |
-| ----------------------------------------------------------------------------- | --------------- | ------------------ | --------------------------- |
-| Pan, zoom, select, move, resize, rotate, duplicate, delete, group, order      | Required        | Required           | Required                    |
-| Rectangle, ellipse, freehand, plain text, sticky note, free/bound arrow         | Required        | Required           | Required                    |
-| Bound arrow endpoints and editable labels                                     | Required        | Required           | Required                    |
-| Local persistence, JSON import/export, PNG export                             | Required        | Required           | Required                    |
-| Image upload and durable asset references                                     | Required        | Host adapter       | Host adapter                |
-| Custom nodes, commands, UI slots, theme and read-only mode                    | App seams       | Public contract    | Supported contract          |
-| React embed and plain JavaScript mount                                        | Deferred        | Required           | Required                    |
-| Two simultaneous independent boards                                           | Lifecycle proof | Required           | Required                    |
-| Shared board, presence, reconnect and authorization                           | Required        | Required           | Required self-hosted option |
-| Managed collaboration hosting, billing portal, AI assistant                   | Excluded        | Excluded           | Deferred                    |
-| Rich text, video, comments, voting, timers, presentations | Deferred        | Deferred           | Deferred                    |
+| Capability                                                               | Local App alpha | SDK developer beta | Commercial v1               |
+| ------------------------------------------------------------------------ | --------------- | ------------------ | --------------------------- |
+| Pan, zoom, select, move, resize, rotate, duplicate, delete, group, order | Required        | Required           | Required                    |
+| Rectangle, ellipse, freehand, plain text, sticky note, free/bound arrow  | Required        | Required           | Required                    |
+| Bound arrow endpoints and editable labels                                | Required        | Required           | Required                    |
+| Local persistence, JSON import/export, PNG export                        | Required        | Required           | Required                    |
+| Image upload and durable asset references                                | Required        | Host adapter       | Host adapter                |
+| Custom nodes, commands, UI slots, theme and read-only mode               | App seams       | Public contract    | Supported contract          |
+| React embed and plain JavaScript mount                                   | Deferred        | Required           | Required                    |
+| Two simultaneous independent boards                                      | Lifecycle proof | Required           | Required                    |
+| Shared board, presence, reconnect and authorization                      | Required        | Required           | Required self-hosted option |
+| Managed collaboration hosting, billing portal, AI assistant              | Excluded        | Excluded           | Deferred                    |
+| Rich text, video, comments, voting, timers, presentations                | Deferred        | Deferred           | Deferred                    |
 
 Desktop Chrome, Safari and Firefox are the proposed supported browser set;
 mobile touch and stylus require an explicit device qualification pass before a
@@ -38,32 +38,89 @@ support promise. Keyboard access and IME-safe text editing are v1 requirements. 
 Core Input System physical keys and Feature execution, independent of the text
 input layout. Editable fields, contenteditable surfaces and modal controls retain
 native editing; releasing or holding a tool key must not dispatch another switch.
-Use English and Traditional Chinese IME cases. Do not promise screen-reader
-canvas parity without a tested accessible object-navigation alternative.
+Blur, focus recovery, hidden documents and host detach clear ordinary and held
+keyboard state through InputSystem. Native event modifier flags repair swallowed
+releases; no second key press is required after an intercepted OS shortcut.
+Use English and Traditional Chinese IME cases. The object count is announced to
+assistive technology; this alone does not provide screen-reader canvas parity.
 
 ## Editing semantics
 
 - One completed gesture or command is one intended Undo entry. Selection,
   camera, presence and unfinished text drafts are not saved document edits.
 - Drag Escape rolls back; pointer completion commits. Text accepts on explicit
-  completion outside IME composition; Escape discards the draft. Focus changes
+  completion outside IME composition; Escape discards the draft. Idle Escape
+  clears selection without history, including read-only; cancellation intent is
+  captured before Core settles an active gesture, so one Escape never also deselects. Focus changes
   cannot silently drop a rejected draft. Define tool interruption before wiring.
 - Read-only mode rejects mutations through both UI and programmatic commands;
   it permits camera navigation, selection and export. Server permissions remain
   authoritative for collaboration; hiding a toolbar is not authorization.
+- Clicking a multi-selected member without Shift narrows selection on release;
+  dragging preserves the selected group. A double-click sequence begun to narrow
+  selection does not open the text editor. A fresh double click on an already
+  sole-selected object edits its label; explicit Edit text remains available.
 - Sticky notes own text, color and explicit dimensions. v1 uses plain text with
   wrapping; no implicit auto-resize during typing. Overflow policy must remain
   consistent in editor, render and export and is decided in phase P0.
 - An arrow endpoint is either a free document-space point or an explicit binding
-  to a target ID and normalized anchor. The binding owner derives its position;
+  to a target ID and normalized anchor. The binding owner projects that anchor
+  to the actual rotated rectangle, rounded rectangle or ellipse perimeter;
   render, hit testing and export consume the same derived geometry. Bound arrows route around object bodies with orthogonal segments and outward
   endpoint leads; free arrows retain their authored line. Routing uses conservative
   world bounds for rotated and curved objects, with clearance around the stroke.
-  Connection labels use the shared path midpoint and a readable opaque backing. New connection previews
+  Connection labels default to the path midpoint with a transparent background.
+  One shared presentation clips stroke segments and the arrowhead outside the
+  padded text rectangle, including labels dragged to an endpoint;
+  dashed/dotted phase is retained across the gap. Labels remain readable on thin
+  horizontal/vertical arrows. Dragging a selected label follows route arc length,
+  with one Undo entry on release and rollback on cancel. Its schema-owned
+  `labelPosition` ranges from 0 to 1 and defaults to 0.5; invalid values reject.
+  Text measurement and obstacle routes are reused while moving labels. Render,
+  picking, selection, fit and PNG export consume the prepared placement.
+  New connection previews
   consume this same routing owner before committing. Containers are not
   obstacles to their contents. Routing refreshes during target or obstacle move,
   resize and rotation, including preview, cancellation, undo and replay. An
   enclosed bound port exposes a blocked route instead of crossing another body.
+  A detached endpoint outside a body may escape its routing-clearance envelope
+  through a cardinal lead that avoids actual bodies, including overlapping
+  clearance envelopes. Route search treats object stroke bounds plus half the
+  connector width as hard obstacles and prefers 16 additional world units of
+  spacing. Length within that preferred margin adds four times its length to
+  the route cost; each right-angle bend adds 16. Narrow open gaps remain
+  routable, while truly enclosed ports remain blocked. Equal-cost routes prefer
+  centered bends and deterministic coordinate/direction ordering.
+- Each segment of a sole selected arrow can be dragged perpendicular to its
+  direction using its line or small midpoint marker. Terminal drags add a bend
+  while keeping the endpoint binding. One completed drag saves local `waypoints`
+  and creates one Undo entry; click/no movement and cancellation create none.
+  The schema admits at most 256 finite points in the existing coordinate range,
+  with an independent empty array as the default. A waypoint may also carry a
+  finite local-space `tangent` angle in [-pi, pi]; it requires an incident segment
+  on the nearest world cardinal axis after rotation. Plain points remain
+  positional preferences. Bound-segment edits save one moved midpoint/tangent,
+  replacing preferences on the edited segment and retaining other authored
+  preferences; automatic turns are never saved as new preferences. Returning to
+  the starting pointer position restores the original property. The contextual
+  Reset route command clears manual preferences in one Undo entry. At the
+  256-point limit a new segment preference is rejected without partial writes.
+  Moving a target reconnects to
+  the authored preferences; arrow/parent transforms and group scaling transform
+  them. Copy, load, publication and replay preserve the same property.
+  Bound routing resolves a covered preference to the nearest clear boundary of
+  the hard-obstacle union, then solves the complete ordered route with incoming
+  direction carried between preferences. One graph and its lazily prepared
+  obstacle intervals are shared across every preference and endpoint candidate
+  in one admission pass. Authored values
+  are not rewritten by this derived adjustment. Bound leg composition removes
+  duplicate vertices and collinear retraced excursions after whole-route search
+  and before midpoint and presentation; meaningful bends and border endpoints remain. Free arrows retain authored
+  polylines. Labels, picking, selection, fit and export share the prepared route.
+  Only changed route inputs reroute; repeated preview positions, camera, text
+  and color changes reuse it. Endpoint/label controls retain pointer priority,
+  double-click still edits text, and held Space still pans. Read-only and native
+  text editing hide segment controls.
 - A selected bindable object exposes four screen-sized connection handles. Drag
   from a handle to another object to create a bound arrow without changing tools;
   release on empty canvas for a free endpoint. A click, return to the source,
@@ -200,6 +257,12 @@ include border color/width/solid/dashed/dotted/none, fill color/none and opacity
 corner radius and whole-object opacity. Shape labels expose size/color and
 horizontal/vertical alignment. Multi-selection style changes form one Undo entry.
 All style edits use canonical validated fields and the ordinary collaboration path.
+Fill visibility is independent of fill color, fill opacity and whole-object
+opacity. The eye control hides/shows the fill without replacing its color or
+opacity; these settings persist through reload and history. A mixed visibility
+selection offers Show fill, retaining each object's settings. Explicitly showing
+a color of `none` initializes that object's default fill. One multi-object toggle
+is one Undo entry, and canvas/export consume the same visibility field.
 UI theme remains separate from saved object style. Gradient/pattern fills, multiple
 strokes and shadows remain deferred. Collaboration is part of the App milestone,
 not deferred until SDK extraction.
@@ -240,7 +303,7 @@ zones just outside the corners. Rotation preserves center; resizing preserves th
 opposing local anchor, including rotated parents. Shift locks proportions or snaps
 rotation to 15 degrees. Escape cancels; pointer release is one history entry.
 
-Bottom controls share a responsive layout: object navigation and zoom occupy the
+Bottom controls share a responsive layout: zoom occupies the right of the
 first row below 768px, with drawing tools centered on the second row. Properties
 collapse behind an icon at that width. Controls, title input and action tooltips
 stay inside the viewport without overlapping at the qualified widths down to 320px.
@@ -249,9 +312,29 @@ stay inside the viewport without overlapping at the qualified widths down to 320
 
 The App uses a single-line editable title without an uneditable subtitle.
 Sharing exposes edit/view links through a dismissible, keyboard-operable popup
-with copy/open actions and explicit progress, failure and retry. Text editing is
-a focus-contained modal. Popup and modal commands cannot mutate the background
-board. All overlays fit narrow and short desktop viewports. Sharing creates a
+with copy/open actions and explicit progress, failure and retry. Text editing uses
+a transparent native textarea directly on the element or arrow label, following
+its retained world transform, rotation and camera. Double-click, Enter or Edit
+text opens it without a popup. Enter inserts a newline; Cmd/Ctrl+Enter or a click
+outside accepts before the next action, and Escape discards the draft. IME and
+native text shortcuts remain local; interruption during composition cannot drop
+or prematurely commit the draft. Panels omit redundant purpose headers; accessible
+region and input names remain available. The narrow inspector toggle also closes
+the panel. Inspector sections
+omit visible Position, Appearance, Stroke and Text headings because their fields
+already identify those controls; section names remain accessible to assistive
+technology. Field labels, save status and actionable errors remain visible.
+Text drafts live outside document transactions. The projection prepares the draft
+label and arrow gap once per changed text/typography/geometry; camera updates reuse
+them without scene reads or rerouting. Only engine-painted text is suppressed
+while native input is active; shape fill/stroke and connector geometry stay visible.
+Completion validates current text and permission and commits one ordinary history
+entry. Cancel and unchanged drafts create no document edit. Conflicting, removed
+or read-only targets retain a copyable draft with an error; runtime cleanup removes
+transient presentation. Transform handles hide while typing.
+
+Object opacity and fill opacity remain distinct editable properties. Popup and modal commands cannot
+mutate the background board. All overlays fit narrow and short desktop viewports. Sharing creates a
 shared copy; importing from a shared session opens a new local board without
 retaining room credentials. Invalid startup settings or documents report an
 actionable failure. Title validation retains the draft and focus on Enter, and
@@ -260,13 +343,79 @@ readable and dismissible without changing the document.
 
 Incomplete numeric/hex text is a local draft. Enter/blur commits one validated
 change; Escape restores the canonical value. Errors remain associated with the
-field without displacing adjacent controls. Multi-selection shows each selected
-world outline, using resolved endpoints for arrows. None is an explicit color state; mixed selections do not display the
-first object's value as a shared value. Navigation reveals off-screen objects,
-and toolbar zoom centers on the actual canvas viewport. Tool shortcuts are
-visible in hover/focus hints and share the toolbar action registry. Selected-row
+field without displacing adjacent controls. Selection uses the registered Core overlay to follow each selected shape's
+curves or routed/freehand path, including read-only boards. Outlines use the
+Design-equivalent 2 CSS-pixel stroke. Multiple renderable selections additionally
+show one collective range, retained after pointer release and during pan/zoom;
+every single non-arrow selection retains a transformed bounds box in addition
+to its actual contour. Single arrows retain their path without a rectangular box.
+Text and structural groups retain bounds. No duplicate DOM selection outline is created. Collective world
+bounds are recomputed only when selection membership or retained geometry changes,
+not on camera-only frames.
+Resize/rotate/connection handles keep their existing screen-space hit targets.
+Shape fill, solid/patterned border, export and hit testing share Core-adaptively
+sampled geometry prepared once per shape revision, bounded at the supported
+800% zoom. Native curve definitions remain available to the Core overlay. None is an explicit color state; mixed selections do not display the
+first object's value as a shared value. There is no visible object navigator or
+previous/next dialog. Users select directly on the canvas and navigate with pan
+and zoom. The object count remains announced to assistive technology without
+visible controls or selected-node subscriptions. Toolbar zoom centers on the
+actual canvas viewport. Tool shortcuts are visible in hover/focus hints and share
+the toolbar action registry. Selected-row
 subscriptions retain stable snapshots, share work across consumers and release
 subscriptions when the selection view is no longer used.
+
+Shift+1 and Cmd/Ctrl+1 center the rendered-content bounds on the entire canvas. Symmetric
+insets account for visible floating tools and properties when choosing the scale;
+they never shift the center toward one side. It uses physical Digit1 through Core Input System
+and the existing shortcut Feature, independent of the input layout. Prepared
+world poses, connection paths and label bounds feed the same geometry used by
+rendering and the shared zoom-fit utility. Each explicit fit aggregates once;
+camera changes do not rebuild geometry or measure text. Selection, tool, history
+and saved data remain unchanged. Read-only boards support fit. Empty boards or
+unavailable viewports are a no-op; enlargement caps at 800%. Manual zoom accepts
+finite positive scales so zoom-out after a large-board fit remains outward;
+sub-percent labels retain two significant digits. Shift+2 uses the same producer
+for selected objects and their Core-owned subtrees; an empty selection is a no-op.
+Editable fields, dialogs, composition and unrelated modifier chords retain native
+input. Only nudges repeat while held.
+
+Compact viewports keep the bottom controls in one row: the drawing tool strip
+stays left and zoom stays right. The strip scrolls horizontally when needed,
+retains at least 32px button targets and reveals keyboard-selected tools. Zoom
+never scrolls away with the strip. Desktop viewports retain the centered toolbar.
+
+### Basic keyboard commands
+
+All canvas shortcuts use physical keys through Core Input System and Features.
+Space held lifecycle uses its own queued Feature so recovery cannot suppress an
+immediate tool command arriving in the same native event.
+Tool buttons and corresponding inspector actions expose shortcut hints.
+
+| Action | Shortcut |
+| --- | --- |
+| Select / Pan / Rectangle / Ellipse | V / H / R / O |
+| Note / Text / Draw / Arrow / Frame | N / T / D / A / F |
+| Temporary pan with the current tool preserved | Hold Space and drag; release or focus loss clears it |
+| Select all / clear selection | Cmd/Ctrl+A / Escape |
+| Cancel current gesture or text draft | Escape, before clearing selection |
+| Edit one selected object's text (excluding structural groups) | Enter |
+| Move selected objects | Arrow keys; Shift for 10 units instead of 1 |
+| Delete | Backspace or Delete |
+| Copy / Cut / Paste / Duplicate | Cmd/Ctrl+C / X / V / D |
+| Group / Ungroup | Cmd/Ctrl+G / Cmd/Ctrl+Shift+G |
+| Undo / Redo | Cmd/Ctrl+Z / Cmd/Ctrl+Shift+Z or Ctrl+Y |
+| Bring to front / send to back | Cmd/Ctrl+Shift+] / Cmd/Ctrl+Shift+[ |
+| Zoom in / out / 100% | + or = / - / 0 (also with Cmd/Ctrl) |
+| Fit whole board / selection | Shift+1 or Cmd/Ctrl+1 / Shift+2 |
+
+Copy/Cut with no selection leave the clipboard unchanged. Clipboard requests
+run in order outside document transactions. Cut deletes only
+the captured objects after successful clipboard writing and verifies they have
+not changed while waiting. Failed writes, changed objects, lost permission and
+runtime retirement preserve document content. Queued I/O cannot run in a successor
+runtime. Native inputs retain editing, selection and clipboard shortcuts;
+read-only boards retain selection, copy and camera controls without mutations.
 
 Asa delegated the complete App UI/UX/DX review to the agent on 2026-12-01.
 Agent review requires formal workflow evidence and actual screenshot inspection;
@@ -282,8 +431,14 @@ information control and never claim durability.
 
 The title card fits its committed name, capped by the available header width.
 Editing expands to a useful bounded width and stays stable while typing; long
-names remain editable without overlapping Undo/Redo. The name is the existing scoped title projection. CSS
-text sizing adds no document reads or measurement cache.
+names remain editable without overlapping the narrow-screen properties toggle.
+The name is the existing scoped title projection. CSS text sizing adds no document
+reads or measurement cache.
+
+Undo and Redo lead the upper-left document toolbar in one row, separated from
+file actions by a subtle divider. Hiding document actions retains history controls;
+hiding all UI removes both. Narrow screens place the properties toggle in the
+upper-right header, with title space reserved so neither row overlaps.
 
 Only writes lasting at least 500ms expose activity. This presentation delay never
 defers storage. Failure keeps a visible warning and Save failed label with details
@@ -296,7 +451,11 @@ SDK string status remains formatted from the same typed persistence state.
 ### Canvas gesture and handle presentation
 
 Trackpad pinch (Ctrl/Meta-wheel) uses Core Input System and a registered Feature
-to zoom the canvas around the pointer without zooming the page. Ordinary wheel
+to zoom the canvas around the supplied pointer without zooming the page. Pixel
+pinch deltas use exp(-deltaY / 100), restoring the browser-reported scale instead
+of applying a small fixed sensitivity. The shared calculateZoomToCenter utility
+preserves the world point under that anchor. Desktop wheel events do not expose
+the individual physical finger positions. Ordinary wheel
 pans; panel scrolling remains native. Navigation is available in read-only mode.
 Control points keep keyboard focus and cancellation, using at most 1-2px of
 border emphasis without an external outline, ring or shadow.

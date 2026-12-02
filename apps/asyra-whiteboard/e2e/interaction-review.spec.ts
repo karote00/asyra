@@ -1,3 +1,4 @@
+import { selectionPaint } from './selection-paint'
 import { test, expect, type Page } from '@playwright/test'
 
 test('tool shortcuts are discoverable and modifier-safe', async ({
@@ -43,7 +44,7 @@ test('property tooltips escape scrolling clips inside the viewport', async ({
   await page
     .getByRole('button', { name: 'Object properties', exact: true })
     .click()
-  for (const label of ['No fill', 'Edit text', 'Delete']) {
+  for (const label of ['Hide fill', 'Edit text', 'Delete']) {
     const button = page.getByRole('button', { name: label, exact: true })
 
     await button.hover()
@@ -131,7 +132,7 @@ test('import from a shared board opens a local identity without room credentials
     page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   await expect(
-    page.getByRole('navigation', { name: 'Object navigation' })
+    page.getByRole('status', { name: 'Board objects' })
   ).toContainText('1')
 })
 
@@ -306,7 +307,8 @@ test('transparent color and mixed selection are represented truthfully', async (
   })
   await page.goto('/')
   await rectangle(page)
-  await page.getByRole('button', { name: 'No fill', exact: true }).click()
+  await page.getByLabel('Fill hex', { exact: true }).fill('none')
+  await page.getByLabel('Fill hex', { exact: true }).press('Enter')
   await expect(page.getByLabel('Fill hex', { exact: true })).toHaveValue('none')
   await page.getByLabel('Fill hex', { exact: true }).fill('#f59e0b')
   await page.getByLabel('Fill hex', { exact: true }).press('Enter')
@@ -326,63 +328,55 @@ test('transparent color and mixed selection are represented truthfully', async (
     'placeholder',
     'Mixed'
   )
-  const outlines = page.locator('[data-selection-outline]')
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
+  const outlines = await selectionPaint(page)
 
-  await expect(outlines).toHaveCount(2)
-  expect(await outlines.nth(0).boundingBox()).toMatchObject({
-    x: 360,
-    y: 240,
-    width: 240,
-    height: 160
-  })
-  expect(await outlines.nth(1).boundingBox()).toMatchObject({
-    x: 650,
-    y: 250,
-    width: 130,
-    height: 100
-  })
+  const expected = { x: 360, y: 240, width: 420, height: 160 }
+
+  for (const key of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(outlines[0][key] - expected[key])).toBeLessThanOrEqual(2)
+  }
+
   await page.screenshot({ path: info.outputPath('properties-mixed.png') })
   expect(errors).toEqual([])
 })
 
-test('text modal contains focus and background shortcuts at short viewport heights', async ({
+test('inline text keeps native input local and remains aligned in short viewports', async ({
   page
 }, info) => {
-  await page.goto('/')
-  await rectangle(page)
-  await page.getByRole('button', { name: 'Edit text', exact: true }).click()
   await page.setViewportSize({ width: 390, height: 360 })
-  const dialog = page.getByRole('dialog', { name: 'Edit text', exact: true })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
+  await page.mouse.move(70, 150)
+  await page.mouse.down()
+  await page.mouse.move(280, 270)
+  await page.mouse.up()
+  await page.getByRole('application').focus()
+  await page.keyboard.press('Enter')
+  const editor = page.getByRole('textbox', { name: 'Edit text', exact: true })
 
-  await expect(dialog).toBeVisible()
-  await dialog
-    .getByRole('textbox', { name: 'Edit text', exact: true })
-    .fill('Draft text')
-  await dialog.getByRole('button', { name: 'Apply', exact: true }).focus()
-  await page.keyboard.press('Delete')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await editor.fill('Draft text')
+  await editor.press('ControlOrMeta+a')
+  await editor.press('Delete')
   await expect(
-    page.getByRole('navigation', { name: 'Object navigation' })
-  ).toContainText('of 1')
-  for (let i = 0; i < 8; i++) {
-    await page.keyboard.press('Tab')
-    expect(
-      await dialog.evaluate((node) => node.contains(document.activeElement))
-    ).toBe(true)
-  }
-
-  const box = await dialog.boundingBox()
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('1 objects')
+  await expect(editor).toHaveValue('')
+  await editor.fill('Inline text')
+  const box = await editor.boundingBox()
 
   expect(box).not.toBeNull()
   if (box) {
-    expect(box.x).toBeGreaterThanOrEqual(8)
-    expect(box.y).toBeGreaterThanOrEqual(8)
-    expect(box.x + box.width).toBeLessThanOrEqual(382)
-    expect(box.y + box.height).toBeLessThanOrEqual(352)
+    expect(box.x).toBeGreaterThanOrEqual(70)
+    expect(box.x + box.width).toBeLessThanOrEqual(280)
+    expect(box.y).toBeGreaterThanOrEqual(150)
+    expect(box.y + box.height).toBeLessThanOrEqual(270)
   }
 
-  await page.screenshot({ path: info.outputPath('text-modal-short.png') })
-  await page.keyboard.press('Escape')
-  await expect(dialog).toBeHidden()
+  await page.screenshot({ path: info.outputPath('inline-text-short.png') })
+  await editor.press('Escape')
+  await expect(editor).toBeHidden()
 })
 
 test('startup errors offer recovery and file errors can be dismissed', async ({

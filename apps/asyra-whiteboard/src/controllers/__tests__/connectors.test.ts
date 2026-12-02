@@ -113,7 +113,7 @@ it('keeps endpoint preview coordinates correct inside a rotated parent and zoome
 
     controller.zoom(2, { x: 0, y: 0 })
     controller.select([arrow])
-    const point = transformPoint(node, { x: 240, y: 160 })
+    const point = transformPoint(node, { x: 640, y: 460 })
 
     await controller.beginEndpoint('end')
     await controller.move({ x: point.x * 2, y: point.y * 2 })
@@ -336,6 +336,45 @@ it('restores an endpoint preview on disposal and rebinds through the ordinary pr
     expect(session.projection.geometry.get(arrow)).toEqual(before)
     expect(session.projection.get(arrow)?.end).toBeNull()
     expect(session.core.getUndoHistoryDepth()).toBe(2)
+  } finally {
+    await session.dispose()
+  }
+})
+
+it('invalidates bound perimeter geometry when corner radius changes and restores it through Undo', async () => {
+  const session = createSession()
+
+  try {
+    await session.start(document.createElement('div'))
+    const target = session.commands.create('rectangle', {
+      x: 300,
+      y: 300,
+      width: 100,
+      height: 100,
+      radius: 0
+    })
+    const arrow = session.commands.create('arrow', {
+      points: [
+        { x: 500, y: 100 },
+        { x: 400, y: 300 }
+      ],
+      end: { targetId: target, u: 1, v: 0 }
+    })
+    const original = session.projection.geometry.get(arrow)?.[1]
+    const built = session.projection.geometryBuilds
+
+    session.commands.update([target], { radius: 20 })
+    const end = session.projection.geometry.get(arrow)?.[1]
+
+    if (!end) {
+      throw new Error('Missing bound endpoint')
+    }
+
+    expect(Math.hypot(end.x - 380, end.y - 320)).toBeCloseTo(20, 8)
+    expect(end).not.toEqual(original)
+    expect(session.projection.geometryBuilds).toBe(built + 1)
+    await session.undo()
+    expect(session.projection.geometry.get(arrow)?.[1]).toEqual(original)
   } finally {
     await session.dispose()
   }

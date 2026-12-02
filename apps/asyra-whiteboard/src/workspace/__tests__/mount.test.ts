@@ -130,7 +130,17 @@ it('owns normalized shortcut registration once per workspace and releases retire
       expect(first.controller.get('tool')).toBe('rectangle')
     )
     expect(tool).toHaveBeenCalledTimes(1)
-    first.updatePresentation({ toolbar: false })
+    await act(async () => {
+      first.updatePresentation({ toolbar: false, documentActions: false })
+    })
+    expect(container.querySelector('[aria-label="Export JSON"]')).toBeNull()
+    expect(container.querySelector('[aria-label="Undo"]')).not.toBeNull()
+    expect(container.querySelector('[aria-label="Redo"]')).not.toBeNull()
+    await act(async () => {
+      first.updatePresentation({ hideUI: true })
+    })
+    expect(container.querySelector('[aria-label="Undo"]')).toBeNull()
+    expect(container.querySelector('[aria-label="Redo"]')).toBeNull()
     await key(canvas, 'KeyV', 'ㄒ')
     await vi.waitFor(() => expect(first.controller.get('tool')).toBe('select'))
     expect(tool).toHaveBeenCalledTimes(2)
@@ -241,9 +251,10 @@ it('rejects detached hosts and retires failed opens without consuming the host',
   await next.destroy()
 })
 
-it('registers drawing previews with the Core render lifecycle', async () => {
+it('registers selection contours and drawing previews with the Core render lifecycle', async () => {
   const { getCore } = await import('../../init/core-context')
   const register = vi.spyOn(getCore(), 'registerRenderLayer')
+  const unregister = vi.spyOn(getCore(), 'unregisterRenderLayer')
   const container = host()
   const workspace = await mountWorkspace(container, {
     open: async () => opened()
@@ -253,6 +264,12 @@ it('registers drawing previews with the Core render lifecycle', async () => {
     expect(
       register.mock.calls.some(
         ([layer]) => layer.name === 'board-preview-layer'
+      )
+    ).toBe(true)
+    expect(unregister).toHaveBeenCalledWith('selection-overlay-layer')
+    expect(
+      register.mock.calls.some(
+        ([layer]) => layer.name === 'selection-overlay-layer'
       )
     ).toBe(true)
     await workspace.controller.tool('rectangle')

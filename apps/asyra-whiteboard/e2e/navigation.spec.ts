@@ -33,7 +33,7 @@ test('trackpad pinch zooms only the canvas around the pointer and wheel pans', a
         ctrlKey: true,
         clientX: 600,
         clientY: 400,
-        deltaY: -200
+        deltaY: -100 * Math.log(1.5)
       })
 
       element.dispatchEvent(event)
@@ -41,9 +41,9 @@ test('trackpad pinch zooms only the canvas around the pointer and wheel pans', a
       return event.defaultPrevented
     })
   ).toBe(true)
-  await expect(zoom).toContainText('122%')
+  await expect(zoom).toContainText('150%')
   const after = await handle.boundingBox()
-  const scale = Math.exp(0.2)
+  const scale = 1.5
 
   if (!before || !after) {
     throw new Error('Missing resize control')
@@ -57,7 +57,7 @@ test('trackpad pinch zooms only the canvas around the pointer and wheel pans', a
     bubbles: true,
     cancelable: true
   })
-  await expect(zoom).toContainText('122%')
+  await expect(zoom).toContainText('150%')
   const panned = await handle.boundingBox()
 
   if (!panned) {
@@ -70,7 +70,7 @@ test('trackpad pinch zooms only the canvas around the pointer and wheel pans', a
   await page.keyboard.down('Control')
   await page.mouse.wheel(0, -100)
   await page.keyboard.up('Control')
-  await expect(zoom).not.toContainText('122%')
+  await expect(zoom).not.toContainText('150%')
   expect(await toolbar.boundingBox()).toEqual(chrome)
   expect(
     await page.evaluate(() => ({
@@ -117,9 +117,9 @@ test('wheel scrolling over properties stays native and read-only canvases still 
     bubbles: true,
     cancelable: true,
     metaKey: true,
-    deltaY: -200,
+    deltaY: -100 * Math.log(1.5),
     clientX: 600,
     clientY: 400
   })
-  await expect(zoom).toContainText('122%')
+  await expect(zoom).toContainText('150%')
 })

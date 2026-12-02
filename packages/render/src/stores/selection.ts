@@ -1,3 +1,4 @@
+import render from '../render.js'
 import selectionManager, { SelectionManager } from '@asyra/selection'
 
 class RenderSelection {
@@ -37,12 +38,28 @@ class RenderSelection {
 
     const selectedIds = selection.getSelectedIds()
 
+    let previous: Set<string> | undefined
+
+    if (type === 'element') {
+      previous = this.elementSelection
+    } else if (type === 'vectorPoint') {
+      previous = this.vectorPointSelection
+    } else if (type === 'vectorSegment') {
+      previous = this.vectorSegmentSelection
+    }
+
+    if (
+      !previous ||
+      (previous.size === selectedIds.size &&
+        [...selectedIds].every((id) => previous.has(id)))
+    ) {
+      return
+    }
+
     switch (type) {
-      case 'element': {
+      case 'element':
         this.elementSelection = new Set(selectedIds)
         break
-      }
-
       case 'vectorPoint':
         this.vectorPointSelection = new Set(selectedIds)
         break
@@ -50,6 +67,8 @@ class RenderSelection {
         this.vectorSegmentSelection = new Set(selectedIds)
         break
     }
+
+    render.requestRender()
   }
 }
 

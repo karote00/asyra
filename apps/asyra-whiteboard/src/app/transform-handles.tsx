@@ -1,3 +1,4 @@
+import { ArrowSegments } from './arrow-segments'
 import type { createSession } from '../init/session'
 import type { BoardController } from '../controllers/board'
 import { transformPoint } from '../domain/geometry'
@@ -10,64 +11,6 @@ import {
 import { RESIZE_HANDLES, type ResizeHandle } from '../domain/transform'
 import { useNode, useView } from './hooks'
 
-function SelectionOutline({
-  session,
-  id,
-  camera,
-  zoom
-}: {
-  session: ReturnType<typeof createSession>
-  id: string
-  camera: { x: number; y: number }
-  zoom: number
-}) {
-  const local = useNode(session.projection, id)
-  const node = local ? session.projection.worldNodes.get(id) : undefined
-
-  if (!node) {
-    return null
-  }
-
-  const route = session.projection.routes.get(id)
-
-  if (route) {
-    return (
-      <svg
-        aria-hidden
-        className="absolute inset-0 h-full w-full overflow-visible"
-      >
-        <polyline
-          data-selection-outline={id}
-          points={route.points
-            .map(
-              (point) =>
-                `${camera.x + point.x * zoom},${camera.y + point.y * zoom}`
-            )
-            .join(' ')}
-          fill="none"
-          stroke="#3b82f6"
-          strokeWidth={1}
-        />
-      </svg>
-    )
-  }
-
-  return (
-    <div
-      data-selection-outline={id}
-      className="absolute border border-blue-500"
-      style={{
-        left: camera.x + node.x * zoom,
-        top: camera.y + node.y * zoom,
-        width: node.width * zoom,
-        height: node.height * zoom,
-        transform: `rotate(${node.rotation}rad)`,
-        transformOrigin: '0 0'
-      }}
-    />
-  )
-}
-
 export function TransformHandles({
   session,
   controller
@@ -77,6 +20,7 @@ export function TransformHandles({
 }) {
   const selected = useView(controller, 'selected')
   const tool = useView(controller, 'tool')
+  const draft = useView(controller, 'draft')
   const local = useNode(
     session.projection,
     selected.length === 1 ? (selected[0] ?? '') : ''
@@ -84,25 +28,6 @@ export function TransformHandles({
   const node = local ? session.projection.worldNodes.get(local.id) : undefined
   const camera = useView(controller, 'camera'),
     zoom = useView(controller, 'zoom')
-
-  if (selected.length > 1 && !session.readOnly) {
-    return (
-      <div
-        data-transform-overlay
-        className="pointer-events-none absolute inset-0"
-      >
-        {selected.map((id) => (
-          <SelectionOutline
-            key={id}
-            session={session}
-            id={id}
-            camera={camera}
-            zoom={zoom}
-          />
-        ))}
-      </div>
-    )
-  }
 
   if (!node) {
     return null
@@ -122,7 +47,7 @@ export function TransformHandles({
     </div>
   ) : null
 
-  if (session.readOnly) {
+  if (session.readOnly || draft) {
     return notice
   }
 
@@ -133,7 +58,7 @@ export function TransformHandles({
   }
 
   const events = (
-    kind: 'resize' | 'rotate' | 'start' | 'end' | 'connect',
+    kind: 'label' | 'resize' | 'rotate' | 'start' | 'end' | 'connect',
     handle: ResizeHandle = 'se',
     side: ConnectionSide = 'right'
   ) => ({
@@ -143,7 +68,7 @@ export function TransformHandles({
   })
 
   const geometry = session.projection.geometry.get(node.id)
-  const origin = position(0, 0)
+  const label = session.projection.arrowPresentations.get(node.id)?.label
 
   return (
     <div
@@ -151,6 +76,23 @@ export function TransformHandles({
       className="pointer-events-none absolute inset-0"
     >
       {notice}
+      {node.kind === 'arrow' && tool === 'select' && connection && (
+        <ArrowSegments points={connection.points} camera={camera} zoom={zoom} />
+      )}
+      {node.kind === 'arrow' && label?.text && tool === 'select' && (
+        <button
+          aria-label="Move arrow label"
+          title="Drag along the arrow; double-click to edit text"
+          {...events('label')}
+          style={{
+            ...position(label.x + label.width / 2, label.y + label.height / 2),
+            width: Math.max(12, label.width * zoom),
+            height: Math.max(12, label.height * zoom),
+            transform: `translate(-50%, -50%) rotate(${node.rotation}rad)`
+          }}
+          className="pointer-events-auto absolute z-10 cursor-grab bg-transparent active:cursor-grabbing focus:outline-none"
+        />
+      )}
       {node.kind === 'arrow' ? (
         (['start', 'end'] as const).map((kind, index) => {
           const endpoint = geometry?.[index]
@@ -172,17 +114,6 @@ export function TransformHandles({
         })
       ) : (
         <>
-          <div
-            data-selection-outline
-            className="absolute border border-blue-500"
-            style={{
-              ...origin,
-              width: node.width * zoom,
-              height: node.height * zoom,
-              transform: `rotate(${node.rotation}rad)`,
-              transformOrigin: '0 0'
-            }}
-          />
           {(
             Object.entries(RESIZE_HANDLES) as [
               ResizeHandle,

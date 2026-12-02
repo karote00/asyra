@@ -1,8 +1,14 @@
+import {
+  prepareArrowPresentation,
+  type ArrowPresentation
+} from '../domain/arrow-label'
 import { BoundsIndex, expandBounds } from '../domain/bounds-index'
 import { blocksConnection } from '../domain/connections'
 import { worldBounds } from '../domain/bounds'
 import { routeConnection, type ConnectionRoute } from '../domain/routing'
-import { shapeOutline } from '../domain/outline'
+import { createRoutingWork } from '../domain/routing-graph'
+import { transformRouteWaypoint } from '../domain/route-waypoints'
+import { prepareShape, type ShapePath } from '../domain/shape-path'
 import { prepareLabel, type LabelLayout } from '../domain/text-layout'
 import { EntityTypes } from '@asyra/utils'
 import {
@@ -26,6 +32,8 @@ export class BoardProjection {
 
   readonly nodes = new Map<string, BoardNode>()
 
+  readonly paths = new Map<string, ShapePath>()
+
   readonly outlines = new Map<string, readonly Point[]>()
 
   readonly worldNodes = new Map<string, BoardNode>()
@@ -41,6 +49,14 @@ export class BoardProjection {
   outlineBuilds = 0
 
   labelBuilds = 0
+
+  arrowPresentationBuilds = 0
+
+  readonly arrowPresentations = new Map<string, ArrowPresentation>()
+
+  private textLayouts = new Map<string, LabelLayout>()
+
+  private textDrafts = new Map<string, string>()
 
   private ids: readonly string[] = []
 
@@ -58,6 +74,8 @@ export class BoardProjection {
 
   readonly routes = new Map<string, ConnectionRoute>()
 
+  readonly routingWork = createRoutingWork()
+
   private obstacles = new BoundsIndex()
 
   private routeBounds = new BoundsIndex()
@@ -71,6 +89,82 @@ export class BoardProjection {
   reads = 0
 
   constructor(private core: Core) {}
+
+  getTextLayout(id: string) {
+    return this.nodes.get(id)?.kind === 'arrow'
+      ? this.arrowPresentations.get(id)?.label
+      : this.textLayouts.get(id)
+  }
+
+  setTextDraft(id: string, text: string | undefined) {
+    if (this.textDrafts.get(id) === text) {
+      return
+    }
+
+    if (text === undefined) {
+      this.textDrafts.delete(id)
+    } else {
+      this.textDrafts.set(id, text)
+    }
+
+    const node = this.nodes.get(id)
+
+    if (!node) {
+      return
+    }
+
+    const layout = this.prepareText(node)
+
+    this.core.updateLocalComputedData([
+      {
+        elementId: id,
+        values: {
+          labelLayout: layout,
+          editingText: text !== undefined
+        }
+      }
+    ])
+    this.prepareArrowText(id)
+  }
+
+  private prepareText(node: BoardNode) {
+    const editing = this.textDrafts.has(node.id)
+    const layout = prepareLabel(
+      editing
+        ? { ...node, text: this.textDrafts.get(node.id) as string }
+        : node,
+      this.core.measureText.bind(this.core),
+      editing
+    )
+
+    this.textLayouts.set(node.id, layout)
+    this.labelBuilds++
+
+    return layout
+  }
+
+  private prepareArrowText(id: string) {
+    const node = this.worldNodes.get(id),
+      route = this.routes.get(id)
+
+    if (!node || node.kind !== 'arrow' || !route) {
+      return
+    }
+
+    const presentation = prepareArrowPresentation(
+      route.points.map((p) => inversePoint(node, p)),
+      this.textLayouts.get(id),
+      node.labelPosition,
+      node.borderWidth,
+      this.textDrafts.has(id)
+    )
+
+    this.arrowPresentations.set(id, presentation)
+    this.arrowPresentationBuilds++
+    this.core.updateLocalComputedData([
+      { elementId: id, values: { arrowPresentation: presentation } }
+    ])
+  }
 
   getIds = () => this.ids
 
@@ -108,15 +202,17 @@ export class BoardProjection {
       { start: source, end: target, borderWidth: DEFAULT_VALUES.borderWidth },
       this.worldNodes,
       [
-        resolveAnchor(source, start, this.worldNodes),
-        resolveAnchor(target, end, this.worldNodes)
+        resolveAnchor(source, start, this.worldNodes, end),
+        resolveAnchor(target, end, this.worldNodes, start)
       ],
       (bounds) =>
         this.obstacles.query(bounds).flatMap((id) => {
           const obstacle = this.obstacles.get(id)
 
           return obstacle ? [{ id, bounds: obstacle }] : []
-        })
+        }),
+      [],
+      this.routingWork
     )
   }
 
@@ -178,6 +274,7 @@ export class BoardProjection {
   refresh(ids: readonly string[], fields = new Map<string, Set<string>>()) {
     let membership = false
     const arrows = new Set<string>()
+    const labels = new Set<string>()
     const poses = new Set<string>()
     const obstacleChanges = new Set<string>()
     const orderedParents = new Set<string>()
@@ -233,8 +330,10 @@ export class BoardProjection {
           this.frameIds.delete(id)
         }
 
-        const prepared: { shapeOutline?: Point[]; labelLayout?: LabelLayout } =
-          {}
+        const prepared: {
+          shapeOutline?: Point[]
+          labelLayout?: LabelLayout
+        } = {}
 
         if (
           !previous ||
@@ -244,24 +343,33 @@ export class BoardProjection {
           )
         ) {
           if (!['arrow', 'draw', 'group', 'text'].includes(node.kind)) {
-            prepared.shapeOutline = shapeOutline(node)
-            this.outlines.set(id, prepared.shapeOutline)
+            const shape = prepareShape(node)
+
+            prepared.shapeOutline = shape.shapeOutline
+            this.paths.set(id, shape.shapePath)
+            this.outlines.set(id, shape.shapeOutline)
             this.outlineBuilds++
           }
         }
 
         if (
           !previous ||
-          ['text', 'fontSize', 'width', 'height', 'verticalAlign'].some(
+          ['kind', 'text', 'fontSize', 'width', 'height', 'verticalAlign'].some(
             (key) =>
               previous[key as keyof BoardNode] !== node[key as keyof BoardNode]
           )
         ) {
-          prepared.labelLayout = prepareLabel(
-            node,
-            this.core.measureText.bind(this.core)
-          )
-          this.labelBuilds++
+          prepared.labelLayout = this.prepareText(node)
+        }
+
+        if (
+          node.kind === 'arrow' &&
+          (!previous ||
+            prepared.labelLayout ||
+            previous.labelPosition !== node.labelPosition ||
+            previous.borderWidth !== node.borderWidth)
+        ) {
+          labels.add(id)
         }
 
         if (Object.keys(prepared).length) {
@@ -280,7 +388,9 @@ export class BoardProjection {
         const bindingChanged =
           !previous ||
           !changedFields ||
-          ['start', 'end', 'points'].some((key) => changedFields.has(key))
+          ['start', 'end', 'points', 'waypoints'].some((key) =>
+            changedFields.has(key)
+          )
 
         if (
           !previous ||
@@ -293,6 +403,13 @@ export class BoardProjection {
 
         if (geometryChanged) {
           poses.add(id)
+        }
+
+        if (
+          previous &&
+          (previous.kind !== node.kind || previous.radius !== node.radius)
+        ) {
+          this.dependents.get(id)?.forEach((arrow) => arrows.add(arrow))
         }
 
         if (
@@ -338,8 +455,12 @@ export class BoardProjection {
         this.worldNodes.delete(id)
         this.geometry.delete(id)
         this.routes.delete(id)
+        this.arrowPresentations.delete(id)
+        this.textLayouts.delete(id)
+        this.textDrafts.delete(id)
         this.routeBounds.delete(id)
         obstacleChanges.add(id)
+        this.paths.delete(id)
         this.outlines.delete(id)
         if (previous) {
           this.children.get(previous.parentId)?.delete(id)
@@ -460,12 +581,18 @@ export class BoardProjection {
       const resolved = arrowEndpoints(node, this.worldNodes)
 
       this.geometry.set(id, resolved)
-      const route = routeConnection(node, this.worldNodes, resolved, (bounds) =>
-        this.obstacles.query(bounds).flatMap((id) => {
-          const obstacle = this.obstacles.get(id)
+      const route = routeConnection(
+        node,
+        this.worldNodes,
+        resolved,
+        (bounds) =>
+          this.obstacles.query(bounds).flatMap((id) => {
+            const obstacle = this.obstacles.get(id)
 
-          return obstacle ? [{ id, bounds: obstacle }] : []
-        })
+            return obstacle ? [{ id, bounds: obstacle }] : []
+          }),
+        node.waypoints.map((point) => transformRouteWaypoint(node, point)),
+        this.routingWork
       )
 
       this.routes.set(id, route)
@@ -488,11 +615,14 @@ export class BoardProjection {
         {
           elementId: id,
           values: {
-            resolvedPoints: points,
-            resolvedMidpoint: inversePoint(node, route.midpoint)
+            resolvedPoints: points
           }
         }
       ])
+    }
+
+    for (const id of new Set([...arrows, ...labels])) {
+      this.prepareArrowText(id)
     }
 
     for (const parent of orderedParents) {
@@ -599,8 +729,12 @@ export class BoardProjection {
     this.dependents.clear()
     this.geometry.clear()
     this.routes.clear()
+    this.arrowPresentations.clear()
+    this.textLayouts.clear()
+    this.textDrafts.clear()
     this.obstacles.clear()
     this.routeBounds.clear()
+    this.paths.clear()
     this.outlines.clear()
     this.worldNodes.clear()
     this.children.clear()

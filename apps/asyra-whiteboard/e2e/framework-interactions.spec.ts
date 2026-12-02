@@ -1,3 +1,4 @@
+import { selectionPaint } from './selection-paint'
 import { expect, test, type Page } from '@playwright/test'
 
 async function hasPreviewBorder(page: Page, x: number, y: number) {
@@ -59,23 +60,38 @@ test('live additive marquee uses the registered overlay and keeps the first obje
   await page.mouse.move(450, 200)
   await page.mouse.down()
   await page.mouse.move(650, 400, { steps: 5 })
-  await expect(page.locator('[data-selection-outline]')).toHaveCount(2)
+  await expect(
+    page.getByRole('button', { name: 'Group selection', exact: true })
+  ).toBeVisible()
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
   await expect(page.locator('[data-drawing-preview]')).toHaveCount(1)
   await expect(page.locator('svg[data-drawing-preview]')).toHaveCount(0)
-  const first = page.locator('[data-selection-outline]').first()
 
-  await expect(first).toHaveCSS('left', '200px')
+  expect(Math.abs((await selectionPaint(page))[0].x - 200)).toBeLessThanOrEqual(
+    1
+  )
   await expect.poll(() => hasPreviewBorder(page, 650, 400)).toBe(true)
   await page.screenshot({ path: info.outputPath('live-marquee.png') })
   await page.mouse.up()
   await page.keyboard.up('Shift')
   await expect(page.locator('[data-drawing-preview]')).toHaveCount(0)
   await expect.poll(() => hasPreviewBorder(page, 450, 200)).toBe(false)
+  const selected = (await selectionPaint(page))[0]
+
+  expect(Math.abs(selected.x - 200)).toBeLessThanOrEqual(2)
+  expect(Math.abs(selected.width - 400)).toBeLessThanOrEqual(2)
   await page.keyboard.press('Delete')
-  await expect(page.getByLabel('Object navigation')).toContainText('1 objects')
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('1 objects')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(page.locator('[data-selection-outline]')).toHaveCount(2)
-  await expect(first).toHaveCSS('left', '200px')
+  await expect(
+    page.getByRole('button', { name: 'Group selection', exact: true })
+  ).toBeVisible()
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
+  expect(Math.abs((await selectionPaint(page))[0].x - 200)).toBeLessThanOrEqual(
+    1
+  )
 })
 
 test('middle-button pan and history interruption share the native input lifecycle', async ({
@@ -87,10 +103,9 @@ test('middle-button pan and history interruption share the native input lifecycl
   await page.mouse.down({ button: 'middle' })
   await page.mouse.move(700, 550, { steps: 5 })
   await page.mouse.up({ button: 'middle' })
-  await expect(page.locator('[data-selection-outline]')).toHaveCSS(
-    'left',
-    '400px'
-  )
+  await expect
+    .poll(async () => Math.abs((await selectionPaint(page))[0].x - 400))
+    .toBeLessThanOrEqual(1)
   await page.mouse.down({ button: 'middle' })
   await page.mouse.move(600, 500, { steps: 5 })
   await page.mouse.up({ button: 'middle' })
@@ -100,7 +115,9 @@ test('middle-button pan and history interruption share the native input lifecycl
   await expect(page.getByLabel('X', { exact: true })).toHaveValue('450')
   await page.keyboard.press('Control+z')
   await page.mouse.up()
-  await expect(page.getByLabel('Object navigation')).toContainText('0 objects')
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('0 objects')
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
   await expect(page.getByLabel('X', { exact: true })).toHaveValue('300')
   await page.screenshot({ path: info.outputPath('history-interruption.png') })

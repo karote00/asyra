@@ -160,7 +160,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "4bf064abeae50392f10e2c7dd52ae53541c6328d301e92e385aab8159b29ce50",
+        "contract": "7a970efe8c4cf2cedeb9cacf74c881294b0b40599d089b549ed214aa94c34849",
         "guide": "b9e7ff8e3337a63aaba2da4164cb56d8d82503f7223ce22c93736569a878aaa5",
         "manifest": "c95c7abedbdc7df6083499afb9f6268f44a6a35753c8855993ec803f33b1199a"
       },
@@ -285,7 +285,7 @@
         "./canvas-pipeline-debugger"
       ],
       "sourceDigests": {
-        "contract": "26a67776e5b11513f8520577ddd7cfea25dcec45af2ffdd12cf5930223a5d425",
+        "contract": "0b7e5531b58b97095cd180b47a75d4ad9120d9b276bd1c66897c327ed7f5ad09",
         "guide": "4365de7999d88314d240e8240083c3636217fdad4443b515ad7bab85b57c8baf",
         "manifest": "a155403e7e2e415400dcb21da0cd38fe2696a0f4860504dc7fa9d8870c5eb4d8"
       },
@@ -305,7 +305,7 @@
         "./testing"
       ],
       "sourceDigests": {
-        "contract": "7962e836bcf6e5853c60cf805c5ef59c7931a444bead5572d7f18d6a62b0fd12",
+        "contract": "5f7a0e8444e9bda31ea3c81881d428cf8b85a2a205a4cc1b4100abfa4408e2cd",
         "guide": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",
         "manifest": "2e3dc58eefc4e8cd27ff0e6732c97193e6155f70462266d5d1877a3a3385cb10"
       },
@@ -326,7 +326,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "a03c25a0b8f378dd4e2322add6ceea8c9a2a915fa36d9d54c3e4758c4524c170",
+        "contract": "51b92039854207293e5c3becafa769fcc5a2b34e836fa1fba9ac87a2da0c2b75",
         "guide": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",
         "manifest": "03ca5bc3285a0fd698753ae7d46b91ddb2178a2c15873e051f2b8f8774615994"
       },

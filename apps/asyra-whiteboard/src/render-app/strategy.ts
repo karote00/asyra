@@ -1,16 +1,19 @@
 import { dottedPoints } from '../domain/outline'
-import type { LabelLayout } from '../domain/text-layout'
+import {
+  placedLabel,
+  contentLocalBounds,
+  type BoardRenderValues
+} from '../domain/content-bounds'
 import type { Assets } from '../assets/store'
 import type { EngineNeutralRenderStrategy, RenderGraphics } from '@asyra/core'
 import { setElementGeometryLocalBounds } from '@asyra/utils'
-import type { BoardValues, Point } from '../domain/model'
-
-const ARROW_LABEL_PADDING = { x: 4, y: 2 }
+import { isFillVisible, type BoardValues, type Point } from '../domain/model'
 
 function strokePolyline(
   g: RenderGraphics,
   points: readonly Point[],
-  data: BoardValues
+  data: BoardValues,
+  offset = 0
 ) {
   if (
     points.length < 2 ||
@@ -37,7 +40,7 @@ function strokePolyline(
   }
 
   if (data.borderStyle === 'dotted') {
-    for (const point of dottedPoints(points, data.borderWidth * 3)) {
+    for (const point of dottedPoints(points, data.borderWidth * 3, offset)) {
       g.circle(point.x, point.y, data.borderWidth / 2).fill({
         color: data.border
       })
@@ -58,7 +61,7 @@ function strokePolyline(
   } else {
     const dash = data.borderWidth * 4
     const gap = data.borderWidth * 2
-    let phase = 0
+    let phase = offset % (dash + gap)
     let penDown = false
 
     for (let i = 1; i < points.length; i++) {
@@ -104,20 +107,15 @@ function strokePolyline(
     }
   }
 
-  g.stroke({ color: data.border, width: data.borderWidth })
+  g.stroke({
+    color: data.border,
+    width: data.borderWidth,
+    join: data.kind === 'arrow' ? 'round' : 'miter'
+  })
 }
 
 export const createBoardStrategy =
-  (
-    assets?: Assets
-  ): EngineNeutralRenderStrategy<
-    BoardValues & {
-      resolvedPoints?: Point[]
-      resolvedMidpoint?: Point
-      shapeOutline?: Point[]
-      labelLayout?: LabelLayout
-    }
-  > =>
+  (assets?: Assets): EngineNeutralRenderStrategy<BoardRenderValues> =>
   (g, data) => {
     g.clear()
     g.transformGroup = data.kind === 'frame'
@@ -125,64 +123,11 @@ export const createBoardStrategy =
     g.y = data.y
     g.rotation = data.rotation
     g.alpha = data.opacity
-    let labelLayout = data.labelLayout
-
-    if (data.kind === 'arrow' && data.resolvedPoints?.length === 0) {
-      labelLayout = undefined
-    }
-
-    if (data.kind === 'arrow' && labelLayout && data.resolvedMidpoint) {
-      labelLayout = {
-        ...labelLayout,
-        x: data.resolvedMidpoint.x - labelLayout.width / 2,
-        y: data.resolvedMidpoint.y - labelLayout.height / 2
-      }
-    }
+    const labelLayout = placedLabel(data)
 
     setElementGeometryLocalBounds(
       g as Parameters<typeof setElementGeometryLocalBounds>[0],
-      (() => {
-        const points = data.resolvedPoints ?? data.points
-
-        if ((data.kind === 'arrow' || data.kind === 'draw') && points.length) {
-          const bounds = points.reduce(
-            (box, p) => ({
-              minX: Math.min(box.minX, p.x),
-              minY: Math.min(box.minY, p.y),
-              maxX: Math.max(box.maxX, p.x),
-              maxY: Math.max(box.maxY, p.y)
-            }),
-            { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
-          )
-
-          if (labelLayout?.text) {
-            const padding =
-              data.kind === 'arrow' ? ARROW_LABEL_PADDING : { x: 0, y: 0 }
-
-            bounds.minX = Math.min(bounds.minX, labelLayout.x - padding.x)
-            bounds.minY = Math.min(bounds.minY, labelLayout.y - padding.y)
-            bounds.maxX = Math.max(
-              bounds.maxX,
-              labelLayout.x + labelLayout.width + padding.x
-            )
-            bounds.maxY = Math.max(
-              bounds.maxY,
-              labelLayout.y + labelLayout.height + padding.y
-            )
-          }
-
-          const margin = Math.max(12, data.borderWidth * 4)
-
-          return {
-            x: bounds.minX - margin,
-            y: bounds.minY - margin,
-            width: bounds.maxX - bounds.minX + margin * 2,
-            height: bounds.maxY - bounds.minY + margin * 2
-          }
-        }
-
-        return { x: 0, y: 0, width: data.width, height: data.height }
-      })()
+      contentLocalBounds(data, labelLayout)
     )
     g.hitArea = {
       contains: (x: number, y: number) =>
@@ -191,73 +136,46 @@ export const createBoardStrategy =
     if (data.kind === 'draw' || data.kind === 'arrow') {
       const points = data.resolvedPoints ?? data.points
 
-      strokePolyline(g, points, data)
-      if (
-        data.kind === 'arrow' &&
-        points.length > 1 &&
-        data.borderStyle !== 'none'
-      ) {
-        const a = points.at(-2),
-          b = points.at(-1)
-
-        if (!a || !b) {
-          return
+      if (data.kind === 'arrow') {
+        for (const path of data.arrowPresentation?.paths ?? []) {
+          strokePolyline(g, path.points, data, path.offset)
         }
+      } else {
+        strokePolyline(g, points, data)
+      }
 
-        const angle = Math.atan2(b.y - a.y, b.x - a.x)
-        const length = Math.max(12, data.borderWidth * 4)
-
-        strokePolyline(
-          g,
-          [
-            {
-              x: b.x - length * Math.cos(angle - 0.5),
-              y: b.y - length * Math.sin(angle - 0.5)
-            },
-            b,
-            {
-              x: b.x - length * Math.cos(angle + 0.5),
-              y: b.y - length * Math.sin(angle + 0.5)
-            }
-          ],
-          { ...data, borderStyle: 'solid' }
-        )
+      if (data.kind === 'arrow' && data.borderStyle !== 'none') {
+        for (const path of data.arrowPresentation?.head ?? []) {
+          strokePolyline(g, path.points, { ...data, borderStyle: 'solid' })
+        }
       }
     } else if (data.kind !== 'text' && data.shapeOutline?.length) {
-      const first = data.shapeOutline[0]
+      g.poly(data.shapeOutline, true)
 
-      if (first) {
-        g.moveTo(first.x, first.y)
-        data.shapeOutline
-          .slice(1)
-          .forEach((point) => g.lineTo(point.x, point.y))
-        g.closePath()
-      }
-
-      if (data.kind === 'image') {
+      if (data.kind === 'image' && isFillVisible(data)) {
         if (!assets) {
           throw new Error('Image provider is missing')
         }
 
         g.fill(assets.get(data.assetId).fill.style)
-      } else if (data.fill !== 'none') {
+      } else if (data.kind !== 'image' && isFillVisible(data)) {
         g.fill({ color: data.fill, alpha: data.fillOpacity })
       }
 
-      strokePolyline(g, data.shapeOutline, data)
+      if (
+        data.borderStyle === 'solid' &&
+        data.border !== 'none' &&
+        data.borderWidth > 0
+      ) {
+        g.poly(data.shapeOutline, true)
+        g.stroke({ color: data.border, width: data.borderWidth, join: 'round' })
+      } else if (data.shapeOutline) {
+        strokePolyline(g, data.shapeOutline, data)
+      }
     }
 
-    if (labelLayout?.text) {
+    if (labelLayout?.text && !data.editingText) {
       const layout = labelLayout
-
-      if (data.kind === 'arrow') {
-        g.rect(
-          layout.x - ARROW_LABEL_PADDING.x,
-          layout.y - ARROW_LABEL_PADDING.y,
-          layout.width + ARROW_LABEL_PADDING.x * 2,
-          layout.height + ARROW_LABEL_PADDING.y * 2
-        ).fill({ color: '#ffffff' })
-      }
 
       g.text(
         {

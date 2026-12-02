@@ -58,7 +58,7 @@ it('invalidates an arrow subscriber when its target moves without rebuilding unr
   }
 })
 
-it('measures wrapped arrow text once per layout change and reuses it while routing', async () => {
+it('measures arrow text once per layout change and reuses it while routing', async () => {
   const session = createSession()
 
   try {
@@ -76,13 +76,13 @@ it('measures wrapped arrow text once per layout change and reuses it while routi
     expect(session.core.getElementComputedData(id)?.labelLayout).toMatchObject({
       width: 60
     })
-    expect(measure).toHaveBeenCalledTimes(2)
+    expect(measure).toHaveBeenCalledTimes(1)
     session.commands.preview([{ id, values: { x: 100 } }])
     session.commands.restorePreview([id])
     session.commands.update([id], { border: '#ff0000' })
-    expect(measure).toHaveBeenCalledTimes(2)
+    expect(measure).toHaveBeenCalledTimes(1)
     session.commands.update([id], { text: 'Changed' })
-    expect(measure).toHaveBeenCalledTimes(4)
+    expect(measure).toHaveBeenCalledTimes(2)
   } finally {
     await session.dispose()
   }

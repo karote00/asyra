@@ -68,7 +68,7 @@ for (const count of [100, 1000, 10000]) {
       buffer: Buffer.from(JSON.stringify(fixture))
     })
     await expect(
-      page.getByRole('navigation', { name: 'Object navigation' })
+      page.getByRole('status', { name: 'Board objects' })
     ).toContainText(`${count} objects`, { timeout: 30000 })
     const importMs = Date.now() - started
     const editStart = Date.now()
@@ -91,7 +91,7 @@ for (const count of [100, 1000, 10000]) {
 
     await page.reload()
     await expect(
-      page.getByRole('navigation', { name: 'Object navigation' })
+      page.getByRole('status', { name: 'Board objects' })
     ).toContainText(`${count} objects`, { timeout: 30000 })
     const recoveryMs = Date.now() - recoveryStart
 

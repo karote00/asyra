@@ -11,14 +11,19 @@ export interface LabelLayout extends Record<string, unknown> {
 
 export function prepareLabel(
   node: BoardValues,
-  measure: Core['measureText']
+  measure: Core['measureText'],
+  editing = false
 ): LabelLayout {
   const width = Math.max(0, node.width - 16),
     height = Math.max(0, node.height - 16),
     lineHeight = node.fontSize * 1.3
   const empty = { text: '', x: 8, y: 8, width, height, lineHeight }
 
-  if (!node.text || width < 1 || height < lineHeight) {
+  if (
+    !editing &&
+    (!node.text ||
+      (node.kind !== 'arrow' && (width < 1 || height < lineHeight)))
+  ) {
     return empty
   }
 
@@ -30,12 +35,28 @@ export function prepareLabel(
     letterSpacing: 0,
     lineHeight
   }
+
+  if (node.kind === 'arrow') {
+    const measured = measure({ text: node.text, ...typography })
+
+    return {
+      text: measured.lines.join('\n'),
+      x: 0,
+      y: 0,
+      width: editing ? Math.max(node.fontSize, measured.width) : measured.width,
+      height: Math.max(editing ? 1 : 0, measured.lines.length) * lineHeight,
+      lineHeight
+    }
+  }
+
   const measured = measure({ text: node.text, width, ...typography })
-  const lines = measured.lines.slice(0, Math.floor(height / lineHeight))
+  const lines = measured.lines.slice(
+    0,
+    Math.max(editing ? 1 : 0, Math.floor(height / lineHeight))
+  )
   const text = lines.join('\n')
-  const fittedWidth =
-    node.kind === 'arrow' ? measure({ text, ...typography }).width : width
-  const fittedHeight = lines.length * lineHeight
+  const fittedWidth = editing ? Math.max(node.fontSize, width) : width
+  const fittedHeight = Math.max(editing ? 1 : 0, lines.length) * lineHeight
   let y = 8
 
   if (node.verticalAlign === 'middle') {

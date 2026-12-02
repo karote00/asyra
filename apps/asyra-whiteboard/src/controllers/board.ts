@@ -1,5 +1,13 @@
+import { createTextEditing, type TextDraft } from '../common-apis/text-edit'
 import { PREVIEW_PROPERTY } from '../config/system-properties'
-import { SharedDataChannelNames, type SelectionChange } from '@asyra/utils'
+import {
+  SharedDataChannelNames,
+  calculateZoomToCenter,
+  type SelectionChange,
+  type Rect
+} from '@asyra/utils'
+import { zoomFit } from '../common-apis/viewport'
+import { MAX_ZOOM } from '../config/navigation'
 import type { ResizeHandle } from '../domain/transform'
 import type { ClipboardNode } from '../common-apis/board'
 import { PresetSystemPropertyKeys, SelectionChannels } from '@asyra/preset'
@@ -24,6 +32,7 @@ export const TOOL_IDS = [
 export type Tool = (typeof TOOL_IDS)[number]
 export interface ViewState {
   tool: Tool
+  panning: boolean
   selected: readonly string[]
   zoom: number
   camera: Point
@@ -35,14 +44,22 @@ export interface ViewState {
     points: readonly Point[]
     blocked?: boolean
   } | null
-  draft: { id: string; text: string } | null
+  draft: TextDraft | null
 }
 
 export function createBoardController(
-  session: ReturnType<typeof createSession>
+  session: ReturnType<typeof createSession>,
+  viewport: () => Rect | null = () => {
+    const bounds = session.core.getCanvasBounds()
+
+    return bounds
+      ? { x: 0, y: 0, width: bounds.width, height: bounds.height }
+      : null
+  }
 ) {
   let state: ViewState = {
     tool: 'select',
+    panning: false,
     selected: session.core.getSelectedElementIds(),
     zoom:
       session.core.getSystemProperty<number>(PresetSystemPropertyKeys.ZOOM) ??
@@ -148,12 +165,14 @@ export function createBoardController(
     }
   }
 
+  const textEditing = createTextEditing(session, (draft) => set('draft', draft))
+
   const operations = createInteractionOperations(session, {
     get: (key) => state[key],
 
     set
   })
-  const { world, hit, moved, camera } = operations
+  const { world, moved, camera } = operations
   const interaction = registerBoardInteraction(session.core, operations)
   const transfer = registerBoardTasks(session, world)
 
@@ -188,6 +207,10 @@ export function createBoardController(
         return
       }
 
+      if (state.draft && !textEditing.finish()) {
+        return
+      }
+
       if (interaction.active()) {
         return controller.cancel().then(() => set('tool', tool))
       }
@@ -203,11 +226,21 @@ export function createBoardController(
       return run(() => session.commands.update(state.selected, patch))
     },
 
+    setFillVisibility(visible: boolean) {
+      return run(() =>
+        session.commands.setFillVisibility(state.selected, visible)
+      )
+    },
+
     pan(dx: number, dy: number) {
       camera({ x: state.camera.x + dx, y: state.camera.y + dy })
     },
 
     zoom(scale: number, anchor?: Point) {
+      if (!Number.isFinite(scale) || scale <= 0) {
+        return
+      }
+
       const bounds = session.core.getCanvasBounds()
 
       const center =
@@ -218,17 +251,58 @@ export function createBoardController(
         return
       }
 
-      const next = Math.max(0.1, Math.min(8, scale))
-      const p = world(center)
+      const next = Math.min(MAX_ZOOM, scale)
+      const { position } = calculateZoomToCenter({
+        currentScale: state.zoom,
+        currentPosition: state.camera,
+        nextScale: next,
+        center
+      })
 
-      camera({ x: center.x - p.x * next, y: center.y - p.y * next }, next)
+      if (Number.isFinite(position.x) && Number.isFinite(position.y)) {
+        camera({ ...position }, next)
+      }
     },
 
-    begin: (screen: Point, shift = false, pan = false) =>
-      interaction.start({ kind: 'canvas', screen, shift, pan }),
+    setPanning: (active: boolean) => set('panning', active),
+
+    zoomIn: () => controller.zoom(state.zoom * 1.2),
+
+    zoomOut: () => controller.zoom(state.zoom / 1.2),
+
+    zoomReset: () => controller.zoom(1),
+
+    editSelected: () => {
+      if (state.selected.length === 1) {
+        controller.edit()
+      }
+    },
+
+    bringToFront: () => controller.order('front'),
+
+    sendToBack: () => controller.order('back'),
+
+    zoomFit: () => run(() => zoomFit(session, viewport())),
+
+    zoomSelection: () =>
+      run(() => zoomFit(session, viewport(), state.selected)),
+
+    begin: (screen: Point, shift = false, pan = false, clickCount = 1) =>
+      interaction.start({
+        kind: 'canvas',
+        screen,
+        shift,
+        pan: pan || state.panning,
+        clickCount
+      }),
 
     beginConnection: (side: ConnectionSide, screen: Point) =>
       interaction.start({ kind: 'connect', side, screen }),
+
+    beginSegment: (segment: number, screen: Point) =>
+      interaction.start({ kind: 'segment', segment, screen }),
+
+    beginLabel: (screen: Point) => interaction.start({ kind: 'label', screen }),
 
     beginEndpoint: (kind: 'start' | 'end') =>
       interaction.start({ kind, screen: { x: 0, y: 0 } }),
@@ -245,8 +319,20 @@ export function createBoardController(
     end: (screen: Point, shift = false) =>
       interaction.end({ kind: 'canvas', screen, shift }),
 
+    async escape() {
+      if (interaction.active() || state.draft) {
+        await controller.cancel()
+
+        return
+      }
+
+      select([])
+    },
+
+    cancelInteraction: () => interaction.cancel(),
+
     cancel() {
-      set('draft', null)
+      textEditing.cancel()
 
       return interaction.cancel()
     },
@@ -257,31 +343,18 @@ export function createBoardController(
       }
 
       const node = screen
-        ? hit(world(screen))
+        ? operations.textTarget(screen)
         : session.projection.get(state.selected[0] ?? '')
 
-      if (node) {
+      if (node && node.kind !== 'group') {
         select([node.id])
-        set('draft', { id: node.id, text: node.text })
+        textEditing.begin(node.id)
       }
     },
 
-    draft(text: string) {
-      if (state.draft) {
-        set('draft', { ...state.draft, text })
-      }
-    },
+    draft: textEditing.update,
 
-    commitText() {
-      const draft = state.draft
-
-      if (draft) {
-        run(() => {
-          session.commands.update([draft.id], { text: draft.text })
-          set('draft', null)
-        })
-      }
-    },
+    commitText: textEditing.finish,
 
     remove() {
       run(() =>
@@ -294,6 +367,7 @@ export function createBoardController(
     },
 
     async undo() {
+      textEditing.cancel()
       try {
         await session.undo()
       } catch (e) {
@@ -302,6 +376,7 @@ export function createBoardController(
     },
 
     async redo() {
+      textEditing.cancel()
       try {
         await session.redo()
       } catch (e) {
@@ -319,51 +394,6 @@ export function createBoardController(
       run(() =>
         session.commands.selectResult(() => session.commands.paste(clipboard))
       )
-    },
-
-    navigate(direction: number) {
-      const ids = session.projection.getIds()
-
-      if (!ids.length) {
-        return
-      }
-
-      const index = ids.indexOf(state.selected[0] ?? '')
-      const id = ids[(index + direction + ids.length) % ids.length]
-
-      if (id) {
-        select([id])
-        const viewport = session.core.getCanvasBounds()
-        const node = session.projection.worldNodes.get(id)
-
-        if (!viewport || !node) {
-          return
-        }
-
-        const endpoints = session.projection.geometry.get(id)
-        let center = {
-          x:
-            node.x +
-            (Math.cos(node.rotation) * node.width) / 2 -
-            (Math.sin(node.rotation) * node.height) / 2,
-          y:
-            node.y +
-            (Math.sin(node.rotation) * node.width) / 2 +
-            (Math.cos(node.rotation) * node.height) / 2
-        }
-
-        if (endpoints) {
-          center = {
-            x: (endpoints[0].x + endpoints[1].x) / 2,
-            y: (endpoints[0].y + endpoints[1].y) / 2
-          }
-        }
-
-        camera({
-          x: viewport.width / 2 - center.x * state.zoom,
-          y: viewport.height / 2 - center.y * state.zoom
-        })
-      }
     },
 
     selectAll() {
@@ -393,12 +423,31 @@ export function createBoardController(
     },
 
     async copyToClipboard() {
+      if (!state.selected.length) {
+        return
+      }
+
       try {
         await transfer({ kind: 'copy' })
         set('status', 'Copied')
       } catch (error) {
         if (!disposed) {
           set('status', `Copy failed: ${String(error)}`)
+        }
+      }
+    },
+
+    async cutToClipboard() {
+      if (session.readOnly || !state.selected.length) {
+        return
+      }
+
+      try {
+        await transfer({ kind: 'cut' })
+        set('status', 'Cut')
+      } catch (error) {
+        if (!disposed) {
+          set('status', `Cut failed: ${String(error)}`)
         }
       }
     },
@@ -464,6 +513,7 @@ export function createBoardController(
       return
     }
 
+    textEditing.cancel()
     disposed = true
     releaseSelection()
     releasePublication()

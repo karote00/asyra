@@ -98,6 +98,7 @@ export type RenderEngineStrokeOperation = Readonly<{
   type: 'stroke'
   paint: RenderEnginePaint
   width: number
+  join?: 'miter' | 'round' | 'bevel'
 }>
 
 export type RenderEngineTextOperation = Readonly<{

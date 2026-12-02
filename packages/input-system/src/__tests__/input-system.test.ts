@@ -58,7 +58,7 @@ describe('InputSystem', () => {
 
     inputSystem.attachBrowserHost(window, canvas)
 
-    expect(addEventListenerSpy).toHaveBeenCalledTimes(6)
+    expect(addEventListenerSpy).toHaveBeenCalledTimes(7)
     expect(addEventListenerSpy).toHaveBeenCalledWith(
       'keydown',
       expect.any(Function)
@@ -128,8 +128,8 @@ describe('InputSystem', () => {
     inputSystem.switchWatchedElement(second)
 
     expect(firstRemoveSpy).toHaveBeenCalledTimes(5)
-    expect(removeEventListenerSpy).toHaveBeenCalledTimes(6)
-    expect(nextWindowAdd).toHaveBeenCalledTimes(6)
+    expect(removeEventListenerSpy).toHaveBeenCalledTimes(7)
+    expect(nextWindowAdd).toHaveBeenCalledTimes(7)
     expect(secondAdd).toHaveBeenCalledTimes(5)
   })
 
@@ -147,7 +147,7 @@ describe('InputSystem', () => {
 
     inputSystem.dispose()
 
-    expect(removeEventListenerSpy).toHaveBeenCalledTimes(6)
+    expect(removeEventListenerSpy).toHaveBeenCalledTimes(7)
     expect(removeEventListenerSpy).toHaveBeenCalledWith(
       'keyup',
       expect.any(Function),
@@ -232,7 +232,6 @@ describe('InputSystem', () => {
   })
 
   it('should start timer for non-modifier keys', () => {
-    vi.spyOn(keyMap, 'isModifierKeys').mockReturnValue(false)
     const event = new KeyboardEvent('keydown', { code: 'KeyA' })
 
     Object.defineProperty(event, 'target', { value: mockHTMLElement })
@@ -248,7 +247,6 @@ describe('InputSystem', () => {
   })
 
   it('should not start timer for modifier keys', () => {
-    vi.spyOn(keyMap, 'isModifierKeys').mockReturnValue(true)
     const event = new KeyboardEvent('keydown', { code: 'ShiftLeft' })
 
     Object.defineProperty(event, 'target', { value: mockHTMLElement })
