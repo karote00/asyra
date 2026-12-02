@@ -407,3 +407,18 @@ lint/types, naming, task preflight and immutable installation. The security gate
 passes with retained transitive-only advisories. Whiteboard qualification inputs
 are unchanged; its existing App/SDK evidence remains applicable. Current-head CI
 and merge remain the delivery gate.
+
+The full repository-script gate exposes two stale test assumptions: Whiteboard's
+dedicated Playwright directory is absent from the placement allowlist, and
+artifact selection assumes exactly one browser case per App after Sim added a
+second case. Both formal tests fail before correction. Add the existing
+Whiteboard E2E owner while retaining a negative misplaced-source fixture, and
+check every browser case's selection plus complete owner coverage without
+requiring one case per owner. Restrict this correction to these two formal tests;
+artifact target registration and production verification behavior stay unchanged.
+
+Both corrected formal files pass all 14 cases. The full repository-script gate
+passes 661 cases with one existing installer qualification skip, followed by all
+four workspace-build checks. Scoped lint and naming pass. The original
+failure evidence and current results are retained in
+tmp/framework-alignment/shared-{regression-red,regression-green,scripts-full}.log.

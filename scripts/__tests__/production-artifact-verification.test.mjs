@@ -76,7 +76,8 @@ for (let mask = 1; mask < 8; mask++) {
       'Asyra FieldScope': 'asyra-fieldscope'
     }
 
-    assert.equal(titles.length, Object.keys(owners).length)
+    const coveredOwners = new Set()
+
     for (const title of titles) {
       const owner = Object.entries(owners).find(([label]) =>
         title.startsWith(`${label} production `)
@@ -86,8 +87,11 @@ for (let mask = 1; mask < 8; mask++) {
         owner,
         'Every browser case must have an explicit selection owner'
       )
+      coveredOwners.add(owner)
       assert.equal(pattern.test(title), selected.includes(owner), title)
     }
+
+    assert.deepEqual([...coveredOwners].sort(), Object.values(owners).sort())
   })
 }
 

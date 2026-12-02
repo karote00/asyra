@@ -25,6 +25,7 @@ const dedicatedE2ERoots = [
   'apps/asyra-design/e2e/',
   'apps/asyra-fieldscope/e2e/',
   'apps/asyra-office/e2e/',
+  'apps/asyra-whiteboard/e2e/',
   'apps/starter-app/e2e/',
   'create-app/asyra-design/template/e2e/'
 ]
@@ -79,6 +80,8 @@ test('placement checks exclude linked checkouts while retaining maintained sourc
     'packages/example/src/misplaced.test.ts',
     'packages/example/src/__tests__/valid.test.ts',
     'apps/starter-app/e2e/valid.spec.ts',
+    'apps/asyra-whiteboard/e2e/valid.spec.ts',
+    'apps/asyra-whiteboard/src/misplaced.test.ts',
     'create-app/asyra-design/template/src/misplaced.test.ts'
   ]) {
     const destination = path.join(fixtureRoot, file)
@@ -88,6 +91,7 @@ test('placement checks exclude linked checkouts while retaining maintained sourc
   }
 
   assert.deepEqual((await collectMisplacedTestFiles(fixtureRoot)).sort(), [
+    'apps/asyra-whiteboard/src/misplaced.test.ts',
     'create-app/asyra-design/template/src/misplaced.test.ts',
     'packages/example/src/misplaced.test.ts'
   ])
