@@ -1,3 +1,4 @@
+import { captureReviewImage } from './renderer-environment'
 import { expect, test } from '@playwright/test'
 
 test('deflects and releases one anchored greenhouse leaflet', async ({
@@ -5,8 +6,11 @@ test('deflects and releases one anchored greenhouse leaflet', async ({
 }, info) => {
   test.setTimeout(120_000)
   await page.goto('/?workspace=robot')
-  await page.getByRole('button', { name: '到行首開始固定站姿驗證' }).click()
+  await page.getByRole('button', { name: '試彎果梗' }).click()
   const panel = page.locator('.harvester .bench-panel:not(:disabled)')
+
+  await panel.getByRole('heading', { name: '果梗彎曲測試' }).waitFor()
+  await panel.getByText('手動操控', { exact: true }).click()
 
   await panel
     .getByRole('combobox', { name: '目標果實' })
@@ -24,18 +28,18 @@ test('deflects and releases one anchored greenhouse leaflet', async ({
   }
 
   expect(Number(await status.getAttribute('data-offset'))).toBeGreaterThan(0)
-  await page
-    .locator('.scene-workspace')
-    .screenshot({ path: info.outputPath('held.png') })
+  await captureReviewImage(page.locator('.scene-workspace'), info, 'held.png')
   await panel.getByRole('button', { name: '放開葉片' }).click()
   await expect(status).toHaveAttribute('data-phase', 'restored', {
     timeout: 20_000
   })
   await expect(status).toHaveAttribute('data-leaf', leaf)
   await expect(status).toHaveAttribute('data-offset', '0')
-  await page
-    .locator('.scene-workspace')
-    .screenshot({ path: info.outputPath('restored.png') })
+  await captureReviewImage(
+    page.locator('.scene-workspace'),
+    info,
+    'restored.png'
+  )
   await panel
     .getByRole('combobox', { name: '部位', exact: true })
     .selectOption({ label: '右後' })

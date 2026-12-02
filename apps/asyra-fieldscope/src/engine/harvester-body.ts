@@ -125,7 +125,8 @@ export function assembleChassis(machine: T.Group) {
   const chassis = new T.Group()
 
   machine.add(chassis)
-  panel(chassis, [0, 0.625, 0], [0.55, 0.169, 0.94], 0.029, graphite)
+  panel(chassis, [0, 0.625, 0], [0.55, 0.169, 0.94], 0.029, graphite).name =
+    'chassis-shell'
   for (const end of [-1, 1]) {
     panel(chassis, [0, 0.636, end * 0.461], [0.572, 0.166, 0.079], 0.029, ivory)
     panel(

@@ -1,10 +1,25 @@
-import { Mesh, Box3, Matrix4, Quaternion, Triangle, Vector3 } from 'three'
+import {
+  Mesh,
+  Box3,
+  Matrix4,
+  Quaternion,
+  Raycaster,
+  Triangle,
+  Vector3
+} from 'three'
 import { readFile } from 'node:fs/promises'
+import { OBB } from 'three/examples/jsm/math/OBB.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { createLayout } from '../../domain/greenhouse'
 import { DEFAULT_CONFIGURATION } from '../../domain/farm-configuration'
 import {
   advance,
+  aimPoses,
+  harvestToolScale,
+  trayHeight,
+  walkingFootprint,
+  type Session,
   initialSession,
   gripX,
   toolPoint
@@ -12,11 +27,18 @@ import {
 import { SiteGeometry } from '../../render-app/site-geometry'
 import { INITIAL_VIEW, buildSiteMeshes } from '../../render-app/site-projection'
 import { assembleHarvester } from '../harvester-rig'
-import { harvestCandidates, selectHarvestStation } from '../harvester-field'
+import {
+  harvestCandidates,
+  selectHarvestStation,
+  separateHarvestFruit
+} from '../harvester-field'
 import { separateLeaf } from '../harvester-leaf'
-import { createHarvestClearance } from '../harvester-clearance'
+import {
+  createHarvestClearance,
+  sampleHarvestPath
+} from '../harvester-clearance'
 
-async function fixture() {
+async function prepareGreenhouse() {
   const bytes = await readFile(
     new URL('../../../design/arm-study/arm.glb', import.meta.url)
   )
@@ -24,7 +46,6 @@ async function fixture() {
     Uint8Array.from(bytes).buffer,
     ''
   )
-  const rig = assembleHarvester(scene)
   const geometry = new SiteGeometry()
   const site = geometry.prepareScene(
     DEFAULT_CONFIGURATION,
@@ -40,7 +61,16 @@ async function fixture() {
     throw new Error('Expected in-bay operating station')
   }
 
-  return { rig, site, station }
+  return { scene, site, station }
+}
+
+let greenhouse: ReturnType<typeof prepareGreenhouse> | undefined
+
+async function fixture() {
+  // Share the authored crop and unloaded model; each case owns its articulated hierarchy.
+  const { scene, site, station } = await (greenhouse ??= prepareGreenhouse())
+
+  return { rig: assembleHarvester(scene.clone(true)), site, station }
 }
 
 it('keeps blocked crop approaches on their last accepted pose and admits folded travel', async () => {
@@ -97,6 +127,75 @@ it('blocks a thin net crossed between two disjoint walking endpoints in either d
   expect(guard.check(end, start)).toBe('net')
 })
 
+it('rejects separated source faces before triangle tests and reuses their bounds across probes', async () => {
+  const { site, rig, station } = await fixture()
+  const net = site.meshes.find((mesh) => mesh.layer === 'net')
+
+  if (!net) {
+    throw new Error('Missing net geometry')
+  }
+
+  // Both faces share a source leaf. The arm moves through its empty middle.
+  const positions = [
+    -2, 0, -2, -2, 3, -2, -2, 1, 2, 2, 0, -2, 2, 3, -2, 2, 1, 2
+  ]
+  const barrier = {
+    ...net,
+    descriptor: {
+      ...net.descriptor,
+      position: station.origin,
+      rotation: [0, 0, 0, 1] as const,
+      instances: undefined,
+      shape: {
+        kind: 'triangles' as const,
+        positions,
+        indices: [0, 1, 2, 3, 4, 5]
+      }
+    }
+  }
+  const guard = createHarvestClearance(
+    { ...site, meshes: [barrier] },
+    station,
+    rig
+  )
+  const start = initialSession(null)
+  const end = structuredClone(start)
+
+  end.arms[0].wrist += 1
+  const read = Vector3.prototype.fromArray
+  const intersect = Box3.prototype.intersectsTriangle
+  let sourceReads = 0
+  let narrowTests = 0
+
+  Vector3.prototype.fromArray = function (array, offset) {
+    if (array === positions) {
+      sourceReads++
+    }
+
+    return read.call(this, array, offset)
+  }
+
+  Box3.prototype.intersectsTriangle = function (triangle) {
+    narrowTests++
+
+    return intersect.call(this, triangle)
+  }
+
+  try {
+    expect(guard.check(start, end)).toBeNull()
+    const firstReads = sourceReads
+
+    expect(guard.check(start, end)).toBeNull()
+    expect({ narrowTests, repeatReads: sourceReads - firstReads }).toEqual({
+      narrowTests: 0,
+      repeatReads: 0
+    })
+  } finally {
+    Box3.prototype.intersectsTriangle = intersect
+    Vector3.prototype.fromArray = read
+  }
+})
+
 it('withholds the cutter when the reviewed gripper occupies the short-stem cutting corridor', async () => {
   const { rig, site, station } = await fixture()
   const { actuate } = await import('../../domain/harvester-session')
@@ -119,6 +218,63 @@ it('withholds the cutter when the reviewed gripper occupies the short-stem cutti
 
   expect(guard.plan(held, 1, false)).toBeUndefined()
   expect(held).toEqual(before)
+})
+
+it('samples a checked route on one clock when a frame crosses several waypoints', () => {
+  const start = initialSession(null)
+  const path = [10, 20, 30].map((wrist) => {
+    const next = structuredClone(start)
+
+    next.arms[0].wrist = wrist
+
+    return next
+  })
+
+  expect(sampleHarvestPath(start, [], 100)).toEqual({ pose: start, done: true })
+  expect(sampleHarvestPath(start, path, 0)).toEqual({
+    pose: start,
+    done: false
+  })
+  expect(sampleHarvestPath(start, path, 550).pose).toBe(path[0])
+  expect(sampleHarvestPath(start, path, 1375).pose.arms[0].wrist).toBe(25)
+  expect(sampleHarvestPath(start, path, 1650)).toEqual({
+    pose: path[2],
+    done: true
+  })
+  expect(sampleHarvestPath(start, path, 2400).pose).toBe(path[2])
+})
+
+it('rejects disjoint basket bounds before running oriented cell tests', async () => {
+  const { rig, site, station } = await fixture()
+  const basket = rig.machine.getObjectByName('receiving-basket')
+
+  if (!basket) {
+    throw new Error('Expected the mounted receiving basket')
+  }
+
+  basket.position.x += 20
+  const guard = createHarvestClearance({ ...site, meshes: [] }, station, rig)
+  const start = initialSession(null)
+  const end = structuredClone(start)
+
+  end.arms[0].wrist += 1
+  const intersect = OBB.prototype.intersectsOBB
+  let distantTests = 0
+
+  OBB.prototype.intersectsOBB = function (other, epsilon) {
+    if (other.center.x > 10 && this.center.x < 2) {
+      distantTests++
+    }
+
+    return intersect.call(this, other, epsilon)
+  }
+
+  try {
+    expect(guard.check(start, end)).toBeNull()
+    expect(distantTests).toBe(0)
+  } finally {
+    OBB.prototype.intersectsOBB = intersect
+  }
 })
 
 it('retains the wrist attachment and deposits a supported load in a clear work envelope', async () => {
@@ -183,7 +339,7 @@ it('retains the wrist attachment and deposits a supported load in a clear work e
   actuate(released, 0, 0)
   expect(guard.check(lifted, released)).toBeNull()
   expect(released.fruit.placed).toBe(true)
-  expect(released.fruit.position[1]).toBeCloseTo(trayHeight + source.halfHeight)
+  expect(released.fruit.position[1]).toBeCloseTo(trayHeight + source.radius)
   expect(released.fruit.holder).toBeNull()
   expect(released.arms[0].tool).toBe('gripper')
   expect(aim(released, 0, true)).toBe(false)
@@ -295,7 +451,7 @@ it('locates a rejected approach on the planted triangle intersecting the moving 
   expect(start).toEqual(before)
 })
 
-it('admits a full open-gripper approach from below and holds an obstructed fruit at the same planted stance', async () => {
+async function planPlantedApproach(id: string) {
   const { rig, site } = await fixture()
   const station = selectHarvestStation(
     site,
@@ -308,61 +464,77 @@ it('admits a full open-gripper approach from below and holds an obstructed fruit
     throw new Error('Missing entrance station')
   }
 
-  const candidates = harvestCandidates(site, station)
+  const fruit = harvestCandidates(site, station).find(
+    (s) => s.selected.id === id
+  )
 
-  for (const [id, reachable] of [
-    ['plant-2-7-left-0/fruit-6', true],
-    ['plant-2-7-left-0/fruit-2', false]
-  ] as const) {
-    const fruit = candidates.find((s) => s.selected.id === id)
-
-    if (!fruit) {
-      throw new Error('Missing planted target ' + id)
-    }
-
-    const start = initialSession(fruit.target)
-    const before = structuredClone(start)
-    const guard = createHarvestClearance(site, fruit, rig)
-    const result = guard.approach(start, 0)
-
-    expect(start).toEqual(before)
-    if (!reachable) {
-      expect(result.contact).toBeDefined()
-      expect(result.path).toBeUndefined()
-      continue
-    }
-
-    const path = result.path
-
-    if (!path) {
-      throw new Error('Missing supported approach')
-    }
-
-    expect(path?.length).toBeGreaterThan(1)
-    for (const [index, pose] of path.entries()) {
-      expect(guard.check(path[index - 1] ?? start, pose)).toBeNull()
-      expect(pose.phase).toBe(0)
-      expect(pose.legs).toEqual(start.legs)
-      expect(pose.arms.slice(1)).toEqual(start.arms.slice(1))
-      expect(pose.arms[0].stroke).toBe(0)
-      expect(pose.arms[0].tool).toBe('gripper')
-      expect(pose.fruit).toEqual(start.fruit)
-    }
-
-    expect(result.contact).toBeUndefined()
-    const final = path[path.length - 1]
-    const beforeEntry = toolPoint(path[path.length - 2], 0, [gripX, 0, 0])
-
-    expect(beforeEntry[1]).toBeLessThan(
-      fruit.target.center[1] - fruit.target.halfHeight
-    )
-    expect(
-      new Vector3(...toolPoint(final, 0, [gripX, 0, 0])).distanceTo(
-        new Vector3(...fruit.target.center)
-      )
-    ).toBeLessThan(1e-6)
+  if (!fruit) {
+    throw new Error('Missing planted target ' + id)
   }
-})
+
+  const start = initialSession(fruit.target)
+  const before = structuredClone(start)
+  const guard = createHarvestClearance(site, fruit, rig)
+  const result = guard.approach(start, 0)
+
+  return { before, start, fruit, guard, result }
+}
+
+describe.each([
+  { kind: 'reachable', id: 'plant-2-7-left-0/fruit-6', reachable: true },
+  { kind: 'obstructed', id: 'plant-2-7-left-0/fruit-2', reachable: false }
+])(
+  'fixed-stance open-gripper approach to the $kind planted fruit',
+  ({ id, reachable }) => {
+    let attempt: Awaited<ReturnType<typeof planPlantedApproach>>
+
+    beforeAll(async () => {
+      attempt = await planPlantedApproach(id)
+    })
+
+    it('independently checks the returned sweep or contact against the source', () => {
+      const { before, start, fruit, guard, result } = attempt
+
+      expect(start).toEqual(before)
+      if (!reachable) {
+        expect(result.contact).toBeDefined()
+        expect(result.path).toBeUndefined()
+
+        return
+      }
+
+      const path = result.path
+
+      if (!path) {
+        throw new Error('Missing supported approach')
+      }
+
+      expect(path.length).toBeGreaterThan(1)
+      for (const [index, pose] of path.entries()) {
+        expect(guard.check(path[index - 1] ?? start, pose)).toBeNull()
+        expect(pose.phase).toBe(0)
+        expect(pose.legs).toEqual(start.legs)
+        expect(pose.arms.slice(1)).toEqual(start.arms.slice(1))
+        expect(pose.arms[0].stroke).toBe(0)
+        expect(pose.arms[0].tool).toBe('gripper')
+        expect(pose.fruit).toEqual(start.fruit)
+      }
+
+      expect(result.contact).toBeUndefined()
+      const final = path[path.length - 1]
+      const beforeEntry = toolPoint(path[path.length - 2], 0, [gripX, 0, 0])
+
+      expect(beforeEntry[1]).toBeLessThan(
+        fruit.target.center[1] - fruit.target.halfHeight
+      )
+      expect(
+        new Vector3(...toolPoint(final, 0, [gripX, 0, 0])).distanceTo(
+          new Vector3(...fruit.target.center)
+        )
+      ).toBeLessThan(1e-6)
+    })
+  }
+)
 
 it('admits an anchored source leaf sweep by one open finger in the planted greenhouse', async () => {
   const { site, rig } = await fixture()
@@ -451,4 +623,378 @@ it('admits an anchored source leaf sweep by one open finger in the planted green
   expect(Array.from(positions.array)).toEqual(rest)
   guard.releaseLeaf()
   expect(guard.check(result.approach, result.held)).toBe('tomatoes')
+}, 90000)
+
+async function plantedCutterFixture() {
+  const { site, rig } = await fixture()
+  const entrance = selectHarvestStation(
+    site,
+    DEFAULT_CONFIGURATION,
+    INITIAL_VIEW,
+    true
+  )
+
+  if (!entrance) {
+    throw new Error('Missing greenhouse station')
+  }
+
+  const fruit = harvestCandidates(site, entrance).find(
+    (s) => s.selected.id === 'plant-2-7-left-0/fruit-6'
+  )
+
+  if (!fruit) {
+    throw new Error('Missing planted tomato')
+  }
+
+  const guard = createHarvestClearance(site, fruit, rig)
+  const start = initialSession(fruit.target)
+  const pad: [number, number, number] = [
+    0.332 * harvestToolScale,
+    -0.005 * harvestToolScale,
+    0.01 * harvestToolScale
+  ]
+  const poses = aimPoses(start, 1, false, pad)
+  const goal = Array.from(poses).find((p) => {
+    const a = p.arms[1]
+
+    return (
+      a.wrist === 45 &&
+      a.tilt === 0 &&
+      a.elbow < 0 &&
+      Math.abs(a.shoulder + a.elbow + a.forearm + 30) < 1e-8
+    )
+  })
+
+  if (!goal) {
+    throw new Error('Missing distal shear pose')
+  }
+
+  return { rig, fruit, guard, start, pad, goal }
+}
+
+it('admits the distal shear opening beside the calyx without cutting an unsupported planted fruit', async () => {
+  const { fruit, guard, pad, goal } = await plantedCutterFixture()
+
+  toolPoint(goal, 1, pad).forEach((value, axis) =>
+    expect(value).toBeCloseTo(fruit.target.cutSite[axis], 8)
+  )
+  const adjacent = structuredClone(goal)
+
+  adjacent.arms[1].wrist += 0.001
+  expect(guard.check(adjacent, goal)).toBeNull()
+  const { actuate } = await import('../../domain/harvester-session')
+
+  actuate(goal, 1, 100)
+  expect(goal.fruit.cut).toBe(false)
+})
+
+it('rejects a same-side pair where the installed fixed jaw intersects the supporting finger at the planted tomato', async () => {
+  const { start, rig, guard, goal } = await plantedCutterFixture()
+  const support = Array.from(
+    aimPoses(start, 0, false, [gripX, 0, -0.01 * harvestToolScale])
+  ).find(
+    ({ arms: [a] }) =>
+      a.wrist === 60 &&
+      a.tilt === 80 &&
+      a.shoulder > 90 &&
+      a.elbow < 0 &&
+      Math.abs(a.shoulder + a.elbow + a.forearm + a.tilt - 15) < 1e-8
+  )
+
+  if (!support) {
+    throw new Error('Missing planted pair')
+  }
+
+  const { actuate } = await import('../../domain/harvester-session')
+
+  actuate(support, 0, 100)
+  expect(support.fruit.holder).toBe(0)
+  const proposed = structuredClone(support)
+
+  proposed.arms[1] = goal.arms[1]
+  expect(guard.check(support, proposed)).toBe('arm')
+  expect(support.fruit.cut).toBe(false)
+
+  // Independently intersect the rendered jaw edge with the mounted finger surface.
+  rig.update(proposed)
+  rig.machine.updateWorldMatrix(true, true)
+  const jaw = rig.machine
+    .getObjectByName('arm-1')
+    ?.getObjectByName('Fixed_jaw_grip_panel')
+  const finger = rig.machine
+    .getObjectByName('arm-0')
+    ?.getObjectByName('Finger-2')
+
+  if (!(jaw instanceof Mesh) || !finger) {
+    throw new Error('Missing installed jaw or finger')
+  }
+
+  const vertex = (i: number) =>
+    new Vector3()
+      .fromBufferAttribute(
+        jaw.geometry.attributes.position,
+        jaw.geometry.index?.getX(i) ?? i
+      )
+      .applyMatrix4(jaw.matrixWorld)
+
+  const a = vertex(154 * 3 + 2)
+  const b = vertex(154 * 3)
+
+  const reaches = (from: Vector3, to: Vector3) =>
+    new Raycaster(
+      from,
+      to.clone().sub(from).normalize(),
+      0,
+      from.distanceTo(to)
+    ).intersectObject(finger, true).length > 0
+
+  expect(reaches(a, b) || reaches(b, a)).toBe(true)
+})
+
+it('supports the planted tomato with the three installed pads and admits a millimetre of reversible pedicel travel', async () => {
+  const { guard, start, fruit } = await plantedCutterFixture()
+  const { bendSupportedFruit, harvestCutPoint } =
+    await import('../../domain/harvester-session')
+  const search = guard.supportDirections(start, 0)
+  let stage = search.next()
+
+  while (!stage.done) {
+    stage = search.next()
+  }
+
+  const path = stage.value.path
+  const held = path?.at(-1)
+
+  if (!held || !path) {
+    throw new Error('Missing three-pad support')
+  }
+
+  expect(held.fruit.holder).toBe(0)
+  expect(held.fruit.contactStroke).toBe(held.arms[0].stroke)
+  let last = start
+
+  for (const waypoint of path) {
+    expect(guard.check(last, waypoint)).toBeNull()
+    last = waypoint
+  }
+
+  const bent = structuredClone(held)
+
+  expect(bendSupportedFruit(bent, 0, 0.001)).toBe(true)
+  expect(guard.check(held, bent)).toBeNull()
+  expect(
+    new Vector3(...harvestCutPoint(bent)).distanceTo(
+      new Vector3(...fruit.target.cutSite)
+    )
+  ).toBeCloseTo(0.001, 8)
+  expect(guard.toolStroke(bent, 0, 0).fruit.holder).toBe(0)
+  const restored = structuredClone(bent)
+
+  expect(bendSupportedFruit(restored, 0, 0)).toBe(true)
+  expect(guard.check(bent, restored)).toBeNull()
+  expect(guard.toolStroke(restored, 0, 0).fruit.holder).toBeNull()
+}, 90000)
+
+it('rejects a supported-harvest shoulder posture that puts the upper link through the chassis', async () => {
+  const { rig, site, station } = await fixture()
+  const guard = createHarvestClearance({ ...site, meshes: [] }, station, rig)
+  const start = initialSession(null)
+  const pose = structuredClone(start)
+
+  Object.assign(pose.arms[0], {
+    yaw: 49.49,
+    shoulder: -106.36,
+    elbow: 110.94,
+    forearm: -9.58,
+    tilt: 80,
+    wrist: 0
+  })
+  rig.update(pose)
+  const shoulder = rig.machine
+    .getObjectByName('arm-0')
+    ?.getObjectByName('Shoulder')
+
+  if (!shoulder) {
+    throw new Error('Missing shoulder linkage')
+  }
+
+  const inside = shoulder.localToWorld(new Vector3(0.16, 0, 0))
+
+  expect(Math.abs(inside.x)).toBeLessThan(0.29)
+  expect(Math.abs(inside.z)).toBeLessThan(0.51)
+  expect(inside.y).toBeGreaterThan(0.538)
+  expect(inside.y).toBeLessThan(0.764)
+  const closing = structuredClone(pose)
+
+  closing.arms[0].stroke = 45
+  expect(guard.check(pose, closing)).toBe('chassis')
+})
+
+it('checks the complete taught route against the selected live crop and rejects an obstructed alternative at the same stance', async () => {
+  const { site, rig } = await fixture()
+  const station = selectHarvestStation(
+    site,
+    DEFAULT_CONFIGURATION,
+    INITIAL_VIEW,
+    true,
+    true
+  )
+
+  if (!station?.selected || !station.target) {
+    throw new Error('Missing paired operating stance')
+  }
+
+  expect(station.selected.id).toBe('plant-2-7-left-0/fruit-6')
+  const soil = createLayout(
+    undefined,
+    DEFAULT_CONFIGURATION.strips
+  ).strips.find(
+    (strip) =>
+      strip.kind === 'soil' &&
+      strip.x <= station.origin[0] - walkingFootprint.halfWidth &&
+      strip.x + strip.width >= station.origin[0] + walkingFootprint.halfWidth
+  )
+
+  expect(soil?.bay).toBe(station.bay)
+  expect(station.origin[2]).toBeGreaterThanOrEqual(walkingFootprint.halfLength)
+  const guard = createHarvestClearance(site, station, rig)
+  const start = initialSession(station.target)
+  const original = structuredClone(start)
+  const sockets = [0, 1].map((i) =>
+    rig.machine.getObjectByName('arm-' + i)?.getObjectByName('Tool_socket')
+  )
+  const tools = sockets.map((socket, i) =>
+    socket?.getObjectByName(i === 0 ? 'Gripper' : 'Detachable_shears')
+  )
+
+  expect(tools.every(Boolean)).toBe(true)
+  const search = guard.rehearse(start)
+  let result = search.next()
+
+  const progress = new Set<string>()
+
+  while (!result.done) {
+    progress.add(result.value)
+    result = search.next()
+  }
+
+  expect([...progress]).toEqual(result.value.stages.map(({ stage }) => stage))
+
+  expect(result.value.blocked).toBeNull()
+  expect(start).toEqual(original)
+  let previous = start
+  const states: Session[] = []
+
+  for (const stage of result.value.stages) {
+    for (const pose of stage.path) {
+      expect(guard.check(previous, pose)).toBeNull()
+      expect(pose.phase).toBe(start.phase)
+      rig.update(pose)
+      tools.forEach((tool, i) =>
+        expect(sockets[i]?.getObjectById(tool?.id ?? -1)).toBe(tool)
+      )
+      previous = pose
+    }
+
+    states.push(previous)
+  }
+
+  expect(
+    states.map((s) => [s.fruit.holder, s.fruit.cut, s.fruit.placed])
+  ).toEqual([
+    [null, false, false],
+    [0, false, false],
+    [0, true, false],
+    [0, true, false],
+    [0, true, false],
+    [null, true, true]
+  ])
+  states[1].fruit.position.forEach((v, i) =>
+    expect(states[2].fruit.position[i]).toBeCloseTo(v, 9)
+  )
+  expect(states[1].fruit.contactStroke).toBeGreaterThan(0)
+  expect(states[5].arms).toEqual(start.arms)
+  expect(states[5].fruit.position[1]).toBeCloseTo(
+    trayHeight + station.target.radius,
+    2
+  )
+  const deposit = result.value.stages[5].path
+  const held = states[4]
+  const opening = sampleHarvestPath(held, deposit, 90).pose
+  const falling = sampleHarvestPath(held, deposit, 180).pose
+
+  expect(opening.fruit.holder).toBe(0)
+  expect(opening.fruit.position).toEqual(held.fruit.position)
+  expect(falling.fruit.holder).toBeNull()
+  expect(falling.fruit.position[1]).toBeCloseTo(
+    held.fruit.position[1] - 0.5 * 9.81 * (0.18 - 0.55 / 4) ** 2,
+    8
+  )
+  expect(falling.fruit.roll).toBe(0)
+  const { moving } = separateHarvestFruit(site, station)
+
+  const lowestVertex = (pose: Session) => {
+    moving.position.set(...pose.fruit.position)
+    moving.rotation.z = pose.fruit.roll
+    moving.updateMatrixWorld(true)
+    let lowest = Infinity
+    const vertex = new Vector3()
+
+    moving.traverse((part) => {
+      if (!(part instanceof Mesh)) {
+        return
+      }
+
+      const vertices = part.geometry.attributes.position
+
+      for (const id of new Set<number>(part.geometry.index.array)) {
+        vertex.fromBufferAttribute(vertices, id).applyMatrix4(part.matrixWorld)
+        lowest = Math.min(lowest, vertex.y)
+      }
+    })
+
+    return lowest
+  }
+
+  let preceding = falling
+
+  for (const ms of [320, 380, 450, 500, 550]) {
+    const pose = sampleHarvestPath(held, deposit, ms).pose
+
+    expect(pose.fruit.position[1]).toBeLessThanOrEqual(
+      preceding.fruit.position[1]
+    )
+    expect(Math.abs(pose.fruit.roll)).toBeGreaterThan(
+      Math.abs(preceding.fruit.roll)
+    )
+    // Test the indexed fruit, calyx and cut stem against the actual liner plane.
+    const gap = lowestVertex(pose) - trayHeight
+
+    expect(gap).toBeGreaterThanOrEqual(-1e-7)
+    expect(gap).toBeLessThan(0.0003)
+    preceding = pose
+  }
+
+  expect(Math.abs(preceding.fruit.roll)).toBeGreaterThan(Math.PI / 3)
+  expect(Math.abs(preceding.fruit.roll)).toBeLessThanOrEqual(Math.PI / 2)
+  expect(states[5].fruit).toEqual(preceding.fruit)
+  const other = harvestCandidates(site, station).find((f) =>
+    f.selected.id.endsWith('left-0/fruit-2')
+  )
+
+  if (!other) {
+    throw new Error('Missing obstructed source')
+  }
+
+  const alternative = initialSession(other.target)
+  const reject = createHarvestClearance(site, other, rig).rehearse(alternative)
+  let attempt = reject.next()
+
+  while (!attempt.done) {
+    attempt = reject.next()
+  }
+
+  expect(attempt.value.blocked).toBeTruthy()
+  expect(attempt.value.stages).toEqual([])
+  expect(alternative.fruit.holder).toBeNull()
 }, 90000)

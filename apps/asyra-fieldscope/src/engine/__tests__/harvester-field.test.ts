@@ -62,6 +62,63 @@ it('moves exactly the retained source triangles of one planted Yu-Nu fruit and r
   release(world)
 })
 
+it('bends only the selected source tube and restores every ring vertex', () => {
+  const config = { ...DEFAULT_CONFIGURATION, length: 3 }
+  const geometry = new SiteGeometry()
+  const site = geometry.prepareScene(config, buildSiteMeshes(config, geometry))
+  const station = selectHarvestStation(site, config, INITIAL_VIEW, true)
+
+  if (!station?.target?.pedicel || !station.selected) {
+    throw new Error('Missing source tube')
+  }
+
+  const { stem, meshes, updateStem } = separateHarvestFruit(site, station)
+  const mesh = stem.children[0]
+
+  if (!(mesh instanceof T.Mesh)) {
+    throw new Error('Missing rendered stem')
+  }
+
+  stem.updateWorldMatrix(true, true)
+  const attribute = mesh.geometry.attributes.position
+  const original = Array.from(attribute.array)
+  const ringSize = attribute.count / 3
+
+  const position = (i: number) =>
+    new T.Vector3()
+      .fromBufferAttribute(attribute, i)
+      .applyMatrix4(mesh.matrixWorld)
+
+  const before = Array.from({ length: attribute.count }, (_, i) => position(i))
+  const joint: [number, number, number] = [0.0004, 0.0001, 0.0007]
+  const tip: [number, number, number] = [0.001, 0.0004, 0.0002]
+  const neighbours = meshes.filter((m) =>
+    m.descriptor.instances?.some(
+      (i) => i.position[2] !== station.selected?.plant.position[2]
+    )
+  )
+  const snapshots = neighbours.map((m) => m.descriptor.shape)
+
+  updateStem({ joint, tip })
+  for (let i = 0; i < attribute.count; i++) {
+    const offset = new T.Vector3()
+
+    if (i >= 2 * ringSize) {
+      offset.set(...tip)
+    } else if (i >= ringSize) {
+      offset.set(...joint)
+    }
+
+    expect(position(i).sub(before[i]).distanceTo(offset)).toBeLessThan(1e-7)
+  }
+
+  expect(neighbours.length).toBeGreaterThan(0)
+  neighbours.forEach((m, i) => expect(m.descriptor.shape).toBe(snapshots[i]))
+  updateStem(null)
+  expect(Array.from(attribute.array)).toEqual(original)
+  release(stem)
+})
+
 it('withholds placement when the only wide strips are drains or structural margins', () => {
   const config = {
     ...DEFAULT_CONFIGURATION,

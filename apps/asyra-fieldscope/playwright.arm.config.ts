@@ -6,6 +6,8 @@ export default defineConfig(config, {
     'arm-bench.spec.ts',
     'whole-robot.spec.ts',
     'harvester-recovery.spec.ts',
+    'harvester-planted-harvest.spec.ts',
+    'harvester-supported-bend.spec.ts',
     'harvester-leaf-release.spec.ts',
     'harvester-approach.spec.ts',
     'harvester-lane-history.spec.ts'

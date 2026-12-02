@@ -2,6 +2,8 @@ import { orbitSpatialCamera, zoomSpatialCamera } from '@asyra/preset/spatial'
 import { SpatialBoundsOwner } from '@asyra/preset/spatial'
 import { separateLeaf } from '../engine/harvester-leaf'
 import {
+  Box3,
+  Vector3,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -11,6 +13,7 @@ import {
 import { approachIndicator } from '../engine/harvester-indicator'
 import type { HarvestContact } from '../engine/harvester-contact'
 import {
+  harvestCutPoint,
   initialSession,
   type Point,
   type Session
@@ -135,6 +138,7 @@ export async function bootstrap(
 
   const stationListeners = new Set<() => void>()
   let fixedStance = false
+  let pairedStance = false
   let operation: Awaited<ReturnType<typeof installOperation>> | undefined
   let pending: ReturnType<typeof installOperation> | undefined
   let parked: Group | undefined
@@ -154,7 +158,8 @@ export async function bootstrap(
       geometry.getScene(),
       config,
       view,
-      fixedStance
+      fixedStance,
+      pairedStance
     )
 
     installation.visible = !!station
@@ -258,7 +263,11 @@ export async function bootstrap(
       parked.visible = false
     }
 
-    installation.add(rig.machine, split.moving)
+    installation.add(rig.machine, split.moving, split.stem)
+    const cutMarker = approachIndicator([0, 0, 0], 0.003)
+
+    cutMarker.visible = false
+    installation.add(cutMarker)
     let indicator: Group | undefined
 
     function clearIndicator() {
@@ -363,7 +372,10 @@ export async function bootstrap(
 
         indicator = approachIndicator(point, radius, contact, link)
         installation.add(indicator)
-        inspectPoint(point, contact ? 0.29 : 0.42, !contact)
+        if (!source.paired) {
+          inspectPoint(point, contact ? 0.29 : 0.42, !contact)
+        }
+
         invalidate()
       },
 
@@ -396,10 +408,12 @@ export async function bootstrap(
         restoreLeaf()
         const replacement = separateHarvestFruit(farm, target)
 
+        split.stem.removeFromParent()
+        release(split.stem)
         split.moving.removeFromParent()
         release(split.moving)
         split = replacement
-        installation.add(replacement.moving)
+        installation.add(replacement.moving, replacement.stem)
         active = target
         clearance = createHarvestClearance(farm, active, rig)
         const fresh = initialSession(active.target)
@@ -418,7 +432,63 @@ export async function bootstrap(
         session = next
         rig.update(next)
         split.moving.position.set(...next.fruit.position)
+        split.moving.rotation.z = next.fruit.roll
+        split.updateStem(next.fruit.bend)
+        cutMarker.visible =
+          !!next.target?.pedicel &&
+          next.fruit.holder !== null &&
+          !next.fruit.cut
+        if (cutMarker.visible) {
+          cutMarker.position.set(...harvestCutPoint(next))
+        }
+
         invalidate()
+      },
+
+      focusContact(contact: HarvestContact) {
+        inspectPoint(contact.point, 0.29, false)
+      },
+
+      focusArms() {
+        const bounds = new Box3()
+
+        for (const name of ['arm-0', 'arm-1']) {
+          const arm = rig.machine.getObjectByName(name)
+
+          if (arm) {
+            bounds.expandByObject(arm)
+          }
+        }
+
+        if (bounds.isEmpty()) {
+          return
+        }
+
+        const center = bounds.getCenter(new Vector3())
+        const radius = bounds.getSize(new Vector3()).length() / 2
+        const halfAngle = Math.atan(
+          Math.tan((43 * Math.PI) / 360) * Math.min(aspect, 1)
+        )
+        const distance = radius / Math.sin(halfAngle)
+        const aisle = cameraPreset('inside', config, source)
+        const eye = new Vector3(
+          source.origin[0] - 0.12,
+          center.y + distance * 0.28,
+          center.z + Math.sign(source.cameraDepth) * distance
+        )
+
+        // Keep the camera in the clear aisle, on the greenhouse side of the end wall.
+        eye.z =
+          source.cameraDepth > 0
+            ? Math.min(eye.z, aisle.position[2] + rig.machine.position.z)
+            : Math.max(eye.z, aisle.position[2] + rig.machine.position.z)
+
+        publishCamera({
+          ...camera,
+          target: center.toArray(),
+          position: eye.toArray(),
+          fov: 43
+        })
       },
 
       focus(detail: boolean) {
@@ -433,6 +503,29 @@ export async function bootstrap(
               ]
             })
           )
+
+          return
+        }
+
+        const target = session.target
+
+        if (
+          session.fruit.holder !== null &&
+          target?.pedicel &&
+          Math.hypot(
+            ...session.fruit.position.map((v, i) => v - target.center[i])
+          ) < 0.02
+        ) {
+          const [x, y, z] = harvestCutPoint(session).map(
+            (v, i) => v + origin[i]
+          )
+
+          publishCamera({
+            ...camera,
+            target: [x, y, z],
+            position: [x - 0.15, y + 0.018, z - 0.065],
+            fov: 43
+          })
 
           return
         }
@@ -452,7 +545,12 @@ export async function bootstrap(
       dispose() {
         restoreLeaf()
         clearIndicator()
-        for (const object of [rig.machine, split.moving]) {
+        for (const object of [
+          rig.machine,
+          split.moving,
+          split.stem,
+          cutMarker
+        ]) {
           object.removeFromParent()
           release(object)
         }
@@ -913,14 +1011,19 @@ export async function bootstrap(
         }
       },
 
-      setFixedStance(value: boolean) {
+      setFixedStance(value: boolean, paired = false) {
         const fruit = operation?.getSession().fruit
 
-        if (value === fixedStance || fruit?.cut || fruit?.holder != null) {
+        if (
+          (value === fixedStance && paired === pairedStance) ||
+          fruit?.cut ||
+          fruit?.holder != null
+        ) {
           return
         }
 
         fixedStance = value
+        pairedStance = value && paired
         station = placeHarvester()
         stationListeners.forEach((listener) => listener())
         referenceCamera = cameraPreset('inside', config, station)

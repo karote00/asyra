@@ -1,3 +1,4 @@
+import { solvePedicel, type PedicelBend } from './harvester-pedicel'
 // Metric, kinematic commissioning model. Angles and tool travel are operator commands.
 export const stations = [
   'leftFront',
@@ -25,9 +26,11 @@ export type Leg = Record<LegJoint, number>
 export type Point = [number, number, number]
 export interface HarvestTarget {
   center: Point
+  pedicel?: { root: Point; joint: Point }
   cutSite: Point
   radius: number
   halfHeight: number
+  restRoll?: readonly [number, number]
 }
 export const trayHeight = 0.782
 export const basket = {
@@ -101,8 +104,14 @@ export function initialSession(target: HarvestTarget | null) {
     target,
     fruit: {
       position: target ? ([...target.center] as Point) : ([0, 0, 0] as Point),
+      contactStroke: null as number | null,
+      supportPose: null as Arm | null,
+      bend: null as PedicelBend | null,
+      gripOffset: [gripX, 0, 0] as Point,
       cut: false,
       holder: null as number | null,
+      roll: 0,
+      settling: false,
       placed: false
     }
   }
@@ -118,6 +127,40 @@ export function inBasket(s: Session, p: Point) {
     p[1] >= trayHeight &&
     p[1] < trayHeight + 0.13
   )
+}
+
+/** Vertical support of the planted ellipsoid on a horizontal liner. */
+export function fruitSupportHeight(target: HarvestTarget, roll: number) {
+  return Math.hypot(
+    target.halfHeight * Math.cos(roll),
+    target.radius * Math.sin(roll)
+  )
+}
+
+export function basketRestRoll(target: HarvestTarget, x: number) {
+  if (target.halfHeight <= target.radius) {
+    return 0
+  }
+
+  // The gripper opens over the tray. Resolve the upright unstable equilibrium inward.
+  return x < 0
+    ? (target.restRoll?.[0] ?? -Math.PI / 2)
+    : (target.restRoll?.[1] ?? Math.PI / 2)
+}
+
+export function basketContactPose(
+  target: HarvestTarget,
+  release: Point,
+  roll: number
+): Point {
+  const height = fruitSupportHeight(target, roll)
+  // Integrate the rolling contact radius along the liner (Simpson's rule).
+  const travel =
+    (roll *
+      (target.halfHeight + 4 * fruitSupportHeight(target, roll / 2) + height)) /
+    6
+
+  return [release[0] - travel, trayHeight + height, release[2]]
 }
 
 function rotateZ([x, y, z]: Point, a: number): Point {
@@ -187,10 +230,96 @@ function local(s: Session, i: number, p: Point) {
   )
 }
 
-function follow(s: Session) {
-  if (s.fruit.cut && s.fruit.holder !== null) {
-    s.fruit.position = toolPoint(s, s.fruit.holder, [gripX, 0, 0])
+export function harvestCutPoint(s: Session): Point {
+  if (!s.target) {
+    throw new Error('Missing harvest target')
   }
+
+  return s.fruit.bend
+    ? sum(s.target.cutSite, s.fruit.bend.tip)
+    : s.target.cutSite
+}
+
+export function updateHeldFruit(s: Session) {
+  const { holder, gripOffset } = s.fruit
+
+  if (holder === null) {
+    return
+  }
+
+  const position = toolPoint(s, holder, gripOffset)
+
+  if (s.fruit.cut) {
+    s.fruit.position = position
+  } else if (s.target?.pedicel && s.fruit.supportPose) {
+    s.fruit.position = position
+    s.fruit.bend = solvePedicel(s.target, position) ?? null
+  }
+}
+
+/** Command an absolute displacement in the support shoulder frame. */
+export function bendSupportedFruit(
+  s: Session,
+  i: number,
+  inward: number,
+  down = 0,
+  side = 0
+) {
+  if (
+    ![down, inward, side].every(Number.isFinite) ||
+    !s.target?.pedicel ||
+    s.fruit.holder !== i ||
+    !s.fruit.supportPose ||
+    s.fruit.cut
+  ) {
+    return false
+  }
+
+  const origin = structuredClone(s)
+
+  origin.arms[i] = { ...s.fruit.supportPose, stroke: s.arms[i].stroke }
+  const yaw = origin.arms[i].yaw * rad
+  const base = armBase(i)
+  const dx = s.target.center[0] - base[0]
+  const dz = s.target.center[2] - base[2] - s.phase * stride
+  const radial = dx * Math.cos(yaw) - dz * Math.sin(yaw)
+  const lateral = dx * Math.sin(yaw) + dz * Math.cos(yaw)
+  const squared = (radial - inward) ** 2 + (lateral + side) ** 2 - lateral ** 2
+
+  if (squared <= 0) {
+    return false
+  }
+
+  const reach = Math.sqrt(squared)
+  const rest = inward === 0 && down === 0 && side === 0
+  const next = rest ? origin : gripperEntry(origin, i, radial - reach, down)
+
+  if (!next) {
+    return false
+  }
+
+  if (side !== 0) {
+    next.arms[i].yaw +=
+      (Math.atan2(lateral, reach) -
+        Math.atan2(lateral + side, radial - inward)) /
+      rad
+    if (Math.abs(next.arms[i].yaw) > armLimits.yaw) {
+      return false
+    }
+  }
+
+  const position = toolPoint(next, i, s.fruit.gripOffset)
+  const bend = solvePedicel(s.target, position)
+
+  if (!bend) {
+    return false
+  }
+
+  s.arms[i] = next.arms[i]
+  s.fruit.position = position
+  s.fruit.bend = rest ? null : bend
+
+  return true
 }
 
 export function poseArm(s: Session, i: number, j: ArmJoint, value: number) {
@@ -199,7 +328,7 @@ export function poseArm(s: Session, i: number, j: ArmJoint, value: number) {
   }
 
   s.arms[i][j] = Math.max(-armLimits[j], Math.min(armLimits[j], value))
-  follow(s)
+  updateHeldFruit(s)
 }
 
 export function advance(
@@ -239,7 +368,12 @@ export function equip(s: Session, i: number, tool: Tool) {
   a.stroke = 0
 }
 
-export function actuate(s: Session, i: number, value: number) {
+export function actuate(
+  s: Session,
+  i: number,
+  value: number,
+  measuredStroke?: number | null
+) {
   const a = s.arms[i],
     f = s.fruit
 
@@ -255,25 +389,58 @@ export function actuate(s: Session, i: number, value: number) {
   }
 
   if (a.tool === 'gripper') {
-    const [x, y, z] = local(s, i, f.position).map((v) => v / harvestToolScale)
+    if (
+      !f.cut &&
+      f.holder === i &&
+      a.stroke < old &&
+      f.bend &&
+      Math.hypot(...f.bend.tip) > 1e-7
+    ) {
+      a.stroke = old
+
+      return
+    }
+
+    const contact = local(s, i, f.position)
+    const [x, y, z] = contact.map((v) => v / harvestToolScale)
 
     // The three finger inner radius at the fruit section contracts with stroke.
     const aperture = (stroke: number) =>
       0.054 + 0.014 + (x - 0.082) * Math.sin(fingerAngle(stroke) * rad)
 
-    if (
-      !f.cut &&
-      f.holder === null &&
+    const centredContact =
       x > 0.17 &&
       x < 0.225 &&
       Math.hypot(y, z) < 0.012 &&
       aperture(old) * harvestToolScale > s.target.radius &&
       aperture(a.stroke) * harvestToolScale <= s.target.radius
-    ) {
+    const contactReached =
+      measuredStroke === undefined
+        ? centredContact
+        : measuredStroke !== null &&
+          measuredStroke > old &&
+          measuredStroke <= a.stroke
+
+    if (!f.cut && f.holder === null && a.stroke > old && contactReached) {
+      if (measuredStroke != null) {
+        a.stroke = measuredStroke
+        f.contactStroke = measuredStroke
+      }
+
+      f.gripOffset = contact
+      f.supportPose = { ...a }
       f.holder = i
     }
 
-    if (f.holder === i && a.stroke > old) {
+    if (
+      f.holder === i &&
+      f.contactStroke !== null &&
+      a.stroke >= f.contactStroke
+    ) {
+      a.stroke = f.contactStroke
+    }
+
+    if (f.holder === i && a.stroke > old && f.contactStroke === null) {
       const angle =
         Math.asin((s.target.radius / harvestToolScale - 0.068) / (x - 0.082)) /
         rad
@@ -284,17 +451,26 @@ export function actuate(s: Session, i: number, value: number) {
     if (
       f.holder === i &&
       a.stroke < old &&
-      aperture(a.stroke) * harvestToolScale > s.target.radius
+      (f.contactStroke !== null
+        ? a.stroke < f.contactStroke
+        : aperture(a.stroke) * harvestToolScale > s.target.radius)
     ) {
       if (f.cut) {
         f.placed = inBasket(s, f.position)
-        f.position[1] = (f.placed ? trayHeight : 0) + s.target.halfHeight
+        if (f.placed) {
+          f.roll = basketRestRoll(s.target, f.position[0])
+          f.position = basketContactPose(s.target, f.position, f.roll)
+        } else {
+          f.position[1] = s.target.halfHeight
+        }
       }
 
+      f.contactStroke = null
+      f.supportPose = null
       f.holder = null
     }
   } else if (!f.cut && f.holder !== null && a.stroke > old) {
-    const [x, y, z] = local(s, i, s.target.cutSite).map(
+    const [x, y, z] = local(s, i, harvestCutPoint(s)).map(
       (v) => v / harvestToolScale
     )
 
@@ -310,12 +486,24 @@ export function actuate(s: Session, i: number, value: number) {
       y >= edge(a.stroke)
     ) {
       f.cut = true
-      follow(s)
+      updateHeldFruit(s)
     }
   }
 }
 
-export function* aimPoses(s: Session, i: number, tray = false, pad?: Point) {
+export function* aimPoses(
+  s: Session,
+  i: number,
+  tray = false,
+  pad?: Point,
+  approach?: {
+    pitch: number
+    tilt: number
+    roll: number
+    overShoulder?: boolean
+    basketHeight?: number
+  }
+) {
   const a = s.arms[i]
 
   if (
@@ -330,32 +518,46 @@ export function* aimPoses(s: Session, i: number, tray = false, pad?: Point) {
   let target = s.fruit.position
 
   if (tray) {
-    target = [0, trayHeight + 0.07, s.phase * stride - 0.12]
+    target = [
+      0,
+      trayHeight + (approach?.basketHeight ?? 0.07),
+      s.phase * stride - 0.12
+    ]
   } else if (a.tool === 'shears') {
-    target = s.target.cutSite
+    target = harvestCutPoint(s)
   }
 
   const base = armBase(i),
     dx = target[0] - base[0],
     dz = target[2] - base[2] - s.phase * stride
 
-  for (const roll of a.tool === 'shears'
-    ? [90, -90, 0, 180, 45, -45]
-    : [0, 60, 30, 90]) {
-    const contact = rotateX(
-      pad ??
-        (a.tool === 'shears'
-          ? [cutterX, -0.018 * harvestToolScale, 0.01 * harvestToolScale]
-          : [gripX, 0, 0]),
-      roll * rad
-    )
+  let contactPoint: Point = [gripX, 0, 0]
+
+  if (tray) {
+    contactPoint = s.fruit.gripOffset
+  } else if (a.tool === 'shears') {
+    contactPoint = [cutterX, -0.018 * harvestToolScale, 0.01 * harvestToolScale]
+  }
+
+  const rolls =
+    a.tool === 'shears' ? [90, -90, 0, 180, 45, -45] : [0, 60, 30, 90]
+
+  for (const roll of approach ? [approach.roll] : rolls) {
+    const contact = rotateX(pad ?? contactPoint, roll * rad)
     const distance = Math.hypot(dx, dz)
 
     if (distance <= Math.abs(contact[2])) {
       return
     }
 
-    const yaw = (-Math.atan2(dz, dx) + Math.asin(contact[2] / distance)) / rad
+    const offset = Math.asin(contact[2] / distance)
+    const yaw =
+      (-Math.atan2(dz, dx) +
+        (approach?.overShoulder ? Math.PI - offset : offset)) /
+      rad
+    const radial =
+      Math.sqrt(distance ** 2 - contact[2] ** 2) *
+      (approach?.overShoulder ? -1 : 1)
 
     const gripPitches = [
       55, 75, 35, 15, 0, -20, -40, -65, 95, -85, 110, -110, 45, 25, 65, -10,
@@ -366,14 +568,18 @@ export function* aimPoses(s: Session, i: number, tray = false, pad?: Point) {
     ]
     const pitches = a.tool === 'gripper' ? gripPitches : shearPitches
 
-    for (const pitch of tray ? [-75, -65, -50, -40] : pitches) {
-      for (const tilt of [0, 45, -45, 80, -80, 100, -100]) {
+    const options = tray ? [-75, -65, -50, -40] : pitches
+
+    for (const pitch of approach ? [approach.pitch] : options) {
+      for (const tilt of approach
+        ? [approach.tilt]
+        : [0, 45, -45, 80, -80, 100, -100]) {
         const forearmPitch = pitch - tilt
         const tip = sum(
           rotateZ([lengths[2], 0, 0], forearmPitch * rad),
           rotateZ(sum([socketOffset, 0, 0], contact), pitch * rad)
         )
-        const x = Math.sqrt(distance * distance - contact[2] ** 2) - tip[0],
+        const x = radial - tip[0],
           y = target[1] - base[1] - tip[1]
         const c =
           (x * x + y * y - lengths[0] ** 2 - lengths[1] ** 2) /
@@ -413,7 +619,7 @@ export function* aimPoses(s: Session, i: number, tray = false, pad?: Point) {
           const proposed = structuredClone(s)
 
           Object.assign(proposed.arms[i], candidate)
-          follow(proposed)
+          updateHeldFruit(proposed)
           yield proposed
         }
       }
@@ -430,7 +636,7 @@ export function aim(
   for (const pose of aimPoses(s, i, tray)) {
     if (accept(pose)) {
       Object.assign(s.arms[i], pose.arms[i])
-      follow(s)
+      updateHeldFruit(s)
 
       return true
     }

@@ -3,8 +3,10 @@ import {
   initialSession,
   shinLength,
   thighLength,
+  trayHeight,
   gripX,
   aim,
+  aimPoses,
   actuate,
   advance,
   poseArm,
@@ -53,6 +55,8 @@ it('requires a local closing stroke on a supported pedicel and carries only a se
   expect(inBasket(s, s.fruit.position)).toBe(true)
   actuate(s, 0, 0)
   expect(s.fruit.placed).toBe(true)
+  expect(s.fruit.position[1]).toBeCloseTo(trayHeight + target.radius, 8)
+  expect(Math.abs(s.fruit.roll)).toBeCloseTo(Math.PI / 2)
   const resting = [...s.fruit.position]
 
   advance(s, 0.75, { min: -1, max: 1 })
@@ -131,5 +135,89 @@ it('keeps the travelling arms inside the planted lane and carries over the tray 
   )
   actuate(s, 0, 0)
   expect(s.arms[0].tool).toBe('gripper')
+  expect(s.fruit.holder).toBeNull()
+})
+
+it('keeps an off-centre tomato at the captured point through severing and wrist motion', () => {
+  const offset: Point = [gripX + 0.005, 0, -0.003]
+  const pose = aimPoses(initialSession(target), 0, false, offset).next().value
+
+  if (!pose) {
+    throw new Error('Missing support pose')
+  }
+
+  actuate(pose, 0, 100)
+  expect(pose.fruit.holder).toBe(0)
+  const attached = [...pose.fruit.position]
+
+  expect(aim(pose, 1)).toBe(true)
+  actuate(pose, 1, 100)
+  expect(pose.fruit.cut).toBe(true)
+  pose.fruit.position.forEach((value, axis) =>
+    expect(value).toBeCloseTo(attached[axis], 9)
+  )
+
+  poseArm(pose, 0, 'wrist', 34)
+  toolPoint(pose, 0, offset).forEach((value, axis) =>
+    expect(pose.fruit.position[axis]).toBeCloseTo(value, 9)
+  )
+})
+
+it('bends only a supported pedicel and preserves its two source lengths up to the displaced cut ring', async () => {
+  const { bendSupportedFruit, harvestCutPoint } =
+    await import('../harvester-session')
+  const source = {
+    ...target,
+    pedicel: {
+      root: [1.17, 0.95, 0] as Point,
+      joint: [1.2, 0.95, 0] as Point
+    }
+  }
+  const s = initialSession(source)
+
+  expect(bendSupportedFruit(s, 0, 0.005)).toBe(false)
+  expect(aim(s, 0)).toBe(true)
+  actuate(s, 0, 100)
+  expect(s.fruit.holder).toBe(0)
+  expect(bendSupportedFruit(s, 0, 0.005)).toBe(true)
+  const bend = s.fruit.bend
+
+  if (!bend) {
+    throw new Error('Missing loaded pedicel bend')
+  }
+
+  const dist = (a: Point, b: Point) => Math.hypot(...a.map((v, i) => v - b[i]))
+
+  const joint = source.pedicel.joint.map((v, i) => v + bend.joint[i]) as Point
+  const point = harvestCutPoint(s)
+
+  expect(dist(source.pedicel.root, joint)).toBeCloseTo(0.03, 8)
+  expect(dist(joint, point)).toBeCloseTo(0.02, 8)
+  expect(dist(point, source.cutSite)).toBeCloseTo(0.005, 8)
+  expect(
+    dist(s.fruit.position, toolPoint(s, 0, s.fruit.gripOffset))
+  ).toBeLessThan(1e-8)
+  // A short closing stroke distinguishes the moved cut ring from its unloaded location.
+  const narrowPass = Array.from(
+    aimPoses(s, 1, false, [0.16, -0.0003, 0.0052])
+  ).some((aligned) => {
+    const unloaded = structuredClone(aligned)
+
+    unloaded.fruit.bend = null
+    actuate(unloaded, 1, 7)
+    actuate(aligned, 1, 7)
+
+    return aligned.fruit.cut && !unloaded.fruit.cut
+  })
+
+  expect(narrowPass).toBe(true)
+  const before = structuredClone(s)
+
+  expect(bendSupportedFruit(s, 0, 0.04)).toBe(false)
+  actuate(s, 0, 0)
+  expect(s).toEqual(before)
+  expect(bendSupportedFruit(s, 0, 0)).toBe(true)
+  expect(dist(s.fruit.position, source.center)).toBeLessThan(1e-8)
+  actuate(s, 0, 0)
   expect(s.fruit.holder).toBeNull()
 })

@@ -1,3 +1,4 @@
+import { captureReviewImage } from './renderer-environment'
 import { expect, test as base, type Page } from '@playwright/test'
 
 const test = base.extend<{ bench: { page: Page; loads: () => number } }>({
@@ -51,7 +52,7 @@ test('operates both tools on the same wrist', async ({ bench }, info) => {
 
   await page.getByRole('slider', { name: '剪刃閉合' }).fill('65')
   await expect.poll(async () => !(await pixels()).equals(open)).toBe(true)
-  await page.screenshot({ path: info.outputPath('shears.png') })
+  await captureReviewImage(page, info, 'shears.png')
   await detach.click()
   await expect(page.getByText('空接座', { exact: true })).toBeVisible()
   await expect(page.getByRole('slider')).toHaveCount(4)
@@ -67,7 +68,7 @@ test('operates both tools on the same wrist', async ({ bench }, info) => {
     .poll(async () => !(await pixels()).equals(openFingers))
     .toBe(true)
   await page.getByRole('button', { name: '工具近照' }).click()
-  await page.screenshot({ path: info.outputPath('gripper.png') })
+  await captureReviewImage(page, info, 'gripper.png')
   await detach.click()
   await page.getByRole('button', { name: '裝上採收剪' }).click()
   await expect(page.getByRole('slider', { name: '剪刃閉合' })).toHaveValue('0')
@@ -76,7 +77,10 @@ test('operates both tools on the same wrist', async ({ bench }, info) => {
   await page.getByRole('button', { name: '重設姿態' }).click()
   await expect(elbow).toHaveValue('-52')
   await page.getByRole('link', { name: '返回溫室' }).click()
-  // Return readiness shares the case deadline, not the default five-second wait.
+  // Return readiness shares the case deadline while the greenhouse loads.
+  await page
+    .getByRole('img', { name: '四足採收機器人' })
+    .waitFor({ timeout: info.timeout })
   await expect(page.locator('a[href="?workspace=arm"]')).toBeVisible({
     timeout: info.timeout
   })

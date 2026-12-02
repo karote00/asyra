@@ -166,3 +166,166 @@
   border-radius: 0.35rem;
   pointer-events: none;
 }
+
+.machine-harvest-stage {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
+.operating-field .machine-guide {
+  padding: 20px;
+}
+.machine-guide h2 {
+  color: #1d4231;
+}
+.machine-guide-content,
+.machine-harvest-stage {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+}
+.machine-guide p,
+.machine-manual summary small {
+  font-size: 14px;
+  line-height: 1.55;
+  color: #4f6357;
+}
+.machine-guide .machine-select {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.machine-guide-content > button,
+.machine-harvest-stage button {
+  min-height: 44px;
+}
+.machine-guide-content .machine-back {
+  justify-self: start;
+  background: transparent;
+  color: #365440;
+  padding-inline: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.machine-manual {
+  border-top: 1px solid #d9e2d8;
+}
+.machine-manual > summary {
+  padding: 16px 20px;
+  color: #2d4c3b;
+  font-weight: 600;
+}
+.machine-manual > summary small {
+  display: block;
+  margin: 3px 0 0 17px;
+  font-size: 12px;
+  font-weight: 400;
+}
+.machine-camera-controls {
+  width: 100%;
+}
+.machine-camera-controls summary {
+  width: fit-content;
+  padding: 4px 10px;
+  color: #365440;
+  font-size: 14px;
+}
+.machine-camera-controls[open] summary {
+  margin-bottom: 6px;
+}
+@media (max-width: 760px) {
+  .robot-workspace > header {
+    min-height: 0;
+    padding: 10px 16px;
+    gap: 8px;
+  }
+  .robot-workspace > main {
+    padding-block-start: 12px;
+  }
+  .operating-field .bench-stage [data-testid='scene'] {
+    height: clamp(160px, 30svh, 300px);
+  }
+  .operating-field .bench-stage {
+    min-height: 0;
+  }
+}
+
+.machine-camera-views,
+.machine-verification {
+  position: absolute;
+  z-index: 4;
+  border-radius: 8px;
+  background: #fafcf6;
+  color: #234333;
+  box-shadow: 0 2px 10px #19372624;
+}
+.machine-camera-views {
+  top: 10px;
+  right: 10px;
+  display: flex;
+  padding: 3px;
+}
+.machine-camera-views button,
+.machine-indication button {
+  padding: 6px 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.machine-indication button {
+  pointer-events: auto;
+  justify-self: start;
+  text-decoration: underline;
+}
+.machine-verification {
+  left: 50%;
+  bottom: 5rem;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  pointer-events: none;
+}
+.machine-verification p {
+  font-size: 13px;
+}
+.machine-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #c4d6bd;
+  border-top-color: #285744;
+  border-radius: 50%;
+  animation: machine-turn 800ms linear infinite;
+}
+.machine-harvest-stage progress {
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 3px;
+  background: #dce5d7;
+  accent-color: #285744;
+}
+.machine-harvest-stage progress::-webkit-progress-bar {
+  background: #dce5d7;
+}
+.machine-harvest-stage progress::-webkit-progress-value {
+  background: #285744;
+}
+.machine-harvest-stage progress::-moz-progress-bar {
+  background: #285744;
+}
+@keyframes machine-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .machine-spinner {
+    animation: none;
+  }
+}

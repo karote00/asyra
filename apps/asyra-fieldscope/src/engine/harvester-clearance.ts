@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { rehearseHarvest, type HarvestStage } from './harvester-rehearsal'
 import {
   isHarvestJoint,
   intersectingSurface,
@@ -10,8 +11,13 @@ import {
   leafTravelLimit,
   type PlantedLeaf
 } from './harvester-leaf'
+import { installedPadContact } from './harvester-pad-contact'
 import { OBB } from 'three/examples/jsm/math/OBB.js'
 import {
+  actuate,
+  basketContactPose,
+  fruitSupportHeight,
+  trayHeight,
   aim,
   aimPoses,
   initialSession,
@@ -22,13 +28,14 @@ import {
   socketOffset,
   harvestToolScale,
   toolPoint,
-  gripX,
+  updateHeldFruit,
   type ArmJoint,
   type Session
 } from '../domain/harvester-session'
 import type { PreparedScene } from '../render-app/site-geometry'
 import type { SpatialShape } from './spatial-contract'
-import type { HarvestStation } from './harvester-field'
+import { sourcePedicel, type HarvestStation } from './harvester-field'
+import { pedicelTravel, type PedicelBend } from '../domain/harvester-pedicel'
 import type { assembleHarvester } from './harvester-rig'
 
 type Triangles = Extract<SpatialShape, { kind: 'triangles' }>
@@ -37,6 +44,7 @@ interface Node {
   start: number
   end: number
   children?: Node[]
+  faces?: T.Box3[]
 }
 type Contact = 'body' | 'pedicel' | 'retained'
 const keys = Object.keys(armLimits) as ArmJoint[]
@@ -100,11 +108,62 @@ function tree(shape: Triangles): Node {
   return level[0]
 }
 
+/** Materialize bounds only for leaf faces reached by a clearance query. */
+function sourceFaceBounds(node: Node, shape: Triangles) {
+  if (node.faces) {
+    return node.faces
+  }
+
+  const faces: T.Box3[] = []
+  const vertex = new T.Vector3()
+
+  for (let i = node.start; i < node.end; i += 3) {
+    const bounds = new T.Box3()
+
+    for (let k = i; k < i + 3; k++) {
+      bounds.expandByPoint(
+        vertex.fromArray(shape.positions, 3 * shape.indices[k])
+      )
+    }
+
+    faces.push(bounds)
+  }
+
+  node.faces = faces
+
+  return faces
+}
+
 /** Conservative rigid cells derived from the installed mesh triangles in each joint's own frame. */
 const rigCells = new WeakMap<
   T.Object3D,
   { owner: T.Object3D; boxes: T.Box3[] }[]
 >()
+
+/** A clipped triangle has only original vertices and edge-plane intersections. */
+function boundShearSection(
+  bounds: T.Box3,
+  vertices: T.Vector3[],
+  lower: number,
+  upper: number,
+  scratch: T.Vector3
+) {
+  for (const [index, a] of vertices.entries()) {
+    const b = vertices[(index + 1) % 3]
+
+    if (a.x >= lower && a.x <= upper) {
+      bounds.expandByPoint(a)
+    }
+
+    for (const plane of [lower, upper]) {
+      if (Math.min(a.x, b.x) < plane && plane < Math.max(a.x, b.x)) {
+        bounds.expandByPoint(
+          scratch.copy(a).lerp(b, (plane - a.x) / (b.x - a.x))
+        )
+      }
+    }
+  }
+}
 
 function armCells(root: T.Object3D) {
   const cached = rigCells.get(root)
@@ -114,7 +173,8 @@ function armCells(root: T.Object3D) {
   }
 
   root.updateWorldMatrix(true, true)
-  const groups = new Map<T.Object3D, Map<number, T.Box3>>()
+  const groups = new Map<T.Object3D, Map<number, T.Box3>[]>()
+  const vertices = [new T.Vector3(), new T.Vector3(), new T.Vector3()]
   const point = new T.Vector3()
 
   root.traverse((mesh) => {
@@ -128,26 +188,30 @@ function armCells(root: T.Object3D) {
       owner = owner.parent
     }
 
-    const cells = groups.get(owner) ?? new Map<number, T.Box3>()
+    const shear =
+      owner.name === 'Blade_pivot' || owner.name === 'Detachable_shears'
+    const streams = groups.get(owner) ?? []
 
-    groups.set(owner, cells)
+    // The fixed jaw, drive housing and inserts have open space between their surfaces.
+    if (!streams.length || shear) {
+      streams.push(new Map<number, T.Box3>())
+    }
+
+    const cells = streams[streams.length - 1]
+
+    groups.set(owner, streams)
     const matrix = owner.matrixWorld.clone().invert().multiply(mesh.matrixWorld)
     const pos = mesh.geometry.attributes.position
     const indices = mesh.geometry.index
     const size = indices?.count ?? pos.count
-    const width =
-      owner.name.startsWith('Finger-') ||
-      owner.name === 'Blade_pivot' ||
-      owner.name === 'Detachable_shears'
-        ? 0.018
-        : 0.065
+    const width = owner.name.startsWith('Finger-') || shear ? 0.018 : 0.065
     const triangle = new T.Box3()
 
     for (let k = 0; k < size; k += 3) {
       triangle.makeEmpty()
       for (let j = k; j < k + 3; j++) {
         triangle.expandByPoint(
-          point
+          vertices[j - k]
             .fromBufferAttribute(pos, indices ? indices.getX(j) : j)
             .applyMatrix4(matrix)
         )
@@ -165,15 +229,21 @@ function armCells(root: T.Object3D) {
           cells.set(b, box)
         }
 
-        box.union(triangle)
-        box.min.x = Math.max(box.min.x, b * width)
-        box.max.x = Math.min(box.max.x, (b + 1) * width)
+        if (shear) {
+          boundShearSection(box, vertices, b * width, (b + 1) * width, point)
+        } else {
+          box.union(triangle)
+          box.min.x = Math.max(box.min.x, b * width)
+          box.max.x = Math.min(box.max.x, (b + 1) * width)
+        }
       }
     }
   })
   const parts = [...groups].map(([owner, bins]) => ({
     owner,
-    boxes: [...bins.values()]
+    boxes: bins.flatMap((stream) =>
+      [...stream.values()].filter((box) => !box.isEmpty())
+    )
   }))
 
   rigCells.set(root, parts)
@@ -193,6 +263,10 @@ function obstacleIndex(
   station: HarvestStation,
   activeLeaf: () => LeafPose | undefined
 ) {
+  const tube = station.selected && sourcePedicel(station.selected)
+  const toPlant = new T.Matrix4().makeRotationY(
+    -(station.selected?.plant.yaw ?? 0)
+  )
   const placements: {
     bounds: T.Box3
     pose: T.Matrix4
@@ -294,6 +368,15 @@ function obstacleIndex(
         bounds.expandByScalar(leafTravelLimit)
       }
 
+      const selectedInstance =
+        fruit &&
+        instance &&
+        instance.position.every((v, i) => v === fruit.plant.position[i])
+
+      if (selectedInstance && part && tube) {
+        bounds.expandByScalar(2 * pedicelTravel)
+      }
+
       if (
         bounds.min.x > 2 ||
         bounds.max.x < -2 ||
@@ -349,7 +432,9 @@ function obstacleIndex(
     name: string,
     cut: boolean,
     report?: (contact: HarvestContact) => void,
-    arm?: number
+    arm?: number,
+    bend?: PedicelBend | null,
+    atJunction = false
   ) => {
     for (let z = Math.floor(bounds.min.z); z <= Math.floor(bounds.max.z); z++) {
       for (const obstacle of depth.get(z) ?? []) {
@@ -358,6 +443,15 @@ function obstacleIndex(
         }
 
         localBox.copy(bounds).applyMatrix4(obstacle.inverse)
+        const deformed = bend && obstacle.labels && tube
+        const joint =
+          deformed && new T.Vector3(...bend.joint).applyMatrix4(toPlant)
+        const tip = deformed && new T.Vector3(...bend.tip).applyMatrix4(toPlant)
+
+        if (joint && tip) {
+          localBox.expandByScalar(Math.max(joint.length(), tip.length()))
+        }
+
         const leafPose = activeLeaf()
         const flexible =
           leafPose &&
@@ -384,8 +478,40 @@ function obstacleIndex(
             return node.children.some(hit)
           }
 
-          for (let i = node.start; i < node.end; i += 3) {
+          const faces = sourceFaceBounds(node, obstacle.shape)
+
+          for (let face = 0; face < faces.length; face++) {
+            if (!localBox.intersectsBox(faces[face])) {
+              continue
+            }
+
+            const i = node.start + face * 3
             const label = obstacle.labels?.get(i)
+
+            if (
+              name === 'moving-pedicel' &&
+              obstacle.labels &&
+              obstacle.component === 'stems' &&
+              tube
+            ) {
+              if (i >= tube.from && i < tube.until) {
+                continue
+              }
+
+              // The rachis meets the fixed root. Only the incident source faces inside its collar share contact.
+              if (
+                atJunction &&
+                [indices[i], indices[i + 1], indices[i + 2]].some(
+                  (vertex) =>
+                    triangle.a
+                      .fromArray(positions, 3 * vertex)
+                      .distanceToSquared(tube.root) <=
+                    (2 * tube.radius) ** 2
+                )
+              ) {
+                continue
+              }
+            }
 
             if (cut && (label === 'retained' || label === 'body')) {
               continue
@@ -420,7 +546,33 @@ function obstacleIndex(
             triangle.a.fromArray(positions, indices[i] * 3)
             triangle.b.fromArray(positions, indices[i + 1] * 3)
             triangle.c.fromArray(positions, indices[i + 2] * 3)
-            for (const vertex of [triangle.a, triangle.b, triangle.c]) {
+            for (const [corner, vertex] of [
+              triangle.a,
+              triangle.b,
+              triangle.c
+            ].entries()) {
+              if (deformed && joint && tip) {
+                if (label === 'body' || label === 'retained') {
+                  vertex.add(tip)
+                } else if (
+                  obstacle.component === 'stems' &&
+                  i >= deformed.from &&
+                  i < deformed.until
+                ) {
+                  const ring = Math.floor(
+                    (indices[i + corner] - deformed.first) / deformed.size
+                  )
+
+                  if (ring === 1) {
+                    vertex.add(joint)
+                  }
+
+                  if (ring === 2) {
+                    vertex.add(tip)
+                  }
+                }
+              }
+
               if (bent) {
                 vertex.addScaledVector(
                   flexible.offset,
@@ -488,31 +640,86 @@ export function interpolateHarvestPose(
       arm[key] += (end.arms[i][key] - arm[key]) * t
     }
   })
-  if (next.fruit.cut && next.fruit.holder !== null) {
-    next.fruit.position = toolPoint(next, next.fruit.holder, [gripX, 0, 0])
-  }
+  updateHeldFruit(next)
 
   if (
     start.fruit.holder !== null &&
     start.fruit.cut &&
     end.fruit.holder === null
   ) {
-    const opening = Math.min(1, t * 2)
+    const opening = Math.min(1, t * 4)
 
     next.arms[start.fruit.holder].stroke =
       start.arms[start.fruit.holder].stroke * (1 - opening) +
       end.arms[start.fruit.holder].stroke * opening
-    const drop = Math.max(0, 2 * t - 1)
 
-    if (drop > 0) {
+    if (opening === 1 && start.target) {
+      const release = start.fruit.position
+      const elapsed = (t - 0.25) * 0.55
+      const surface = end.fruit.placed ? trayHeight : 0
+      const distance = Math.max(
+        0,
+        release[1] - surface - start.target.halfHeight
+      )
+      const flight = Math.sqrt((2 * distance) / 9.81)
+
       next.fruit.holder = null
-      next.fruit.position[1] =
-        start.fruit.position[1] +
-        (end.fruit.position[1] - start.fruit.position[1]) * drop * drop
+      next.fruit.settling = true
+      if (elapsed < flight || !end.fruit.placed) {
+        next.fruit.position = [
+          release[0],
+          release[1] - Math.min(distance, 4.905 * elapsed ** 2),
+          release[2]
+        ]
+      } else {
+        const phase = Math.min(1, (elapsed - flight) / (0.75 * 0.55 - flight))
+
+        next.fruit.roll = end.fruit.roll * phase * phase * (3 - 2 * phase)
+        next.fruit.position = basketContactPose(
+          start.target,
+          release,
+          next.fruit.roll
+        )
+      }
     }
   }
 
   return next
+}
+
+export function sampleHarvestPath(
+  start: Session,
+  path: readonly Session[],
+  elapsedMs: number
+) {
+  const position = Math.max(0, elapsedMs) / 550
+  const index = Math.floor(position)
+
+  if (index >= path.length) {
+    return { pose: path.at(-1) ?? start, done: true }
+  }
+
+  const from = index === 0 ? start : path[index - 1]
+  const t = position - index
+  const releasing =
+    from.fruit.cut &&
+    from.fruit.holder !== null &&
+    path[index].fruit.holder === null
+  const fraction = releasing ? t : t * t * (3 - 2 * t)
+  const pose =
+    t === 0 ? from : interpolateHarvestPose(from, path[index], fraction)
+
+  return { pose, done: false }
+}
+
+function finishCheck<T>(samples: Generator<void, T>) {
+  let result = samples.next()
+
+  while (!result.done) {
+    result = samples.next()
+  }
+
+  return result.value
 }
 
 export function createHarvestClearance(
@@ -524,6 +731,7 @@ export function createHarvestClearance(
   let leafPose: LeafPose | undefined
   const field = obstacleIndex(scene, station, () => leafPose)
   const leaves = station.fixedStance ? plantedLeaves(station) : []
+  const sourceTube = station.selected && sourcePedicel(station.selected)
   const arms = Array.from({ length: 4 }, (_, i) => {
     const arm = rig.machine.getObjectByName('arm-' + i)
 
@@ -532,6 +740,17 @@ export function createHarvestClearance(
     }
 
     return armCells(arm)
+  })
+  const shoulderJoints = arms.map((_, i) => {
+    const arm = rig.machine.getObjectByName('arm-' + i)
+    const shoulder = arm?.getObjectByName('Shoulder'),
+      elbow = arm?.getObjectByName('Elbow')
+
+    if (!shoulder || !elbow) {
+      throw new Error('Missing upper-arm linkage')
+    }
+
+    return [shoulder, elbow] as const
   })
   const deck = new OBB(
     new T.Vector3(0, 0.651, 0),
@@ -545,7 +764,11 @@ export function createHarvestClearance(
     inverse: T.Matrix4
     name: string
   }
-  const prepared = arms.map(() => ({ key: '', cells: [] as Cell[] }))
+  const prepared = arms.map(() => ({
+    key: '',
+    cells: [] as Cell[],
+    bounds: new T.Box3()
+  }))
   const basket = rig.machine.getObjectByName('receiving-basket')
 
   if (!basket) {
@@ -554,6 +777,15 @@ export function createHarvestClearance(
 
   basket.updateWorldMatrix(true, true)
   const toMachine = rig.machine.matrixWorld.clone().invert()
+  const shell = rig.machine.getObjectByName('chassis-shell')
+
+  if (!(shell instanceof T.Mesh)) {
+    throw new Error('Missing chassis shell')
+  }
+
+  const shellBounds = new T.Box3()
+    .setFromObject(shell, true)
+    .applyMatrix4(toMachine)
   const tray = basket.children.map((part) =>
     new T.Box3().setFromObject(part).applyMatrix4(toMachine)
   )
@@ -563,7 +795,8 @@ export function createHarvestClearance(
     deltaZ: number,
     changed: number[],
     padding = 0,
-    releasing: number | null = null
+    releasing: number | null = null,
+    onContact = report
   ) {
     rig.update(session)
     rig.machine.updateWorldMatrix(true, false)
@@ -633,24 +866,50 @@ export function createHarvestClearance(
         })
       })
 
-      prepared[i] = { key, cells: next }
+      const bounds = new T.Box3()
+
+      for (const cell of next) {
+        bounds.union(cell.bounds)
+      }
+
+      prepared[i] = { key, cells: next, bounds }
 
       return next
     })
 
     deck.center.z = session.phase * stride
-    const obstacles = tray.map((box) =>
-      new OBB().fromBox3(
-        box.clone().translate(new T.Vector3(0, 0, session.phase * stride))
-      )
+    const deckBounds = new T.Box3().setFromCenterAndSize(
+      deck.center,
+      deck.halfSize.clone().multiplyScalar(2)
     )
+    const chassisOffset = new T.Vector3(0, 0, session.phase * stride)
+    const obstacles = tray.map((box) => box.clone().translate(chassisOffset))
+    const bending =
+      !!session.fruit.bend && Math.hypot(...session.fruit.bend.tip) > 1e-8
+
+    if (
+      session.target?.pedicel &&
+      !session.fruit.cut &&
+      session.fruit.holder !== null &&
+      !session.fruit.bend &&
+      new T.Vector3(...session.target.center).distanceTo(
+        new T.Vector3(...session.fruit.position)
+      ) > 1e-8
+    ) {
+      return 'pedicel'
+    }
+
     const payload =
-      session.target && session.fruit.cut
+      session.target && (session.fruit.cut || bending)
         ? new T.Box3().setFromCenterAndSize(
             new T.Vector3(...session.fruit.position),
             new T.Vector3(
-              2 * session.target.radius,
-              2 * session.target.halfHeight,
+              2 *
+                Math.hypot(
+                  session.target.radius * Math.cos(session.fruit.roll),
+                  session.target.halfHeight * Math.sin(session.fruit.roll)
+                ),
+              2 * fruitSupportHeight(session.target, session.fruit.roll),
               2 * session.target.radius
             )
           )
@@ -661,14 +920,141 @@ export function createHarvestClearance(
       session.fruit.holder !== null &&
       changed.includes(session.fruit.holder)
     ) {
-      const hit = field(payload, payload, new T.Matrix4(), 'fruit', true)
+      const envelope = payload.clone().expandByScalar(padding)
+
+      if (deck.intersectsBox3(envelope)) {
+        return 'chassis'
+      }
+
+      if (obstacles.some((part) => part.intersectsBox(envelope))) {
+        return 'basket'
+      }
+
+      const hit = field(
+        envelope,
+        envelope,
+        new T.Matrix4(),
+        'fruit',
+        true,
+        undefined,
+        undefined,
+        session.fruit.bend
+      )
 
       if (hit) {
         return hit
       }
+
+      if (
+        cells.some(
+          (parts, i) =>
+            i !== session.fruit.holder &&
+            parts.some((c) => c.obb.intersectsBox3(envelope))
+        )
+      ) {
+        return 'arm'
+      }
+    }
+
+    const pedicel = session.target?.pedicel
+
+    if (
+      bending &&
+      pedicel &&
+      session.target &&
+      sourceTube &&
+      session.fruit.bend &&
+      !session.fruit.cut
+    ) {
+      const root = new T.Vector3(...pedicel.root)
+      const joint = new T.Vector3(...pedicel.joint).add(
+        new T.Vector3(...session.fruit.bend.joint)
+      )
+      const tip = new T.Vector3(...session.target.cutSite).add(
+        new T.Vector3(...session.fruit.bend.tip)
+      )
+
+      for (const [from, to] of [
+        [root, joint],
+        [joint, tip]
+      ]) {
+        const slices = Math.ceil(from.distanceTo(to) / (3 * sourceTube.radius))
+        const point = from.clone()
+
+        for (let j = 1; j <= slices; j++) {
+          const next = from.clone().lerp(to, j / slices)
+          const box = new T.Box3()
+            .setFromPoints([point, next])
+            .expandByScalar(sourceTube.radius + padding)
+          const hit = field(
+            box,
+            box,
+            new T.Matrix4(),
+            'moving-pedicel',
+            true,
+            undefined,
+            undefined,
+            session.fruit.bend,
+            point.distanceTo(root) <= 3 * sourceTube.radius
+          )
+
+          if (hit) {
+            return hit
+          }
+
+          if (
+            cells.some(
+              (parts, owner) =>
+                owner !== session.fruit.holder &&
+                parts.some((part) => part.obb.intersectsBox3(box))
+            )
+          ) {
+            return 'arm'
+          }
+
+          if (deck.intersectsBox3(box)) {
+            return 'chassis'
+          }
+
+          if (obstacles.some((part) => part.intersectsBox(box))) {
+            return 'basket'
+          }
+
+          point.copy(next)
+        }
+      }
     }
 
     for (const i of changed) {
+      // The centre of the solid upper link may never traverse the enclosed chassis.
+      // Use the primary shell here: the bearing and its mount intentionally meet.
+      if (!deltaZ) {
+        const [shoulder, elbow] = shoulderJoints[i]
+        const from = shoulder
+          .getWorldPosition(new T.Vector3())
+          .applyMatrix4(reference)
+        const to = elbow
+          .getWorldPosition(new T.Vector3())
+          .applyMatrix4(reference)
+        const axis = to.clone().sub(from)
+        const length = axis.length()
+
+        from.z -= session.phase * stride
+        const skin = shellBounds.clone().expandByScalar(padding)
+        const hit = new T.Ray(from, axis.normalize()).intersectBox(
+          skin,
+          new T.Vector3()
+        )
+
+        if (hit && hit.distanceTo(from) <= length) {
+          return 'chassis'
+        }
+      }
+
+      const neighbours = prepared.filter(
+        (arm, j) => j !== i && arm.bounds.intersectsBox(prepared[i].bounds)
+      )
+
       for (const cell of cells[i]) {
         if (
           leafPose &&
@@ -697,19 +1083,25 @@ export function createHarvestClearance(
           if (
             !cell.name.startsWith('arm-') &&
             cell.name !== 'Shoulder' &&
+            cell.bounds.intersectsBox(deckBounds) &&
             cell.obb.intersectsOBB(deck)
           ) {
             return 'chassis'
           }
 
-          if (obstacles.some((obstacle) => cell.obb.intersectsOBB(obstacle))) {
+          if (
+            obstacles.some(
+              (box) =>
+                cell.bounds.intersectsBox(box) && cell.obb.intersectsBox3(box)
+            )
+          ) {
             return 'basket'
           }
 
-          for (let j = 0; j < cells.length; j++) {
+          for (const arm of neighbours) {
             if (
-              i !== j &&
-              cells[j].some(
+              cell.bounds.intersectsBox(arm.bounds) &&
+              arm.cells.some(
                 (b) =>
                   cell.bounds.intersectsBox(b.bounds) &&
                   cell.obb.intersectsOBB(b.obb)
@@ -726,8 +1118,9 @@ export function createHarvestClearance(
           cell.inverse,
           cell.name,
           session.fruit.cut,
-          padding === 0 ? report : undefined,
-          i
+          padding === 0 ? onContact : undefined,
+          i,
+          session.fruit.bend
         )
 
         if (obstacle) {
@@ -739,7 +1132,11 @@ export function createHarvestClearance(
     return null
   }
 
-  function check(start: Session, end: Session) {
+  function* checkSamples(
+    start: Session,
+    end: Session,
+    onContact = report
+  ): Generator<void, string | null> {
     const walk = (end.phase - start.phase) * stride
 
     try {
@@ -766,7 +1163,7 @@ export function createHarvestClearance(
         const i = changed[0]
 
         const distance = (s: Session) =>
-          new T.Vector3(...toolPoint(s, i, [gripX, 0, 0])).distanceTo(
+          new T.Vector3(...toolPoint(s, i, s.fruit.gripOffset)).distanceTo(
             new T.Vector3(...s.fruit.position)
           )
 
@@ -780,7 +1177,7 @@ export function createHarvestClearance(
         }
       }
 
-      const endpoint = occupied(end, 0, changed, 0, releasing)
+      const endpoint = occupied(end, 0, changed, 0, releasing, onContact)
 
       if (
         endpoint ||
@@ -817,25 +1214,41 @@ export function createHarvestClearance(
         })
       )
 
-      function interval(from: number, to: number): string | null {
+      // Once the pads support a planted fruit, resolve smaller clearances near the calyx.
+      const resolution =
+        start.fruit.holder !== null && start.target?.pedicel ? 0.000008 : 0.0004
+
+      function* interval(
+        from: number,
+        to: number
+      ): Generator<void, string | null> {
+        yield
         const middle = (from + to) / 2
         const sample = interpolateHarvestPose(start, end, middle)
         const radius = (sweep * (to - from)) / 2
         const possible = occupied(sample, 0, changed, radius, releasing)
 
-        if (!possible || radius < 0.0004) {
+        if (!possible || radius < resolution) {
           return possible
         }
 
-        const contact = occupied(sample, 0, changed, 0, releasing)
+        const contact = occupied(sample, 0, changed, 0, releasing, onContact)
 
-        return contact ?? interval(from, middle) ?? interval(middle, to)
+        return (
+          contact ??
+          (yield* interval(from, middle)) ??
+          (yield* interval(middle, to))
+        )
       }
 
-      return interval(0, 1)
+      return yield* interval(0, 1)
     } finally {
       rig.update(start)
     }
+  }
+
+  function check(start: Session, end: Session) {
+    return finishCheck(checkSamples(start, end))
   }
 
   function route(
@@ -856,9 +1269,7 @@ export function createHarvestClearance(
       const staging = structuredClone(rotateFirst ? start : end)
 
       staging.arms[i].yaw = rotateFirst ? end.arms[i].yaw : start.arms[i].yaw
-      if (staging.fruit.holder === i && staging.fruit.cut) {
-        staging.fruit.position = toolPoint(staging, i, [gripX, 0, 0])
-      }
+      updateHeldFruit(staging)
 
       if (!check(start, staging) && !check(staging, end)) {
         return [staging, end]
@@ -866,6 +1277,113 @@ export function createHarvestClearance(
     }
 
     return
+  }
+
+  const touchesFruit = installedPadContact(rig.machine)
+
+  function* strokeSamples(
+    start: Session,
+    i: number,
+    value: number
+  ): Generator<void, Session> {
+    const next = structuredClone(start)
+    let contact: number | null | undefined
+
+    if (
+      next.target?.pedicel &&
+      next.arms[i].tool === 'gripper' &&
+      next.fruit.holder === null &&
+      !next.fruit.cut
+    ) {
+      contact = null
+      for (
+        let stroke = Math.floor(next.arms[i].stroke) + 1;
+        stroke <= Math.min(100, value);
+        stroke++
+      ) {
+        yield
+        next.arms[i].stroke = stroke
+        rig.update(next)
+        const pads = touchesFruit(next, i)
+
+        if (pads === 'compressed') {
+          value = Math.max(start.arms[i].stroke, stroke - 1)
+          break
+        }
+
+        if (pads === 'supported') {
+          contact = stroke
+          break
+        }
+      }
+
+      next.arms[i].stroke = start.arms[i].stroke
+      rig.update(start)
+    }
+
+    actuate(next, i, value, contact)
+
+    return next
+  }
+
+  function toolStroke(start: Session, i: number, value: number) {
+    return finishCheck(strokeSamples(start, i, value))
+  }
+
+  function* supportDirections(start: Session, i: number) {
+    if (
+      !start.target?.pedicel ||
+      start.fruit.cut ||
+      start.fruit.holder !== null ||
+      start.arms[i].tool !== 'gripper'
+    ) {
+      return { path: undefined, contact: undefined }
+    }
+
+    try {
+      const result = yield* directions(start, i)
+      const { path } = result
+
+      if (!path) {
+        return result
+      }
+
+      const goal = path[path.length - 1]
+      const entry = path[path.length - 2] ?? start
+
+      for (const fraction of [1, 0.99, 0.98, 0.97]) {
+        const near = interpolateHarvestPose(entry, goal, fraction)
+
+        for (const depth of [0, 0.003, -0.003, 0.006, -0.006]) {
+          const pose = gripperEntry(near, i, 0, depth)
+
+          if (!pose) {
+            continue
+          }
+
+          yield undefined
+          const held = toolStroke(pose, i, 100)
+
+          if (
+            held.fruit.holder !== i ||
+            check(entry, near) ||
+            check(near, pose) ||
+            check(pose, held)
+          ) {
+            continue
+          }
+
+          return {
+            path: [...path.slice(0, -1), near, pose, held],
+            contact: undefined
+          }
+        }
+      }
+    } finally {
+      rig.update(start)
+    }
+
+    return { path: undefined, contact: undefined }
   }
 
   function park(start: Session, i: number) {
@@ -1365,6 +1883,61 @@ export function createHarvestClearance(
   return {
     check,
     plan,
+    toolStroke,
+    supportDirections,
+
+    *rehearse(start: Session) {
+      let collision: { arm: number; contact: HarvestContact } | undefined
+
+      const checked = (before: Session, after: Session) => {
+        collision = undefined
+        const arm = before.arms.findIndex((prior, i) =>
+          [...keys, 'stroke' as const].some(
+            (k) => prior[k] !== after.arms[i][k]
+          )
+        )
+
+        return checkSamples(before, after, (contact) => {
+          collision = { arm, contact }
+        })
+      }
+
+      const obstruction = leafPose
+        ? 'tomatoes'
+        : occupied(start, 0, [0, 1, 2, 3])
+
+      rig.update(start)
+      if (obstruction) {
+        return { stages: [], blocked: obstruction, collision: undefined }
+      }
+
+      const search = rehearseHarvest(start, checked, strokeSamples)
+      let deadline = performance.now() + 10
+      let lastStage: HarvestStage | undefined
+
+      try {
+        for (;;) {
+          const progress = search.next()
+
+          if (progress.done) {
+            return {
+              ...progress.value,
+              collision: progress.value.blocked ? collision : undefined
+            }
+          }
+
+          if (progress.value !== lastStage || performance.now() >= deadline) {
+            lastStage = progress.value
+            rig.update(start)
+            yield progress.value
+            deadline = performance.now() + 10
+          }
+        }
+      } finally {
+        rig.update(start)
+      }
+    },
+
     park,
     approach,
     directions,

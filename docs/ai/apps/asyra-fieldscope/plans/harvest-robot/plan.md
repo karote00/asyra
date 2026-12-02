@@ -135,7 +135,7 @@ are not reinterpreted as a passing runtime admission.
 
 ## Active operating-runtime sequence
 
-The active fixed-stance W3 delivery uses the [arm study recovery and leaf release contract](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md#fixed-stance-recovery-and-reversible-foliage-contact). Prove automatic same-fruit recovery, independent arm control, terminal exhaustion and reversible source-leaf contact in the original greenhouse.
+The fixed-stance W3 approach, recovery and leaf-release stage merged in PR #386. The installed-robot continuation implements the [supported harvest of one planted tomato](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md#supported-harvest-of-one-planted-tomato). The paired-stance operating proof takes a source-selected ripe tomato through measured support, severing, withdrawal, loaded transport and deposit in the mounted basket. The desktop and phone [guided controls](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md#greenhouse-operator-entry-and-guided-controls) open on a harvest action, preselect the source fruit and present the next admitted stage. The adjacent-source rejection and the reversible pedicel exercise retain their separate Flow Inspector evidence. Field calibration of pedicel compliance and gripping forces remains open.
 
 
 1. **Contract reset - this slice.** Align the product, hardware, Inspector, API

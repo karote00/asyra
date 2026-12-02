@@ -99,7 +99,11 @@ export function makeGripper() {
       })
 
       g.translate(0, 0, -depth / 2)
-      finger.add(new THREE.Mesh(g, mat))
+      const mesh = new THREE.Mesh(g, mat)
+
+      finger.add(mesh)
+
+      return mesh
     }
 
     const spine = new THREE.Shape()
@@ -125,7 +129,7 @@ export function makeGripper() {
     pad.quadraticCurveTo(0.177, -0.007, 0.173, 0.009)
     pad.bezierCurveTo(0.143, 0.046, 0.069, 0.05, 0.018, 0.013)
     pad.quadraticCurveTo(0.009, -0.001, 0.023, -0.007)
-    plate(pad, 0.057, pads)
+    plate(pad, 0.057, pads).name = 'Contact_pad'
     for (const x of [0.032, 0.156]) {
       for (const side of [-1, 1]) {
         const screw = cylinder(0.0034, 0.002, graphite)

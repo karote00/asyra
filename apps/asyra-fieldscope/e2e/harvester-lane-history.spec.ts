@@ -27,7 +27,10 @@ test('withholds greenhouse operation when the edited soil lanes cannot fit the g
   await expect(unavailable).toBeVisible()
   await expect(page.getByTestId('scene').getByRole('img')).toHaveCount(0)
   await page.getByRole('link', { name: '整機操作台' }).click()
-  await expect(unavailable).toBeVisible()
+  await expect(
+    page.getByText('請按「返回溫室」，調整土帶寬度後再試。')
+  ).toBeVisible()
+  await expect(unavailable).toHaveCount(1)
   await expect(
     page.getByRole('button', { name: '前進', exact: true })
   ).toHaveCount(0)

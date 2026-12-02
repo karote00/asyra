@@ -57,6 +57,34 @@ test('CI E2E runner does not override each case timeout globally', () => {
   assert.doesNotMatch(runner, /--timeout(?:=|\s)/u)
 })
 
+test('only the hardware renderer reads pixels for supplementary review images', async () => {
+  const original = process.env.WEBGL_RENDERER
+
+  try {
+    for (const [renderer, expected] of [
+      ['metal', 1],
+      ['swiftshader', 0]
+    ]) {
+      process.env.WEBGL_RENDERER = renderer
+      const { captureReviewImage } = await import(
+        `../../e2e/renderer-environment.ts?renderer=${renderer}`
+      )
+      const captured = []
+      const surface = { screenshot: (options) => captured.push(options.path) }
+      const info = { outputPath: (name) => name }
+
+      await captureReviewImage(surface, info, 'cut.png')
+      assert.deepEqual(captured, expected ? ['cut.png'] : [])
+    }
+  } finally {
+    if (original === undefined) {
+      delete process.env.WEBGL_RENDERER
+    } else {
+      process.env.WEBGL_RENDERER = original
+    }
+  }
+})
+
 test('software-rendered browser cases budget pixels and keep desktop CSS layout', () => {
   const config = fs.readFileSync(
     path.join(appRoot, 'playwright.config.ts'),
