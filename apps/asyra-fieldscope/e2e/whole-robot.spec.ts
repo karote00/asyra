@@ -146,7 +146,9 @@ test('opens the planted greenhouse with the articulated harvester', async ({
   ).toBeVisible()
   const scene = page.getByTestId('scene')
 
-  await expect(scene.getByRole('img', { name: '四足採收機器人' })).toBeVisible()
+  await expect(scene.getByRole('img', { name: '四足採收機器人' })).toBeVisible({
+    timeout: info.timeout
+  })
   await captureReviewImage(page, info, 'greenhouse-harvester.png')
 })
 

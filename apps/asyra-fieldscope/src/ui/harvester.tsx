@@ -152,7 +152,7 @@ export function Harvester({
   const [planning, setPlanning] = useState<HarvestStage | 'starting' | null>(
     null
   )
-  const verificationFrame = useRef<number | null>(null)
+  const stopVerification = useRef<(() => void) | null>(null)
   const heldLeaf = useRef<Parameters<Operation['flexLeaf']>[0] | null>(null)
   const leafAmount = useRef(0)
   const [part, setPart] = useState<ReviewPart | null>(null)
@@ -183,9 +183,7 @@ export function Harvester({
 
     return () => {
       active = false
-      if (verificationFrame.current !== null) {
-        cancelAnimationFrame(verificationFrame.current)
-      }
+      stopVerification.current?.()
 
       cancelAnimationFrame(animation.current)
       view.current?.clearIndicator()
@@ -687,7 +685,7 @@ export function Harvester({
   function inspectHarvest() {
     const op = view.current
 
-    if (!op || verificationFrame.current !== null) {
+    if (!op || stopVerification.current) {
       return
     }
 
@@ -696,7 +694,18 @@ export function Harvester({
     setSequence(null)
     const start = current.current
     const search = op.clearance.rehearse(start)
+    const work = new MessageChannel()
+    let frame: number
 
+    function stop() {
+      cancelAnimationFrame(frame)
+      work.port1.onmessage = null
+      work.port1.close()
+      work.port2.close()
+      stopVerification.current = null
+    }
+
+    stopVerification.current = stop
     setMoving(true)
     setPlanning('starting')
 
@@ -705,13 +714,13 @@ export function Harvester({
 
       if (!next.done) {
         setPlanning(next.value)
-        verificationFrame.current = requestAnimationFrame(tick)
+        work.port2.postMessage(null)
 
         return
       }
 
       setMoving(false)
-      verificationFrame.current = null
+      stop()
       setPlanning(null)
       if (next.value.blocked) {
         setBlocked(next.value.blocked)
@@ -728,18 +737,16 @@ export function Harvester({
       setSequence({ expected: start, remaining: next.value.stages })
     }
 
-    // Give the browser a paint between acknowledging the click and the first probe.
-    verificationFrame.current = requestAnimationFrame(() => {
-      verificationFrame.current = requestAnimationFrame(tick)
+    // Paint feedback first. Subsequent bounded slices yield to input without waiting
+    // for the software renderer to produce another greenhouse frame.
+    work.port1.onmessage = tick
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(tick)
     })
   }
 
   function cancelVerification() {
-    if (verificationFrame.current !== null) {
-      cancelAnimationFrame(verificationFrame.current)
-    }
-
-    verificationFrame.current = null
+    stopVerification.current?.()
     setPlanning(null)
     setMoving(false)
   }
