@@ -3,7 +3,8 @@
 Build a visible, locally saved board using only @asyra/whiteboard public imports.
 Register a ticket node with status (string), estimate (number), approved (boolean).
 Provide accessible Add ticket and Approve selected controls in a host header slot.
-Show the selected ticket's status through scoped observations. New tickets must
+Read getSelection() on mount and update the controls through observeSelection.
+Observe the selected ticket with observeNode and unsubscribe when selection changes. New tickets must
 have readable text and distinct fill/border. Approval edits metadata and is undoable.
 Explain temporary versus persisted state and display storage errors visibly.
 Support a readonly view, export a portable document, and await cleanup on navigation.

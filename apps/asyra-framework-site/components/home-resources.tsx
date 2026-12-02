@@ -218,7 +218,7 @@ export function HomeResources() {
           >
             Choose your starting point.
           </h2>
-          <div className="mt-10 grid gap-8 lg:grid-cols-3">
+          <div className="mt-10 grid gap-8 md:grid-cols-2 xl:grid-cols-4">
             <article className="border-t border-[#183f35]/30 pt-6">
               <h3 className="m-0 font-serif text-[26px] leading-tight">
                 Design SDK
@@ -233,6 +233,22 @@ export function HomeResources() {
                 href="/docs#embed-the-design-sdk"
               >
                 Embed a board →
+              </a>
+            </article>
+            <article className="border-t border-[#183f35]/30 pt-6">
+              <h3 className="m-0 font-serif text-[26px] leading-tight">
+                Whiteboard SDK
+              </h3>
+              <p className="pt-3 text-base leading-relaxed">
+                Embed sticky notes, frames and arrows that follow the objects
+                they connect. Try the included example with local autosave.
+              </p>
+              <a
+                data-site-cta=""
+                className="mt-5 inline-flex min-h-11 items-center border-b border-current"
+                href="/docs#embed-the-whiteboard-sdk"
+              >
+                Try the whiteboard →
               </a>
             </article>
             <DeveloperEntry />

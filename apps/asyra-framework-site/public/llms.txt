@@ -8,6 +8,8 @@ Future: Headless Core and Core Kernel for non-visible and machine-facing product
 
 Embed a drawing board, move inspector controls into a sidebar, or build a ticket editor with the [Design SDK](https://raw.githubusercontent.com/karote00/asyra/main/sdk/design/README.md). For an installed version, use node_modules/@asyra/design/README.md and its public declarations.
 
+For sticky notes, arrows, frames and typed domain nodes, [embed a whiteboard](/docs#embed-the-whiteboard-sdk). Its archive includes examples/AI_BRIEF.md and public declarations.
+
 Ask a coding agent to add an autosaving drawing board with [Asyra Skill](/docs/start/install-skill). For editable product source, [create a Design App](/docs/start/create-design-app).
 
 Create a Generic Starter project with `npx create-asyra-app@0.1.0 my-app --package-manager=npm` on Node.js 24; npm and Yarn are supported. See [Starter source and onboarding](/docs#generic-starter-source).

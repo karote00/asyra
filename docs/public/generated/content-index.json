@@ -28,7 +28,7 @@
       "wordCount": 313
     },
     {
-      "contentSha256": "ada8682b40a6be1dfaa6c891cd4ed77f43b23dbed8c9ef46b8bf7dd13356d67d",
+      "contentSha256": "c8099b54e8a471fda2888901294dad93c3f05311c08dd09eec6c6b129780fd2e",
       "description": "Build domain-owned information products whose visual, collaborative, persistent, and AI-facing capabilities remain composable.",
       "headings": [
         {
@@ -42,6 +42,22 @@
         {
           "depth": 3,
           "title": "Embed the Design SDK"
+        },
+        {
+          "depth": 2,
+          "title": "Embed the Whiteboard SDK"
+        },
+        {
+          "depth": 3,
+          "title": "Try the example"
+        },
+        {
+          "depth": 3,
+          "title": "Add it to your product"
+        },
+        {
+          "depth": 3,
+          "title": "Extend the board"
         },
         {
           "depth": 2,
@@ -105,7 +121,7 @@
       "path": "index.md",
       "section": "Overview",
       "title": "Asyra Framework",
-      "wordCount": 981
+      "wordCount": 1290
     },
     {
       "contentSha256": "5878962452e90bc3af724247ab2ad24462fd8d2c4344a61d7f669c156ea9ae17",
@@ -180,7 +196,7 @@
       "wordCount": 707
     },
     {
-      "contentSha256": "269770ab8b34a646a2c90f151df9463641fe5c705c92ed3b99e295752699295b",
+      "contentSha256": "4b16d3b35ec2bd9fefa69fcde4c58fe5e8609ca16c515b90ef8b01d79b3cdedd",
       "description": "Install or update the Skill, verify the loaded version and ask for a board with local autosave.",
       "headings": [
         {
@@ -226,7 +242,7 @@
       "path": "start/install-skill.md",
       "section": "Start",
       "title": "Install Asyra Skill in your product",
-      "wordCount": 486
+      "wordCount": 510
     },
     {
       "contentSha256": "55c4974292c59d12682333c845cdd3d80203e8e4e738fa3f1126754c2503bf08",

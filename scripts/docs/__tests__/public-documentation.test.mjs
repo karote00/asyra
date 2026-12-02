@@ -253,6 +253,12 @@ test('website llms links resolve to documentation routes while repository links 
     ...source.matchAll(/^- \[([^\]]+)\]\(([^)]+)\)/gm)
   ]
 
+  assert.ok(
+    llms.includes('[embed a whiteboard](index.md#embed-the-whiteboard-sdk)')
+  )
+  assert.ok(
+    websiteLlms.includes('[embed a whiteboard](/docs#embed-the-whiteboard-sdk)')
+  )
   assert.ok(llms.includes('[Design SDK](../../sdk/design/README.md)'))
   assert.ok(
     websiteLlms.includes(

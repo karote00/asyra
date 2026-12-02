@@ -1,7 +1,7 @@
 # @asyra/design
 
 Embed a vector editor with drawing tools, layers, a property inspector and Undo/Redo.
-Use the built-in workspace or mount its controls in your own product.
+Use the built-in workspace or mount its controls in your own product. For sticky notes, arrows and frames, see the <a href="https://github.com/karote00/asyra/tree/main/sdk/whiteboard" target="_blank" rel="noopener noreferrer">Whiteboard SDK</a>.
 
 ## Draw your first board in React
 

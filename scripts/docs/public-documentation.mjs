@@ -232,6 +232,8 @@ const serializeLlms = ({ contentIndex, website = false }) => {
     '',
     `Embed a drawing board, move inspector controls into a sidebar, or build a ticket editor with the [Design SDK](${designGuide}). For an installed version, use node_modules/@asyra/design/README.md and its public declarations.`,
     '',
+    `For sticky notes, arrows, frames and typed domain nodes, [embed a whiteboard](${website ? '/docs#embed-the-whiteboard-sdk' : 'index.md#embed-the-whiteboard-sdk'}). Its archive includes examples/AI_BRIEF.md and public declarations.`,
+    '',
     `Ask a coding agent to add an autosaving drawing board with [Asyra Skill](${website ? '/docs/start/install-skill' : 'start/install-skill.md'}). For editable product source, [create a Design App](${website ? '/docs/start/create-design-app' : 'start/create-design-app.md'}).`,
     '',
     `Create a Generic Starter project with \`npx create-asyra-app@0.1.0 my-app --package-manager=npm\` on Node.js 24; npm and Yarn are supported. See [Starter source and onboarding](${starterHref}).`,
