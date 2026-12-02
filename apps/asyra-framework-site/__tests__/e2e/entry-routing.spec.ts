@@ -276,6 +276,15 @@ for (const width of [1440, 390]) {
         .filter({ hasText: 'asyra-whiteboard-0.1.0.tgz' })
         .first()
     ).toBeVisible()
+    const routingGuide = page.getByRole('link', {
+      name: 'routing fields and reset command'
+    })
+
+    await expect(routingGuide).toHaveAttribute(
+      'href',
+      'https://github.com/karote00/asyra/blob/main/sdk/whiteboard/README.md#connection-routing'
+    )
+    await expect(routingGuide).toHaveAttribute('target', '_blank')
     await page.goBack()
     await sdk.click()
     await expect(

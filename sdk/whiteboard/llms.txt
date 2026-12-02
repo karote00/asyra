@@ -19,6 +19,12 @@ Read examples/AI_BRIEF.md for the ticket exercise. For a selection inspector, re
 getSelection() and subscribe using observeSelection. Finish or cancel pointer
 gestures before issuing synchronous mutations. Read-only boards allow selection.
 
+Connection controls: see README.md#connection-routing. The built-in board edits
+labels in place and routes bound arrows. Reset with editor.update([arrowId],
+{ waypoints: [] }). Persist only authored local points and optional tangent
+(local radians from -Math.PI to Math.PI). The prepared path supplies hit testing,
+label gaps and PNG. Verify a custom control with Undo and reload.
+
 Host slots: header, footer, sidebar functions receive (container, editor) and may
 return cleanup. They occupy space outside the canvas. ui.hideUI hides App chrome.
 Do not infer unsupported arbitrary renderers, CRDT, license servers or managed sync.

@@ -240,8 +240,8 @@ export function HomeResources() {
                 Whiteboard SDK
               </h3>
               <p className="pt-3 text-base leading-relaxed">
-                Embed sticky notes, frames and arrows that follow the objects
-                they connect. Try the included example with local autosave.
+                Connect sticky notes, edit labels on the canvas and drag an
+                arrow segment to adjust its path. The example saves locally.
               </p>
               <a
                 data-site-cta=""

@@ -81,6 +81,10 @@ supply package names or an architecture design you can establish yourself.
      [Whiteboard SDK](references/sdk/whiteboard/README.md). Start with its packaged
      example using the host's installed version or the
      [archive setup](references/docs/public/index.md#embed-the-whiteboard-sdk).
+     For editable diagrams, try the built-in inline labels and segment handles
+     first. For a custom routing control, use the installed SDK's
+     [connection routing contract](references/sdk/whiteboard/README.md#connection-routing).
+     Save authored waypoints, leaving automatic bends to the board.
      For custom controls, use the [ticket brief](references/sdk/whiteboard/examples/AI_BRIEF.md),
      typed node definitions, scoped observations and UI slots. Verify editing, Undo, reload and awaited cleanup with the installed
      package. Ordered publication handoffs require host-owned transport and

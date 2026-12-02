@@ -48,7 +48,9 @@ cd node_modules/@asyra/whiteboard
 npx vite examples --host 127.0.0.1
 ```
 
-Open the address printed by Vite. Add two sticky notes and drag a connection handle from one to the other. Move a note to see the arrow follow. Undo the move, then reload at the same address to see the saved board. A different port or browser profile uses different local storage. Export JSON from the document menu for a portable copy.
+Open the address printed by Vite. Add two sticky notes and drag a connection handle from one to the other. Select the arrow, press Enter and type a label. Press Cmd/Ctrl+Enter to finish. The line leaves a gap behind the text.
+
+Drag the visible line beside the label to adjust the path. Dragging the label itself moves the text along the arrow. Move a note to see the connection follow, then select the arrow again. Choose **Reset route** in the inspector to clear the adjustment. Undo restores it. Reload at the same address to reopen the saved board. A different port or browser profile uses different local storage. Export JSON from the document menu for a portable copy.
 
 ### Add it to your product
 
@@ -66,7 +68,7 @@ For plain JavaScript, pass an attached element to `await createBoard(host, optio
 
 ### Extend the board
 
-Use a header, footer or sidebar slot for custom controls. Observe the selection to update an inspector and observe a single node for changes to its fields. The [SDK guide to the packaged ticket brief](../../sdk/whiteboard/README.md#help-an-ai-assistant-integrate-it) gives a coding agent a concrete task and acceptance checks. For collaboration, your service persists and orders inbound publications before the editor applies them. The [provider guide](../../sdk/whiteboard/README.md#host-persistence-assets-and-collaboration) explains acknowledgements, recovery and Undo.
+Use a header, footer or sidebar slot for custom controls. Observe the selection to update an inspector and observe a single node for changes to its fields. The [SDK guide to the packaged ticket brief](../../sdk/whiteboard/README.md#help-an-ai-assistant-integrate-it) gives a coding agent a concrete task and acceptance checks. For a custom connection inspector, use the [routing fields and reset command](../../sdk/whiteboard/README.md#connection-routing). For collaboration, your service persists and orders inbound publications before the editor applies them. The [provider guide](../../sdk/whiteboard/README.md#host-persistence-assets-and-collaboration) explains acknowledgements, recovery and Undo.
 
 ## Choose your path
 
