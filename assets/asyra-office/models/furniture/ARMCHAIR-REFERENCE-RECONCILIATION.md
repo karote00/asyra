@@ -155,7 +155,7 @@ python3 "$review" revised-sheet "$out/views" "$out/comparison.jpg"
 
 ## Removable cushion and isolated shell
 
-The [editable white model](../lounge-furnishings/armchair-removable-seat-study.blend) uses the loose cushion from `a6895f3d0` as a comparison baseline. Cushion shape approval is still open. The cushion's control mesh, evaluated subdivision mesh, connectivity and world transform reproduce the source fingerprint `e8f2181148ea90b859f9676f166af5d7a818eca7c34c928c1c1914a6ece3c53e`.
+The [editable white model](../lounge-furnishings/armchair-removable-seat-study.blend) uses the loose cushion from `fab1cf0c0` as a comparison baseline. Cushion shape approval is still open. The cushion's control mesh, evaluated subdivision mesh, connectivity and world transform reproduce the source fingerprint `e8f2181148ea90b859f9676f166af5d7a818eca7c34c928c1c1914a6ece3c53e`.
 
 The [five-view comparison](../lounge-furnishings/review/armchair-shell-seat-five-views.jpg) places the source photograph, bare shell with fixed photographic traces, and fitted assembly with the same traces side by side. Each render pair shares one camera, lens, crop and scale. Green follows the complete photographic silhouette. Blue follows part boundaries and magenta follows upholstery seams. The bare view omits cushion-owned internal lines. The photographic outer silhouette still includes the exposed cushion in the right view. The source photographs show the cushion fitted, so the bare bearing surface has no photographic target.
 
@@ -187,7 +187,7 @@ study=assets/asyra-office/models/lounge-furnishings
 review=apps/asyra-office/scripts/review-armchair-removable-seat.py
 out=.yarn/armchair-shell-seat-review
 mkdir -p "$out"
-git show "a6895f3d0:$study/armchair-whole-study.blend" > "$out/seat-source.blend"
+git show "fab1cf0c0:$study/armchair-whole-study.blend" > "$out/seat-source.blend"
 blender -b "$out/seat-source.blend" --python-exit-code 1 -P "$review" -- fingerprint "$out/seat.sha"
 blender -b "$study/armchair-removable-seat-study.blend" --python-exit-code 1 -P "$review" -- assembly
 blender -b "$study/armchair-removable-seat-study.blend" --python-exit-code 1 -P "$review" -- render "$out" "$out/seat.sha"
