@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
+import { assertNoRetraces, readRoute } from './route-assertions'
 
 async function draw(
   page: Page,
@@ -98,7 +99,13 @@ test('repeated segment drags past an ellipse never leave a retraced tail', async
     await page.mouse.move(next, box.y + box.height / 2, { steps: 6 })
     const live = await vertical(page, next)
 
-    expect(live.box.y + live.box.height).toBeLessThan(280)
+    assertNoRetraces(await readRoute(page))
+    // Beyond the far side, the line must return above the ellipse without a
+    // tail. On its near side a direct segment to the bound border is valid.
+    if (next > 1050) {
+      expect(live.box.y + live.box.height).toBeLessThan(280)
+    }
+
     if (next === 1100) {
       await page.screenshot({
         path: info.outputPath('live-no-retraced-tail.png'),

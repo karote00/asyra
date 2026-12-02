@@ -9,7 +9,8 @@ import {
   EPSILON,
   NO_DIRECTION,
   bendCost,
-  cardinalDirection
+  cardinalDirection,
+  routeTangentAxis
 } from './route-geometry'
 
 export interface RouteTerminal {
@@ -113,11 +114,7 @@ export function searchRoute(
 
     while (preference && samePoint(point, preference)) {
       if (preference.tangent !== undefined) {
-        const axis =
-          Math.abs(Math.cos(preference.tangent)) >=
-          Math.abs(Math.sin(preference.tangent))
-            ? 0
-            : 1
+        const axis = routeTangentAxis(preference.tangent)
 
         if (entry.direction === NO_DIRECTION || entry.direction % 2 !== axis) {
           if (entry.pendingAxis !== 2 && entry.pendingAxis !== axis) {

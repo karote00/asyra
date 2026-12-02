@@ -130,6 +130,11 @@ export function routeMidpoint(
 export const BEND_COST = 16
 export const MARGIN_COST = 4
 export const NO_DIRECTION = 4
+
+export function routeTangentAxis(angle: number): number {
+  return Math.abs(Math.cos(angle)) >= Math.abs(Math.sin(angle)) ? 0 : 1
+}
+
 export const DIRECTIONS = [
   { x: 1, y: 0 },
   { x: 0, y: 1 },

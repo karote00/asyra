@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { assertNoRetraces, readRoute } from './route-assertions'
 
 async function draw(
   page: Page,
@@ -73,6 +75,7 @@ test('bound segments drag live, preserve ports, undo and reopen with inline labe
     clip: { x: 220, y: 210, width: 810, height: 350 }
   })
   await page.mouse.up()
+  assertNoRetraces(await readRoute(page))
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(segments(page)).toHaveCount(1)
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
@@ -110,6 +113,33 @@ test('bound segments drag live, preserve ports, undo and reopen with inline labe
 
   await page.getByRole('button', { name: 'Export PNG', exact: true }).click()
   await (await download).saveAs(info.outputPath('segment-export.png'))
+  const jsonDownload = page.waitForEvent('download')
+
+  await page.getByRole('button', { name: 'Export JSON', exact: true }).click()
+  const savedPath = info.outputPath('manual-route.json')
+
+  await (await jsonDownload).saveAs(savedPath)
+  const saved = JSON.parse(await readFile(savedPath, 'utf8'))
+  const properties = Object.values(saved.core.props) as {
+    kind?: string
+    waypoints?: { tangent?: number }[]
+  }[]
+  const authored = properties.find(
+    (property) => property.kind === 'arrow'
+  )?.waypoints
+
+  expect(authored).toHaveLength(1)
+  expect(authored?.[0]?.tangent).toBe(0)
+  await page.getByRole('button', { name: 'Reset route', exact: true }).click()
+  await expect(segments(page)).toHaveCount(1)
+  await expect(
+    page.getByRole('button', { name: 'Reset route', exact: true })
+  ).toHaveCount(0)
+  await page.getByRole('button', { name: 'Undo', exact: true }).click()
+  await horizontal(page, 480)
+  await expect(
+    page.getByRole('status', { name: 'Autosave', exact: true })
+  ).toHaveAttribute('data-save-state', 'saved')
   await page.goto(page.url() + '&readonly=1')
   await expect(page.getByRole('status', { name: 'Board objects' })).toHaveText(
     '3 objects'

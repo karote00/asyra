@@ -161,8 +161,18 @@ function Fields({
           </Section>
           <Section title="Stroke">
             <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
+              <div className="col-span-2 grid grid-cols-[1fr_auto] items-end gap-2">
                 {field('border', 'Border', 'color')}
+                {nodes.length === 1 &&
+                  node.kind === 'arrow' &&
+                  (node.start || node.end) &&
+                  node.waypoints.length > 0 && (
+                    <IconButton
+                      label="Reset route"
+                      icon="reset"
+                      onClick={() => controller.style({ waypoints: [] })}
+                    />
+                  )}
               </div>
               {field('borderWidth', 'Border width')}
               {choice('borderStyle', 'Border style', [

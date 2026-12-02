@@ -5,6 +5,7 @@ export const BOARD_FRAME = 'board-frame'
 export const BOARD_PROPERTY = 'board-data'
 export const BOARD_FEATURE = 'board-commands'
 export const DOCUMENT_VERSION = 1
+export const MAX_ROUTE_WAYPOINTS = 256
 export const NODE_KINDS = [
   'rectangle',
   'ellipse',
@@ -186,7 +187,7 @@ export const VALIDATORS: Record<
 
   waypoints: (v) =>
     Array.isArray(v) &&
-    v.length <= 256 &&
+    v.length <= MAX_ROUTE_WAYPOINTS &&
     v.every(
       (p) =>
         p &&

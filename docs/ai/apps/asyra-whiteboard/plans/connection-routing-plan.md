@@ -1,6 +1,6 @@
 # Whiteboard Connection Routing
 
-Status: active - design reviewed, implementation pending.
+Status: active - route and segment owners implemented; qualification in progress.
 Coordinating and closeout owner: the Whiteboard task owner in this conversation.
 Base: `d370327b1a73d5f720fd0e46ee385237451b2279`, published in PR #409.
 The completed interaction checkpoint remains on the same branch and worktree.
@@ -169,5 +169,15 @@ different diagram-layout capabilities, not a claim of this single-route solver.
 - The mixed-board work-count oracle now verifies fresh-solve equivalence for the
   neighboring route. Its retained geometry is unchanged, so the new route
   influence correctly rebuilds one affected arrow instead of the previous two.
-- Segment intent, additional stress/visual/performance qualification and final
-  whole-flow review remain pending.
+- Segment intent and contextual Reset route implemented. Formal red/green
+  coverage verifies that automatic bends are not saved. Repeated edits retain
+  one manual preference; no-op, return-to-origin, cancel, history and capacity
+  rejection preserve their stated boundaries. All 298 App unit cases pass with
+  typecheck, App lint and naming clean.
+- Three native App regressions pass at the live 5198 origin, covering 200% zoom,
+  repeated moves past an ellipse, transparent labels, reset/Undo, reload and PNG
+  export. Generated selected/unselected/export images were inspected. The
+  retracing browser oracle now checks route continuity and reversed segments;
+  its far-side bound remains exact, while a near-side direct connection is valid.
+- Additional stress/visual/performance qualification, installed SDK verification
+  and final whole-flow review remain pending.
