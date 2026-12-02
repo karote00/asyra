@@ -210,3 +210,15 @@ different diagram-layout capabilities, not a claim of this single-route solver.
   retains the first two passing groups and records matching input fingerprints.
   Current Flow evaluation is done on source fingerprint `57a9d5d7f4d0`, including
   every owner and integration criterion. Exact-head PR CI remains the merge gate.
+
+## Closeout
+
+Completed: 2026-12-03
+Reviewed source: 1ba95d7799f8854349552e6157679719f3fd45f0
+Outcome: PR #409 merged after exact-head CI passed on 5a42c184377f6765cda1bdc3f90091a2a6d2db26; the reviewed merge has the identical source tree. The routing implementation, App/SDK qualification and current Flow evidence are complete.
+Decision: Accept independent direction-aware routing and authored segment intent within the documented obstacle model. Conservative world bounds and the exclusion of global crossing/lane optimization remain explicit. No package publication or website deployment was performed.
+Exit criteria: 312 App unit/integration cases, 90 native App browser cases, 20 installed SDK consumers, independent geometry oracles, sequential drag/history checks, inspected DPR 1/2 visuals and scoped performance/work-count checks passed. All selected CI jobs passed, including the final aggregate; no required check was skipped.
+
+- <a href="https://github.com/karote00/asyra/pull/409" target="_blank" rel="noopener noreferrer">Merged implementation and review - PR #409</a>
+- <a href="https://github.com/karote00/asyra/actions/runs/46967236622" target="_blank" rel="noopener noreferrer">Passing exact-head CI - run 1965</a>
+- Retained local evidence: `tmp/whiteboard-routing-complete/` and the local-validation directories recorded in the implementation checkpoint. Current Flow source fingerprint: `57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3`.

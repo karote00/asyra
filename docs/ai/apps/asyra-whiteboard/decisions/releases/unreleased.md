@@ -1181,3 +1181,22 @@ seconds); the complete 16-case robot-workspace group passes with SwiftShader
 group-assignment contracts and the dependency audit pass. The audit retains its
 transitive-only findings. The temporary server is released and the user's
 Whiteboard preview remains available. Current-head CI is still required.
+
+
+## 2026-12-03 - Connection routing completed
+
+PR #409 merged after the independently implemented direction-aware router and
+authored segment intent passed source-space oracles, repeated-drag/history
+checks, App visual review, scoped performance evidence and all selected CI jobs.
+The merged tree matches the reviewed and tested PR head. The current Flow
+evaluation remains done; archival changes do not alter its architecture or
+runtime source.
+
+Accept hard body clearance, preferred spacing, border ports and one prepared
+route for interaction/render/export. Conservative world obstacle bounds and
+the exclusion of global connector crossing/lane optimization remain deliberate.
+No dependency, SDK publication or website deployment is introduced by closeout.
+
+Completed plan: [docs/ai/apps/asyra-whiteboard/plans/completed/connection-routing-plan.md](../../plans/completed/connection-routing-plan.md).
+Reviewed source: `1ba95d7799f8854349552e6157679719f3fd45f0`.
+Implementation and CI evidence are linked from the completed plan.

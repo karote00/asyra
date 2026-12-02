@@ -2,8 +2,8 @@
 
 ## Plan records
 
-- [Connection routing](plans/connection-routing-plan.md) - active; complete
-  automatic and manually adjusted routing with formal and App qualification.
+- [Connection routing](plans/completed/connection-routing-plan.md) - completed 2026-12-03;
+  automatic and manually adjusted routing qualified and merged in PR #409.
   Coordinating owner: the Whiteboard task owner in the current conversation.
 - [Whiteboard App](plans/completed/whiteboard-app-plan.md) - completed 2026-12-01;
   free-version qualification and delegated App review passed. Coordinating owner: the whiteboard task owner.
