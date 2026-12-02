@@ -1,5 +1,27 @@
 # Unreleased decisions
 
+## 2026-12-02 - Remove redundant panel headings
+
+Standalone presentation follow-up to `6975740fc`: remove the Whiteboard inspector
+Properties header and the text dialog Edit text header. Preserve accessible
+region/control names, field/section labels, status and error messages, dialog
+focus/cancellation and narrow-screen dismissal through the existing inspector
+toggle. Inspect the existing App panel/dialog sources and the Design properties
+entry/header components only. Design has no generic Properties header; its
+selection-type headings are outside this change. Scope is the two Whiteboard
+components, their existing browser regressions and App product/release docs.
+No runtime, geometry, Framework/SDK API, active plan/Inspector owner, dependency,
+publication or remote changes. Run failing browser assertions first, then focused
+chrome/dialog/save cases, App units/lint/build, SDK build/installed consumers,
+naming/docs checks and screenshot review. Finish with a local commit and preserve
+the live preview.
+
+Validation passed: App units (158), browser chrome/dialog/save/fit cases (29),
+installed SDK consumers (20), App/SDK builds, lint, naming and public-doc checks.
+Live desktop, 320px inspector and 390x360 text-dialog captures were reviewed;
+no purpose title or empty title row remains. Accessible names, cancel/focus
+behavior, narrow inspector dismissal and meaningful status/error content remain.
+
 ## 2026-12-02 - Merge history into the document toolbar
 
 Standalone presentation follow-up to `d77c0d5f6`: put Undo and Redo first in one

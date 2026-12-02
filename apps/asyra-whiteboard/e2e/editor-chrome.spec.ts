@@ -7,6 +7,11 @@ test('editor chrome has named SVG actions, editable durable title and compact pr
   const name = page.getByRole('textbox', { name: 'Board name', exact: true })
 
   await expect(name).toBeVisible()
+  await expect(
+    page
+      .getByRole('complementary', { name: 'Object properties' })
+      .getByRole('heading', { name: 'Properties', exact: true })
+  ).toHaveCount(0)
   await name.fill('Planning workshop')
   await name.press('Enter')
   await expect(
@@ -228,7 +233,7 @@ for (const width of [320, 390, 640, 1024]) {
         .click()
       await expect(page.getByLabel('Width', { exact: true })).toHaveValue('120')
       const tooltip = await page
-        .getByRole('button', { name: 'Object properties', exact: true })
+        .getByRole('button', { name: 'Close properties', exact: true })
         .getByRole('tooltip')
         .boundingBox()
 

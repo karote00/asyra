@@ -12,22 +12,10 @@ export function TextDialog({ controller }: { controller: BoardController }) {
 
   return (
     <Dialog label="Edit text" onClose={controller.cancel}>
-      <div className="grid gap-4 p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3">
-          <label htmlFor="text-draft" className="text-sm font-semibold">
-            Edit text
-          </label>
-          <IconButton
-            label="Close text editor"
-            icon="close"
-            size="compact"
-            tooltipSide="bottom"
-            tooltipAlign="end"
-            onClick={controller.cancel}
-          />
-        </div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 p-4 sm:p-5">
         <textarea
           id="text-draft"
+          aria-label="Edit text"
           autoFocus
           value={draft.text}
           onChange={(event) => controller.draft(event.target.value)}
@@ -43,7 +31,15 @@ export function TextDialog({ controller }: { controller: BoardController }) {
           }}
           className="h-40 max-h-[calc(100dvh-180px)] min-h-16 w-full resize-none rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm leading-6 outline-none focus:border-blue-500 focus:ring-1 focus:ring-inset focus:ring-blue-500"
         />
-        <div className="flex items-center justify-end gap-2">
+        <IconButton
+          label="Close text editor"
+          icon="close"
+          size="compact"
+          tooltipSide="bottom"
+          tooltipAlign="end"
+          onClick={controller.cancel}
+        />
+        <div className="col-span-2 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={controller.cancel}

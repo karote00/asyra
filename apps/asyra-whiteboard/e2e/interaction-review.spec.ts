@@ -356,6 +356,7 @@ test('text modal contains focus and background shortcuts at short viewport heigh
   const dialog = page.getByRole('dialog', { name: 'Edit text', exact: true })
 
   await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('Edit text', { exact: true })).toHaveCount(0)
   await dialog
     .getByRole('textbox', { name: 'Edit text', exact: true })
     .fill('Draft text')

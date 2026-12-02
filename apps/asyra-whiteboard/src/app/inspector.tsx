@@ -251,8 +251,8 @@ export function Inspector({
       >
         <IconButton
           tooltipAlign="end"
-          label="Object properties"
-          icon="sliders"
+          label={expanded ? 'Close properties' : 'Object properties'}
+          icon={expanded ? 'close' : 'sliders'}
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         />
@@ -262,18 +262,6 @@ export function Inspector({
         aria-label="Object properties"
         className={`absolute right-3 top-[128px] z-20 max-h-[calc(100dvh-260px)] w-60 overflow-y-auto rounded-xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/5 md:right-4 md:top-[84px] md:max-h-[calc(100dvh-178px)] ${expanded ? '' : 'max-md:hidden'}`}
       >
-        <div className="sticky top-0 z-10 flex h-11 items-center justify-between border-b border-slate-100 bg-white px-4">
-          <h2 className="text-xs font-semibold text-slate-800">Properties</h2>
-          <div className="md:hidden">
-            <IconButton
-              tooltipAlign="end"
-              tooltipSide="bottom"
-              label="Close properties"
-              icon="close"
-              onClick={() => setExpanded(false)}
-            />
-          </div>
-        </div>
         {selected.length > 1 && !session.readOnly && (
           <div className="border-b border-slate-100 p-2">
             <div className="flex justify-between">
