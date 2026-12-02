@@ -1015,10 +1015,11 @@ test('resizing an open preview to tablet closes it and restores page scrolling',
 })
 
 test('Asyra FieldScope keeps its first view readable without JavaScript', async ({
-  browser
+  browser,
+  baseURL
 }) => {
   const context = await browser.newContext({
-    baseURL: process.env.SITE_URL ?? 'http://127.0.0.1:3036',
+    baseURL,
     javaScriptEnabled: false,
     viewport: { width: 390, height: 844 }
   })
