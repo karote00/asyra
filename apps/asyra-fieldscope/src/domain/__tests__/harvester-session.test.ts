@@ -3,6 +3,7 @@ import {
   initialSession,
   shinLength,
   thighLength,
+  trayHeight,
   gripX,
   aim,
   aimPoses,
@@ -54,6 +55,8 @@ it('requires a local closing stroke on a supported pedicel and carries only a se
   expect(inBasket(s, s.fruit.position)).toBe(true)
   actuate(s, 0, 0)
   expect(s.fruit.placed).toBe(true)
+  expect(s.fruit.position[1]).toBeCloseTo(trayHeight + target.radius, 8)
+  expect(Math.abs(s.fruit.roll)).toBeCloseTo(Math.PI / 2)
   const resting = [...s.fruit.position]
 
   advance(s, 0.75, { min: -1, max: 1 })

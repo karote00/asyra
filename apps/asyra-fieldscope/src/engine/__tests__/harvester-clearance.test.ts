@@ -27,7 +27,11 @@ import {
 import { SiteGeometry } from '../../render-app/site-geometry'
 import { INITIAL_VIEW, buildSiteMeshes } from '../../render-app/site-projection'
 import { assembleHarvester } from '../harvester-rig'
-import { harvestCandidates, selectHarvestStation } from '../harvester-field'
+import {
+  harvestCandidates,
+  selectHarvestStation,
+  separateHarvestFruit
+} from '../harvester-field'
 import { separateLeaf } from '../harvester-leaf'
 import {
   createHarvestClearance,
@@ -266,7 +270,7 @@ it('retains the wrist attachment and deposits a supported load in a clear work e
   actuate(released, 0, 0)
   expect(guard.check(lifted, released)).toBeNull()
   expect(released.fruit.placed).toBe(true)
-  expect(released.fruit.position[1]).toBeCloseTo(trayHeight + source.halfHeight)
+  expect(released.fruit.position[1]).toBeCloseTo(trayHeight + source.radius)
   expect(released.fruit.holder).toBeNull()
   expect(released.arms[0].tool).toBe('gripper')
   expect(aim(released, 0, true)).toBe(false)
@@ -798,9 +802,14 @@ it('checks the complete taught route against the selected live crop and rejects 
   const search = guard.rehearse(start)
   let result = search.next()
 
+  const progress = new Set<string>()
+
   while (!result.done) {
+    progress.add(result.value)
     result = search.next()
   }
+
+  expect([...progress]).toEqual(result.value.stages.map(({ stage }) => stage))
 
   expect(result.value.blocked).toBeNull()
   expect(start).toEqual(original)
@@ -837,9 +846,69 @@ it('checks the complete taught route against the selected live crop and rejects 
   expect(states[1].fruit.contactStroke).toBeGreaterThan(0)
   expect(states[5].arms).toEqual(start.arms)
   expect(states[5].fruit.position[1]).toBeCloseTo(
-    trayHeight + station.target.halfHeight,
+    trayHeight + station.target.radius,
+    2
+  )
+  const deposit = result.value.stages[5].path
+  const held = states[4]
+  const opening = sampleHarvestPath(held, deposit, 90).pose
+  const falling = sampleHarvestPath(held, deposit, 180).pose
+
+  expect(opening.fruit.holder).toBe(0)
+  expect(opening.fruit.position).toEqual(held.fruit.position)
+  expect(falling.fruit.holder).toBeNull()
+  expect(falling.fruit.position[1]).toBeCloseTo(
+    held.fruit.position[1] - 0.5 * 9.81 * (0.18 - 0.55 / 4) ** 2,
     8
   )
+  expect(falling.fruit.roll).toBe(0)
+  const { moving } = separateHarvestFruit(site, station)
+
+  const lowestVertex = (pose: Session) => {
+    moving.position.set(...pose.fruit.position)
+    moving.rotation.z = pose.fruit.roll
+    moving.updateMatrixWorld(true)
+    let lowest = Infinity
+    const vertex = new Vector3()
+
+    moving.traverse((part) => {
+      if (!(part instanceof Mesh)) {
+        return
+      }
+
+      const vertices = part.geometry.attributes.position
+
+      for (const id of new Set<number>(part.geometry.index.array)) {
+        vertex.fromBufferAttribute(vertices, id).applyMatrix4(part.matrixWorld)
+        lowest = Math.min(lowest, vertex.y)
+      }
+    })
+
+    return lowest
+  }
+
+  let preceding = falling
+
+  for (const ms of [320, 380, 450, 500, 550]) {
+    const pose = sampleHarvestPath(held, deposit, ms).pose
+
+    expect(pose.fruit.position[1]).toBeLessThanOrEqual(
+      preceding.fruit.position[1]
+    )
+    expect(Math.abs(pose.fruit.roll)).toBeGreaterThan(
+      Math.abs(preceding.fruit.roll)
+    )
+    // Test the indexed fruit, calyx and cut stem against the actual liner plane.
+    const gap = lowestVertex(pose) - trayHeight
+
+    expect(gap).toBeGreaterThanOrEqual(-1e-7)
+    expect(gap).toBeLessThan(0.0003)
+    preceding = pose
+  }
+
+  expect(Math.abs(preceding.fruit.roll)).toBeGreaterThan(Math.PI / 3)
+  expect(Math.abs(preceding.fruit.roll)).toBeLessThanOrEqual(Math.PI / 2)
+  expect(states[5].fruit).toEqual(preceding.fruit)
   const other = harvestCandidates(site, station).find((f) =>
     f.selected.id.endsWith('left-0/fruit-2')
   )

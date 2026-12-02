@@ -9,6 +9,7 @@ import { CROP_LAYOUT } from '../domain/crop-layout'
 import { createPlantingRows, SUPPORT_LAYOUT } from '../domain/planting-supports'
 import {
   aim,
+  fruitSupportHeight,
   initialSession,
   walkingFootprint
 } from '../domain/harvester-session'
@@ -69,6 +70,80 @@ export function sourcePedicel(fruit: SceneFruit) {
     root,
     joint: center(first + ring.length)
   }
+}
+
+/** Tip over the fruit skin until another retained source surface touches the tray. */
+function restingAngles(
+  fruit: SceneFruit,
+  target: HarvestTarget
+): [number, number] {
+  const [cx, cy, cz] = fruit.source.center
+  const cos = Math.cos(fruit.plant.yaw),
+    sin = Math.sin(fruit.plant.yaw)
+  const section: [number, number][] = []
+
+  for (const part of fruit.model.parts) {
+    const shape = part.shape
+
+    if (shape.kind !== 'triangles') {
+      continue
+    }
+
+    const vertices = new Set<number>()
+
+    for (const patch of part.patches) {
+      if (
+        patch.targetFruitId !== fruit.source.id ||
+        patch.owner !== 'target-fruit' ||
+        patch.role === 'fruit-skin'
+      ) {
+        continue
+      }
+
+      for (const { indexStart, indexCount } of patch.source.ranges) {
+        for (let i = indexStart; i < indexStart + indexCount; i++) {
+          vertices.add(shape.indices[i])
+        }
+      }
+    }
+
+    for (const id of vertices) {
+      const k = 3 * id
+
+      section.push([
+        cos * (shape.positions[k] - cx) + sin * (shape.positions[k + 2] - cz),
+        shape.positions[k + 1] - cy
+      ])
+    }
+  }
+
+  function firstContact(sign: number) {
+    const protrusions = section.filter(([x]) => sign * x < -target.radius)
+
+    if (!protrusions.length) {
+      return (sign * Math.PI) / 2
+    }
+
+    let low = 0,
+      high = Math.PI / 2
+
+    for (let i = 0; i < 20; i++) {
+      const angle = (low + high) / 2
+      const a = sign * Math.sin(angle),
+        b = Math.cos(angle)
+      const height = fruitSupportHeight(target, angle)
+
+      if (protrusions.some(([x, y]) => a * x + b * y + height < 0)) {
+        high = angle
+      } else {
+        low = angle
+      }
+    }
+
+    return sign * low
+  }
+
+  return [firstContact(-1), firstContact(1)]
 }
 
 function plantedTarget(fruit: SceneFruit, origin: T.Vector3): HarvestTarget {
@@ -220,7 +295,10 @@ export function selectHarvestStation(
     bay: lane.strip.bay,
     origin,
     selected,
-    target,
+    target:
+      selected && target
+        ? { ...target, restRoll: restingAngles(selected, target) }
+        : null,
     travel: { min: from - origin[2], max: until - origin[2] }
   }
 }
@@ -262,7 +340,19 @@ export function harvestCandidates(
         return []
       }
 
-      return [{ ...station, selected, target: plantedTarget(selected, origin) }]
+      if (selected === first && station.target) {
+        return [{ ...station, selected, target: station.target }]
+      }
+
+      const target = plantedTarget(selected, origin)
+
+      return [
+        {
+          ...station,
+          selected,
+          target: { ...target, restRoll: restingAngles(selected, target) }
+        }
+      ]
     })
     .sort((a, b) => {
       const score = (s: typeof a) =>

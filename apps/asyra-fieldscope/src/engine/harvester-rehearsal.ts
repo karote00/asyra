@@ -41,8 +41,12 @@ export interface HarvestMotion {
   stage: HarvestStage
   path: Session[]
 }
-type Check = (start: Session, end: Session) => string | null
-type Stroke = (start: Session, i: number, value: number) => Session
+type Check = (start: Session, end: Session) => Generator<void, string | null>
+type Stroke = (
+  start: Session,
+  i: number,
+  value: number
+) => Generator<void, Session>
 
 function jointAngles([yaw, shoulder, elbow, forearm, tilt, wrist]: Angles) {
   return { yaw, shoulder, elbow, forearm, tilt, wrist }
@@ -63,7 +67,10 @@ export function* rehearseHarvest(
   start: Session,
   check: Check,
   toolStroke: Stroke
-): Generator<void, { stages: HarvestMotion[]; blocked: string | null }> {
+): Generator<
+  HarvestStage,
+  { stages: HarvestMotion[]; blocked: string | null }
+> {
   const stages: HarvestMotion[] = harvestStages.map((stage) => ({
     stage,
     path: []
@@ -72,6 +79,20 @@ export function* rehearseHarvest(
     blade = 1
   let current = start
   let blocked: string | null = null
+
+  function* sample<T>(
+    stage: HarvestStage,
+    work: Generator<void, T>
+  ): Generator<HarvestStage, T> {
+    let result = work.next()
+
+    while (!result.done) {
+      yield stage
+      result = work.next()
+    }
+
+    return result.value
+  }
 
   function* step(stage: HarvestStage, next: Session | undefined) {
     if (blocked) {
@@ -84,13 +105,13 @@ export function* rehearseHarvest(
       return
     }
 
-    blocked = check(current, next)
+    blocked = yield* sample(stage, check(current, next))
     if (!blocked) {
       stages[harvestStages.indexOf(stage)].path.push(next)
       current = next
     }
 
-    yield
+    yield stage
   }
 
   if (
@@ -143,21 +164,28 @@ export function* rehearseHarvest(
   ).find((p) => p.arms[gripperArm].elbow < 0)
 
   yield* step('support', hand)
-  const held = toolStroke(current, gripperArm, 100)
+  if (blocked) {
+    return { stages: [], blocked }
+  }
+
+  const held = yield* sample('support', toolStroke(current, gripperArm, 100))
 
   yield* step('support', held.fruit.holder === gripperArm ? held : undefined)
   if (blocked) {
     return { stages: [], blocked }
   }
 
-  const cut = toolStroke(current, blade, 16)
+  const cut = yield* sample('sever', toolStroke(current, blade, 16))
 
   yield* step('sever', cut.fruit.cut ? cut : undefined)
   if (blocked) {
     return { stages: [], blocked }
   }
 
-  yield* step('withdrawBlade', toolStroke(current, blade, 0))
+  yield* step(
+    'withdrawBlade',
+    yield* sample('withdrawBlade', toolStroke(current, blade, 0))
+  )
   const arm = current.arms[blade]
   const pitch =
     ((arm.shoulder + arm.elbow + arm.forearm + arm.tilt) * Math.PI) / 180
@@ -185,10 +213,13 @@ export function* rehearseHarvest(
 
   while (
     join < retreat.length &&
-    check(current, move(current, blade, retreat[join]))
+    (yield* sample(
+      'carry',
+      check(current, move(current, blade, retreat[join]))
+    ))
   ) {
     join++
-    yield
+    yield 'carry'
   }
 
   if (join === retreat.length) {
@@ -219,7 +250,7 @@ export function* rehearseHarvest(
     return { stages: [], blocked }
   }
 
-  const released = toolStroke(current, gripperArm, 0)
+  const released = yield* sample('deposit', toolStroke(current, gripperArm, 0))
 
   yield* step('deposit', released.fruit.placed ? released : undefined)
   yield* step('deposit', move(current, gripperArm, neutral[gripperArm]))

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { rehearseHarvest } from './harvester-rehearsal'
+import { rehearseHarvest, type HarvestStage } from './harvester-rehearsal'
 import {
   isHarvestJoint,
   intersectingSurface,
@@ -15,6 +15,9 @@ import { installedPadContact } from './harvester-pad-contact'
 import { OBB } from 'three/examples/jsm/math/OBB.js'
 import {
   actuate,
+  basketContactPose,
+  fruitSupportHeight,
+  trayHeight,
   aim,
   aimPoses,
   initialSession,
@@ -610,18 +613,40 @@ export function interpolateHarvestPose(
     start.fruit.cut &&
     end.fruit.holder === null
   ) {
-    const opening = Math.min(1, t * 2)
+    const opening = Math.min(1, t * 4)
 
     next.arms[start.fruit.holder].stroke =
       start.arms[start.fruit.holder].stroke * (1 - opening) +
       end.arms[start.fruit.holder].stroke * opening
-    const drop = Math.max(0, 2 * t - 1)
 
-    if (drop > 0) {
+    if (opening === 1 && start.target) {
+      const release = start.fruit.position
+      const elapsed = (t - 0.25) * 0.55
+      const surface = end.fruit.placed ? trayHeight : 0
+      const distance = Math.max(
+        0,
+        release[1] - surface - start.target.halfHeight
+      )
+      const flight = Math.sqrt((2 * distance) / 9.81)
+
       next.fruit.holder = null
-      next.fruit.position[1] =
-        start.fruit.position[1] +
-        (end.fruit.position[1] - start.fruit.position[1]) * drop * drop
+      next.fruit.settling = true
+      if (elapsed < flight || !end.fruit.placed) {
+        next.fruit.position = [
+          release[0],
+          release[1] - Math.min(distance, 4.905 * elapsed ** 2),
+          release[2]
+        ]
+      } else {
+        const phase = Math.min(1, (elapsed - flight) / (0.75 * 0.55 - flight))
+
+        next.fruit.roll = end.fruit.roll * phase * phase * (3 - 2 * phase)
+        next.fruit.position = basketContactPose(
+          start.target,
+          release,
+          next.fruit.roll
+        )
+      }
     }
   }
 
@@ -642,12 +667,25 @@ export function sampleHarvestPath(
 
   const from = index === 0 ? start : path[index - 1]
   const t = position - index
+  const releasing =
+    from.fruit.cut &&
+    from.fruit.holder !== null &&
+    path[index].fruit.holder === null
+  const fraction = releasing ? t : t * t * (3 - 2 * t)
   const pose =
-    t === 0
-      ? from
-      : interpolateHarvestPose(from, path[index], t * t * (3 - 2 * t))
+    t === 0 ? from : interpolateHarvestPose(from, path[index], fraction)
 
   return { pose, done: false }
+}
+
+function finishCheck<T>(samples: Generator<void, T>) {
+  let result = samples.next()
+
+  while (!result.done) {
+    result = samples.next()
+  }
+
+  return result.value
 }
 
 export function createHarvestClearance(
@@ -723,7 +761,8 @@ export function createHarvestClearance(
     deltaZ: number,
     changed: number[],
     padding = 0,
-    releasing: number | null = null
+    releasing: number | null = null,
+    onContact = report
   ) {
     rig.update(session)
     rig.machine.updateWorldMatrix(true, false)
@@ -831,8 +870,12 @@ export function createHarvestClearance(
         ? new T.Box3().setFromCenterAndSize(
             new T.Vector3(...session.fruit.position),
             new T.Vector3(
-              2 * session.target.radius,
-              2 * session.target.halfHeight,
+              2 *
+                Math.hypot(
+                  session.target.radius * Math.cos(session.fruit.roll),
+                  session.target.halfHeight * Math.sin(session.fruit.roll)
+                ),
+              2 * fruitSupportHeight(session.target, session.fruit.roll),
               2 * session.target.radius
             )
           )
@@ -1041,7 +1084,7 @@ export function createHarvestClearance(
           cell.inverse,
           cell.name,
           session.fruit.cut,
-          padding === 0 ? report : undefined,
+          padding === 0 ? onContact : undefined,
           i,
           session.fruit.bend
         )
@@ -1055,7 +1098,11 @@ export function createHarvestClearance(
     return null
   }
 
-  function check(start: Session, end: Session) {
+  function* checkSamples(
+    start: Session,
+    end: Session,
+    onContact = report
+  ): Generator<void, string | null> {
     const walk = (end.phase - start.phase) * stride
 
     try {
@@ -1096,7 +1143,7 @@ export function createHarvestClearance(
         }
       }
 
-      const endpoint = occupied(end, 0, changed, 0, releasing)
+      const endpoint = occupied(end, 0, changed, 0, releasing, onContact)
 
       if (
         endpoint ||
@@ -1137,7 +1184,11 @@ export function createHarvestClearance(
       const resolution =
         start.fruit.holder !== null && start.target?.pedicel ? 0.000008 : 0.0004
 
-      function interval(from: number, to: number): string | null {
+      function* interval(
+        from: number,
+        to: number
+      ): Generator<void, string | null> {
+        yield
         const middle = (from + to) / 2
         const sample = interpolateHarvestPose(start, end, middle)
         const radius = (sweep * (to - from)) / 2
@@ -1147,15 +1198,23 @@ export function createHarvestClearance(
           return possible
         }
 
-        const contact = occupied(sample, 0, changed, 0, releasing)
+        const contact = occupied(sample, 0, changed, 0, releasing, onContact)
 
-        return contact ?? interval(from, middle) ?? interval(middle, to)
+        return (
+          contact ??
+          (yield* interval(from, middle)) ??
+          (yield* interval(middle, to))
+        )
       }
 
-      return interval(0, 1)
+      return yield* interval(0, 1)
     } finally {
       rig.update(start)
     }
+  }
+
+  function check(start: Session, end: Session) {
+    return finishCheck(checkSamples(start, end))
   }
 
   function route(
@@ -1188,7 +1247,11 @@ export function createHarvestClearance(
 
   const touchesFruit = installedPadContact(rig.machine)
 
-  function toolStroke(start: Session, i: number, value: number) {
+  function* strokeSamples(
+    start: Session,
+    i: number,
+    value: number
+  ): Generator<void, Session> {
     const next = structuredClone(start)
     let contact: number | null | undefined
 
@@ -1204,6 +1267,7 @@ export function createHarvestClearance(
         stroke <= Math.min(100, value);
         stroke++
       ) {
+        yield
         next.arms[i].stroke = stroke
         rig.update(next)
         const pads = touchesFruit(next, i)
@@ -1226,6 +1290,10 @@ export function createHarvestClearance(
     actuate(next, i, value, contact)
 
     return next
+  }
+
+  function toolStroke(start: Session, i: number, value: number) {
+    return finishCheck(strokeSamples(start, i, value))
   }
 
   function* supportDirections(start: Session, i: number) {
@@ -1795,15 +1863,9 @@ export function createHarvestClearance(
           )
         )
 
-        report = (contact) => {
+        return checkSamples(before, after, (contact) => {
           collision = { arm, contact }
-        }
-
-        try {
-          return check(before, after)
-        } finally {
-          report = undefined
-        }
+        })
       }
 
       const obstruction = leafPose
@@ -1815,13 +1877,14 @@ export function createHarvestClearance(
         return { stages: [], blocked: obstruction, collision: undefined }
       }
 
-      const search = rehearseHarvest(start, checked, toolStroke)
+      const search = rehearseHarvest(start, checked, strokeSamples)
+      let deadline = performance.now() + 10
+      let lastStage: HarvestStage | undefined
 
       try {
         for (;;) {
           const progress = search.next()
 
-          rig.update(start)
           if (progress.done) {
             return {
               ...progress.value,
@@ -1829,7 +1892,12 @@ export function createHarvestClearance(
             }
           }
 
-          yield
+          if (progress.value !== lastStage || performance.now() >= deadline) {
+            lastStage = progress.value
+            rig.update(start)
+            yield progress.value
+            deadline = performance.now() + 10
+          }
         }
       } finally {
         rig.update(start)

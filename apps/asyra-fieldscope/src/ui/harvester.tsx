@@ -92,6 +92,10 @@ const cropParts: Record<string, MessageKey> = {
 }
 
 function fruitState(fruit: Session['fruit']) {
+  if (fruit.settling) {
+    return 'settling'
+  }
+
   if (fruit.placed) {
     return 'placed'
   }
@@ -145,7 +149,10 @@ export function Harvester({
     running?: HarvestStage
     completed?: HarvestStage
   } | null>(null)
-  const [planning, setPlanning] = useState(false)
+  const [planning, setPlanning] = useState<HarvestStage | 'starting' | null>(
+    null
+  )
+  const verificationFrame = useRef<number | null>(null)
   const heldLeaf = useRef<Parameters<Operation['flexLeaf']>[0] | null>(null)
   const leafAmount = useRef(0)
   const [part, setPart] = useState<ReviewPart | null>(null)
@@ -176,6 +183,10 @@ export function Harvester({
 
     return () => {
       active = false
+      if (verificationFrame.current !== null) {
+        cancelAnimationFrame(verificationFrame.current)
+      }
+
       cancelAnimationFrame(animation.current)
       view.current?.clearIndicator()
       view.current?.restoreLeaf()
@@ -343,7 +354,9 @@ export function Harvester({
     function advanceRoute(path: Session[], n: number) {
       if (n === path.length) {
         if (support) {
-          op.focus(true)
+          if (!station.paired) {
+            op.focus(true)
+          }
         } else {
           op.showApproach(owner)
           setIndication('reached')
@@ -643,7 +656,7 @@ export function Harvester({
 
     setOut(!path)
     if (path) {
-      if (tray) {
+      if (tray && !station.paired) {
         operation.focus(false)
         setDetail(false)
       }
@@ -674,7 +687,7 @@ export function Harvester({
   function inspectHarvest() {
     const op = view.current
 
-    if (!op) {
+    if (!op || verificationFrame.current !== null) {
       return
     }
 
@@ -685,19 +698,21 @@ export function Harvester({
     const search = op.clearance.rehearse(start)
 
     setMoving(true)
-    setPlanning(true)
+    setPlanning('starting')
 
     function tick() {
       const next = search.next()
 
       if (!next.done) {
-        animation.current = requestAnimationFrame(tick)
+        setPlanning(next.value)
+        verificationFrame.current = requestAnimationFrame(tick)
 
         return
       }
 
       setMoving(false)
-      setPlanning(false)
+      verificationFrame.current = null
+      setPlanning(null)
       if (next.value.blocked) {
         setBlocked(next.value.blocked)
         const hit = next.value.collision
@@ -705,7 +720,6 @@ export function Harvester({
         if (hit) {
           op?.showApproach(hit.arm, hit.contact)
           setIndication(hit.contact)
-          setDetail(true)
         }
 
         return
@@ -714,7 +728,20 @@ export function Harvester({
       setSequence({ expected: start, remaining: next.value.stages })
     }
 
-    animation.current = requestAnimationFrame(tick)
+    // Give the browser a paint between acknowledging the click and the first probe.
+    verificationFrame.current = requestAnimationFrame(() => {
+      verificationFrame.current = requestAnimationFrame(tick)
+    })
+  }
+
+  function cancelVerification() {
+    if (verificationFrame.current !== null) {
+      cancelAnimationFrame(verificationFrame.current)
+    }
+
+    verificationFrame.current = null
+    setPlanning(null)
+    setMoving(false)
   }
 
   function operateStage() {
@@ -739,8 +766,6 @@ export function Harvester({
         remaining,
         completed: next.stage
       })
-      view.current?.focus(true)
-      setDetail(true)
     })
   }
 
@@ -839,7 +864,7 @@ export function Harvester({
     cancelAnimationFrame(animation.current)
     setMoving(false)
     setSequence(null)
-    setPlanning(false)
+    cancelVerification()
     setBusyArm(null)
     heldLeaf.current = null
     view.current?.restoreLeaf()
@@ -849,7 +874,9 @@ export function Harvester({
     setBlocked(null)
     commit(initialSession(view.current?.getTarget().target ?? station.target))
     setDetail(false)
-    view.current?.focus(false)
+    if (!station.paired) {
+      view.current?.focus(false)
+    }
   }
 
   const bendGuide = station.fixedStance && !station.paired
@@ -937,7 +964,7 @@ export function Harvester({
             commit(next)
             setBlocked(null)
             setOut(false)
-            if (detail) {
+            if (detail && !station.paired) {
               view.current?.focus(true)
             }
           }
@@ -1018,17 +1045,68 @@ export function Harvester({
       {createPortal(
         <>
           {part && <div className="machine-specimen" ref={host} />}
-          <button
-            className="bench-view-label"
-            disabled={status !== 'ready'}
-            onClick={() => {
-              setPart(null)
-              view.current?.focus(!detail && !part)
-              setDetail(!detail && !part)
-            }}
-          >
-            {t(detail || part ? 'machine.fullView' : 'machine.crop')}
-          </button>
+          {station.paired ? (
+            <div
+              className="machine-camera-views"
+              role="group"
+              aria-label={t('machine.cameraControls')}
+            >
+              <button
+                disabled={status !== 'ready'}
+                onClick={() => {
+                  setPart(null)
+                  view.current?.focus(false)
+                }}
+              >
+                {t('machine.fullView')}
+              </button>
+              <button
+                disabled={status !== 'ready'}
+                onClick={() => {
+                  setPart(null)
+                  view.current?.focusArms()
+                }}
+              >
+                {t('machine.viewArms')}
+              </button>
+              <button
+                disabled={status !== 'ready'}
+                onClick={() => {
+                  setPart(null)
+                  view.current?.focus(true)
+                }}
+              >
+                {t('machine.viewFruit')}
+              </button>
+            </div>
+          ) : (
+            <button
+              className="bench-view-label"
+              disabled={status !== 'ready'}
+              onClick={() => {
+                setPart(null)
+                view.current?.focus(!detail && !part)
+                setDetail(!detail && !part)
+              }}
+            >
+              {t(detail || part ? 'machine.fullView' : 'machine.crop')}
+            </button>
+          )}
+          {planning && (
+            <div className="machine-verification" role="status">
+              <span className="machine-spinner" aria-hidden="true" />
+              <div>
+                <strong>{t('machine.verifying')}</strong>
+                <p>
+                  {planning === 'starting'
+                    ? t('machine.checkingHarvest')
+                    : t('machine.checkStage', {
+                        stage: t(`machine.harvest.${planning}`)
+                      })}
+                </p>
+              </div>
+            </div>
+          )}
           {part && (
             <figure className="machine-reference">
               <img src={references[part]} alt={t('machine.reference')} />
@@ -1098,6 +1176,11 @@ export function Harvester({
                   })}
                 </span>
               )}
+              {station.paired && indication !== 'reached' && (
+                <button onClick={() => view.current?.focusContact(indication)}>
+                  {t('machine.viewContact')}
+                </button>
+              )}
             </div>
           )}
           <div className="bench-caption" role="status">
@@ -1147,6 +1230,17 @@ export function Harvester({
                 {station.paired ? (
                   <div className="machine-harvest-stage" aria-live="polite">
                     <p>{harvestInstruction()}</p>
+                    {planning && (
+                      <progress
+                        aria-label={t('machine.verification')}
+                        max={harvestStages.length}
+                        value={
+                          planning === 'starting'
+                            ? 0
+                            : harvestStages.indexOf(planning)
+                        }
+                      />
+                    )}
                     {sequence?.expected === s && sequence.completed && (
                       <small data-completed={sequence.completed}>
                         {t('machine.stageCompleted', {
@@ -1166,11 +1260,21 @@ export function Harvester({
                         disabled={locked || sharedBusy || !selected}
                         onClick={motionStage ? operateStage : inspectHarvest}
                       >
-                        {t(
-                          motionStage
-                            ? `machine.harvest.${motionStage}`
-                            : 'machine.checkHarvest'
-                        )}
+                        {planning
+                          ? t('machine.verifying')
+                          : t(
+                              motionStage
+                                ? `machine.harvest.${motionStage}`
+                                : 'machine.checkHarvest'
+                            )}
+                      </button>
+                    )}
+                    {planning && (
+                      <button
+                        className="bench-secondary"
+                        onClick={cancelVerification}
+                      >
+                        {t('machine.cancelCheck')}
                       </button>
                     )}
                   </div>
@@ -1224,233 +1328,236 @@ export function Harvester({
             <span>{t('machine.manual')}</span>
             <small>{t('machine.manualHint')}</small>
           </summary>
-          {!station.fixedStance && <section>{targetControl}</section>}
-          <section>
-            <label className="machine-select">
-              {t('machine.inspect')}
-              <select
-                value={part ?? ''}
-                onChange={(e) => {
-                  const next = e.target.value as ReviewPart | ''
-
-                  drive(0)
-                  setPart(next || null)
-                  setDetail(false)
-                  if (!next) {
-                    view.current?.focus(false)
-                  }
-                }}
-              >
-                <option value="">{t('machine.fullView')}</option>
-                {(Object.keys(references) as ReviewPart[]).map((k) => (
-                  <option key={k} value={k}>
-                    {t(`machine.part.${k}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </section>
-          <fieldset disabled={!!part}>
+          <fieldset disabled={!!planning}>
+            {!station.fixedStance && <section>{targetControl}</section>}
             <section>
-              <h2>{t(stanceLabel)}</h2>
-              <div className="bench-actions">
-                {(
-                  [
-                    ['reverse', -1],
-                    ['stop', 0],
-                    ['forward', 1]
-                  ] as const
-                ).map(([k, d]) => (
-                  <button
-                    aria-pressed={direction === d}
-                    disabled={
-                      station.fixedStance ||
-                      moving ||
-                      (d !== 0 && f.holder !== null)
-                    }
-                    key={k}
-                    onClick={() => drive(d)}
-                  >
-                    {t(`machine.${k}`)}
-                  </button>
-                ))}
-              </div>
-            </section>
-            <section>
-              <div className="machine-tabs">
-                {(['arm', 'leg'] as const).map((k) => (
-                  <button
-                    key={k}
-                    disabled={station.fixedStance && k === 'leg'}
-                    aria-pressed={k === mode}
-                    onClick={() => setMode(k)}
-                  >
-                    {t(`machine.${k}`)}
-                  </button>
-                ))}
-              </div>
               <label className="machine-select">
-                {t('machine.part')}{' '}
+                {t('machine.inspect')}
                 <select
-                  value={index}
+                  value={part ?? ''}
                   onChange={(e) => {
-                    setBlocked(null)
-                    select(+e.target.value)
-                    setOut(false)
+                    const next = e.target.value as ReviewPart | ''
+
+                    drive(0)
+                    setPart(next || null)
+                    setDetail(false)
+                    if (!next) {
+                      view.current?.focus(false)
+                    }
                   }}
                 >
-                  {stations.map((k, i) => (
-                    <option key={k} value={i}>
-                      {t(`machine.${k}`)}
+                  <option value="">{t('machine.fullView')}</option>
+                  {(Object.keys(references) as ReviewPart[]).map((k) => (
+                    <option key={k} value={k}>
+                      {t(`machine.part.${k}`)}
                     </option>
                   ))}
                 </select>
               </label>
-              <fieldset
-                disabled={
-                  armLocked || (mode === 'arm' && f.holder === index && !f.cut)
-                }
-              >
-                {mode === 'leg'
-                  ? (Object.keys(legLimits) as LegJoint[]).map((k) => (
-                      <Dial
-                        key={k}
-                        label={t(`machine.${k}`)}
-                        unit="°"
-                        value={Math.round(leg[k])}
-                        min={k === 'knee' ? 0 : -legLimits[k]}
-                        max={legLimits[k]}
-                        change={(v) =>
-                          update((n) => {
-                            n.legs[index][k] = v
-                          })
-                        }
-                      />
-                    ))
-                  : (Object.keys(armLimits) as ArmJoint[]).map((k) => (
-                      <Dial
-                        key={k}
-                        label={t(k === 'yaw' ? 'machine.yaw' : `bench.${k}`)}
-                        unit="°"
-                        value={Math.round(arm[k])}
-                        min={-armLimits[k]}
-                        max={armLimits[k]}
-                        change={(v) => update((n) => poseArm(n, index, k, v))}
-                      />
-                    ))}
-              </fieldset>
             </section>
-            {mode === 'arm' && (
+            <fieldset disabled={!!part}>
               <section>
-                <h2>{t(`bench.${arm.tool}`)}</h2>
-                {station.fixedStance && arm.tool === 'gripper' && (
-                  <button
-                    disabled={
-                      (sharedBusy &&
-                        !(
-                          heldLeaf.current?.arm === index &&
-                          leafState?.phase === 'held'
-                        )) ||
-                      !!arm.stroke ||
-                      f.cut ||
-                      f.holder !== null ||
-                      leafState?.phase === 'returning'
-                    }
-                    onClick={() => {
-                      if (view.current) {
-                        operateLeaf(view.current)
+                <h2>{t(stanceLabel)}</h2>
+                <div className="bench-actions">
+                  {(
+                    [
+                      ['reverse', -1],
+                      ['stop', 0],
+                      ['forward', 1]
+                    ] as const
+                  ).map(([k, d]) => (
+                    <button
+                      aria-pressed={direction === d}
+                      disabled={
+                        station.fixedStance ||
+                        moving ||
+                        (d !== 0 && f.holder !== null)
                       }
+                      key={k}
+                      onClick={() => drive(d)}
+                    >
+                      {t(`machine.${k}`)}
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <div className="machine-tabs">
+                  {(['arm', 'leg'] as const).map((k) => (
+                    <button
+                      key={k}
+                      disabled={station.fixedStance && k === 'leg'}
+                      aria-pressed={k === mode}
+                      onClick={() => setMode(k)}
+                    >
+                      {t(`machine.${k}`)}
+                    </button>
+                  ))}
+                </div>
+                <label className="machine-select">
+                  {t('machine.part')}{' '}
+                  <select
+                    value={index}
+                    onChange={(e) => {
+                      setBlocked(null)
+                      select(+e.target.value)
+                      setOut(false)
                     }}
                   >
-                    {t(
-                      heldLeaf.current?.arm === index
-                        ? 'machine.releaseLeaf'
-                        : 'machine.sweepLeaf'
-                    )}
-                  </button>
-                )}
-                <fieldset disabled={armLocked}>
-                  {arm.tool === 'empty' ? (
-                    <div className="bench-actions">
-                      {(['gripper', 'shears'] as const).map((k) => (
-                        <button
+                    {stations.map((k, i) => (
+                      <option key={k} value={i}>
+                        {t(`machine.${k}`)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <fieldset
+                  disabled={
+                    armLocked ||
+                    (mode === 'arm' && f.holder === index && !f.cut)
+                  }
+                >
+                  {mode === 'leg'
+                    ? (Object.keys(legLimits) as LegJoint[]).map((k) => (
+                        <Dial
                           key={k}
-                          onClick={() => update((n) => equip(n, index, k))}
-                        >
-                          {t(
-                            k === 'gripper'
-                              ? 'bench.installGripper'
-                              : 'bench.installShears'
-                          )}
-                        </button>
+                          label={t(`machine.${k}`)}
+                          unit="°"
+                          value={Math.round(leg[k])}
+                          min={k === 'knee' ? 0 : -legLimits[k]}
+                          max={legLimits[k]}
+                          change={(v) =>
+                            update((n) => {
+                              n.legs[index][k] = v
+                            })
+                          }
+                        />
+                      ))
+                    : (Object.keys(armLimits) as ArmJoint[]).map((k) => (
+                        <Dial
+                          key={k}
+                          label={t(k === 'yaw' ? 'machine.yaw' : `bench.${k}`)}
+                          unit="°"
+                          value={Math.round(arm[k])}
+                          min={-armLimits[k]}
+                          max={armLimits[k]}
+                          change={(v) => update((n) => poseArm(n, index, k, v))}
+                        />
                       ))}
-                    </div>
-                  ) : (
-                    <>
-                      <Dial
-                        label={t(
-                          arm.tool === 'gripper'
-                            ? 'bench.closeGrip'
-                            : 'bench.closeBlade'
-                        )}
-                        unit="%"
-                        value={arm.stroke}
-                        min={0}
-                        max={100}
-                        change={releaseFruit}
-                      />
-                      <div className="bench-actions">
-                        <button
-                          disabled={
-                            sharedBusy ||
-                            !s.target ||
-                            f.cut ||
-                            f.holder === index
-                          }
-                          onClick={() => alignment(false)}
-                        >
-                          {t('machine.aim')}
-                        </button>
-                        {!bendGuide &&
-                          arm.tool === 'gripper' &&
-                          stemControls(index)}
-                        {f.cut &&
-                          f.holder === index &&
-                          !inBasket(s, f.position) && (
-                            <button onClick={() => alignment(true)}>
-                              {t('machine.tray')}
-                            </button>
-                          )}
-                        {f.holder === index &&
-                          f.cut &&
-                          inBasket(s, f.position) && (
-                            <button onClick={() => releaseFruit(0)}>
-                              {t('machine.release')}
-                            </button>
-                          )}
-                        <button
-                          className="bench-secondary"
-                          disabled={f.holder !== null}
-                          onClick={() =>
-                            update((n) => equip(n, index, 'empty'))
-                          }
-                        >
-                          {t('bench.detach')}
-                        </button>
-                      </div>
-                      {out && !blocked && (
-                        <p role="alert">{t('machine.reach')}</p>
-                      )}
-                    </>
-                  )}
                 </fieldset>
               </section>
-            )}
-            <section>
-              <button className="bench-secondary" onClick={resetSession}>
-                {t('machine.reset')}
-              </button>
-            </section>
+              {mode === 'arm' && (
+                <section>
+                  <h2>{t(`bench.${arm.tool}`)}</h2>
+                  {station.fixedStance && arm.tool === 'gripper' && (
+                    <button
+                      disabled={
+                        (sharedBusy &&
+                          !(
+                            heldLeaf.current?.arm === index &&
+                            leafState?.phase === 'held'
+                          )) ||
+                        !!arm.stroke ||
+                        f.cut ||
+                        f.holder !== null ||
+                        leafState?.phase === 'returning'
+                      }
+                      onClick={() => {
+                        if (view.current) {
+                          operateLeaf(view.current)
+                        }
+                      }}
+                    >
+                      {t(
+                        heldLeaf.current?.arm === index
+                          ? 'machine.releaseLeaf'
+                          : 'machine.sweepLeaf'
+                      )}
+                    </button>
+                  )}
+                  <fieldset disabled={armLocked}>
+                    {arm.tool === 'empty' ? (
+                      <div className="bench-actions">
+                        {(['gripper', 'shears'] as const).map((k) => (
+                          <button
+                            key={k}
+                            onClick={() => update((n) => equip(n, index, k))}
+                          >
+                            {t(
+                              k === 'gripper'
+                                ? 'bench.installGripper'
+                                : 'bench.installShears'
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <>
+                        <Dial
+                          label={t(
+                            arm.tool === 'gripper'
+                              ? 'bench.closeGrip'
+                              : 'bench.closeBlade'
+                          )}
+                          unit="%"
+                          value={arm.stroke}
+                          min={0}
+                          max={100}
+                          change={releaseFruit}
+                        />
+                        <div className="bench-actions">
+                          <button
+                            disabled={
+                              sharedBusy ||
+                              !s.target ||
+                              f.cut ||
+                              f.holder === index
+                            }
+                            onClick={() => alignment(false)}
+                          >
+                            {t('machine.aim')}
+                          </button>
+                          {!bendGuide &&
+                            arm.tool === 'gripper' &&
+                            stemControls(index)}
+                          {f.cut &&
+                            f.holder === index &&
+                            !inBasket(s, f.position) && (
+                              <button onClick={() => alignment(true)}>
+                                {t('machine.tray')}
+                              </button>
+                            )}
+                          {f.holder === index &&
+                            f.cut &&
+                            inBasket(s, f.position) && (
+                              <button onClick={() => releaseFruit(0)}>
+                                {t('machine.release')}
+                              </button>
+                            )}
+                          <button
+                            className="bench-secondary"
+                            disabled={f.holder !== null}
+                            onClick={() =>
+                              update((n) => equip(n, index, 'empty'))
+                            }
+                          >
+                            {t('bench.detach')}
+                          </button>
+                        </div>
+                        {out && !blocked && (
+                          <p role="alert">{t('machine.reach')}</p>
+                        )}
+                      </>
+                    )}
+                  </fieldset>
+                </section>
+              )}
+              <section>
+                <button className="bench-secondary" onClick={resetSession}>
+                  {t('machine.reset')}
+                </button>
+              </section>
+            </fieldset>
           </fieldset>
         </details>
       </fieldset>

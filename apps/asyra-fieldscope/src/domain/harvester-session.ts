@@ -30,6 +30,7 @@ export interface HarvestTarget {
   cutSite: Point
   radius: number
   halfHeight: number
+  restRoll?: readonly [number, number]
 }
 export const trayHeight = 0.782
 export const basket = {
@@ -109,6 +110,8 @@ export function initialSession(target: HarvestTarget | null) {
       gripOffset: [gripX, 0, 0] as Point,
       cut: false,
       holder: null as number | null,
+      roll: 0,
+      settling: false,
       placed: false
     }
   }
@@ -124,6 +127,40 @@ export function inBasket(s: Session, p: Point) {
     p[1] >= trayHeight &&
     p[1] < trayHeight + 0.13
   )
+}
+
+/** Vertical support of the planted ellipsoid on a horizontal liner. */
+export function fruitSupportHeight(target: HarvestTarget, roll: number) {
+  return Math.hypot(
+    target.halfHeight * Math.cos(roll),
+    target.radius * Math.sin(roll)
+  )
+}
+
+export function basketRestRoll(target: HarvestTarget, x: number) {
+  if (target.halfHeight <= target.radius) {
+    return 0
+  }
+
+  // The gripper opens over the tray. Resolve the upright unstable equilibrium inward.
+  return x < 0
+    ? (target.restRoll?.[0] ?? -Math.PI / 2)
+    : (target.restRoll?.[1] ?? Math.PI / 2)
+}
+
+export function basketContactPose(
+  target: HarvestTarget,
+  release: Point,
+  roll: number
+): Point {
+  const height = fruitSupportHeight(target, roll)
+  // Integrate the rolling contact radius along the liner (Simpson's rule).
+  const travel =
+    (roll *
+      (target.halfHeight + 4 * fruitSupportHeight(target, roll / 2) + height)) /
+    6
+
+  return [release[0] - travel, trayHeight + height, release[2]]
 }
 
 function rotateZ([x, y, z]: Point, a: number): Point {
@@ -420,7 +457,12 @@ export function actuate(
     ) {
       if (f.cut) {
         f.placed = inBasket(s, f.position)
-        f.position[1] = (f.placed ? trayHeight : 0) + s.target.halfHeight
+        if (f.placed) {
+          f.roll = basketRestRoll(s.target, f.position[0])
+          f.position = basketContactPose(s.target, f.position, f.roll)
+        } else {
+          f.position[1] = s.target.halfHeight
+        }
       }
 
       f.contactStroke = null
