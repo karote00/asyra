@@ -39,10 +39,13 @@ export function fitViewport(scope: HTMLElement): Rect | null {
     }
   }
 
+  const horizontalInset = canvas.right - right
+  const verticalInset = Math.max(top - canvas.top, canvas.bottom - bottom)
+
   return {
-    x: 0,
-    y: top - canvas.top,
-    width: right - canvas.left,
-    height: bottom - top
+    x: horizontalInset,
+    y: verticalInset,
+    width: canvas.width - horizontalInset * 2,
+    height: canvas.height - verticalInset * 2
   }
 }

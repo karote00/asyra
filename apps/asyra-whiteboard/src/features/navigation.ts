@@ -27,7 +27,7 @@ export function registerBoardNavigation(
 
       if (input.zoom) {
         controller.zoom(
-          controller.get('zoom') * Math.exp(-input.delta.y * 0.001),
+          controller.get('zoom') * Math.exp(-input.delta.y / 100),
           input.point
         )
       } else {

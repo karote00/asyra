@@ -1,10 +1,12 @@
 import { PREVIEW_PROPERTY } from '../config/system-properties'
 import {
   SharedDataChannelNames,
+  calculateZoomToCenter,
   type SelectionChange,
   type Rect
 } from '@asyra/utils'
-import { zoomFit, MAX_ZOOM } from '../common-apis/viewport'
+import { zoomFit } from '../common-apis/viewport'
+import { MAX_ZOOM } from '../config/navigation'
 import type { ResizeHandle } from '../domain/transform'
 import type { ClipboardNode } from '../common-apis/board'
 import { PresetSystemPropertyKeys, SelectionChannels } from '@asyra/preset'
@@ -241,11 +243,15 @@ export function createBoardController(
       }
 
       const next = Math.min(MAX_ZOOM, scale)
-      const p = world(center)
-      const position = { x: center.x - p.x * next, y: center.y - p.y * next }
+      const { position } = calculateZoomToCenter({
+        currentScale: state.zoom,
+        currentPosition: state.camera,
+        nextScale: next,
+        center
+      })
 
       if (Number.isFinite(position.x) && Number.isFinite(position.y)) {
-        camera(position, next)
+        camera({ ...position }, next)
       }
     },
 

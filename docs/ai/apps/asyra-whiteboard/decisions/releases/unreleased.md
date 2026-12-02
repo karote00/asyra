@@ -1,5 +1,87 @@
 # Unreleased decisions
 
+## 2026-12-02 - Geometry contours and proportional camera navigation
+
+Standalone follow-up to `2edb42df9`, bounded to selected shape contours, smooth
+rounded borders, proportional trackpad pinch and canvas-centered fit. Reference
+Design viewport common APIs, Preset shape strategies and selection overlay, and
+Core engine-neutral curve/overlay APIs before implementation. No parallel input,
+render engine, scene graph, camera, history or geometry authority is introduced.
+
+Owner sequence and execution cards:
+
+1. Intent: Core wheel admission supplies pointer and delta to the existing
+   navigation Feature. Invert Chromium pinch encoding with exp(-deltaY / 100),
+   then reuse Design's calculateZoomToCenter utility and Core camera properties.
+   Fit uses calculateZoomFit with a symmetrically inset viewport centered on the
+   entire canvas; visible floating chrome constrains scale, never center. Preserve
+   ordinary pan, exclusions, read-only navigation, finite scale guard and history.
+2. Project: prepare one shape path per kind/size/radius revision. Retain sampled
+   points for existing hit testing and patterned strokes using Core's adaptive
+   curve sampler, with a 0.35 CSS-pixel error bound at the supported 800% maximum.
+   Reuse prepared output on style, position and camera changes. No per-frame
+   canonical scan, rerouting or text measurement.
+3. Present: replay Core-adaptively sampled geometry through Core RenderGraphics
+   for fill/solid stroke/export. Replace the existing selection overlay for the
+   App's custom node schema and draw every selected contour through OverlayCanvas;
+   retain geometry for arrows/freehand and use bounds only for text/groups. Remove
+   duplicate DOM selection boxes and aggregate bounds; preserve DOM handle targets,
+   focus, capture, resizing and endpoint behavior. Preview uses the same prepared
+   path contract. Cache only selected geometry and camera revisions; cancellation,
+   replay and disposal invalidate through existing Core lifecycle.
+
+Formal regressions must fail before production changes: asymmetric fit center,
+pinch scale/anchor, corner chord error, shared render geometry and selected contour
+paint. Preserve style/dash/dot/fill/export, rotation, nested frames, live preview,
+Undo, read-only and installed SDK behavior. Scope includes direct App tests/docs,
+matching Flow conditions and SDK consumer tests. The bounded Render selection
+invalidation correction below is included; exclude other Framework/API changes,
+new features/dependencies, website, release and remote delivery. Final gates: App
+units/E2E, App/SDK builds, installed consumers, scoped lint/types/naming/docs, audit,
+Flow evidence, and live screenshot microscopy at multiple zooms. Review only this
+diff and direct consumers, then create a local commit and leave port 5198 ready.
+
+Bounded iteration for selection presentation: browser pixel evidence shows that
+selection changes update canonical state and HTML properties but do not schedule
+a Render frame. Reading canonical selection or viewport state cannot fix a
+missing frame. The first incorrect owner is Render's selection projection, whose
+updateSelection currently replaces its mirror without invalidation. Extend this
+follow-up only to `packages/render/src/stores/selection.ts`, a permanent focused
+regression and the Render package contract. The mirror requests one coalesced
+frame only when membership changes, for all registered selection channels;
+missing channels and no-ops remain silent. No App forced render or dummy system
+property is allowed. Test the owner first, then repeat the same browser case and
+all Render package gates. Selection registration explicitly unregisters Preset's
+bounds layer before installing the App contour layer through public Core APIs;
+the current registry does not implement the legacy override option.
+
+Microscope correction within the same shape owner: native engine cubic replay
+passes endpoint tests but still facets at 800%; the strengthened browser oracle
+measures 1.8 CSS pixels of outer-edge error. Reuse Core's adaptive sampler output
+for fill, solid/patterned stroke and export as well as hit geometry. Keep native
+curves as the canonical retained contour for the registered screen-space overlay.
+This removes dependence on the engine's fixed world-space cubic tessellation
+without engine-specific options or alternate geometry. Four-corner microscopy
+at 100%, 400% and 800%, DPR 1/2, now requires less than 1.25 CSS pixels including
+raster quantization; the geometric chord bound remains 0.35 pixels at 800%.
+
+Validation: final source passes 158 App units, 284 Render units, 427 Preset units,
+61 Chrome App browser cases and 20 clean installed SDK consumer cases across the
+five existing user roles. App/SDK and Render builds, scoped lint/types/naming,
+generated docs checks and task preflight pass. The dependency audit passes with
+transitive-only findings; dependencies are unchanged. The 10,000-object browser
+case records 4,612ms import, 104ms edit and 3,785ms recovery on this machine.
+These are local gate measurements, not a new 40,000-object qualification.
+
+Agent review inspected full desktop/narrow layouts, individual selected contours,
+and 800% corner crops at DPR 1/2. The source-space chord oracle and six zoom/DPR
+browser configurations pass. Formal regressions also prove no rectangular
+fallback when a shape's prepared contour is absent. Shift+1 centers the complete
+rendered bounds on the canvas; browser pinch events preserve proportional scale
+and the pointer anchor without page zoom. Physical trackpad feel was not manually
+qualified. Evidence is retained under `tmp/whiteboard-interaction-polish`; the
+live preview remains on port 5198. No SDK publication or remote delivery occurs.
+
 ## 2026-12-02 - Shift+1 zoom to fit
 
 Standalone user-requested follow-up to `a353b4219`. Add physical Shift+Digit1

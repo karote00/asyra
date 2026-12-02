@@ -26,7 +26,12 @@ it('measures current visible controls in embedded canvas coordinates on demand',
       scope.append(control)
     }
 
-    expect(fitViewport(scope)).toEqual({ x: 0, y: 80, width: 640, height: 540 })
+    expect(fitViewport(scope)).toEqual({
+      x: 260,
+      y: 80,
+      width: 380,
+      height: 540
+    })
     const panel = scope.lastElementChild as HTMLElement
 
     panel.getBoundingClientRect = () => new DOMRect()

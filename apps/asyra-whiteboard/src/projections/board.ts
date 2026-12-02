@@ -2,7 +2,7 @@ import { BoundsIndex, expandBounds } from '../domain/bounds-index'
 import { blocksConnection } from '../domain/connections'
 import { worldBounds } from '../domain/bounds'
 import { routeConnection, type ConnectionRoute } from '../domain/routing'
-import { shapeOutline } from '../domain/outline'
+import { prepareShape, type ShapePath } from '../domain/shape-path'
 import { prepareLabel, type LabelLayout } from '../domain/text-layout'
 import { EntityTypes } from '@asyra/utils'
 import {
@@ -25,6 +25,8 @@ export class BoardProjection {
   readonly frameIds = new Set<string>()
 
   readonly nodes = new Map<string, BoardNode>()
+
+  readonly paths = new Map<string, ShapePath>()
 
   readonly outlines = new Map<string, readonly Point[]>()
 
@@ -233,8 +235,10 @@ export class BoardProjection {
           this.frameIds.delete(id)
         }
 
-        const prepared: { shapeOutline?: Point[]; labelLayout?: LabelLayout } =
-          {}
+        const prepared: {
+          shapeOutline?: Point[]
+          labelLayout?: LabelLayout
+        } = {}
 
         if (
           !previous ||
@@ -244,8 +248,11 @@ export class BoardProjection {
           )
         ) {
           if (!['arrow', 'draw', 'group', 'text'].includes(node.kind)) {
-            prepared.shapeOutline = shapeOutline(node)
-            this.outlines.set(id, prepared.shapeOutline)
+            const shape = prepareShape(node)
+
+            prepared.shapeOutline = shape.shapeOutline
+            this.paths.set(id, shape.shapePath)
+            this.outlines.set(id, shape.shapeOutline)
             this.outlineBuilds++
           }
         }
@@ -340,6 +347,7 @@ export class BoardProjection {
         this.routes.delete(id)
         this.routeBounds.delete(id)
         obstacleChanges.add(id)
+        this.paths.delete(id)
         this.outlines.delete(id)
         if (previous) {
           this.children.get(previous.parentId)?.delete(id)
@@ -601,6 +609,7 @@ export class BoardProjection {
     this.routes.clear()
     this.obstacles.clear()
     this.routeBounds.clear()
+    this.paths.clear()
     this.outlines.clear()
     this.worldNodes.clear()
     this.children.clear()

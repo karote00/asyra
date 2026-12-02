@@ -1,5 +1,6 @@
 import { it, expect, vi } from 'vitest'
 import { createBoardStrategy } from '../strategy'
+import { prepareShape } from '../../domain/shape-path'
 import { createValues } from '../../domain/model'
 import type { RenderGraphics } from '@asyra/core'
 
@@ -83,4 +84,27 @@ it('centers a readable arrow label on the shared routed midpoint', () => {
     y: 37,
     text: 'Connection'
   })
+})
+
+it('reuses the same prepared shape geometry for fill and border without resampling', () => {
+  const path = vi.fn()
+  const graphic = new Proxy({} as RenderGraphics, {
+    get(_target, key) {
+      return (...args: unknown[]) => {
+        if (key === 'poly') {
+          path(...args)
+        }
+
+        return graphic
+      }
+    }
+  })
+  const data = createValues('rectangle', { radius: 8, width: 200, height: 100 })
+  const strategy = createBoardStrategy()
+  const prepared = prepareShape(data)
+
+  strategy(graphic, { ...data, ...prepared } as Parameters<typeof strategy>[1])
+  expect(path).toHaveBeenCalledTimes(2)
+  expect(path).toHaveBeenNthCalledWith(1, prepared.shapeOutline, true)
+  expect(path).toHaveBeenNthCalledWith(2, prepared.shapeOutline, true)
 })

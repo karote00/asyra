@@ -18,19 +18,19 @@ v1 commitments. This customer hypothesis still needs design-partner validation.
 
 ## Delivery tiers
 
-| Capability                                                                    | Local App alpha | SDK developer beta | Commercial v1               |
-| ----------------------------------------------------------------------------- | --------------- | ------------------ | --------------------------- |
-| Pan, zoom, select, move, resize, rotate, duplicate, delete, group, order      | Required        | Required           | Required                    |
-| Rectangle, ellipse, freehand, plain text, sticky note, free/bound arrow         | Required        | Required           | Required                    |
-| Bound arrow endpoints and editable labels                                     | Required        | Required           | Required                    |
-| Local persistence, JSON import/export, PNG export                             | Required        | Required           | Required                    |
-| Image upload and durable asset references                                     | Required        | Host adapter       | Host adapter                |
-| Custom nodes, commands, UI slots, theme and read-only mode                    | App seams       | Public contract    | Supported contract          |
-| React embed and plain JavaScript mount                                        | Deferred        | Required           | Required                    |
-| Two simultaneous independent boards                                           | Lifecycle proof | Required           | Required                    |
-| Shared board, presence, reconnect and authorization                           | Required        | Required           | Required self-hosted option |
-| Managed collaboration hosting, billing portal, AI assistant                   | Excluded        | Excluded           | Deferred                    |
-| Rich text, video, comments, voting, timers, presentations | Deferred        | Deferred           | Deferred                    |
+| Capability                                                               | Local App alpha | SDK developer beta | Commercial v1               |
+| ------------------------------------------------------------------------ | --------------- | ------------------ | --------------------------- |
+| Pan, zoom, select, move, resize, rotate, duplicate, delete, group, order | Required        | Required           | Required                    |
+| Rectangle, ellipse, freehand, plain text, sticky note, free/bound arrow  | Required        | Required           | Required                    |
+| Bound arrow endpoints and editable labels                                | Required        | Required           | Required                    |
+| Local persistence, JSON import/export, PNG export                        | Required        | Required           | Required                    |
+| Image upload and durable asset references                                | Required        | Host adapter       | Host adapter                |
+| Custom nodes, commands, UI slots, theme and read-only mode               | App seams       | Public contract    | Supported contract          |
+| React embed and plain JavaScript mount                                   | Deferred        | Required           | Required                    |
+| Two simultaneous independent boards                                      | Lifecycle proof | Required           | Required                    |
+| Shared board, presence, reconnect and authorization                      | Required        | Required           | Required self-hosted option |
+| Managed collaboration hosting, billing portal, AI assistant              | Excluded        | Excluded           | Deferred                    |
+| Rich text, video, comments, voting, timers, presentations                | Deferred        | Deferred           | Deferred                    |
 
 Desktop Chrome, Safari and Firefox are the proposed supported browser set;
 mobile touch and stylus require an explicit device qualification pass before a
@@ -266,8 +266,13 @@ readable and dismissible without changing the document.
 
 Incomplete numeric/hex text is a local draft. Enter/blur commits one validated
 change; Escape restores the canonical value. Errors remain associated with the
-field without displacing adjacent controls. Multi-selection shows each selected
-world outline, using resolved endpoints for arrows. None is an explicit color state; mixed selections do not display the
+field without displacing adjacent controls. Selection uses the registered Core overlay to follow each selected shape's
+curves or routed/freehand path, including read-only boards. It has no duplicate
+DOM outline or aggregate bounding box. Text and structural groups retain bounds.
+Resize/rotate/connection handles keep their existing screen-space hit targets.
+Shape fill, solid/patterned border, export and hit testing share Core-adaptively
+sampled geometry prepared once per shape revision, bounded at the supported
+800% zoom. Native curve definitions remain available to the Core overlay. None is an explicit color state; mixed selections do not display the
 first object's value as a shared value. There is no visible object navigator or
 previous/next dialog. Users select directly on the canvas and navigate with pan
 and zoom. The object count remains announced to assistive technology without
@@ -277,8 +282,9 @@ the toolbar action registry. Selected-row
 subscriptions retain stable snapshots, share work across consumers and release
 subscriptions when the selection view is no longer used.
 
-Shift+1 fits all rendered objects into the unobstructed canvas, accounting for
-visible tools and properties. It uses physical Digit1 through Core Input System
+Shift+1 centers the rendered-content bounds on the entire canvas. Symmetric
+insets account for visible floating tools and properties when choosing the scale;
+they never shift the center toward one side. It uses physical Digit1 through Core Input System
 and the existing shortcut Feature, independent of the input layout. Prepared
 world poses, connection paths and label bounds feed the same geometry used by
 rendering and the shared zoom-fit utility. Each explicit fit aggregates once;
@@ -317,7 +323,11 @@ SDK string status remains formatted from the same typed persistence state.
 ### Canvas gesture and handle presentation
 
 Trackpad pinch (Ctrl/Meta-wheel) uses Core Input System and a registered Feature
-to zoom the canvas around the pointer without zooming the page. Ordinary wheel
+to zoom the canvas around the supplied pointer without zooming the page. Pixel
+pinch deltas use exp(-deltaY / 100), restoring the browser-reported scale instead
+of applying a small fixed sensitivity. The shared calculateZoomToCenter utility
+preserves the world point under that anchor. Desktop wheel events do not expose
+the individual physical finger positions. Ordinary wheel
 pans; panel scrolling remains native. Navigation is available in read-only mode.
 Control points keep keyboard focus and cancellation, using at most 1-2px of
 border emphasis without an external outline, ring or shadow.

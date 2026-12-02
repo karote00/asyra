@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 501,
+  "revision": 521,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -467,7 +467,8 @@
             "Direct connections start from a selected bindable object side, use its normalized source anchor, and create one arrow on drag completion. Click, drop on source, cancellation and tool interruption create no edit. Endpoint drags preview the existing arrow, restore on cancellation and commit one update; no separate drawing overlay represents an edited arrow.",
             "Core normalized non-passive wheel input zooms around the pointer for Ctrl/Meta pinch and pans otherwise. Camera changes remain local and available read-only; panels retain native scrolling. Hit testing consumes the projected polyline.",
             "Core Input System admits canvas/handle mouse input. Feature session state owns drag lifecycle; exceptions, Escape, tool/permission/history interruption restore previews and roll back. Sync external writes reject active gestures. Indexed full-containment marquee updates live and Shift unions the initial selection. Detached Feature tasks own clipboard/image I/O outside transactions and check abort before accepted-result writes.",
-            "Physical Shift+Digit1 fits all rendered content using the shared zoom-fit utility and retained world/route/label data. One explicit command aggregates bounds once and changes only local Core camera properties; selection, tool, document, history and persistence stay unchanged. Read-only is allowed; empty or unavailable viewport is a no-op. Enlargement caps at 800%; manual zoom accepts finite positive scales and finite resulting camera positions so zoom-out remains outward after sub-percent fits."
+            "Physical Shift+Digit1 fits all rendered content using the shared zoom-fit utility and retained world/route/label data. One explicit command aggregates bounds once and changes only local Core camera properties; selection, tool, document, history and persistence stay unchanged. Read-only is allowed; empty or unavailable viewport is a no-op. Enlargement caps at 800%; manual zoom accepts finite positive scales and finite resulting camera positions so zoom-out remains outward after sub-percent fits.",
+            "Trackpad pinch inverts the browser logarithmic scale encoding with exp(-deltaY / 100); calculateZoomToCenter preserves the supplied local pointer anchor. Fit centers the rendered-content bounds on the full canvas; symmetric visible-control insets constrain scale only."
           ],
           "bypasses": [
             "Read-only and invalid commands reject; camera is local"
@@ -563,7 +564,8 @@
             "Workspace title observes only canonical name publications; unrelated board changes do not notify title consumers or rebuild geometry",
             "Selected-row views share stable snapshots and subscriptions; unrelated rows and draft keystrokes cause no selected-row reads",
             "Resolve bound-arrow routes with outward endpoint leads and orthogonal obstacle avoidance. Projected world obstacle and route influence bounds invalidate only affected arrows during pose previews, completion, cancel, undo and replay. Free arrows remain authored lines; enclosed bound ports produce an explicit blocked route. Containers do not obstruct their contents. New connection previews query the same routing producer without creating canonical nodes. Prepared arrow labels use measured fitted width; movement reuses that layout without measuring text again.",
-            "Controller snapshots observe Core selection/publication channels and viewport observables; external writes and history update views without a second writable selection/camera owner."
+            "Controller snapshots observe Core selection/publication channels and viewport observables; external writes and history update views without a second writable selection/camera owner.",
+            "Prepare native shape curves and sampled hit/pattern geometry once per kind/width/height/radius revision using Core curve sampling. Sample error is bounded at the supported maximum camera scale; camera, position and style changes do not rebuild local geometry."
           ],
           "bypasses": [
             "Unrelated changes do not rebuild bindings"
@@ -588,7 +590,9 @@
             "apps/asyra-whiteboard/src/domain/routing.ts",
             "apps/asyra-whiteboard/src/domain/bounds-index.ts",
             "apps/asyra-whiteboard/src/domain/text-layout.ts",
-            "apps/asyra-whiteboard/src/controllers/board.ts"
+            "apps/asyra-whiteboard/src/controllers/board.ts",
+            "apps/asyra-whiteboard/src/domain/shape-path.ts",
+            "apps/asyra-whiteboard/src/domain/outline.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -616,7 +620,7 @@
             "Icon controls retain accessible names and in-viewport tooltips; bottom controls share responsive layout and properties collapse below 768px; resize markers remain constant screen size",
             "Single-line title; bounded share/error popovers and focus-contained text modal; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
             "Share creates an explicit copy and cancels obsolete requests; imported boards navigate to a fresh local identity without room credentials; tooltips escape scrolling clips within the viewport",
-            "Validation messages preserve adjacent field alignment; multi-selection contours consume retained world rectangles or arrow endpoints without canonical geometry changes",
+            "Validation messages preserve adjacent field alignment; selected contours consume retained shape curves or routed/freehand points through the registered selection overlay, with no duplicate DOM or aggregate selection box",
             "Local/host autosave is passive after acknowledgement and during short writes, with no confirmation icon or reserved status width. The title card sizes to its committed text and remains bounded while editing. Show activity after 500ms and persistent failure/temporary information with details and retry; closing recovered details returns focus to the canvas. Shared status stays separate; presentation timers never delay writes and end on unmount.",
             "Selected bindable objects expose four constant-screen-size connector handles outside resize edges. Existing arrow endpoint handles follow the shared resolved projection during dragging; only new drawing gestures use the drawing-preview overlay. Pointer capture focuses the active handle in its owning document so Core keyboard cancellation also works in an embedded editor.",
             "Transform handles use only a 1-2px border emphasis, without external focus outline/ring/shadow. The actual canvas interaction surface hands wheel input to Core. Render, export and selection consume the shared route, with an explicit blocked-route indication and unchanged endpoint controls. Arrow labels consume the projected path midpoint with an opaque backing included in render/export bounds.",
@@ -625,8 +629,10 @@
             "The interactive DOM surface binds Core input during layout before its first paint; the first native selection must not depend on a later passive effect.",
             "No visible object navigation entry, dialog or previous/next controls. An accessible count announcement observes only retained IDs without selected-node reads or subscriptions. Existing canvas selection and zoom remain available. Fill eye controls expose visible/hidden/mixed state without replacing color or opacity. Canvas and export consume the canonical visibility field.",
             "Render owns pending-frame scheduling. A complete resync or removal may consume queued element updates, but the next scheduled layer evaluation must retire its pending marker without a redundant draw or canonical read; later edits request a new coalesced frame. App controls never force a frame to repair stale scheduling.",
-            "Renderer and fit use the same App content-bound and label-placement helpers. The mounted UI measures visible edge controls on explicit fit only, passing a canvas-local unobstructed viewport; hidden UI and embedded offsets remain supported. No browser-page zoom or new navigation control is introduced.",
-            "Sub-percent zoom labels retain two significant digits instead of displaying 0%; ordinary zoom labels retain integer percentages."
+            "Renderer and fit use the same App content-bound and label-placement helpers. The mounted UI measures visible edge controls on explicit fit only, passing a symmetrically inset canvas-local viewport centered on the entire canvas; hidden UI and embedded offsets remain supported. No browser-page zoom or new navigation control is introduced.",
+            "Sub-percent zoom labels retain two significant digits instead of displaying 0%; ordinary zoom labels retain integer percentages.",
+            "Core RenderGraphics consumes retained Core-adaptively sampled curve geometry for smooth shape fill, solid/patterned stroke and export. Registered selection and drawing preview layers reuse shape paths; only text/group selection uses bounds. DOM transforms remain interaction targets only.",
+            "Render selection projection requests a coalesced frame after changed element/vector membership; missing channels and repeated memberships do not schedule work. App selection overlay reads canonical selection and Render viewport state, without UI timing dependencies."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -639,7 +645,8 @@
             "Parsing status text as control state, save-success toasts or document reads for status rendering"
           ],
           "cacheDimensions": [
-            "Preview revision identity owns prepared world geometry; viewport position and zoom invalidate only screen projection; end/cancel clears the overlay."
+            "Preview revision identity owns prepared world geometry; viewport position and zoom invalidate only screen projection; end/cancel clears the overlay.",
+            "Selected IDs, retained world-node/path/route identities and camera state determine overlay redraw; unchanged frames perform no geometry preparation or canonical reads."
           ],
           "implementationBoundary": [
             "apps/asyra-whiteboard/src/render-app",
@@ -649,7 +656,9 @@
             "apps/asyra-whiteboard/src/config/system-properties.ts",
             "packages/render/src/stores/scene-tree.ts",
             "apps/asyra-whiteboard/src/domain/content-bounds.ts",
-            "apps/asyra-whiteboard/src/workspace.tsx"
+            "apps/asyra-whiteboard/src/workspace.tsx",
+            "apps/asyra-whiteboard/src/domain/shape-path.ts",
+            "packages/render/src/stores/selection.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -1313,41 +1322,43 @@
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "c5366536909dd86d89a93d0860708e277cb74ebf274df7df50b6543818429cb1",
-        "actor": "Codex - Whiteboard fit owner",
+        "binding": "35ca05eebefffd1d19dedb758f13b31c36cab56245f365a0f2b1b2057b128360",
+        "actor": "Codex - Whiteboard geometry owner",
         "status": "passed",
-        "summary": "Shift+1 fit and preserved input/render behavior pass on the declared source, including installed SDK consumers.",
+        "summary": "Verified proportional pinch with pointer anchoring and full-canvas-centered fit through existing Core input and shared Design viewport utilities.",
         "details": [
-          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
-          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
-          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
-          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
-          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
-          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
+          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
+          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
+          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
+          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
+          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
+          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
+          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
+          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
         ],
-        "at": "2026-12-02T10:22:48.917Z",
-        "executionId": "whiteboard-fit-ecf42ff841b4",
-        "caseId": "whiteboard-intent-cases"
+        "at": "2026-12-02T11:46:57.784Z",
+        "executionId": "whiteboard-geometry-2a3bcda70552",
+        "caseId": "intent-proof"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "a8f49aaa8c3471d60b36bb2b48d01f55331d1be40d96d86f54c09ffd20693abd",
-        "actor": "Codex - Whiteboard fit owner",
+        "binding": "f210a5e331f833a5e3a3f2ca0e3afb09fb9bc5f77185ec3cc02d24be745e1609",
+        "actor": "Codex - Whiteboard geometry owner",
         "status": "accepted",
-        "summary": "Reviewed owner inputs/outputs, conditions, bypasses, contributors, implementation boundaries and failure ownership. Existing Framework input and camera authorities remain intact; geometry is shared rather than reconstructed by UI.",
+        "summary": "Verified proportional pinch with pointer anchoring and full-canvas-centered fit through existing Core input and shared Design viewport utilities.",
         "details": [
-          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
-          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
-          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
-          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
-          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
-          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
+          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
+          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
+          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
+          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
+          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
+          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
+          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
+          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
         ],
-        "at": "2026-12-02T10:22:48.922Z"
+        "at": "2026-12-02T11:47:29.287Z"
       },
       {
         "nodeId": "write",
@@ -1395,81 +1406,85 @@
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "8157f562284876fdeaac64ee99a9847eb0d58c4cd05f660a62fa1c963003059a",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "d5d81e0874a876dc241896ec219ae67cefddc006584ec0aaadc13dcb6fa39feb",
+        "actor": "Codex - Whiteboard geometry owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "summary": "Verified retained curve preparation, Core adaptive sampling, work reuse and scoped invalidation.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
+          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
+          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
+          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
+          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
+          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
+          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
+          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
-        "caseId": "whiteboard-project-cases"
+        "at": "2026-12-02T11:46:57.792Z",
+        "executionId": "whiteboard-geometry-2a3bcda70552",
+        "caseId": "project-proof"
       },
       {
         "nodeId": "project",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "9c4d37cd3b379dafcdbc3b0d3bd749b42c818be566603fb55e829db29b3da449",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "1083cf31866668eb8b14c8fef3547c125e1ae045ad6c34e469f5362cf93a1b72",
+        "actor": "Codex - Whiteboard geometry owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "summary": "Verified retained curve preparation, Core adaptive sampling, work reuse and scoped invalidation.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
+          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
+          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
+          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
+          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
+          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
+          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
+          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T11:47:29.294Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "607bca843458629a2273131ea129e1a537411ddd4f131d7473766513e5cd3c02",
-        "actor": "Codex - Whiteboard fit owner",
+        "binding": "893bd49f3e766524c24bf3ce29b2215934ab782343e12d0be0d27ca6cf7f302a",
+        "actor": "Codex - Whiteboard geometry owner",
         "status": "passed",
-        "summary": "Shift+1 fit and preserved input/render behavior pass on the declared source, including installed SDK consumers.",
+        "summary": "Verified selected contours, smooth fill/stroke/export, registered overlay lifecycle and Render-owned selection invalidation.",
         "details": [
-          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
-          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
-          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
-          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
-          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
-          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
+          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
+          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
+          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
+          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
+          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
+          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
+          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
+          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
         ],
-        "at": "2026-12-02T10:22:48.926Z",
-        "executionId": "whiteboard-fit-ecf42ff841b4",
-        "caseId": "whiteboard-present-cases"
+        "at": "2026-12-02T11:46:57.799Z",
+        "executionId": "whiteboard-geometry-2a3bcda70552",
+        "caseId": "present-proof"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "6481ba7119f38984203f7fe2974a05dbf9eea2bb040a10d998a983cc1d76ddee",
-        "actor": "Codex - Whiteboard fit owner",
+        "binding": "253459fdb055a81012aecc0e6aa44b357358e2c6edd5526b82288c182209d8c3",
+        "actor": "Codex - Whiteboard geometry owner",
         "status": "accepted",
-        "summary": "Reviewed owner inputs/outputs, conditions, bypasses, contributors, implementation boundaries and failure ownership. Existing Framework input and camera authorities remain intact; geometry is shared rather than reconstructed by UI.",
+        "summary": "Verified selected contours, smooth fill/stroke/export, registered overlay lifecycle and Render-owned selection invalidation.",
         "details": [
-          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
-          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
-          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
-          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
-          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
-          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
+          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
+          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
+          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
+          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
+          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
+          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
+          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
+          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
         ],
-        "at": "2026-12-02T10:22:48.929Z"
+        "at": "2026-12-02T11:47:29.298Z"
       },
       {
         "nodeId": "persist",
@@ -1675,41 +1690,43 @@
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
-        "binding": "2b3fba880ce1bf7f33ce004d606776d61c6017bc40649921b4a51477b335e2c0",
-        "actor": "Codex - Whiteboard fit owner",
+        "binding": "138db6db67ea4f14f0ff1d9193d8f862d9722b88cdcba9483b15ea53b0f6275a",
+        "actor": "Codex - Whiteboard geometry owner",
         "status": "passed",
-        "summary": "154 App units, 59 Chrome E2E cases and 20 installed consumers pass with scoped quality gates.",
+        "summary": "Verified complete App behavior and installed SDK consumers with source-bound visual review.",
         "details": [
-          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
-          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
-          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
-          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
-          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
-          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
+          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
+          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
+          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
+          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
+          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
+          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
+          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
+          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
         ],
-        "at": "2026-12-02T10:22:48.932Z",
-        "executionId": "whiteboard-fit-ecf42ff841b4",
-        "caseId": "whiteboard-integration-cases"
+        "at": "2026-12-02T11:47:29.302Z",
+        "executionId": "whiteboard-geometry-2a3bcda70552",
+        "caseId": "integration-proof"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
         "kind": "manual",
-        "binding": "cdd5448466a4069b64b52d7794d9a50b7419393605e29db9c78d386179b07088",
-        "actor": "Codex - Whiteboard fit owner",
+        "binding": "3dd0f2059fea8f2c908062c5ef8441d1a8f74f946df6055c98e59b180866ab3d",
+        "actor": "Codex - Whiteboard geometry owner",
         "status": "accepted",
-        "summary": "Reviewed fit of distant content in desktop/narrow layouts, read-only access, native and layout-independent shortcuts, and retained camera/history semantics.",
+        "summary": "Verified complete App behavior and installed SDK consumers with source-bound visual review.",
         "details": [
-          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
-          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
-          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
-          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
-          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
-          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
+          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
+          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
+          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
+          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
+          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
+          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
+          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
+          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
         ],
-        "at": "2026-12-02T10:22:48.936Z"
+        "at": "2026-12-02T11:47:29.306Z"
       }
     ],
     "notes": [],
@@ -1721,7 +1738,7 @@
       },
       {
         "nodeId": "intent",
-        "revision": "ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b"
+        "revision": "2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3"
       },
       {
         "nodeId": "write",
@@ -1729,11 +1746,11 @@
       },
       {
         "nodeId": "project",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3"
       },
       {
         "nodeId": "present",
-        "revision": "ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b"
+        "revision": "2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3"
       },
       {
         "nodeId": "persist",
@@ -1757,7 +1774,7 @@
       },
       {
         "nodeId": "integration",
-        "revision": "ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b"
+        "revision": "2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3"
       }
     ],
     "warnings": []

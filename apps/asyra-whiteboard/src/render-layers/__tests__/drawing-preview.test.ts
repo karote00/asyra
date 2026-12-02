@@ -1,11 +1,11 @@
 import { expect, it, vi } from 'vitest'
 import type { OverlayCanvas } from '@asyra/core'
 import type { ViewState } from '../../controllers/board'
-import * as outline from '../../domain/outline'
+import * as outline from '../../domain/shape-path'
 import { createPreviewUpdate } from '../drawing-preview'
 
 it('prepares once per preview revision, projects only on change and clears cancellation', () => {
-  const prepare = vi.spyOn(outline, 'shapeOutline')
+  const prepare = vi.spyOn(outline, 'prepareShape')
   const state: ViewState = {
     tool: 'ellipse',
     selected: [],
@@ -32,8 +32,8 @@ it('prepares once per preview revision, projects only on change and clears cance
 
   expect(update(canvas)).toBe(true)
   expect(prepare).toHaveBeenCalledTimes(1)
-  expect(canvas.polyline).toHaveBeenCalledTimes(1)
-  expect(vi.mocked(canvas.polyline).mock.calls[0]?.[0][0]).toEqual({
+  expect(canvas.bezierCurve).toHaveBeenCalledTimes(8)
+  expect(vi.mocked(canvas.bezierCurve).mock.calls[0]?.[0]).toEqual({
     x: 240,
     y: 100
   })
@@ -45,7 +45,7 @@ it('prepares once per preview revision, projects only on change and clears cance
   state.camera = { x: 50, y: 60 }
   expect(update(canvas)).toBe(true)
   expect(prepare).toHaveBeenCalledTimes(1)
-  expect(canvas.polyline).toHaveBeenCalledTimes(2)
+  expect(canvas.bezierCurve).toHaveBeenCalledTimes(16)
   state.preview = {
     tool: 'select',
     start: { x: 20, y: 40 },

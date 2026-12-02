@@ -2,6 +2,8 @@ import type { Core } from '@asyra/core'
 import { InputType, PointerKey } from '@asyra/utils'
 import type { Point } from '../domain/model'
 
+export const MAX_ZOOM = 8
+
 export const NAVIGATION_INPUT = 'board-navigation-input'
 export const NAVIGATION_FEATURE = 'board-navigation'
 

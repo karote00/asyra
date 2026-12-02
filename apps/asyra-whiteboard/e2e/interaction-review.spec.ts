@@ -1,3 +1,4 @@
+import { selectionPaint } from './selection-paint'
 import { test, expect, type Page } from '@playwright/test'
 
 test('tool shortcuts are discoverable and modifier-safe', async ({
@@ -327,21 +328,20 @@ test('transparent color and mixed selection are represented truthfully', async (
     'placeholder',
     'Mixed'
   )
-  const outlines = page.locator('[data-selection-outline]')
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(2)
+  const outlines = await selectionPaint(page)
 
-  await expect(outlines).toHaveCount(2)
-  expect(await outlines.nth(0).boundingBox()).toMatchObject({
-    x: 360,
-    y: 240,
-    width: 240,
-    height: 160
-  })
-  expect(await outlines.nth(1).boundingBox()).toMatchObject({
-    x: 650,
-    y: 250,
-    width: 130,
-    height: 100
-  })
+  for (const [index, expected] of [
+    [0, { x: 360, y: 240, width: 240, height: 160 }],
+    [1, { x: 650, y: 250, width: 130, height: 100 }]
+  ] as const) {
+    for (const key of ['x', 'y', 'width', 'height'] as const) {
+      expect(
+        Math.abs(outlines[index][key] - expected[key])
+      ).toBeLessThanOrEqual(2)
+    }
+  }
+
   await page.screenshot({ path: info.outputPath('properties-mixed.png') })
   expect(errors).toEqual([])
 })

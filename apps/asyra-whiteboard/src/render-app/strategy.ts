@@ -165,15 +165,7 @@ export const createBoardStrategy =
         )
       }
     } else if (data.kind !== 'text' && data.shapeOutline?.length) {
-      const first = data.shapeOutline[0]
-
-      if (first) {
-        g.moveTo(first.x, first.y)
-        data.shapeOutline
-          .slice(1)
-          .forEach((point) => g.lineTo(point.x, point.y))
-        g.closePath()
-      }
+      g.poly(data.shapeOutline, true)
 
       if (data.kind === 'image' && isFillVisible(data)) {
         if (!assets) {
@@ -185,7 +177,16 @@ export const createBoardStrategy =
         g.fill({ color: data.fill, alpha: data.fillOpacity })
       }
 
-      strokePolyline(g, data.shapeOutline, data)
+      if (
+        data.borderStyle === 'solid' &&
+        data.border !== 'none' &&
+        data.borderWidth > 0
+      ) {
+        g.poly(data.shapeOutline, true)
+        g.stroke({ color: data.border, width: data.borderWidth, join: 'round' })
+      } else if (data.shapeOutline) {
+        strokePolyline(g, data.shapeOutline, data)
+      }
     }
 
     if (labelLayout?.text) {

@@ -1,5 +1,10 @@
 import { describe, it, expect, vi } from 'vitest'
-import { shapeOutline, dottedPoints } from '../outline'
+import { dottedPoints } from '../outline'
+import { prepareShape } from '../shape-path'
+
+const shapeOutline = (data: Parameters<typeof prepareShape>[0]) =>
+  prepareShape(data).shapeOutline
+
 import { prepareLabel } from '../text-layout'
 import { createValues } from '../model'
 
@@ -81,4 +86,24 @@ it('sizes an arrow label to measured text while retaining a note wrapping box', 
   expect(arrow.width).toBe(50)
   expect(note.width).toBe(384)
   expect(measure).toHaveBeenCalledTimes(3)
+})
+
+// An enlarged corner must remain smooth between vertices, not only at vertices.
+it('bounds rounded border chord error at maximum supported zoom', () => {
+  const points = shapeOutline(
+    createValues('rectangle', { width: 200, height: 100, radius: 8 })
+  )
+
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1],
+      b = points[i]
+
+    if (a && b && a.x >= 192 && b.x >= 192 && a.y <= 8 && b.y <= 8) {
+      const midpoint = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+
+      expect(
+        Math.abs(8 - Math.hypot(midpoint.x - 192, midpoint.y - 8)) * 8
+      ).toBeLessThanOrEqual(0.35)
+    }
+  }
 })

@@ -10,64 +10,6 @@ import {
 import { RESIZE_HANDLES, type ResizeHandle } from '../domain/transform'
 import { useNode, useView } from './hooks'
 
-function SelectionOutline({
-  session,
-  id,
-  camera,
-  zoom
-}: {
-  session: ReturnType<typeof createSession>
-  id: string
-  camera: { x: number; y: number }
-  zoom: number
-}) {
-  const local = useNode(session.projection, id)
-  const node = local ? session.projection.worldNodes.get(id) : undefined
-
-  if (!node) {
-    return null
-  }
-
-  const route = session.projection.routes.get(id)
-
-  if (route) {
-    return (
-      <svg
-        aria-hidden
-        className="absolute inset-0 h-full w-full overflow-visible"
-      >
-        <polyline
-          data-selection-outline={id}
-          points={route.points
-            .map(
-              (point) =>
-                `${camera.x + point.x * zoom},${camera.y + point.y * zoom}`
-            )
-            .join(' ')}
-          fill="none"
-          stroke="#3b82f6"
-          strokeWidth={1}
-        />
-      </svg>
-    )
-  }
-
-  return (
-    <div
-      data-selection-outline={id}
-      className="absolute border border-blue-500"
-      style={{
-        left: camera.x + node.x * zoom,
-        top: camera.y + node.y * zoom,
-        width: node.width * zoom,
-        height: node.height * zoom,
-        transform: `rotate(${node.rotation}rad)`,
-        transformOrigin: '0 0'
-      }}
-    />
-  )
-}
-
 export function TransformHandles({
   session,
   controller
@@ -84,25 +26,6 @@ export function TransformHandles({
   const node = local ? session.projection.worldNodes.get(local.id) : undefined
   const camera = useView(controller, 'camera'),
     zoom = useView(controller, 'zoom')
-
-  if (selected.length > 1 && !session.readOnly) {
-    return (
-      <div
-        data-transform-overlay
-        className="pointer-events-none absolute inset-0"
-      >
-        {selected.map((id) => (
-          <SelectionOutline
-            key={id}
-            session={session}
-            id={id}
-            camera={camera}
-            zoom={zoom}
-          />
-        ))}
-      </div>
-    )
-  }
 
   if (!node) {
     return null
@@ -143,7 +66,6 @@ export function TransformHandles({
   })
 
   const geometry = session.projection.geometry.get(node.id)
-  const origin = position(0, 0)
 
   return (
     <div
@@ -172,17 +94,6 @@ export function TransformHandles({
         })
       ) : (
         <>
-          <div
-            data-selection-outline
-            className="absolute border border-blue-500"
-            style={{
-              ...origin,
-              width: node.width * zoom,
-              height: node.height * zoom,
-              transform: `rotate(${node.rotation}rad)`,
-              transformOrigin: '0 0'
-            }}
-          />
           {(
             Object.entries(RESIZE_HANDLES) as [
               ResizeHandle,

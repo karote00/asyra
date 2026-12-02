@@ -91,6 +91,10 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
   demanded frames, returns an idempotent disposer, isolates subscriber
   failures, and never requests a frame by itself; successful Render teardown
   releases these subscribers
+- changed element, vector-point or vector-segment selection membership requests
+  a frame from the Render selection projection. Repeated membership, missing
+  channels and runtime reset do not schedule redundant work. Selection-only
+  updates therefore repaint registered overlays without App dummy property writes
 - a settled document performs no layer evaluation or engine flush. Local
   computed changes and Core-managed system-property updates request ordinary
   Render invalidation, so viewport navigation, overlays, and future local
@@ -450,6 +454,7 @@ overlay from a spatial hit, with overlay precedence. Legacy
 `getElementIdAtClientPos` retains its surface-coordinate contract. Queries do not
 publish document, history, selection or solver state; Apps route accepted intent
 through their existing Features.
+
 ### Workspace snapshots
 
 `captureElementSnapshot` accepts the actual current workspace identity for a bounded

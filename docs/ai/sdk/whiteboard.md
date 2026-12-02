@@ -99,3 +99,12 @@ uncompressed. These are v0.1.0 packaging bounds, not runtime FPS claims.
 Use the [public guide](../../../sdk/whiteboard/README.md) and
 [installed-consumer guide](../../../fixtures/whiteboard/README.md) for executable
 setup and verification. Version 0.1.0 and MIT remain unchanged.
+
+### Canvas presentation parity
+
+The packaged workspace shares App geometry and input owners: selected objects
+show curve/path contours through Core overlays; Core-adaptively sampled curves preserve rounded
+fill and stroke in canvas and export. Physical Shift+1 centers content on the
+whole embedded canvas, with visible chrome constraining scale symmetrically.
+Trackpad pixel pinch deltas restore browser scale and preserve the pointer anchor
+through the shared viewport utility. These changes add no SDK API or saved fields.

@@ -295,7 +295,7 @@ test('moving a third object reroutes the live canvas before pointer release', as
     bubbles: true,
     cancelable: true,
     ctrlKey: true,
-    deltaY: -Math.log(1.44) / 0.001,
+    deltaY: -100 * Math.log(1.44),
     clientX: 400,
     clientY: 400
   })

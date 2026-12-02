@@ -241,9 +241,10 @@ it('rejects detached hosts and retires failed opens without consuming the host',
   await next.destroy()
 })
 
-it('registers drawing previews with the Core render lifecycle', async () => {
+it('registers selection contours and drawing previews with the Core render lifecycle', async () => {
   const { getCore } = await import('../../init/core-context')
   const register = vi.spyOn(getCore(), 'registerRenderLayer')
+  const unregister = vi.spyOn(getCore(), 'unregisterRenderLayer')
   const container = host()
   const workspace = await mountWorkspace(container, {
     open: async () => opened()
@@ -253,6 +254,12 @@ it('registers drawing previews with the Core render lifecycle', async () => {
     expect(
       register.mock.calls.some(
         ([layer]) => layer.name === 'board-preview-layer'
+      )
+    ).toBe(true)
+    expect(unregister).toHaveBeenCalledWith('selection-overlay-layer')
+    expect(
+      register.mock.calls.some(
+        ([layer]) => layer.name === 'selection-overlay-layer'
       )
     ).toBe(true)
     await workspace.controller.tool('rectangle')

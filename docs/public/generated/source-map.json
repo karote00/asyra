@@ -232,7 +232,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "2a5e6d4341100d7b8cc28089a24f14e0cd9c0526708643231c14a7bbf9d4e203"
+          "sha256": "0b7e5531b58b97095cd180b47a75d4ad9120d9b276bd1c66897c327ed7f5ad09"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -304,7 +304,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "2a5e6d4341100d7b8cc28089a24f14e0cd9c0526708643231c14a7bbf9d4e203"
+          "sha256": "0b7e5531b58b97095cd180b47a75d4ad9120d9b276bd1c66897c327ed7f5ad09"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -798,7 +798,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "2a5e6d4341100d7b8cc28089a24f14e0cd9c0526708643231c14a7bbf9d4e203"
+          "sha256": "0b7e5531b58b97095cd180b47a75d4ad9120d9b276bd1c66897c327ed7f5ad09"
         },
         {
           "path": "packages/render/package.json",

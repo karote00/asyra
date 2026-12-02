@@ -14,7 +14,7 @@ import { worldBounds } from '../domain/bounds'
 import { transformPoint } from '../domain/geometry'
 import type { createSession } from '../init/session'
 
-export const MAX_ZOOM = 8
+import { MAX_ZOOM } from '../config/navigation'
 
 export function zoomFit(
   session: ReturnType<typeof createSession>,

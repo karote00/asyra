@@ -74,9 +74,20 @@ for (const development of [true, false]) {
 
           await canvas.focus()
           await canvas.press('Shift+Digit1')
-          const fitted = await frame
-            .locator('[data-selection-outline]')
+          const topLeft = await frame
+            .getByRole('button', { name: 'Resize top left', exact: true })
             .boundingBox()
+          const bottomRight = await frame
+            .getByRole('button', { name: 'Resize bottom right', exact: true })
+            .boundingBox()
+
+          assert.ok(topLeft && bottomRight)
+          const fitted = {
+            x: topLeft.x + topLeft.width / 2,
+            y: topLeft.y + topLeft.height / 2,
+            width: bottomRight.x - topLeft.x,
+            height: bottomRight.y - topLeft.y
+          }
           const properties = await frame
             .getByRole('complementary', { name: 'Object properties' })
             .boundingBox()
@@ -87,6 +98,16 @@ for (const development of [true, false]) {
           assert.ok(fitted.x + fitted.width <= properties.x - 19)
           assert.ok(fitted.y >= viewport.y + 19)
           assert.ok(fitted.height > 160)
+          assert.ok(
+            Math.abs(
+              fitted.x + fitted.width / 2 - (viewport.x + viewport.width / 2)
+            ) < 1
+          )
+          assert.ok(
+            Math.abs(
+              fitted.y + fitted.height / 2 - (viewport.y + viewport.height / 2)
+            ) < 1
+          )
           await page.setViewportSize({ width: 320, height: 720 })
           const rectangles = []
 
@@ -1122,7 +1143,7 @@ test(
             bubbles: true,
             cancelable: true,
             ctrlKey: true,
-            deltaY: -200,
+            deltaY: -100 * Math.log(1.5),
             clientX: 600,
             clientY: 400
           })
@@ -1135,7 +1156,7 @@ test(
       )
       await expect(
         frame.getByRole('navigation', { name: 'Zoom controls' })
-      ).toContainText('122%')
+      ).toContainText('150%')
       assert.deepEqual(await toolbar.boundingBox(), before)
       const cover = await page.evaluate((arrow) => {
         const { editor } = globalThis.fixture

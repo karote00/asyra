@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { RenderGraphics } from '@asyra/core'
+import { prepareShape } from '../../domain/shape-path'
 import { createValues } from '../../domain/model'
 import { createBoardStrategy } from '../strategy'
 
@@ -25,12 +26,7 @@ it('omits a hidden fill from the shared canvas/export strategy while retaining i
   const data = {
     ...createValues('rectangle', { fill: '#f59e0b', fillOpacity: 0.35 }),
     fillVisible: false,
-    shapeOutline: [
-      { x: 0, y: 0 },
-      { x: 100, y: 0 },
-      { x: 100, y: 80 },
-      { x: 0, y: 80 }
-    ]
+    ...prepareShape(createValues('rectangle', { width: 100, height: 80 }))
   }
 
   strategy(graphic, data as Parameters<typeof strategy>[1])
@@ -61,12 +57,7 @@ it('does not draw an image fill while hidden even when its color is none', () =>
   const strategy = createBoardStrategy()
   const data = {
     ...createValues('image', { fill: 'none', fillVisible: false }),
-    shapeOutline: [
-      { x: 0, y: 0 },
-      { x: 100, y: 0 },
-      { x: 100, y: 80 },
-      { x: 0, y: 80 }
-    ]
+    ...prepareShape(createValues('rectangle', { width: 100, height: 80 }))
   }
 
   strategy(graphic, data as Parameters<typeof strategy>[1])

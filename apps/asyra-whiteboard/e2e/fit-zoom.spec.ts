@@ -1,3 +1,4 @@
+import { selectionPaint } from './selection-paint'
 import { expect, test, type Page, type Locator } from '@playwright/test'
 
 async function bounds(target: Locator) {
@@ -32,11 +33,10 @@ test('Shift+1 fits every object between the visible controls and retains selecti
 }, info) => {
   await distantObjects(page)
   await page.keyboard.press('Shift+Digit1')
-  await expect(page.locator('[data-selection-outline]')).toHaveCount(1)
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
   await page.keyboard.press('Control+a')
-  const outlines = page.locator('[data-selection-outline]')
-
-  await expect(outlines).toHaveCount(2)
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(2)
+  const outlines = await selectionPaint(page)
   const properties = await bounds(
     page.getByRole('complementary', { name: 'Object properties' })
   )
@@ -50,9 +50,7 @@ test('Shift+1 fits every object between the visible controls and retains selecti
   expect(properties).not.toBeNull()
   expect(footer).not.toBeNull()
   expect(documents).not.toBeNull()
-  for (const outline of await outlines.all()) {
-    const box = await bounds(outline)
-
+  for (const box of outlines) {
     expect(box).not.toBeNull()
     expect(box.x).toBeGreaterThanOrEqual(19)
     expect(box.x + box.width).toBeLessThanOrEqual(properties.x - 19)
@@ -60,6 +58,18 @@ test('Shift+1 fits every object between the visible controls and retains selecti
     expect(box.y + box.height).toBeLessThanOrEqual(footer.y - 19)
   }
 
+  const viewport = await bounds(page.getByRole('application'))
+  const minX = Math.min(...outlines.map((box) => box.x))
+  const maxX = Math.max(...outlines.map((box) => box.x + box.width))
+  const minY = Math.min(...outlines.map((box) => box.y))
+  const maxY = Math.max(...outlines.map((box) => box.y + box.height))
+
+  expect(
+    Math.abs((minX + maxX) / 2 - (viewport.x + viewport.width / 2))
+  ).toBeLessThanOrEqual(1)
+  expect(
+    Math.abs((minY + maxY) / 2 - (viewport.y + viewport.height / 2))
+  ).toBeLessThanOrEqual(1)
   await page.screenshot({ path: info.outputPath('fit-desktop.png') })
 })
 
@@ -150,12 +160,10 @@ test('fit remains available read-only and adapts to a narrow viewport', async ({
   await page.getByRole('application').focus()
   await page.keyboard.press('Shift+Digit1')
   await page.keyboard.press('Control+a')
-  const outlines = page.locator('[data-selection-outline]')
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(2)
+  const outlines = await selectionPaint(page)
 
-  await expect(outlines).toHaveCount(2)
-  for (const outline of await outlines.all()) {
-    const box = await bounds(outline)
-
+  for (const box of outlines) {
     expect(box.x).toBeGreaterThanOrEqual(19)
     expect(box.x + box.width).toBeLessThanOrEqual(301)
     expect(box.y).toBeGreaterThan(140)
