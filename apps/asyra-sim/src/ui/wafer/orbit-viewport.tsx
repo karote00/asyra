@@ -249,7 +249,7 @@ export function OrbitViewport({
 
   return (
     <>
-      <div className="h-[clamp(185px,62vw,320px)] sm:h-[clamp(215px,43dvh,440px)] lg:h-[clamp(360px,55dvh,580px)]">
+      <div className="h-[clamp(160px,min(62vw,30dvh),320px)] sm:h-[clamp(215px,43dvh,440px)] lg:h-[clamp(360px,55dvh,580px)]">
         <svg
           ref={svg}
           viewBox="0 0 466 260"

@@ -840,6 +840,12 @@ for (const viewport of [
         )
 
       await expect(action).toHaveText(/Play etch/)
+      if (viewport.width === 320) {
+        await page.setViewportSize({ width: 320, height: 552 })
+        await expect(timeline).toBeInViewport({ ratio: 1 })
+        await page.setViewportSize(viewport)
+      }
+
       const initial = await anchors()
 
       await page.screenshot({ path: info.outputPath('before-play.png') })
