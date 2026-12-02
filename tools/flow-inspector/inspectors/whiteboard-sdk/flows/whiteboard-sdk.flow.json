@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 709,
+  "revision": 710,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -475,7 +475,8 @@
             "Idle Escape clears local selection without history, including read-only; active gesture or draft cancellation takes precedence and preserves selection. Selected arrow label handles enter the existing Core pointer Feature session and preview normalized arc-length placement; release commits one update and cancellation restores it.",
             "Basic shortcut admission covers all tools, select-all, 1/10-unit nudges, deletion, copy/cut/paste, duplicate, group/ungroup, history, label editing, stacking and canvas zoom presets, including Shift+2 fitting selected Core subtrees with retained render bounds. Space temporary pan is transient held input with release/cancel recovery; text fields, dialogs, IME and foreign hosts retain native behavior. Escape captures active-gesture cancellation intent before Feature settlement. Clipboard/image requests serialize outside transactions, capture selected identities at admission, and check the owning Core lifetime before invocation. Cut removes only captured unchanged roots after successful clipboard write and live task admission; failures preserve objects. Pan held lifecycle uses its own queued Feature so focus/cancel recovery cannot occupy the immediate shortcut command slot. Core normalizes selected descendants to selected parents; Cut preserves that canonical root admission.",
             "Text editing is a transient native in-place draft entered through existing double-click/Enter/edit commands. Cmd/Ctrl+Enter or an outside pointer finishes before the next action; Escape cancels, ordinary Enter inserts a newline, and IME/native text shortcuts remain local. Pointer interruption does not discard text drafts. Failed or conflicting completion preserves a copyable draft.",
-            "Selected arrow segment drags use the existing Core pointer and rollback Feature session. Capture the initial route and pointer once; perpendicular movement previews local waypoints. Terminal drags add bends while preserving endpoint bindings. Click/no movement creates no history; release commits once, and cancellation restores canonical presentation. Pan and double-click text editing retain admission."
+            "Selected arrow segment drags use the existing Core pointer and rollback Feature session. Capture the initial route and pointer once; perpendicular movement previews local waypoints. Terminal drags add bends while preserving endpoint bindings. Click/no movement creates no history; release commits once, and cancellation restores canonical presentation. Pan and double-click text editing retain admission.",
+            "Segment gestures snapshot the canonical authored preferences and the prepared route at admission. Existing Feature preview, cancel, permission and history ownership remains unchanged. A contextual Reset route action clears bound manual preferences; read-only and text editing exclude segment edits."
           ],
           "bypasses": [
             "Read-only and invalid commands reject; camera is local"
@@ -508,7 +509,8 @@
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-            "docs/ai/framework/packages/input-system.md"
+            "docs/ai/framework/packages/input-system.md",
+            "docs/ai/apps/asyra-whiteboard/plans/connection-routing-plan.md"
           ]
         },
         {
@@ -537,7 +539,8 @@
             "Fill visibility is a validated App property independent of color and opacity. One multi-object toggle creates one Undo entry, preserving individual colors/opacity. Explicitly showing a none color initializes the node kind default; ordinary load/replay uses the existing schema default.",
             "Arrow labelPosition is a finite normalized route arc-length value in [0,1], defaulting to 0.5 through the App property schema. Preview is transient; completion commits one property update and ordinary persistence/publication/replay retain it.",
             "Text drafts make no canonical writes or open transactions. Finish checks unchanged target text and current permission, commits changed text through the existing command Feature once, and produces one Undo entry. Cancel/no-op produce none; retired runtimes cannot finish.",
-            "Arrow waypoints are at most 256 finite local-coordinate points within the existing point bounds, defaulting to an independent empty array. Commands, group scaling, copy, load, publication and history preserve this one property; preview is local computed data and accepted completion is one update."
+            "Arrow waypoints are at most 256 finite local-coordinate points within the existing point bounds, defaulting to an independent empty array. Each may carry a finite local tangent angle in [-pi, pi]; rotations transform it and uniform scaling preserves it. Commands, group scaling, copy, load, publication and history preserve this one property; preview is local computed data and accepted completion is one update.",
+            "A bound-segment edit saves one moved midpoint/tangent and retains only other authored preferences in route order. It replaces preferences represented by the selected segment; automatic turns are never persisted. Return-to-origin, no-op and cancel retain the original property; completion creates one history entry. The 256-preference limit rejects a new edit before preview. Reset route clears manual waypoints through the existing mutation path. Free polylines retain their existing editing contract."
           ],
           "bypasses": [
             "No-op and rollback create no saved edit"
@@ -552,10 +555,13 @@
           "implementationBoundary": [
             "apps/asyra-whiteboard/src/common-apis",
             "packages/preset/src/components/group.ts",
-            "apps/asyra-whiteboard/src/domain/connections.ts"
+            "apps/asyra-whiteboard/src/domain/connections.ts",
+            "apps/asyra-whiteboard/src/domain/model.ts",
+            "apps/asyra-whiteboard/src/domain/route-waypoints.ts"
           ],
           "specRefs": [
-            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+            "docs/ai/apps/asyra-whiteboard/plans/connection-routing-plan.md"
           ]
         },
         {
@@ -583,11 +589,13 @@
             "Resolve bound-arrow routes with outward endpoint leads and orthogonal obstacle avoidance. Projected world obstacle and route influence bounds invalidate only affected arrows during pose previews, completion, cancel, undo and replay. Free arrows remain authored lines; enclosed bound ports produce an explicit blocked route. Containers do not obstruct their contents. New connection previews query the same routing producer without creating canonical nodes. Prepared arrow labels use measured fitted width; movement reuses that layout without measuring text again.",
             "Controller snapshots observe Core selection/publication channels and viewport observables; external writes and history update views without a second writable selection/camera owner.",
             "Prepare native shape curves and sampled hit/pattern geometry once per kind/width/height/radius revision using Core curve sampling. Sample error is bounded at the supported maximum camera scale; camera, position and style changes do not rebuild local geometry.",
-            "A detached endpoint outside an obstacle body can escape its routing-clearance envelope without being classified as blocked. Escape segments avoid actual bodies and route search retains obstacle clearance elsewhere; truly enclosed bound ports still return an explicit blocked route. The local spatial query remains the only obstacle source.",
+            "A detached endpoint outside an obstacle body can escape its routing-clearance envelope without being classified as blocked. Escape segments avoid actual bodies and route search retains hard stroke clearance and penalizes preferred-spacing exposure elsewhere; truly enclosed bound ports still return an explicit blocked route. The local spatial query remains the only obstacle source.",
             "Bound anchors resolve onto the actual target shape perimeter in local coordinates, including rounded rectangles, ellipses and rotations. Route leads use the resolved side. Arrow presentation derives label placement and stroke subpaths outside its padded rectangle once per route/layout/position revision. Dragging labels does not remeasure text or rebuild obstacle routes. The same producer prepares the arrowhead and clips it around labels near either endpoint; render/export do not construct an unclipped second arrowhead.",
             "The App projection owns transient text layout and arrow gap preparation separately from canonical node text. A changed draft measures its label once without scene reads, shape preparation or obstacle routing; unchanged drafts and camera updates reuse it. Canonical typography/pose updates refresh presentation, and clear/disposal removes transient editing state.",
-            "Transform authored waypoints into world-space routing preferences. Bound routes retain border leads and route successive legs with the existing indexed obstacle search; a preference covered by clearance resolves to the nearest clear obstacle-union boundary without changing authored data. Free arrows retain authored polylines. The shared route owns labels, contours, picking, fit and export; waypoint changes reroute only their arrow, while repeated previews and camera/style/text changes reuse it. Covered preferences share one admitted obstacle-bounds list and one exposed-edge interval preparation per route evaluation, including intersections of overlapping obstacle boundaries.",
-            "Bound route leg composition removes duplicate vertices and collinear retraced excursions with a linear stack pass before route cost, midpoint and consumer geometry. Only already-traversed segments are shortened; border endpoints, obstacle clearance and meaningful bends remain. Authored waypoint data is unchanged; free authored polylines bypass this normalization."
+            "Bound route leg composition removes duplicate vertices and collinear retraced excursions with a linear stack pass before route cost, midpoint and consumer geometry. Only already-traversed segments are shortened; border endpoints, obstacle clearance and meaningful bends remain. Authored waypoint data is unchanged; free authored polylines bypass this normalization.",
+            "Transform authored local waypoint positions and optional tangent angles into world space. Solve all ordered preferences and endpoint candidates in one directional search with one prepared rectilinear graph per obstacle-admission pass. Hard obstacles are indexed object stroke bounds expanded by half the connector width; 16 additional world units are preferred spacing. Minimize length plus 16 per right-angle bend plus four times preferred-margin union exposure; equal primary cost prefers centered bends then deterministic coordinate/direction order. Preserve exact border endpoints and outward leads, shortening leads only to physically available space. Enclosed ports are explicitly blocked; no crossing fallback output.",
+            "An optional tangent preference requires an incident segment on its nearest world cardinal axis. Covered preferences resolve to a deterministic nearest exposed hard-obstacle union boundary without rewriting authored values. Free arrows retain authored polylines. Shared route consumers retain labels, contours, picking, fit and export. No derived automatic turn becomes a canonical waypoint.",
+            "Prepare obstacle intervals lazily once per graph row or column and reuse edge results within that admission pass. The projection retains completed routes by semantic dependencies; repeated input, camera, color and text cause no graph build. Relevant obstacle, binding, waypoint or transform changes invalidate only affected routes. Permanent normal-caller tests count preparation and search work alongside output correctness."
           ],
           "bypasses": [
             "Unrelated changes do not rebuild bindings"
@@ -622,10 +630,15 @@
             "apps/asyra-whiteboard/src/domain/arrow-label.ts",
             "apps/asyra-whiteboard/src/domain/content-bounds.ts",
             "apps/asyra-whiteboard/src/domain/outline.ts",
-            "apps/asyra-whiteboard/src/domain/route-waypoints.ts"
+            "apps/asyra-whiteboard/src/domain/route-waypoints.ts",
+            "apps/asyra-whiteboard/src/domain/routing-graph.ts",
+            "apps/asyra-whiteboard/src/domain/routing-heap.ts",
+            "apps/asyra-whiteboard/src/domain/routing-ports.ts",
+            "apps/asyra-whiteboard/src/domain/route-geometry.ts"
           ],
           "specRefs": [
-            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+            "docs/ai/apps/asyra-whiteboard/plans/connection-routing-plan.md"
           ]
         },
         {
@@ -667,7 +680,8 @@
             "RenderGraphics preserves supplied round, bevel or miter stroke joins in engine-neutral operations; Pixi forwards them without overwriting omitted defaults. Arrowhead paint must not protrude past the target border at microscope zoom.",
             "Compact bottom controls occupy one row with tools left and zoom right. The tool strip scrolls without shrinking button targets; keyboard-selected tools stay visible. Zoom controls and tooltips remain reachable without overlap at 320px and across the 768px desktop breakpoint.",
             "Shapes and arrows edit through a transparent native textarea at the retained affine label transform, without a popup or duplicated engine text. Shape fill/stroke and routed arrow gaps remain visible. Native focus, composition, multiline and outside-pointer completion follow Design text-canvas semantics; transform/connector handles hide while editing.",
-            "Each sole-selected arrow segment exposes a constant-screen-size drag target with a small midpoint marker. Targets consume the retained world route and add no second arrow paint or focus ring. Endpoint and label controls take priority; read-only and text editing hide segment controls. Segment gestures capture on the stable canvas so rerouted segment membership cannot cancel pointer capture. Native segment-button focus is suppressed and active pan retains focus, preserving Core held-key state."
+            "Each sole-selected arrow segment exposes a constant-screen-size drag target with a small midpoint marker. Targets consume the retained world route and add no second arrow paint or focus ring. Endpoint and label controls take priority; read-only and text editing hide segment controls. Segment gestures capture on the stable canvas so rerouted segment membership cannot cancel pointer capture. Native segment-button focus is suppressed and active pan retains focus, preserving Core held-key state.",
+            "Segment controls and Reset route observe the existing projected/canonical state. They never compute a competing route; selection, picking, labels, fit and PNG export consume the same prepared geometry."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -702,7 +716,8 @@
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-            "docs/ai/framework/packages/render-engine.md"
+            "docs/ai/framework/packages/render-engine.md",
+            "docs/ai/apps/asyra-whiteboard/plans/connection-routing-plan.md"
           ]
         },
         {
@@ -803,7 +818,8 @@
             "Supported schema, origin, permissions and generation",
             "Workspace-only name updates validate non-empty values up to 120 characters; ordered acknowledgements use current before-evidence and skip equal after-values",
             "Registered custom schemas admit node metadata consistently for load, clipboard and ordered incoming changes",
-            "Coalesced property creations remain ordered Props-owned changes before scene insertion inside the same remote transaction; server admission is independent of browser runtime registration."
+            "Coalesced property creations remain ordered Props-owned changes before scene insertion inside the same remote transaction; server admission is independent of browser runtime registration.",
+            "Waypoint admission accepts finite in-range local points and an optional finite tangent angle in [-pi, pi], rejects invalid values before mutation, and preserves admitted intent through load, publication and replay."
           ],
           "bypasses": [
             "Invalid external input preserves active board; replay is not new intent"
@@ -821,7 +837,8 @@
             "apps/asyra-whiteboard/src/collaboration"
           ],
           "specRefs": [
-            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+            "docs/ai/apps/asyra-whiteboard/plans/connection-routing-plan.md"
           ]
         },
         {

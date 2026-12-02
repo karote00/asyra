@@ -85,17 +85,34 @@ assistive technology; this alone does not provide screen-reader canvas parity.
   enclosed bound port exposes a blocked route instead of crossing another body.
   A detached endpoint outside a body may escape its routing-clearance envelope
   through a cardinal lead that avoids actual bodies, including overlapping
-  clearance envelopes. Remaining route segments keep normal obstacle clearance.
+  clearance envelopes. Route search treats object stroke bounds plus half the
+  connector width as hard obstacles and prefers 16 additional world units of
+  spacing. Length within that preferred margin adds four times its length to
+  the route cost; each right-angle bend adds 16. Narrow open gaps remain
+  routable, while truly enclosed ports remain blocked. Equal-cost routes prefer
+  centered bends and deterministic coordinate/direction ordering.
 - Each segment of a sole selected arrow can be dragged perpendicular to its
   direction using its line or small midpoint marker. Terminal drags add a bend
   while keeping the endpoint binding. One completed drag saves local `waypoints`
   and creates one Undo entry; click/no movement and cancellation create none.
   The schema admits at most 256 finite points in the existing coordinate range,
-  with an independent empty array as the default. Moving a target reconnects to
+  with an independent empty array as the default. A waypoint may also carry a
+  finite local-space `tangent` angle in [-pi, pi]; it requires an incident segment
+  on the nearest world cardinal axis after rotation. Plain points remain
+  positional preferences. Bound-segment edits save one moved midpoint/tangent,
+  replacing preferences on the edited segment and retaining other authored
+  preferences; automatic turns are never saved as new preferences. Returning to
+  the starting pointer position restores the original property. The contextual
+  Reset route command clears manual preferences in one Undo entry. At the
+  256-point limit a new segment preference is rejected without partial writes.
+  Moving a target reconnects to
   the authored preferences; arrow/parent transforms and group scaling transform
   them. Copy, load, publication and replay preserve the same property.
   Bound routing resolves a covered preference to the nearest clear boundary of
-  the obstacle union, then routes its legs with normal clearance. Authored values
+  the hard-obstacle union, then solves the complete ordered route with incoming
+  direction carried between preferences. One graph and its lazily prepared
+  obstacle intervals are shared across every preference and endpoint candidate
+  in one admission pass. Authored values
   are not rewritten by this derived adjustment. Bound leg composition removes
   duplicate vertices and collinear retraced excursions before route cost and
   presentation; meaningful bends and border endpoints remain. Free arrows retain authored
