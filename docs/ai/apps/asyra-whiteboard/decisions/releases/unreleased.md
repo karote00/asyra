@@ -429,3 +429,18 @@ shared file/test maintainability rule and route AGENTS, coding standards and
 verification to it. It distinguishes necessary coverage, incorrect oracles,
 local/CI differences and actual failure ownership before selecting a remedy.
 This documentation slice does not change test assertions or budgets.
+
+The expanded FieldScope browser gate finds a separate return-navigation oracle
+issue after all 541 ordinary cases pass. The arm-bench round trip is necessary
+coverage; CI's captured page already contains the correct greenhouse link after
+the default five-second assertion expires. No product contract requires that
+extra deadline. As in the existing responsive-panel case, give return readiness
+the remaining opportunity within the existing 30-second case deadline, retaining
+visibility, tool/pose/asset checks and the 15-minute suite guard. The formal CI
+failure precedes this test-only correction. Verify the exact case with SwiftShader
+and Metal launch configurations, then current-head CI; no product route or renderer change.
+
+The exact arm-bench case passes with both configurations (23.6 seconds for the
+software run and 7.1 seconds for the Metal run, including runner startup). Scoped
+lint/naming pass and the owned temporary server closes. CI evidence and local
+logs remain under the main repository's tmp/whiteboard-framework-alignment/.
