@@ -131,7 +131,7 @@ export function DocumentMenu({
                 event.target.value = ''
                 if (file) {
                   void run(async () => {
-                    await insertImage(session, controller, file)
+                    await insertImage(controller, file)
                   })
                 }
               }}

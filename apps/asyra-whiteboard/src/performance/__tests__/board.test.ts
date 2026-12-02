@@ -135,3 +135,42 @@ describe('mixed document budgets', () => {
     30000
   )
 })
+
+it('bounds marquee work to indexed candidates across a large unrelated scene', async () => {
+  const { createBoardController } = await import('../../controllers/board')
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const controller = createBoardController(session)
+
+  try {
+    const ids = session.commands.paste(
+      Array.from({ length: 2000 }, (_, index) => ({
+        sourceId: `marquee-${index}`,
+        parentSourceId: null,
+        values: createValues('rectangle', {
+          x: index * 250 + 100,
+          y: 100,
+          width: 50,
+          height: 50
+        })
+      }))
+    )
+    const query = vi.spyOn(session.core, 'getElementIdsInBounds')
+    const read = vi.spyOn(session.projection.worldNodes, 'get')
+    const scan = vi.spyOn(session.projection.worldNodes, 'values')
+    const builds = session.projection.worldBuilds
+
+    await controller.begin({ x: 50, y: 50 })
+    await controller.move({ x: 210, y: 210 })
+    await controller.end({ x: 210, y: 210 })
+    expect(controller.get('selected')).toEqual([ids[0]])
+    expect(query).toHaveBeenCalledTimes(3)
+    expect(read.mock.calls.length).toBeLessThan(10)
+    expect(scan).not.toHaveBeenCalled()
+    expect(session.projection.worldBuilds).toBe(builds)
+  } finally {
+    await controller.dispose()
+    await session.dispose()
+  }
+})

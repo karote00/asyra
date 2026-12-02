@@ -6,25 +6,28 @@ export const getCore = () => current
 
 export const waitForCore = () => barrier
 
-export function retireCore(before: () => Promise<void>): Promise<void> {
+export function retireCore(starting?: Promise<void>): Promise<void> {
   const retiring = current
 
-  const teardown = Promise.resolve().then(before)
-
-  barrier = teardown
-    .then(
-      () => retiring.resetRuntime(),
-      () => retiring.resetRuntime()
-    )
+  barrier = Promise.resolve(starting)
+    .then(() => retiring.resetRuntime())
     .then((next) => {
       current = next
     })
+    .catch((failure: unknown) => {
+      const error = failure as Error & { cause?: unknown }
+      const cause =
+        error.cause !== null &&
+        typeof error.cause === 'object' &&
+        'message' in error.cause &&
+        typeof error.cause.message === 'string'
+          ? `: ${error.cause.message}`
+          : ''
 
-  return teardown.then(
-    () => barrier,
-    async (error) => {
-      await barrier
-      throw error
-    }
-  )
+      throw new Error(`Board teardown failed: ${error.message}${cause}`, {
+        cause: failure
+      })
+    })
+
+  return barrier
 }

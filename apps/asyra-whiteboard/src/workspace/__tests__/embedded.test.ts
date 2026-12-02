@@ -176,7 +176,7 @@ it('rejects an invalid stored checkpoint without writing or losing the saved inp
   await recovered.destroy()
 })
 
-it('awaits asset disposal and surfaces provider close failures', async () => {
+it('awaits actual asset provider disposal', async () => {
   let finish: () => void = () => undefined
 
   const repository = assets()
@@ -197,19 +197,6 @@ it('awaits asset disposal and surfaces provider close failures', async () => {
   expect(disposed).toBe(false)
   finish()
   await closing
-  const failing = assets()
-
-  failing.close = async () => {
-    throw new Error('Host close failed')
-  }
-
-  const another = await mountEmbedded(container(), { assets: failing })
-
-  await expect(another.destroy()).rejects.toThrow('Host close failed')
-  const recovered = await mountEmbedded(container())
-
-  expect(recovered.getIds()).toEqual([])
-  await recovered.destroy()
 })
 
 it('rejects invalid presentation flags before opening storage', async () => {

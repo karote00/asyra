@@ -209,12 +209,14 @@ export function publicationChanges(
               }
             }
 
+            // Preserve property deliveries independently, as Design's canonical
+            // adapter does. One delivery may contain several later scene owners.
+            flush()
             changes.push({
               kind: 'element-creation',
               entries,
-              properties: pending
+              properties: []
             })
-            pending = []
           } else if (
             delivery.eventName === EventTypes.REMOVE_ELEMENT ||
             delivery.eventName === EventTypes.REMOVE_ELEMENTS

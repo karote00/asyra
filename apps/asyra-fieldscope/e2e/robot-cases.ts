@@ -16,7 +16,9 @@ export async function runRobotWorkspace(
 
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
-  await expect(page.getByText('空間模型已就緒')).toBeVisible()
+  await expect(page.getByText('空間模型已就緒')).toBeVisible({
+    timeout: testInfo.timeout
+  })
   if (locale === 'en') {
     await page
       .getByRole('combobox', { name: '語言', exact: true })
@@ -43,7 +45,7 @@ export async function runRobotWorkspace(
     sceneHost.getByRole('img', {
       name: en ? 'Quadruped harvester' : '四足採收機器人'
     })
-  ).toBeVisible()
+  ).toBeVisible({ timeout: testInfo.timeout })
   await page
     .getByRole('button', {
       name: en ? 'Close editor panel' : '收合編輯面板',

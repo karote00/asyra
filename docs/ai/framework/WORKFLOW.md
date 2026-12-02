@@ -132,6 +132,10 @@ Self-correction loop:
 
 Run only what matches change scope, but do not skip required checks.
 
+Before changing a slow or failing test, apply
+[file and test maintainability](rules/file-and-test-maintainability.md): verify
+its necessity, standard, environment and failure owner, then select the remedy.
+
 Package-level change:
 
 - `yarn workspace @asyra/<package> build` (or the package-specific build script)

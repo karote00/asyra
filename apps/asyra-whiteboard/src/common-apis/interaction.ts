@@ -1,0 +1,635 @@
+import {
+  resizeFromAnchor,
+  rotateAroundCenter,
+  type ResizeHandle
+} from '../domain/transform'
+import { worldBounds } from '../domain/bounds'
+import { PresetSystemPropertyKeys } from '@asyra/preset'
+import type { createSession } from '../init/session'
+import {
+  CONNECTION_ANCHORS,
+  canBindArrowTarget,
+  type ConnectionSide
+} from '../domain/connections'
+import { hitNode, inversePoint, transformPoint } from '../domain/geometry'
+import type {
+  BoardValues,
+  BoardNode,
+  NodeKind,
+  Point,
+  Anchor
+} from '../domain/model'
+import type { Tool, ViewState } from '../controllers/board'
+
+export interface InteractionState {
+  [key: string]: unknown
+  gesture: {
+    start: Point
+    screen: Point
+    tool: Tool
+    ids: readonly string[]
+    initialSelection: readonly string[]
+    additive: boolean
+    origins: Map<string, Point>
+    points: Point[]
+    camera: Point
+    source?: Anchor
+  } | null
+  endpoint: {
+    id: string
+    key: 'start' | 'end'
+    points: readonly [Point, Point]
+  } | null
+  transform: {
+    kind: 'resize' | 'rotate'
+    node: BoardNode
+    parent: BoardNode | undefined
+    handle: ResizeHandle
+    start: Point
+  } | null
+}
+
+export function createInteractionOperations(
+  session: ReturnType<typeof createSession>,
+  view: {
+    get<K extends keyof ViewState>(key: K): ViewState[K]
+    set<K extends keyof ViewState>(key: K, value: ViewState[K]): void
+  }
+) {
+  const set = view.set
+
+  function transformValues(
+    interaction: InteractionState,
+    screen: Point,
+    shift = false
+  ) {
+    if (!interaction.transform) {
+      return {}
+    }
+
+    const { node, start, kind, parent, handle } = interaction.transform
+    const point = world(screen)
+    const pose: Partial<BoardValues> & { x: number; y: number } =
+      kind === 'resize'
+        ? resizeFromAnchor(
+            node,
+            start,
+            point,
+            handle,
+            shift || node.kind === 'group'
+          )
+        : rotateAroundCenter(node, start, point, shift)
+
+    if (parent) {
+      const local = inversePoint(parent, { x: pose.x, y: pose.y })
+
+      return {
+        ...pose,
+        ...local,
+        ...(pose.rotation === undefined
+          ? {}
+          : { rotation: pose.rotation - parent.rotation })
+      }
+    }
+
+    return pose
+  }
+
+  const world = (p: Point): Point => ({
+    x: (p.x - view.get('camera').x) / view.get('zoom'),
+    y: (p.y - view.get('camera').y) / view.get('zoom')
+  })
+
+  function hit(point: Point, exclude?: string) {
+    let frame: BoardNode | undefined
+
+    const candidates = session.core.getElementIdsInBounds({
+      x: point.x - 6 / view.get('zoom'),
+      y: point.y - 6 / view.get('zoom'),
+      width: 12 / view.get('zoom'),
+      height: 12 / view.get('zoom')
+    })
+
+    for (const id of session.projection.sortForPicking(candidates)) {
+      const node = session.projection.worldNodes.get(id)
+
+      if (!node || id === exclude) {
+        continue
+      }
+
+      if (
+        !hitNode(
+          node,
+          point,
+          session.projection.routes.get(node.id)?.points,
+          6 / view.get('zoom'),
+          session.projection.outlines.get(node.id)
+        )
+      ) {
+        continue
+      }
+
+      if (node.kind === 'frame') {
+        frame ??= node
+        continue
+      }
+
+      let target = node
+      let parent = session.projection.worldNodes.get(target.parentId)
+
+      while (parent?.kind === 'group') {
+        target = parent
+        parent = session.projection.worldNodes.get(target.parentId)
+      }
+
+      return target
+    }
+
+    return frame
+  }
+
+  function select(ids: readonly string[]) {
+    session.interactionCommands.select(ids)
+  }
+
+  function camera(position: Point, zoom = view.get('zoom')) {
+    session.core.setSystemProperty(PresetSystemPropertyKeys.ZOOM, zoom)
+    session.core.setSystemProperty(
+      PresetSystemPropertyKeys.VIEWPORT_POSITION,
+      position
+    )
+  }
+
+  function anchor(point: Point, exclude?: string): Anchor | null {
+    const target = hit(point, exclude)
+
+    if (!target || !canBindArrowTarget(target)) {
+      return null
+    }
+
+    const local = inversePoint(target, point)
+
+    return {
+      targetId: target.id,
+      u: Math.max(0, Math.min(1, local.x / target.width)),
+      v: Math.max(0, Math.min(1, local.y / target.height))
+    }
+  }
+
+  function endpointValues(interaction: InteractionState, screen: Point) {
+    if (!interaction.endpoint) {
+      return
+    }
+
+    const node = session.projection.worldNodes.get(interaction.endpoint.id)
+
+    if (!node) {
+      return
+    }
+
+    const point = world(screen)
+    const index = interaction.endpoint.key === 'start' ? 0 : 1
+
+    return {
+      points: interaction.endpoint.points.map((p, i) =>
+        inversePoint(node, i === index ? point : p)
+      ),
+      [interaction.endpoint.key]: anchor(point, interaction.endpoint.id)
+    }
+  }
+
+  function moved(
+    id: string,
+    origin: Pick<Point, 'x' | 'y'>,
+    dx: number,
+    dy: number,
+    snap = false
+  ): Point {
+    const node = session.projection.get(id)
+    const parent = node
+      ? session.projection.worldNodes.get(node.parentId)
+      : undefined
+    const angle = parent?.rotation ?? 0
+    const x = origin.x + Math.cos(angle) * dx + Math.sin(angle) * dy
+    const y = origin.y - Math.sin(angle) * dx + Math.cos(angle) * dy
+
+    return snap
+      ? { x: Math.round(x / 5) * 5, y: Math.round(y / 5) * 5 }
+      : { x, y }
+  }
+
+  function marquee(g: NonNullable<InteractionState['gesture']>, point: Point) {
+    const bounds = {
+      x: Math.min(g.start.x, point.x),
+      y: Math.min(g.start.y, point.y),
+      width: Math.abs(point.x - g.start.x),
+      height: Math.abs(point.y - g.start.y)
+    }
+    const ids = session.core.getElementIdsInBounds(bounds).filter((id) => {
+      const node = session.projection.worldNodes.get(id)
+
+      if (!node) {
+        return false
+      }
+
+      const box = worldBounds(node)
+
+      return (
+        box.x >= bounds.x &&
+        box.y >= bounds.y &&
+        box.x + box.width <= bounds.x + bounds.width &&
+        box.y + box.height <= bounds.y + bounds.height
+      )
+    })
+
+    select(g.additive ? [...new Set([...g.initialSelection, ...ids])] : ids)
+  }
+
+  return {
+    world,
+    hit,
+    moved,
+    camera,
+
+    begin(
+      interaction: InteractionState,
+      screen: Point,
+      shift = false,
+      pan = false
+    ) {
+      const start = world(screen),
+        target = hit(start),
+        tool = pan ? 'hand' : view.get('tool')
+
+      if (tool === 'select') {
+        if (target) {
+          let next = view.get('selected')
+
+          if (shift) {
+            next = [...new Set([...view.get('selected'), target.id])]
+          } else if (!view.get('selected').includes(target.id)) {
+            next = [target.id]
+          }
+
+          select(next)
+        } else if (!shift) {
+          select([])
+        }
+      }
+
+      interaction.gesture = {
+        start,
+        screen,
+        tool,
+        ids: target ? view.get('selected') : [],
+        initialSelection: view.get('selected'),
+        additive: shift,
+        origins: new Map(
+          view.get('selected').flatMap((id) => {
+            const n = session.projection.get(id)
+
+            return n ? [[id, { x: n.x, y: n.y }]] : []
+          })
+        ),
+        points: [start],
+        camera: view.get('camera')
+      }
+    },
+
+    beginConnection(
+      interaction: InteractionState,
+      side: ConnectionSide,
+      screen: Point
+    ) {
+      if (
+        session.readOnly ||
+        view.get('tool') !== 'select' ||
+        view.get('selected').length !== 1
+      ) {
+        return
+      }
+
+      const node = session.projection.worldNodes.get(
+        view.get('selected')[0] ?? ''
+      )
+
+      if (!node || !canBindArrowTarget(node)) {
+        return
+      }
+
+      const [u, v] = CONNECTION_ANCHORS[side]
+      const start = transformPoint(node, {
+        x: node.width * u,
+        y: node.height * v
+      })
+
+      interaction.gesture = {
+        start,
+        screen,
+        tool: 'arrow',
+        ids: [],
+        initialSelection: [],
+        additive: false,
+        origins: new Map(),
+        points: [start],
+        camera: view.get('camera'),
+        source: { targetId: node.id, u, v }
+      }
+    },
+
+    beginEndpoint(interaction: InteractionState, key: 'start' | 'end') {
+      if (session.readOnly) {
+        return
+      }
+
+      const id = view.get('selected')[0] ?? ''
+      const points = session.projection.geometry.get(id)
+
+      if (points) {
+        interaction.endpoint = { id, key, points }
+      }
+    },
+
+    beginTransform(
+      interaction: InteractionState,
+      kind: 'resize' | 'rotate',
+      screen: Point,
+      handle: ResizeHandle = 'se'
+    ) {
+      if (session.readOnly) {
+        return
+      }
+
+      const id = view.get('selected')[0] ?? ''
+      const node = session.projection.worldNodes.get(id)
+      const local = session.projection.get(id)
+
+      if (node && local) {
+        interaction.transform = {
+          kind,
+          node,
+          parent: session.projection.worldNodes.get(node.parentId),
+          handle,
+          start: world(screen)
+        }
+      }
+    },
+
+    move(interaction: InteractionState, screen: Point, shift = false) {
+      if (interaction.endpoint) {
+        const id = interaction.endpoint.id
+        const values = endpointValues(interaction, screen)
+
+        if (values) {
+          session.interactionCommands.preview([{ id, values }])
+        }
+
+        return
+      }
+
+      if (interaction.transform) {
+        const id = interaction.transform.node.id
+
+        session.interactionCommands.preview([
+          { id, values: transformValues(interaction, screen, shift) }
+        ])
+
+        return
+      }
+
+      if (!interaction.gesture) {
+        return
+      }
+
+      if (interaction.gesture.tool === 'hand') {
+        camera({
+          x:
+            interaction.gesture.camera.x +
+            screen.x -
+            interaction.gesture.screen.x,
+          y:
+            interaction.gesture.camera.y +
+            screen.y -
+            interaction.gesture.screen.y
+        })
+
+        return
+      }
+
+      const p = world(screen)
+
+      if (
+        !session.readOnly &&
+        interaction.gesture.tool === 'select' &&
+        interaction.gesture.ids.length
+      ) {
+        const active = interaction.gesture
+
+        session.interactionCommands.preview(
+          [...active.origins].map(([id, o]) => ({
+            id,
+            values: {
+              ...moved(id, o, p.x - active.start.x, p.y - active.start.y)
+            }
+          }))
+        )
+      }
+
+      if (
+        interaction.gesture.tool === 'select' &&
+        !interaction.gesture.ids.length
+      ) {
+        marquee(interaction.gesture, p)
+      }
+
+      if (interaction.gesture.tool === 'draw') {
+        const last = interaction.gesture.points.at(-1)
+
+        if (
+          interaction.gesture.points.length < 99999 &&
+          (!last || Math.hypot(p.x - last.x, p.y - last.y) >= 0.5)
+        ) {
+          interaction.gesture.points.push(p)
+        }
+      }
+
+      if (
+        interaction.gesture.tool !== 'select' ||
+        !interaction.gesture.ids.length
+      ) {
+        const route =
+          interaction.gesture.tool === 'arrow'
+            ? session.projection.previewConnection(
+                interaction.gesture.start,
+                p,
+                interaction.gesture.source ?? anchor(interaction.gesture.start),
+                anchor(p)
+              )
+            : undefined
+
+        set('preview', {
+          tool: interaction.gesture.tool,
+          start: interaction.gesture.start,
+          end: p,
+          points: route ? route.points : [...interaction.gesture.points],
+          blocked: route?.blocked
+        })
+      }
+    },
+
+    end(interaction: InteractionState, screen: Point, shift = false) {
+      set('preview', null)
+      if (interaction.endpoint) {
+        const id = interaction.endpoint.id
+        const values = endpointValues(interaction, screen)
+
+        interaction.endpoint = null
+        session.interactionCommands.restorePreview([id])
+        if (values) {
+          session.interactionCommands.update([id], values)
+        }
+
+        return
+      }
+
+      if (interaction.transform) {
+        const id = interaction.transform.node.id
+        const values = transformValues(interaction, screen, shift)
+
+        interaction.transform = null
+        session.interactionCommands.restorePreview([id])
+        session.interactionCommands.update([id], values)
+
+        return
+      }
+
+      const g = interaction.gesture
+
+      interaction.gesture = null
+      if (g?.tool === 'select' && g.ids.length) {
+        session.interactionCommands.restorePreview(g.ids)
+      }
+
+      if (!g || g.tool === 'hand') {
+        return
+      }
+
+      const p = world(screen),
+        dx = p.x - g.start.x,
+        dy = p.y - g.start.y
+
+      if (g.tool === 'select') {
+        if (!session.readOnly && g.ids.length && Math.hypot(dx, dy) > 2) {
+          session.interactionCommands.move(
+            [...g.origins].map(([id, o]) => ({
+              id,
+              ...moved(id, o, dx, dy, true)
+            }))
+          )
+        } else if (!g.ids.length && Math.hypot(dx, dy) > 2) {
+          marquee(g, p)
+        }
+
+        return
+      }
+
+      if (session.readOnly) {
+        return
+      }
+
+      const endAnchor = g.tool === 'arrow' ? anchor(p) : null
+
+      if (
+        g.source &&
+        (Math.hypot(screen.x - g.screen.x, screen.y - g.screen.y) < 4 ||
+          endAnchor?.targetId === g.source.targetId)
+      ) {
+        return
+      }
+
+      const x = Math.min(g.start.x, p.x),
+        y = Math.min(g.start.y, p.y)
+      const small = Math.hypot(dx, dy) < 4
+      const patch: Partial<BoardValues> = {
+        x,
+        y,
+        width: small ? 180 : Math.max(1, Math.abs(dx)),
+        height: small ? 120 : Math.max(1, Math.abs(dy))
+      }
+
+      if (g.tool === 'draw' || g.tool === 'arrow') {
+        const samples = g.tool === 'draw' ? [...g.points, p] : [g.start, p]
+        const bounds = samples.reduce(
+          (box, point) => ({
+            minX: Math.min(box.minX, point.x),
+            minY: Math.min(box.minY, point.y),
+            maxX: Math.max(box.maxX, point.x),
+            maxY: Math.max(box.maxY, point.y)
+          }),
+          { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
+        )
+        const { minX, minY } = bounds
+
+        patch.x = minX
+        patch.y = minY
+        patch.width = Math.max(1, bounds.maxX - minX)
+        patch.height = Math.max(1, bounds.maxY - minY)
+        patch.points = samples.map((point) => ({
+          x: point.x - minX,
+          y: point.y - minY
+        }))
+        patch.fill = 'none'
+        if (g.tool === 'arrow') {
+          patch.start = g.source ?? anchor(g.start)
+          patch.end = endAnchor
+        }
+      }
+
+      if (g.tool === 'note') {
+        patch.text = 'New note'
+      }
+
+      if (g.tool === 'text') {
+        patch.text = 'Type something'
+        patch.fill = 'none'
+        patch.borderStyle = 'none'
+      }
+
+      if (g.tool === 'frame') {
+        patch.text = 'Frame'
+        patch.fill = 'none'
+        patch.textAlign = 'left'
+        patch.verticalAlign = 'top'
+      }
+
+      session.interactionCommands.selectResult(() => [
+        session.interactionCommands.create(g.tool as NodeKind, patch)
+      ])
+      set('tool', 'select')
+    },
+
+    cancel(interaction: InteractionState) {
+      if (interaction.endpoint) {
+        session.interactionCommands.restorePreview([interaction.endpoint.id])
+      }
+
+      interaction.endpoint = null
+      set('preview', null)
+      if (interaction.transform) {
+        session.interactionCommands.restorePreview([
+          interaction.transform.node.id
+        ])
+      }
+
+      interaction.transform = null
+      if (
+        interaction.gesture?.tool === 'select' &&
+        interaction.gesture.ids.length
+      ) {
+        session.interactionCommands.restorePreview(interaction.gesture.ids)
+      }
+
+      interaction.gesture = null
+    }
+  }
+}

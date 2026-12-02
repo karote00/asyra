@@ -300,3 +300,24 @@ to zoom the canvas around the pointer without zooming the page. Ordinary wheel
 pans; panel scrolling remains native. Navigation is available in read-only mode.
 Control points keep keyboard focus and cancellation, using at most 1-2px of
 border emphasis without an external outline, ring or shadow.
+
+### Framework interaction ownership
+
+Canvas/handle mouse input, wheel and physical shortcuts enter Core Input System
+and registered Features. The interactive DOM surface binds Core input during
+layout, before its first paint can expose controls to the user. Feature sessions
+own drag state, previews and one edit transaction. Escape, tool changes,
+permission changes and history actions cancel
+the transient gesture before the next action; cancellation creates no edit.
+Synchronous embedded mutations during an active gesture reject with a busy error.
+Selection and camera views observe Core, including external commands and history.
+Create, paste, duplicate and group-result selection share their edit transaction,
+so Undo/Redo restore the prior/result selection without a separate history entry.
+Marquee uses indexed full containment, updates during dragging, and Shift adds
+to the initial selection without moving it. Read-only boards allow selection.
+Drawing/marquee previews use a registered overlay layer with retained geometry;
+preview state is a transient Core system property so updates and cancellation
+request Render frames even when selection is unchanged. Unchanged frames do no
+drawing work. Clipboard/image I/O uses detached Feature
+tasks and finite accepted-result writes. Teardown aborts and drains work before
+closing providers; failed teardown blocks replacement in that runtime.

@@ -76,5 +76,8 @@ test('operates both tools on the same wrist', async ({ bench }, info) => {
   await page.getByRole('button', { name: '重設姿態' }).click()
   await expect(elbow).toHaveValue('-52')
   await page.getByRole('link', { name: '返回溫室' }).click()
-  await expect(page.locator('a[href="?workspace=arm"]')).toBeVisible()
+  // Return readiness shares the case deadline, not the default five-second wait.
+  await expect(page.locator('a[href="?workspace=arm"]')).toBeVisible({
+    timeout: info.timeout
+  })
 })

@@ -78,7 +78,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
-          "sha256": "228ce8d797faf1eca22a0b4805074c82eedcb9e6bb917b0891971b5208bf1f88"
+          "sha256": "3601ea917d7679bebfa67b6965f17ab125bd2f9add6450d31b903fa07eec2239"
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
@@ -92,7 +92,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
-          "sha256": "228ce8d797faf1eca22a0b4805074c82eedcb9e6bb917b0891971b5208bf1f88"
+          "sha256": "3601ea917d7679bebfa67b6965f17ab125bd2f9add6450d31b903fa07eec2239"
         },
         {
           "path": "docs/ai/apps/asyra-design/golden-paths/README.md",
@@ -164,7 +164,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/WORKFLOW.md",
-          "sha256": "228ce8d797faf1eca22a0b4805074c82eedcb9e6bb917b0891971b5208bf1f88"
+          "sha256": "3601ea917d7679bebfa67b6965f17ab125bd2f9add6450d31b903fa07eec2239"
         },
         {
           "path": "docs/ai/framework/packages/feature-system.md",
@@ -246,7 +246,7 @@
         },
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "51128162da8c4a4d78fb7c986bedb8dbbd676dd7bbe19d15b910b549cc109c16"
+          "sha256": "4bf064abeae50392f10e2c7dd52ae53541c6328d301e92e385aab8159b29ce50"
         },
         {
           "path": "docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md",
@@ -618,7 +618,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "51128162da8c4a4d78fb7c986bedb8dbbd676dd7bbe19d15b910b549cc109c16"
+          "sha256": "4bf064abeae50392f10e2c7dd52ae53541c6328d301e92e385aab8159b29ce50"
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
@@ -720,7 +720,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "51128162da8c4a4d78fb7c986bedb8dbbd676dd7bbe19d15b910b549cc109c16"
+          "sha256": "4bf064abeae50392f10e2c7dd52ae53541c6328d301e92e385aab8159b29ce50"
         },
         {
           "path": "packages/input-system/package.json",

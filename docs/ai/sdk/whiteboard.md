@@ -26,7 +26,10 @@ Registry publication, website updates and commercial research are separate work.
   document replacement and no App sharing/backend navigation. Default tools,
   selection, property panels, image insertion and exports reuse App components.
   UI flags and host action slots provide a supported path to custom controls.
-- Public editing calls use the App Feature/common API. Selection, tool, title,
+- Public editing calls use the App Feature/common API. Synchronous content
+  commands reject an active pointer gesture; tool, permission and history changes
+  cancel transient previews before taking effect. Core owns selection and
+  viewport observations. Detached Feature tasks drain before providers close. Selection, tool, title,
   save status, membership and individual-node observation reuse their scoped
   projections. Camera movement and unrelated field edits never serialize a full
   document or rebuild unrelated geometry. Subscribers receive cleanup functions.
@@ -57,13 +60,13 @@ Registry publication, website updates and commercial research are separate work.
 
 ## Five role acceptance
 
-| Role | Public-only task | Acceptance |
-| --- | --- | --- |
-| Non-programmer | Follow a plain-language launch recipe and edit the ready example through labeled UI; give the packaged brief to an AI assistant | No hand-written application code required for the example; draw, rename, change fill/border, Undo and reload restore the same node; errors name the remedy |
-| Beginner | Copy the documented React quickstart with a storage key | Typecheck/build succeed; visible nonzero board, editing and reload recovery in development and production; no private imports or hidden setup |
-| Advanced | Add a typed ticket node, action and inspector/control using public observations | Fields infer their scalar types; invalid fields/types fail compilation/runtime; edits, clipboard, Undo and reload preserve metadata |
-| Expert | Supply host journal/assets, mount two boards, receive publications and replace/dispose | Independent history/input; ordered durable writes; no inbound echo; failures surface; no callbacks or resources after awaited teardown |
-| AI | Implement the packaged product brief from `llms.txt`, examples and public declarations; execute the same consumer checks | Public-only source, no invented APIs, explicit save/error/cleanup paths, typed custom node and observable UI; machine-readable commands and expected outcomes |
+| Role           | Public-only task                                                                                                                | Acceptance                                                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Non-programmer | Follow a plain-language launch recipe and edit the ready example through labeled UI; give the packaged brief to an AI assistant | No hand-written application code required for the example; draw, rename, change fill/border, Undo and reload restore the same node; errors name the remedy    |
+| Beginner       | Copy the documented React quickstart with a storage key                                                                         | Typecheck/build succeed; visible nonzero board, editing and reload recovery in development and production; no private imports or hidden setup                 |
+| Advanced       | Add a typed ticket node, action and inspector/control using public observations                                                 | Fields infer their scalar types; invalid fields/types fail compilation/runtime; edits, clipboard, Undo and reload preserve metadata                           |
+| Expert         | Supply host journal/assets, mount two boards, receive publications and replace/dispose                                          | Independent history/input; ordered durable writes; no inbound echo; failures surface; no callbacks or resources after awaited teardown                        |
+| AI             | Implement the packaged product brief from `llms.txt`, examples and public declarations; execute the same consumer checks        | Public-only source, no invented APIs, explicit save/error/cleanup paths, typed custom node and observable UI; machine-readable commands and expected outcomes |
 
 These are reproducible role-oriented integration tests and an agent-authored
 public API exercise, not recruited human usability research or independent

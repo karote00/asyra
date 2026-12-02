@@ -159,6 +159,11 @@ These rules apply to every task without requiring additional document reads:
   both new work and existing behavior on the same source. Follow
   `docs/ai/workflows/task-context.md`.
 - For every bug fix, first verify whether existing formal tests detect the bug; if not, add or strengthen the formal regression test before implementation.
+- Split oversized files by responsibility. Before fixing a slow or timed-out
+  test, assess its necessity, oracle, local/CI environment and failure owner;
+  choose the correction from evidence rather than automatically changing a
+  timeout or preserving a wrong standard. Follow
+  `docs/ai/framework/rules/file-and-test-maintainability.md` across all owners.
 - Follow the Critical Rules section in this file.
 
 ### Triage Levels

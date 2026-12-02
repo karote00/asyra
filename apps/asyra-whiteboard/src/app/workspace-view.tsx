@@ -9,7 +9,7 @@ import type { RoomSession } from '../collaboration/provider'
 import { SharedStatus, PeerCursors } from './shared-session'
 import { DocumentMenu } from './document-menu'
 import { TransformHandles } from './transform-handles'
-import { useEffect, useRef, type PointerEvent } from 'react'
+import { useLayoutEffect, useRef, type PointerEvent } from 'react'
 import { TOOL_SHORTCUTS } from '../config/shortcuts'
 import type { createSession } from '../init/session'
 import { type BoardController, type Tool } from '../controllers/board'
@@ -168,7 +168,7 @@ export function WorkspaceView({
   const canvas = useRef<HTMLDivElement>(null)
   const interaction = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // The interactive surface sits above the engine canvas; Core owns its input.
     if (interaction.current) {
       runtime.session.core.setupInputSystem(interaction.current)
@@ -183,32 +183,30 @@ export function WorkspaceView({
 
   return (
     <main className="relative h-full w-full overflow-hidden text-slate-800">
-      <div ref={interaction} className="absolute inset-0">
+      <div
+        ref={interaction}
+        className="absolute inset-0"
+        onPointerDown={(event) => {
+          const target = (event.target as HTMLElement).closest<HTMLElement>(
+            '[data-board-pointer]'
+          )
+
+          if (target) {
+            target.focus({ preventScroll: true })
+            target.setPointerCapture(event.pointerId)
+          }
+        }}
+      >
         <div
           ref={canvas}
           role="application"
           aria-label="Whiteboard canvas"
           tabIndex={0}
           className="absolute inset-0 touch-none"
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId)
-            runtime?.controller.begin(point(e), e.shiftKey, e.button === 1)
-          }}
-          onPointerMove={(e) => {
-            runtime?.controller.move(point(e))
-            runtime?.room?.cursor(runtime.controller.world(point(e)))
-          }}
-          onPointerUp={(e) => runtime?.controller.end(point(e))}
-          onLostPointerCapture={() => runtime?.controller.cancel()}
-          onPointerCancel={() => runtime?.controller.cancel()}
-          onDoubleClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect()
-
-            runtime?.controller.edit({
-              x: e.clientX - r.left,
-              y: e.clientY - r.top
-            })
-          }}
+          data-board-pointer="canvas"
+          onPointerMove={(e) =>
+            runtime.room?.cursor(runtime.controller.world(point(e)))
+          }
         />
         <TransformHandles {...runtime} />
         {runtime.room && (

@@ -45,6 +45,7 @@ export interface BoardCommands extends Record<string, unknown> {
   move(updates: readonly { id: string; x: number; y: number }[]): void
   remove(ids: readonly string[]): void
   select(ids: readonly string[]): readonly string[]
+  selectResult(edit: () => readonly string[]): readonly string[]
   preview(
     updates: readonly {
       id: string
@@ -109,6 +110,35 @@ export function createBoardCommands(
         throw new Error('Invalid arrow binding target')
       }
     }
+  }
+
+  function select(ids: readonly string[], undoable = false) {
+    if (ids.some((id) => !core.getElementData(id))) {
+      throw new Error('Unknown board object')
+    }
+
+    const requested = new Set(ids)
+    const selected = [...requested].filter((id) => {
+      let parent = projection.get(id)?.parentId
+
+      while (parent) {
+        if (requested.has(parent)) {
+          return false
+        }
+
+        parent = projection.get(parent)?.parentId
+      }
+
+      return true
+    })
+
+    core.selectElements(selected, {
+      undoable,
+      rollbackable: undoable,
+      sharedDelivery: 'immediate'
+    })
+
+    return selected
   }
 
   function existing(ids: readonly string[]) {
@@ -298,26 +328,14 @@ export function createBoardCommands(
       return ungroupElement(core, id).elementIds
     },
 
-    select(ids) {
-      existing(ids)
-      const requested = new Set(ids)
-      const selected = [...requested].filter((id) => {
-        let parent = projection.get(id)?.parentId
+    select,
 
-        while (parent) {
-          if (requested.has(parent)) {
-            return false
-          }
+    selectResult(edit) {
+      admit()
 
-          parent = projection.get(parent)?.parentId
-        }
-
-        return true
+      return runTransaction(() => select(edit(), true), {
+        failureKind: 'handler-error'
       })
-
-      core.selectElements(selected, { undoable: false, rollbackable: false })
-
-      return selected
     },
 
     preview(updates) {

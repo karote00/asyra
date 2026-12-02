@@ -26,12 +26,12 @@ it('keeps the opposite corner fixed while resizing a rotated object from northwe
 
     const fixed = transformPoint(before, { x: 160, y: 100 })
 
-    controller.beginTransform(
+    await controller.beginTransform(
       'resize',
       transformPoint(before, { x: 0, y: 0 }),
       'nw'
     )
-    controller.end(transformPoint(before, { x: -40, y: -20 }))
+    await controller.end(transformPoint(before, { x: -40, y: -20 }))
     const after = session.projection.worldNodes.get(id)
 
     if (!after) {
@@ -47,7 +47,7 @@ it('keeps the opposite corner fixed while resizing a rotated object from northwe
     expect(session.core.getUndoHistoryDepth()).toBe(2)
     await session.undo()
     expect(session.projection.get(id)?.x).toBe(300)
-    controller.dispose()
+    await controller.dispose()
   } finally {
     await session.dispose()
   }
@@ -67,8 +67,8 @@ it('rotates around the center and restores the original pose when cancelled', as
     const controller = createBoardController(session)
 
     controller.select([id])
-    controller.beginTransform('rotate', { x: 480, y: 270 })
-    controller.move({ x: 380, y: 370 })
+    await controller.beginTransform('rotate', { x: 480, y: 270 })
+    await controller.move({ x: 380, y: 370 })
     const node = session.projection.worldNodes.get(id)
 
     if (!node) {
@@ -83,10 +83,10 @@ it('rotates around the center and restores the original pose when cancelled', as
     expect(node.rotation).toBeCloseTo(Math.PI / 2)
     expect(center.x).toBeCloseTo(380)
     expect(center.y).toBeCloseTo(270)
-    controller.cancel()
+    await controller.cancel()
     expect(session.projection.get(id)?.x).toBe(300)
     expect(session.core.getUndoHistoryDepth()).toBe(1)
-    controller.dispose()
+    await controller.dispose()
   } finally {
     await session.dispose()
   }
@@ -184,12 +184,12 @@ it.each([
       const depth = session.core.getUndoHistoryDepth()
 
       controller.select([id])
-      controller.beginTransform(
+      await controller.beginTransform(
         'resize',
         transformPoint(before, { x: start[0], y: start[1] }),
         handle
       )
-      controller.end(transformPoint(before, { x: end[0], y: end[1] }))
+      await controller.end(transformPoint(before, { x: end[0], y: end[1] }))
       const after = session.projection.worldNodes.get(id)
 
       expect(after?.parentId).toBe(frame)
@@ -199,7 +199,7 @@ it.each([
       expect(after?.height).toBeCloseTo(size[1])
       expect(after?.rotation).toBeCloseTo(Math.PI / 3)
       expect(session.core.getUndoHistoryDepth()).toBe(depth + 1)
-      controller.dispose()
+      await controller.dispose()
     } finally {
       await session.dispose()
     }
@@ -220,13 +220,13 @@ it('keeps proportional resize valid at minimum size and snaps rotation around th
     const controller = createBoardController(session)
 
     controller.select([id])
-    controller.beginTransform('resize', { x: 480, y: 340 })
-    controller.end({ x: 300, y: 220 }, true)
+    await controller.beginTransform('resize', { x: 480, y: 340 })
+    await controller.end({ x: 300, y: 220 }, true)
     expect(session.projection.get(id)?.width).toBeCloseTo(1.5)
     expect(session.projection.get(id)?.height).toBeCloseTo(1)
     await session.undo()
-    controller.beginTransform('rotate', { x: 490, y: 280 })
-    controller.end({ x: 480, y: 320 }, true)
+    await controller.beginTransform('rotate', { x: 490, y: 280 })
+    await controller.end({ x: 480, y: 320 }, true)
     const node = session.projection.worldNodes.get(id)
 
     if (!node) {
@@ -241,7 +241,7 @@ it('keeps proportional resize valid at minimum size and snaps rotation around th
 
     expect(center.x).toBeCloseTo(390)
     expect(center.y).toBeCloseTo(280)
-    controller.dispose()
+    await controller.dispose()
   } finally {
     await session.dispose()
   }

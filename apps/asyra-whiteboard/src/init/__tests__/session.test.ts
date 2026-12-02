@@ -207,7 +207,7 @@ it('awaits an owned pending save, shares disposal and rejects retired callbacks 
     expect(successor.core.getUndoHistoryDepth()).toBe(0)
     successor.commands.create('rectangle')
     expect(publications).toBe(previous)
-    expect(() => session.commands.select([])).toThrow('retired')
+    expect(() => session.commands.select([])).toThrow('disposed')
   } finally {
     await successor.dispose()
   }

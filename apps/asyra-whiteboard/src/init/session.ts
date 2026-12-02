@@ -1,3 +1,5 @@
+import { PREVIEW_PROPERTY } from '../config/system-properties'
+import type { ViewState } from '../controllers/board'
 import { createNodeRegistry, type NodeDefinition } from '../domain/extensions'
 import { EventTypes } from '@asyra/core/contracts'
 import { admittedChanges } from '../collaboration/apply'
@@ -17,6 +19,7 @@ import {
 import { createBoardStrategy } from '../render-app/strategy'
 import { BoardProjection } from '../projections/board'
 import {
+  getSessionManager,
   undoWithRenderPolicy,
   redoWithRenderPolicy,
   type SharedPublication
@@ -70,6 +73,7 @@ export function createSession(
       PresetDefaults.CONTAINERS
     ]
   })
+  core.defineSystemProperty<ViewState['preview']>(PREVIEW_PROPERTY, null)
   core.definePropertyComponent({
     type: BOARD_PROPERTY,
     defaults: { ...DEFAULT_VALUES },
@@ -165,6 +169,22 @@ export function createSession(
     }
   })
 
+  core.registerRuntimeCleanup('board-session', async () => {
+    try {
+      await saveQueue?.close()
+    } finally {
+      try {
+        await options.journal?.close()
+      } finally {
+        release()
+        projection.dispose()
+        saveStatus.dispose()
+        title.dispose()
+        await options.assets?.dispose()
+      }
+    }
+  })
+
   return {
     core,
     assets: options.assets,
@@ -183,9 +203,33 @@ export function createSession(
       }
 
       readOnly = value
+      if (value) {
+        return getSessionManager().cancelActiveSessions({
+          ...core.getSystemContextSnapshot(),
+          detail: { cancelled: true, cancelledBy: 'board-read-only' }
+        })
+      }
+
+      return Promise.resolve()
     },
 
-    commands: feature.api,
+    commands: Object.fromEntries(
+      Object.entries(feature.api).map(([key, action]) => [
+        key,
+        (...args: unknown[]) => {
+          if (disposed) {
+            throw new Error('Board is disposed')
+          }
+
+          if (getSessionManager().getAllActiveSessions().size) {
+            throw new Error('Board is busy with an active gesture')
+          }
+
+          return (action as (...args: unknown[]) => unknown)(...args)
+        }
+      ])
+    ) as typeof feature.api,
+    interactionCommands: feature.api,
     projection,
     saveStatus,
     storageLocation,
@@ -310,7 +354,11 @@ export function createSession(
         throw new Error('Board is read-only or disposed')
       }
 
-      await undoWithRenderPolicy({ mode: 'atomic' })
+      await getSessionManager().runAfterCancellingActiveSessions(
+        () => core.getSystemContextSnapshot(),
+        () => undoWithRenderPolicy({ mode: 'atomic' }),
+        'board-undo'
+      )
     },
 
     async redo() {
@@ -318,7 +366,11 @@ export function createSession(
         throw new Error('Board is read-only or disposed')
       }
 
-      await redoWithRenderPolicy({ mode: 'atomic' })
+      await getSessionManager().runAfterCancellingActiveSessions(
+        () => core.getSystemContextSnapshot(),
+        () => redoWithRenderPolicy({ mode: 'atomic' }),
+        'board-redo'
+      )
     },
 
     dispose() {
@@ -327,23 +379,7 @@ export function createSession(
       }
 
       disposed = true
-      disposal = retireCore(async () => {
-        await starting?.catch(() => undefined)
-        try {
-          await saveQueue?.close()
-        } finally {
-          try {
-            await options.journal?.close()
-          } finally {
-            release()
-            projection.dispose()
-            saveStatus.dispose()
-            title.dispose()
-            feature.dispose()
-            await options.assets?.dispose()
-          }
-        }
-      })
+      disposal = retireCore(starting?.catch(() => undefined))
 
       return disposal
     }

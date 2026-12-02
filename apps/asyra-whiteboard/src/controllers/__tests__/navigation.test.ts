@@ -34,7 +34,7 @@ it('zooms at the actual viewport center and reveals off-screen objects without d
     expect(scan).not.toHaveBeenCalled()
     expect(session.projection.worldBuilds).toBe(builds)
     expect(session.core.getUndoHistoryDepth()).toBe(depth)
-    controller.dispose()
+    await controller.dispose()
   } finally {
     await session.dispose()
   }
