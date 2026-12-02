@@ -136,6 +136,30 @@
   ],
   "workspaceInputRules": [
     {
+      "pattern": "assets/asyra-office/models/lounge-furnishings/**.blend",
+      "workspaceDirectory": "apps/asyra-office"
+    },
+    {
+      "pattern": "assets/asyra-office/models/lounge-furnishings/review/**-baseline.npz",
+      "workspaceDirectory": "apps/asyra-office"
+    },
+    {
+      "pattern": "assets/asyra-office/models/lounge-furnishings/review/armchair-reference-edges.html",
+      "workspaceDirectory": "apps/asyra-office"
+    },
+    {
+      "pattern": "assets/asyra-office/models/lounge-furnishings/review/armchair-seam-traces.json",
+      "workspaceDirectory": "apps/asyra-office"
+    },
+    {
+      "pattern": "assets/asyra-office/models/lounge-furnishings/armchair-photo-panels.json",
+      "workspaceDirectory": "apps/asyra-office"
+    },
+    {
+      "pattern": "assets/asyra-office/models/lounge-furnishings/armchair-review-camera.json",
+      "workspaceDirectory": "apps/asyra-office"
+    },
+    {
       "pattern": "fixtures/canvas/**",
       "workspaceDirectory": "sdk/canvas"
     },

@@ -15,6 +15,7 @@ export const REVIEW_VIEWS = [
   'Right',
   'Back',
   'Top',
+  'Bottom',
   'Three-quarter',
   'Cap detail',
   'Distant'
@@ -35,6 +36,7 @@ export function cameraForView(view: ReviewView): SpatialCamera {
     Right: [180, 1.25, 0],
     Back: [0, 1.25, -180],
     Top: [0, 181.25, 0.001],
+    Bottom: [0, -178.75, 0.001],
     'Three-quarter': [120, 86.25, 120],
     'Cap detail': [1.2, 2.65, 0.5],
     Distant: [15, 12, 25]

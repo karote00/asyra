@@ -12,13 +12,15 @@ import source from '../reference/interior-landmarks.json'
 const referenceSceneFixture = useReferenceSceneFixture()
 
 describe('single-storey structural review', () => {
-  it('defaults to regular furnishings without resurrecting rejected curved seating', () => {
+  it('admits the completed lounge while preserving deferred work seating and occupants', () => {
     const scene = referenceSceneFixture()
     const ids = new Set(scene.assemblies.map((a) => a.id))
 
     expect(ids.has('office-slab')).toBe(true)
     expect(ids.has('desk')).toBe(true)
-    for (const id of ['lounge-sofa', 'desk-chair', 'actor-mina']) {
+    expect(ids.has('lounge-sofa')).toBe(true)
+    expect(ids.has('lounge-armchair')).toBe(true)
+    for (const id of ['desk-chair', 'actor-mina']) {
       expect(ids.has(id), id).toBe(false)
     }
   })

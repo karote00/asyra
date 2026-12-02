@@ -53,8 +53,24 @@ function preExpansionVertices(name: string, vertices: number[][]) {
   })
 }
 
+// Later owner correction: 40 mm old door gap becomes one 180 mm facade thickness.
+const entryShift = -0.14
+const pierExtension = 0.46
+
 function revisedVertices(name: string, vertices: number[][]) {
   return preExpansionVertices(name, vertices).map(([x, y, z]) => {
+    if (name === 'entry header') {
+      return [x + entryShift, y, z]
+    }
+
+    if (name === 'entry pier') {
+      return [x + (x < 0.1148 ? entryShift : pierExtension), y, z]
+    }
+
+    if (name === 'front facade') {
+      return [x + (x > -1.5 ? entryShift : 0), y, z]
+    }
+
     if (['discussion rear', 'pantry rear'].includes(name)) {
       return [x, y + 1, z]
     }
@@ -201,11 +217,15 @@ describe('owner-approved building construction', () => {
         const bounds = extent(actual.mesh.positions, axis)
 
         expect(bounds[0]).toBeCloseTo(
-          component.center[axis] - component.size[axis] / 2,
+          component.center[axis] -
+            component.size[axis] / 2 +
+            (axis === 0 ? entryShift : 0),
           5
         )
         expect(bounds[1]).toBeCloseTo(
-          component.center[axis] + component.size[axis] / 2,
+          component.center[axis] +
+            component.size[axis] / 2 +
+            (axis === 0 ? entryShift : 0),
           5
         )
       }

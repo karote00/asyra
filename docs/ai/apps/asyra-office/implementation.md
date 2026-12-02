@@ -275,7 +275,7 @@ counter rather than inside the basin. The cabinet-front recipe now follows the v
 and narrow right end panel. It replaces the former equal-door subdivision; its
 actual-app appearance remains subject to the same source comparison.
 
-The lounge armchair retains the user-approved 713 x 610 x 690 mm default recipe.
+The lounge armchair uses the approved 713 mm width and the five-view depth fit of 659 mm at a height of 690 mm.
 Its rear foot centers were corrected from the approved SIDE drawing; the scene
 instance has a separate measured pose and XYZ scale. Visible foot contact is an
 exact landmark; plant-occluded contacts are intervals. Bounding-box-only fitting
@@ -1403,7 +1403,7 @@ asset dimensions remain governed by their numeric specifications.
 | Work       | Open laptop, mouse, cup, oval rug, orange low stool, three wall shelves, books, framed print, small side table and plants                        | Laptop lid/desk-edge ratio 41/89; uniform laptop scale. Actual desk top supports all desktop items. Shelves attach to the west interior face; their 35 mm thickness scales uniformly by 1.22. Rug is 1.55 x 1.08 x 0.012 m. Stool uses the approved 0.36 x 0.36 x 0.30 m asset at uniform 1.15 scale. |
 | Discussion | Left wood wall boards, framed print, clock, small rear calendar, rear console, low side bookcase, cups, book and plants                              | Clock wall stays cream. Clock scale 1.35. Console top is 0.8375 m above the common floor. Table decorations consume the already constructed table's top plane.                                                                                                                                        |
 | Pantry     | Left-only alternating wallpaper, right print, fridge, dispenser, coffee counter, sink cabinet, coffee machine, shelf, canisters, mugs and plants | Wallpaper ends at X=1.90; the right print is on plain wall. Fridge/dispenser rotate 90 degrees to face +X. Their scales are 1.35 and 0.95. Counter height is 0.80 m above floor. Sink accessories rest on the solid right strip outside the basin, not in its opening.                                |
-| Lounge     | Oval rug, narrow two-tier side table, framed side print, six clipped photographs, wall lettering, lamp, table book/cup and plants                | Rug is 2.05 x 1.70 x 0.012 m. Side print remains below the low return's 1.131485 m top; the lamp head stays below the adjacent 1.57716 m wall top. Coffee-table and floor supports derive from the accepted table and shared floor.                                                                   |
+| Lounge     | Concentric dark-centre woven rug, six cloth-hung photographs, wall lettering, lamp, table book/cup and plants                | Rug is 2.05 m in diameter and 0.012 m thick. The owner-removed left display and stool remain absent; the lamp head stays below the adjacent 1.57716 m wall top. Coffee-table and floor supports derive from the accepted table and shared floor.                                                                   |
 
 All room floor origins remain Z=0.38 m. Composition computes each admitted table
 once and passes its actual top plane to the furnishing composers; it does not
@@ -1425,8 +1425,10 @@ reference, through the existing artwork rectification path. They do not replace
 walls, furniture, or the scene with an image. Their detail is limited by the
 original low-resolution printed images.
 
-Rejected work/discussion chairs, lounge sofa/armchair, indoor people and animals
-remain absent pending Blender modeling and review. Do not add primitive stand-ins.
+Rejected work/discussion chairs, indoor people and animals remain absent pending
+Blender modeling and review. The owner-authorized lounge completion now admits
+background-Blender sofa, armchair and throw pillows; see the current lounge
+completion contract below. Do not add primitive stand-ins.
 These omissions also mean this stage is not a claim of complete reference parity.
 Lighting banding, filters, exterior refinement and live agent integration are
 outside this furnishing slice. Visual acceptance requires inspection of the
@@ -2136,3 +2138,157 @@ upper-shelf clearance, exact color/anchor preservation and the existing mesh
 budget. Hardware E2E captures the same live app at normal and enlarged views.
 Other plants, books, shelves, room structure, lighting and exterior remain
 unchanged.
+
+
+### Lounge completion - 2026-11-28
+
+Current authority for this room is the owner-approved reference plus subsequent
+corrections. The [lounge asset contract](../../../../assets/asyra-office/models/lounge-furnishings/README.md)
+and [numeric recipe](../../../../assets/asyra-office/models/lounge-furnishings/lounge-furnishings-spec.json)
+record the complete inventory and individual reference/derived review images.
+The owner explicitly includes sofa, armchair and pillows, previously deferred.
+
+Every item has one production route: Blender-only upholstery loads completed
+named meshes through the existing catalog/pillow interfaces; all other lounge
+items use the established Office geometry owners. The deleted partial-armchair
+and procedural pillow routes are not fallback paths. Background Blender owns
+closed surfaces, planar foot contacts, authored normals and unwrapped UVs;
+Office owns placement, appearance overrides and static scene composition. The
+renderer, camera-update path and other rooms are unchanged. No new dependency,
+per-frame construction or parallel canonical geometry is introduced.
+
+The two-seat sage sofa supports two separate yellow pillows. The orange chair
+faces the existing round coffee table. A bound circular rug, curved bronze
+floor lamp, tabletop cup/plant/book, pale floor flowers and dark broad-leaf floor plant complete
+the inventory. Six differently sized wall frames use cloth loops folded over
+wall pegs. Sharp reconstructed photos use the existing 512-pixel artwork path;
+the unreadable original subjects are explicitly unresolved, not enlarged blur.
+
+Recovery also restores the owner's final entrance instruction absent from the
+chosen main: the right edge of the complete wooden door is 180 mm left of the
+west divider's left face. The entrance pier projects 460 mm beyond the
+divider's lounge-facing face, an inferred source proportion. Door dimensions,
+shared floors, all other walls, room depths, coffee-table pose and exterior
+remain unchanged. The remaining lounge frontage stays open.
+
+The source-space tests cover one-production-route loading, independent
+appearance, geometry admission, closed meshes, UV area, support contacts,
+wall mounts, room inventory, door clearance and preservation. Hardware E2E
+uses the actual app route, not isolated model renders. Owner inspection remains
+pending; this is not whole-plan closeout.
+
+
+#### Lounge surface review iteration - 2026-11-28
+
+Background Blender now solves pillow inflation over the actual curved seam
+outline. The former constant-radius inflation produced diagonal shading ridges;
+exported normals now follow a continuous pressure-membrane surface. Both
+production tiers retain their original extents and triangle budgets. Textile
+checks read the exported meshes rather than validating the superseded analytic
+formula. The chair uses one continuous subdivision cage around its rounded arm noses and
+reclining back. The pressed outer panel returns to the lower edge, with a rear
+dart and shallow inner joins. The covered foot rims and separate crowned seat
+are visible in the five-view comparison. The completed chair is 690 mm tall and costs 19,576 triangles. Its tapered seat is lofted from the hem through the boxing to the crown. The rear shell and foot track follow the approved top silhouette. The terminal crowns rise from the narrower shoulders, and the sloped arm ends include the panel return. The 659 mm nominal depth fit carries the shell, cushion and splayed feet together. The inner pads and front seat cut follow the contact lines in the approved plan view. Blender bakes
+the neutral nap tint, contact with the opposing cover and fibre normals for
+each of the two upholstered parts. The app admits two immutable 512-square
+surfaces on first use. The furniture loader shares them across instances.
+The shell and cushion have calibrated red-orange swatches. The shell's roll
+reflectance is applied before contact shading and fades over its physical rim
+depth. The five-view material comparison retains the previous live app captures
+and reports both cloth colour and crest-to-panel lightness differences. The [five-view shape comparison](../../../../assets/asyra-office/models/lounge-furnishings/review/armchair-panel-fit-five-views.png) pairs each approved photograph with the matching Office capture and its silhouette overlay. The front and right cameras use the visible foot contacts to establish the view. The top view measures the openings at the arm ends, the seat-to-back contact and the relief across the two sewn corners. The right photo resolves two projected foot silhouettes. Its 16-degree vertical field of view uses the existing review direction. The Blender and Office cameras read the same lens specification.
+
+The rug uses planar XY coordinates across its circular pile. A scene-owned
+512-pixel woven albedo/normal surface replaces the coarse general fabric on
+this asset. It is prepared through the existing shared surface contract, never
+on camera frames. Glyph geometry clips the half-coverage contour of the same
+source alpha samples; this preserves fractional sloped edges, open counters
+and bare-wall spaces without a printed rectangular background.
+
+These changes address the four recorded surface-review findings. They do not
+resolve unreadable source-photo subjects, certify all possible viewing angles
+or establish owner approval of the entire room.
+
+
+#### Lounge second review - 2026-11-28
+
+The second review corrected cap UVs, restored distant pillow geometry and
+included the Blender script in the asset fingerprint. The subsequently authorized
+material completion resolves the remaining body/seam and rim-material gaps.
+
+#### Lounge material completion - 2026-11-28
+
+Background Blender partitions each completed pillow tier into `body` and `seam`
+at default Y = +/-0.00075. Clipping subdivides triangles without displacing the
+surface. The welded union remains closed; the region boundaries share normals
+and positions. Master/distant counts are 6880/1216, including 640/256 additional
+material-boundary triangles. No runtime procedural pillow or second shell exists.
+`throwPillow(options)` resolves region material, unit material and preset, then
+region/unit colour; replacement materials own their surface. Default body weave
+and solid seam are independently replaceable, including roughness and optics.
+
+The coffee-table asset evaluates its documented parallel wood-grain formula in
+resized local metres and blends top XY / side XZ projections using default local
+normals. Analytical rounded-cylinder normals are continuous across the angular
+wrap and tangent rims. The underlying triangles and placements are retained.
+Flat underside and legs remain solid. Size before world placement through the
+asset's options; translation/rotation never move grain relative to the object.
+
+Both owners bake intrinsic albedo into admitted 512-square runtime atlases with
+4 x 4 subpixel sampling, eight-texel dilation and native mipmaps. No baked light,
+normal perturbation, new shader or frame-time preparation is introduced. This
+runtime format is distinct from the documented future texture-export density.
+Each immutable asset-module owner retains at most four atlases keyed by complete
+palette and XYZ-size inputs. Misses rebuild; module replacement drops retained
+CPU surfaces and Preset releases GPU textures with the last live material.
+Independent instances share only immutable admitted surfaces, not mutable meshes.
+Scene batching includes surface identity and retains both pillow tiers.
+
+The maintained lounge material microscope runs the production preview factory
+at front/right/back/top/bottom/oblique cameras; the lounge suite records room
+placement for inspection.
+Source-space tests cover seams, replacement isolation, recipe maths, actual
+pixels, sizing, near/far handoffs and preparation work counts. These checks do
+not approve the entire room or certify resolution of historical movement lag.
+
+### Lounge reference correction after owner rejection - 2026-11-28
+
+Prior material evidence does not prove furniture likeness. The owner rejected
+sofa/armchair shape, size and placement, pillows, table legs/material, rug and
+left-wall furnishings. This bounded iteration preserves the existing structural,
+rendering and material contracts while revising their canonical asset inputs.
+
+Background Blender now raises the sofa arms towards the back and unions the
+chair's sculpted back and rising arm sections with its supporting base, retaining
+separate cushion and feet. Rounded arm crowns and continuous recline replace
+the flat panel extrusion. Actual-mesh front/back taper, crown depth, inner wrap,
+side landmarks and rear cross-sections complement shell-connectivity checks.
+The five-view source/current comparison is required independently of test results.
+Approved images take precedence over numeric recipes and prose hints. The low
+front/middle arm sits only slightly above the cushion; the elevated SIDE image
+shows two projected crowns, whose upper outline is not physical arm height. The sofa base overlaps the cushion undersides rather than merely touching
+them. The room sizes pillows independently, applies different leans to both
+authored detail tiers and seats each instance on its supporting cushion. The
+chair faces inward with measured clearance to the coffee tabletop. The table
+uses slimmer canonical supports and a warm brown lounge-only finish; rug pile
+and binding use a cool grey-violet palette.
+
+Reference-shape, topology, contact and placement regressions complement the
+material tests. Six-direction asset screenshots and actual room close views
+must be inspected separately from automated pass/fail. The owner removes the left wooden display cabinet, plant stool and all attached
+contents. Their unused constructors, recipes and construction diagrams are
+removed. The standalone floor flowers retain their original grounded position;
+the central coffee table and wall frames remain.
+
+Scene preparation owns a dark disc from zero to half the complete rug radius
+and a finely woven outer annulus through the existing woven-rug surface contract.
+Camera motion never regenerates it. The crescent is removed by owner direction.
+The lounge table instance is 0.84 m in diameter and 0.35 m high; catalog defaults
+and other table instances remain unchanged. The circle, three supports and wood
+material remain owned by the existing furniture asset. These room dimensions
+are inferred and remain reviewable.
+
+Armchair geometry has been rebuilt against the approved five-view sheet;
+whole-room and owner visual acceptance remain separate.
+Reconstruction-tool research is recorded in the lounge asset README; no paid
+model generation, addon upgrade or new dependency has been performed. The owner requires zero additional spending; continue with already-installed
+background Blender rather than requiring cloud credits or a subscription. No whole-room approval, closeout or performance certification is implied.

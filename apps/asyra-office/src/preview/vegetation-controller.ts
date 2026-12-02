@@ -1,3 +1,4 @@
+import armchairView from '../../../../assets/asyra-office/models/lounge-furnishings/armchair-review-camera.json'
 import {
   discussionTree,
   DISCUSSION_CONIFER_SIZES
@@ -131,7 +132,7 @@ export function createAssetReviewController(
     }
 
     if (asset === 'pillow') {
-      return [throwPillow()]
+      return throwPillow()
     }
 
     if (asset === 'awning') {
@@ -243,9 +244,38 @@ export function createAssetReviewController(
     Right: [1, 0, 0],
     Back: [0, 0, -1],
     Top: [0, 1, 0.00001],
+    Bottom: [0, -1, 0.00001],
     'Three-quarter': [1, 0.65, 1],
     'Cap detail': [1, 0.65, 1],
     Distant: [1, 0.65, 1]
+  }
+
+  if (asset === 'lounge-armchair') {
+    const azimuth = (armchairView.azimuthDegreesFromFront * Math.PI) / 180
+    const elevation = (armchairView.elevationDegrees * Math.PI) / 180
+
+    const frontRise = Math.tan(
+      (armchairView.front.elevationDegrees * Math.PI) / 180
+    )
+
+    directions.Front = [0, frontRise, 1]
+    directions.Back = [
+      0,
+      Math.tan((armchairView.back.elevationDegrees * Math.PI) / 180),
+      -1
+    ]
+    const sideYaw = (armchairView.side.azimuthDegreesFromFront * Math.PI) / 180
+
+    directions.Right = [
+      Math.sin(sideYaw),
+      Math.tan((armchairView.side.elevationDegrees * Math.PI) / 180),
+      Math.cos(sideYaw)
+    ]
+    directions['Three-quarter'] = [
+      Math.sin(azimuth),
+      Math.tan(elevation),
+      Math.cos(azimuth)
+    ]
   }
 
   const update = (view: ReviewView, neutral: boolean, initial = false) => {
@@ -257,11 +287,27 @@ export function createAssetReviewController(
       throw new Error('Unknown review view')
     }
 
+    let verticalFov = 1
+
+    if (asset === 'lounge-armchair') {
+      if (view === 'Front') {
+        verticalFov = armchairView.front.verticalFov
+      }
+
+      if (view === 'Back') {
+        verticalFov = armchairView.back.verticalFov
+      }
+
+      if (view === 'Right') {
+        verticalFov = armchairView.side.verticalFov
+      }
+    }
+
     const base = readSpatialCamera({
       kind: 'camera',
       position: directions[view],
       target: [0, 0, 0],
-      fov: 1,
+      fov: verticalFov,
       near: 0.0001,
       far: 1000
     })
@@ -270,7 +316,7 @@ export function createAssetReviewController(
       bounds,
       dimensions.width,
       dimensions.height,
-      { padding: Math.min(40, dimensions.height * 0.1), verticalFov: 1 }
+      { padding: Math.min(40, dimensions.height * 0.1), verticalFov }
     )
 
     if (view === 'Cap detail') {

@@ -1,5 +1,8 @@
+import { coffeeTableAppearance } from './coffee-table-appearance'
+import type { AssetAppearance } from './asset-appearance'
+import type { SpatialSurface } from '@asyra/preset/spatial-contract'
 import type { SpatialDescriptor } from '@asyra/preset/spatial-contract'
-import armchairPanels from './generated/armchair-panels.json'
+import { blenderUpholstery } from './blender-upholstery'
 import {
   bottleSurface,
   bottleContents,
@@ -9,7 +12,6 @@ import {
 } from './pantry-details'
 import { subtractSolid } from './solid-subtraction'
 import { extrudeProfile } from './profile-extrusion'
-import { upholsteredPanel, type UpholsteredPanel } from './upholstered-panel'
 import { roundedTaper } from './rounded-turning'
 import { recessPanel } from './recessed-panel'
 import type { GeometryInstance } from './instances'
@@ -33,6 +35,7 @@ export type SurfaceKind =
   | 'plaster'
   | 'wood'
   | 'fabric'
+  | 'woven-rug'
   | 'metal'
   | 'ceramic'
   | 'leaf'
@@ -59,11 +62,12 @@ export interface AssetPart {
   optics?: Extract<SpatialDescriptor, { kind: 'mesh' }>['optics']
   opacity?: number
   material: SurfaceKind
+  surface?: SpatialSurface
   instances?: GeometryInstance[]
   distant?: { mesh: Mesh; maxError: number }
   placement?: { position: Vec; rotation: number; scale: Vec }
 }
-type Component = Partial<UpholsteredPanel> & {
+interface Component {
   partId: string
   profileVerticesXZMetres?: number[][]
   extrusionYMetres?: [number, number]
@@ -263,9 +267,6 @@ function componentMesh(c: Component, components: Component[]): Mesh {
   } else if (shape === 'lathe') {
     m = bottleSurface(c.profileZR ?? [], c.rings)
     position = [...(c.centreXY ?? [0, 0]), 0] as Vec
-  } else if (shape === 'upholstered-profile-panel') {
-    m = upholsteredPanel(c as UpholsteredPanel)
-    position = [0, 0, 0]
   } else if (shape === 'bezier-tube') {
     m = tube(
       (c.segments ?? []).flatMap((points, i) =>
@@ -305,7 +306,14 @@ function componentMesh(c: Component, components: Component[]): Mesh {
   return placed
 }
 
-export function catalogAsset(id: string): AssetPart[] {
+export function catalogAsset(
+  id: string,
+  appearance: AssetAppearance = {}
+): AssetPart[] {
+  if (id === 'two-seat-sofa' || id === 'lounge-armchair') {
+    return blenderUpholstery(id)
+  }
+
   for (const batch of batches) {
     const module = batch.modules.find((m) => m.moduleId === id)
 
@@ -351,12 +359,7 @@ export function catalogAsset(id: string): AssetPart[] {
         throw new Error(`Missing material ${c.material}`)
       }
 
-      const prepared =
-        id === 'lounge-armchair' &&
-        (c.partId === 'left-arm' || c.partId === 'right-arm')
-          ? armchairPanels.panels[c.partId]
-          : undefined
-      let mesh = prepared?.mesh ?? componentMesh(c, module.components)
+      let mesh = componentMesh(c, module.components)
 
       if (back?.parts.includes(c.partId)) {
         for (let i = 0; i < mesh.positions.length; i += 3) {
@@ -389,7 +392,7 @@ export function catalogAsset(id: string): AssetPart[] {
         )
       }
 
-      return {
+      const result: AssetPart = {
         id: c.partId,
         mesh,
         color: parseInt(mat.baseColorSRGB.slice(1), 16),
@@ -397,9 +400,12 @@ export function catalogAsset(id: string): AssetPart[] {
         ...(mat.alpha !== undefined && mat.alpha < 1
           ? { opacity: mat.alpha }
           : {}),
-        material: materialKind(c.material),
-        ...(prepared ? { distant: prepared.distant } : {})
+        material: materialKind(c.material)
       }
+
+      return id === 'round-coffee-table'
+        ? coffeeTableAppearance(result, appearance)
+        : result
     })
   }
 

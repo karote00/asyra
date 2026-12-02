@@ -1,5 +1,5 @@
 {
-  "authority": "Source-relative seating groups inside the owner-accepted deeper rooms. Reproduce with scripts/fit-room-seating.py; uniform source-width scales preserve approved shapes; rejected upholstery is omitted.",
+  "authority": "Source-relative seating groups inside the owner-accepted deeper rooms. Reproduce with scripts/fit-room-seating.py; room-owned instance dimensions preserve circular tabletop footprints; rejected upholstery is omitted.",
   "instances": [
     {
       "id": "desk",
@@ -22,7 +22,7 @@
       "asset": "round-coffee-table",
       "room": "lounge",
       "position": [1.4227498581729694, -0.9925996179349825],
-      "scale": [1.1648233314304999, 1.1648233314304999, 1.1648233314304999],
+      "scale": [1.3548387096774193, 1.3548387096774193, 1.09375],
       "rotation": 0
     }
   ]

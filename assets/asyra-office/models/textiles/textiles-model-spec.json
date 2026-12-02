@@ -360,6 +360,7 @@
     },
     {
       "moduleId": "throw-pillow",
+      "productionRoute": "blender-background",
       "name": "Throw pillow - single unit",
       "unitCount": 1,
       "reviewDrawing": "review/03-throw-pillow-v1.png",
@@ -369,7 +370,7 @@
         "max": [0.16, 0.055, 0.32]
       },
       "geometry": {
-        "primitive": "two inflated radial patches sharing one closed Bezier seam",
+        "primitive": "two pressure-inflated membrane surfaces sharing one closed Bezier seam",
         "centre": [0, 0, 0.16],
         "outlineCoordinates": "X and Z relative to centre",
         "outlineCubicSegments": [
@@ -423,9 +424,9 @@
           ]
         ],
         "bezierFormula": "B(t)=(1-t)^3*P0+3*(1-t)^2*t*P1+3*(1-t)*t^2*P2+t^3*P3, t in [0,1]",
-        "patchFormula": "X=r*Bx(t); Z=0.16+r*Bz(t); Y=sign*0.055*sqrt(1-r*r), r in [0,1], sign=-1 for front and +1 for back",
+        "patchFormula": "XZ radial tessellation of the retained Bezier outline; solve -L(phi)=1 on that domain with phi=0 on the seam; Y=sign*0.055*sqrt(phi/max(phi)); symmetrize under X and Z reflection",
         "radialIntervals": 20,
-        "radialSampling": "a=pi*j/(2*K), r=sin(a), j=0..K; K=radialIntervals; use Y=0 exactly on shared seam",
+        "radialSampling": "a=pi*j/(2*K), r=sin(a); X=r*Bx, Z=0.16+r*Bz; thickness comes from the pressure membrane, not the radial parameter",
         "weld": "one centre vertex per side at r=0; one shared seam ring at r=1; shared adjacent curve endpoints",
         "smoothNormals": true,
         "outlineIntervals": [16, 4, 16, 4, 16, 4, 16, 4]
@@ -449,9 +450,8 @@
         "status": "approved by the user for commit",
         "closedComponentCount": 1,
         "modelVerified": false,
-        "method": "In-memory analytic patch construction; no production model export",
+        "method": "Background Blender pressure-membrane construction and exported mesh checks; app visual owner review pending",
         "sideInset": 0.009,
-        "seamRadialThreshold": 0.999907020470792,
         "outlineContinuity": "Closed piecewise cubic; endpoint tangents are not guaranteed equal",
         "normalPolicy": "Normalized sum of incident outward triangle area normals at welded vertices; shared across material/UV splits"
       },
@@ -502,8 +502,9 @@
             "id": "lod0",
             "outlineIntervals": [16, 4, 16, 4, 16, 4, 16, 4],
             "radialIntervals": 20,
-            "triangleCount": 6240,
-            "maxTriangles": 6400,
+            "triangleCount": 6880,
+            "maxTriangles": 7040,
+            "materialBoundaryTriangles": 640,
             "maxSurfaceError": 0.000915
           },
           {
@@ -518,14 +519,17 @@
             "id": "lod2",
             "outlineIntervals": [6, 2, 6, 2, 6, 2, 6, 2],
             "radialIntervals": 8,
-            "triangleCount": 960,
-            "maxTriangles": 1000,
+            "triangleCount": 1216,
+            "maxTriangles": 1256,
+            "materialBoundaryTriangles": 256,
             "maxSurfaceError": 0.006128
           }
         ],
         "scaledError": "default bound multiplied by maximum XYZ scale",
         "switchingOwner": "app",
-        "productionVerified": false
+        "productionVerified": false,
+        "productionTiers": ["lod0", "lod2"],
+        "errorMetric": "The retained error budgets require new mesh-to-mesh verification for the membrane surface; obsolete elliptical interpolation bounds do not certify it. App tests sample distant-to-master fullness."
       }
     }
   ],

@@ -74,13 +74,11 @@ it('uses an oval work rug and three separate wall-mounted shelves', () => {
 
   expect(m.positions.length).toBeGreaterThan(100)
 })
-it('keeps the rejected chair, sofa and indoor occupants absent', () => {
+it('keeps deferred work and discussion chairs and indoor occupants absent', () => {
   for (const id of [
     'desk-chair',
     'meeting-chair-left',
     'meeting-chair-right',
-    'lounge-armchair',
-    'lounge-sofa',
     'actor-mina',
     'actor-leo',
     'actor-sage'
@@ -130,12 +128,14 @@ it('adds lounge floor, wall and tabletop details without changing the accepted t
     expect(bounds(id)[2][0], id).toBeCloseTo(table[2][1], 5)
   }
 
-  expect(parts.has('lounge-sconce')).toBe(true)
-  expect(parts.has('lounge-console-top')).toBe(true)
+  expect(parts.has('lounge-floor-lamp')).toBe(true)
+  expect(parts.has('lounge-plant-stool')).toBe(false)
+  expect(parts.has('lounge-console-top')).toBe(false)
+  expect(parts.has('lounge-stool-plant')).toBe(false)
+  expect(parts.has('lounge-display-cabinet')).toBe(false)
 })
-it('keeps the lounge side print and lamp below their actual stepped wall tops', () => {
-  expect(bounds('lounge-side-print')[2][1]).toBeLessThan(1.131485)
-  expect(bounds('lounge-sconce')[2][1]).toBeLessThan(1.57716)
+it('keeps the lounge lamp below its actual stepped wall top', () => {
+  expect(bounds('lounge-floor-lamp')[2][1]).toBeLessThan(1.57716)
 })
 it('places the rotated fridge behind the dispenser with its door facing the aisle', () => {
   const fridge = bounds('fridge'),

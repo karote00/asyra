@@ -1,7 +1,8 @@
 # Two-Seat Sofa - Construction Review
 
-Status: revised documents approved for commit. The original sheet is unchanged.
-No model, app rendering, seating interaction or runtime performance is verified.
+Status: owner-rejected room revision under correction. Background-Blender geometry
+is implemented; original reference sheets remain unchanged. Automated geometry
+and app screenshots do not establish owner acceptance or runtime performance.
 
 ## Authority and unit
 
@@ -14,16 +15,18 @@ No model, app rendering, seating interaction or runtime performance is verified.
 One sofa contains twelve closed solids: one base, one rear shell, two arms,
 two seat cushions, two structural back cushions and four short round feet.
 Yellow throw pillows are separate assets. Do not add springs, slats, piping,
-buttons, a third seating division or loose decorative cushions. Rounded boxes
-and round feet can be generated programmatically; Blender is optional.
+buttons, a third seating division or loose decorative cushions. Production is background Blender only. The numerical rounded profiles and
+feet below are Blender authoring inputs. The app loads the completed mesh; it
+has no procedural sofa fallback. See the current
+[lounge production contract](../lounge-furnishings/README.md).
 
 ## Reading the reference
 
 FRONT and THREE-QUARTER show two seat/back divisions, rounded arms extending
 near the lower upholstered body, and short feet. BACK shows the two back
 cushions above a lower continuous rear shell. RIGHT SIDE shows backward-leaning
-back cushions; the arms themselves are unrotated. Their rounded upper edges
-must not be mistaken for an additional adjustable arm angle. TOP shows the
+back cushions; the arms rise towards the rear. The former constant-height
+arm slabs did not reproduce this silhouette. Their bottom supports stay level. TOP shows the
 same two seating divisions; it is illustrative, not a calibrated projection.
 
 The RIGHT SIDE height label `0.30 m` conflicts with the overall `0.70 m` on
@@ -42,12 +45,12 @@ Table dimensions and centres are millimetres before local rotation.
 
 | Part            | Centre XYZ            | Full size XYZ    | Inward radius | X rotation degrees |
 | --------------- | --------------------- | ---------------- | ------------- | ------------------ |
-| base            | (0,-50,175)           | 1150 x 550 x 210 | 45            | 0                  |
+| base            | (0,-50,185)           | 1150 x 550 x 170 | 45            | 0                  |
 | back-shell      | (0,257.5,340)         | 1210 x 135 x 520 | 45            | 0                  |
-| arm--1          | (-615,0,295)          | 120 x 630 x 470  | 48            | 0                  |
+| arm--1          | (-615,0,275)          | 120 x 630 x 430  | 48            | 0                  |
 | seat-cushion--1 | (-278,-75,295)        | 545 x 500 x 90   | 35            | 0                  |
 | back-cushion--1 | (-278,148,507.212095) | 545 x 110 x 385  | 40            | -10                |
-| arm-1           | (615,0,295)           | 120 x 630 x 470  | 48            | 0                  |
+| arm-1           | (615,0,275)           | 120 x 630 x 430  | 48            | 0                  |
 | seat-cushion-1  | (278,-75,295)         | 545 x 500 x 90   | 35            | 0                  |
 | back-cushion-1  | (278,148,507.212095)  | 545 x 110 x 385  | 40            | -10                |
 | foot-1          | (-615,-230,40)        | 45 x 45 x 80     | 2             | 0                  |
@@ -73,14 +76,19 @@ The following corrections supersede the earlier sofa component inputs:
   edge transitions still differ; this is not a claim of identical silhouettes
   at every height. The datum moves with each
   cushion to Y=-75 mm; seat height and X centres remain unchanged.
-- Arms: Z=60..530 mm, covering the side body down to short-foot level.
-- Base: X=-575..575, Y=-325..225, Z=70..280 mm. It is inset into the arms and
+- Arms: unwarped Z=60..490 mm. After beveling, Blender applies
+  `z += 0.100 * (localY / 0.630 + 0.5) * (localZ / 0.430 + 0.5)^2`.
+  This raises the rear upper silhouette while preserving the bottom support.
+  The exported surface is checked for rear/front rise, closed topology and bounds.
+- Base: X=-575..575, Y=-325..225, Z=100..270 mm. It is inset into the arms and
   rear shell, avoiding the old full-width base's coplanar outer side faces.
 - Feet: X=+/-615, Y=+/-230 mm; each now attaches beneath its corresponding arm.
   The arm bottom at Z=60 leaves 60 mm exposed below it and 20 mm embedded.
   Do not retain the old 120 mm under-base clearance or 140 mm foot length.
 
-These construction choices for the illustrated form are approved for commit. Other furniture assets and the original sofa sheet are unchanged.
+These construction choices are pending owner review. The original sofa sheet
+is unchanged. The revised base has 20 mm vertical overlap with the seat
+undersides; real surfaces and contact are also reviewed in the app.
 
 ## Rounded geometry, rotation and seams
 
@@ -114,16 +122,16 @@ for each left/right pair; these are default placed coordinates.
 | Joined parts                   | Interior witness XYZ   |
 | ------------------------------ | ---------------------- |
 | base / back-shell              | (0,0.21,0.20)          |
-| base / each arm                | (+/-0.565,0,0.24)      |
+| base / each arm                | (+/-0.565,0,0.22)      |
 | back-shell / each arm          | (+/-0.58,0.24,0.40)    |
-| base / each seat cushion       | (+/-0.278,-0.05,0.265) |
+| base / each seat cushion       | (+/-0.278,-0.05,0.26) |
 | seat / matching back cushion   | (+/-0.278,0.13,0.33)   |
 | back-shell / each back cushion | (+/-0.278,0.20,0.55)   |
 | each foot / its arm            | (footX,footY,0.075)    |
 
 Keep all twelve solids closed, including hidden caps. Hidden attachment
 intersections are intentional; exposed coplanar duplicate faces are not. The
-base/arm/rear-shell lower planes differ (70/60/80 mm), so their undersides do
+base/arm/rear-shell lower planes differ (100/60/80 mm), so their undersides do
 not become overlapping coplanar sheets. No extra underside platform or patches
 may hide a disconnected part. The four feet alone contact Z=0.
 
@@ -156,7 +164,13 @@ A replacement material owns mapping under the shared resized-local-space rule;
 changing appearance must not change geometry. Do not apply desk wood grain to
 fabric automatically.
 
-## LOD targets and later visual acceptance
+## Historical analytic LOD targets and later visual acceptance
+
+The tables below describe the retained rounded-box sampling proposal, not the
+current deformed Blender export. The current master has 12,760 triangles and is
+bounded by the existing 20,000-triangle asset gate. Sofa reduced tiers and the
+historical 8,500-triangle target are **not implemented or verified**. Do not claim
+these analytic estimates certify the rising arm surface or whole-app performance.
 
 Use one ideal default assembly for every tier. The following are initial
 sampling requirements and triangle ceilings, **not measured model results**.
@@ -166,13 +180,13 @@ upholstered parts; feet have the stricter per-part limits below.
 
 | Tier | Box bevel subdivisions | Box corner topology         | Foot radial / rim segments | Whole-unit triangle ceiling | Maximum default-space error |
 | ---- | ---------------------- | --------------------------- | -------------------------- | --------------------------- | --------------------------- |
-| LOD0 | 8                      | normalized barycentric grid | 32 / 3                     | 8500                        | 1 mm                        |
+| LOD0 | 7                      | normalized barycentric grid | 32 / 3                     | 8500                        | 1 mm                        |
 | LOD1 | 5                      | normalized barycentric grid | 24 / 2                     | 4500                        | 2 mm                        |
 | LOD2 | 3                      | normalized centre fan       | 12 / 1                     | 1800                        | 6 mm                        |
 
 | Tier | Maximum foot error | Base sampling triangles | Remaining triangle allowance |
 | ---- | ------------------ | ----------------------- | ---------------------------- |
-| LOD0 | 0.25 mm            | 7776                    | 724                          |
+| LOD0 | 0.25 mm            | 6624                    | 1876                          |
 | LOD1 | 0.50 mm            | 3808                    | 692                          |
 | LOD2 | 1.50 mm            | 1632                    | 168                          |
 

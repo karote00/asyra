@@ -16,9 +16,9 @@ def attachment_witnesses(parts):
     pairs=[('base','back-shell',[0,.21,.20])]
     for suffix,sign in (('--1',-1),('-1',1)):
         pairs.extend([
-            ('base','arm'+suffix,[sign*.565,0,.24]),
+            ('base','arm'+suffix,[sign*.565,0,.22]),
             ('back-shell','arm'+suffix,[sign*.58,.24,.4]),
-            ('base','seat-cushion'+suffix,[sign*.278,-.05,.265]),
+            ('base','seat-cushion'+suffix,[sign*.278,-.05,.26]),
             ('seat-cushion'+suffix,'back-cushion'+suffix,[sign*.278,.13,.33]),
             ('back-shell','back-cushion'+suffix,[sign*.278,.20,.55]),
         ])
@@ -102,8 +102,8 @@ class TwoSeatSofaSpecificationTests(unittest.TestCase):
                     self.assertGreater(margin,error,(tier['id'],a,b,name))
 
     def test_other_assets_and_reference_preserved(self):
-        others=[m for m in self.data['modules'] if m['moduleId'] not in ('two-seat-sofa','round-coffee-table')]
-        self.assertEqual(chair.helpers.digest(others),'5ac4338bb83ce1fa5fd89578c0c3dc9c02d9e2fbf71efb00de7c5cb66fb5b31f')
+        others=[m for m in self.data['modules'] if m['moduleId'] not in ('two-seat-sofa','round-coffee-table','lounge-armchair')]
+        self.assertEqual(chair.helpers.digest(others),'a33a716951f87b020eac10141f472ba01b115ac1fc6ce4ae4a77bccd905c469f')
         self.assertEqual(hashlib.sha256((ROOT/self.sofa['reviewDrawing']).read_bytes()).hexdigest(),'16a16dc1cf5c6ea76944ba12db4267abffc81404147211e957f09b44a83a7a08')
 
     def test_document_tables_appearance_and_lod(self):

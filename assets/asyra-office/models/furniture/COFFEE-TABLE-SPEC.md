@@ -1,7 +1,6 @@
 # Round Coffee Table - Construction Review
 
-Status: revised documents approved for commit. No model, rendered appearance,
-app interaction or runtime performance is verified.
+Status: procedural geometry and physical-space material implemented for owner review. Automated and app-microscope evidence covers the current material revision; whole-room acceptance and runtime performance are not certified.
 
 ## Sources and reference interpretation
 
@@ -38,9 +37,9 @@ for every leg, before the shear described below.
 
 | Part  | Bottom centre XYZ   | Top centre XYZ       | Bottom diameter | Top diameter |
 | ----- | ------------------- | -------------------- | --------------- | ------------ |
-| leg-1 | (0,-240,0)          | (0,-180,295)         | 32              | 44           |
-| leg-2 | (207.846097,120,0)  | (155.884573,90,295)  | 32              | 44           |
-| leg-3 | (-207.846097,120,0) | (-155.884573,90,295) | 32              | 44           |
+| leg-1 | (0,-240,0)          | (0,-180,295)         | 26              | 34           |
+| leg-2 | (207.846097,120,0)  | (155.884573,90,295)  | 26              | 34           |
+| leg-3 | (-207.846097,120,0) | (-155.884573,90,295) | 26              | 34           |
 
 Angles about +Z are -90, 30 and 150 degrees measured from +X. Ground-centre
 radius is 240 mm and upper-centre radius 180 mm. Compute their X/Y coordinates
@@ -54,7 +53,29 @@ The corrected Z=295 mm creates **10 mm embedment** without altering overall
 height, diameter or foot locations. No extra joining part is introduced. The
 slight X/Y precision correction makes all three legs share the exact layout.
 
+The owner-rejected room revision uses slimmer 26/34 mm tapered supports.
+This is the shared catalog asset correction, so every instance inherits the
+same leg geometry. Other placements and asset defaults are unchanged. The
+lounge instance overrides tabletop/grain to #9D704C/#795135 and supports to
+#382A1F; default catalog oak remains available. These are reference-guided
+reconstruction choices pending owner visual inspection.
+
 ## Tabletop surface
+
+Implementation status - 2026-11-28 material completion: the table owner evaluates
+the specified grain and default-normal blend in resized local metres. Separate
+flat-cap and side charts share the same sampled field; eight texels of colour
+dilation protect their borders. The completed runtime atlas is 512 x 512, with
+4 x 4 subpixel samples and native mipmaps. This is not the separately specified
+1024 texels/metre export format. The original triangles remain unchanged;
+continuous analytical normals follow the specified rounded cylinder, including
+the angular wrap and flat discs. The underside and all legs stay solid.
+
+`catalogAsset('round-coffee-table', options)` accepts unit/region appearances,
+`grainColor` and finite positive XYZ `scale`. Colour-only overrides retain grain;
+material replacements own their own surface or remain plain. Prepare physical
+size here, before world placement. Scene placement preserves the prepared atlas;
+shared-mesh batching distinguishes distinct surfaces by admitted identity.
 
 Use a rotational profile in (rho,z), initially z=0..H, then translate by
 Z=285 mm. The lower rim has centre (R-b,b):
@@ -67,7 +88,7 @@ This yields a closed inward-rounded cylinder with no seams or added rings.
 
 Do not rotate a finished cylinder: that would tilt its end caps. Define a
 canonical vertical tapered profile, then shear each height slice in X/Y.
-For leg H=0.295 m, bottom/top radii r0=0.016 and r1=0.022 m, rim radius b=0.002 m:
+For leg H=0.295 m, bottom/top radii r0=0.013 and r1=0.017 m, rim radius b=0.002 m:
 
 - `k=(r1-r0)/H`, `q=sqrt(1+k*k)`, `alpha=-atan(k)`.
 - Lower fillet centre: `(r0+k*b-b*q, b)`.
@@ -77,9 +98,9 @@ For leg H=0.295 m, bottom/top radii r0=0.016 and r1=0.022 m, rim radius b=0.002 
 - Join the two side endpoints along `rho=r0+k*z`.
 - Close flat discs of the respective centre radii rc at z=0 and z=H.
 
-The 32/44 mm endpoint diameters describe the unrounded taper, not the final
+The 26/34 mm endpoint diameters describe the unrounded taper, not the final
 flat contact discs. The lower/upper flat discs have diameters approximately
-28.080529/39.917817 mm, respectively, from twice their fillet-centre radii.
+22.053870/29.945395 mm, respectively, from twice their fillet-centre radii.
 Do not enlarge those discs back to the nominal width after rounding.
 
 Both arcs meet the sloped side tangentially. Using two ordinary quarter-circles
@@ -200,3 +221,11 @@ Also run the existing desk, work-chair and two-seat-sofa document suites to
 preserve their accepted inputs. Tests check positions, embedment, fillet
 tangency, cap planes, error bounds, joint margins, triangle counts, table values,
 replacement regions and reference preservation. They do not generate a model.
+
+## Lounge instance size revision
+
+The owner rejected the room instance's size. The current review candidate uses
+840 x 840 x 350 mm by whole-unit XYZ scaling through the existing public asset
+contract. Its top stays circular. These dimensions are inferred from the table's
+relationship to the sofa/rug, not a change to the 620 x 620 x 320 mm catalog
+default. The scene measurement source and generated placement file agree.

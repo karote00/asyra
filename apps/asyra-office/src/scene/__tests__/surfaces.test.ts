@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { requiredSpecValue } from '../../assets/specification'
 import { createSurfaces } from '../surfaces'
 it('preserves an authored high-resolution print through the live label surface path', async () => {
   const { vi } = await import('vitest')
@@ -131,7 +132,9 @@ it('generates valid byte-range material pixels without baking directional light'
     expect(
       surface.albedo.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)
     ).toBe(true)
-    expect(surface.normals.slice(0, 4)).toEqual([128, 128, 255, 255])
+    expect(
+      surface.normals.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)
+    ).toBe(true)
   }
 })
 it('maps the canvas top row to the top of a scene label', async () => {
@@ -255,4 +258,160 @@ it('provides distinct replaceable ingredient grains with neutral lighting and co
   }
 
   expect(new Set(firstPixels.map((v) => JSON.stringify(v))).size).toBe(4)
+})
+
+it('provides the lounge rug with dense woven detail through the existing surface contract', async () => {
+  const { loungeRug } = await import('../../assets/lounge-accessories')
+  const surface = createSurfaces()[loungeRug()[0].material]
+
+  expect(surface?.width).toBe(512)
+  expect(
+    new Set(surface?.normals.filter((_, i) => i % 4 === 0)).size
+  ).toBeGreaterThan(4)
+})
+
+it('places a concentric dark disc inside half the rug radius and fine weave outside', () => {
+  const surface = requiredSpecValue(
+    createSurfaces()['woven-rug'],
+    'rug surface'
+  )
+
+  const sample = (r: number, angle: number) => {
+    const x = Math.floor((0.5 + 0.5 * r * Math.cos(angle)) * surface.width)
+    const y = Math.floor((0.5 + 0.5 * r * Math.sin(angle)) * surface.height)
+
+    return surface.albedo[(y * surface.width + x) * 4]
+  }
+
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI) / 4
+
+    expect(sample(0.48, angle)).toBeLessThan(170)
+    expect(sample(0.52, angle)).toBeGreaterThan(200)
+    expect(sample(0.9, angle)).toBeGreaterThan(200)
+  }
+
+  expect(sample(0, 0)).toBeLessThan(170)
+  const flecks = Array.from({ length: 32 }, (_, i) => sample(0.7 + i / 256, 0))
+
+  expect(new Set(flecks).size).toBeGreaterThan(8)
+})
+
+it('shades the seat at both arm contacts and varies the exposed nap', async () => {
+  const { blenderUpholstery } = await import('../../assets/blender-upholstery')
+  const chair = blenderUpholstery('lounge-armchair')
+  const seat = requiredSpecValue(
+    chair.find((p) => p.id === 'seat-cushion'),
+    'seat'
+  )
+  const surface = requiredSpecValue(seat.surface, 'baked seat nap')
+  const { positions, uvs, indices } = seat.mesh
+  const middle: number[] = []
+  const left: number[] = []
+  const right: number[] = []
+
+  // Sample equal areas along the actual tapered seat, independent of how
+  // Blender decimates the flat faces and distributes its boundary vertices.
+  for (let row = 0; row < 15; row++) {
+    const y = -0.219 + row * 0.02
+    const segments: number[][][] = []
+
+    for (let i = 0; i < indices.length; i += 3) {
+      const hits: number[][] = []
+
+      for (let j = 0; j < 3; j++) {
+        const a = indices[i + j]
+        const b = indices[i + ((j + 1) % 3)]
+        const ay = positions[a * 3 + 1]
+        const by = positions[b * 3 + 1]
+
+        if ((ay - y) * (by - y) >= 0) {
+          continue
+        }
+
+        const t = (y - ay) / (by - ay)
+
+        const lerp = (start: number, end: number) => start + (end - start) * t
+
+        hits.push([
+          lerp(positions[a * 3], positions[b * 3]),
+          lerp(positions[a * 3 + 2], positions[b * 3 + 2]),
+          lerp(uvs[a * 2], uvs[b * 2]),
+          lerp(uvs[a * 2 + 1], uvs[b * 2 + 1])
+        ])
+      }
+
+      if (hits.length === 2) {
+        segments.push(hits)
+      }
+    }
+
+    const halfWidth = Math.max(...segments.flatMap(([a, b]) => [a[0], b[0]]))
+
+    for (const fraction of [
+      -0.95, -0.92, -0.89, -0.55, -0.35, -0.15, 0.15, 0.35, 0.55, 0.89, 0.92,
+      0.95
+    ]) {
+      const x = halfWidth * fraction
+      let top = -Infinity
+      let shade = 0
+
+      for (const [a, b] of segments) {
+        if ((x - a[0]) * (x - b[0]) > 0 || a[0] === b[0]) {
+          continue
+        }
+
+        const t = (x - a[0]) / (b[0] - a[0])
+        const z = a[1] + t * (b[1] - a[1])
+
+        if (z > top) {
+          top = z
+          const u = Math.floor((a[2] + t * (b[2] - a[2])) * surface.width)
+          const v = Math.floor((a[3] + t * (b[3] - a[3])) * surface.height)
+
+          shade = surface.albedo[(v * surface.width + u) * 4]
+        }
+      }
+
+      expect(top).toBeGreaterThan(0.315)
+      if (Math.abs(fraction) < 0.8) {
+        middle.push(shade)
+      } else {
+        const edge = fraction < 0 ? left : right
+
+        edge.push(shade)
+      }
+    }
+  }
+
+  for (const group of [middle, left, right]) {
+    group.sort((a, b) => a - b)
+  }
+
+  const median = (v: number[]) => v[Math.floor(v.length / 2)]
+
+  expect(
+    middle[Math.floor(0.9 * middle.length)] -
+      middle[Math.floor(0.1 * middle.length)]
+  ).toBeGreaterThan(8)
+  for (const edge of [left, right]) {
+    expect(median(middle) - median(edge)).toBeGreaterThan(16)
+  }
+
+  const repeated = blenderUpholstery('lounge-armchair')
+
+  const shell = requiredSpecValue(chair[0].surface, 'baked shell nap')
+
+  expect(repeated[0].surface).toBe(shell)
+  expect(repeated[1].surface).toBe(surface)
+  expect(shell).not.toBe(surface)
+  for (const cover of [shell, surface]) {
+    expect(cover.width).toBe(512)
+    expect(Object.isFrozen(cover)).toBe(true)
+    // Even at the edge of an island, filtering must not pick up black texels.
+    expect(cover.albedo.every((value) => value > 64)).toBe(true)
+    expect(cover.normals.some((value, i) => i % 4 === 0 && value > 130)).toBe(
+      true
+    )
+  }
 })

@@ -1,0 +1,46 @@
+{
+  "meshSha256": "c52a398636a4cf815766fe8ed63ac1f16aeb9e0fdf4f6bd47874916d4c51a1f2",
+  "sourceSha256": "1f25631bc1a5d766f8d6a91f0236901fe7ae9480a77677ae4492db7aec9d0a69",
+  "method": "Intersection over union in the full registered frame at 480 px chair height. Whole includes the feet. Seat uses the visible cushion surface after depth testing.",
+  "views": {
+    "front": {
+      "whole": 0.9626,
+      "seat": 0.9005,
+      "bestTranslationPixels": [
+        0,
+        5
+      ],
+      "seatAfterTranslation": 0.9292
+    },
+    "right": {
+      "whole": 0.9017,
+      "seat": 0.6854,
+      "bestTranslationPixels": [
+        -4,
+        6
+      ],
+      "seatAfterTranslation": 0.7317
+    },
+    "back": {
+      "whole": 0.9377
+    },
+    "top": {
+      "whole": 0.922,
+      "seat": 0.9091,
+      "bestTranslationPixels": [
+        0,
+        0
+      ],
+      "seatAfterTranslation": 0.9091
+    },
+    "three-quarter": {
+      "whole": 0.8666,
+      "seat": 0.9019,
+      "bestTranslationPixels": [
+        3,
+        -1
+      ],
+      "seatAfterTranslation": 0.9074
+    }
+  }
+}

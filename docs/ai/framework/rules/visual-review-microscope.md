@@ -31,6 +31,30 @@ This rule complements:
 5. Do not repair visual failures with renderer-local geometry, fallback output,
    fixture-specific branches, pixel masks, or app-specific visual shortcuts.
 
+## Smoothing authored 3D surfaces
+
+Across the project, use locally weighted quadratic surface fitting as the
+default for unintended bumps on an otherwise smooth modeled surface.
+
+1. Identify the continuous panel and its intended curvature. Keep separate
+   parts, seams, silhouette landmarks, tight edge radii and contact surfaces
+   as constraints. Sample each part independently so a nearby face across a
+   gap cannot influence the fit.
+2. Sample the actual mesh in model units. In a local tangent frame, fit a
+   quadratic height surface to neighbouring samples, weighting nearby points
+   more heavily. Choose the sample pitch and neighbourhood radius from the
+   size of the unwanted ripple and the curvature that should remain.
+3. Move the authored geometry partway toward the fitted surface along the
+   local normal or measured depth axis. Taper the correction smoothly near
+   protected edges. Check the silhouette and fit between parts after assembly.
+4. Compare local surface deviations before and after, and sweep curvature at
+   multiple physical spacings. Inspect unmarked renders from the same cameras
+   under identical lighting, including grazing light and a close-up of the
+   reported area. Revisit the surface if visible bumps survive a passing probe.
+
+A better method can replace this default when a comparison on the same asset
+shows a smoother surface while preserving its intended form and contacts.
+
 ## Microscope Evidence
 
 When visual evidence is used for a closure claim:

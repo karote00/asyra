@@ -1,0 +1,163 @@
+{
+  "version": 1,
+  "status": "Prior reconstruction rejected; source-proportion correction in progress",
+  "units": "metres",
+  "coordinates": "Z up; local furniture front -Y; origin at supporting surface",
+  "reference": "../architecture/review/approved-office-reference.jpg",
+  "upholsteryRoute": "Blender background only; exported meshes have no procedural fallback",
+  "rug": {
+    "diameter": 2.05,
+    "thickness": 0.012,
+    "bindingWidth": 0.013,
+    "position": [
+      1.58,
+      -1.01
+    ],
+    "color": "#817B91",
+    "surface": {
+      "kind": "woven-rug",
+      "resolution": 512,
+      "mapping": "isotropic XY plane, no angular singularity at the centre",
+      "normalDetail": "subtle woven pile; no baked lighting",
+      "motif": {
+        "kind": "concentric-disc",
+        "radiusFraction": 0.5,
+        "tone": 138,
+        "fieldTone": 232,
+        "note": "Owner-defined dark centre from 0 to R/2; finely woven annulus from R/2 to R. No crescent or baked shadow."
+      }
+    },
+    "bindingColor": "#655E74"
+  },
+  "sofa": {
+    "position": [
+      1.57,
+      0.065
+    ],
+    "scale": 1.12,
+    "rotation": 0
+  },
+  "chair": {
+    "position": [
+      2.234,
+      -1.15
+    ],
+    "scale": 0.95,
+    "rotation": -94.95686388552072
+  },
+  "pillows": {
+    "localX": [
+      -0.39,
+      0.39
+    ],
+    "localY": 0.015,
+    "seatHeight": 0.34,
+    "scale": 0.9,
+    "rotations": [
+      [
+        -18,
+        -8,
+        -9
+      ],
+      [
+        -14,
+        11,
+        13
+      ]
+    ]
+  },
+  "lamp": {
+    "offsetFromWestRear": [
+      0.25,
+      -0.16
+    ],
+    "height": 1.152,
+    "baseRadius": 0.09,
+    "stemRadius": 0.007,
+    "shadeRadius": 0.1,
+    "diffuserRadius": 0.065
+  },
+  "frames": [
+    {
+      "tile": 0,
+      "x": 0.99,
+      "z": 1.36,
+      "width": 0.19,
+      "height": 0.225
+    },
+    {
+      "tile": 1,
+      "x": 1.7,
+      "z": 1.43,
+      "width": 0.17,
+      "height": 0.18
+    },
+    {
+      "tile": 2,
+      "x": 1.97,
+      "z": 1.59,
+      "width": 0.15,
+      "height": 0.21
+    },
+    {
+      "tile": 3,
+      "x": 1.97,
+      "z": 1.32,
+      "width": 0.115,
+      "height": 0.14
+    },
+    {
+      "tile": 4,
+      "x": 2.25,
+      "z": 1.52,
+      "width": 0.16,
+      "height": 0.185
+    },
+    {
+      "tile": 5,
+      "x": 2.25,
+      "z": 1.24,
+      "width": 0.14,
+      "height": 0.15
+    }
+  ],
+  "frameMount": {
+    "rail": 0.009,
+    "depth": 0.016,
+    "clothWidth": 0.014,
+    "clothThickness": 0.0012,
+    "clothRise": 0.045,
+    "pegRadius": 0.0027
+  },
+  "artwork": {
+    "source": "review/lounge-photo-atlas.png",
+    "columns": 3,
+    "rows": 2,
+    "tileSize": 512,
+    "resolution": 512,
+    "provenance": "Built-in imagegen, reconstructed warm photographs. Original subjects cannot be recovered from low-resolution source."
+  },
+  "unresolvedSourceDetails": [
+    "Photographic subjects",
+    "Hidden rear joinery",
+    "Exact flower species"
+  ],
+  "flowerPot": {
+    "plantScale": 1.15,
+    "flowersScale": 1.5,
+    "offsetFromStool": [
+      0.34,
+      0.43
+    ]
+  },
+  "entryRecovery": {
+    "doorRightToDividerLeft": 0.18,
+    "facadeProjectionBeyondDividerFace": 0.46,
+    "projectionAuthority": "Inferred reference proportion; door gap explicitly specified by owner"
+  },
+  "tableAppearance": {
+    "color": 10317900,
+    "grainColor": 7950645,
+    "legColor": 3680799
+  }
+}

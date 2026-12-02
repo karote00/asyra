@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 61,
+  "revision": 62,
   "definition": {
     "title": "Asyra Office rebuild",
-    "purpose": "Implement the approved office as a procedural scene; preserve individual asset review and explicit manual acceptance.",
+    "purpose": "Implement the approved office using one approved construction route per asset; preserve individual asset review and explicit manual acceptance.",
     "nodes": [
       {
         "id": "wall",
@@ -43,7 +43,7 @@
       {
         "id": "scene",
         "title": "Procedural office scene",
-        "objective": "Construct the implemented reference objects and synthetic navigation using the official renderer without Blender.",
+        "objective": "Construct the implemented reference objects and synthetic navigation using the official renderer. Each asset uses either procedural geometry or approved background-Blender geometry, never both.",
         "owner": "Asyra Office",
         "required": true,
         "applicable": true,

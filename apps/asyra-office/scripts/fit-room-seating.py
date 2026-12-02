@@ -34,7 +34,7 @@ for room, source in evidence['roomPlacement']['rooms'].items():
                     position=[source['sourceAnchor'][0] + member['offset'][0], y + member['offset'][1]],
                     scale=member['scale'], rotation=member['rotation'])
         instances[ident] = item
-result = {'authority': 'Source-relative seating groups inside the owner-accepted deeper rooms. Reproduce with scripts/fit-room-seating.py; uniform source-width scales preserve approved shapes; rejected upholstery is omitted.',
+result = {'authority': 'Source-relative seating groups inside the owner-accepted deeper rooms. Reproduce with scripts/fit-room-seating.py; room-owned instance dimensions preserve circular tabletop footprints; rejected upholstery is omitted.',
           'instances': list(instances.values())}
 if args.apply:
     (data_dir / 'office-seating.json').write_text(json.dumps(result, indent=2) + '\n')

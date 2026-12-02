@@ -1,0 +1,17 @@
+{
+  "azimuthDegreesFromFront": 60,
+  "elevationDegrees": 10,
+  "side": {
+    "elevationDegrees": 6.1,
+    "azimuthDegreesFromFront": 94.8,
+    "verticalFov": 16.0
+  },
+  "front": {
+    "elevationDegrees": 5.5,
+    "verticalFov": 12
+  },
+  "back": {
+    "elevationDegrees": 7.5,
+    "verticalFov": 7.3
+  }
+}

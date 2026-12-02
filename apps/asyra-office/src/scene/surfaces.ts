@@ -1,3 +1,4 @@
+import lounge from '../../../../assets/asyra-office/models/lounge-furnishings/lounge-furnishings-spec.json'
 import { botanicalSurface } from '../assets/botanical-surface'
 import { ingredientSurface } from './ingredient-surface'
 import { porcelainSurface } from './porcelain-surface'
@@ -67,6 +68,49 @@ export function createSurfaces(): Partial<Record<SurfaceKind, SpatialSurface>> {
       normals
     })
   }
+
+  // One authored rug surface per scene preparation; no camera-time generation.
+  const albedo: number[] = [],
+    normals: number[] = []
+  let seed = 1187
+
+  for (let y = 0; y < 512; y++) {
+    for (let x = 0; x < 512; x++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      const noise = seed / 2 ** 32 - 0.5
+      const warp = Math.sin((x * Math.PI) / 2),
+        weft = Math.sin((y * Math.PI) / 2)
+      const motif = lounge.rug.surface.motif
+      const u = (x + 0.5) / 512,
+        v = (y + 0.5) / 512
+      const pileDiameter = lounge.rug.diameter - 2 * lounge.rug.bindingWidth
+      const radiusUV =
+        (motif.radiusFraction * lounge.rug.diameter) / (2 * pileDiameter)
+      // The owner defines R using the full rug, including its narrow bound edge.
+      const coverage = Math.max(
+        0,
+        Math.min(1, (radiusUV - Math.hypot(u - 0.5, v - 0.5)) * 512 + 0.5)
+      )
+      const tone = motif.fieldTone + (motif.tone - motif.fieldTone) * coverage
+      const weave = 1 - coverage
+      const value = Math.round(tone + weave * (noise * 28 + warp * weft * 8))
+
+      albedo.push(value, value, value, 255)
+      normals.push(
+        Math.round(128 + weave * (warp * 15 + noise * 3)),
+        Math.round(128 + weave * (weft * 15 + noise * 3)),
+        254,
+        255
+      )
+    }
+  }
+
+  result['woven-rug'] = readSpatialSurface({
+    width: 512,
+    height: 512,
+    albedo,
+    normals
+  })
 
   result['veined-leaf'] = botanicalSurface('veined-leaf')
   result['snake-leaf'] = botanicalSurface('snake-leaf')
