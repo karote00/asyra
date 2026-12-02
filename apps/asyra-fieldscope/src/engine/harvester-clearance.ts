@@ -727,7 +727,7 @@ export function createHarvestClearance(
   station: HarvestStation,
   rig: ReturnType<typeof assembleHarvester>
 ) {
-  let report: ((contact: HarvestContact) => void) | undefined
+  let report: ((contact: HarvestContact, arm: number) => void) | undefined
   let leafPose: LeafPose | undefined
   const field = obstacleIndex(scene, station, () => leafPose)
   const leaves = station.fixedStance ? plantedLeaves(station) : []
@@ -1118,7 +1118,9 @@ export function createHarvestClearance(
           cell.inverse,
           cell.name,
           session.fruit.cut,
-          padding === 0 ? onContact : undefined,
+          padding === 0 && onContact
+            ? (contact) => onContact(contact, i)
+            : undefined,
           i,
           session.fruit.bend
         )
@@ -1887,19 +1889,13 @@ export function createHarvestClearance(
     supportDirections,
 
     *rehearse(start: Session) {
-      let collision: { arm: number; contact: HarvestContact } | undefined
-
-      const checked = (before: Session, after: Session) => {
-        collision = undefined
-        const arm = before.arms.findIndex((prior, i) =>
-          [...keys, 'stroke' as const].some(
-            (k) => prior[k] !== after.arms[i][k]
-          )
-        )
-
-        return checkSamples(before, after, (contact) => {
+      function* checked(before: Session, after: Session) {
+        let collision: { arm: number; contact: HarvestContact } | undefined
+        const reason = yield* checkSamples(before, after, (contact, arm) => {
           collision = { arm, contact }
         })
+
+        return reason ? { reason, collision } : null
       }
 
       const obstruction = leafPose
@@ -1920,10 +1916,7 @@ export function createHarvestClearance(
           const progress = search.next()
 
           if (progress.done) {
-            return {
-              ...progress.value,
-              collision: progress.value.blocked ? collision : undefined
-            }
+            return progress.value
           }
 
           if (progress.value !== lastStage || performance.now() >= deadline) {
