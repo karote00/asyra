@@ -1,5 +1,67 @@
 # Unreleased decisions
 
+## 2026-12-02 - Object navigation and fill visibility
+
+Standalone follow-up to merged PR #400, based on
+52c2f8c90efee2d0b41e0759a23df6def6dd735a. The user requests a new worktree to
+clarify the lower-left object controls and replace No fill with a visibility
+icon while retaining fill opacity.
+
+Bounded contract: collapse navigation into a named icon opening an anchored,
+dismissible dialog. Preserve previous/next selection, off-screen reveal, empty
+and read-only behavior, keyboard focus and the object-count live announcement.
+Observe the retained ID list while closed; subscribe to the selected node only
+inside the open dialog. Do not render or scan a full object list.
+
+The App owns canonical `fillVisible`, defaulting to true through existing schema
+defaults. Hide preserves color/opacity across selection, reload and replay. Show
+restores them; explicitly showing a current `fill: 'none'` value initializes the
+node kind's default color. Mixed selections offer Show fill and retain individual
+colors/opacity. One toggle is one Undo entry. Render/export share visibility.
+No UI color cache, document-version change or compatibility adapter is needed.
+
+Owner order: write/admit (schema, command and session/render regressions), then
+present (eye controls, navigation and dialog placement). Reuse existing Feature,
+projection and render owners; update product/Flow conditions and direct SDK style
+documentation. Exclude unrelated Framework changes, routing, collaboration policy, website,
+Skill packaging, dependencies and releases.
+
+Prove formal regressions fail first. Run App units, browser navigation/fill/mixed
+style/Undo/reload/focus/narrow-layout cases and affected chrome/connector cases,
+App/SDK builds and installed consumers, lint/types/naming/docs and applicable Flow
+evidence. Inspect screenshots from the actual configured App. Finish with a
+reviewed local change and manual-test preview; this request does not itself
+include a new remote delivery operation.
+
+Bounded iteration: the strengthened browser paint oracle fails after reload even
+though the canonical fill values and explicit export are correct. Render counters
+show the next edit coalescing into a stale scheduled-flush marker after loaded
+projection work was consumed by a complete resync. The user's standing instruction
+to fix test failures applies to this direct blocker. Limit the necessary Framework
+correction to `packages/render/src/stores/scene-tree.ts`, a focused scheduling
+regression and its existing package contract; no other Framework owner is changed.
+
+Revised owner slice: the Render pending layer must consume a scheduled marker even
+when a complete resync/remove already consumed the queued element updates. That
+empty consumption clears scheduling state without rendering or rereading a node;
+the next genuine edit schedules one frame, and repeated edits still coalesce.
+Prove the store regression red before implementation, then run Render package
+units, App pixel/Undo/reload checks, full App/installed SDK gates and final visuals.
+The App must not force a frame, change a canonical value twice, or repair Render
+state. Review the existing write/present flow and direct handoff before advancing.
+
+Validation completed: 146 App unit tests, 55 Chrome App E2E cases, 281 Render
+unit tests and 20 clean installed SDK consumer cases pass. App/SDK/Render builds,
+App types, scoped lint, naming and generated documentation checks pass. Security
+audit passes with recorded transitive findings and no direct-dependency findings.
+Visual review uses live `APP_URL=http://127.0.0.1:5198` on this worktree at
+1440x1000 and 320x568, including hidden/visible/mixed fill and open/closed navigation.
+The formal paint oracle verifies actual canvas pixels before export, then checks
+PNG color. Read-only navigation, off-screen reveal, focus, history, recovery and
+100/1,000/10,000-object browser cases pass. No new physical-trackpad or 40,000-object
+qualification is claimed. Local evidence lives in `tmp/whiteboard-navigation-fill`
+and `apps/asyra-whiteboard/test-results`; no publication or remote operation occurs.
+
 ## 2026-12-01 - Free Whiteboard v0.1.0 qualification
 
 Context: the App, SDK extraction, physical shortcuts and quiet save feedback are

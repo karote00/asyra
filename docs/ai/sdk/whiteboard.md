@@ -64,6 +64,12 @@ Registry publication, website updates and commercial research are separate work.
 
 ## Five role acceptance
 
+The inherited App UI collapses object navigation into a named, keyboard-operable
+dialog. Fill visibility uses canonical `fillVisible`, independently of color and
+opacity; the eye control preserves those values through history and recovery.
+Public `update` and custom node style defaults accept this boolean. Rendering
+and PNG export share the same field; no SDK-side visibility cache is introduced.
+
 | Role           | Public-only task                                                                                                                | Acceptance                                                                                                                                                    |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Non-programmer | Follow a plain-language launch recipe and edit the ready example through labeled UI; give the packaged brief to an AI assistant | No hand-written application code required for the example; draw, rename, change fill/border, Undo and reload restore the same node; errors name the remedy    |

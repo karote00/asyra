@@ -40,6 +40,9 @@ for (const development of [true, false]) {
             frame.getByLabel('Border style', { exact: true })
           ).toHaveValue('solid')
           await frame.getByRole('button', { name: 'Redo', exact: true }).click()
+          await frame
+            .getByRole('button', { name: 'Hide fill', exact: true })
+            .click()
           const title = frame.getByRole('textbox', {
             name: 'Board name',
             exact: true
@@ -58,6 +61,15 @@ for (const development of [true, false]) {
           await expect(
             frame.getByLabel('Border style', { exact: true })
           ).toHaveValue('dashed')
+          await expect(
+            frame.getByRole('button', { name: 'Show fill', exact: true })
+          ).toBeVisible()
+          await expect(
+            frame.getByLabel('Fill hex', { exact: true })
+          ).toHaveValue('#ffffff')
+          await frame
+            .getByRole('button', { name: 'Show fill', exact: true })
+            .click()
           await page.setViewportSize({ width: 320, height: 720 })
           const rectangles = []
 

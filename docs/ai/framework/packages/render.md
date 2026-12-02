@@ -168,6 +168,10 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
   the unchanged strategy signature once from the final complete snapshot. That
   complete snapshot also synchronizes generic `parentId` and `children`
   hierarchy without reordering unchanged siblings
+- A scheduled scene projection flush also retires its scheduling marker when a
+  complete resync or removal has already consumed all queued element updates.
+  This empty evaluation performs no strategy call or canonical read, and a later
+  edit requests a new frame instead of coalescing into stale scheduling state.
 - Render does not retain a strategy dependency graph or hard-code vector schema
   keys; profiling permits only the existing `elementId` snapshot dimension
 - initial observer registration and every re-registration invoke the explicit

@@ -41,6 +41,7 @@ export interface BoardValues {
   rotation: number
   fill: string
   fillOpacity: number
+  fillVisible: boolean
   border: string
   borderWidth: number
   borderStyle: 'solid' | 'dashed' | 'dotted' | 'none'
@@ -71,6 +72,7 @@ export const DEFAULT_VALUES: BoardValues = {
   rotation: 0,
   fill: '#ffffff',
   fillOpacity: 1,
+  fillVisible: true,
   border: '#334155',
   borderWidth: 2,
   borderStyle: 'solid',
@@ -153,6 +155,9 @@ export const VALIDATORS: Record<
   rotation: numberIn(-1e6, 1e6),
   fill: color,
   fillOpacity: numberIn(0, 1),
+
+  fillVisible: (value) => typeof value === 'boolean',
+
   border: color,
   borderWidth: numberIn(0, 100),
   borderStyle: enumValue(['solid', 'dashed', 'dotted', 'none']),
@@ -234,4 +239,12 @@ export function validateTitle(value: unknown): asserts value is string {
   if (typeof value !== 'string' || !value.trim() || value.length > 120) {
     throw new Error('Board name must contain 1 to 120 characters')
   }
+}
+
+export function isFillVisible(
+  values: Pick<BoardValues, 'kind' | 'fill' | 'fillVisible'>
+) {
+  return (
+    values.fillVisible && (values.kind === 'image' || values.fill !== 'none')
+  )
 }

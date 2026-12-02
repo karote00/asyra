@@ -17,6 +17,7 @@ export interface NodeDefinition {
       BoardValues,
       | 'fill'
       | 'fillOpacity'
+      | 'fillVisible'
       | 'border'
       | 'borderWidth'
       | 'borderStyle'
@@ -34,6 +35,7 @@ const identifier = /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/
 const styleKeys = new Set([
   'fill',
   'fillOpacity',
+  'fillVisible',
   'border',
   'borderWidth',
   'borderStyle',

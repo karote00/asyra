@@ -56,18 +56,32 @@ test('direct connections bind, follow targets, undo and survive reload without s
 
   expect(end).toEqual({ x: 650, y: 300 })
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(page.getByLabel('Object navigation')).toContainText(
-    '1 of 2 - rectangle'
-  )
+  await page
+    .getByRole('button', { name: 'Browse objects', exact: true })
+    .click()
+  const objects = page.getByRole('dialog', { name: 'Objects', exact: true })
+
+  await expect(objects.getByText('1 of 2', { exact: true })).toBeVisible()
+  await expect(objects.getByText('rectangle', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
-  await expect(page.getByLabel('Object navigation')).toContainText(
-    '3 of 3 - arrow'
-  )
+  await page
+    .getByRole('button', { name: 'Browse objects', exact: true })
+    .click()
+  await expect(objects.getByText('3 of 3', { exact: true })).toBeVisible()
+  await expect(objects.getByText('arrow', { exact: true })).toBeVisible()
+  await page.keyboard.press('Escape')
   await page.mouse.move(740, 300)
   await page.mouse.down()
   await page.mouse.move(740, 420, { steps: 5 })
   await page.mouse.up()
-  await page.getByRole('button', { name: 'Next object', exact: true }).click()
+  await page
+    .getByRole('button', { name: 'Browse objects', exact: true })
+    .click()
+  await objects
+    .getByRole('button', { name: 'Next object', exact: true })
+    .click()
+  await page.keyboard.press('Escape')
 
   {
     const start = await center(page, 'Move arrow start')
@@ -84,9 +98,14 @@ test('direct connections bind, follow targets, undo and survive reload without s
   ).toHaveAttribute('data-save-state', 'saved')
   await page.reload()
   await expect(page.getByLabel('Object navigation')).toContainText('3 objects')
+  await page
+    .getByRole('button', { name: 'Browse objects', exact: true })
+    .click()
   for (let i = 0; i < 3; i++) {
     await page.getByRole('button', { name: 'Next object', exact: true }).click()
   }
+
+  await page.keyboard.press('Escape')
 
   {
     const start = await center(page, 'Move arrow start')
@@ -158,10 +177,10 @@ test('connection cancellation and read-only views expose no accidental editing p
   await page.mouse.move(650, 500, { steps: 5 })
   await page.keyboard.press('Escape')
   await page.mouse.up()
-  await expect(page.getByLabel('Object navigation')).toContainText('1 of 1')
+  await expect(page.getByLabel('Object navigation')).toContainText('1 objects')
   await expect(page.locator('[data-drawing-preview]')).toHaveCount(0)
   await source.click()
-  await expect(page.getByLabel('Object navigation')).toContainText('1 of 1')
+  await expect(page.getByLabel('Object navigation')).toContainText('1 objects')
   await expect(
     page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')

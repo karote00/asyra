@@ -200,6 +200,12 @@ include border color/width/solid/dashed/dotted/none, fill color/none and opacity
 corner radius and whole-object opacity. Shape labels expose size/color and
 horizontal/vertical alignment. Multi-selection style changes form one Undo entry.
 All style edits use canonical validated fields and the ordinary collaboration path.
+Fill visibility is independent of fill color, fill opacity and whole-object
+opacity. The eye control hides/shows the fill without replacing its color or
+opacity; these settings persist through reload and history. A mixed visibility
+selection offers Show fill, retaining each object's settings. Explicitly showing
+a color of `none` initializes that object's default fill. One multi-object toggle
+is one Undo entry, and canvas/export consume the same visibility field.
 UI theme remains separate from saved object style. Gradient/pattern fills, multiple
 strokes and shadows remain deferred. Collaboration is part of the App milestone,
 not deferred until SDK extraction.
@@ -262,7 +268,11 @@ Incomplete numeric/hex text is a local draft. Enter/blur commits one validated
 change; Escape restores the canonical value. Errors remain associated with the
 field without displacing adjacent controls. Multi-selection shows each selected
 world outline, using resolved endpoints for arrows. None is an explicit color state; mixed selections do not display the
-first object's value as a shared value. Navigation reveals off-screen objects,
+first object's value as a shared value. Object navigation is collapsed by default
+behind a named icon. Its anchored dialog identifies the current object and
+provides previous/next controls, an empty state and keyboard dismissal with focus
+restoration. The object count remains announced to assistive technology without
+a permanent visible counter. Navigation reveals off-screen objects,
 and toolbar zoom centers on the actual canvas viewport. Tool shortcuts are
 visible in hover/focus hints and share the toolbar action registry. Selected-row
 subscriptions retain stable snapshots, share work across consumers and release

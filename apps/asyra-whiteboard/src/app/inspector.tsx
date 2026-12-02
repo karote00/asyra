@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { createSession } from '../init/session'
 import type { BoardController } from '../controllers/board'
-import { validatePatch, type BoardValues } from '../domain/model'
+import { isFillVisible, validatePatch, type BoardValues } from '../domain/model'
 import { useNodes, useView } from './hooks'
 import { DraftField, ColorField } from './property-field'
 import { IconButton } from './icons'
@@ -31,6 +31,10 @@ function Fields({
   if (!node) {
     return null
   }
+
+  const visibleFills = nodes.filter(isFillVisible).length
+  const allFillsVisible = visibleFills === nodes.length
+  const mixedFillVisibility = visibleFills > 0 && !allFillsVisible
 
   function common(key: keyof BoardValues) {
     const first = nodes[0]?.[key]
@@ -137,9 +141,15 @@ function Fields({
             <div className="grid grid-cols-[1fr_auto] items-end gap-2">
               {field('fill', 'Fill', 'color')}
               <IconButton
-                label="No fill"
-                icon="none"
-                onClick={() => controller.style({ fill: 'none' })}
+                label={allFillsVisible ? 'Hide fill' : 'Show fill'}
+                icon={allFillsVisible ? 'eye' : 'eyeClosed'}
+                tooltipLabel={
+                  mixedFillVisibility
+                    ? 'Show fill - mixed visibility'
+                    : undefined
+                }
+                aria-pressed={mixedFillVisibility ? 'mixed' : allFillsVisible}
+                onClick={() => controller.setFillVisibility(!allFillsVisible)}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">

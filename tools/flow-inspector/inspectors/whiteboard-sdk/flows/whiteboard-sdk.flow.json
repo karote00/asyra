@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 468,
+  "revision": 479,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -174,7 +174,8 @@
           "apps/asyra-whiteboard/src/render-app/strategy.ts",
           "apps/asyra-whiteboard/src/app/index.tsx",
           "apps/asyra-whiteboard/src/app/save-indicator.tsx",
-          "apps/asyra-whiteboard/src/app/workspace-view.tsx"
+          "apps/asyra-whiteboard/src/app/workspace-view.tsx",
+          "packages/render/src/stores/scene-tree.ts"
         ],
         "actions": []
       },
@@ -516,7 +517,8 @@
             "Workspace rename uses canonical name; completed center-preserving transforms commit once",
             "Custom node fields are validated against the session registry before one canonical transaction",
             "Endpoint previews validate points and binding targets through the existing common API, update local computed data only, and restore from canonical properties before a single completed edit.",
-            "Edit-result selection shares the edit transaction; ordinary selection is immediate and non-undoable. Undo/Redo consumes Core history without UI repair."
+            "Edit-result selection shares the edit transaction; ordinary selection is immediate and non-undoable. Undo/Redo consumes Core history without UI repair.",
+            "Fill visibility is a validated App property independent of color and opacity. One multi-object toggle creates one Undo entry, preserving individual colors/opacity. Explicitly showing a none color initializes the node kind default; ordinary load/replay uses the existing schema default."
           ],
           "bypasses": [
             "No-op and rollback create no saved edit"
@@ -618,7 +620,9 @@
             "Transform handles use only a 1-2px border emphasis, without external focus outline/ring/shadow. The actual canvas interaction surface hands wheel input to Core. Render, export and selection consume the shared route, with an explicit blocked-route indication and unchanged endpoint controls. Arrow labels consume the projected path midpoint with an opaque backing included in render/export bounds.",
             "Registered overlay layer owns drawing/marquee output; retained preview geometry is projected only on preview/camera change. DOM handles describe targets and own focus/capture only.",
             "Preview revisions and cancellation are transient Core system-property writes, using Core render invalidation even when membership and selection do not change.",
-            "The interactive DOM surface binds Core input during layout before its first paint; the first native selection must not depend on a later passive effect."
+            "The interactive DOM surface binds Core input during layout before its first paint; the first native selection must not depend on a later passive effect.",
+            "Object navigation is collapsed behind a named icon with an accessible count announcement. Its anchored dialog retains previous/next reveal, empty state, keyboard dismissal and focus restoration; selected-node subscriptions exist only while open. Fill eye controls expose visible/hidden/mixed state without replacing color or opacity. Canvas and export consume the canonical visibility field.",
+            "Render owns pending-frame scheduling. A complete resync or removal may consume queued element updates, but the next scheduled layer evaluation must retire its pending marker without a redundant draw or canonical read; later edits request a new coalesced frame. App controls never force a frame to repair stale scheduling."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -638,7 +642,8 @@
             "apps/asyra-whiteboard/src/app",
             "apps/asyra-whiteboard/src/domain/geometry.ts",
             "apps/asyra-whiteboard/src/render-layers",
-            "apps/asyra-whiteboard/src/config/system-properties.ts"
+            "apps/asyra-whiteboard/src/config/system-properties.ts",
+            "packages/render/src/stores/scene-tree.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -1342,41 +1347,43 @@
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "0a57d43cc2fc04bf3344bb076d43548fa530b9f0dba25c43e8d63e735bc339db",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "3feb0e01181199b9c204ff492abb70a13c1485ca5f7ec535df9245e04199cdaf",
+        "actor": "Codex - Whiteboard follow-up owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "summary": "App, direct Render and installed SDK gates preserve accepted behavior and verify the navigation/fill contract on the declared source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
+          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
+          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
+          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
+          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
+          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
+          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
+          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T09:22:57.850Z",
+        "executionId": "whiteboard-navigation-fill-4db22eaaf643",
         "caseId": "whiteboard-write-cases"
       },
       {
         "nodeId": "write",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "c1f782a0121ec0169695eedb33df10721fa285d4393597737c80507f2cb532fd",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "c78839fe67c4b095a7d9d63d9220e6f5e9833f40260fc1d5cc8df183b4282ae4",
+        "actor": "Codex - Whiteboard follow-up owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "summary": "Reviewed exact owner inputs/outputs, conditions, bypasses, allowed/forbidden contributors, implementation boundaries and work lifetime; no App repair of Render state.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
+          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
+          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
+          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
+          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
+          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
+          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
+          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T09:22:57.855Z"
       },
       {
         "nodeId": "project",
@@ -1422,41 +1429,43 @@
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "2752b9504b5eee2062aad70dbfa274e837c93a8fcbddf44dfcc6120ab52b9fe4",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "cb6321c20355a4014763c26bd501c9ab4f07b0ce50bf7f262113f98c3a17ff52",
+        "actor": "Codex - Whiteboard follow-up owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "summary": "App, direct Render and installed SDK gates preserve accepted behavior and verify the navigation/fill contract on the declared source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
+          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
+          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
+          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
+          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
+          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
+          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
+          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T09:22:57.859Z",
+        "executionId": "whiteboard-navigation-fill-4db22eaaf643",
         "caseId": "whiteboard-present-cases"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "e37a8b394078ef2fbf3674f3efb96436ef7ebfe6c4da93ae54bc47a74865521c",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "5545b47f3bb9c1bd0f885670dfd278e1e328c25bf48a8d3b220895aff541ef33",
+        "actor": "Codex - Whiteboard follow-up owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "summary": "Reviewed exact owner inputs/outputs, conditions, bypasses, allowed/forbidden contributors, implementation boundaries and work lifetime; no App repair of Render state.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
+          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
+          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
+          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
+          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
+          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
+          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
+          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T09:22:57.868Z"
       },
       {
         "nodeId": "persist",
@@ -1662,41 +1671,43 @@
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
-        "binding": "4192e0a144a559514bca9982fa94885411ee36c593e71ede64083c5d48496726",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "443c6c099b6aaa9e04896ffc125f416455f6649836ca91f855621b6c272b413f",
+        "actor": "Codex - Whiteboard follow-up owner",
         "status": "passed",
-        "summary": "138 App tests, 52 Chrome E2E cases, 20 installed SDK cases and applicable Framework/build/quality gates pass.",
+        "summary": "146 App units, 55 Chrome E2E cases, 281 Render units and 20 installed SDK cases pass with applicable build and quality gates.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
+          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
+          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
+          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
+          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
+          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
+          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
+          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T09:22:57.873Z",
+        "executionId": "whiteboard-navigation-fill-4db22eaaf643",
         "caseId": "whiteboard-integration-cases"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
         "kind": "manual",
-        "binding": "453764bc6a034036f5a5085f3d5a402505214328a8c33efdc1ab385aa6784ce5",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "90cc78497881de39c51241c69925e0997534faa0fd22e7d0c20007b8dd40fd13",
+        "actor": "Codex - Whiteboard follow-up owner",
         "status": "accepted",
-        "summary": "Reviewed the requested Framework alignment, full handoffs and real App screenshots. Preview invalidation reaches the final pointer and clears without document edits; live indexed marquee, routing, history, provider retirement and five-role SDK behavior are preserved.",
+        "summary": "Reviewed compact object navigation, independent fill visibility and live screenshot parity. Actual canvas paint after reload and PNG export agree; Framework scheduling correction preserves coalescing without redundant node work.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
+          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
+          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
+          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
+          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
+          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
+          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
+          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T09:22:57.878Z"
       }
     ],
     "notes": [],
@@ -1712,7 +1723,7 @@
       },
       {
         "nodeId": "write",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d"
       },
       {
         "nodeId": "project",
@@ -1720,7 +1731,7 @@
       },
       {
         "nodeId": "present",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d"
       },
       {
         "nodeId": "persist",
@@ -1744,7 +1755,7 @@
       },
       {
         "nodeId": "integration",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d"
       }
     ],
     "warnings": []

@@ -49,11 +49,11 @@ test('physical editing commands keep one undo entry and physical history keys', 
 
   await canvas.focus()
   await physicalKey(canvas, 'KeyD', 'ㄎ', { ctrlKey: true })
-  await expect(navigation).toContainText('of 2')
+  await expect(navigation).toContainText('2 objects')
   await physicalKey(canvas, 'KeyZ', 'ㄈ', { ctrlKey: true })
-  await expect(navigation).toContainText('1 of 1')
+  await expect(navigation).toContainText('1 objects')
   await physicalKey(canvas, 'KeyZ', 'ㄈ', { ctrlKey: true, shiftKey: true })
-  await expect(navigation).toContainText('of 2')
+  await expect(navigation).toContainText('2 objects')
 })
 
 test('tool keys preserve editable targets, composition and modifiers', async ({

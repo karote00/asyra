@@ -112,11 +112,11 @@ for (const width of [320, 390, 640, 1024]) {
   }, info) => {
     await page.setViewportSize({ width, height: 720 })
     await page.goto('/')
-    const previous = await page
-      .getByRole('button', { name: 'Previous object', exact: true })
+    const browse = await page
+      .getByRole('button', { name: 'Browse objects', exact: true })
       .boundingBox()
 
-    expect(previous?.width).toBe(24)
+    expect(browse?.width).toBe(36)
     const labels = ['Object navigation', 'Drawing tools', 'Zoom controls']
     const boxes = []
 

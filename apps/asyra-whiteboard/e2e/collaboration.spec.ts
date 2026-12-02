@@ -124,7 +124,7 @@ test('two clients converge, recover offline edits, and enforce view-only access'
     for (const client of [page, other]) {
       await expect(
         client.getByRole('navigation', { name: 'Object navigation' })
-      ).toContainText('of 3')
+      ).toContainText('3 objects')
     }
 
     const image = await page.evaluate(() => {
@@ -152,7 +152,7 @@ test('two clients converge, recover offline edits, and enforce view-only access'
     for (const client of [page, other]) {
       await expect(
         client.getByRole('navigation', { name: 'Object navigation' })
-      ).toContainText('of 4')
+      ).toContainText('4 objects')
     }
 
     const snapshot = async (client: Page, name: string) => {

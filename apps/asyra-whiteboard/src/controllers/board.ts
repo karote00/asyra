@@ -203,6 +203,12 @@ export function createBoardController(
       return run(() => session.commands.update(state.selected, patch))
     },
 
+    setFillVisibility(visible: boolean) {
+      return run(() =>
+        session.commands.setFillVisibility(state.selected, visible)
+      )
+    },
+
     pan(dx: number, dy: number) {
       camera({ x: state.camera.x + dx, y: state.camera.y + dy })
     },

@@ -48,7 +48,7 @@ test('native clipboard preserves a fragment and IME composition does not commit 
   await page.keyboard.press('ControlOrMeta+v')
   await expect(
     page.getByRole('navigation', { name: 'Object navigation' })
-  ).toContainText('of 2')
+  ).toContainText('2 objects')
   await page.getByRole('button', { name: 'Edit text', exact: true }).click()
   await expect(text).toHaveValue('協作白板輸入法測試')
   await page.getByRole('button', { name: 'Cancel', exact: true }).click()

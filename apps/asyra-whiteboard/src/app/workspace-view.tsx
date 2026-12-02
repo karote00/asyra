@@ -266,7 +266,7 @@ export function WorkspaceView({
               aria-label="Canvas controls"
               className="pointer-events-none absolute inset-x-3 bottom-3 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 md:inset-x-4 md:bottom-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
             >
-              <div className="min-w-0 w-full max-w-48 justify-self-start">
+              <div className="min-w-0 justify-self-start">
                 <ObjectNavigation {...runtime} />
               </div>
               <div className="col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1">

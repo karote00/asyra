@@ -10,12 +10,14 @@ export function Dialog({
   label,
   onClose,
   anchor,
+  placement = 'bottom',
   returnFocus,
   children
 }: {
   label: string
   onClose(): void
   anchor?: RefObject<HTMLElement | null>
+  placement?: 'top' | 'bottom'
   returnFocus?: RefObject<HTMLElement | null>
   children: ReactNode
 }) {
@@ -48,7 +50,12 @@ export function Dialog({
         ),
         top: Math.max(
           12,
-          Math.min(target.bottom + 8, window.innerHeight - box.height - 12)
+          Math.min(
+            placement === 'top'
+              ? target.top - box.height - 8
+              : target.bottom + 8,
+            window.innerHeight - box.height - 12
+          )
         )
       })
     }
@@ -69,7 +76,7 @@ export function Dialog({
         target.focus({ preventScroll: true })
       }
     }
-  }, [anchor, returnFocus])
+  }, [anchor, placement, returnFocus])
 
   return (
     <dialog

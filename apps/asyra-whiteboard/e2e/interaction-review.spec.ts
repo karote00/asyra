@@ -43,7 +43,7 @@ test('property tooltips escape scrolling clips inside the viewport', async ({
   await page
     .getByRole('button', { name: 'Object properties', exact: true })
     .click()
-  for (const label of ['No fill', 'Edit text', 'Delete']) {
+  for (const label of ['Hide fill', 'Edit text', 'Delete']) {
     const button = page.getByRole('button', { name: label, exact: true })
 
     await button.hover()
@@ -306,7 +306,8 @@ test('transparent color and mixed selection are represented truthfully', async (
   })
   await page.goto('/')
   await rectangle(page)
-  await page.getByRole('button', { name: 'No fill', exact: true }).click()
+  await page.getByLabel('Fill hex', { exact: true }).fill('none')
+  await page.getByLabel('Fill hex', { exact: true }).press('Enter')
   await expect(page.getByLabel('Fill hex', { exact: true })).toHaveValue('none')
   await page.getByLabel('Fill hex', { exact: true }).fill('#f59e0b')
   await page.getByLabel('Fill hex', { exact: true }).press('Enter')
@@ -362,7 +363,7 @@ test('text modal contains focus and background shortcuts at short viewport heigh
   await page.keyboard.press('Delete')
   await expect(
     page.getByRole('navigation', { name: 'Object navigation' })
-  ).toContainText('of 1')
+  ).toContainText('1 objects')
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press('Tab')
     expect(

@@ -3,7 +3,7 @@ import type { LabelLayout } from '../domain/text-layout'
 import type { Assets } from '../assets/store'
 import type { EngineNeutralRenderStrategy, RenderGraphics } from '@asyra/core'
 import { setElementGeometryLocalBounds } from '@asyra/utils'
-import type { BoardValues, Point } from '../domain/model'
+import { isFillVisible, type BoardValues, type Point } from '../domain/model'
 
 const ARROW_LABEL_PADDING = { x: 4, y: 2 }
 
@@ -234,13 +234,13 @@ export const createBoardStrategy =
         g.closePath()
       }
 
-      if (data.kind === 'image') {
+      if (data.kind === 'image' && isFillVisible(data)) {
         if (!assets) {
           throw new Error('Image provider is missing')
         }
 
         g.fill(assets.get(data.assetId).fill.style)
-      } else if (data.fill !== 'none') {
+      } else if (data.kind !== 'image' && isFillVisible(data)) {
         g.fill({ color: data.fill, alpha: data.fillOpacity })
       }
 
