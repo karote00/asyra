@@ -1,5 +1,58 @@
 # Unreleased decisions
 
+## 2026-12-03 - Arrow route retracing after segment drags
+
+Standalone regression follow-up to `c6b492805`. Reproduce a top-bound rectangle
+to an upper-left ellipse port, then move a vertical segment across the target.
+The shared routing producer must remove redundant collinear excursions introduced
+where independently routed preference legs join. Bound endpoints, collision-free
+clearance, meaningful bends, free authored polylines, local waypoint persistence,
+Feature preview/cancellation and one-drag history remain unchanged.
+
+Scope is the Whiteboard route producer and its direct unit, controller and browser
+cases, Product and Project Flow contracts. Discovery is limited to segment
+intent, routed geometry, its projection/presentation consumers and Design
+interaction references. No new schema, Framework API, dependencies, unrelated UI,
+release or remote operation. Validate formal red/green geometry cases, existing
+route/interaction/work-count cases, App units/browser/build/lint, SDK build and
+installed consumers, naming/docs/security and live microscope screenshots. Close
+with a local validated commit and retain port 5198 for manual testing.
+
+Project step review: inputs are bound border endpoints, local waypoints projected
+to world space and indexed obstacles. The existing route producer owns leg
+composition and simplification before cost, midpoint and downstream geometry.
+Remove zero-length/retraced collinear legs there, preserving endpoint identity
+and only removing traversed geometry; do not shortcut across bodies or repair
+render/export individually. Use a linear stack pass, with each vertex pushed
+once and removed at most once; keep the existing per-arrow invalidation and
+unchanged-pointer/camera/style/text reuse gates. No retained cache is added.
+
+
+Formal regressions reproduced the vertical and transposed horizontal failure:
+a routed leg reached the old preference below the obstacle detour, then retraced
+the same line back to the obstacle's top clearance. A third case caught cascading
+collinear returns and duplicate vertices. Existing six focused cases passed
+before the fix. The route simplifier now reconsiders newly adjacent vertices
+until each collinear run is reduced. Every retained segment is a subset of the
+already traversed collision-free route; no new diagonal shortcut is introduced.
+The circle collision oracle checks the actual circular body rather than rejecting
+the valid perimeter port for lying inside its conservative bounding rectangle.
+
+Native browser regression imports a retained pre-drag route, moves its vertical
+segment back and forth across the ellipse five times, checks the live segment
+extent, retained port, Undo/Redo and reload, and exports through the normal PNG
+path. Reviewed live 100% and 200% corner crops and the export at APP_URL
+http://127.0.0.1:5198/, viewport 1440x1000, DPR 1; no retraced tail remains.
+Evidence is retained under tmp/whiteboard-route-retrace/.
+
+Validation: 236 App units, 84 App browser cases and 20 installed SDK consumer
+cases pass on the corrected source. App/SDK builds, App lint, naming, public-doc
+freshness and task-context checks pass. Security audit passes with existing
+transitive findings and no direct findings. Consumer tests use the installed
+Chrome channel. After artifact builds, the preview was restarted to retire stale
+dev-module instances; PID 31916 remains on port 5198. No runtime workaround or
+dependency change was needed for test-environment startup failures.
+
 ## 2026-12-03 - Draggable arrow segments
 
 Standalone follow-up to `b9d8a1b4a`. A sole selected arrow exposes each visible

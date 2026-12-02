@@ -96,7 +96,9 @@ assistive technology; this alone does not provide screen-reader canvas parity.
   them. Copy, load, publication and replay preserve the same property.
   Bound routing resolves a covered preference to the nearest clear boundary of
   the obstacle union, then routes its legs with normal clearance. Authored values
-  are not rewritten by this derived adjustment. Free arrows retain authored
+  are not rewritten by this derived adjustment. Bound leg composition removes
+  duplicate vertices and collinear retraced excursions before route cost and
+  presentation; meaningful bends and border endpoints remain. Free arrows retain authored
   polylines. Labels, picking, selection, fit and export share the prepared route.
   Only changed route inputs reroute; repeated preview positions, camera, text
   and color changes reuse it. Endpoint/label controls retain pointer priority,

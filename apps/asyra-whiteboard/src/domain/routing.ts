@@ -91,24 +91,38 @@ function simplify(points: readonly Point[]) {
   const result: Point[] = []
 
   for (const point of points) {
-    const b = result.at(-1),
-      a = result.at(-2)
+    let append = true
 
-    if (b && Math.hypot(point.x - b.x, point.y - b.y) < EPSILON) {
-      continue
-    }
+    while (result.length) {
+      const b = result.at(-1),
+        a = result.at(-2)
 
-    if (
-      a &&
-      b &&
-      Math.abs((b.x - a.x) * (point.y - b.y) - (b.y - a.y) * (point.x - b.x)) <
-        EPSILON &&
-      (b.x - a.x) * (point.x - b.x) + (b.y - a.y) * (point.y - b.y) >= 0
-    ) {
+      if (!b) {
+        break
+      }
+
+      if (Math.hypot(point.x - b.x, point.y - b.y) < EPSILON) {
+        append = false
+        break
+      }
+
+      if (
+        !a ||
+        Math.abs(
+          (b.x - a.x) * (point.y - b.y) - (b.y - a.y) * (point.x - b.x)
+        ) >= EPSILON
+      ) {
+        break
+      }
+
+      // Joined route legs can retrace a preference. Shorten only collinear
+      // traversed geometry, then reconsider the newly adjacent vertices.
       result.pop()
     }
 
-    result.push(point)
+    if (append) {
+      result.push(point)
+    }
   }
 
   return result
