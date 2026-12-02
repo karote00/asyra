@@ -37,7 +37,9 @@ the right panel to change fill and border. Select an object and drag a + handle
 to another object to connect them; drag an arrow endpoint to rebind or detach it.
 Bound connections route around objects and update during dragging. Pinch to zoom
 the canvas and scroll with two fingers to pan. Escape cancels a drag.
+Press Shift+1 to fit all objects inside the canvas, clear of the visible controls.
 Click the board title to rename it.
+Use the fill eye icon to hide/show a fill while retaining its color and opacity.
 Undo reverses your last edit. Edits save automatically; there is no confirmation
 button. Longer writes show activity, and a persistent warning exposes details and
 retry if storage fails. Reload restores the saved board. Browser storage belongs
@@ -154,6 +156,14 @@ Undo restores the previous selection and Redo restores the result.
 A drawing or marquee preview is transient. Press Escape to cancel the gesture
 without creating a document edit. Await teardown before reusing the host so
 in-flight clipboard and image operations can drain before their providers close.
+
+`fillVisible` controls fill visibility independently of `fill` and `fillOpacity`.
+For example, `editor.update([id], { fillVisible: false })` hides the fill while
+preserving its settings through Undo, autosave, reload and export. Set it to
+`true` to show the retained color. A color of `'none'` still means no color fill;
+assign a color when enabling one through the API. The UI's Show fill action
+initializes the node kind's default color for that explicit empty-color state.
+Custom node style defaults may also set `fillVisible`.
 
 - `create(kind, properties)`, `update(ids, properties)`, `remove(ids)` edit builtin
   nodes. Use `insertImage(blob)` for PNG/JPEG/WebP (up to 8 MiB), and `group(ids)` /
