@@ -1,5 +1,37 @@
 # Unreleased decisions
 
+## 2026-12-02 - Remove redundant property section headings
+
+Standalone presentation refinement after `cc72a17d2`. Audit only the inspector
+sections and their field labels: Position, Appearance, Stroke and Text repeat
+information supplied by their inputs. Remove the four visible headings, retain
+accessible section names, and preserve all distinct controls. Object opacity and
+fill opacity have different effects; color swatches and hex fields are alternative
+entry methods, so neither is removed. No property schema, capability, selection,
+command, runtime or architecture-flow semantics change.
+
+Scope is the inspector section presentation, its existing editor-chrome regression
+and current App product/decision documentation. Strengthen the formal browser
+oracle before implementation, verify the existing property editing/Undo, validation,
+mixed-selection and compact layout cases, and inspect live screenshots. Run App
+lint/type/build, SDK build/installed consumers, naming and documentation checks.
+Reuse this task's clean feature worktree and leave the preview running. Close with
+a validated local commit; no publication or remote operation.
+
+The strengthened browser test first failed with four visible headings. After the
+presentation change, all 20 editor-chrome/interaction-review cases and 20 installed
+SDK consumer cases pass. App and SDK builds, scoped lint, naming and public-doc
+freshness pass. The dependency audit passes with existing transitive findings and
+no direct findings. No dependencies changed.
+
+Reviewed live screenshots at `http://127.0.0.1:5198/`, 100% zoom: a selected
+rectangle at 1440x1000 and the compact inspector at 390x720 retain named fields,
+section separators and reachable actions without redundant headings. Test logs
+and screenshots are under `tmp/whiteboard-property-labels/`. Field editing,
+validation, Undo, mixed selections and responsive controls remain covered by the
+existing browser cases. This is a local presentation closeout; the preview stays
+available for manual testing.
+
 ## 2026-12-02 - Selection bounds and editable connection labels
 
 User-expanded scope: audit the existing Whiteboard keyboard action vocabulary

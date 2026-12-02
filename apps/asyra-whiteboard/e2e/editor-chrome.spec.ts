@@ -47,6 +47,32 @@ test('editor chrome has named SVG actions, editable durable title and compact pr
   await expect(page.locator('[data-resize-handle]')).toHaveCount(8)
   await expect(page.locator('[data-rotation-handle]')).toHaveCount(4)
   await expect(page.getByRole('heading', { name: /selected/ })).toHaveCount(0)
+  const properties = page.getByRole('complementary', {
+    name: 'Object properties'
+  })
+
+  await expect(properties.getByRole('heading')).toHaveCount(0)
+  for (const section of ['Position', 'Appearance', 'Stroke', 'Text']) {
+    await expect(
+      properties.getByRole('region', { name: section, exact: true })
+    ).toHaveCount(1)
+  }
+
+  for (const label of [
+    'X',
+    'Y',
+    'Width',
+    'Height',
+    'Rotation',
+    'Opacity',
+    'Fill opacity'
+  ]) {
+    await expect(properties.getByLabel(label, { exact: true })).toHaveCount(1)
+  }
+
+  await properties.screenshot({
+    path: info.outputPath('properties-fields.png')
+  })
   await expect(page.getByLabel('Width', { exact: true })).toHaveValue('240')
   await page.screenshot({ path: info.outputPath('editor-desktop.png') })
   await page.setViewportSize({ width: 1024, height: 768 })

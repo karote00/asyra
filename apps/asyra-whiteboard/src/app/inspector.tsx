@@ -9,8 +9,10 @@ type Session = ReturnType<typeof createSession>
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-3 border-b border-slate-100 px-4 py-3 last:border-0">
-      <h3 className="text-[11px] font-semibold text-slate-500">{title}</h3>
+    <section
+      aria-label={title}
+      className="grid gap-3 border-b border-slate-100 px-4 py-3 last:border-0"
+    >
       {children}
     </section>
   )

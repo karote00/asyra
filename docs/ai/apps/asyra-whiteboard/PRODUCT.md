@@ -281,8 +281,11 @@ with copy/open actions and explicit progress, failure and retry. Text editing is
 a focus-contained modal. Panels and dialogs omit redundant purpose headers such
 as Properties and Edit text; accessible region and input names remain available.
 The narrow inspector toggle also closes the panel, and the text dialog places its
-close action beside the editor without a separate title row. Field/section labels,
-save status and actionable errors remain visible. Popup and modal commands cannot
+close action beside the editor without a separate title row. Inspector sections
+omit visible Position, Appearance, Stroke and Text headings because their fields
+already identify those controls; section names remain accessible to assistive
+technology. Field labels, save status and actionable errors remain visible.
+Object opacity and fill opacity remain distinct editable properties. Popup and modal commands cannot
 mutate the background board. All overlays fit narrow and short desktop viewports. Sharing creates a
 shared copy; importing from a shared session opens a new local board without
 retaining room credentials. Invalid startup settings or documents report an
