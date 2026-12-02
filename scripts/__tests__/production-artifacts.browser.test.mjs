@@ -126,7 +126,7 @@ test(
     await page.getByRole('button', { name: 'Run etching' }).click()
     await expect(
       page.getByRole('row', { name: /Maximum depth/ })
-    ).toContainText('3.6 µm')
+    ).toContainText('3.600 µm')
     await page.getByRole('link', { name: 'Robot arm example' }).click()
     await expect(page.getByRole('status')).toHaveText('Local runtime ready')
     await expect(
