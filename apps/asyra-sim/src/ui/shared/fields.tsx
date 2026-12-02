@@ -1,3 +1,4 @@
+import { NumericInput } from './numeric-input'
 import { useRef, useState, type ComponentProps } from 'react'
 import type { Vec3 } from '../../domain/math'
 
@@ -6,11 +7,13 @@ export function CommittedInput({
   onCommit,
   diagnose,
   validateOnCommit = false,
+  fractionDigits,
   ...props
 }: Omit<ComponentProps<'input'>, 'value' | 'onChange'> & {
   value: string | number
   onCommit: (value: string) => void
   diagnose?: (value: string) => string
+  fractionDigits?: number
   validateOnCommit?: boolean
 }) {
   const [draft, setDraft] = useState<{
@@ -23,6 +26,7 @@ export function CommittedInput({
     setDraft(null)
   }
 
+  const Input = props.type === 'number' ? NumericInput : 'input'
   const cancelled = useRef(false)
 
   const error = draft?.source === value ? draft.error : ''
@@ -33,8 +37,9 @@ export function CommittedInput({
 
   return (
     <>
-      <input
+      <Input
         {...props}
+        {...(fractionDigits !== undefined && { fractionDigits })}
         value={draft?.source === value ? draft.text : value}
         aria-invalid={!!message || props['aria-invalid']}
         onChange={(event) => {
@@ -107,11 +112,13 @@ export function NumberField({
   label,
   value,
   onChange,
+  fractionDigits = 2,
   step = 0.01
 }: {
   label: string
   value: number
   onChange: (value: number) => void
+  fractionDigits?: number
   step?: number
 }) {
   return (
@@ -122,6 +129,7 @@ export function NumberField({
         aria-label={label}
         type="number"
         step={step}
+        fractionDigits={fractionDigits}
         value={value}
         onCommit={(text) => {
           if (text.trim() !== '' && Number.isFinite(Number(text))) {
@@ -137,11 +145,13 @@ export function VectorField({
   label,
   value,
   onChange,
+  fractionDigits = 4,
   scale = 1
 }: {
   label: string
   value: Vec3
   onChange: (value: Vec3) => void
+  fractionDigits?: number
   scale?: number
 }) {
   return (
@@ -159,6 +169,7 @@ export function VectorField({
         {value.map((entry, index) => (
           <NumberField
             key={index}
+            fractionDigits={fractionDigits}
             label={`${label} ${'XYZ'[index]}`}
             value={Number((entry * scale).toPrecision(10))}
             onChange={(next) =>

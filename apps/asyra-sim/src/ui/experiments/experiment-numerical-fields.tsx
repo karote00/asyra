@@ -24,6 +24,7 @@ export function ThresholdFields({ source }: Props) {
           min="0"
           max="20000"
           step="0.001"
+          fractionDigits={3}
           value={draft.rule.minimumClearance * 1000}
           onCommit={(text) =>
             source.changeDraft((draft) => ({
@@ -83,6 +84,7 @@ export function IntervalFields({ source }: Props) {
           {label} time (s)
           <CommittedInput
             validateOnCommit
+            fractionDigits={2}
             aria-label={`${label} time (s)`}
             type="number"
             min="0"
@@ -179,6 +181,7 @@ export function NumericalFields({ source }: Props) {
           min="0.000000001"
           max="1"
           step="any"
+          fractionDigits={2}
           value={draft.method.settings.timeTolerance}
           onCommit={(text) =>
             source.changeDraft((draft) => ({

@@ -66,17 +66,17 @@ test('E06 configures and compares two etching runs through undo, invalid edits a
   await slow.fill('0.2')
   await slow.press('Enter')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(slow).toHaveValue('0.3')
+  await expect(slow).toHaveValue('0.300')
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
-  await expect(slow).toHaveValue('0.2')
+  await expect(slow).toHaveValue('0.200')
   await page
     .getByLabel('Compare with', { exact: true })
     .selectOption({ index: 1 })
   const row = page.getByRole('row', { name: /Left undercut/ })
 
   expect(await row.locator('td').allTextContents()).toEqual([
-    '3.6 µm',
-    '2.0927 µm'
+    '3.600 µm',
+    '2.093 µm'
   ])
   await page.screenshot({ path: info.outputPath('etching-comparison.png') })
   // Hold module delivery so cancellation is deterministic even on a fast machine.
@@ -119,7 +119,7 @@ test('E06 seeks, pauses and changes playback rate with unchanged slice metrics a
 
   await page.getByLabel('Playback rate', { exact: true }).selectOption('4')
   await page.getByRole('button', { name: 'Play', exact: true }).click()
-  await expect(page.getByLabel('Process time')).not.toHaveText('6.000 s')
+  await expect(page.getByLabel('Process time')).not.toHaveText('6.00 s')
   await page.getByRole('button', { name: 'Pause', exact: true }).click()
   await seek.fill('4')
   await page.getByLabel('View scale', { exact: true }).selectOption('2')

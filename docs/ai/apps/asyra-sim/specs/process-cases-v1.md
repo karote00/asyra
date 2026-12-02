@@ -108,6 +108,15 @@ playback column beside it holds stage selection, exposure and its readings.
 On smaller screens the controls follow the viewer. The section timeline and
 workspace width are bounded on ultrawide displays. Recipe,
 saved run tools, wafer map and section measurements are available on demand.
+The wafer and the step list share the same displayed frame. The viewer shows
+the current step, its numeric reading and the condition for the next transition.
+Seconds and wafer oxide thickness use two decimal places. A positive oxide
+residue below the readout resolution stays distinct from a cleared opening.
+Section benchmark lengths use three decimal places in micrometers. The material
+field, retained evidence and editable source values keep their numerical precision.
+Wet etch ends at the recipe exposure time even when oxide remains on the
+selected die. Playback is continuous by default. Pause at each step holds the
+first frame of the next stage until the user continues.
 A fresh recipe opens paused at zero wet exposure on the center die. Play etch,
 newly retained playback and primary replay start at that instant. Play full
 process starts the full sequence with a patterned wafer above the prepared bath.

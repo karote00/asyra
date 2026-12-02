@@ -1,3 +1,4 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useSyncExternalStore } from 'react'
 import { LIVE_LIMITS } from '../../analysis/live/protocol'
 import { useExperimentField } from './experiment-context'
@@ -55,7 +56,9 @@ export function LiveObservations({ identity }: { identity: string }) {
               key={sample.time}
               className="flex justify-between gap-3 tabular-nums text-[10px]"
             >
-              <span>{sample.time.toFixed(4)} s</span>
+              <span className="tabular-nums">
+                {formatSeconds(sample.time)} s
+              </span>
 
               <span>
                 {outcome}

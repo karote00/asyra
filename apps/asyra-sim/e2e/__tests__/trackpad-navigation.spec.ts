@@ -91,7 +91,7 @@ test('two-finger scrolling matches pinch zoom without panning or changing page s
   await expect(page.getByLabel('Object name')).toHaveValue('fixture post')
   await expect(
     page.getByLabel('Mount position (m) X', { exact: true })
-  ).toHaveValue('-0.75')
+  ).toHaveValue('-0.750000')
   await canvas.screenshot({ path: info.outputPath('pinch-zoom.png') })
   // Scrolling the inspector must not move the scene behind it.
   await page.getByText('Mount rotation', { exact: true }).click()

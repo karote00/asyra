@@ -10,6 +10,9 @@ export interface DisplayUnits {
   angleUnit: 'rad' | 'deg'
 }
 
+export const lengthFractionDigits = (unit: DisplayUnits['lengthUnit']) =>
+  unit === 'mm' ? 3 : 6
+
 export function useDisplayUnits(source: ReadonlyView<DisplayUnits>) {
   const lengthUnit = useViewValue(source, (value) => value.lengthUnit)
 

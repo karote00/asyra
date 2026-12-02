@@ -1,3 +1,4 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useState } from 'react'
 import { useLithography } from './use-lithography'
 import { WorkspaceHeader } from '../shell/workspace-header'
@@ -96,10 +97,6 @@ function Experiment({
   }
 
   function transferControls() {
-    if (!run) {
-      return null
-    }
-
     if (transfer?.error) {
       return <p className="text-xs text-sim-secondary">{transfer.error}</p>
     }
@@ -154,7 +151,8 @@ function Experiment({
             <Inspection
               placement={placement}
               onPlacementError={onPlacementError}
-              key={run?.id ?? 'setup'}
+              busy={busy}
+              onRun={execute}
               recipe={run?.source ?? recipe}
               run={run}
               autoPlay={!!run && run.id === autoplay}
@@ -169,12 +167,10 @@ function Experiment({
                   : undefined
               }
             >
-              {run && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-sim-divider px-4 py-3">
-                  <h3 className="mr-1">Wafer etch</h3>
-                  {transferControls()}
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-2 border-t border-sim-divider px-4 py-2">
+                <h3 className="mr-1">Wafer etch</h3>
+                {transferControls()}
+              </div>
             </Inspection>
           </div>
           <aside className="contents lg:block lg:space-y-4 lg:rounded-lg lg:border lg:border-sim-divider lg:bg-sim-surface lg:p-4">
@@ -220,28 +216,31 @@ function Experiment({
                   edit={edit}
                 />
               </form>
-              {runs.length > 0 && (
-                <label>
-                  Retained exposure
-                  <select
-                    value={run?.id ?? ''}
-                    onChange={(e) => selectRun(e.target.value)}
-                  >
-                    <option value="">Edit source placement</option>
-                    {runs.map((r, i) => (
-                      <option value={r.id} key={r.id}>
-                        {'Run ' +
-                          (i + 1) +
-                          ' - ' +
-                          (r.source.velocity ? 'Scan' : 'Stationary') +
-                          ' - ' +
-                          r.source.exposure +
-                          ' s'}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label>
+                Retained exposure
+                <select
+                  disabled={!runs.length}
+                  value={run?.id ?? ''}
+                  onChange={(e) => selectRun(e.target.value)}
+                >
+                  <option value="">
+                    {runs.length
+                      ? 'Edit source placement'
+                      : 'No saved exposures'}
+                  </option>
+                  {runs.map((r, i) => (
+                    <option value={r.id} key={r.id}>
+                      {'Run ' +
+                        (i + 1) +
+                        ' - ' +
+                        (r.source.velocity ? 'Scan' : 'Stationary') +
+                        ' - ' +
+                        formatSeconds(r.source.exposure) +
+                        ' s'}
+                    </option>
+                  ))}
+                </select>
+              </label>
               {error && (
                 <p role="alert" className="text-sm">
                   {error}

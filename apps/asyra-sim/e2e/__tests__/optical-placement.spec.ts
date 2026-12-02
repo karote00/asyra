@@ -24,7 +24,7 @@ test('commits and undoes one head gesture within the supported optical plane', a
   await expect(input).not.toHaveValue('-0.48')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(input).toHaveValue('-0.48')
-  await expect(page.getByLabel('Head height (µm)')).toHaveValue('8')
+  await expect(page.getByLabel('Head height (µm)')).toHaveValue('8.00')
   await page.mouse.move(x, y)
   await page.mouse.down()
   await page.mouse.move(x + 26, y + 10)

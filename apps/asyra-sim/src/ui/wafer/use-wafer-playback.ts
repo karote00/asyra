@@ -12,6 +12,14 @@ const stripStart = rinseStart + 2
 const endTime = stripStart + 2
 const framesPerSecond = 24
 
+const stageWindow: Record<ProcessStage, readonly [number, number]> = {
+  mask: [0, loadStart],
+  load: [loadStart, bathStart],
+  etch: [bathStart, rinseStart],
+  rinse: [rinseStart, stripStart],
+  strip: [stripStart, endTime]
+}
+
 function sample(time: number) {
   if (time < loadStart) {
     return { time, stage: 'mask' as const, fraction: 0 }
@@ -69,6 +77,8 @@ export function useWaferPlayback(
   autoStart: boolean,
   speed: number,
   setSpeed: (rate: number) => void,
+  pauseAtSteps: boolean,
+  setPauseAtSteps: (enabled: boolean) => void,
   acknowledge: () => void
 ) {
   const [clock] = useState(
@@ -85,19 +95,24 @@ export function useWaferPlayback(
     sample(hasRun && !autoStart ? endTime : bathStart)
   )
   const [playing, setPlaying] = useState(false)
+  const [waitingAtStep, setWaitingAtStep] = useState(false)
   const pause = useCallback(() => {
     clock.pause()
     setPlaying(false)
   }, [clock])
   const playFrom = useCallback(
-    (from: number, rate: number) => {
-      setFrame(sample(from))
+    (from: number, rate: number, stopAtNextStep: boolean) => {
+      const start = sample(from)
+      const stop = stopAtNextStep ? stageWindow[start.stage][1] : endTime
+
+      setWaitingAtStep(false)
+      setFrame(start)
       setPlaying(true)
       let last = -1
 
       clock.play(
         from / rate,
-        endTime / rate,
+        stop / rate,
         (time) => {
           const tick = Math.floor(time * rate * framesPerSecond)
 
@@ -107,7 +122,8 @@ export function useWaferPlayback(
           }
         },
         () => {
-          setFrame(sample(endTime))
+          setFrame(sample(stop))
+          setWaitingAtStep(stop < endTime)
           setPlaying(false)
         }
       )
@@ -118,12 +134,12 @@ export function useWaferPlayback(
   useEffect(() => {
     if (autoStart && hasRun) {
       if (!document.hidden) {
-        playFrom(bathStart, speed)
+        playFrom(bathStart, speed, pauseAtSteps)
       }
 
       acknowledge()
     }
-  }, [autoStart, hasRun, playFrom, acknowledge, speed])
+  }, [autoStart, hasRun, playFrom, acknowledge, speed, pauseAtSteps])
   useEffect(() => {
     const hide = () => {
       if (document.hidden) {
@@ -142,23 +158,58 @@ export function useWaferPlayback(
   const materialFrame =
     deferredFrame.stage === frame.stage ? deferredFrame : frame
   const playTime = frame.time
+  const [start, end] = stageWindow[materialFrame.stage]
 
   function seek(stage: ProcessStage, fraction = 0) {
     pause()
+    setWaitingAtStep(false)
     const time = timeAt(stage, fraction)
 
     setFrame(stage === 'etch' ? { time, stage, fraction } : sample(time))
   }
 
+  function play() {
+    // Scrubbing can leave the last wet-etch frame displayed at the rinse boundary.
+    if (
+      pauseAtSteps &&
+      playTime < endTime &&
+      playTime === stageWindow[frame.stage][1]
+    ) {
+      setFrame(sample(playTime))
+      setWaitingAtStep(true)
+
+      return
+    }
+
+    playFrom(playTime === endTime ? bathStart : playTime, speed, pauseAtSteps)
+  }
+
   function changeSpeed(rate: number) {
     setSpeed(rate)
     if (playing) {
-      playFrom(playTime, rate)
+      playFrom(playTime, rate, pauseAtSteps)
+    }
+  }
+
+  function changeStepMode(enabled: boolean) {
+    setPauseAtSteps(enabled)
+    setWaitingAtStep(false)
+    if (playing) {
+      playFrom(playTime, speed, enabled)
     }
   }
 
   return {
     ...frame,
+    stepProgress:
+      materialFrame.time === end
+        ? 100
+        : Math.min(
+            99,
+            Math.round(((materialFrame.time - start) / (end - start)) * 100)
+          ),
+    waitingAtStep,
+    changeStepMode,
     materialFrame,
     etchantOpacity: remainingOpacity(
       materialFrame.time,
@@ -175,8 +226,8 @@ export function useWaferPlayback(
 
     atEtchStart: playTime === bathStart,
 
-    playFromLoading: () => playFrom(0, speed),
+    playFromLoading: () => playFrom(0, speed, pauseAtSteps),
 
-    play: () => playFrom(playTime === endTime ? bathStart : playTime, speed)
+    play
   }
 }

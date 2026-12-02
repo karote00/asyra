@@ -247,14 +247,14 @@ test('previews, accepts, edits, undoes and reopens complete original part geomet
   for (const axis of ['X', 'Y', 'Z']) {
     await expect(
       reference.getByLabel(`Visual scale ${axis}`, { exact: true })
-    ).toHaveValue('1')
+    ).toHaveValue('1.000000')
   }
 
   await reference.getByLabel('Visual scale X', { exact: true }).fill('0.5')
   await reference.getByLabel('Visual scale X', { exact: true }).press('Enter')
   await expect(
     reference.getByLabel('Visual scale X', { exact: true })
-  ).toHaveValue('0.5')
+  ).toHaveValue('0.500000')
   await expect(page.locator('.viewport-summary')).toContainText(
     '12 analysis parts'
   )
@@ -293,7 +293,7 @@ test('previews, accepts, edits, undoes and reopens complete original part geomet
   await page.locator('.visual-bindings > summary').click()
   await expect(
     reference.getByLabel('Visual scale X', { exact: true })
-  ).toHaveValue('0.5')
+  ).toHaveValue('0.500000')
   await page.screenshot({ path: info.outputPath('visual-reopened.png') })
   await info.attach('review-state.json', {
     contentType: 'application/json',
@@ -459,11 +459,11 @@ test('shared transform preview rotates and scales an original part without histo
 
   await expect(
     binding.getByLabel('Visual scale X', { exact: true })
-  ).toHaveValue('2')
+  ).toHaveValue('2.000000')
   await binding.getByText('Visual rotation', { exact: true }).click()
   await expect(
     binding.getByLabel('Visual rotation (deg)', { exact: true })
-  ).toHaveValue('45')
+  ).toHaveValue('45.00')
   await page.screenshot({
     path: info.outputPath('rotated-scaled-reopened.png')
   })

@@ -103,6 +103,9 @@ export function useLithography(runtime: SimRuntime, session: ProjectSession) {
     }
 
     running.current = true
+    // A retained result is published before the running animation is selected.
+    // Hold the current view until the new run and its playback mode are ready.
+    select(run?.id ?? '')
     setBusy(true)
     setConfirm(false)
     await perform(async () => {

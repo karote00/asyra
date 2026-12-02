@@ -3,6 +3,7 @@ import { VectorField } from '../shared/fields'
 import { RotationFields } from './rotation-fields'
 import {
   useBodyPose,
+  lengthFractionDigits,
   useDisplayUnits,
   type BodySource,
   type DisplayUnits
@@ -29,6 +30,7 @@ export function MountFields({
         label={`Mount position (${lengthUnit})`}
         value={pose.position}
         scale={lengthScale}
+        fractionDigits={lengthFractionDigits(lengthUnit)}
         onChange={(position) =>
           update({
             pose: { ...pose, position }

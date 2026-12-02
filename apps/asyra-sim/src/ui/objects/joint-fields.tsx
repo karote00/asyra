@@ -2,6 +2,7 @@ import type { Body } from '../../domain/workcell'
 import { NumberField, VectorField } from '../shared/fields'
 import {
   useBodyJoint,
+  lengthFractionDigits,
   useDisplayUnits,
   type BodySource,
   type DisplayUnits
@@ -21,6 +22,9 @@ export function JointFields({
 
   const { lengthUnit, angleUnit, lengthScale, angleScale } =
     useDisplayUnits(units)
+
+  const distanceDigits = lengthFractionDigits(lengthUnit)
+  const angleDigits = angleUnit === 'rad' ? 4 : 2
 
   return (
     <details open={joint.kind !== 'fixed'}>
@@ -65,6 +69,9 @@ export function JointFields({
           {(['min', 'value', 'max'] as const).map((key) => (
             <NumberField
               key={key}
+              fractionDigits={
+                joint.kind === 'revolute' ? angleDigits : distanceDigits
+              }
               label={`Joint ${key} (${joint.kind === 'revolute' ? angleUnit : lengthUnit})`}
               value={Number(
                 (

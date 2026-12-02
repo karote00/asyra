@@ -1,4 +1,10 @@
 import {
+  formatMeasurement,
+  formatOxideThickness
+} from '../../presentation/format-measurement'
+import { NumericInput } from '../shared/numeric-input'
+import { formatSeconds } from '../../presentation/format-seconds'
+import {
   waferMaskMaterial,
   openingSizeLabel
 } from '../shared/process-materials'
@@ -37,13 +43,12 @@ import {
 import { DieSurface } from './die-surface'
 import { MeasurementStudy } from './measurement-study'
 import { WaferTimeStudy } from './time-study'
+import { waferStageGuide } from './stage-guide'
 import { useWaferPlayback } from './use-wafer-playback'
 
 const panel = 'border-t border-sim-divider bg-sim-surface px-4 py-3'
 
 const noop = () => undefined
-
-const fmt = (v: number) => Number(v.toFixed(2))
 
 function numericRows(text: string, width: number) {
   if (text.length > 32000) {
@@ -220,8 +225,8 @@ function WitnessPanel({ run, site }: { run: WaferRun; site: EtchedDie }) {
         <div>
           <output>
             {report.points.length} measurements - RMS residual{' '}
-            {fmt(report.rmsNm)} nm - mean signed residual {fmt(report.meanNm)}{' '}
-            nm
+            {formatMeasurement(report.rmsNm)} nm - mean signed residual{' '}
+            {formatMeasurement(report.meanNm)} nm
           </output>
           <button
             className="ml-2"
@@ -248,6 +253,8 @@ interface WaferInspectionProps {
   saving: boolean
   speed: number
   setSpeed: (rate: number) => void
+  pauseAtSteps: boolean
+  setPauseAtSteps: (enabled: boolean) => void
   showEtchant: boolean
   setShowEtchant: (show: boolean) => void
   sourceControl: React.ReactNode
@@ -285,6 +292,8 @@ function WaferViewer({
   speed,
   setSpeed,
   sourceControl,
+  pauseAtSteps,
+  setPauseAtSteps,
   showEtchant,
   setShowEtchant,
   acknowledge,
@@ -317,6 +326,8 @@ function WaferViewer({
     autoStart,
     speed,
     setSpeed,
+    pauseAtSteps,
+    setPauseAtSteps,
     acknowledge
   )
   const { stage, fraction: portion } = playback.materialFrame
@@ -327,6 +338,8 @@ function WaferViewer({
   const site = sites[index]
   const travel = site.travelNm * portion,
     remaining = oxideRemaining(recipe.oxideNm, travel, 0)
+  const elapsed = formatSeconds(recipe.seconds * portion)
+  const duration = formatSeconds(recipe.seconds)
   let playLabel = playback.atEtchStart ? 'Play etch' : 'Resume process'
 
   if (saving) {
@@ -335,6 +348,8 @@ function WaferViewer({
     playLabel = 'Pause process'
   } else if (playback.finished) {
     playLabel = 'Replay etch'
+  } else if (playback.waitingAtStep) {
+    playLabel = 'Continue process'
   }
 
   const section = useFilmSection(recipe, cut, travel)
@@ -360,6 +375,18 @@ function WaferViewer({
   const stripAction = recipe.opticalTransfer
     ? 'Removing transfer mask'
     : 'Removing photoresist'
+  const stages = useMemo(() => waferStageGuide(recipe), [recipe])
+  const stepIndex = stages.findIndex((step) => step.id === stage)
+  const step = stages[stepIndex]
+  let explanation = step.reason
+
+  if (playback.finished) {
+    explanation =
+      remaining > 0
+        ? `The mask is gone. ${formatOxideThickness(remaining)} nm of oxide remains at the openings on this die.`
+        : 'The mask is gone. Silicon is exposed at the openings on this die.'
+  }
+
   const equipment = stage === 'mask' || stage === 'load'
   const sceneTitle = {
     mask: 'Wafer above the bath',
@@ -388,11 +415,18 @@ function WaferViewer({
         <div className="min-w-0">
           <div className="flex min-h-[49px] items-center justify-between gap-2 border-b border-sim-divider bg-sim-raised px-[22px] py-2 max-[700px]:px-3">
             <div>
-              <h2 className="text-sm font-[650]">{sceneTitle}</h2>
-              <p className="mt-0.5 text-[10px] text-sim-muted">
-                {equipment
-                  ? `Ø ${recipe.diameterMm} mm wafer`
-                  : `Die (${site.x}, ${site.y}) mm - 32 × 22 µm mask field`}
+              <div className="flex items-baseline gap-2">
+                <span className="text-[11px] font-semibold tabular-nums text-sim-selected-text">
+                  Step {stepIndex + 1}/{stages.length}
+                </span>
+                <h2 className="text-sm font-[650]">{sceneTitle}</h2>
+              </div>
+              <p className="mt-0.5 text-[11px] text-sim-secondary">
+                <span aria-label="Step transition">
+                  {playback.finished
+                    ? 'Inspect the etched pattern.'
+                    : step.next}
+                </span>
                 {transferredSize && (
                   <span className="block">
                     Transferred opening{' '}
@@ -403,18 +437,19 @@ function WaferViewer({
                 )}
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              {sourceControl}
-              {!equipment && (
-                <button
-                  aria-pressed={cutaway}
-                  className="touch-manipulation text-xs aria-pressed:border-sim-focus aria-pressed:bg-sim-selected aria-pressed:text-sim-selected-text"
-                  onClick={() => setCutaway((value) => !value)}
-                >
-                  Cutaway
-                </button>
-              )}
-            </div>
+            <span className="ml-auto hidden text-xs text-sim-muted md:inline">
+              {equipment
+                ? `Ø ${recipe.diameterMm} mm wafer`
+                : `Die (${site.x}, ${site.y}) mm - 32 × 22 µm mask field`}
+            </span>
+            <button
+              disabled={equipment}
+              aria-pressed={!equipment && cutaway}
+              className="shrink-0 touch-manipulation text-xs aria-pressed:border-sim-focus aria-pressed:bg-sim-selected aria-pressed:text-sim-selected-text"
+              onClick={() => setCutaway((value) => !value)}
+            >
+              Cutaway
+            </button>
           </div>
           <div
             role="group"
@@ -476,12 +511,12 @@ function WaferViewer({
           disabled={saving || autoStart}
           aria-busy={saving}
           aria-label="Process playback"
-          className="m-0 grid min-w-0 content-start gap-4 border-0 px-4 py-4 sm:px-5 lg:border-l lg:border-sim-divider lg:p-5"
+          className="m-0 grid min-w-0 content-start gap-2 border-0 px-4 py-3 sm:px-5 lg:gap-3 lg:border-l lg:border-sim-divider lg:p-5"
         >
           <h3 className="hidden text-sm lg:block">Process playback</h3>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-[9.5rem_minmax(0,max-content)] items-center gap-2">
             <button
-              className="border-sim-accent bg-sim-accent text-white hover:bg-sim-accent-hover"
+              className="min-h-9 whitespace-nowrap border-sim-accent bg-sim-accent text-white hover:bg-sim-accent-hover"
               onClick={playback.playing ? playback.pause : playback.play}
             >
               <span aria-hidden="true" className="mr-2">
@@ -489,7 +524,16 @@ function WaferViewer({
               </span>
               {playLabel}
             </button>
-            <label className="flex-row items-center gap-1.5">
+            <button
+              type="button"
+              className="min-h-9 px-2 text-xs"
+              onClick={playback.playFromLoading}
+            >
+              Play full process
+            </button>
+          </div>
+          <div className="grid max-w-[30rem] grid-cols-[4rem_minmax(0,1fr)_minmax(0,1fr)] items-start gap-x-3 gap-y-1 text-xs text-sim-secondary">
+            <label className="gap-1">
               Speed
               <select
                 aria-label="Playback speed"
@@ -503,74 +547,106 @@ function WaferViewer({
                 ))}
               </select>
             </label>
+            <div className="grid gap-1">
+              <label htmlFor="wafer-exposure">Bath exposure</label>
+              <output
+                aria-label="Wet etch time"
+                aria-live="off"
+                className="font-semibold tabular-nums text-sim-text"
+              >
+                <span
+                  className="inline-block text-right"
+                  style={{ minWidth: duration.length + 'ch' }}
+                >
+                  {elapsed}
+                </span>{' '}
+                s<span className="sr-only"> of wet etching</span>
+              </output>
+            </div>
+            <div className="grid gap-1 text-right">
+              <span className="text-[11px] font-semibold">Oxide remaining</span>
+              <strong className="tabular-nums text-sim-text">
+                {formatOxideThickness(remaining)} nm
+              </strong>
+            </div>
+            <input
+              id="wafer-exposure"
+              type="range"
+              className="col-span-3 py-1 accent-sim-accent"
+              aria-valuetext={
+                formatSeconds(recipe.seconds * playback.fraction) + ' s'
+              }
+              min="0"
+              max="1"
+              step="0.005"
+              value={playback.fraction}
+              onChange={(e) => playback.seek('etch', Number(e.target.value))}
+            />
           </div>
-          <button
-            type="button"
-            className="w-fit text-xs"
-            onClick={playback.playFromLoading}
-          >
-            Play full process
-          </button>
+          <label className="flex-row items-center gap-2 border-t border-sim-divider pt-2">
+            Playback source
+            {sourceControl}
+          </label>
           <div
             role="group"
             aria-label="Process stages"
             className="flex flex-wrap gap-1 lg:grid lg:gap-0.5"
           >
-            {(
-              [
-                [
-                  'mask',
-                  recipe.opticalTransfer
-                    ? 'Transferred mask'
-                    : 'Patterned resist',
-                  recipe.opticalTransfer ? 'Mask' : 'Resist'
-                ],
-                ['load', 'Immerse wafer', 'Immerse'],
-                ['etch', 'Wet etch', 'Etch'],
-                ['rinse', 'Rinse', 'Rinse'],
-                ['strip', 'After strip', 'Strip']
-              ] as const
-            ).map(([id, label, short], index) => (
-              <button
-                key={id}
-                aria-label={label}
-                aria-pressed={stage === id}
-                className="group flex items-center gap-3 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-left text-xs text-sim-secondary hover:bg-sim-hover aria-pressed:bg-sim-selected aria-pressed:font-semibold aria-pressed:text-sim-selected-text lg:min-h-8"
-                onClick={() => playback.seek(id)}
-              >
-                <span
-                  aria-hidden="true"
-                  className="hidden size-5 items-center justify-center rounded-full border border-sim-border text-[10px] tabular-nums group-aria-pressed:border-sim-accent lg:inline-flex"
+            {stages.map(({ id, label, short }, index) => {
+              const active = stage === id
+              const action =
+                id === 'strip' && active && !playback.finished
+                  ? `Remove ${maskMaterial.label.toLowerCase()}`
+                  : label
+
+              return (
+                <button
+                  key={id}
+                  aria-label={action}
+                  aria-pressed={active}
+                  aria-current={active ? 'step' : undefined}
+                  className="group flex transition-none items-center gap-3 rounded-md border border-transparent bg-transparent px-2 py-1.5 text-left text-xs font-medium text-sim-secondary hover:bg-sim-hover aria-pressed:border-sim-focus aria-pressed:bg-sim-selected aria-pressed:text-sim-selected-text lg:min-h-8"
+                  onClick={() => playback.seek(id)}
                 >
-                  {index + 1}
-                </span>
-                <span className="sm:hidden">{short}</span>
-                <span className="max-sm:hidden">{label}</span>
-              </button>
-            ))}
+                  <span
+                    aria-hidden="true"
+                    className="hidden size-5 items-center justify-center rounded-full border border-sim-border text-[10px] tabular-nums group-aria-pressed:border-sim-accent lg:inline-flex"
+                  >
+                    {index + 1}
+                  </span>
+                  <span className="sm:hidden">{short}</span>
+                  <span className="max-sm:hidden">{action}</span>
+                  {active && (
+                    <span
+                      aria-hidden="true"
+                      className="ml-auto hidden text-[11px] tabular-nums lg:inline"
+                    >
+                      {stage === 'etch'
+                        ? `${elapsed} / ${duration} s`
+                        : `${playback.stepProgress}%`}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
-          <div className="w-full max-w-[30rem] border-t border-sim-divider pt-3">
-            <label>
-              Bath exposure
+          <div className="grid gap-1.5 border-t border-sim-divider pt-2">
+            <p
+              role="status"
+              aria-label="Step explanation"
+              aria-atomic="true"
+              className="min-h-12 text-xs leading-4 text-sim-secondary"
+            >
+              {explanation}
+            </p>
+            <label className="w-fit cursor-pointer flex-row items-center gap-2 py-1">
               <input
-                type="range"
-                className="accent-sim-accent"
-                aria-label="Bath exposure"
-                min="0"
-                max="1"
-                step="0.005"
-                value={playback.fraction}
-                onChange={(e) => playback.seek('etch', Number(e.target.value))}
+                type="checkbox"
+                checked={pauseAtSteps}
+                onChange={(e) => playback.changeStepMode(e.target.checked)}
               />
+              Pause at each step
             </label>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-sim-secondary">
-              <output aria-label="Wet etch time" aria-live="off">
-                {fmt(recipe.seconds * portion)} s of wet etching
-              </output>
-              <span>
-                <strong>{fmt(remaining)} nm</strong> oxide remaining
-              </span>
-            </div>
           </div>
         </fieldset>
       </section>
@@ -615,8 +691,8 @@ function WaferViewer({
                 aria-live="off"
                 className="mt-2 block text-xs tabular-nums"
               >
-                Selected {fmt(remaining)} nm - Center{' '}
-                {fmt(
+                Selected {formatOxideThickness(remaining)} nm - Center{' '}
+                {formatOxideThickness(
                   oxideRemaining(
                     recipe.oxideNm,
                     sites[center].travelNm * portion,
@@ -626,9 +702,8 @@ function WaferViewer({
                 nm
               </output>
               <p className="mt-2 text-xs text-sim-muted">
-                At {fmt(recipe.seconds * portion)} s, {openCount} /{' '}
-                {sites.length} dies cleared at their mask openings. Green marks
-                exposed silicon.
+                At {elapsed} s, {openCount} / {sites.length} dies cleared at
+                their mask openings. Green marks exposed silicon.
               </p>
               <p className="mt-1 text-xs text-sim-muted">
                 Rates vary with distance from the center. Bath flow is outside
@@ -668,8 +743,8 @@ function WaferViewer({
                     cut={cut}
                   />
                   <p className="text-xs text-sim-muted">
-                    {fieldWidth} µm across at Y = {fmt(cut)} µm - initial oxide{' '}
-                    {recipe.oxideNm} nm
+                    {fieldWidth} µm across at Y = {formatMeasurement(cut)} µm -
+                    initial oxide {formatMeasurement(recipe.oxideNm)} nm
                   </p>
                 </div>
               </div>
@@ -685,7 +760,7 @@ function WaferViewer({
           </div>
           <div>
             <dt className="text-xs text-sim-muted">Top lateral travel</dt>
-            <dd>{fmt(travel)} nm</dd>
+            <dd>{formatMeasurement(travel)} nm</dd>
           </div>
         </dl>
         <p className="mx-4 mt-2 text-xs text-sim-muted">
@@ -708,6 +783,7 @@ function Experiment({
   const model = useWaferExperiment(runtime, revision)
   const [speed, setSpeed] = useState(1)
   const [showEtchant, setShowEtchant] = useState(true)
+  const [pauseAtSteps, setPauseAtSteps] = useState(false)
 
   if (!model) {
     return <p>Opening wafer project…</p>
@@ -726,17 +802,19 @@ function Experiment({
         setShowEtchant={setShowEtchant}
         speed={speed}
         setSpeed={setSpeed}
+        pauseAtSteps={pauseAtSteps}
+        setPauseAtSteps={setPauseAtSteps}
         sourceControl={
-          run ? (
-            <select
-              aria-label="Playback source"
-              value={inspected ? 'retained' : 'recipe'}
-              onChange={(e) => model.setPreview(e.target.value === 'recipe')}
-            >
-              <option value="recipe">Current recipe</option>
-              <option value="retained">Retained run</option>
-            </select>
-          ) : null
+          <select
+            aria-label="Playback source"
+            className="w-auto text-xs disabled:opacity-60"
+            disabled={!run}
+            value={inspected ? 'retained' : 'recipe'}
+            onChange={(e) => model.setPreview(e.target.value === 'recipe')}
+          >
+            <option value="recipe">Current recipe</option>
+            <option value="retained">Retained run</option>
+          </select>
         }
         autoStart={Boolean(inspected && inspected.id === model.autoplayRun)}
         acknowledge={model.acknowledgePlayback}
@@ -757,19 +835,24 @@ function Experiment({
               pattern.
             </p>
             <div className="grid grid-cols-2 gap-3">
-              {recipeFields.map(([key, label]) => (
-                <label key={key}>
-                  {label}
-                  <input
-                    disabled={model.busy}
-                    type="number"
-                    step="any"
-                    value={draft[key] ?? recipe[key]}
-                    onChange={(e) => model.edit(key, e.target.value)}
-                    onBlur={model.commit}
-                  />
-                </label>
-              ))}
+              {recipeFields.map(([key, label]) => {
+                const fractionDigits = key === 'diameterMm' ? 0 : 2
+
+                return (
+                  <label key={key}>
+                    {label}
+                    <NumericInput
+                      fractionDigits={fractionDigits}
+                      disabled={model.busy}
+                      type="number"
+                      step="any"
+                      value={draft[key] ?? recipe[key]}
+                      onChange={(e) => model.edit(key, e.target.value)}
+                      onBlur={model.commit}
+                    />
+                  </label>
+                )
+              })}
             </div>
             {recipe.measurementMap && (
               <p className="mt-2 text-xs text-sim-secondary">
@@ -848,16 +931,16 @@ function Experiment({
                 >
                   {model.runs.map((r, i) => (
                     <option value={r.id} key={r.id}>
-                      Run {i + 1} - {r.source.seconds} s
+                      Run {i + 1} - {formatSeconds(r.source.seconds)} s
                     </option>
                   ))}
                 </select>
               </label>
               <p className="mt-2 text-xs text-sim-secondary">
-                {run.source.oxideNm} nm oxide -{' '}
+                {formatMeasurement(run.source.oxideNm)} nm oxide -{' '}
                 {run.source.measurementMap
                   ? 'Coordinate rate field'
-                  : `${run.source.centerRate} to ${run.source.edgeRate} nm/min`}{' '}
+                  : `${formatMeasurement(run.source.centerRate)} to ${formatMeasurement(run.source.edgeRate)} nm/min`}{' '}
                 - {run.source.rateSource}
               </p>
               <button

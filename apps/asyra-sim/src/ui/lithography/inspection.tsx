@@ -1,5 +1,13 @@
+import { formatMeasurement } from '../../presentation/format-measurement'
+import { formatSeconds } from '../../presentation/format-seconds'
 import { transferMask } from '../shared/process-materials'
-import { useEffect, useRef, useState, useMemo, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  useMemo,
+  type ReactNode
+} from 'react'
 import type { PlacementActions } from '../../features/optical-placement'
 import { PlaybackClock } from '@asyra/simulation'
 import type { OpticalRun } from '../../analysis/lithography/process'
@@ -20,16 +28,14 @@ const ends = durations.map((_, i) =>
 )
 const end = ends[3]
 
-const fmt = (v: number) => Number(v.toFixed(2))
-
 const action =
   'bg-sim-accent font-semibold text-white hover:bg-sim-accent-hover'
 
 const captions = [
   'The projection heads direct light toward the resist.',
-  'The resist absorbs light. A rust tint marks where the material starts to react.',
-  'The rust tint shows where the developer can dissolve the resist more easily. The film is still intact.',
-  'The light is off. The blue developer dissolves the film from the surface down.'
+  'The resist absorbs light and starts to turn rust-colored.',
+  'The film is intact. The rust-colored resist dissolves more easily.',
+  'Light is off. Blue developer dissolves the resist from the surface.'
 ]
 
 const fieldCaptions = [
@@ -43,6 +49,8 @@ export function Inspection({
   recipe,
   run,
   autoPlay,
+  onRun,
+  busy,
   onMove,
   placement,
   onPlacementError
@@ -53,11 +61,14 @@ export function Inspection({
   recipe: OpticalRecipe
   run?: OpticalRun
   autoPlay: boolean
+  onRun: () => Promise<void>
+  busy: boolean
   onMove?: (i: number, h: OpticalHead) => void
 }) {
   const [time, setTime] = useState(run && !autoPlay ? end : 0),
     [speed, setSpeed] = useState(1),
     [playing, setPlaying] = useState(false)
+  const [inspecting, setInspecting] = useState(false)
   const [fields, setFields] = useState(false)
   const [plan, setPlan] = useState(false)
   const [clock] = useState(
@@ -80,6 +91,8 @@ export function Inspection({
   }
 
   function start(from: number, rate: number) {
+    cursor.current = from
+    setTime(from)
     setPlan(false)
     setPlaying(true)
     clock.play(
@@ -95,9 +108,14 @@ export function Inspection({
     )
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    setSpeed(1)
+    setFields(false)
+    setPlan(false)
     if (autoPlay && run) {
       start(0, 1)
+    } else {
+      seek(run ? end : 0)
     }
 
     return () => clock.pause()
@@ -155,6 +173,8 @@ export function Inspection({
       : 0
   const lightBlend = next && next.time <= shutterTime ? position - index : 0
   const developing = stage === 3
+  const stageCaption =
+    fields && !developing ? fieldCaptions[stage] : captions[stage]
   const dt = developing ? portion * recipe.development : 0
   const profile = useMemo(() => {
     if (!run || !developing) {
@@ -172,21 +192,21 @@ export function Inspection({
       residual: optics.thickness - Math.max(...depths),
       widths: rows.map((spans) =>
         spans.length === 1
-          ? fmt(spans[0][1] - spans[0][0]) + ' µm'
+          ? formatMeasurement(spans[0][1] - spans[0][0]) + ' µm'
           : spans.length + ' openings'
       )
     }
   }, [run, developing, dt])
   const reading = useMemo(() => {
-    if (!frame || !next) {
-      return 'Run lithography to watch the resist change, or drag a projection head to reposition it.'
+    if (!inspecting || !frame || !next) {
+      return ''
     }
 
     if (profile) {
       return (
-        fmt(dt) +
+        formatSeconds(dt) +
         ' s development - thinnest remaining resist ' +
-        fmt(profile.residual * 1000) +
+        formatMeasurement(profile.residual * 1000) +
         ' nm'
       )
     }
@@ -204,15 +224,25 @@ export function Inspection({
     }
 
     if (stage === 0) {
-      return 'Peak irradiance ' + fmt(peak) + ' W/m²'
+      return 'Peak irradiance ' + formatMeasurement(peak) + ' W/m²'
     }
 
     if (stage === 1) {
-      return 'Peak absorbed power density ' + fmt(peak / 1e6) + ' MW/m³'
+      return (
+        'Peak absorbed power density ' +
+        formatMeasurement(peak / 1e6) +
+        ' MW/m³'
+      )
     }
 
-    return fmt(exposureTime) + ' s exposure - peak dose ' + fmt(peak) + ' J/m²'
+    return (
+      formatSeconds(exposureTime) +
+      ' s exposure - peak dose ' +
+      formatMeasurement(peak) +
+      ' J/m²'
+    )
   }, [
+    inspecting,
     frame,
     next,
     stage,
@@ -234,6 +264,7 @@ export function Inspection({
         <span className="text-xs text-sim-muted">Positive resist - 800 nm</span>
       </div>
       <OpticalScene
+        key={run?.id ?? 'setup'}
         placement={placement}
         onPlacementError={onPlacementError}
         recipe={recipe}
@@ -251,66 +282,71 @@ export function Inspection({
         profile={profile}
         onMove={onMove}
       />
-      {run && (
-        <div
-          role="group"
-          aria-label="Playback controls"
-          className="grid grid-cols-[7.5rem_auto_minmax(0,24rem)] items-center gap-2 border-b border-sim-divider px-3 py-2 sm:px-4"
-        >
-          <button
-            className={action + ' whitespace-nowrap px-2'}
-            onClick={() =>
-              playing ? seek(time) : start(time >= end ? 0 : time, speed)
-            }
-          >
-            {playLabel}
-          </button>
-          <select
-            aria-label="Optical playback speed"
-            className="w-auto"
-            value={speed}
-            onChange={(e) => {
-              const v = Number(e.target.value)
-
-              setSpeed(v)
-              if (playing) {
-                start(cursor.current, v)
+      <div
+        role="group"
+        aria-label="Playback controls"
+        className="grid grid-cols-[7.5rem_max-content_minmax(0,24rem)] items-center gap-2 border-b border-sim-divider px-3 py-2 sm:px-4"
+      >
+        <button
+          className={action + ' whitespace-nowrap px-2'}
+          aria-disabled={!run && busy}
+          onClick={() => {
+            if (!run) {
+              if (!busy) {
+                void onRun()
               }
-            }}
-          >
-            {[0.5, 1, 2, 4].map((v) => (
-              <option key={v} value={v}>
-                {v}×
-              </option>
-            ))}
-          </select>
-          <input
-            className="w-full min-w-0"
-            aria-valuetext={
-              stageNames[stage] +
-              ', ' +
-              Math.round(portion * 100) +
-              '% through this stage'
+            } else if (playing) {
+              seek(cursor.current)
+            } else {
+              start(time >= end ? 0 : time, speed)
             }
-            aria-label="Process playback"
-            type="range"
-            min="0"
-            max={end}
-            step=".01"
-            value={time}
-            onChange={(e) => seek(Number(e.target.value))}
-          />
-        </div>
-      )}
+          }}
+        >
+          {playLabel}
+        </button>
+        <select
+          disabled={!run}
+          aria-label="Optical playback speed"
+          className="w-auto disabled:opacity-50"
+          value={speed}
+          onChange={(e) => {
+            const v = Number(e.target.value)
+
+            setSpeed(v)
+            if (playing) {
+              start(cursor.current, v)
+            }
+          }}
+        >
+          {[0.5, 1, 2, 4].map((v) => (
+            <option key={v} value={v}>
+              {v}×
+            </option>
+          ))}
+        </select>
+        <input
+          className="w-full min-w-0"
+          aria-valuetext={
+            stageNames[stage] +
+            ', ' +
+            Math.round(portion * 100) +
+            '% through this stage'
+          }
+          disabled={!run}
+          aria-label="Process playback"
+          type="range"
+          min="0"
+          max={end}
+          step=".01"
+          value={time}
+          onChange={(e) => seek(Number(e.target.value))}
+        />
+      </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-sim-divider px-4 py-2 text-xs text-sim-secondary">
         {[
           ['#dfad6d', 'Positive resist'],
-          ...(run && (!fields || developing)
-            ? [['#a35442', 'Exposed resist']]
-            : []),
-          ...(developing && recipe.development > 0
-            ? [['#244953', 'Developer']]
-            : []),
+          ['#a35442', 'Exposed resist'],
+          ['#244953', 'Developer'],
           [transferMask.surface, transferMask.label],
           ['#6bbac6', 'Oxide'],
           ['#3a5266', 'Silicon']
@@ -324,71 +360,91 @@ export function Inspection({
           </span>
         ))}
       </div>
-      <div className="space-y-3 p-4">
-        {run && (
-          <div className="grid grid-cols-2 gap-1 @min-[28rem]:flex @min-[28rem]:flex-wrap">
-            {stageNames.map((name, i) => (
-              <button
-                key={name}
-                aria-pressed={stage === i}
-                className={
-                  stage === i
-                    ? 'bg-sim-selected text-sim-selected-text border-sim-focus font-bold'
-                    : ''
-                }
-                onClick={() => seek(stageTimes[i])}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
-        {run && (
-          <p className="text-sm font-semibold" aria-live="polite">
-            {fields && !developing ? fieldCaptions[stage] : captions[stage]}
-          </p>
-        )}
-        <output
-          className="block text-sim-secondary"
-          aria-label="Optical reading"
-          aria-live="off"
+      <div className="space-y-2 px-4 py-3">
+        <div
+          role="group"
+          aria-label="Process stages"
+          className="grid max-w-xl grid-cols-[repeat(4,auto)] gap-1 @min-[22rem]:grid-cols-4"
         >
-          {reading}
-        </output>
-        {run && (
-          <>
-            {!developing && (
-              <label className="inline-flex flex-row items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={fields}
-                  onChange={(event) => setFields(event.target.checked)}
-                />
-                Show optical fields
-              </label>
-            )}
-            {profile && (
-              <div
-                className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-sim-secondary"
-                aria-label="Developed widths"
-              >
-                {['Surface access', 'Mid-film width', 'Bottom opening'].map(
-                  (label, i) => (
-                    <span key={label}>
-                      {label} <b>{profile.widths[i]}</b>
-                    </span>
-                  )
-                )}
-              </div>
-            )}
-            {profile && (
-              <button aria-pressed={plan} onClick={() => setPlan(!plan)}>
-                {plan ? 'Show projection heads' : 'Show plan view'}
-              </button>
-            )}
-          </>
-        )}
+          {stageNames.map((name, i) => (
+            <button
+              key={name}
+              disabled={!run}
+              aria-pressed={!!run && stage === i}
+              className={
+                'min-h-9 min-w-0 px-0 text-[11px] font-medium @min-[28rem]:text-xs ' +
+                (run && stage === i
+                  ? 'bg-sim-selected text-sim-selected-text border-sim-focus'
+                  : '')
+              }
+              onClick={() => seek(stageTimes[i])}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <p
+          className="min-h-[2lh] text-sm font-semibold @min-[48rem]:min-h-[1lh]"
+          aria-live="polite"
+        >
+          {run
+            ? stageCaption
+            : 'Drag a head to position it, or play the current recipe.'}
+        </p>
       </div>
+      <details
+        className="px-4 py-2"
+        onToggle={(e) => setInspecting(e.currentTarget.open)}
+      >
+        <summary className="mb-0 w-fit py-1 text-xs">
+          Measurements and views
+        </summary>
+        {inspecting &&
+          (run ? (
+            <div className="space-y-2 py-2">
+              <output
+                className="block tabular-nums text-sim-secondary"
+                aria-label="Optical reading"
+                aria-live="off"
+              >
+                {reading}
+              </output>
+              {!developing && (
+                <label className="inline-flex flex-row items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={fields}
+                    onChange={(event) => setFields(event.target.checked)}
+                  />
+                  Show optical fields
+                </label>
+              )}
+              {profile && (
+                <div
+                  className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-sim-secondary"
+                  aria-label="Developed widths"
+                >
+                  {['Surface access', 'Mid-film width', 'Bottom opening'].map(
+                    (label, i) => (
+                      <span key={label}>
+                        {label} <b>{profile.widths[i]}</b>
+                      </span>
+                    )
+                  )}
+                </div>
+              )}
+              {profile && (
+                <button aria-pressed={plan} onClick={() => setPlan(!plan)}>
+                  {plan ? 'Show projection heads' : 'Show plan view'}
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="py-2 text-xs text-sim-secondary">
+              Run the recipe to inspect optical fields and developed widths.
+            </p>
+          ))}
+      </details>
       {children}
     </section>
   )

@@ -30,7 +30,7 @@ test('ordinary analysis keeps progress out of history and retains terminal cance
   await expect(progress).toContainText('pair records received')
   await expect(progress).toContainText('not a clearance conclusion')
   await expect(progress).toHaveAttribute('data-run-id', /.+/)
-  await expect(progress).toContainText('Wall-time budget: 120 s')
+  await expect(progress).toContainText('Wall-time budget: 120.00 s')
   await expect(page.getByTestId('history-depth')).toHaveText(depth ?? '')
   const state = {
     baseURL: info.project.use.baseURL,

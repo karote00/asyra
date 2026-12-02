@@ -1,3 +1,4 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { Viewport } from '../viewport/viewport'
 import { PlaybackNotice } from '../viewport/playback-notice'
 import { playbackHighlight } from '../experiments/playback-highlight'
@@ -148,9 +149,9 @@ function ViewportCaption() {
     <>
       {visualPreview && <strong>Visual preview - not accepted</strong>}
 
-      <span>
+      <span className="tabular-nums">
         {playback
-          ? `${playback.historical ? 'Historical run replay' : 'Sampled preview'} - ${playback.time.toFixed(4)} s`
+          ? `${playback.historical ? 'Historical run replay' : 'Sampled preview'} - ${formatSeconds(playback.time)} s`
           : (name ?? 'Select an object to inspect')}
       </span>
     </>

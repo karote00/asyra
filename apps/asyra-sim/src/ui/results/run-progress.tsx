@@ -1,3 +1,4 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useEffect, useState } from 'react'
 import {
   EXPERIMENT_RESOURCE_PROFILE,
@@ -95,8 +96,9 @@ export function RunProgress({
       )}
 
       <p className="hint text-[10px] leading-[1.6] text-sim-muted font-normal">
-        Wall-time budget: {budget.maxDurationMs / 1000} s. Received records are
-        not a clearance conclusion. No reliable time estimate is available.
+        Wall-time budget: {formatSeconds(budget.maxDurationMs / 1000)} s.
+        Received records are not a clearance conclusion. No reliable time
+        estimate is available.
       </p>
     </section>
   )

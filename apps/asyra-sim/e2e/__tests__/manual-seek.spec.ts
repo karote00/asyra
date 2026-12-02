@@ -14,7 +14,7 @@ async function expectLiveCheck(
     timeout
   })
   await expect(feedback).toHaveAttribute('data-kind', kind, { timeout })
-  await expect(feedback).toContainText(`Checked ${time.toFixed(4)} s`, {
+  await expect(feedback).toContainText(`Checked ${time.toFixed(2)} s`, {
     timeout
   })
 }

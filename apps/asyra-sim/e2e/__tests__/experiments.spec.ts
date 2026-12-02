@@ -23,7 +23,7 @@ test('ordinary experiment controls run, replay frozen evidence, preserve edits, 
   await page.getByRole('tab', { name: 'Preview', exact: true }).click()
   await page.getByLabel('Sampled trajectory preview time').press('End')
   await expect(page.locator('.viewport-summary')).toContainText(
-    'Sampled preview - 8.0000 s'
+    'Sampled preview - 8.00 s'
   )
   await expect(page.getByTestId('history-depth')).toHaveText(depth ?? '')
   await page.getByRole('button', { name: 'Run analysis', exact: true }).click()

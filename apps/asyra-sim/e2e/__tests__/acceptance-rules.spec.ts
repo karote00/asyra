@@ -54,7 +54,7 @@ test('ordinary nested acceptance editing preserves findings, versions, compariso
       .getByLabel('Mount position (m) X', { exact: true })
       .press('Enter')
     await page.getByLabel('Shape 1 type').selectOption('sphere')
-    await expect(page.getByLabel('Shape 1 radius (m)')).toHaveValue('0.1')
+    await expect(page.getByLabel('Shape 1 radius (m)')).toHaveValue('0.100000')
   }
 
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()

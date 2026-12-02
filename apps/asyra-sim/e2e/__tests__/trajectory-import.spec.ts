@@ -117,7 +117,7 @@ test('external CSV declaration, conversion review, acceptance, Undo/Redo and reo
   await preview(page)
   const review = page.getByLabel('Trajectory conversion preview')
 
-  await expect(review).toContainText('2000 ms → 2 s')
+  await expect(review).toContainText('2000 ms → 2.00 s')
   await expect(review).toContainText('1 deg → 0.01745329252 rad')
   await page
     .getByLabel('Trajectory source data')
@@ -133,7 +133,7 @@ test('external CSV declaration, conversion review, acceptance, Undo/Redo and reo
   }
 
   await preview(page)
-  await expect(review).toContainText('3000 ms → 3 s')
+  await expect(review).toContainText('3000 ms → 3.00 s')
   await expect(page.locator('.accepted-preview')).toBeFocused()
   await expect(page.locator('.accepted-preview')).toBeInViewport()
   await page.locator('.accepted-preview').screenshot({
@@ -142,7 +142,7 @@ test('external CSV declaration, conversion review, acceptance, Undo/Redo and reo
   })
   await page.getByLabel('Trajectory source data').fill(csv)
   await preview(page)
-  await expect(review).toContainText('2000 ms → 2 s')
+  await expect(review).toContainText('2000 ms → 2.00 s')
 
   await page
     .getByRole('button', { name: 'Import trajectory', exact: true })
@@ -173,7 +173,7 @@ test('external CSV declaration, conversion review, acceptance, Undo/Redo and reo
   await expect(page.getByLabel('Trajectory source data')).toHaveValue(initial)
   await expect(
     page.getByLabel('Minimum clearance (mm)', { exact: true })
-  ).toHaveValue('30')
+  ).toHaveValue('30.000')
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
   await openImport(page)
   const canonical = await page.getByLabel('Trajectory source data').inputValue()
@@ -181,7 +181,7 @@ test('external CSV declaration, conversion review, acceptance, Undo/Redo and reo
   expect(canonical).not.toBe(initial)
   await expect(
     page.getByLabel('Minimum clearance (mm)', { exact: true })
-  ).toHaveValue('30')
+  ).toHaveValue('30.000')
   await page.getByRole('button', { name: 'Run analysis', exact: true }).click()
   await expect(page.getByTestId('preflight-report')).toContainText(
     'Ready for formal local analysis'
@@ -209,7 +209,7 @@ test('external CSV declaration, conversion review, acceptance, Undo/Redo and reo
   // Reopening preserves the authored source and its ms/deg declarations.
   await preview(page)
   await expect(page.getByLabel('Trajectory conversion preview')).toContainText(
-    '2000 ms → 2 s'
+    '2000 ms → 2.00 s'
   )
   await saveProject(page, 'Declared source units')
   expect(await savedDefinition(page, experimentId)).toEqual(definition)
@@ -254,7 +254,7 @@ for (const [width, theme] of [
     await preview(page)
     const review = page.getByLabel('Trajectory conversion preview')
 
-    await expect(review).toContainText('2500 ms → 2.5 s')
+    await expect(review).toContainText('2500 ms → 2.50 s')
     await expect(review).toContainText('0 deg → 0 rad')
     await expect(
       page.getByRole('button', { name: 'Import trajectory', exact: true })
@@ -354,7 +354,7 @@ test('editing initial canonical text retains units without a confirmation prompt
   ).toHaveCount(0)
   await preview(page)
   await expect(page.getByLabel('Trajectory conversion preview')).toContainText(
-    '9 s → 9 s'
+    '9.00 s → 9.00 s'
   )
   await page.locator('.accepted-preview').screenshot({
     path: info.outputPath('confirmed-edited-preview.png'),

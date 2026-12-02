@@ -1,3 +1,5 @@
+import { formatSeconds } from '../../presentation/format-seconds'
+import { NumericInput } from '../shared/numeric-input'
 import { useState } from 'react'
 import type { SimRuntime } from '../../init/bootstrap'
 import { useEtchingExperiment, fields } from './use-etching-experiment'
@@ -47,34 +49,42 @@ function Experiment({
         <p>Synthetic material - model verification</p>
         <p>Single opening in a fixed mask over a synthetic cubic material.</p>
         <div className="my-[22px] grid grid-cols-2 gap-x-3 gap-y-4">
-          {fields.map(([key, label, factor]) => (
-            <label key={key}>
-              {label}
-              <input
-                type="number"
-                step="any"
-                disabled={busy}
-                value={
-                  draft[key] ?? Number((input[key] * factor).toPrecision(12))
-                }
-                onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
-                onBlur={() => {
-                  if (valid) {
-                    apply()
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.currentTarget.blur()
-                  }
+          {fields.map(([key, label, factor]) => {
+            const discrete = key === 'resolution' || key === 'slices'
+            const fractionDigits = key === 'duration' ? 2 : 3
 
-                  if (e.key === 'Escape') {
-                    setDraft({})
+            return (
+              <label key={key}>
+                {label}
+                <NumericInput
+                  fractionDigits={discrete ? 0 : fractionDigits}
+                  type="number"
+                  step="any"
+                  disabled={busy}
+                  value={
+                    draft[key] ?? Number((input[key] * factor).toPrecision(12))
                   }
-                }}
-              />
-            </label>
-          ))}
+                  onChange={(e) =>
+                    setDraft({ ...draft, [key]: e.target.value })
+                  }
+                  onBlur={() => {
+                    if (valid) {
+                      apply()
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.currentTarget.blur()
+                    }
+
+                    if (e.key === 'Escape') {
+                      setDraft({})
+                    }
+                  }}
+                />
+              </label>
+            )
+          })}
         </div>
         {!valid && (
           <p role="alert">
@@ -109,7 +119,8 @@ function Experiment({
             <ul>
               {partial.slices.map((s) => (
                 <li key={s.time}>
-                  {s.time} s - depth {Number((s.depth * 1e6).toPrecision(5))} µm
+                  {formatSeconds(s.time)} s - depth {(s.depth * 1e6).toFixed(3)}{' '}
+                  µm
                 </li>
               ))}
             </ul>
@@ -128,7 +139,7 @@ function Experiment({
               >
                 {runs.map((r, i) => (
                   <option key={r.id} value={r.id}>
-                    Run {i + 1} - {r.source.duration} s
+                    Run {i + 1} - {formatSeconds(r.source.duration)} s
                   </option>
                 ))}
               </select>
@@ -145,7 +156,7 @@ function Experiment({
                   (r, i) =>
                     r.id !== run?.id && (
                       <option key={r.id} value={r.id}>
-                        Run {i + 1} - {r.source.duration} s
+                        Run {i + 1} - {formatSeconds(r.source.duration)} s
                       </option>
                     )
                 )}

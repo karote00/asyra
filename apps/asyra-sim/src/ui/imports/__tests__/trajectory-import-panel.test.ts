@@ -324,7 +324,7 @@ it('preserves strict JSON declarations and displays source-to-canonical conversi
   )
 
   expect(review?.textContent).toContain('2500 ms')
-  expect(review?.textContent).toContain('2.5 s')
+  expect(review?.textContent).toContain('2.50 s')
   expect(review?.textContent).toContain('0 deg')
   await act(() => button('Import trajectory')?.click())
   expect(accepted.mock.calls[0][0].sourceUnits.time).toBe('ms')

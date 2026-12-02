@@ -118,7 +118,7 @@ it('Escape abandons a numeric draft without emitting a property edit', async () 
 
   expect(onChange).not.toHaveBeenCalled()
 
-  expect(input.value).toBe('2')
+  expect(input.value).toBe('2.00')
 
   await act(() => root.unmount())
 

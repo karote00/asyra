@@ -196,6 +196,7 @@ function AcceptanceNode({
               validateOnCommit
               aria-label={`Condition ${path} threshold (mm)`}
               type="number"
+              fractionDigits={3}
               min="0"
               max="20000"
               step="any"

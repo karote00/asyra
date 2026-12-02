@@ -168,7 +168,7 @@ export function GlbPreview({
               <dd>
                 {asset.bounds.max
                   .map((value, index) =>
-                    Number((value - asset.bounds.min[index]).toPrecision(6))
+                    (value - asset.bounds.min[index]).toFixed(6)
                   )
                   .join(' × ')}
               </dd>

@@ -1,3 +1,4 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useEffect, useRef, useState } from 'react'
 import { PlaybackClock } from '@asyra/simulation'
 import type { LiveSampleOptions } from '../experiments/live-preview'
@@ -104,11 +105,12 @@ export function PlaybackControls({
       <div className="section-heading flex items-center justify-between [&_>_span]:text-[10px] [&_>_span]:text-sim-muted">
         <h3>Live playback</h3>
 
-        <span className="preview-time">{time.toFixed(4)} s</span>
+        <span className="preview-time">{formatSeconds(time)} s</span>
       </div>
 
       <input
         aria-label="Sampled trajectory preview time"
+        aria-valuetext={formatSeconds(time) + ' s'}
         type="range"
         min={interval[0]}
         max={interval[1]}

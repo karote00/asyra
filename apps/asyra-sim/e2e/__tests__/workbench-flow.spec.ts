@@ -105,7 +105,7 @@ test('single admission, actionable inputs, keyboard tabs, editing completion and
   await page
     .getByLabel('Experiment', { exact: true })
     .selectOption(experimentId)
-  await expect(clearance).toHaveValue('30')
+  await expect(clearance).toHaveValue('30.000')
   await page.setViewportSize({ width: 600, height: 960 })
   await page.screenshot({ path: info.outputPath('setup-narrow.png') })
   const overflow = await page.evaluate(

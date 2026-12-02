@@ -1,3 +1,4 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useState } from 'react'
 import type { ExperimentSnapshot } from '../../analysis/contracts'
 import type { OfficialPairEvidence } from '../../analysis/methods/official-method'
@@ -102,7 +103,8 @@ export function PairEvidenceView({
               <strong>{intervalLabel(interval)}</strong>
 
               <strong>
-                Interval: {interval.start}–{interval.end} s
+                Interval: {formatSeconds(interval.start)}–
+                {formatSeconds(interval.end)} s
               </strong>
 
               <span>
@@ -113,7 +115,7 @@ export function PairEvidenceView({
               <span>
                 {interval.witnessTime === null
                   ? 'No retained witness'
-                  : `Witness time: ${interval.witnessTime} s`}
+                  : `Witness time: ${formatSeconds(interval.witnessTime)} s`}
               </span>
 
               {interval.state === 'finding' && (

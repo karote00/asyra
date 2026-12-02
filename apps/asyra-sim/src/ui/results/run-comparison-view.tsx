@@ -1,3 +1,4 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useEffect, useRef } from 'react'
 import { RunContext } from './run-context'
 import { type RunComparison } from '../../storage/run-comparison'
@@ -88,9 +89,9 @@ export function RunComparisonView({
             </p>
 
             <p>
-              Threshold {run.snapshot.rule.minimumClearance * 1000} mm -{' '}
-              {run.snapshot.pairs.length} pairs - interval{' '}
-              {run.snapshot.interval.join('–')} s
+              Threshold {(run.snapshot.rule.minimumClearance * 1000).toFixed(3)}{' '}
+              mm - {run.snapshot.pairs.length} pairs - interval{' '}
+              {run.snapshot.interval.map(formatSeconds).join('–')} s
             </p>
           </article>
         ))}
