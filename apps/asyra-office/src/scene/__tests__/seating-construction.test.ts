@@ -2,6 +2,9 @@ import { expect, it, vi } from 'vitest'
 import * as furnishings from '../../assets/furnishings'
 import * as tableware from '../../assets/discussion-tableware'
 import { composeOfficeSeating } from '../office-seating'
+import { prepareLoungeMaterials } from './fixtures/reference-scene'
+
+prepareLoungeMaterials()
 
 it('constructs shared tea geometry once per composition and gives the composer three instances', () => {
   const chair = vi.spyOn(furnishings, 'teaChair')

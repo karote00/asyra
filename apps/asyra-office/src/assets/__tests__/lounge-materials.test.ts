@@ -125,7 +125,7 @@ it('resolves region materials and colours before unit defaults without leaking t
   expect(throwPillow()[1].roughness).toBe(0.95)
 })
 
-it('reuses completed immutable albedo for equal inputs and rebuilds for physical size or palette changes', async () => {
+it('reuses immutable pillow albedo for equal inputs and rebuilds it for a different physical size', async () => {
   const { vi } = await import('vitest')
   const atlas = await import('../material-atlas')
   const spy = vi.spyOn(atlas, 'materialAtlas')
@@ -144,14 +144,35 @@ it('reuses completed immutable albedo for equal inputs and rebuilds for physical
 
     expect(spy).toHaveBeenCalledTimes(2)
     expect(resized[0].surface).not.toBe(first[0].surface)
-    expect(resized[0].surface?.albedo).not.toEqual(first[0].surface?.albedo)
+    const original = requiredSpecValue(
+      first[0].surface,
+      'original pillow'
+    ).albedo
+    const changed = requiredSpecValue(
+      resized[0].surface,
+      'resized pillow'
+    ).albedo
+
+    expect(changed.length).toBe(original.length)
+    expect(changed.some((value, i) => value !== original[i])).toBe(true)
     expect(first[0].mesh).not.toBe(second[0].mesh)
     expect(Object.isFrozen(first[0].surface)).toBe(true)
+  } finally {
+    spy.mockRestore()
+  }
+})
+
+it('reuses the completed tabletop atlas for a nondefault grain palette', async () => {
+  const { vi } = await import('vitest')
+  const atlas = await import('../material-atlas')
+  const spy = vi.spyOn(atlas, 'materialAtlas')
+
+  try {
     const table = catalogAsset('round-coffee-table', { grainColor: 0x765432 })
     const same = catalogAsset('round-coffee-table', { grainColor: 0x765432 })
 
     expect(table[0].surface).toBe(same[0].surface)
-    expect(spy).toHaveBeenCalledTimes(3)
+    expect(spy).toHaveBeenCalledTimes(1)
   } finally {
     spy.mockRestore()
   }

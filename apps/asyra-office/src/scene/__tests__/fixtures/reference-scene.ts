@@ -1,8 +1,23 @@
 import { afterEach, beforeAll, vi } from 'vitest'
 import { setImmediate } from 'node:timers/promises'
+import spec from '../../../../../../assets/asyra-office/models/lounge-furnishings/lounge-furnishings-spec.json'
+import { throwPillow } from '../../../assets/pillow'
+import { composeOfficeSeating } from '../../office-seating'
 import * as tableware from '../../../assets/discussion-tableware'
 import type { AssetPart } from '../../../assets/catalog'
 import { createReferenceScene } from '../../reference-scene'
+
+/** Bake the real, size-dependent room atlases before timing scene assembly. */
+export function prepareLoungeMaterials() {
+  beforeAll(() => {
+    composeOfficeSeating({ add: vi.fn() })
+  })
+  beforeAll(() => {
+    const { scale } = spec.pillows
+
+    throwPillow({ scale: [scale, scale, scale] })
+  })
+}
 
 /**
  * Build real optical solids and the real scene in separate bounded setup steps.
@@ -10,6 +25,7 @@ import { createReferenceScene } from '../../reference-scene'
  * Placement creates new meshes, so the prepared local solids remain unchanged.
  */
 export function useReferenceSceneFixture() {
+  prepareLoungeMaterials()
   // CPU-heavy synchronous cases must leave a host turn for worker RPC replies.
   // Microtask-only hook completion can otherwise starve the runner transport.
   afterEach(() => setImmediate())
