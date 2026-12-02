@@ -48,6 +48,7 @@ export interface BoardValues {
   opacity: number
   radius: number
   text: string
+  labelPosition: number
   fontSize: number
   textColor: string
   textAlign: 'left' | 'center' | 'right'
@@ -79,6 +80,7 @@ export const DEFAULT_VALUES: BoardValues = {
   opacity: 1,
   radius: 8,
   text: '',
+  labelPosition: 0.5,
   fontSize: 20,
   textColor: '#1e293b',
   textAlign: 'center',
@@ -166,6 +168,7 @@ export const VALIDATORS: Record<
 
   text: (v) => typeof v === 'string' && v.length <= 100000,
 
+  labelPosition: numberIn(0, 1),
   fontSize: numberIn(6, 300),
   textColor: color,
   textAlign: enumValue(['left', 'center', 'right']),

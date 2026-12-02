@@ -236,7 +236,7 @@
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
-          "sha256": "7962e836bcf6e5853c60cf805c5ef59c7931a444bead5572d7f18d6a62b0fd12"
+          "sha256": "5f7a0e8444e9bda31ea3c81881d428cf8b85a2a205a4cc1b4100abfa4408e2cd"
         },
         {
           "path": "docs/ai/framework/golden-paths/replace-render-engine.md",
@@ -308,7 +308,7 @@
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
-          "sha256": "7962e836bcf6e5853c60cf805c5ef59c7931a444bead5572d7f18d6a62b0fd12"
+          "sha256": "5f7a0e8444e9bda31ea3c81881d428cf8b85a2a205a4cc1b4100abfa4408e2cd"
         }
       ]
     },
@@ -812,7 +812,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render-engine.md",
-          "sha256": "7962e836bcf6e5853c60cf805c5ef59c7931a444bead5572d7f18d6a62b0fd12"
+          "sha256": "5f7a0e8444e9bda31ea3c81881d428cf8b85a2a205a4cc1b4100abfa4408e2cd"
         },
         {
           "path": "packages/render-engine/package.json",
@@ -826,7 +826,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render-engine-pixi.md",
-          "sha256": "a03c25a0b8f378dd4e2322add6ceea8c9a2a915fa36d9d54c3e4758c4524c170"
+          "sha256": "51b92039854207293e5c3becafa769fcc5a2b34e836fa1fba9ac87a2da0c2b75"
         },
         {
           "path": "packages/render-engine-pixi/package.json",

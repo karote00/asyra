@@ -18,7 +18,8 @@ import { MAX_ZOOM } from '../config/navigation'
 
 export function zoomFit(
   session: ReturnType<typeof createSession>,
-  viewport: Rect | null
+  viewport: Rect | null,
+  selected?: readonly string[]
 ) {
   if (
     !viewport ||
@@ -28,11 +29,34 @@ export function zoomFit(
     return
   }
 
+  const ids = selected ? new Set(selected) : undefined
+
+  if (ids) {
+    // Core owns container capability and child traversal; only selected subtrees
+    // participate, using the same retained world/render geometry as whole-board fit.
+    for (const id of ids) {
+      for (const child of session.core.getElementChildren(
+        id,
+        0,
+        Number.MAX_SAFE_INTEGER
+      ).elementIds) {
+        ids.add(child)
+      }
+    }
+  }
+
+  const nodes = ids
+    ? [...ids].flatMap((id) => {
+        const node = session.projection.worldNodes.get(id)
+
+        return node ? [node] : []
+      })
+    : session.projection.worldNodes.values()
   let bounds: Bounds | undefined
 
   // Fit is an explicit command: consume completed projection data once, without
   // rebuilding the document, routes or text layout on camera changes.
-  for (const node of session.projection.worldNodes.values()) {
+  for (const node of nodes) {
     if (node.kind === 'group') {
       continue
     }
@@ -45,8 +69,8 @@ export function zoomFit(
       ...node,
       resolvedPoints:
         prepared?.resolvedPoints as BoardRenderValues['resolvedPoints'],
-      resolvedMidpoint:
-        prepared?.resolvedMidpoint as BoardRenderValues['resolvedMidpoint'],
+      arrowPresentation:
+        prepared?.arrowPresentation as BoardRenderValues['arrowPresentation'],
       labelLayout: prepared?.labelLayout as BoardRenderValues['labelLayout']
     }
 

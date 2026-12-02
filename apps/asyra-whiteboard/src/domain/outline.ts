@@ -2,14 +2,15 @@ import type { Point } from './model'
 
 export function dottedPoints(
   points: readonly Point[],
-  spacing: number
+  spacing: number,
+  offset = 0
 ): Point[] {
   if (spacing <= 0) {
     throw new Error('Dot spacing must be positive')
   }
 
   const result: Point[] = []
-  let remaining = 0
+  let remaining = (spacing - (offset % spacing)) % spacing
 
   for (let i = 1; i < points.length; i++) {
     const a = points[i - 1],

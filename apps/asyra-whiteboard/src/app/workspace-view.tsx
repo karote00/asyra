@@ -37,11 +37,32 @@ function Toolbar({
   readOnly: boolean
 }) {
   const current = useView(controller, 'tool')
+  const strip = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const container = strip.current
+    const button = container?.querySelector('[aria-pressed="true"]')
+
+    if (!container || !button) {
+      return
+    }
+
+    const viewport = container.getBoundingClientRect()
+    const target = button.getBoundingClientRect()
+
+    // Reveal the active tool without scrolling an embedded editor's host page.
+    if (target.left < viewport.left) {
+      container.scrollLeft -= viewport.left - target.left
+    } else if (target.right > viewport.right) {
+      container.scrollLeft += target.right - viewport.right
+    }
+  }, [current])
 
   return (
     <nav
+      ref={strip}
       aria-label="Drawing tools"
-      className="pointer-events-auto flex w-fit items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white p-1.5 max-sm:gap-0 max-sm:p-0.5 shadow-lg shadow-slate-900/5"
+      className="pointer-events-auto flex w-fit max-w-full touch-pan-x items-center gap-0.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1.5 max-md:gap-0 max-md:p-1 shadow-lg shadow-slate-900/5"
     >
       {tools.map(([tool, label, icon]) => (
         <IconButton
@@ -54,7 +75,7 @@ function Toolbar({
           disabled={readOnly && tool !== 'select' && tool !== 'hand'}
           aria-pressed={current === tool}
           onClick={() => controller.tool(tool)}
-          className="max-sm:h-8 max-sm:w-8"
+          className="max-md:h-8 max-md:w-8"
         />
       ))}
     </nav>
@@ -68,10 +89,10 @@ function Status({ controller }: { controller: BoardController }) {
     return null
   }
 
-  if (status === 'Copied') {
+  if (status === 'Copied' || status === 'Cut') {
     return (
       <span role="status" className="text-[11px] text-slate-500">
-        Copied
+        {status}
       </span>
     )
   }
@@ -104,8 +125,10 @@ function Zoom({ controller }: { controller: BoardController }) {
     >
       <IconButton
         label="Zoom out"
+        shortcut="-"
+        aria-keyshortcuts="-"
         icon="minus"
-        onClick={() => controller.zoom(zoom / 1.2)}
+        onClick={() => controller.zoomOut()}
         size="compact"
       />
       <span className="w-11 text-center text-[11px] tabular-nums text-slate-600">
@@ -113,15 +136,19 @@ function Zoom({ controller }: { controller: BoardController }) {
       </span>
       <IconButton
         label="Zoom in"
+        shortcut="+"
+        aria-keyshortcuts="+"
         icon="plus"
-        onClick={() => controller.zoom(zoom * 1.2)}
+        onClick={() => controller.zoomIn()}
         size="compact"
       />
       <IconButton
         tooltipAlign="end"
         label="Reset zoom"
+        shortcut="0"
+        aria-keyshortcuts="0"
         icon="reset"
-        onClick={() => controller.zoom(1)}
+        onClick={() => controller.zoomReset()}
         size="compact"
         className="border-l border-slate-100 rounded-l-none"
       />
@@ -168,6 +195,7 @@ export function WorkspaceView({
 }) {
   const canvas = useRef<HTMLDivElement>(null)
   const interaction = useRef<HTMLDivElement>(null)
+  const panning = useView(runtime.controller, 'panning')
 
   useLayoutEffect(() => {
     // The interactive surface sits above the engine canvas; Core owns its input.
@@ -205,6 +233,7 @@ export function WorkspaceView({
           aria-keyshortcuts="Shift+1"
           tabIndex={0}
           className="absolute inset-0 touch-none"
+          style={{ cursor: panning ? 'grab' : undefined }}
           data-board-pointer="canvas"
           onPointerMove={(e) =>
             runtime.room?.cursor(runtime.controller.world(point(e)))
@@ -254,9 +283,9 @@ export function WorkspaceView({
             <footer
               aria-label="Canvas controls"
               data-viewport-inset="bottom"
-              className="pointer-events-none absolute inset-x-3 bottom-3 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 md:inset-x-4 md:bottom-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
+              className="pointer-events-none absolute inset-x-3 bottom-3 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 md:inset-x-4 md:bottom-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
             >
-              <div className="col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1">
+              <div className="min-w-0 max-w-full justify-self-start md:col-start-2">
                 {options.toolbar !== false && (
                   <Toolbar
                     controller={runtime.controller}

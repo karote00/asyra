@@ -92,12 +92,12 @@ it('keeps real contours and a collective multi-selection range without rebuildin
     view.select([])
     expect(update(canvas)).toBe(true)
     expect(update(canvas)).toBe(false)
-    // Missing prepared geometry must not invent a rectangular replacement.
+    // Missing contours still retain the independently requested selection bounds.
     vi.mocked(canvas.polyline).mockClear()
     session.projection.paths.delete(rectangle)
     view.select([rectangle])
     expect(update(canvas)).toBe(true)
-    expect(canvas.polyline).not.toHaveBeenCalled()
+    expect(canvas.polyline).toHaveBeenCalledTimes(1)
   } finally {
     await view.dispose()
     await session.dispose()
@@ -194,6 +194,48 @@ it('projects routed and rotated freehand selections from their retained geometry
         { x: 500, y: 480 }
       ],
       expect.anything()
+    )
+  } finally {
+    await view.dispose()
+    await session.dispose()
+  }
+})
+
+it('shows the transformed bounds of one ellipse as well as its real contour', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const view = createBoardController(session)
+  const canvas: OverlayCanvas = {
+    clear: vi.fn(),
+    line: vi.fn(),
+    polyline: vi.fn(),
+    polygon: vi.fn(),
+    circle: vi.fn(),
+    bezierCurve: vi.fn()
+  }
+
+  try {
+    const id = session.commands.create('ellipse', {
+      x: 300,
+      y: 200,
+      width: 200,
+      height: 100,
+      rotation: Math.PI / 2
+    })
+
+    view.select([id])
+    createSelectionUpdate(session.core, session.projection)(canvas)
+    expect(canvas.bezierCurve).toHaveBeenCalled()
+    expect(canvas.polyline).toHaveBeenCalledWith(
+      [
+        { x: 300, y: 200 },
+        { x: 300, y: 400 },
+        { x: 200, y: 400 },
+        { x: 200, y: 200 },
+        { x: 300, y: 200 }
+      ],
+      expect.objectContaining({ width: 2 })
     )
   } finally {
     await view.dispose()

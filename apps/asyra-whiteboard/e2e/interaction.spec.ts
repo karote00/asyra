@@ -134,7 +134,8 @@ test('arrow endpoint handles rebind and undo in the live canvas', async ({
     throw new Error('Missing bound endpoint')
   }
 
-  expect(bound.x + bound.width / 2).toBeCloseTo(450, 0)
+  expect(bound.x + bound.width / 2).toBeCloseTo(550, 0)
+  expect(bound.y + bound.height / 2).toBeCloseTo(385, 0)
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   const undone = await handle.boundingBox()
 

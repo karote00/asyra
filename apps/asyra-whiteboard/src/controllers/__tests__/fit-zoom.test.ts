@@ -207,3 +207,59 @@ it('keeps empty boards stable, caps enlargement and ignores unavailable viewport
     await session.dispose()
   }
 })
+
+it('fits selected group descendants only and preserves empty/read-only selection without rebuilding projection', async () => {
+  const session = createSession()
+  const view = createBoardController(session, () => ({
+    x: 0,
+    y: 0,
+    width: 800,
+    height: 600
+  }))
+
+  try {
+    await session.start(document.createElement('div'))
+    const a = session.commands.create('rectangle', {
+      x: 100,
+      y: 100,
+      width: 100,
+      height: 100,
+      borderWidth: 0
+    })
+    const b = session.commands.create('ellipse', {
+      x: 300,
+      y: 100,
+      width: 100,
+      height: 100,
+      borderWidth: 0
+    })
+    const group = session.commands.group([a, b])
+
+    session.commands.create('rectangle', { x: 10000, y: 10000 })
+    view.select([group])
+    session.setReadOnly(true)
+    const work = [
+      session.projection.geometryBuilds,
+      session.projection.labelBuilds
+    ]
+    const depth = session.core.getUndoHistoryDepth()
+
+    view.zoomSelection()
+    expect(view.get('zoom')).toBeCloseTo(760 / 300)
+    expect(view.get('camera').x).toBeCloseTo(400 - (250 * 760) / 300)
+    expect(view.get('camera').y).toBeCloseTo(-80)
+    expect(view.get('selected')).toEqual([group])
+    expect(session.core.getUndoHistoryDepth()).toBe(depth)
+    expect([
+      session.projection.geometryBuilds,
+      session.projection.labelBuilds
+    ]).toEqual(work)
+    view.select([])
+    view.zoomSelection()
+    expect(view.get('camera').x).toBeCloseTo(400 - (250 * 760) / 300)
+    expect(view.get('camera').y).toBeCloseTo(-80)
+  } finally {
+    await view.dispose()
+    await session.dispose()
+  }
+})

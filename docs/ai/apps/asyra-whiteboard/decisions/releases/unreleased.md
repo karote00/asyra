@@ -1,5 +1,109 @@
 # Unreleased decisions
 
+## 2026-12-02 - Selection bounds and editable connection labels
+
+User-expanded scope: audit the existing Whiteboard keyboard action vocabulary
+against visible controls and Design input registrations. Discovery is limited to
+those mappings, controller actions, input admission and keyboard tests. Fill basic
+selection/edit/history/clipboard/group/navigation gaps in this same task; preserve
+native text/modal behavior, read-only and intercepted-key recovery. Space pan must
+use Core held-input lifecycle rather than a parallel window listener. Add Shift+2
+through the existing fit producer and Core subtree traversal. Serialize clipboard
+requests outside transactions with captured selected identities and owning-runtime
+admission; Cut must recheck copied content before removing it. Browser tests exposed
+active-Escape pre-cancellation and overlapping copy/paste; fix those first incorrect
+intent/task handoffs, without changing Framework execution semantics.
+
+Standalone follow-up to `f1e1f0ce1`. Freeze scope to Whiteboard selection overlays,
+Escape admission, bound endpoint geometry and arrow label placement/rendering,
+their direct tests, SDK consumers and product/Flow docs. Reuse Design/Preset
+transformed selection bounds and idle Escape deselection; retain true contours,
+collective selection feedback and Feature-owned cancellation. No unrelated
+Framework refactor, package upgrade, remote operation or publication.
+
+Final-gate correction plan after the shortcut audit: preserve Core's immediate
+execution exclusion contract. Register Space held lifecycle separately as a queued
+Feature; cancel/reset events must never occupy the immediate tool-command slot.
+The existing intercepted-chord E2E is the failing oracle. Extend it with omitted
+Space release and reuse existing input/Feature owners, without changing Framework
+queue semantics. Core selection already normalizes selected descendants to their
+selected parent; preserve that admission in the group Cut/Undo regression. The
+initial test expecting simultaneous group/child selection had an invalid oracle
+and does not justify a production workaround.
+Verify these focused regressions before final App/browser/SDK gates. No additional
+audit or mutation scope is introduced by this correction.
+
+Microscope correction within the bound-endpoint contract: the App requests a
+round stroke join, but RenderGraphics and the Pixi command adapter drop it.
+Present owns this broken handoff. Preserve the engine-neutral join on stroke
+operations and forward supplied values to Pixi; omitted values retain engine
+defaults and invalid supplied values reject. Scope additionally includes those
+three Framework files, their formal tests and package docs. Do not move arrow
+tips, add visual patch geometry or change the CUSTOM one-pixel screen bridge.
+Prove producer/adapter failures and the 400% endpoint pixel regression before
+implementation, then rebuild dependencies and rerun the final consumer gates.
+
+The user additionally requested a single bottom row in compact viewports.
+Present scope includes the existing footer/toolbar layout and responsive browser
+cases. Keep drawing tools left and zoom right; only the tool strip scrolls when
+space runs out. Preserve named, usable targets, all tools, keyboard selection,
+tooltips, fixed zoom access and desktop centering. The active tool must remain
+visible after a keyboard switch. Strengthen 320/390/640px and breakpoint cases
+before changing CSS; review live captures and rerun the affected consumer gates.
+
+Owner cards and complete flow reviewed before implementation:
+- Present: render a transformed local bounds box for every sole selected
+  non-arrow object, alongside its true contour. Arrows retain only their path;
+  collective bounds remain. Camera-only updates must not rebuild geometry.
+- Intent: Escape cancels an active gesture/draft first; when idle it clears local
+  selection without history, including read-only. Pointer cancellation and blur
+  keep their existing semantics. Arrow-label dragging uses Core input and the
+  existing Feature session, previews one normalized route position, cancels back
+  to canonical state and commits one update through App commands.
+- Project: resolve binding anchors onto the actual rectangle/rounded-rectangle
+  or ellipse perimeter in target-local space, then transform to world space.
+  Outward leads use the resolved boundary direction. One projection owns the
+  route, prepared text placement and stroke subpaths outside the padded label
+  rectangle, including the arrowhead when text reaches a tip. Render, selection,
+  picking and export consume this shared output;
+  label movement must not remeasure text, reroute obstacles or scan the document.
+- Write/Persist: `labelPosition` is an App-owned finite normalized arc-length
+  value in [0,1], default 0.5 in the existing property schema. Existing absent
+  fields use the schema default; supplied invalid fields reject. No storage
+  identity rename or separate persisted presentation geometry.
+
+Discovery is bounded to these owners, direct consumers and existing Design
+selection/Feature references. Prove the reported failures in formal tests before
+production changes; cover rotated shapes, rounded corners, route elbows,
+transparent gaps, label drag/Undo/cancel/read-only, save/reload, export and work
+counts. Run focused owner tests, App unit/browser suites, App/SDK builds and SDK
+installed-consumer cases, naming/lint/docs checks and live screenshot review.
+Finish with a validated local commit and leave the existing preview running.
+
+Validation: 219 App unit cases, 291 Render cases, 32 Pixi adapter cases and 11
+engine-contract cases pass. All 78 App browser cases and 20 installed SDK consumer
+cases pass on the completed implementation. App/SDK and affected Framework builds,
+scoped lint, naming, public-doc freshness and task-context checks pass. The security
+audit passes with existing transitive findings and no direct findings; dependencies
+are unchanged. The existing 10,000-object gate passes (import 4,712ms, edit 138ms,
+recovery 4,157ms on this machine); its budgets were not weakened.
+
+Formal tests first reproduced missing selection bounds, idle Escape, interior
+bindings, label gaps/placement, clipboard ordering and shortcut admission. The
+final microscope check exposed dropped stroke joins: producer and adapter tests
+failed, and a real 400% screenshot oracle counted four dark pixels beyond the
+border. All now pass through the shared engine-neutral handoff. Compact layout
+assertions first failed with controls 48px apart vertically; all six tested widths
+now preserve one row, reachable tools, fixed zoom and keyboard-tool visibility.
+
+Reviewed live captures from `http://127.0.0.1:5198/`: selected ellipse bounds and
+contour, transparent labels over a colored object, label-at-tip clipping, exported
+PNG, the 400% border tip, and compact/desktop controls at 320/390/640/767/768/1024px.
+Artifacts and the reviewed source inventory remain under `tmp/whiteboard-labels/`.
+The preview was rebuilt against the corrected Framework and remains running.
+Browser recovery tests simulate omitted key releases; they do not automate macOS
+system screenshot UI. This closes the bounded local task without publication.
+
 ## 2026-12-02 - Interrupted input, connector clearance and selection intent
 
 Standalone follow-up to `5161313b8`, bounded to three reported failures. Reuse

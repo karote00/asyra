@@ -66,6 +66,10 @@ package-resolution path.
    geometry while preserving shared textures), destroys the application, and
    returns deterministic cleanup counts.
 
+Explicit stroke joins are forwarded from engine-neutral draw operations to Pixi.
+An omitted join stays omitted, preserving Pixi defaults rather than assigning
+`undefined` over a concrete default.
+
 Snapshot extraction encloses fractional local bounds in an integer frame before
 Pixi rasterization, normalizing machine-precision noise at integer boundaries.
 The resolution budget and returned bounds use that same frame. This prevents

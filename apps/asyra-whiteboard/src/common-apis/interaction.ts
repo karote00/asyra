@@ -1,3 +1,4 @@
+import { createLabelDrag, type LabelDrag } from './arrow-label'
 import {
   resizeFromAnchor,
   rotateAroundCenter,
@@ -23,6 +24,7 @@ import type { Tool, ViewState } from '../controllers/board'
 
 export interface InteractionState {
   [key: string]: unknown
+  label: LabelDrag | null
   gesture: {
     start: Point
     screen: Point
@@ -57,6 +59,7 @@ export function createInteractionOperations(
     set<K extends keyof ViewState>(key: K, value: ViewState[K]): void
   }
 ) {
+  const labelDrag = createLabelDrag(session)
   const set = view.set
   let editTarget: string | undefined
 
@@ -119,7 +122,18 @@ export function createInteractionOperations(
         continue
       }
 
+      const label = session.projection.arrowPresentations.get(id)?.label
+      const local = label ? inversePoint(node, point) : undefined
+      const hitsLabel =
+        label &&
+        local &&
+        local.x >= label.x &&
+        local.x <= label.x + label.width &&
+        local.y >= label.y &&
+        local.y <= label.y + label.height
+
       if (
+        !hitsLabel &&
         !hitNode(
           node,
           point,
@@ -252,6 +266,14 @@ export function createInteractionOperations(
     hit,
     moved,
     camera,
+
+    beginLabel(interaction: InteractionState, screen: Point) {
+      const ids = view.get('selected')
+
+      if (ids.length === 1 && ids[0]) {
+        interaction.label = labelDrag.begin(ids[0], world(screen))
+      }
+    },
 
     textTarget(screen: Point) {
       const target = hit(world(screen))
@@ -405,6 +427,12 @@ export function createInteractionOperations(
     },
 
     move(interaction: InteractionState, screen: Point, shift = false) {
+      if (interaction.label) {
+        labelDrag.move(interaction.label, world(screen))
+
+        return
+      }
+
       if (interaction.endpoint) {
         const id = interaction.endpoint.id
         const values = endpointValues(interaction, screen)
@@ -507,6 +535,13 @@ export function createInteractionOperations(
     },
 
     end(interaction: InteractionState, screen: Point, shift = false) {
+      if (interaction.label) {
+        labelDrag.end(interaction.label, world(screen))
+        interaction.label = null
+
+        return
+      }
+
       set('preview', null)
       if (interaction.endpoint) {
         const id = interaction.endpoint.id
@@ -645,6 +680,11 @@ export function createInteractionOperations(
 
     cancel(interaction: InteractionState) {
       editTarget = undefined
+      if (interaction.label) {
+        labelDrag.cancel(interaction.label)
+      }
+
+      interaction.label = null
       if (interaction.endpoint) {
         session.interactionCommands.restorePreview([interaction.endpoint.id])
       }

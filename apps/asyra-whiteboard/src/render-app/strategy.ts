@@ -1,6 +1,5 @@
 import { dottedPoints } from '../domain/outline'
 import {
-  ARROW_LABEL_PADDING,
   placedLabel,
   contentLocalBounds,
   type BoardRenderValues
@@ -13,7 +12,8 @@ import { isFillVisible, type BoardValues, type Point } from '../domain/model'
 function strokePolyline(
   g: RenderGraphics,
   points: readonly Point[],
-  data: BoardValues
+  data: BoardValues,
+  offset = 0
 ) {
   if (
     points.length < 2 ||
@@ -40,7 +40,7 @@ function strokePolyline(
   }
 
   if (data.borderStyle === 'dotted') {
-    for (const point of dottedPoints(points, data.borderWidth * 3)) {
+    for (const point of dottedPoints(points, data.borderWidth * 3, offset)) {
       g.circle(point.x, point.y, data.borderWidth / 2).fill({
         color: data.border
       })
@@ -61,7 +61,7 @@ function strokePolyline(
   } else {
     const dash = data.borderWidth * 4
     const gap = data.borderWidth * 2
-    let phase = 0
+    let phase = offset % (dash + gap)
     let penDown = false
 
     for (let i = 1; i < points.length; i++) {
@@ -107,7 +107,11 @@ function strokePolyline(
     }
   }
 
-  g.stroke({ color: data.border, width: data.borderWidth })
+  g.stroke({
+    color: data.border,
+    width: data.borderWidth,
+    join: data.kind === 'arrow' ? 'round' : 'miter'
+  })
 }
 
 export const createBoardStrategy =
@@ -132,37 +136,18 @@ export const createBoardStrategy =
     if (data.kind === 'draw' || data.kind === 'arrow') {
       const points = data.resolvedPoints ?? data.points
 
-      strokePolyline(g, points, data)
-      if (
-        data.kind === 'arrow' &&
-        points.length > 1 &&
-        data.borderStyle !== 'none'
-      ) {
-        const a = points.at(-2),
-          b = points.at(-1)
-
-        if (!a || !b) {
-          return
+      if (data.kind === 'arrow') {
+        for (const path of data.arrowPresentation?.paths ?? []) {
+          strokePolyline(g, path.points, data, path.offset)
         }
+      } else {
+        strokePolyline(g, points, data)
+      }
 
-        const angle = Math.atan2(b.y - a.y, b.x - a.x)
-        const length = Math.max(12, data.borderWidth * 4)
-
-        strokePolyline(
-          g,
-          [
-            {
-              x: b.x - length * Math.cos(angle - 0.5),
-              y: b.y - length * Math.sin(angle - 0.5)
-            },
-            b,
-            {
-              x: b.x - length * Math.cos(angle + 0.5),
-              y: b.y - length * Math.sin(angle + 0.5)
-            }
-          ],
-          { ...data, borderStyle: 'solid' }
-        )
+      if (data.kind === 'arrow' && data.borderStyle !== 'none') {
+        for (const path of data.arrowPresentation?.head ?? []) {
+          strokePolyline(g, path.points, { ...data, borderStyle: 'solid' })
+        }
       }
     } else if (data.kind !== 'text' && data.shapeOutline?.length) {
       g.poly(data.shapeOutline, true)
@@ -191,15 +176,6 @@ export const createBoardStrategy =
 
     if (labelLayout?.text) {
       const layout = labelLayout
-
-      if (data.kind === 'arrow') {
-        g.rect(
-          layout.x - ARROW_LABEL_PADDING.x,
-          layout.y - ARROW_LABEL_PADDING.y,
-          layout.width + ARROW_LABEL_PADDING.x * 2,
-          layout.height + ARROW_LABEL_PADDING.y * 2
-        ).fill({ color: '#ffffff' })
-      }
 
       g.text(
         {

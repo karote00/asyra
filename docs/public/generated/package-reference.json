@@ -305,7 +305,7 @@
         "./testing"
       ],
       "sourceDigests": {
-        "contract": "7962e836bcf6e5853c60cf805c5ef59c7931a444bead5572d7f18d6a62b0fd12",
+        "contract": "5f7a0e8444e9bda31ea3c81881d428cf8b85a2a205a4cc1b4100abfa4408e2cd",
         "guide": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",
         "manifest": "2e3dc58eefc4e8cd27ff0e6732c97193e6155f70462266d5d1877a3a3385cb10"
       },
@@ -326,7 +326,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "a03c25a0b8f378dd4e2322add6ceea8c9a2a915fa36d9d54c3e4758c4524c170",
+        "contract": "51b92039854207293e5c3becafa769fcc5a2b34e836fa1fba9ac87a2da0c2b75",
         "guide": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",
         "manifest": "03ca5bc3285a0fd698753ae7d46b91ddb2178a2c15873e051f2b8f8774615994"
       },

@@ -10,7 +10,10 @@ import type { PortableAsset } from '../assets/store'
 
 export const TRANSFER_TASK = 'board-transfer-task'
 
-type TransferInput = { kind: 'copy' | 'paste' } | { kind: 'image'; file: Blob }
+type TransferRequest =
+  { kind: 'copy' | 'cut' | 'paste' } | { kind: 'image'; file: Blob }
+
+type TransferInput = TransferRequest & { selection: readonly string[] }
 
 /** External I/O is detached; only an accepted result enters a finite transaction. */
 export function registerBoardTasks(
@@ -44,10 +47,12 @@ export function registerBoardTasks(
 
     async task(input, { signal }) {
       signal.throwIfAborted()
-      if (input.kind === 'copy') {
-        const nodes = session.commands.copy(
-          session.core.getSelectedElementIds()
-        )
+      if (input.kind === 'copy' || input.kind === 'cut') {
+        if (input.kind === 'cut' && session.readOnly) {
+          throw new Error('Board is read-only')
+        }
+
+        const nodes = session.commands.copy(input.selection)
         const ids = nodes
           .filter((node) => node.values.kind === 'image')
           .map((node) => node.values.assetId)
@@ -63,6 +68,22 @@ export function registerBoardTasks(
           })
         )
         signal.throwIfAborted()
+        if (input.kind === 'cut') {
+          await apply(signal, () => {
+            const roots = nodes
+              .filter((node) => node.parentSourceId === null)
+              .map((node) => node.sourceId)
+
+            if (
+              JSON.stringify(session.commands.copy(roots)) !==
+              JSON.stringify(nodes)
+            ) {
+              throw new Error('Objects changed while copying; nothing was cut')
+            }
+
+            session.commands.remove(roots)
+          })
+        }
 
         return
       }
@@ -165,6 +186,33 @@ export function registerBoardTasks(
     }
   })
 
-  return (input: TransferInput) =>
-    invokeFeatureTask<TransferInput, string | undefined>(TRANSFER_TASK, input)
+  let pending: Promise<unknown> = Promise.resolve()
+
+  session.core.registerRuntimeCleanup(TRANSFER_TASK, async () => {
+    await pending
+  })
+
+  return (request: TransferRequest) => {
+    const input = {
+      ...request,
+      selection: [...session.core.getSelectedElementIds()]
+    }
+    const result = pending.then(() => {
+      if (session.core.getRuntimeState() !== 'active') {
+        throw new Error('Board is disposed')
+      }
+
+      return invokeFeatureTask<TransferInput, string | undefined>(
+        TRANSFER_TASK,
+        input
+      )
+    })
+
+    pending = result.then(
+      () => undefined,
+      () => undefined
+    )
+
+    return result
+  }
 }

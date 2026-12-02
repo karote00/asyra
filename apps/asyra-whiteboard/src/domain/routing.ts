@@ -1,3 +1,4 @@
+import { inversePoint } from './geometry'
 import type { Rect } from '@asyra/utils'
 import type { Anchor, BoardNode, Point } from './model'
 import { worldBounds } from './bounds'
@@ -48,7 +49,10 @@ function lead(
     return point
   }
 
-  const distances = [anchor.u, 1 - anchor.u, anchor.v, 1 - anchor.v]
+  const local = inversePoint(target, point)
+  const u = local.x / target.width,
+    v = local.y / target.height
+  const distances = [u, 1 - u, v, 1 - v]
   const side = distances.indexOf(Math.min(...distances))
   const normal = [
     { x: -1, y: 0 },

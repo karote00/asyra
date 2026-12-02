@@ -8,6 +8,7 @@ it('prepares once per preview revision, projects only on change and clears cance
   const prepare = vi.spyOn(outline, 'prepareShape')
   const state: ViewState = {
     tool: 'ellipse',
+    panning: false,
     selected: [],
     zoom: 2,
     camera: { x: 20, y: 30 },

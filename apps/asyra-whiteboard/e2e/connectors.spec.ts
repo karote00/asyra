@@ -227,7 +227,10 @@ test('control points emphasize their border without an external focus ring', asy
     clip: { x: 650, y: 450, width: 100, height: 100 }
   })
   await page.keyboard.press('Escape')
-  await expect(end).toBeFocused()
+  await expect(end).toHaveCount(0)
+  await expect(
+    page.getByText('Nothing selected', { exact: true })
+  ).toBeVisible()
 })
 
 test('smart connection previews and committed elbows are selectable outside object bodies', async ({

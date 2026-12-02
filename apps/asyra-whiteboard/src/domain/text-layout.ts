@@ -18,7 +18,10 @@ export function prepareLabel(
     lineHeight = node.fontSize * 1.3
   const empty = { text: '', x: 8, y: 8, width, height, lineHeight }
 
-  if (!node.text || width < 1 || height < lineHeight) {
+  if (
+    !node.text ||
+    (node.kind !== 'arrow' && (width < 1 || height < lineHeight))
+  ) {
     return empty
   }
 
@@ -30,11 +33,24 @@ export function prepareLabel(
     letterSpacing: 0,
     lineHeight
   }
+
+  if (node.kind === 'arrow') {
+    const measured = measure({ text: node.text, ...typography })
+
+    return {
+      text: measured.lines.join('\n'),
+      x: 0,
+      y: 0,
+      width: measured.width,
+      height: measured.lines.length * lineHeight,
+      lineHeight
+    }
+  }
+
   const measured = measure({ text: node.text, width, ...typography })
   const lines = measured.lines.slice(0, Math.floor(height / lineHeight))
   const text = lines.join('\n')
-  const fittedWidth =
-    node.kind === 'arrow' ? measure({ text, ...typography }).width : width
+  const fittedWidth = width
   const fittedHeight = lines.length * lineHeight
   let y = 8
 

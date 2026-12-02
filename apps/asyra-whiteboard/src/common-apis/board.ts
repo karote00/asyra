@@ -58,6 +58,7 @@ export interface BoardCommands extends Record<string, unknown> {
           | 'width'
           | 'height'
           | 'rotation'
+          | 'labelPosition'
           | 'points'
           | 'start'
           | 'end'

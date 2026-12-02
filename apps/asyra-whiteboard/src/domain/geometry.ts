@@ -1,3 +1,4 @@
+import { connectionBoundary } from './connection-boundary'
 import type { Anchor, BoardNode, Point } from './model'
 
 export function transformPoint(
@@ -25,7 +26,8 @@ export function inversePoint(
 export function resolveAnchor(
   anchor: Anchor | null,
   fallback: Point,
-  nodes: ReadonlyMap<string, BoardNode>
+  nodes: ReadonlyMap<string, BoardNode>,
+  toward?: Point
 ): Point {
   const target = anchor ? nodes.get(anchor.targetId) : undefined
 
@@ -33,10 +35,18 @@ export function resolveAnchor(
     return fallback
   }
 
-  return transformPoint(target, {
-    x: target.width * anchor.u,
-    y: target.height * anchor.v
-  })
+  let point = { x: target.width * anchor.u, y: target.height * anchor.v }
+
+  if (anchor.u === 0.5 && anchor.v === 0.5) {
+    point = toward
+      ? inversePoint(target, toward)
+      : { x: 0, y: target.height / 2 }
+    if (point.x === target.width / 2 && point.y === target.height / 2) {
+      point = { x: 0, y: target.height / 2 }
+    }
+  }
+
+  return transformPoint(target, connectionBoundary(target, point))
 }
 
 export function arrowEndpoints(
@@ -46,9 +56,30 @@ export function arrowEndpoints(
   const first = node.points[0] ?? { x: 0, y: 0 }
   const last = node.points.at(-1) ?? { x: node.width, y: node.height }
 
+  const authored = (anchor: Anchor | null, point: Point) => {
+    const target = anchor && nodes.get(anchor.targetId)
+
+    return target && anchor
+      ? transformPoint(target, {
+          x: target.width * anchor.u,
+          y: target.height * anchor.v
+        })
+      : transformPoint(node, point)
+  }
+
   return [
-    resolveAnchor(node.start, transformPoint(node, first), nodes),
-    resolveAnchor(node.end, transformPoint(node, last), nodes)
+    resolveAnchor(
+      node.start,
+      transformPoint(node, first),
+      nodes,
+      authored(node.end, last)
+    ),
+    resolveAnchor(
+      node.end,
+      transformPoint(node, last),
+      nodes,
+      authored(node.start, first)
+    )
   ]
 }
 

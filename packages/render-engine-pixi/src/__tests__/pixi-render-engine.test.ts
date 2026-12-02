@@ -1692,6 +1692,37 @@ describe('PixiRenderEngine', () => {
     })
   })
 
+  it.each(['round', 'bevel', 'miter'] as const)(
+    'preserves the engine-neutral %s stroke join at the Pixi boundary',
+    async (join) => {
+      const engine = new PixiRenderEngine()
+
+      await engine.initialize({ host: {}, width: 10, height: 10 })
+      const graphics = engine.execute({
+        type: 'create-object',
+        requestId: 'joined-stroke',
+        objectType: 'graphics'
+      })
+
+      if (!graphics.object) {
+        throw new Error('Expected Pixi graphics handle')
+      }
+
+      engine.execute({
+        type: 'draw',
+        object: graphics.object,
+        operations: [
+          { type: 'stroke', paint: { color: '#334155' }, width: 2, join }
+        ]
+      })
+      expect(pixiState.graphics[0].drawOperations[0].args[0]).toStrictEqual({
+        color: '#334155',
+        width: 2,
+        join
+      })
+    }
+  )
+
   it('maps the engine-neutral Graphics batching property to Pixi batch mode', async () => {
     const engine = new PixiRenderEngine()
 

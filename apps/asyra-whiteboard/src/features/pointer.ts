@@ -22,12 +22,16 @@ export function registerBoardPointer(
 
       if (input?.kind === 'canvas') {
         controller.edit(input.screen)
+      } else if (input?.kind === 'label') {
+        controller.edit()
       }
 
       return null
     }
   })
-  const release = core.registerInputKeyCombinations(pointerCombinations(scope))
+  const release = core.registerInputKeyCombinations(
+    pointerCombinations(scope, () => controller.get('panning'))
+  )
 
   const cancel = () => {
     void controller.cancel().catch(() => undefined)

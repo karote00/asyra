@@ -85,7 +85,7 @@ it('sizes an arrow label to measured text while retaining a note wrapping box', 
 
   expect(arrow.width).toBe(50)
   expect(note.width).toBe(384)
-  expect(measure).toHaveBeenCalledTimes(3)
+  expect(measure).toHaveBeenCalledTimes(2)
 })
 
 // An enlarged corner must remain smooth between vertices, not only at vertices.
@@ -105,5 +105,24 @@ it('bounds rounded border chord error at maximum supported zoom', () => {
         Math.abs(8 - Math.hypot(midpoint.x - 192, midpoint.y - 8)) * 8
       ).toBeLessThanOrEqual(0.35)
     }
+  }
+})
+
+it('keeps labels visible on horizontal and vertical arrows independent of body dimensions', () => {
+  const measure = vi.fn(() => ({
+    type: 'text-measurement' as const,
+    width: 50,
+    height: 26,
+    lines: ['Label']
+  }))
+
+  for (const size of [
+    { width: 1, height: 300 },
+    { width: 300, height: 1 }
+  ]) {
+    expect(
+      prepareLabel(createValues('arrow', { ...size, text: 'Label' }), measure)
+        .text
+    ).toBe('Label')
   }
 })

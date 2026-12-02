@@ -1,3 +1,4 @@
+import { prepareArrowPresentation } from '../arrow-label'
 import { expect, it } from 'vitest'
 import { DEFAULT_VALUES } from '../model'
 import { contentLocalBounds, placedLabel } from '../content-bounds'
@@ -12,7 +13,6 @@ it('shares routed path and prepared label extents with rendering without measuri
       { x: -20, y: 0 },
       { x: 100, y: 0 }
     ],
-    resolvedMidpoint: { x: 40, y: 0 },
     labelLayout: {
       text: 'A',
       x: 8,
@@ -23,15 +23,31 @@ it('shares routed path and prepared label extents with rendering without measuri
     }
   }
 
-  expect(placedLabel(data)).toMatchObject({ x: -60, y: -20 })
-  expect(contentLocalBounds(data)).toEqual({
+  const presentation = {
+    ...data,
+    arrowPresentation: prepareArrowPresentation(
+      data.resolvedPoints,
+      data.labelLayout,
+      0.5,
+      data.borderWidth
+    )
+  }
+
+  expect(placedLabel(presentation)).toMatchObject({ x: -60, y: -20 })
+  expect(contentLocalBounds(presentation)).toEqual({
     x: -76,
     y: -34,
     width: 232,
     height: 68
   })
   expect(data.labelLayout).toMatchObject({ x: 8, y: 8 })
-  expect(placedLabel({ ...data, resolvedPoints: [] })).toBeUndefined()
+  expect(
+    placedLabel({
+      ...presentation,
+      arrowPresentation: { paths: [], head: [] },
+      resolvedPoints: []
+    })
+  ).toBeUndefined()
 })
 
 it('preserves rectangle bounds and includes degenerate stroke extents', () => {

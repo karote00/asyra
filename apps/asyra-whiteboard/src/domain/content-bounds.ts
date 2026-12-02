@@ -1,31 +1,20 @@
 import type { BoardValues, Point } from './model'
 import type { LabelLayout } from './text-layout'
 
-export const ARROW_LABEL_PADDING = { x: 4, y: 2 }
+import { ARROW_LABEL_PADDING, type ArrowPresentation } from './arrow-label'
+export { ARROW_LABEL_PADDING } from './arrow-label'
 
 export type BoardRenderValues = BoardValues & {
   resolvedPoints?: Point[]
-  resolvedMidpoint?: Point
+  arrowPresentation?: ArrowPresentation
   shapeOutline?: Point[]
   labelLayout?: LabelLayout
 }
 
 export function placedLabel(data: BoardRenderValues) {
-  let labelLayout = data.labelLayout
-
-  if (data.kind === 'arrow' && data.resolvedPoints?.length === 0) {
-    labelLayout = undefined
-  }
-
-  if (data.kind === 'arrow' && labelLayout && data.resolvedMidpoint) {
-    labelLayout = {
-      ...labelLayout,
-      x: data.resolvedMidpoint.x - labelLayout.width / 2,
-      y: data.resolvedMidpoint.y - labelLayout.height / 2
-    }
-  }
-
-  return labelLayout
+  return data.kind === 'arrow'
+    ? data.arrowPresentation?.label
+    : data.labelLayout
 }
 
 export function contentLocalBounds(

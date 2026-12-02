@@ -1,3 +1,7 @@
+import {
+  prepareArrowPresentation,
+  type ArrowPresentation
+} from '../domain/arrow-label'
 import { BoundsIndex, expandBounds } from '../domain/bounds-index'
 import { blocksConnection } from '../domain/connections'
 import { worldBounds } from '../domain/bounds'
@@ -43,6 +47,12 @@ export class BoardProjection {
   outlineBuilds = 0
 
   labelBuilds = 0
+
+  arrowPresentationBuilds = 0
+
+  readonly arrowPresentations = new Map<string, ArrowPresentation>()
+
+  private textLayouts = new Map<string, LabelLayout>()
 
   private ids: readonly string[] = []
 
@@ -110,8 +120,8 @@ export class BoardProjection {
       { start: source, end: target, borderWidth: DEFAULT_VALUES.borderWidth },
       this.worldNodes,
       [
-        resolveAnchor(source, start, this.worldNodes),
-        resolveAnchor(target, end, this.worldNodes)
+        resolveAnchor(source, start, this.worldNodes, end),
+        resolveAnchor(target, end, this.worldNodes, start)
       ],
       (bounds) =>
         this.obstacles.query(bounds).flatMap((id) => {
@@ -180,6 +190,7 @@ export class BoardProjection {
   refresh(ids: readonly string[], fields = new Map<string, Set<string>>()) {
     let membership = false
     const arrows = new Set<string>()
+    const labels = new Set<string>()
     const poses = new Set<string>()
     const obstacleChanges = new Set<string>()
     const orderedParents = new Set<string>()
@@ -259,7 +270,7 @@ export class BoardProjection {
 
         if (
           !previous ||
-          ['text', 'fontSize', 'width', 'height', 'verticalAlign'].some(
+          ['kind', 'text', 'fontSize', 'width', 'height', 'verticalAlign'].some(
             (key) =>
               previous[key as keyof BoardNode] !== node[key as keyof BoardNode]
           )
@@ -268,7 +279,18 @@ export class BoardProjection {
             node,
             this.core.measureText.bind(this.core)
           )
+          this.textLayouts.set(id, prepared.labelLayout)
           this.labelBuilds++
+        }
+
+        if (
+          node.kind === 'arrow' &&
+          (!previous ||
+            prepared.labelLayout ||
+            previous.labelPosition !== node.labelPosition ||
+            previous.borderWidth !== node.borderWidth)
+        ) {
+          labels.add(id)
         }
 
         if (Object.keys(prepared).length) {
@@ -300,6 +322,13 @@ export class BoardProjection {
 
         if (geometryChanged) {
           poses.add(id)
+        }
+
+        if (
+          previous &&
+          (previous.kind !== node.kind || previous.radius !== node.radius)
+        ) {
+          this.dependents.get(id)?.forEach((arrow) => arrows.add(arrow))
         }
 
         if (
@@ -345,6 +374,8 @@ export class BoardProjection {
         this.worldNodes.delete(id)
         this.geometry.delete(id)
         this.routes.delete(id)
+        this.arrowPresentations.delete(id)
+        this.textLayouts.delete(id)
         this.routeBounds.delete(id)
         obstacleChanges.add(id)
         this.paths.delete(id)
@@ -496,10 +527,31 @@ export class BoardProjection {
         {
           elementId: id,
           values: {
-            resolvedPoints: points,
-            resolvedMidpoint: inversePoint(node, route.midpoint)
+            resolvedPoints: points
           }
         }
+      ])
+    }
+
+    for (const id of new Set([...arrows, ...labels])) {
+      const node = this.worldNodes.get(id),
+        route = this.routes.get(id)
+
+      if (!node || node.kind !== 'arrow' || !route) {
+        continue
+      }
+
+      const presentation = prepareArrowPresentation(
+        route.points.map((p) => inversePoint(node, p)),
+        this.textLayouts.get(id),
+        node.labelPosition,
+        node.borderWidth
+      )
+
+      this.arrowPresentations.set(id, presentation)
+      this.arrowPresentationBuilds++
+      this.core.updateLocalComputedData([
+        { elementId: id, values: { arrowPresentation: presentation } }
       ])
     }
 
@@ -607,6 +659,8 @@ export class BoardProjection {
     this.dependents.clear()
     this.geometry.clear()
     this.routes.clear()
+    this.arrowPresentations.clear()
+    this.textLayouts.clear()
     this.obstacles.clear()
     this.routeBounds.clear()
     this.paths.clear()

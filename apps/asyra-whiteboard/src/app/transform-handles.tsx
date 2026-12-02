@@ -56,7 +56,7 @@ export function TransformHandles({
   }
 
   const events = (
-    kind: 'resize' | 'rotate' | 'start' | 'end' | 'connect',
+    kind: 'label' | 'resize' | 'rotate' | 'start' | 'end' | 'connect',
     handle: ResizeHandle = 'se',
     side: ConnectionSide = 'right'
   ) => ({
@@ -66,6 +66,7 @@ export function TransformHandles({
   })
 
   const geometry = session.projection.geometry.get(node.id)
+  const label = session.projection.arrowPresentations.get(node.id)?.label
 
   return (
     <div
@@ -73,6 +74,20 @@ export function TransformHandles({
       className="pointer-events-none absolute inset-0"
     >
       {notice}
+      {node.kind === 'arrow' && label?.text && tool === 'select' && (
+        <button
+          aria-label="Move arrow label"
+          title="Drag along the arrow; double-click to edit text"
+          {...events('label')}
+          style={{
+            ...position(label.x + label.width / 2, label.y + label.height / 2),
+            width: Math.max(12, label.width * zoom),
+            height: Math.max(12, label.height * zoom),
+            transform: `translate(-50%, -50%) rotate(${node.rotation}rad)`
+          }}
+          className="pointer-events-auto absolute z-10 cursor-grab bg-transparent active:cursor-grabbing focus:outline-none"
+        />
+      )}
       {node.kind === 'arrow' ? (
         (['start', 'end'] as const).map((kind, index) => {
           const endpoint = geometry?.[index]

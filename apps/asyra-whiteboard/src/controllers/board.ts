@@ -31,6 +31,7 @@ export const TOOL_IDS = [
 export type Tool = (typeof TOOL_IDS)[number]
 export interface ViewState {
   tool: Tool
+  panning: boolean
   selected: readonly string[]
   zoom: number
   camera: Point
@@ -57,6 +58,7 @@ export function createBoardController(
 ) {
   let state: ViewState = {
     tool: 'select',
+    panning: false,
     selected: session.core.getSelectedElementIds(),
     zoom:
       session.core.getSystemProperty<number>(PresetSystemPropertyKeys.ZOOM) ??
@@ -255,13 +257,42 @@ export function createBoardController(
       }
     },
 
+    setPanning: (active: boolean) => set('panning', active),
+
+    zoomIn: () => controller.zoom(state.zoom * 1.2),
+
+    zoomOut: () => controller.zoom(state.zoom / 1.2),
+
+    zoomReset: () => controller.zoom(1),
+
+    editSelected: () => {
+      if (state.selected.length === 1) {
+        controller.edit()
+      }
+    },
+
+    bringToFront: () => controller.order('front'),
+
+    sendToBack: () => controller.order('back'),
+
     zoomFit: () => run(() => zoomFit(session, viewport())),
 
+    zoomSelection: () =>
+      run(() => zoomFit(session, viewport(), state.selected)),
+
     begin: (screen: Point, shift = false, pan = false, clickCount = 1) =>
-      interaction.start({ kind: 'canvas', screen, shift, pan, clickCount }),
+      interaction.start({
+        kind: 'canvas',
+        screen,
+        shift,
+        pan: pan || state.panning,
+        clickCount
+      }),
 
     beginConnection: (side: ConnectionSide, screen: Point) =>
       interaction.start({ kind: 'connect', side, screen }),
+
+    beginLabel: (screen: Point) => interaction.start({ kind: 'label', screen }),
 
     beginEndpoint: (kind: 'start' | 'end') =>
       interaction.start({ kind, screen: { x: 0, y: 0 } }),
@@ -278,6 +309,16 @@ export function createBoardController(
     end: (screen: Point, shift = false) =>
       interaction.end({ kind: 'canvas', screen, shift }),
 
+    async escape() {
+      if (interaction.active() || state.draft) {
+        await controller.cancel()
+
+        return
+      }
+
+      select([])
+    },
+
     cancel() {
       set('draft', null)
 
@@ -293,7 +334,7 @@ export function createBoardController(
         ? operations.textTarget(screen)
         : session.projection.get(state.selected[0] ?? '')
 
-      if (node) {
+      if (node && node.kind !== 'group') {
         select([node.id])
         set('draft', { id: node.id, text: node.text })
       }
@@ -381,12 +422,31 @@ export function createBoardController(
     },
 
     async copyToClipboard() {
+      if (!state.selected.length) {
+        return
+      }
+
       try {
         await transfer({ kind: 'copy' })
         set('status', 'Copied')
       } catch (error) {
         if (!disposed) {
           set('status', `Copy failed: ${String(error)}`)
+        }
+      }
+    },
+
+    async cutToClipboard() {
+      if (session.readOnly || !state.selected.length) {
+        return
+      }
+
+      try {
+        await transfer({ kind: 'cut' })
+        set('status', 'Cut')
+      } catch (error) {
+        if (!disposed) {
+          set('status', `Cut failed: ${String(error)}`)
         }
       }
     },

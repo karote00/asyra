@@ -58,7 +58,11 @@ test('returns from an intercepted screenshot chord and window switch without lat
   const canvas = page.getByRole('application')
 
   await canvas.focus()
-  for (const recovery of ['next-event', 'blur-focus', 'focus']) {
+  for (const recovery of ['next-event', 'blur-focus', 'focus', 'space-blur']) {
+    if (recovery === 'space-blur') {
+      await canvas.dispatchEvent('keydown', { code: 'Space' })
+    }
+
     await canvas.dispatchEvent('keydown', { code: 'MetaLeft', metaKey: true })
     await canvas.dispatchEvent('keydown', {
       code: 'ShiftLeft',
@@ -72,7 +76,7 @@ test('returns from an intercepted screenshot chord and window switch without lat
     })
     if (recovery !== 'next-event') {
       await page.evaluate((mode) => {
-        if (mode === 'blur-focus') {
+        if (mode === 'blur-focus' || mode === 'space-blur') {
           window.dispatchEvent(new Event('blur'))
         }
 

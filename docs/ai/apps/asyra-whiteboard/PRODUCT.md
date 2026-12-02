@@ -49,7 +49,9 @@ assistive technology; this alone does not provide screen-reader canvas parity.
 - One completed gesture or command is one intended Undo entry. Selection,
   camera, presence and unfinished text drafts are not saved document edits.
 - Drag Escape rolls back; pointer completion commits. Text accepts on explicit
-  completion outside IME composition; Escape discards the draft. Focus changes
+  completion outside IME composition; Escape discards the draft. Idle Escape
+  clears selection without history, including read-only; cancellation intent is
+  captured before Core settles an active gesture, so one Escape never also deselects. Focus changes
   cannot silently drop a rejected draft. Define tool interruption before wiring.
 - Read-only mode rejects mutations through both UI and programmatic commands;
   it permits camera navigation, selection and export. Server permissions remain
@@ -62,11 +64,21 @@ assistive technology; this alone does not provide screen-reader canvas parity.
   wrapping; no implicit auto-resize during typing. Overflow policy must remain
   consistent in editor, render and export and is decided in phase P0.
 - An arrow endpoint is either a free document-space point or an explicit binding
-  to a target ID and normalized anchor. The binding owner derives its position;
+  to a target ID and normalized anchor. The binding owner projects that anchor
+  to the actual rotated rectangle, rounded rectangle or ellipse perimeter;
   render, hit testing and export consume the same derived geometry. Bound arrows route around object bodies with orthogonal segments and outward
   endpoint leads; free arrows retain their authored line. Routing uses conservative
   world bounds for rotated and curved objects, with clearance around the stroke.
-  Connection labels use the shared path midpoint and a readable opaque backing. New connection previews
+  Connection labels default to the path midpoint with a transparent background.
+  One shared presentation clips stroke segments and the arrowhead outside the
+  padded text rectangle, including labels dragged to an endpoint;
+  dashed/dotted phase is retained across the gap. Labels remain readable on thin
+  horizontal/vertical arrows. Dragging a selected label follows route arc length,
+  with one Undo entry on release and rollback on cancel. Its schema-owned
+  `labelPosition` ranges from 0 to 1 and defaults to 0.5; invalid values reject.
+  Text measurement and obstacle routes are reused while moving labels. Render,
+  picking, selection, fit and PNG export consume the prepared placement.
+  New connection previews
   consume this same routing owner before committing. Containers are not
   obstacles to their contents. Routing refreshes during target or obstacle move,
   resize and rotation, including preview, cancellation, undo and replay. An
@@ -284,8 +296,9 @@ field without displacing adjacent controls. Selection uses the registered Core o
 curves or routed/freehand path, including read-only boards. Outlines use the
 Design-equivalent 2 CSS-pixel stroke. Multiple renderable selections additionally
 show one collective range, retained after pointer release and during pan/zoom;
-single selections retain only their actual contour. Text and structural groups
-retain bounds. No duplicate DOM selection outline is created. Collective world
+every single non-arrow selection retains a transformed bounds box in addition
+to its actual contour. Single arrows retain their path without a rectangular box.
+Text and structural groups retain bounds. No duplicate DOM selection outline is created. Collective world
 bounds are recomputed only when selection membership or retained geometry changes,
 not on camera-only frames.
 Resize/rotate/connection handles keep their existing screen-space hit targets.
@@ -301,7 +314,7 @@ the toolbar action registry. Selected-row
 subscriptions retain stable snapshots, share work across consumers and release
 subscriptions when the selection view is no longer used.
 
-Shift+1 centers the rendered-content bounds on the entire canvas. Symmetric
+Shift+1 and Cmd/Ctrl+1 center the rendered-content bounds on the entire canvas. Symmetric
 insets account for visible floating tools and properties when choosing the scale;
 they never shift the center toward one side. It uses physical Digit1 through Core Input System
 and the existing shortcut Feature, independent of the input layout. Prepared
@@ -311,8 +324,47 @@ camera changes do not rebuild geometry or measure text. Selection, tool, history
 and saved data remain unchanged. Read-only boards support fit. Empty boards or
 unavailable viewports are a no-op; enlargement caps at 800%. Manual zoom accepts
 finite positive scales so zoom-out after a large-board fit remains outward;
-sub-percent labels retain two significant digits. Editable fields, dialogs,
-composition, held repeats and extra Ctrl/Meta/Alt modifiers retain normal input.
+sub-percent labels retain two significant digits. Shift+2 uses the same producer
+for selected objects and their Core-owned subtrees; an empty selection is a no-op.
+Editable fields, dialogs, composition and unrelated modifier chords retain native
+input. Only nudges repeat while held.
+
+Compact viewports keep the bottom controls in one row: the drawing tool strip
+stays left and zoom stays right. The strip scrolls horizontally when needed,
+retains at least 32px button targets and reveals keyboard-selected tools. Zoom
+never scrolls away with the strip. Desktop viewports retain the centered toolbar.
+
+### Basic keyboard commands
+
+All canvas shortcuts use physical keys through Core Input System and Features.
+Space held lifecycle uses its own queued Feature so recovery cannot suppress an
+immediate tool command arriving in the same native event.
+Tool buttons and corresponding inspector actions expose shortcut hints.
+
+| Action | Shortcut |
+| --- | --- |
+| Select / Pan / Rectangle / Ellipse | V / H / R / O |
+| Note / Text / Draw / Arrow / Frame | N / T / D / A / F |
+| Temporary pan with the current tool preserved | Hold Space and drag; release or focus loss clears it |
+| Select all / clear selection | Cmd/Ctrl+A / Escape |
+| Cancel current gesture or text draft | Escape, before clearing selection |
+| Edit one selected object's text (excluding structural groups) | Enter |
+| Move selected objects | Arrow keys; Shift for 10 units instead of 1 |
+| Delete | Backspace or Delete |
+| Copy / Cut / Paste / Duplicate | Cmd/Ctrl+C / X / V / D |
+| Group / Ungroup | Cmd/Ctrl+G / Cmd/Ctrl+Shift+G |
+| Undo / Redo | Cmd/Ctrl+Z / Cmd/Ctrl+Shift+Z or Ctrl+Y |
+| Bring to front / send to back | Cmd/Ctrl+Shift+] / Cmd/Ctrl+Shift+[ |
+| Zoom in / out / 100% | + or = / - / 0 (also with Cmd/Ctrl) |
+| Fit whole board / selection | Shift+1 or Cmd/Ctrl+1 / Shift+2 |
+
+Copy/Cut with no selection leave the clipboard unchanged. Clipboard requests
+run in order outside document transactions. Cut deletes only
+the captured objects after successful clipboard writing and verifies they have
+not changed while waiting. Failed writes, changed objects, lost permission and
+runtime retirement preserve document content. Queued I/O cannot run in a successor
+runtime. Native inputs retain editing, selection and clipboard shortcuts;
+read-only boards retain selection, copy and camera controls without mutations.
 
 Asa delegated the complete App UI/UX/DX review to the agent on 2026-12-01.
 Agent review requires formal workflow evidence and actual screenshot inspection;

@@ -15,7 +15,7 @@ export const INTERACTION_FEATURE = 'board-interaction'
 export const INTERACTION_INPUT = 'board-pointer'
 
 export interface PointerIntent {
-  kind: 'canvas' | 'connect' | 'resize' | 'rotate' | 'start' | 'end'
+  kind: 'canvas' | 'label' | 'connect' | 'resize' | 'rotate' | 'start' | 'end'
   screen: Point
   shift?: boolean
   pan?: boolean
@@ -49,6 +49,7 @@ export function registerBoardInteraction(
           }
 
           const state: InteractionState = {
+            label: null,
             gesture: null,
             endpoint: null,
             transform: null
@@ -62,6 +63,8 @@ export function registerBoardInteraction(
               intent.pan,
               intent.clickCount
             )
+          } else if (intent.kind === 'label') {
+            operations.beginLabel(state, intent.screen)
           } else if (intent.kind === 'connect') {
             operations.beginConnection(
               state,
@@ -79,7 +82,10 @@ export function registerBoardInteraction(
             )
           }
 
-          return state.gesture || state.endpoint || state.transform
+          return state.label ||
+            state.gesture ||
+            state.endpoint ||
+            state.transform
             ? state
             : null
         },

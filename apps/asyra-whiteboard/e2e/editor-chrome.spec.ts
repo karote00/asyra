@@ -111,7 +111,7 @@ test('corner resize fixes the opposite corner, cancels and commits one undo', as
   expect(marker?.height).toBe(7)
 })
 
-for (const width of [320, 390, 640, 1024]) {
+for (const width of [320, 390, 640, 767, 768, 1024]) {
   test(`canvas controls never overlap at ${width}px`, async ({
     page
   }, info) => {
@@ -157,6 +157,46 @@ for (const width of [320, 390, 640, 1024]) {
       boxes.push(box)
     }
 
+    const [drawing, zoom] = boxes
+
+    expect(
+      Math.abs(drawing.y + drawing.height / 2 - zoom.y - zoom.height / 2)
+    ).toBeLessThanOrEqual(1)
+    expect(drawing.x + drawing.width + 8).toBeLessThanOrEqual(zoom.x)
+    if (width < 768) {
+      expect(drawing.x).toBe(12)
+      expect(zoom.x + zoom.width).toBe(width - 12)
+      const strip = page.getByRole('navigation', {
+        name: 'Drawing tools',
+        exact: true
+      })
+      const frame = strip.getByRole('button', { name: 'Frame', exact: true })
+
+      await frame.scrollIntoViewIfNeeded()
+      await frame.click()
+      await expect(frame).toHaveAttribute('aria-pressed', 'true')
+      await page.getByRole('application').focus()
+      await page.keyboard.press('v')
+      const select = strip.getByRole('button', { name: 'Select', exact: true })
+
+      await expect(select).toHaveAttribute('aria-pressed', 'true')
+      await expect
+        .poll(async () => {
+          const box = await select.boundingBox()
+
+          return (
+            !!box &&
+            box.x >= drawing.x &&
+            box.x + box.width <= drawing.x + drawing.width
+          )
+        })
+        .toBe(true)
+      const target = await select.boundingBox()
+
+      expect(target?.width).toBeGreaterThanOrEqual(32)
+      expect(target?.height).toBeGreaterThanOrEqual(32)
+    }
+
     const actionsBox = await actions.boundingBox()
 
     if (!actionsBox) {
@@ -191,6 +231,7 @@ for (const width of [320, 390, 640, 1024]) {
       }
     }
 
+    await page.mouse.move(10, 200)
     await page.screenshot({ path: info.outputPath(`controls-${width}.png`) })
     const title = await page
       .getByRole('textbox', { name: 'Board name', exact: true })

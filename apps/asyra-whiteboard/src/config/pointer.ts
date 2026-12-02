@@ -13,7 +13,8 @@ export const EDIT_INPUT = 'board-edit-input'
 export const EDIT_FEATURE = 'board-edit'
 
 export function pointerCombinations(
-  scope: HTMLElement
+  scope: HTMLElement,
+  panning: () => boolean = () => false
 ): Parameters<Core['registerInputKeyCombinations']>[0] {
   function admit(raw: RawInputEvent, start = false) {
     if (!scope.isConnected) {
@@ -38,7 +39,7 @@ export function pointerCombinations(
       screen,
       clickCount: raw.pointer.clickCount,
       shift: raw.modifiers.shift,
-      pan: raw.pointer.button === MouseButton.MIDDLE
+      pan: raw.pointer.button === MouseButton.MIDDLE || panning()
     }
 
     if (start) {
@@ -70,7 +71,7 @@ export function pointerCombinations(
 
         intent.kind = kind
         intent.handle = handle as PointerIntent['handle']
-      } else if (kind === 'start' || kind === 'end') {
+      } else if (kind === 'start' || kind === 'end' || kind === 'label') {
         intent.kind = kind
       } else if (kind !== 'canvas') {
         return false

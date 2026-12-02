@@ -69,6 +69,11 @@ multi-object Render command. Concrete engines may translate it to their native
 single-path primitive while curved topology continues to use the ordered
 move/line/Bézier operations.
 
+Stroke operations accept an optional engine-neutral `join`: `miter`, `round` or
+`bevel`. Supplied values must reach the concrete renderer; omission preserves its
+default. RenderGraphics rejects unsupported supplied joins before recording an
+operation. This keeps pointed paths from acquiring an unintended miter extension.
+
 ## Capabilities
 
 `RenderEngineObjectProperties.transformGroup` is an optional boolean hint for

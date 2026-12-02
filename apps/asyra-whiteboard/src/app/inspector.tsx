@@ -176,6 +176,8 @@ function Fields({
               {field('fontSize', 'Font size')}
               <IconButton
                 label="Edit text"
+                shortcut="Enter"
+                aria-keyshortcuts="Enter"
                 icon="text"
                 onClick={() => controller.edit()}
               />
@@ -200,17 +202,23 @@ function Fields({
         <div className="flex">
           <IconButton
             label="Bring to front"
+            shortcut="⌘/Ctrl ⇧ ]"
+            aria-keyshortcuts="Meta+Shift+] Control+Shift+]"
             icon="front"
             onClick={() => controller.order('front')}
           />
           <IconButton
             label="Send to back"
+            shortcut="⌘/Ctrl ⇧ ["
+            aria-keyshortcuts="Meta+Shift+[ Control+Shift+["
             icon="back"
             onClick={() => controller.order('back')}
           />
           {node.kind === 'group' && (
             <IconButton
               label="Ungroup"
+              shortcut="⌘/Ctrl ⇧ G"
+              aria-keyshortcuts="Meta+Shift+g Control+Shift+g"
               icon="ungroup"
               onClick={() => controller.ungroup()}
             />
@@ -219,11 +227,15 @@ function Fields({
         <div className="flex">
           <IconButton
             label="Duplicate"
+            shortcut="⌘/Ctrl D"
+            aria-keyshortcuts="Meta+d Control+d"
             icon="duplicate"
             onClick={() => controller.duplicate()}
           />
           <IconButton
             label="Delete"
+            shortcut="⌫ / Delete"
+            aria-keyshortcuts="Backspace Delete"
             icon="delete"
             onClick={() => controller.remove()}
           />
@@ -278,6 +290,8 @@ export function Inspector({
             </div>
             <IconButton
               label="Group selection"
+              shortcut="⌘/Ctrl G"
+              aria-keyshortcuts="Meta+g Control+g"
               icon="group"
               onClick={() => controller.group()}
             />

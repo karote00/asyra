@@ -147,14 +147,22 @@ export function createSelectionUpdate(
       const project = (point: Point) => screen(transformPoint(node, point))
 
       if (node.kind === 'arrow') {
-        if (route) {
-          canvas.polyline(route.points.map(screen), stroke)
+        const presentation = projection.arrowPresentations.get(id)
+
+        for (const path of presentation?.paths ?? []) {
+          canvas.polyline(path.points.map(project), stroke)
         }
       } else if (node.kind === 'draw') {
         canvas.polyline(node.points.map(project), stroke)
       } else if (path) {
         drawShapeContour(canvas, path, project, stroke)
-      } else if (node.kind === 'text' || node.kind === 'group') {
+      }
+
+      if (
+        (ids.length === 1 && node.kind !== 'arrow') ||
+        node.kind === 'text' ||
+        node.kind === 'group'
+      ) {
         canvas.polyline(
           [
             { x: 0, y: 0 },
