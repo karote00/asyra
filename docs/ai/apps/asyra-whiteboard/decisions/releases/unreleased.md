@@ -383,3 +383,27 @@ and 20 installed Chrome SDK consumer cases, all passing. App/SDK builds, types,
 lint, naming, public docs, offline bundle and task preflight pass. Reviewed the
 live marquee and installed connection screenshots on this source. Evidence:
 tmp/framework-alignment/*-readiness.log and input-readiness-{red,green}.log.
+
+User-authorized CI correction: PR #400 repeatedly times out in FieldScope's
+existing full open-gripper approach case at its 10-second deadline, while the
+same test passes locally and in earlier CI runs. The bounded extension covers
+FieldScope ordinary-test scheduling, its workflow documentation and validation.
+Use one Vitest worker to avoid CPU contention between geometry-heavy files;
+preserve all cases, assertions, time limits and supervisor cleanup. No FieldScope
+runtime, geometry, product/Inspector contract or Whiteboard behavior changes.
+The existing failing CI case is the regression oracle. Verify the same affected
+selection and full ordinary suite, config lint/types, naming and current-head CI
+before merging; then send the user-authorized documentation handoff.
+
+The pre-push dependency gate also reports a direct Design `ws` advisory
+(GHSA-37g9-w4hg-h9qr) for the locked 8.21.3 release. Update the existing dependency
+within its 8.x major to 8.23.1 and its lockfile resolution, then verify the direct
+WebSocket provider/server tests, server build and security gate. No dependency
+is added, and no environment tool, transport API or product policy changes.
+
+Local blocker validation passes: 121 affected and 541 full ordinary FieldScope
+cases, 54 WebSocket provider cases, 31 server cases including its build, config
+lint/types, naming, task preflight and immutable installation. The security gate
+passes with retained transitive-only advisories. Whiteboard qualification inputs
+are unchanged; its existing App/SDK evidence remains applicable. Current-head CI
+and merge remain the delivery gate.

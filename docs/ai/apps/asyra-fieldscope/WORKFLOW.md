@@ -33,6 +33,11 @@ Build workspace dependencies before app checks when working in a fresh checkout.
 
 Private changes still need an empty changeset. Review the staged diff, create an English PR, and verify all checks on its current head. Do not infer CI success from a previous head.
 
+Ordinary Vitest files run in one worker so geometry-heavy cases do not compete
+with another test file for CPU. Full and affected selections use the same
+configuration. Keep every case and assertion, the 10-second per-test deadline,
+and the external supervisor's 20-minute deadline and process cleanup unchanged.
+
 ## Cloudflare Pages
 
 [Cloudflare App delivery](../../workflows/app-cloudflare.md) owns the manual
