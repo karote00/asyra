@@ -23,7 +23,8 @@ export function latticeRouteCost(
   start: Point,
   end: Point,
   guides: readonly RouteWaypoint[],
-  obstacles: readonly OracleObstacle[]
+  obstacles: readonly OracleObstacle[],
+  terminals: { start?: number; end?: number } = {}
 ): number {
   interface State {
     x: number
@@ -32,8 +33,11 @@ export function latticeRouteCost(
     checkpoint: number
     cost: number
   }
-  const pending: State[] = [{ ...start, direction: 4, checkpoint: 0, cost: 0 }]
+  const pending: State[] = [
+    { ...start, direction: terminals.start ?? 4, checkpoint: 0, cost: 0 }
+  ]
   const costs = new Map<string, number>()
+  let goal = Infinity
 
   const key = (s: State) => `${s.x},${s.y},${s.direction},${s.checkpoint}`
 
@@ -44,6 +48,10 @@ export function latticeRouteCost(
     const state = pending.pop() as State
 
     if (costs.get(key(state)) !== state.cost) {
+      continue
+    }
+
+    if (state.cost >= goal) {
       continue
     }
 
@@ -63,9 +71,19 @@ export function latticeRouteCost(
       state.x === end.x &&
       state.y === end.y &&
       nextCheckpoint === guides.length &&
-      (axis === undefined || state.direction % 2 === axis)
+      (axis === undefined ||
+        state.direction % 2 === axis ||
+        (terminals.end !== undefined && terminals.end % 2 === axis))
     ) {
-      return state.cost
+      const delta =
+        terminals.end === undefined || state.direction === 4
+          ? 0
+          : Math.abs(terminals.end - state.direction)
+      const turns = Math.min(delta, 4 - delta)
+
+      if (turns !== 2) {
+        goal = Math.min(goal, state.cost + turns * 16)
+      }
     }
 
     for (let direction = 0; direction < directions.length; direction++) {
@@ -123,7 +141,7 @@ export function latticeRouteCost(
     }
   }
 
-  return Infinity
+  return goal
 }
 
 /** Integrate segment exposure by subdividing at every independent margin edge. */

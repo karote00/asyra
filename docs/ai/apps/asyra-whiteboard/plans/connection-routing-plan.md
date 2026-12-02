@@ -1,6 +1,6 @@
 # Whiteboard Connection Routing
 
-Status: active - route and segment owners implemented; qualification in progress.
+Status: active - implementation and App/SDK qualification passed; final local gates and PR CI pending.
 Coordinating and closeout owner: the Whiteboard task owner in this conversation.
 Base: `d370327b1a73d5f720fd0e46ee385237451b2279`, published in PR #409.
 The completed interaction checkpoint remains on the same branch and worktree.
@@ -179,5 +179,30 @@ different diagram-layout capabilities, not a claim of this single-route solver.
   export. Generated selected/unselected/export images were inspected. The
   retracing browser oracle now checks route continuity and reversed segments;
   its far-side bound remains exact, while a near-side direct connection is valid.
-- Additional stress/visual/performance qualification, installed SDK verification
-  and final whole-flow review remain pending.
+- Final product qualification passes 312 App units, 90 native App browser cases,
+  and all 20 installed SDK consumers. Independent lattice comparisons cover 36
+  seeded layouts and eight multiple-preference/terminal-direction combinations;
+  fractional translation/transposition and same-target ports also pass.
+- Sequential controller stress covers 60 changed positions across 12 segment
+  gestures, unchanged-input reuse, cancellation, exact preview/commit parity,
+  one history entry, full Undo/Redo and moving the bound target.
+- Real-App DPR 1/2 cases cover centered routes, 10-unit gaps and intervening
+  obstacles at 100% and 200%, selected/unselected and PNG export. Reviewed corner,
+  border and transparent-label details in addition to overviews. Chromium wheel
+  emulation divides delta by DPR; tests compensate input and assert the actual
+  CSS-pixel event before requiring exactly 200% zoom.
+- Isolated routing performance on darwin-arm64 / Node 24.22.1: 40 local edits in a
+  40,000-object index had median 0.118 ms / p95 0.266 ms; 20 dense 100-obstacle,
+  five-preference solves had median 2.217 ms / p95 4.636 ms. Work counts are 40/20
+  graph builds and 80/2,040 obstacle reads respectively. Concurrent full-suite
+  load increases tails; deterministic work/correctness bounds and the existing
+  runaway guard pass. These are routing timings, not an App FPS guarantee.
+- Installed public APIs preserve tangent validation, clipboard, reset/Undo and
+  durable reload. SDK declarations/build and App type/lint/naming checks pass.
+  Public documentation and the generated Skill guide were synchronized without
+  publishing a package or deploying a website.
+- Evidence: `tmp/whiteboard-routing-complete/` (formal red/green logs, final App
+  units/browser, installed consumers, performance and visual metadata/images).
+  Security audit passes with existing transitive findings and no direct findings.
+  Scope-sensitive local validation, current Flow publication and PR CI remain
+  delivery obligations before merge.

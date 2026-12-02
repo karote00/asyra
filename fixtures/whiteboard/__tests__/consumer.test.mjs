@@ -7,6 +7,7 @@ import path from 'node:path'
 import process from 'node:process'
 import { expect } from '@playwright/test'
 import { prepare, finish, withConsumer, root } from './consumer-support.mjs'
+import { verifyRoutingIntent } from './routing-consumer.mjs'
 
 before(prepare)
 after(finish)
@@ -1120,8 +1121,17 @@ test(
       const origin = await page.locator('iframe').boundingBox()
 
       assert.ok(origin)
+      const routeSegment = await frame
+        .locator('[data-connection-segment]')
+        .first()
+        .boundingBox()
+
+      assert.ok(routeSegment)
       await page.mouse.click(origin.x + 900, origin.y + 500)
-      await page.mouse.click(origin.x + 550, origin.y + 222)
+      await page.mouse.click(
+        routeSegment.x + routeSegment.width / 2,
+        routeSegment.y + routeSegment.height / 2
+      )
       await expect(
         frame.getByRole('button', { name: 'Move arrow end', exact: true })
       ).toBeVisible()
@@ -1134,6 +1144,7 @@ test(
         path.join(cwd, 'smart-routing-export.png'),
         Buffer.from(png.split(',')[1], 'base64')
       )
+      await verifyRoutingIntent(page, arrowId)
       const toolbar = frame.getByRole('navigation', { name: 'Drawing tools' })
       const before = await toolbar.boundingBox()
 

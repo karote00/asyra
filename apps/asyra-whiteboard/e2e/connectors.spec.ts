@@ -1,3 +1,4 @@
+import { readRoute } from './route-assertions'
 import { test, expect, type Page } from '@playwright/test'
 
 async function shape(page: Page, tool: string, x: number, y: number) {
@@ -257,8 +258,17 @@ test('smart connection previews and committed elbows are selectable outside obje
     clip: { x: 250, y: 160, width: 610, height: 280 }
   })
   await page.mouse.up()
+  const points = await readRoute(page)
+  const top = Math.min(...points.map((point) => point.y))
+  const corners = points.filter((point) => Math.abs(point.y - top) < 0.001)
+
+  expect(top).toBeLessThan(240)
+  expect(corners.length).toBeGreaterThanOrEqual(2)
   await page.mouse.click(900, 600)
-  await page.mouse.click(550, 222)
+  await page.mouse.click(
+    corners.reduce((sum, point) => sum + point.x, 0) / corners.length,
+    top
+  )
   await expect(
     page.getByRole('button', { name: 'Move arrow end', exact: true })
   ).toBeVisible()
@@ -290,7 +300,8 @@ test('moving a third object reroutes the live canvas before pointer release', as
     clip: { x: 70, y: 240, width: 800, height: 260 }
   })
   await page.mouse.up()
-  await page.mouse.click(560, 282)
+  // Pick the outward source lead, whose border and obstacle clearance are fixed.
+  await page.mouse.click(290, 360)
   await expect(
     page.getByRole('button', { name: 'Move arrow end', exact: true })
   ).toBeVisible()

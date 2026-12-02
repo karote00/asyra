@@ -187,6 +187,23 @@ Custom node style defaults may also set `fillVisible`.
   portable backup if a provider cannot persist. Browser unload cannot promise
   completion of asynchronous network writes.
 
+Bound arrows use one obstacle-aware route for display, picking, labels and export.
+Dragging a segment saves its midpoint and direction, while other bends remain
+automatic. Endpoints stay on the target borders when objects move. The contextual
+Reset route button clears manual adjustments; the public equivalent is
+`editor.update([arrowId], { waypoints: [] })`.
+
+`waypoints` accepts up to 256 local-space points. Each may include `tangent`, a
+finite local-space angle in radians from `-Math.PI` to `Math.PI`; the prepared
+route passes the point with an incident segment on the nearest world cardinal
+axis. Rotation transforms the angle; uniform group scaling preserves it. Plain
+points constrain position only. Covered preferences project to the nearest free
+boundary without changing saved values. Undo, clipboard, autosave and reload
+retain authored preferences, not generated bends. Physically enclosed ports
+report a blocked connection. Preferred spacing may shrink in an open narrow gap;
+objects remain hard obstacles. Global crossing minimization and shared-edge lane
+layout are outside this single-connection router's contract.
+
 ## Host UI and accessibility
 
 `ui: { hideUI: true }` hides default chrome while preserving the interactive canvas.

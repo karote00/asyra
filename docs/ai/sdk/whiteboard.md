@@ -100,6 +100,20 @@ Use the [public guide](../../../sdk/whiteboard/README.md) and
 [installed-consumer guide](../../../fixtures/whiteboard/README.md) for executable
 setup and verification. Version 0.1.0 and MIT remain unchanged.
 
+### Connection routing
+
+The public `NodeProperties.waypoints` inherits App schema admission: at most 256
+local points with optional finite local tangent radians in [-pi, pi]. Segment
+drags save one midpoint/tangent preference and retain unrelated authored intent;
+derived bends are never saved. The same canonical route supplies border ports,
+contours, selection controls, hit testing, label gaps and export. Physically open
+narrow gaps remain usable; enclosed ports report blocked. The contextual Reset
+route action and `update([id], { waypoints: [] })` share the canonical edit path.
+Installed-consumer tests verify validation, clipboard, reset/Undo and autosave
+recovery. See the App connection-routing plan for geometry, drag, visual and
+work-count qualification; no separate SDK router or global crossing optimizer
+is introduced.
+
 ### Canvas presentation parity
 
 The packaged workspace shares App geometry and input owners: selected objects
