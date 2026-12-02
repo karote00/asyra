@@ -44,6 +44,7 @@ interface Node {
   start: number
   end: number
   children?: Node[]
+  faces?: T.Box3[]
 }
 type Contact = 'body' | 'pedicel' | 'retained'
 const keys = Object.keys(armLimits) as ArmJoint[]
@@ -105,6 +106,32 @@ function tree(shape: Triangles): Node {
   shapeTrees.set(shape, level[0])
 
   return level[0]
+}
+
+/** Materialize bounds only for leaf faces reached by a clearance query. */
+function sourceFaceBounds(node: Node, shape: Triangles) {
+  if (node.faces) {
+    return node.faces
+  }
+
+  const faces: T.Box3[] = []
+  const vertex = new T.Vector3()
+
+  for (let i = node.start; i < node.end; i += 3) {
+    const bounds = new T.Box3()
+
+    for (let k = i; k < i + 3; k++) {
+      bounds.expandByPoint(
+        vertex.fromArray(shape.positions, 3 * shape.indices[k])
+      )
+    }
+
+    faces.push(bounds)
+  }
+
+  node.faces = faces
+
+  return faces
 }
 
 /** Conservative rigid cells derived from the installed mesh triangles in each joint's own frame. */
@@ -451,7 +478,14 @@ function obstacleIndex(
             return node.children.some(hit)
           }
 
-          for (let i = node.start; i < node.end; i += 3) {
+          const faces = sourceFaceBounds(node, obstacle.shape)
+
+          for (let face = 0; face < faces.length; face++) {
+            if (!localBox.intersectsBox(faces[face])) {
+              continue
+            }
+
+            const i = node.start + face * 3
             const label = obstacle.labels?.get(i)
 
             if (

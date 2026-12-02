@@ -127,6 +127,75 @@ it('blocks a thin net crossed between two disjoint walking endpoints in either d
   expect(guard.check(end, start)).toBe('net')
 })
 
+it('rejects separated source faces before triangle tests and reuses their bounds across probes', async () => {
+  const { site, rig, station } = await fixture()
+  const net = site.meshes.find((mesh) => mesh.layer === 'net')
+
+  if (!net) {
+    throw new Error('Missing net geometry')
+  }
+
+  // Both faces share a source leaf. The arm moves through its empty middle.
+  const positions = [
+    -2, 0, -2, -2, 3, -2, -2, 1, 2, 2, 0, -2, 2, 3, -2, 2, 1, 2
+  ]
+  const barrier = {
+    ...net,
+    descriptor: {
+      ...net.descriptor,
+      position: station.origin,
+      rotation: [0, 0, 0, 1] as const,
+      instances: undefined,
+      shape: {
+        kind: 'triangles' as const,
+        positions,
+        indices: [0, 1, 2, 3, 4, 5]
+      }
+    }
+  }
+  const guard = createHarvestClearance(
+    { ...site, meshes: [barrier] },
+    station,
+    rig
+  )
+  const start = initialSession(null)
+  const end = structuredClone(start)
+
+  end.arms[0].wrist += 1
+  const read = Vector3.prototype.fromArray
+  const intersect = Box3.prototype.intersectsTriangle
+  let sourceReads = 0
+  let narrowTests = 0
+
+  Vector3.prototype.fromArray = function (array, offset) {
+    if (array === positions) {
+      sourceReads++
+    }
+
+    return read.call(this, array, offset)
+  }
+
+  Box3.prototype.intersectsTriangle = function (triangle) {
+    narrowTests++
+
+    return intersect.call(this, triangle)
+  }
+
+  try {
+    expect(guard.check(start, end)).toBeNull()
+    const firstReads = sourceReads
+
+    expect(guard.check(start, end)).toBeNull()
+    expect({ narrowTests, repeatReads: sourceReads - firstReads }).toEqual({
+      narrowTests: 0,
+      repeatReads: 0
+    })
+  } finally {
+    Box3.prototype.intersectsTriangle = intersect
+    Vector3.prototype.fromArray = read
+  }
+})
+
 it('withholds the cutter when the reviewed gripper occupies the short-stem cutting corridor', async () => {
   const { rig, site, station } = await fixture()
   const { actuate } = await import('../../domain/harvester-session')
