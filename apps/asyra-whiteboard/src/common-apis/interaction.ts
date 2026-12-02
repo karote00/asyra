@@ -1,3 +1,4 @@
+import { createSegmentDrag, type SegmentDrag } from './arrow-segments'
 import { createLabelDrag, type LabelDrag } from './arrow-label'
 import {
   resizeFromAnchor,
@@ -24,6 +25,7 @@ import type { Tool, ViewState } from '../controllers/board'
 
 export interface InteractionState {
   [key: string]: unknown
+  segment: SegmentDrag | null
   label: LabelDrag | null
   gesture: {
     start: Point
@@ -59,6 +61,7 @@ export function createInteractionOperations(
     set<K extends keyof ViewState>(key: K, value: ViewState[K]): void
   }
 ) {
+  const segmentDrag = createSegmentDrag(session)
   const labelDrag = createLabelDrag(session)
   const set = view.set
   let editTarget: string | undefined
@@ -267,6 +270,31 @@ export function createInteractionOperations(
     moved,
     camera,
 
+    beginSegment(
+      interaction: InteractionState,
+      index: number,
+      screen: Point,
+      clickCount = 1,
+      shift = false
+    ) {
+      const ids = view.get('selected')
+
+      if (clickCount < 2) {
+        editTarget = !shift && ids.length === 1 ? ids[0] : undefined
+      } else if (shift || editTarget !== ids[0]) {
+        editTarget = undefined
+      }
+
+      if (view.get('tool') === 'select' && ids.length === 1 && ids[0]) {
+        interaction.segment = segmentDrag.begin(
+          ids[0],
+          index,
+          world(screen),
+          2 / view.get('zoom')
+        )
+      }
+    },
+
     beginLabel(interaction: InteractionState, screen: Point) {
       const ids = view.get('selected')
 
@@ -427,6 +455,12 @@ export function createInteractionOperations(
     },
 
     move(interaction: InteractionState, screen: Point, shift = false) {
+      if (interaction.segment) {
+        segmentDrag.move(interaction.segment, world(screen))
+
+        return
+      }
+
       if (interaction.label) {
         labelDrag.move(interaction.label, world(screen))
 
@@ -535,6 +569,13 @@ export function createInteractionOperations(
     },
 
     end(interaction: InteractionState, screen: Point, shift = false) {
+      if (interaction.segment) {
+        segmentDrag.end(interaction.segment, world(screen))
+        interaction.segment = null
+
+        return
+      }
+
       if (interaction.label) {
         labelDrag.end(interaction.label, world(screen))
         interaction.label = null
@@ -680,6 +721,11 @@ export function createInteractionOperations(
 
     cancel(interaction: InteractionState) {
       editTarget = undefined
+      if (interaction.segment) {
+        segmentDrag.cancel(interaction.segment)
+      }
+
+      interaction.segment = null
       if (interaction.label) {
         labelDrag.cancel(interaction.label)
       }

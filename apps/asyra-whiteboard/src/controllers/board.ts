@@ -299,6 +299,9 @@ export function createBoardController(
     beginConnection: (side: ConnectionSide, screen: Point) =>
       interaction.start({ kind: 'connect', side, screen }),
 
+    beginSegment: (segment: number, screen: Point) =>
+      interaction.start({ kind: 'segment', segment, screen }),
+
     beginLabel: (screen: Point) => interaction.start({ kind: 'label', screen }),
 
     beginEndpoint: (kind: 'start' | 'end') =>

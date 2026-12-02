@@ -99,6 +99,10 @@ export function planTransform(
         fontSize: child.fontSize * scale,
         borderWidth: child.borderWidth * scale,
         radius: child.radius * scale,
+        waypoints: child.waypoints.map((point) => ({
+          x: point.x * scale,
+          y: point.y * scale
+        })),
         points: child.points.map((point) => ({
           x: point.x * scale,
           y: point.y * scale

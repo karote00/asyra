@@ -221,8 +221,16 @@ export function WorkspaceView({
           )
 
           if (target) {
-            target.focus({ preventScroll: true })
-            target.setPointerCapture(event.pointerId)
+            const capture =
+              target.dataset.boardPointer === 'segment'
+                ? canvas.current
+                : target
+
+            if (target.dataset.boardPointer !== 'segment' || !panning) {
+              capture?.focus({ preventScroll: true })
+            }
+
+            capture?.setPointerCapture(event.pointerId)
           }
         }}
       >

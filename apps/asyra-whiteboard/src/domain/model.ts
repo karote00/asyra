@@ -54,6 +54,7 @@ export interface BoardValues {
   textAlign: 'left' | 'center' | 'right'
   verticalAlign: 'top' | 'middle' | 'bottom'
   points: Point[]
+  waypoints: Point[]
   start: Anchor | null
   end: Anchor | null
   assetId: string
@@ -86,6 +87,7 @@ export const DEFAULT_VALUES: BoardValues = {
   textAlign: 'center',
   verticalAlign: 'middle',
   points: [],
+  waypoints: [],
   start: null,
   end: null,
   assetId: ''
@@ -179,6 +181,11 @@ export const VALIDATORS: Record<
     v.length <= 100000 &&
     v.every((p) => p && numberIn(-1e7, 1e7)(p.x) && numberIn(-1e7, 1e7)(p.y)),
 
+  waypoints: (v) =>
+    Array.isArray(v) &&
+    v.length <= 256 &&
+    v.every((p) => p && numberIn(-1e7, 1e7)(p.x) && numberIn(-1e7, 1e7)(p.y)),
+
   start: anchor,
   end: anchor,
 
@@ -208,6 +215,7 @@ export function createValues(
   const values = {
     ...DEFAULT_VALUES,
     points: [],
+    waypoints: [],
     fields: {},
     kind,
     ...(kind === 'note'

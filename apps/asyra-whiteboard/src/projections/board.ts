@@ -382,7 +382,9 @@ export class BoardProjection {
         const bindingChanged =
           !previous ||
           !changedFields ||
-          ['start', 'end', 'points'].some((key) => changedFields.has(key))
+          ['start', 'end', 'points', 'waypoints'].some((key) =>
+            changedFields.has(key)
+          )
 
         if (
           !previous ||
@@ -573,12 +575,17 @@ export class BoardProjection {
       const resolved = arrowEndpoints(node, this.worldNodes)
 
       this.geometry.set(id, resolved)
-      const route = routeConnection(node, this.worldNodes, resolved, (bounds) =>
-        this.obstacles.query(bounds).flatMap((id) => {
-          const obstacle = this.obstacles.get(id)
+      const route = routeConnection(
+        node,
+        this.worldNodes,
+        resolved,
+        (bounds) =>
+          this.obstacles.query(bounds).flatMap((id) => {
+            const obstacle = this.obstacles.get(id)
 
-          return obstacle ? [{ id, bounds: obstacle }] : []
-        })
+            return obstacle ? [{ id, bounds: obstacle }] : []
+          }),
+        node.waypoints.map((point) => transformPoint(node, point))
       )
 
       this.routes.set(id, route)

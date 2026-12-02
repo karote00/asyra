@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 639,
+  "revision": 674,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -474,7 +474,8 @@
             "An unmodified click on a multi-selected member narrows selection on release; dragging retains all selected members. Native click count preserves the initial click-sequence intent: a sequence begun to narrow selection cannot open text editing, while a fresh double click on an already sole-selected object may. Explicit text-edit commands remain available.",
             "Idle Escape clears local selection without history, including read-only; active gesture or draft cancellation takes precedence and preserves selection. Selected arrow label handles enter the existing Core pointer Feature session and preview normalized arc-length placement; release commits one update and cancellation restores it.",
             "Basic shortcut admission covers all tools, select-all, 1/10-unit nudges, deletion, copy/cut/paste, duplicate, group/ungroup, history, label editing, stacking and canvas zoom presets, including Shift+2 fitting selected Core subtrees with retained render bounds. Space temporary pan is transient held input with release/cancel recovery; text fields, dialogs, IME and foreign hosts retain native behavior. Escape captures active-gesture cancellation intent before Feature settlement. Clipboard/image requests serialize outside transactions, capture selected identities at admission, and check the owning Core lifetime before invocation. Cut removes only captured unchanged roots after successful clipboard write and live task admission; failures preserve objects. Pan held lifecycle uses its own queued Feature so focus/cancel recovery cannot occupy the immediate shortcut command slot. Core normalizes selected descendants to selected parents; Cut preserves that canonical root admission.",
-            "Text editing is a transient native in-place draft entered through existing double-click/Enter/edit commands. Cmd/Ctrl+Enter or an outside pointer finishes before the next action; Escape cancels, ordinary Enter inserts a newline, and IME/native text shortcuts remain local. Pointer interruption does not discard text drafts. Failed or conflicting completion preserves a copyable draft."
+            "Text editing is a transient native in-place draft entered through existing double-click/Enter/edit commands. Cmd/Ctrl+Enter or an outside pointer finishes before the next action; Escape cancels, ordinary Enter inserts a newline, and IME/native text shortcuts remain local. Pointer interruption does not discard text drafts. Failed or conflicting completion preserves a copyable draft.",
+            "Selected arrow segment drags use the existing Core pointer and rollback Feature session. Capture the initial route and pointer once; perpendicular movement previews local waypoints. Terminal drags add bends while preserving endpoint bindings. Click/no movement creates no history; release commits once, and cancellation restores canonical presentation. Pan and double-click text editing retain admission."
           ],
           "bypasses": [
             "Read-only and invalid commands reject; camera is local"
@@ -535,7 +536,8 @@
             "Edit-result selection shares the edit transaction; ordinary selection is immediate and non-undoable. Undo/Redo consumes Core history without UI repair.",
             "Fill visibility is a validated App property independent of color and opacity. One multi-object toggle creates one Undo entry, preserving individual colors/opacity. Explicitly showing a none color initializes the node kind default; ordinary load/replay uses the existing schema default.",
             "Arrow labelPosition is a finite normalized route arc-length value in [0,1], defaulting to 0.5 through the App property schema. Preview is transient; completion commits one property update and ordinary persistence/publication/replay retain it.",
-            "Text drafts make no canonical writes or open transactions. Finish checks unchanged target text and current permission, commits changed text through the existing command Feature once, and produces one Undo entry. Cancel/no-op produce none; retired runtimes cannot finish."
+            "Text drafts make no canonical writes or open transactions. Finish checks unchanged target text and current permission, commits changed text through the existing command Feature once, and produces one Undo entry. Cancel/no-op produce none; retired runtimes cannot finish.",
+            "Arrow waypoints are at most 256 finite local-coordinate points within the existing point bounds, defaulting to an independent empty array. Commands, group scaling, copy, load, publication and history preserve this one property; preview is local computed data and accepted completion is one update."
           ],
           "bypasses": [
             "No-op and rollback create no saved edit"
@@ -568,7 +570,8 @@
             "Canonical deltas or load/replay invalidation",
             "artifact:delta",
             "artifact:applied",
-            "Transient connection gesture points and normalized bindings"
+            "Transient connection gesture points and normalized bindings",
+            "Authored local arrow waypoints and transient waypoint previews"
           ],
           "outputs": [
             "artifact:projection"
@@ -582,7 +585,8 @@
             "Prepare native shape curves and sampled hit/pattern geometry once per kind/width/height/radius revision using Core curve sampling. Sample error is bounded at the supported maximum camera scale; camera, position and style changes do not rebuild local geometry.",
             "A detached endpoint outside an obstacle body can escape its routing-clearance envelope without being classified as blocked. Escape segments avoid actual bodies and route search retains obstacle clearance elsewhere; truly enclosed bound ports still return an explicit blocked route. The local spatial query remains the only obstacle source.",
             "Bound anchors resolve onto the actual target shape perimeter in local coordinates, including rounded rectangles, ellipses and rotations. Route leads use the resolved side. Arrow presentation derives label placement and stroke subpaths outside its padded rectangle once per route/layout/position revision. Dragging labels does not remeasure text or rebuild obstacle routes. The same producer prepares the arrowhead and clips it around labels near either endpoint; render/export do not construct an unclipped second arrowhead.",
-            "The App projection owns transient text layout and arrow gap preparation separately from canonical node text. A changed draft measures its label once without scene reads, shape preparation or obstacle routing; unchanged drafts and camera updates reuse it. Canonical typography/pose updates refresh presentation, and clear/disposal removes transient editing state."
+            "The App projection owns transient text layout and arrow gap preparation separately from canonical node text. A changed draft measures its label once without scene reads, shape preparation or obstacle routing; unchanged drafts and camera updates reuse it. Canonical typography/pose updates refresh presentation, and clear/disposal removes transient editing state.",
+            "Transform authored waypoints into world-space routing preferences. Bound routes retain border leads and route successive legs with the existing indexed obstacle search; a preference covered by clearance resolves to the nearest clear obstacle-union boundary without changing authored data. Free arrows retain authored polylines. The shared route owns labels, contours, picking, fit and export; waypoint changes reroute only their arrow, while repeated previews and camera/style/text changes reuse it. Covered preferences share one admitted obstacle-bounds list and one exposed-edge interval preparation per route evaluation, including intersections of overlapping obstacle boundaries."
           ],
           "bypasses": [
             "Unrelated changes do not rebuild bindings"
@@ -599,7 +603,8 @@
             "Target-to-arrow dependencies and resolved endpoint input pose",
             "Parent child-order revision; dirty structural events only",
             "World obstacle identity/pose/extent and route influence bounds; insert/remove, descendant transforms and bound-target changes invalidate affected routes; no color/text/camera invalidation.",
-            "Arrow route identity, prepared text layout, normalized labelPosition, stroke width and local transform determine label and gap geometry; camera changes do not rebuild it."
+            "Arrow route identity, prepared text layout, normalized labelPosition, stroke width and local transform determine label and gap geometry; camera changes do not rebuild it.",
+            "Authored waypoint identity and arrow/parent transform invalidate the existing per-arrow route; obstacle membership and pose invalidate its indexed influence bounds."
           ],
           "implementationBoundary": [
             "apps/asyra-whiteboard/src/projections",
@@ -615,7 +620,8 @@
             "apps/asyra-whiteboard/src/domain/connection-boundary.ts",
             "apps/asyra-whiteboard/src/domain/arrow-label.ts",
             "apps/asyra-whiteboard/src/domain/content-bounds.ts",
-            "apps/asyra-whiteboard/src/domain/outline.ts"
+            "apps/asyra-whiteboard/src/domain/outline.ts",
+            "apps/asyra-whiteboard/src/domain/route-waypoints.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -659,7 +665,8 @@
             "Every sole-selected non-arrow object has a transformed local bounds selection box plus its real contour. Arrow selection follows prepared stroke subpaths with the transparent label gap. Label text has no opaque backing.",
             "RenderGraphics preserves supplied round, bevel or miter stroke joins in engine-neutral operations; Pixi forwards them without overwriting omitted defaults. Arrowhead paint must not protrude past the target border at microscope zoom.",
             "Compact bottom controls occupy one row with tools left and zoom right. The tool strip scrolls without shrinking button targets; keyboard-selected tools stay visible. Zoom controls and tooltips remain reachable without overlap at 320px and across the 768px desktop breakpoint.",
-            "Shapes and arrows edit through a transparent native textarea at the retained affine label transform, without a popup or duplicated engine text. Shape fill/stroke and routed arrow gaps remain visible. Native focus, composition, multiline and outside-pointer completion follow Design text-canvas semantics; transform/connector handles hide while editing."
+            "Shapes and arrows edit through a transparent native textarea at the retained affine label transform, without a popup or duplicated engine text. Shape fill/stroke and routed arrow gaps remain visible. Native focus, composition, multiline and outside-pointer completion follow Design text-canvas semantics; transform/connector handles hide while editing.",
+            "Each sole-selected arrow segment exposes a constant-screen-size drag target with a small midpoint marker. Targets consume the retained world route and add no second arrow paint or focus ring. Endpoint and label controls take priority; read-only and text editing hide segment controls. Segment gestures capture on the stable canvas so rerouted segment membership cannot cancel pointer capture. Native segment-button focus is suppressed and active pan retains focus, preserving Core held-key state."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -1316,20 +1323,20 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "3eccdb2671ea936fecf452e8d5e88f7ef57cc5c769371286d7a4c9607fc9285e",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "1865497d9edf1df274972dcd487b8e8e9798c29c361e9f50fc35d81552609ba4",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved compose behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.056Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:16.921Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-compose-cases"
       },
       {
@@ -1337,39 +1344,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "1eb1b64ef22c40b72c0b9d1dc977f93dcd006ad77d904e4dde7e3f6ee5c48578",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "de76dff34bf72b431d50d17ff5b73d38e906fc8e1cb6af9a3b132d7256d983e2",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved compose behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.061Z"
+        "at": "2026-12-02T17:21:16.926Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "d1853d46f61e71efac4229e9650d48060273d78c68e74a8595c148ac51ca9e05",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "Native in-place editing preserves input admission, selection narrowing, composition and cancellation.",
+        "binding": "cdc8500b755742775cf4fdbfae740e45ecd2b9e6f4b6bb1704a90b2bba4c6847",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Admitted per-segment pointer drags through the existing rollback Feature with cancellation, native pan and text editing.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.070Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:16.935Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-intent-cases"
       },
       {
@@ -1377,39 +1384,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "c9fa66624c408585e045373b726c05000e23d619fa825d34cca3f8064c026b16",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "Native in-place editing preserves input admission, selection narrowing, composition and cancellation.",
+        "binding": "0f0e378921ad751408bf845bb1f2cafd46d25d015944e769203d0e7efd9b8f78",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Admitted per-segment pointer drags through the existing rollback Feature with cancellation, native pan and text editing.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.074Z"
+        "at": "2026-12-02T17:21:16.939Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "38f138f17332c78a9571ae28eaf400baaab064b3029a969d4617e305b74347f0",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "One validated completion commits one text edit; cancelled, unchanged and rejected drafts preserve canonical data.",
+        "binding": "b1cf55b92a52f6463187af7c69857b27a2ee088641482c51f9dea8de38b470b3",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Persisted bounded local waypoints through canonical commands with one intended drag commit.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.081Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:16.946Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-write-cases"
       },
       {
@@ -1417,39 +1424,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "2f75b774e5f2b61fdfe0c77203175ddeec6635a7cbac217af4fe67d3086ce9f5",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "One validated completion commits one text edit; cancelled, unchanged and rejected drafts preserve canonical data.",
+        "binding": "09faf67a3ce781174f6308b2415b1fb6b7d708fdea304d44131ba76b0368da51",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Persisted bounded local waypoints through canonical commands with one intended drag commit.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.085Z"
+        "at": "2026-12-02T17:21:16.950Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "7994b7b91e4d681be974efedb1816781fbe83f45b5ccbd438aa7f5aedc089732",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "Transient label layout and arrow gaps reuse cached geometry without scene reads or rerouting while typing.",
+        "binding": "da6d79efe657d66f8f56e5a393150542e6901cac0d1025f725f406bd094ca3c8",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Resolved authored preferences through shared indexed routes and nearest exposed obstacle-union boundaries with scoped work reuse.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.092Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:16.957Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-project-cases"
       },
       {
@@ -1457,39 +1464,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "98a2b425bae9f7a1534e68a460200c4d0a475a7b2a33e9dfaa2d03a7b6213868",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "Transient label layout and arrow gaps reuse cached geometry without scene reads or rerouting while typing.",
+        "binding": "0c40126b256f991130114d6b0a81d2854c5c3b0224220f7e59f0ca05d7baf1b1",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Resolved authored preferences through shared indexed routes and nearest exposed obstacle-union boundaries with scoped work reuse.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.096Z"
+        "at": "2026-12-02T17:21:16.961Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "8183daad00ae5d5b709c4f298a494267b0fcf3848cd3b43354461507af6c6cb1",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "Transparent native textarea follows retained affine geometry and camera without duplicate text or a popup.",
+        "binding": "946bae8f0d51ddea89899e67286e3d7968b8109db71d2a9c6513e9eb802edb39",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Added segment line targets and small markers with stable capture, retained label/endpoint priority and verified live/exported output.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.103Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:16.968Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-present-cases"
       },
       {
@@ -1497,39 +1504,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "776d5fc9f71528628c9ba2facb74b8c38175113bdcfa1bfc9244df4c56766a53",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "Transparent native textarea follows retained affine geometry and camera without duplicate text or a popup.",
+        "binding": "b1427710306ef92bf6f0dab861a3d621abeb1ebe0414fb484a5637fa3bf57ae9",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Added segment line targets and small markers with stable capture, retained label/endpoint priority and verified live/exported output.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.107Z"
+        "at": "2026-12-02T17:21:16.972Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "1ebdaf9149af4beab7011a2ce7f19783ec3ca257f6ff4c94f3d909a02d2076b9",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "a8d2f0c4ce25a17d642767ae98176a7330c22ffcc2a84d4738b58cd599d9fd0c",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved persist behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.114Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:16.979Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-persist-cases"
       },
       {
@@ -1537,39 +1544,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "6565cabbe457075daa925e7de4c3c1c5a1303a5bce29bea112386f6674541d5d",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "dc4c999fea8c0c63872252b06e2633d3c4b93f68d770ad0d69976519392861f1",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved persist behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.118Z"
+        "at": "2026-12-02T17:21:16.983Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "b7b2855722901a3cd4ebf2baf7f526944aa0e3e5d7f92b725a869e7a19785cfe",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "b81739c0afe6279f0ef72d3fb58608214e3661fb28da464544e698aba9923109",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved sync behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.124Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:16.989Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-sync-cases"
       },
       {
@@ -1577,39 +1584,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "b77004012b4ce04f8d80e5924c5467eb8f2236baff250cdd361a3dd2d457b8b4",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "93325cac9f31cec2c3a666dba8e621d2fa9997a9dfa66d40ba1500cbd0e153a5",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved sync behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.128Z"
+        "at": "2026-12-02T17:21:16.993Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "3d771ab6e3a3bc6842e94ae79bc04b2ec43e51001ac8d35bc91b8db938ae8fa9",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "3b05405ca575a4fbe40ce3b3fab3c9bbebb83ff72c9b0fbd6d049043a6d7bba1",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved apply behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.136Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:17.001Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-apply-cases"
       },
       {
@@ -1617,39 +1624,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "ffc0cef7b82e84af0ce6a553298dca0e032b5798359c9a269eeb4d6dfa662557",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "5edd4c823b305840abcde4ebc707b29da9d61d59f639d0ace0c72a4380e9c3d0",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved apply behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.140Z"
+        "at": "2026-12-02T17:21:17.006Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "1cdcce9aee23bd56fce460d5fe6eb2cc528769bee4c2d8cdd51d6c62e0329d65",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "5b4aa8a3b8de1ae4503b4751813f6dda596cc32a542f8f0c8293ffa6ad23e3ae",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved dispose behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.150Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:17.014Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-dispose-cases"
       },
       {
@@ -1657,39 +1664,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "9017070d2bfdd811b86268271ac47dfdf2bb62856e271682c97cd530f3afb60b",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "3ab96412d6eebf405cdfc25c53d2cba435eb3777e3bea2e4ca6d44b067f3fd28",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved dispose behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.154Z"
+        "at": "2026-12-02T17:21:17.018Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "d30a5841075c6332a20789870d5a6e1d43284d6ae226ea07d760ca2f79eb6d89",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "ef24070d9f72cae4380bc4df09d7b0d435cd0926c988a8806ea6f548f1b1d819",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved assets behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.162Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:17.026Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-assets-cases"
       },
       {
@@ -1697,39 +1704,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "4dfb8ed346847623667fb04e57d0d39ccb6222dbe2d7e87e48a42ff7a0cb8829",
-        "actor": "Codex - Whiteboard text editing owner",
+        "binding": "d1fa959664a042635461cc823953cdf1350a3205ee7219672eb60daed58e69ca",
+        "actor": "Codex - Whiteboard segment editing owner",
         "summary": "Preserved assets behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.166Z"
+        "at": "2026-12-02T17:21:17.030Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "4d832afae257d5766a595ce8fe3363b5ae63ac67374743b34a8dbd1f79ca593f",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "In-place shape and arrow editing passes new regressions and existing App/installed SDK journeys.",
+        "binding": "97298676c0f5db32030ba7d32ced0a4977548c0dda69f3f2f77df2a46841c5b4",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Qualified draggable segments and preserved existing App/installed SDK journeys on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.175Z",
-        "executionId": "inline-text-a867cd0de99d",
+        "at": "2026-12-02T17:21:17.037Z",
+        "executionId": "arrow-segments-7f512a44927a",
         "caseId": "whiteboard-integrated-release"
       },
       {
@@ -1737,19 +1744,19 @@
         "criterionId": "product",
         "kind": "manual",
         "status": "accepted",
-        "binding": "52490de66cfd1832547efa63bd4bccb9ae2a7d718187c766aaa3037b7ce7c1ec",
-        "actor": "Codex - Whiteboard text editing owner",
-        "summary": "In-place shape and arrow editing passes new regressions and existing App/installed SDK journeys.",
+        "binding": "77c3652752f76f4e183cf77f1388145e6451d0b51043fef9766198cebe12199b",
+        "actor": "Codex - Whiteboard segment editing owner",
+        "summary": "Qualified draggable segments and preserved existing App/installed SDK journeys on the reviewed source.",
         "details": [
-          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
-          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
-          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
-          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
-          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
-          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
-          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
+          "Source SHA-256: 7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7; inventory: tmp/whiteboard-segments/source.json; base: b9d8a1b4a5724f849a51810a2cdc501ac8178bfe.",
+          "Formal red/green cases cover waypoint admission, shared route projection and actual segment input. Terminal-segment insertion and the nearest exposed boundary of crossing obstacles were corrected at their domain owners. Covered preferences share admitted bounds and exposed-edge preparation; camera/style/text and repeated pointer positions do not reroute.",
+          "Passed all 233 App unit cases, all 83 App browser cases and all 20 installed SDK consumer cases. App/SDK builds, scoped lint, naming, documentation freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "New cases verify horizontal/vertical/terminal/free routing, obstacle avoidance, nearest obstacle-union boundary, transformed parents, target movement, copy/paste, load, scoped invalidation, zero repeated-preview work, cancellation, one Undo/Redo, read-only, native inline labels, 200% drag distance, selection narrowing, actual Space pan and PNG export. Existing suites preserve collaboration, persistence, assets, keyboard recovery, DPR 1/2 and mixed 100/1,000/10,000-object operations.",
+          "The held-Space browser regression proved native segment-button focus reset Core keyboard state before pointer admission. Stable canvas capture survives rerouted segment membership; segment buttons suppress native focus and active pan keeps the owning focus. Readiness and one-pixel native-pointer rounding were corrected in test oracles without product timing workarounds.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and 200%: small segment markers, one live arrow, unchanged bound border tips, vertical and horizontal adjustment, reloaded transparent label gaps and the same route in PNG export. Screenshots are under tmp/whiteboard-segments/browser-final/.",
+          "Bounded diff review preserves Core Input/Feature session admission, canonical schema and finite completion, shared indexed projection, and existing SDK consumer contracts. New authored waypoints remain local to the arrow, copy/load/group scale through existing APIs, and do not replace endpoint bindings. Preview PID 91902 remains on port 5198; tests used isolated boards."
         ],
-        "at": "2026-12-02T16:16:15.180Z"
+        "at": "2026-12-02T17:21:17.042Z"
       }
     ],
     "notes": [],
@@ -1757,47 +1764,47 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "intent",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "write",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "project",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "present",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "persist",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "sync",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "apply",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "dispose",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "assets",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       },
       {
         "nodeId": "integration",
-        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
+        "revision": "7f512a44927a74c309cb3c2de07ae04c65c9e0bfa614a5201c93232bdd2376d7"
       }
     ],
     "warnings": []

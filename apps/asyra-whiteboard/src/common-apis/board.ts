@@ -60,6 +60,7 @@ export interface BoardCommands extends Record<string, unknown> {
           | 'rotation'
           | 'labelPosition'
           | 'points'
+          | 'waypoints'
           | 'start'
           | 'end'
         >

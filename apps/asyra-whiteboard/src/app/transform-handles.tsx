@@ -1,3 +1,4 @@
+import { ArrowSegments } from './arrow-segments'
 import type { createSession } from '../init/session'
 import type { BoardController } from '../controllers/board'
 import { transformPoint } from '../domain/geometry'
@@ -75,6 +76,9 @@ export function TransformHandles({
       className="pointer-events-none absolute inset-0"
     >
       {notice}
+      {node.kind === 'arrow' && tool === 'select' && connection && (
+        <ArrowSegments points={connection.points} camera={camera} zoom={zoom} />
+      )}
       {node.kind === 'arrow' && label?.text && tool === 'select' && (
         <button
           aria-label="Move arrow label"

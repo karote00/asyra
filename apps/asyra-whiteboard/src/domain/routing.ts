@@ -1,4 +1,5 @@
 import { inversePoint } from './geometry'
+import { clearRouteWaypoints } from './route-waypoints'
 import type { Rect } from '@asyra/utils'
 import type { Anchor, BoardNode, Point } from './model'
 import { worldBounds } from './bounds'
@@ -215,13 +216,14 @@ export function routeConnection(
   node: Pick<BoardNode, 'start' | 'end' | 'borderWidth'>,
   nodes: ReadonlyMap<string, BoardNode>,
   endpoints: readonly [Point, Point],
-  query: (bounds: Rect) => readonly ConnectionObstacle[]
+  query: (bounds: Rect) => readonly ConnectionObstacle[],
+  waypoints: readonly Point[] = []
 ): ConnectionRoute {
   const clearance = CLEARANCE + node.borderWidth / 2
   const start = lead(endpoints[0], node.start, nodes, clearance),
     end = lead(endpoints[1], node.end, nodes, clearance)
   let influence = expandBounds(
-    pathBounds([...endpoints, start, end]),
+    pathBounds([...endpoints, start, end, ...waypoints]),
     clearance
   )
 
@@ -236,7 +238,7 @@ export function routeConnection(
   })
 
   if (!node.start && !node.end) {
-    return result(endpoints)
+    return result([endpoints[0], ...waypoints, endpoints[1]])
   }
 
   const obstacles = new Map<string, RoutingObstacle>()
@@ -295,12 +297,36 @@ export function routeConnection(
 
     const starts = node.start ? [start] : escapeLeads(start, candidates)
     const ends = node.end ? [end] : escapeLeads(end, candidates)
+    const preferences = clearRouteWaypoints(waypoints, candidates)
+    const middle: Point[] = []
+
+    for (let i = 1; i < preferences.length; i++) {
+      const a = preferences[i - 1],
+        b = preferences[i]
+
+      if (!a || !b) {
+        throw new Error('Missing route waypoint')
+      }
+
+      const path = orthogonalPath(a, b, candidates)
+
+      if (!path) {
+        return result([], true)
+      }
+
+      middle.push(...path)
+    }
+
     let points: Point[] | undefined
     let best = Infinity
 
     for (const a of starts) {
       for (const b of ends) {
-        const path = orthogonalPath(a, b, candidates)
+        const first = preferences[0],
+          last = preferences.at(-1)
+        const entrance = orthogonalPath(a, first ?? b, candidates)
+        const exit = last ? orthogonalPath(last, b, candidates) : []
+        const path = entrance && exit ? [...entrance, ...middle, ...exit] : null
 
         if (!path) {
           continue

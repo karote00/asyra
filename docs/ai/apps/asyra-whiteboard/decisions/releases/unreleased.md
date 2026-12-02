@@ -1,5 +1,78 @@
 # Unreleased decisions
 
+## 2026-12-03 - Draggable arrow segments
+
+Standalone follow-up to `b9d8a1b4a`. A sole selected arrow exposes each visible
+segment as a drag target. Move a segment perpendicular to itself while retaining
+bound endpoints; terminal segments add an interior bend instead of detaching.
+Save authored intermediate waypoints in arrow-local coordinates. Bound routes
+continue through those preferences with normal border leads and obstacle
+avoidance; when an obstacle covers a preference, the routing owner resolves it
+to the nearest clear boundary of the obstacle union. Authored data is unchanged
+by that derived adjustment. Free arrows remain authored polylines. Moving or
+rotating a parent transforms the stored points, while moving a bound target
+recalculates its connection to them. Labels follow the resulting route.
+
+Scope: Whiteboard schema, route producer/projection, existing Input/Feature
+interaction, segment controls, direct copy/group/load/SDK consumers, permanent
+tests and App/Flow contracts. Discovery is limited to these paths and Design's
+movement/transient-preview owners. No new Framework API, dependency, curve tool,
+SDK release, website work or remote operation. Reuse the clean task worktree.
+Close with focused geometry/history/work-count cases, App units/browser and
+App/SDK builds, installed consumers, lint/naming/docs/security, live visual
+review and a local validated commit; retain the preview.
+
+Reviewed owner cards before implementation:
+- Write/Apply owns `waypoints`: at most 256 finite local points within existing
+  coordinate bounds, defaulting to an independent empty array through the current
+  schema. This is a new App property, not a renamed persisted identity. Copy,
+  group scaling, load, publication and history use the same canonical property.
+- Project owns route resolution from endpoints, local waypoints transformed to
+  world space, and indexed obstacles. Resolve covered preferences in this owner,
+  then route each leg through the existing orthogonal search. Render, picking,
+  selection, fit, labels and export consume that single retained route. Changed
+  waypoints invalidate only that arrow; camera/style/text changes do not reroute.
+- Intent owns the segment index, initial retained route, pointer origin and
+  transient local waypoint preview inside the existing rollback Feature session.
+  Click/no movement creates no edit; release commits once; Escape, permission,
+  tool/history interruption and teardown restore canonical presentation.
+- Present owns constant-screen-size segment hit targets and small midpoint
+  markers, without new outlines or a second painted arrow. Endpoint and label
+  controls retain priority. Native Core input, pan and double-click text editing
+  remain available; controls are absent for read-only and text-editing states.
+
+Formal cases must cover horizontal/vertical/terminal/free segments, obstacles
+covering authored preferences, transformed parents, target movement, cancel,
+one-step Undo/Redo, unchanged preview work, invalid schema, copy, reload, labels
+and export. Browser cases exercise actual line dragging at normal/enlarged zoom.
+
+Formal tests first rejected missing waypoint admission, ignored route preferences
+and missing segment input. The terminal-segment case caught an insertion-index
+error before UI integration. Covered-preference review added a crossing-obstacle
+union oracle: nearest exposed edge intervals are prepared once per route rather
+than choosing distant rectangle corners or rereading obstacles for each point.
+The repeated-input test proves one route rebuild for one changed drag position,
+no additional reads/routes for repeated positions, and no text remeasurement.
+
+Browser tests caught native button focus clearing the held Space state before
+pointer admission. Segment targets now use stable canvas capture across route
+topology changes and suppress native button focus; active pan preserves focus.
+The same regression verifies both held-state retention and actual pan distance.
+Reload tests wait for the existing board-readiness announcement before clicking;
+pinch assertions allow one CSS pixel for native pointer rounding, with the actual
+segment drag distance checked independently. No production timing workaround was
+introduced for those test corrections.
+
+Validation: all 233 App unit cases, all 83 App browser cases and all 20 installed
+SDK consumer cases pass. App and SDK
+builds, scoped lint, naming, public-doc freshness and task-context preflight pass.
+The dependency audit passes with existing transitive findings and no direct
+findings; no dependencies changed. Live review used `http://127.0.0.1:5198/`,
+1440x1000 at DPR 1, with segment manipulation at 100% and 200%. Reviewed the live
+drag, reloaded label and PNG export: endpoints remain on borders, the route is
+painted once, and label gaps remain transparent. Evidence is retained under
+`tmp/whiteboard-segments/`; preview PID 91902 remains on port 5198.
+
 ## 2026-12-02 - In-place element text editing
 
 Standalone follow-up after `6f8b0300a`. Replace the text popup for shapes, notes,

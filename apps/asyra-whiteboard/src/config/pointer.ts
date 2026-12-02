@@ -62,6 +62,15 @@ export function pointerCombinations(
 
         intent.kind = kind
         intent.side = side as PointerIntent['side']
+      } else if (kind === 'segment') {
+        const segment = Number(target.dataset.connectionSegment)
+
+        if (!Number.isInteger(segment) || segment < 0) {
+          return false
+        }
+
+        intent.kind = intent.pan ? 'canvas' : kind
+        intent.segment = segment
       } else if (kind === 'resize' || kind === 'rotate') {
         const handle = target.dataset.transformHandle
 

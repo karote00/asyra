@@ -86,6 +86,22 @@ assistive technology; this alone does not provide screen-reader canvas parity.
   A detached endpoint outside a body may escape its routing-clearance envelope
   through a cardinal lead that avoids actual bodies, including overlapping
   clearance envelopes. Remaining route segments keep normal obstacle clearance.
+- Each segment of a sole selected arrow can be dragged perpendicular to its
+  direction using its line or small midpoint marker. Terminal drags add a bend
+  while keeping the endpoint binding. One completed drag saves local `waypoints`
+  and creates one Undo entry; click/no movement and cancellation create none.
+  The schema admits at most 256 finite points in the existing coordinate range,
+  with an independent empty array as the default. Moving a target reconnects to
+  the authored preferences; arrow/parent transforms and group scaling transform
+  them. Copy, load, publication and replay preserve the same property.
+  Bound routing resolves a covered preference to the nearest clear boundary of
+  the obstacle union, then routes its legs with normal clearance. Authored values
+  are not rewritten by this derived adjustment. Free arrows retain authored
+  polylines. Labels, picking, selection, fit and export share the prepared route.
+  Only changed route inputs reroute; repeated preview positions, camera, text
+  and color changes reuse it. Endpoint/label controls retain pointer priority,
+  double-click still edits text, and held Space still pans. Read-only and native
+  text editing hide segment controls.
 - A selected bindable object exposes four screen-sized connection handles. Drag
   from a handle to another object to create a bound arrow without changing tools;
   release on empty canvas for a free endpoint. A click, return to the source,
