@@ -144,6 +144,14 @@
       "workspaceDirectory": "apps/asyra-office"
     },
     {
+      "pattern": "assets/asyra-office/models/lounge-furnishings/review/armchair-reference-edges.html",
+      "workspaceDirectory": "apps/asyra-office"
+    },
+    {
+      "pattern": "assets/asyra-office/models/lounge-furnishings/review/armchair-seam-traces.json",
+      "workspaceDirectory": "apps/asyra-office"
+    },
+    {
       "pattern": "assets/asyra-office/models/lounge-furnishings/armchair-photo-panels.json",
       "workspaceDirectory": "apps/asyra-office"
     },

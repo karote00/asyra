@@ -163,6 +163,8 @@ test('Office lounge source meshes and photographic review inputs select the Offi
     'lounge-upholstery.blend',
     'review/armchair-shell-study/continuous-shell.blend',
     'review/armchair-whole-baseline.npz',
+    'review/armchair-reference-edges.html',
+    'review/armchair-seam-traces.json',
     'armchair-photo-panels.json',
     'armchair-review-camera.json'
   ]
