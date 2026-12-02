@@ -241,7 +241,19 @@ for (const width of [1440, 320]) {
       throw new Error('Missing title or Undo control')
     }
 
-    expect(titleBox.x + titleBox.width).toBeLessThan(undo.x)
+    expect(titleBox.y + titleBox.height).toBeLessThan(undo.y)
+    if (width < 768) {
+      const properties = await page
+        .getByRole('button', { name: 'Object properties', exact: true })
+        .boundingBox()
+
+      if (!properties) {
+        throw new Error('Missing properties toggle')
+      }
+
+      expect(titleBox.x + titleBox.width).toBeLessThan(properties.x)
+    }
+
     await title.fill('Workspace 1')
     await title.press('Enter')
     await page.screenshot({

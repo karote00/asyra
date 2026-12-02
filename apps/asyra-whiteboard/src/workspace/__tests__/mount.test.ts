@@ -130,7 +130,17 @@ it('owns normalized shortcut registration once per workspace and releases retire
       expect(first.controller.get('tool')).toBe('rectangle')
     )
     expect(tool).toHaveBeenCalledTimes(1)
-    first.updatePresentation({ toolbar: false })
+    await act(async () => {
+      first.updatePresentation({ toolbar: false, documentActions: false })
+    })
+    expect(container.querySelector('[aria-label="Export JSON"]')).toBeNull()
+    expect(container.querySelector('[aria-label="Undo"]')).not.toBeNull()
+    expect(container.querySelector('[aria-label="Redo"]')).not.toBeNull()
+    await act(async () => {
+      first.updatePresentation({ hideUI: true })
+    })
+    expect(container.querySelector('[aria-label="Undo"]')).toBeNull()
+    expect(container.querySelector('[aria-label="Redo"]')).toBeNull()
     await key(canvas, 'KeyV', 'ㄒ')
     await vi.waitFor(() => expect(first.controller.get('tool')).toBe('select'))
     expect(tool).toHaveBeenCalledTimes(2)

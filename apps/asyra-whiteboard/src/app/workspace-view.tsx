@@ -219,7 +219,7 @@ export function WorkspaceView({
       {!options.hideUI && (
         <header
           data-viewport-inset="top"
-          className="pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-2 md:inset-x-4 md:top-4"
+          className={`pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-2 md:inset-x-4 md:top-4 ${options.inspector !== false ? 'max-md:pr-14' : ''}`}
         >
           <div className="pointer-events-auto flex min-w-0 items-center gap-1 rounded-xl border border-slate-200/80 bg-white px-2 py-1.5 shadow-sm">
             <span
@@ -239,23 +239,6 @@ export function WorkspaceView({
           </div>
           {runtime && (
             <div className="pointer-events-auto flex flex-col items-end gap-1">
-              <div className="flex rounded-xl border border-slate-200/80 bg-white p-1 shadow-sm">
-                <IconButton
-                  tooltipSide="bottom"
-                  label="Undo"
-                  icon="undo"
-                  disabled={runtime.session.readOnly}
-                  onClick={() => void runtime.controller.undo()}
-                />
-                <IconButton
-                  tooltipSide="bottom"
-                  tooltipAlign="end"
-                  label="Redo"
-                  icon="redo"
-                  disabled={runtime.session.readOnly}
-                  onClick={() => void runtime.controller.redo()}
-                />
-              </div>
               <div className="max-w-44 text-right text-[10px]">
                 {runtime.room && <SharedStatus room={runtime.room} />}
                 <Status controller={runtime.controller} />
@@ -286,8 +269,38 @@ export function WorkspaceView({
               </div>
             </footer>
           )}
-          {!options.hideUI && options.documentActions !== false && (
-            <DocumentMenu {...runtime} embedded={options.embedded} />
+          {!options.hideUI && (
+            <div
+              role="toolbar"
+              aria-label="Board actions"
+              data-viewport-inset="top"
+              className="absolute left-3 top-[76px] z-30 flex items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white p-1 text-xs shadow-sm md:left-4 md:top-[84px]"
+            >
+              <IconButton
+                tooltipSide="bottom"
+                tooltipAlign="start"
+                label="Undo"
+                icon="undo"
+                disabled={runtime.session.readOnly}
+                onClick={() => void runtime.controller.undo()}
+              />
+              <IconButton
+                tooltipSide="bottom"
+                label="Redo"
+                icon="redo"
+                disabled={runtime.session.readOnly}
+                onClick={() => void runtime.controller.redo()}
+              />
+              {options.documentActions !== false && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="mx-1 my-1 w-px self-stretch bg-slate-200"
+                  />
+                  <DocumentMenu {...runtime} embedded={options.embedded} />
+                </>
+              )}
+            </div>
           )}
           {!options.hideUI && options.inspector !== false && (
             <Inspector {...runtime} />

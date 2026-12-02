@@ -309,8 +309,14 @@ information control and never claim durability.
 
 The title card fits its committed name, capped by the available header width.
 Editing expands to a useful bounded width and stays stable while typing; long
-names remain editable without overlapping Undo/Redo. The name is the existing scoped title projection. CSS
-text sizing adds no document reads or measurement cache.
+names remain editable without overlapping the narrow-screen properties toggle.
+The name is the existing scoped title projection. CSS text sizing adds no document
+reads or measurement cache.
+
+Undo and Redo lead the upper-left document toolbar in one row, separated from
+file actions by a subtle divider. Hiding document actions retains history controls;
+hiding all UI removes both. Narrow screens place the properties toggle in the
+upper-right header, with title space reserved so neither row overlaps.
 
 Only writes lasting at least 500ms expose activity. This presentation delay never
 defers storage. Failure keeps a visible warning and Save failed label with details

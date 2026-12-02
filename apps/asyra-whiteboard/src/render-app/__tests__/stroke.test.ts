@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { createBoardStrategy } from '../strategy'
 import { prepareShape } from '../../domain/shape-path'
-import { createValues } from '../../domain/model'
+import { BOARD_COMPONENT, createValues } from '../../domain/model'
 import type { RenderGraphics } from '@asyra/core'
 
 it('keeps each dash continuous across sampled curve vertices', () => {
@@ -103,7 +103,17 @@ it('reuses the same prepared shape geometry for fill and border without resampli
   const strategy = createBoardStrategy()
   const prepared = prepareShape(data)
 
-  strategy(graphic, { ...data, ...prepared } as Parameters<typeof strategy>[1])
+  strategy(graphic, {
+    id: 'shape',
+    type: BOARD_COMPONENT,
+    name: 'Shape',
+    visible: true,
+    lock: false,
+    fills: [],
+    strokes: [],
+    ...data,
+    ...prepared
+  })
   expect(path).toHaveBeenCalledTimes(2)
   expect(path).toHaveBeenNthCalledWith(1, prepared.shapeOutline, true)
   expect(path).toHaveBeenNthCalledWith(2, prepared.shapeOutline, true)

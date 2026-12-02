@@ -118,6 +118,22 @@ for (const width of [320, 390, 640, 1024]) {
     await expect(
       page.getByRole('navigation', { name: 'Object navigation', exact: true })
     ).toHaveCount(0)
+    const actions = page.getByRole('toolbar', {
+      name: 'Board actions',
+      exact: true
+    })
+
+    await expect(actions).toBeVisible()
+    const buttons = actions.getByRole('button')
+
+    await expect(buttons.nth(0)).toHaveAccessibleName('Undo')
+    await expect(buttons.nth(1)).toHaveAccessibleName('Redo')
+    await expect(buttons.nth(2)).toHaveAccessibleName('Export JSON')
+    const history = await buttons.nth(0).boundingBox()
+    const files = await buttons.nth(2).boundingBox()
+
+    expect(history?.y).toBe(files?.y)
+    expect(history?.x).toBeLessThan(files?.x ?? 0)
     const labels = ['Drawing tools', 'Zoom controls']
     const boxes = []
 
@@ -134,6 +150,26 @@ for (const width of [320, 390, 640, 1024]) {
       expect(box.x).toBeGreaterThanOrEqual(0)
       expect(box.x + box.width).toBeLessThanOrEqual(width)
       boxes.push(box)
+    }
+
+    const actionsBox = await actions.boundingBox()
+
+    if (!actionsBox) {
+      throw new Error('Missing board actions')
+    }
+
+    expect(actionsBox.x + actionsBox.width).toBeLessThanOrEqual(width)
+    boxes.push(actionsBox)
+    if (width < 768) {
+      const properties = await page
+        .getByRole('button', { name: 'Object properties', exact: true })
+        .boundingBox()
+
+      if (!properties) {
+        throw new Error('Missing property toggle')
+      }
+
+      boxes.push(properties)
     }
 
     for (let i = 0; i < boxes.length; i++) {
@@ -162,7 +198,7 @@ for (const width of [320, 390, 640, 1024]) {
       throw new Error('Missing header controls')
     }
 
-    expect(title.x + title.width).toBeLessThanOrEqual(undo.x)
+    expect(title.y + title.height).toBeLessThanOrEqual(undo.y)
     for (const label of ['Select', 'Reset zoom', 'Undo', 'Export JSON']) {
       const button = page.getByRole('button', { name: label, exact: true })
 

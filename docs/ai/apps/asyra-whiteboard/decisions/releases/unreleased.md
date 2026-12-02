@@ -1,5 +1,33 @@
 # Unreleased decisions
 
+## 2026-12-02 - Merge history into the document toolbar
+
+Standalone presentation follow-up to `d77c0d5f6`: put Undo and Redo first in one
+upper-left toolbar with the existing document actions. Keep their controller
+commands, read-only state and independent availability when a host hides document
+actions. Preserve hidden-UI behavior, file busy state, popup anchors and status
+feedback. At narrow widths, place the properties toggle in the vacated upper-right
+header position and reserve its space beside the title. Scope is the existing
+workspace/document-menu/inspector layout, direct tests and product documentation;
+no active plan or Inspector execution-owner contract changes. Exclude runtime,
+geometry, shortcuts, SDK APIs, dependencies, publication and remote operations.
+Strengthen existing responsive and host-presentation tests, then run App units,
+focused chrome/popup/save/fit browser cases, App/SDK builds, installed consumers,
+scoped lint/types/naming and docs checks. Inspect live desktop and narrow captures,
+review this diff and finish with a local commit and the existing preview.
+
+Gate follow-up: update the existing save-header non-overlap assertion for history
+below the title, and assert that the narrow properties toggle stays beside it.
+The build also caught incomplete render fixtures from the preceding geometry
+slice. Supply their required element identity/visibility and computed fill/stroke
+fields; remove the corresponding type assertions without changing render behavior.
+
+Validation passed: App units (158), focused browser cases (29), installed SDK
+consumers (20), App/SDK builds, scoped lint, naming and public-doc checks. The
+corrected render fixtures also passed their five focused cases. Live desktop,
+320px controls and long-title screenshots show one action row without overlap;
+the existing preview remains available on port 5198.
+
 ## 2026-12-02 - Geometry contours and proportional camera navigation
 
 Standalone follow-up to `2edb42df9`, bounded to selected shape contours, smooth

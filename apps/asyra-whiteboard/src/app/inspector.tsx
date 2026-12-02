@@ -247,7 +247,7 @@ export function Inspector({
     <>
       <div
         data-viewport-inset="top"
-        className="absolute right-3 top-[76px] z-30 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:hidden"
+        className="absolute right-3 top-3 z-30 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:hidden"
       >
         <IconButton
           tooltipAlign="end"
