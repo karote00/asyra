@@ -60,12 +60,10 @@ test('live additive marquee uses the registered overlay and keeps the first obje
   await page.mouse.move(450, 200)
   await page.mouse.down()
   await page.mouse.move(650, 400, { steps: 5 })
-  await expect
-    .poll(
-      async () =>
-        (await selectionPaint(page)).filter((box) => box.width < 150).length
-    )
-    .toBe(2)
+  await expect(
+    page.getByRole('button', { name: 'Group selection', exact: true })
+  ).toBeVisible()
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
   await expect(page.locator('[data-drawing-preview]')).toHaveCount(1)
   await expect(page.locator('svg[data-drawing-preview]')).toHaveCount(0)
 
@@ -78,17 +76,19 @@ test('live additive marquee uses the registered overlay and keeps the first obje
   await page.keyboard.up('Shift')
   await expect(page.locator('[data-drawing-preview]')).toHaveCount(0)
   await expect.poll(() => hasPreviewBorder(page, 450, 200)).toBe(false)
+  const selected = (await selectionPaint(page))[0]
+
+  expect(Math.abs(selected.x - 200)).toBeLessThanOrEqual(2)
+  expect(Math.abs(selected.width - 400)).toBeLessThanOrEqual(2)
   await page.keyboard.press('Delete')
   await expect(
     page.getByRole('status', { name: 'Board objects' })
   ).toContainText('1 objects')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect
-    .poll(
-      async () =>
-        (await selectionPaint(page)).filter((box) => box.width < 150).length
-    )
-    .toBe(2)
+  await expect(
+    page.getByRole('button', { name: 'Group selection', exact: true })
+  ).toBeVisible()
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
   expect(Math.abs((await selectionPaint(page))[0].x - 200)).toBeLessThanOrEqual(
     1
   )

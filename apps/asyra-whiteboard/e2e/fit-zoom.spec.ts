@@ -35,7 +35,7 @@ test('Shift+1 fits every object between the visible controls and retains selecti
   await page.keyboard.press('Shift+Digit1')
   await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
   await page.keyboard.press('Control+a')
-  await expect.poll(async () => (await selectionPaint(page)).length).toBe(2)
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
   const outlines = await selectionPaint(page)
   const properties = await bounds(
     page.getByRole('complementary', { name: 'Object properties' })
@@ -160,7 +160,7 @@ test('fit remains available read-only and adapts to a narrow viewport', async ({
   await page.getByRole('application').focus()
   await page.keyboard.press('Shift+Digit1')
   await page.keyboard.press('Control+a')
-  await expect.poll(async () => (await selectionPaint(page)).length).toBe(2)
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
   const outlines = await selectionPaint(page)
 
   for (const box of outlines) {

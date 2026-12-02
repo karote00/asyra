@@ -328,18 +328,13 @@ test('transparent color and mixed selection are represented truthfully', async (
     'placeholder',
     'Mixed'
   )
-  await expect.poll(async () => (await selectionPaint(page)).length).toBe(2)
+  await expect.poll(async () => (await selectionPaint(page)).length).toBe(1)
   const outlines = await selectionPaint(page)
 
-  for (const [index, expected] of [
-    [0, { x: 360, y: 240, width: 240, height: 160 }],
-    [1, { x: 650, y: 250, width: 130, height: 100 }]
-  ] as const) {
-    for (const key of ['x', 'y', 'width', 'height'] as const) {
-      expect(
-        Math.abs(outlines[index][key] - expected[key])
-      ).toBeLessThanOrEqual(2)
-    }
+  const expected = { x: 360, y: 240, width: 420, height: 160 }
+
+  for (const key of ['x', 'y', 'width', 'height'] as const) {
+    expect(Math.abs(outlines[0][key] - expected[key])).toBeLessThanOrEqual(2)
   }
 
   await page.screenshot({ path: info.outputPath('properties-mixed.png') })

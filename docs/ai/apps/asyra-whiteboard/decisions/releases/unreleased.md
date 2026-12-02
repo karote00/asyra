@@ -1,5 +1,47 @@
 # Unreleased decisions
 
+## 2026-12-02 - Persistent multi-selection feedback
+
+Standalone bug fix after `633db9803`. Baseline marquee and select-all tests pass,
+but only prove thin per-object paint; multi-selection has no collective feedback
+and removes all single-object handles. Match Design's registered overlay contract:
+retain each real contour and add a 2 CSS-pixel collective range for multiple
+renderable selections. This supersedes the prior prohibition on aggregate boxes,
+not the prohibition on substituting bounds for individual shape contours.
+
+Present step execution card: canonical selection plus retained world nodes,
+shape paths, routes and camera feed the existing Core overlay. The App selection
+layer owns collective world bounds until selected membership/geometry changes;
+camera changes project those bounds without rebuilding them. Unchanged frames do
+no drawing, geometry preparation or canonical reads. Missing geometry must not
+invent an individual contour. Preserve selection commands, pointer/keyboard
+Features, transactions, read-only navigation and exports. No multi-resize behavior,
+Framework API, dependency, release, website or remote changes.
+
+Bounded scope: selection render layer and its direct unit/browser consumers,
+App product docs and the matching Present flow condition/evidence. Discovery is
+limited to existing Whiteboard selection/projection/input paths and Design/Preset
+selection presentation. Prove old behavior fails exact source-space collective
+bounds/stroke and work-count assertions before implementation. Verify marquee,
+Shift-click and select-all after pointer release, pan/zoom, deselection and Undo;
+run App units/E2E, App/SDK builds and installed consumers, lint/naming/docs, live
+screenshots and final diff/Flow review. Stop after a local commit with preview live.
+
+The full browser gate caught one stale editor assertion left by the preceding
+header-removal task. It now identifies the accessible properties region rather
+than requiring the deliberately removed Properties heading. The actual property
+editing and Undo assertions remain unchanged.
+
+The user confirmed all three selection inputs work; the missing feedback is
+specifically the collective bounds selection box. Verification passed: 158 App
+unit tests, all 67 browser cases (15 retained passes plus 52 after correcting the
+stale header assertion), 20 installed SDK cases, App/SDK builds, lint, naming and
+public-doc checks. The browser suite includes mixed 100/1,000/10,000-node boards.
+Reviewed live DPR 1/2 captures at 100% and 150%: the collective range remains
+visible after release/pan/zoom with real per-object contours and no DOM duplicate.
+Exact bounds/stroke assertions cover rotated freehand and routed connectors;
+1,000 unchanged frames and camera-only changes reuse the retained world bounds.
+
 ## 2026-12-02 - Remove redundant panel headings
 
 Standalone presentation follow-up to `6975740fc`: remove the Whiteboard inspector

@@ -4,11 +4,75 @@ import {
   type Core
 } from '@asyra/core'
 import type { BoardProjection } from '../projections/board'
+import type { Bounds } from '@asyra/utils'
+import { worldBounds } from '../domain/bounds'
 import { transformPoint } from '../domain/geometry'
 import type { BoardNode, Point } from '../domain/model'
 import type { ShapePath } from '../domain/shape-path'
 import type { ConnectionRoute } from '../domain/routing'
 import { drawShapeContour } from './shape-contour'
+
+function multiSelectionBounds(
+  projection: BoardProjection,
+  ids: readonly string[]
+) {
+  if (ids.length < 2) {
+    return undefined
+  }
+
+  let bounds: Bounds | undefined
+  let count = 0
+
+  const include = (point: Point) => {
+    bounds = bounds
+      ? {
+          minX: Math.min(bounds.minX, point.x),
+          minY: Math.min(bounds.minY, point.y),
+          maxX: Math.max(bounds.maxX, point.x),
+          maxY: Math.max(bounds.maxY, point.y)
+        }
+      : { minX: point.x, minY: point.y, maxX: point.x, maxY: point.y }
+  }
+
+  for (const id of ids) {
+    const node = projection.worldNodes.get(id)
+
+    if (!node) {
+      continue
+    }
+
+    if (node.kind === 'arrow') {
+      const points = projection.routes.get(id)?.points
+
+      if (!points?.length) {
+        continue
+      }
+
+      points.forEach(include)
+    } else if (node.kind === 'draw') {
+      if (!node.points.length) {
+        continue
+      }
+
+      node.points.forEach((point) => include(transformPoint(node, point)))
+    } else if (
+      projection.paths.has(id) ||
+      node.kind === 'text' ||
+      node.kind === 'group'
+    ) {
+      const box = worldBounds(node)
+
+      include({ x: box.x, y: box.y })
+      include({ x: box.x + box.width, y: box.y + box.height })
+    } else {
+      continue
+    }
+
+    count++
+  }
+
+  return count > 1 ? bounds : undefined
+}
 
 export function createSelectionUpdate(
   core: Pick<
@@ -20,6 +84,7 @@ export function createSelectionUpdate(
   let selected: readonly string[] | undefined
   let camera: Point | undefined
   let zoom: number | undefined
+  let bounds: Bounds | undefined
   const previous = new Map<
     string,
     { node?: BoardNode; path?: ShapePath; route?: ConnectionRoute }
@@ -52,6 +117,10 @@ export function createSelectionUpdate(
       return false
     }
 
+    if (changed) {
+      bounds = multiSelectionBounds(projection, ids)
+    }
+
     selected = ids
     camera = { ...nextCamera }
     zoom = nextZoom
@@ -63,7 +132,7 @@ export function createSelectionUpdate(
       y: point.y * nextZoom + nextCamera.y
     })
 
-    const stroke = { color: 0x157ae7, width: 1, join: 'round' as const }
+    const stroke = { color: 0x157ae7, width: 2, join: 'round' as const }
 
     for (const id of ids) {
       const node = projection.worldNodes.get(id)
@@ -97,6 +166,19 @@ export function createSelectionUpdate(
           stroke
         )
       }
+    }
+
+    if (bounds) {
+      canvas.polyline(
+        [
+          { x: bounds.minX, y: bounds.minY },
+          { x: bounds.maxX, y: bounds.minY },
+          { x: bounds.maxX, y: bounds.maxY },
+          { x: bounds.minX, y: bounds.maxY },
+          { x: bounds.minX, y: bounds.minY }
+        ].map(screen),
+        stroke
+      )
     }
 
     return true

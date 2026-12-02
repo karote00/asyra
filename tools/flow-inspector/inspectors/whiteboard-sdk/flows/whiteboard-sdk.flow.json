@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 521,
+  "revision": 528,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -175,7 +175,8 @@
           "apps/asyra-whiteboard/src/app/index.tsx",
           "apps/asyra-whiteboard/src/app/save-indicator.tsx",
           "apps/asyra-whiteboard/src/app/workspace-view.tsx",
-          "packages/render/src/stores/scene-tree.ts"
+          "packages/render/src/stores/scene-tree.ts",
+          "apps/asyra-whiteboard/src/render-layers/selection-contours.ts"
         ],
         "actions": []
       },
@@ -620,7 +621,7 @@
             "Icon controls retain accessible names and in-viewport tooltips; bottom controls share responsive layout and properties collapse below 768px; resize markers remain constant screen size",
             "Single-line title; bounded share/error popovers and focus-contained text modal; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
             "Share creates an explicit copy and cancels obsolete requests; imported boards navigate to a fresh local identity without room credentials; tooltips escape scrolling clips within the viewport",
-            "Validation messages preserve adjacent field alignment; selected contours consume retained shape curves or routed/freehand points through the registered selection overlay, with no duplicate DOM or aggregate selection box",
+            "Validation messages preserve adjacent field alignment; selected contours consume retained shape curves or routed/freehand points through the registered selection overlay, with no duplicate DOM outline; multiple renderable selections additionally have a persistent 2 CSS-pixel collective range matching Design while preserving each individual contour",
             "Local/host autosave is passive after acknowledgement and during short writes, with no confirmation icon or reserved status width. The title card sizes to its committed text and remains bounded while editing. Show activity after 500ms and persistent failure/temporary information with details and retry; closing recovered details returns focus to the canvas. Shared status stays separate; presentation timers never delay writes and end on unmount.",
             "Selected bindable objects expose four constant-screen-size connector handles outside resize edges. Existing arrow endpoint handles follow the shared resolved projection during dragging; only new drawing gestures use the drawing-preview overlay. Pointer capture focuses the active handle in its owning document so Core keyboard cancellation also works in an embedded editor.",
             "Transform handles use only a 1-2px border emphasis, without external focus outline/ring/shadow. The actual canvas interaction surface hands wheel input to Core. Render, export and selection consume the shared route, with an explicit blocked-route indication and unchanged endpoint controls. Arrow labels consume the projected path midpoint with an opaque backing included in render/export bounds.",
@@ -631,7 +632,7 @@
             "Render owns pending-frame scheduling. A complete resync or removal may consume queued element updates, but the next scheduled layer evaluation must retire its pending marker without a redundant draw or canonical read; later edits request a new coalesced frame. App controls never force a frame to repair stale scheduling.",
             "Renderer and fit use the same App content-bound and label-placement helpers. The mounted UI measures visible edge controls on explicit fit only, passing a symmetrically inset canvas-local viewport centered on the entire canvas; hidden UI and embedded offsets remain supported. No browser-page zoom or new navigation control is introduced.",
             "Sub-percent zoom labels retain two significant digits instead of displaying 0%; ordinary zoom labels retain integer percentages.",
-            "Core RenderGraphics consumes retained Core-adaptively sampled curve geometry for smooth shape fill, solid/patterned stroke and export. Registered selection and drawing preview layers reuse shape paths; only text/group selection uses bounds. DOM transforms remain interaction targets only.",
+            "Core RenderGraphics consumes retained Core-adaptively sampled curve geometry for smooth shape fill, solid/patterned stroke and export. Registered selection and drawing preview layers reuse shape paths; individual contours use bounds only for text/groups; a collective range is an additional multi-selection cue. DOM transforms remain interaction targets only.",
             "Render selection projection requests a coalesced frame after changed element/vector membership; missing channels and repeated memberships do not schedule work. App selection overlay reads canonical selection and Render viewport state, without UI timing dependencies."
           ],
           "bypasses": [
@@ -646,7 +647,8 @@
           ],
           "cacheDimensions": [
             "Preview revision identity owns prepared world geometry; viewport position and zoom invalidate only screen projection; end/cancel clears the overlay.",
-            "Selected IDs, retained world-node/path/route identities and camera state determine overlay redraw; unchanged frames perform no geometry preparation or canonical reads."
+            "Selected IDs, retained world-node/path/route identities and camera state determine overlay redraw; unchanged frames perform no geometry preparation or canonical reads.",
+            "Collective world bounds are owned by the selected membership/world-node/path/route revision; camera changes only project the retained range and unchanged frames remain silent."
           ],
           "implementationBoundary": [
             "apps/asyra-whiteboard/src/render-app",
@@ -1448,43 +1450,39 @@
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "893bd49f3e766524c24bf3ce29b2215934ab782343e12d0be0d27ca6cf7f302a",
-        "actor": "Codex - Whiteboard geometry owner",
         "status": "passed",
-        "summary": "Verified selected contours, smooth fill/stroke/export, registered overlay lifecycle and Render-owned selection invalidation.",
+        "binding": "84dfe2b915203592add8942102c239709c3ec6f2d18b90c93fdb1db980cb53a5",
+        "actor": "Codex - Whiteboard selection owner",
+        "summary": "Verified persistent multi-selection bounds with preserved individual contours and geometry reuse.",
         "details": [
-          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
-          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
-          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
-          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
-          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
-          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
-          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
-          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
+          "Source SHA-256: 79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3; exact inventory: tmp/whiteboard-multi-selection/source.json.",
+          "User confirmed the missing behavior is the collective bounds selection box for marquee, Shift-click and select-all. Baseline per-contour tests passed; strengthened exact bounds and 2 CSS-pixel assertions failed before the fix.",
+          "Reuse Design/Preset selection presentation through the registered Core overlay. Retain real contours and cache collective world bounds by selection/geometry revision; camera-only and 1,000 unchanged updates do not rebuild bounds.",
+          "Passed 158 App units, 67 App browser cases (15 initial passing cases plus 52 after fixing a stale header expectation), and 20 installed SDK consumer cases. App/SDK builds, lint, naming, public-doc and formatting checks passed.",
+          "Browser checks cover three selection inputs, pointer release, pan/zoom, deselection, Undo, read-only, DPR 1/2, and mixed 100/1,000/10,000-object boards. Reviewed real screenshots at 100% and 150%; original contours remain and the collective box is visible.",
+          "Evidence logs and screenshots: tmp/whiteboard-multi-selection/. No Framework APIs, selection commands, transactions, exports or persistence contracts changed."
         ],
-        "at": "2026-12-02T11:46:57.799Z",
-        "executionId": "whiteboard-geometry-2a3bcda70552",
-        "caseId": "present-proof"
+        "at": "2026-12-02T12:30:05.379Z",
+        "executionId": "multi-selection-79dc4914f9a4",
+        "caseId": "collective-selection-feedback"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "253459fdb055a81012aecc0e6aa44b357358e2c6edd5526b82288c182209d8c3",
-        "actor": "Codex - Whiteboard geometry owner",
         "status": "accepted",
-        "summary": "Verified selected contours, smooth fill/stroke/export, registered overlay lifecycle and Render-owned selection invalidation.",
+        "binding": "17d89772dc980ed4c96476687cca9dbfba7baa09c464b6c9ef7fc6478206b395",
+        "actor": "Codex - Whiteboard selection owner",
+        "summary": "Verified persistent multi-selection bounds with preserved individual contours and geometry reuse.",
         "details": [
-          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
-          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
-          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
-          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
-          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
-          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
-          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
-          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
+          "Source SHA-256: 79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3; exact inventory: tmp/whiteboard-multi-selection/source.json.",
+          "User confirmed the missing behavior is the collective bounds selection box for marquee, Shift-click and select-all. Baseline per-contour tests passed; strengthened exact bounds and 2 CSS-pixel assertions failed before the fix.",
+          "Reuse Design/Preset selection presentation through the registered Core overlay. Retain real contours and cache collective world bounds by selection/geometry revision; camera-only and 1,000 unchanged updates do not rebuild bounds.",
+          "Passed 158 App units, 67 App browser cases (15 initial passing cases plus 52 after fixing a stale header expectation), and 20 installed SDK consumer cases. App/SDK builds, lint, naming, public-doc and formatting checks passed.",
+          "Browser checks cover three selection inputs, pointer release, pan/zoom, deselection, Undo, read-only, DPR 1/2, and mixed 100/1,000/10,000-object boards. Reviewed real screenshots at 100% and 150%; original contours remain and the collective box is visible.",
+          "Evidence logs and screenshots: tmp/whiteboard-multi-selection/. No Framework APIs, selection commands, transactions, exports or persistence contracts changed."
         ],
-        "at": "2026-12-02T11:47:29.298Z"
+        "at": "2026-12-02T12:30:05.384Z"
       },
       {
         "nodeId": "persist",
@@ -1690,43 +1688,39 @@
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
-        "binding": "138db6db67ea4f14f0ff1d9193d8f862d9722b88cdcba9483b15ea53b0f6275a",
-        "actor": "Codex - Whiteboard geometry owner",
         "status": "passed",
-        "summary": "Verified complete App behavior and installed SDK consumers with source-bound visual review.",
+        "binding": "cef45278af32b30058644739fc96a2e59f2f1d7ab1afb94273cf1b83c99b2199",
+        "actor": "Codex - Whiteboard selection owner",
+        "summary": "Verified persistent multi-selection bounds with preserved individual contours and geometry reuse.",
         "details": [
-          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
-          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
-          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
-          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
-          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
-          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
-          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
-          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
+          "Source SHA-256: 79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3; exact inventory: tmp/whiteboard-multi-selection/source.json.",
+          "User confirmed the missing behavior is the collective bounds selection box for marquee, Shift-click and select-all. Baseline per-contour tests passed; strengthened exact bounds and 2 CSS-pixel assertions failed before the fix.",
+          "Reuse Design/Preset selection presentation through the registered Core overlay. Retain real contours and cache collective world bounds by selection/geometry revision; camera-only and 1,000 unchanged updates do not rebuild bounds.",
+          "Passed 158 App units, 67 App browser cases (15 initial passing cases plus 52 after fixing a stale header expectation), and 20 installed SDK consumer cases. App/SDK builds, lint, naming, public-doc and formatting checks passed.",
+          "Browser checks cover three selection inputs, pointer release, pan/zoom, deselection, Undo, read-only, DPR 1/2, and mixed 100/1,000/10,000-object boards. Reviewed real screenshots at 100% and 150%; original contours remain and the collective box is visible.",
+          "Evidence logs and screenshots: tmp/whiteboard-multi-selection/. No Framework APIs, selection commands, transactions, exports or persistence contracts changed."
         ],
-        "at": "2026-12-02T11:47:29.302Z",
-        "executionId": "whiteboard-geometry-2a3bcda70552",
-        "caseId": "integration-proof"
+        "at": "2026-12-02T12:30:05.389Z",
+        "executionId": "multi-selection-79dc4914f9a4",
+        "caseId": "whiteboard-integrated-release"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
         "kind": "manual",
-        "binding": "3dd0f2059fea8f2c908062c5ef8441d1a8f74f946df6055c98e59b180866ab3d",
-        "actor": "Codex - Whiteboard geometry owner",
         "status": "accepted",
-        "summary": "Verified complete App behavior and installed SDK consumers with source-bound visual review.",
+        "binding": "b889393994530385becb1ba5575457f835cdf26227243ed7eef9feef9366a295",
+        "actor": "Codex - Whiteboard selection owner",
+        "summary": "Verified persistent multi-selection bounds with preserved individual contours and geometry reuse.",
         "details": [
-          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
-          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
-          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
-          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
-          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
-          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
-          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
-          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
+          "Source SHA-256: 79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3; exact inventory: tmp/whiteboard-multi-selection/source.json.",
+          "User confirmed the missing behavior is the collective bounds selection box for marquee, Shift-click and select-all. Baseline per-contour tests passed; strengthened exact bounds and 2 CSS-pixel assertions failed before the fix.",
+          "Reuse Design/Preset selection presentation through the registered Core overlay. Retain real contours and cache collective world bounds by selection/geometry revision; camera-only and 1,000 unchanged updates do not rebuild bounds.",
+          "Passed 158 App units, 67 App browser cases (15 initial passing cases plus 52 after fixing a stale header expectation), and 20 installed SDK consumer cases. App/SDK builds, lint, naming, public-doc and formatting checks passed.",
+          "Browser checks cover three selection inputs, pointer release, pan/zoom, deselection, Undo, read-only, DPR 1/2, and mixed 100/1,000/10,000-object boards. Reviewed real screenshots at 100% and 150%; original contours remain and the collective box is visible.",
+          "Evidence logs and screenshots: tmp/whiteboard-multi-selection/. No Framework APIs, selection commands, transactions, exports or persistence contracts changed."
         ],
-        "at": "2026-12-02T11:47:29.306Z"
+        "at": "2026-12-02T12:30:05.395Z"
       }
     ],
     "notes": [],
@@ -1750,7 +1744,7 @@
       },
       {
         "nodeId": "present",
-        "revision": "2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3"
+        "revision": "79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3"
       },
       {
         "nodeId": "persist",
@@ -1774,7 +1768,7 @@
       },
       {
         "nodeId": "integration",
-        "revision": "2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3"
+        "revision": "79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3"
       }
     ],
     "warnings": []

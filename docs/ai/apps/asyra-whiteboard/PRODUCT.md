@@ -271,8 +271,13 @@ readable and dismissible without changing the document.
 Incomplete numeric/hex text is a local draft. Enter/blur commits one validated
 change; Escape restores the canonical value. Errors remain associated with the
 field without displacing adjacent controls. Selection uses the registered Core overlay to follow each selected shape's
-curves or routed/freehand path, including read-only boards. It has no duplicate
-DOM outline or aggregate bounding box. Text and structural groups retain bounds.
+curves or routed/freehand path, including read-only boards. Outlines use the
+Design-equivalent 2 CSS-pixel stroke. Multiple renderable selections additionally
+show one collective range, retained after pointer release and during pan/zoom;
+single selections retain only their actual contour. Text and structural groups
+retain bounds. No duplicate DOM selection outline is created. Collective world
+bounds are recomputed only when selection membership or retained geometry changes,
+not on camera-only frames.
 Resize/rotate/connection handles keep their existing screen-space hit targets.
 Shape fill, solid/patterned border, export and hit testing share Core-adaptively
 sampled geometry prepared once per shape revision, bounded at the supported

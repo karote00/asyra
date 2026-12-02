@@ -3,8 +3,9 @@ import type { OverlayCanvas } from '@asyra/core'
 import { createSession } from '../../init/session'
 import { createBoardController } from '../../controllers/board'
 import { createSelectionUpdate } from '../selection-contours'
+import * as bounds from '../../domain/bounds'
 
-it('draws actual selected curves without aggregate boxes, and reuses geometry across camera changes', async () => {
+it('keeps real contours and a collective multi-selection range without rebuilding bounds for camera changes', async () => {
   const session = createSession()
 
   await session.start(document.createElement('div'))
@@ -35,12 +36,26 @@ it('draws actual selected curves without aggregate boxes, and reuses geometry ac
 
     view.select([rectangle, ellipse])
     const update = createSelectionUpdate(session.core, session.projection)
+    const worldBounds = vi.spyOn(bounds, 'worldBounds')
     const builds = session.projection.outlineBuilds
     const reads = session.projection.reads
 
     expect(update(canvas)).toBe(true)
     expect(canvas.bezierCurve).toHaveBeenCalledTimes(16)
-    expect(canvas.polyline).not.toHaveBeenCalled()
+    expect(canvas.polyline).toHaveBeenCalledExactlyOnceWith(
+      [
+        { x: 100, y: 100 },
+        { x: 700, y: 100 },
+        { x: 700, y: 220 },
+        { x: 100, y: 220 },
+        { x: 100, y: 100 }
+      ],
+      expect.objectContaining({ width: 2 })
+    )
+    expect(worldBounds).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(canvas.bezierCurve).mock.calls[0]?.[4]).toMatchObject({
+      width: 2
+    })
     // The top-right rounded corner starts on the top edge, not the square corner.
     expect(vi.mocked(canvas.bezierCurve).mock.calls[0]?.[0]).toEqual({
       x: 292,
@@ -57,6 +72,18 @@ it('draws actual selected curves without aggregate boxes, and reuses geometry ac
       x: 584,
       y: 200
     })
+    expect(worldBounds).toHaveBeenCalledTimes(2)
+    expect(canvas.polyline).toHaveBeenLastCalledWith(
+      [
+        { x: 200, y: 200 },
+        { x: 1400, y: 200 },
+        { x: 1400, y: 440 },
+        { x: 200, y: 440 },
+        { x: 200, y: 200 }
+      ],
+      expect.objectContaining({ width: 2 })
+    )
+    worldBounds.mockRestore()
     expect(session.projection.outlineBuilds).toBe(builds)
     expect(session.projection.reads).toBe(reads)
     session.commands.update([rectangle], { radius: 20, rotation: Math.PI / 2 })
@@ -66,6 +93,7 @@ it('draws actual selected curves without aggregate boxes, and reuses geometry ac
     expect(update(canvas)).toBe(true)
     expect(update(canvas)).toBe(false)
     // Missing prepared geometry must not invent a rectangular replacement.
+    vi.mocked(canvas.polyline).mockClear()
     session.projection.paths.delete(rectangle)
     view.select([rectangle])
     expect(update(canvas)).toBe(true)
@@ -123,7 +151,7 @@ it('projects routed and rotated freehand selections from their retained geometry
         { x: 100, y: 200 },
         { x: 200, y: 240 }
       ],
-      expect.objectContaining({ width: 1 })
+      expect.objectContaining({ width: 2 })
     )
     expect(canvas.polyline).toHaveBeenNthCalledWith(
       2,
@@ -131,14 +159,25 @@ it('projects routed and rotated freehand selections from their retained geometry
         { x: 400, y: 200 },
         { x: 360, y: 300 }
       ],
-      expect.objectContaining({ width: 1 })
+      expect.objectContaining({ width: 2 })
+    )
+    expect(canvas.polyline).toHaveBeenNthCalledWith(
+      3,
+      [
+        { x: 100, y: 200 },
+        { x: 400, y: 200 },
+        { x: 400, y: 300 },
+        { x: 100, y: 300 },
+        { x: 100, y: 200 }
+      ],
+      expect.objectContaining({ width: 2 })
     )
     const builds = session.projection.geometryBuilds
 
     view.zoom(2, { x: 0, y: 0 })
     update(canvas)
     expect(canvas.polyline).toHaveBeenNthCalledWith(
-      3,
+      4,
       [
         { x: 200, y: 400 },
         { x: 400, y: 480 }
@@ -149,7 +188,7 @@ it('projects routed and rotated freehand selections from their retained geometry
     session.commands.update([arrow], { x: 150 })
     expect(update(canvas)).toBe(true)
     expect(canvas.polyline).toHaveBeenNthCalledWith(
-      5,
+      7,
       [
         { x: 300, y: 400 },
         { x: 500, y: 480 }
