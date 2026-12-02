@@ -1,6 +1,6 @@
 ---
 name: asyra-skill
-description: Embed a drawing board with local autosave in an existing product, add simulation playback, build or extend an Asyra product, turn a product idea into an Asyra App, assess Asyra adoption or optimization in an existing project, diagnose Asyra SDK bugs, maintain app-owned workarounds across upgrades, or design an embedded AI assistant with App prompts, registered tools and provider handoffs. Use for Asyra development and feasibility requests; exclude unrelated development and operating the in-app AI chat.
+description: Embed a drawing board with local autosave in an existing product, embed sticky notes and connected objects, add simulation playback, build or extend an Asyra product, turn a product idea into an Asyra App, assess Asyra adoption or optimization in an existing project, diagnose Asyra SDK bugs, maintain app-owned workarounds across upgrades, or design an embedded AI assistant with App prompts, registered tools and provider handoffs. Use for Asyra development and feasibility requests; exclude unrelated development and operating the in-app AI chat.
 ---
 
 # Asyra Skill
@@ -79,8 +79,10 @@ supply package names or an architecture design you can establish yourself.
    and in a new product built around an SDK.
    - For sticky notes, arrows and styled domain nodes, use the
      [Whiteboard SDK](references/sdk/whiteboard/README.md). Start with its packaged
-     example, then use typed node definitions, UI slots and host providers as
-     needed. Verify editing, Undo, reload and awaited cleanup with the installed
+     example using the host's installed version or the
+     [archive setup](references/docs/public/index.md#embed-the-whiteboard-sdk).
+     For custom controls, use the [ticket brief](references/sdk/whiteboard/examples/AI_BRIEF.md),
+     typed node definitions, scoped observations and UI slots. Verify editing, Undo, reload and awaited cleanup with the installed
      package. Ordered publication handoffs require host-owned transport and
      durability; do not invent a CRDT or managed collaboration service.
    - For vector drawing, selection and history, use the [Design SDK](references/sdk/design/README.md).

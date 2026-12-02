@@ -24,6 +24,8 @@
       "sources": [
         "sdk/design/README.md",
         "sdk/design/package.json",
+        "sdk/whiteboard/README.md",
+        "sdk/whiteboard/examples/AI_BRIEF.md",
         "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
         "docs/ai/framework/ARCHITECTURE.md"
       ],

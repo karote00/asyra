@@ -24,15 +24,23 @@
     },
     {
       "id": "overview",
-      "pageSha256": "ada8682b40a6be1dfaa6c891cd4ed77f43b23dbed8c9ef46b8bf7dd13356d67d",
+      "pageSha256": "c8099b54e8a471fda2888901294dad93c3f05311c08dd09eec6c6b129780fd2e",
       "sources": [
         {
           "path": "sdk/design/README.md",
-          "sha256": "c60effdd2990b4357647e86510ca39e721b9a6321a873d42f8374707c97c78f7"
+          "sha256": "c93ad6bbd6ee468dd7f11a3fa51ec37ec4608fe9f48893306d0aaceb698b77e5"
         },
         {
           "path": "sdk/design/package.json",
           "sha256": "63fa775151f1a78aaf3b70c75f8061fb8165fac61fe49bd7643577e36509a0ee"
+        },
+        {
+          "path": "sdk/whiteboard/README.md",
+          "sha256": "3ba1ea952a3dc73e2da99a5e76d1237b217717a2238d0375365198038459bd4a"
+        },
+        {
+          "path": "sdk/whiteboard/examples/AI_BRIEF.md",
+          "sha256": "3d86c079e15015a9465dd49c007ea01fec8488eb4fc994d874e60a0d71c61b88"
         },
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
@@ -60,15 +68,15 @@
     },
     {
       "id": "start/install-skill",
-      "pageSha256": "269770ab8b34a646a2c90f151df9463641fe5c705c92ed3b99e295752699295b",
+      "pageSha256": "4b16d3b35ec2bd9fefa69fcde4c58fe5e8609ca16c515b90ef8b01d79b3cdedd",
       "sources": [
         {
           "path": "plugins/asyra-skill/README.md",
-          "sha256": "5b25d4527fda92354a1b33a09cd06c91093a028e63876b8928ef17d9612259ff"
+          "sha256": "43c27c9a9803a46dc3efdaa2ffd8f7ea7f2a22364d10b5ddb05971820eb850dd"
         },
         {
           "path": "sdk/design/README.md",
-          "sha256": "c60effdd2990b4357647e86510ca39e721b9a6321a873d42f8374707c97c78f7"
+          "sha256": "c93ad6bbd6ee468dd7f11a3fa51ec37ec4608fe9f48893306d0aaceb698b77e5"
         }
       ]
     },

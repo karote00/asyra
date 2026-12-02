@@ -11,11 +11,20 @@ and selective Undo are outside this version. Registry publication is deferred.
 
 ## Try it without writing application code
 
-Install the release archive and Vite in an empty folder, then launch the included
+To build the archive from an Asyra source checkout, run these commands at the repository root:
+
+```sh
+yarn install --immutable
+yarn turbo run build:whiteboard --filter=@asyra/whiteboard --concurrency=1
+yarn workspace @asyra/whiteboard pack --out "$PWD/asyra-whiteboard-0.1.0.tgz"
+```
+
+Place the resulting archive in the example folder. Install the release archive and Vite in an empty folder, then launch the included
 example. Node.js must already be installed. No API key or backend is needed.
 
 ```sh
-npm install ./asyra-whiteboard-0.1.0.tgz vite
+npm init -y
+npm install ./asyra-whiteboard-0.1.0.tgz vite@6
 npx vite node_modules/@asyra/whiteboard/examples --host 127.0.0.1
 ```
 
@@ -33,7 +42,7 @@ retry if storage fails. Reload restores the saved board. Browser storage belongs
 to this browser profile and origin; export JSON
 from the document menu to keep a portable copy. Changing the local server port
 changes the storage origin. This repository does not publish the archive for you.
-After a registry release, `npm install @asyra/whiteboard@0.1.0 vite` is equivalent.
+After a registry release, `npm install @asyra/whiteboard@0.1.0 vite@6` is equivalent.
 
 ## JavaScript quickstart
 
@@ -132,6 +141,17 @@ merges a partial record into canonical values. Unknown fields, wrong scalar type
 and mixed-type batches reject before writes. A node's type cannot be changed.
 
 ## Editing and observations
+
+Drag a marquee around entire objects to select them. The selection updates as
+you drag. Hold Shift to add to the starting selection without moving it. You
+can select objects on a read-only board. Use `getSelection()` for the current
+IDs and `observeSelection` to refresh a host control when selection changes.
+Create, paste, duplicate and group each select their result in the same edit.
+Undo restores the previous selection and Redo restores the result.
+
+A drawing or marquee preview is transient. Press Escape to cancel the gesture
+without creating a document edit. Await teardown before reusing the host so
+in-flight clipboard and image operations can drain before their providers close.
 
 - `create(kind, properties)`, `update(ids, properties)`, `remove(ids)` edit builtin
   nodes. Use `insertImage(blob)` for PNG/JPEG/WebP (up to 8 MiB), and `group(ids)` /

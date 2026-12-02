@@ -25,6 +25,8 @@ an SDK using its offline SDK overview, guides the host through integration
 and checks the result in the product. Customizing a Design board stays on its
 public SDK as long as its extension points cover the requested behavior.
 
+For connected sticky notes and frames, ask for a whiteboard. The [Whiteboard guide](skills/asyra-skill/references/sdk/whiteboard/README.md) covers the local example, React and JavaScript integration, and provider ownership.
+
 For an existing product, describe what needs to improve and what must remain
 compatible. The Skill routes the host to a problem-to-capability guide covering
 updates, computation, data ownership, actions, persistence and lifecycle. It

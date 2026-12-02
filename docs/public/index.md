@@ -5,6 +5,7 @@
 Choose the starting point that fits your project.
 
 - **An existing product** - [embed the Design SDK](#embed-the-design-sdk) to add the vector editor and built-in controls.
+- **Sticky notes and connected objects** - [try the Whiteboard SDK](#embed-the-whiteboard-sdk), then embed it in React or JavaScript.
 - **An AI coding agent** - [install Asyra Skill](start/install-skill.md) in the product you are working on. Ask it to add an autosaving board.
 - **A new design application** - [use the Design App CLI](start/create-design-app.md) to get the full editable application, including its tools and panels.
 
@@ -29,6 +30,41 @@ export default function Board() {
 ```
 
 Draw a rectangle, wait for the local save, then reload the same page. Use a distinct, stable storage key for each board. The editor fills its parent or the viewport. The [Design SDK guide](../../sdk/design/README.md) includes plain JavaScript, custom sidebars, save status and debugging examples.
+
+## Embed the Whiteboard SDK
+
+Choose Whiteboard for sticky notes, arrows, frames and objects with your own fields. Choose the [Design SDK](#embed-the-design-sdk) for a vector editor with layers and a property inspector. Both support local autosave. The Whiteboard 0.1.0 example and integration checks target desktop Chrome.
+
+### Try the example
+
+Ask the person integrating the board for the release archive, or build it using the [SDK guide](../../sdk/whiteboard/README.md#try-it-without-writing-application-code). Place the archive in an empty folder and run these commands there with Node.js installed:
+
+```sh
+npm init -y
+npm install ./asyra-whiteboard-0.1.0.tgz vite@6
+cd node_modules/@asyra/whiteboard
+npx vite examples --host 127.0.0.1
+```
+
+Open the address printed by Vite. Add two sticky notes and drag a connection handle from one to the other. Move a note to see the arrow follow. Undo the move, then reload at the same address to see the saved board. A different port or browser profile uses different local storage. Export JSON from the document menu for a portable copy.
+
+### Add it to your product
+
+Install the same archive in your application. For React 19, render a board with a visible height and a stable storage key:
+
+```tsx
+import { Board } from '@asyra/whiteboard/react'
+
+export default function PlanningBoard() {
+  return <Board options={{ storageKey: 'planning' }} style={{ height: 640 }} />
+}
+```
+
+For plain JavaScript, pass an attached element to `await createBoard(host, options)`. Each simultaneous editor needs its own storage key. Await `editor.flush()` before checking durability and `editor.destroy()` before removing its host. If startup fails, inspect the error reported through `onError`.
+
+### Extend the board
+
+Use a header, footer or sidebar slot for custom controls. Observe the selection to update an inspector and observe a single node for changes to its fields. The [SDK guide to the packaged ticket brief](../../sdk/whiteboard/README.md#help-an-ai-assistant-integrate-it) gives a coding agent a concrete task and acceptance checks. For collaboration, your service persists and orders inbound publications before the editor applies them. The [provider guide](../../sdk/whiteboard/README.md#host-persistence-assets-and-collaboration) explains acknowledgements, recovery and Undo.
 
 ## Choose your path
 

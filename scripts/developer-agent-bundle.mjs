@@ -24,7 +24,8 @@ const SDK_GUIDES = new Set([
   ),
   'sdk/design/FEATURES.md',
   'sdk/design/UI.md',
-  'sdk/design/RELEASE_NOTES.md'
+  'sdk/design/RELEASE_NOTES.md',
+  'sdk/whiteboard/examples/AI_BRIEF.md'
 ])
 
 const STATIC_FILES = [

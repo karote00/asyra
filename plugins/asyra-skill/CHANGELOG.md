@@ -2,6 +2,8 @@
 
 ## 0.1.23 - Unreleased
 
+- Route sticky-note and connected-object requests to the Whiteboard archive quickstart and offline ticket exercise.
+
 - Guide SDK integration using the version resolved by the consuming app. Restore existing lockfiles and honor a requested version or source on first install.
 - Point current installation instructions to the published 0.1.22 Skill archives.
 

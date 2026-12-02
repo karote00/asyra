@@ -72,7 +72,7 @@ After installation, open a new conversation in the product and ask:
 Add a drawing board that saves automatically.
 ```
 
-For a React product, the agent should reuse the app's Design SDK or add it on first use, then give the board a stable storage key. Updating the Skill leaves the app's SDK version in the team's control. Draw a shape, wait for the local save and reload the page to verify the result. To write the component yourself, follow [Embed the Design SDK](../index.md#embed-the-design-sdk).
+For a React product, the agent should reuse the app's Design SDK or add it on first use, then give the board a stable storage key. Updating the Skill leaves the app's SDK version in the team's control. Draw a shape, wait for the local save and reload the page to verify the result. For a board with sticky notes, arrows and frames, ask for those explicitly and use the [Whiteboard archive and quickstart](../index.md#embed-the-whiteboard-sdk). To write the Design component yourself, follow [Embed the Design SDK](../index.md#embed-the-design-sdk).
 
 ## Next
 

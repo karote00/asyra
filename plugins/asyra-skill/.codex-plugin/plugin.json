@@ -10,7 +10,7 @@
   "interface": {
     "displayName": "Asyra Skill",
     "shortDescription": "Build products with Asyra",
-    "longDescription": "Embed an editor in an existing product, add simulation playback, or build a custom Asyra App. One Skill matches the requested outcome to an SDK and guides Framework composition when the SDK does not cover the workflow. Includes offline SDK guides, Starter architecture and verification procedures.",
+    "longDescription": "Embed an editor in an existing product, add a whiteboard with sticky notes and arrows, add simulation playback, or build a custom Asyra App. One Skill matches the requested outcome to an SDK and guides Framework composition when the SDK does not cover the workflow. Includes offline SDK guides, Starter architecture and verification procedures.",
     "developerName": "Asa Tsai",
     "category": "Developer Tools",
     "capabilities": [],

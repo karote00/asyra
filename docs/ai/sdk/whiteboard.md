@@ -29,7 +29,11 @@ Registry publication, website updates and commercial research are separate work.
 - Public editing calls use the App Feature/common API. Synchronous content
   commands reject an active pointer gesture; tool, permission and history changes
   cancel transient previews before taking effect. Core owns selection and
-  viewport observations. Detached Feature tasks drain before providers close. Selection, tool, title,
+  viewport observations. Marquee selects fully contained objects while dragging,
+  including additive selection with Shift and selection in read-only mode.
+  Result selection for create, paste, duplicate and group shares the original
+  edit and its history. Detached Feature tasks drain before providers close.
+  Selection, tool, title,
   save status, membership and individual-node observation reuse their scoped
   projections. Camera movement and unrelated field edits never serialize a full
   document or rebuild unrelated geometry. Subscribers receive cleanup functions.

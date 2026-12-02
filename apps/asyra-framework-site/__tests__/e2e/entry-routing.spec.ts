@@ -268,6 +268,15 @@ for (const width of [1440, 390]) {
     await section.screenshot({
       path: testInfo.outputPath(`entry-${width}.png`)
     })
+    await section.getByRole('link', { name: 'Try the whiteboard' }).click()
+    await expect(page).toHaveURL(/\/docs#embed-the-whiteboard-sdk$/)
+    await expect(
+      page
+        .locator('pre')
+        .filter({ hasText: 'asyra-whiteboard-0.1.0.tgz' })
+        .first()
+    ).toBeVisible()
+    await page.goBack()
     await sdk.click()
     await expect(
       page.locator('pre').filter({ hasText: 'storageKey="my-board"' }).first()

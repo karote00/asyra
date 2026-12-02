@@ -443,14 +443,15 @@ export const validatePublicDocumentation = async ({ repositoryRoot }) => {
   const root = path.resolve(repositoryRoot)
   const bundle = await checkPublicDocumentation({ repositoryRoot: root })
   const content = await readPublicContentContract({ repositoryRoot: root })
-  const design = JSON.parse(
-    fs.readFileSync(path.join(root, 'sdk/design/package.json'), 'utf8')
-  )
+  const sdkPackages = ['design', 'whiteboard'].map((directory) => {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(root, 'sdk', directory, 'package.json'), 'utf8')
+    )
+
+    return { name: manifest.name, publicEntries: Object.keys(manifest.exports) }
+  })
   const importIndex = {
-    packages: [
-      ...bundle.apiIndex.packages,
-      { name: design.name, publicEntries: Object.keys(design.exports) }
-    ]
+    packages: [...bundle.apiIndex.packages, ...sdkPackages]
   }
   const expectedMarkdown = new Set(
     content.pages.map((page) => path.resolve(root, 'docs/public', page.path))

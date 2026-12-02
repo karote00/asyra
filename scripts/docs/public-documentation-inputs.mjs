@@ -20,6 +20,8 @@ const AUTHORITY = {
     'package.json',
     'sdk/design/README.md',
     'sdk/design/package.json',
+    'sdk/whiteboard/README.md',
+    'sdk/whiteboard/examples/AI_BRIEF.md',
     'plugins/asyra-skill/README.md'
   ],
   allowedPlanFiles: [
