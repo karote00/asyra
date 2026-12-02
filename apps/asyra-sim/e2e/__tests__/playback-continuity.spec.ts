@@ -34,7 +34,7 @@ for (const formalFirst of [false, true]) {
     // This original-part pose is already colliding, before the report's 4 s witness.
     await time.fill('3.888')
     await expect(feedback).toContainText('Collision detected')
-    await expect(feedback).toContainText('Checked 3.8880 s')
+    await expect(feedback).toContainText('Checked 3.89 s')
     await expect(feedback).toHaveAttribute('data-pose-matches', 'true')
 
     await page

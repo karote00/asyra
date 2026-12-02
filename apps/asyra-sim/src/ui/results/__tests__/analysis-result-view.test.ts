@@ -408,7 +408,7 @@ it('distinguishes retained penetration, clearance and unresolved intervals with 
     expect(pair.textContent).toContain('Collision - established penetration')
     expect(pair.textContent).toContain('Clearance violation')
     expect(pair.textContent).toContain('Unresolved')
-    expect(pair.textContent).toContain('Witness time: 1.123456789 s')
+    expect(pair.textContent).toContain('Witness time: 1.12 s')
     expect(pair.textContent).toContain('No retained witness')
     expect(pair.textContent).toContain('not first contact')
     const buttons = [...pair.querySelectorAll('button')].filter((button) =>

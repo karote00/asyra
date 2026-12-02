@@ -1,9 +1,10 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useEffect, useState } from 'react'
 import { PlaybackClock } from '@asyra/simulation'
 import type { EtchingInput, EtchingSlice } from '../../analysis/etching/model'
 import type { EtchingRun } from '../../analysis/etching/result'
 
-const microns = (m: number) => Number((m * 1e6).toPrecision(5))
+const microns = (m: number) => (m * 1e6).toFixed(3)
 
 function profile(slice: EtchingSlice, scale: number) {
   const points = []
@@ -187,7 +188,15 @@ export function SectionView({
                 }}
               />
             </label>
-            <output aria-label="Process time">{slice.time.toFixed(3)} s</output>
+            <output
+              aria-label="Process time"
+              className="text-right tabular-nums"
+              style={{
+                minWidth: formatSeconds(run.source.duration).length + 2 + 'ch'
+              }}
+            >
+              {formatSeconds(slice.time)} s
+            </output>
             <label>
               Playback rate
               <select
@@ -208,7 +217,7 @@ export function SectionView({
           </div>
           <table className="my-4 w-full max-w-[48rem] border-collapse tabular-nums [&_td]:border-b [&_th]:border-b [&_td]:border-sim-divider [&_th]:border-sim-divider [&_th]:px-1 [&_td]:px-1 [&_th]:py-2 [&_td]:py-2 [&_td]:text-right [&_th]:text-right [&_th:first-child]:text-left">
             <caption className="mb-2 text-left font-[650]">
-              Stored measurements at {slice.time} s
+              Stored measurements at {formatSeconds(slice.time)} s
             </caption>
             <thead>
               <tr>
@@ -258,7 +267,7 @@ export function SectionView({
             {run.source.method} - {run.source.resolution} angular intervals -{' '}
             {microns(run.source.opening)} µm opening -{' '}
             {microns(run.source.slow)} to {microns(run.source.fast)} µm/s -{' '}
-            {run.source.duration} s
+            {formatSeconds(run.source.duration)} s
           </p>
           <p>
             Worker buffers {run.workingBytes.toLocaleString()} bytes - Numerical

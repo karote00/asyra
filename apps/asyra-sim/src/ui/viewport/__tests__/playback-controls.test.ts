@@ -51,7 +51,7 @@ it('checks the exact user-paused frame and resets sampling when Play restarts fr
     await click('Pause')
 
     expect(onSample).toHaveBeenLastCalledWith(3.377, { discontinuity: true })
-    expect(host.querySelector('.preview-time')?.textContent).toBe('3.3770 s')
+    expect(host.querySelector('.preview-time')?.textContent).toBe('3.38 s')
 
     await click('Play')
     await act(() => frame(8000))

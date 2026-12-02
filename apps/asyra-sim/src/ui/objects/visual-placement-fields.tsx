@@ -15,6 +15,7 @@ export function VisualPlacementFields({
     <>
       <VectorField
         label="Visual position (m)"
+        fractionDigits={6}
         value={value.pose.position}
         onChange={(position) =>
           onChange({ ...value, pose: { ...value.pose, position } })
@@ -23,6 +24,7 @@ export function VisualPlacementFields({
 
       <VectorField
         label="Visual scale"
+        fractionDigits={6}
         value={value.scale}
         onChange={(scale) => onChange({ ...value, scale })}
       />

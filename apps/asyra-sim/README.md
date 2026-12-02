@@ -5,6 +5,9 @@ thermal silicon dioxide on a silicon wafer. Edit the die pitch, film thickness,
 reticle openings, rates and exposure time, then select **Run wafer etch**.
 Each new run plays the patterned wafer through bath exposure, rinse and resist
 strip. The cutaway shows the receding oxide and the etchant in each opening.
+The viewer shows the current step and what triggers the next one. Wet etching
+ends at the recipe’s bath exposure time, even if oxide remains. Choose **Pause
+at each step** to inspect each transition and **Continue process** to advance.
 Pause, scrub or change the playback speed to inspect a die. Replay a saved run
 without recalculating the process. A local material map, surface and movable
 section show the same stored material field. **Export stripped wafer** saves
@@ -22,7 +25,8 @@ Open **Lithography** to set up two 365 nm projection heads above positive resist
 Drag a head or edit its pose, then select **Run lithography**. Inspect the
 same wafer cross-section throughout illumination and development. The amber
 resist takes on a rust tint as it reacts. The blue developer then removes it
-from the surface. Select **Show optical fields** for measurement maps or
+from the surface. Open **Measurements and views** to inspect the readings. Select
+**Show optical fields** for measurement maps or
 **Show plan view** during development to examine the line from above.
 For a single through-opening, select **Transfer developed pattern**, **Create wafer mask** and **Open wafer etch**. The wafer uses the
 measured opening on every printable die. Its **Lithography** link returns to the

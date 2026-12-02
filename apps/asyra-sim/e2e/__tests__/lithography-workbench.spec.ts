@@ -29,6 +29,7 @@ test('L06 compares all four stages after changing phase, exposure and developmen
   await open(page)
   await page.screenshot({ path: info.outputPath('optical-placement.png') })
   await solve(page)
+  await page.getByText('Measurements and views', { exact: true }).click()
   const reading = page.getByLabel('Optical reading'),
     width = page.getByLabel('Developed widths')
 
@@ -83,6 +84,7 @@ test('L06 preserves dose and developed geometry across playback rates and seeks'
   }
 
   await page.getByRole('button', { name: 'Exposure', exact: true }).click()
+  await page.getByText('Measurements and views', { exact: true }).click()
   const dose = await page.getByLabel('Optical reading').innerText()
 
   await page.getByLabel('Optical playback speed').selectOption('4')
@@ -260,8 +262,9 @@ test('keeps the start action, head labels and playback in reach from the narrow 
     page.getByLabel('Light projection and resist cross-section')
   ).toBeInViewport({ ratio: 0.85 })
   await page.getByRole('button', { name: 'Development', exact: true }).click()
-  await expect(page.getByLabel('Developed widths')).toContainText('1.27 µm')
   await expect(page.getByTestId('through-opening')).toBeInViewport()
+  await page.getByText('Measurements and views', { exact: true }).click()
+  await expect(page.getByLabel('Developed widths')).toContainText('1.27 µm')
   await page.screenshot({
     path: info.outputPath('narrow-development.png'),
     animations: 'disabled'
@@ -290,15 +293,15 @@ test('shows the saved settings when revisiting an exposure and can reuse them fo
   await page.getByLabel('Retained exposure').selectOption(original)
   const exposure = page.getByLabel('Exposure (s)', { exact: true })
 
-  await expect(exposure).toHaveValue('3', { timeout: 1200 })
+  await expect(exposure).toHaveValue('3.00', { timeout: 1200 })
   await expect(exposure).toBeDisabled()
   await page.getByRole('button', { name: 'Use this recipe' }).click()
   await expect(exposure).toBeEnabled()
-  await expect(exposure).toHaveValue('3')
+  await expect(exposure).toHaveValue('3.00')
   await solve(page)
   await expect(
     page.getByLabel('Retained exposure').locator('option:checked')
-  ).toContainText('3 s')
+  ).toContainText('3.00 s')
 })
 
 for (const screen of [
@@ -352,12 +355,10 @@ for (const screen of [
         exact: true
       })
 
+      await expect(stage).toBeEnabled()
       await stage.focus()
       await page.keyboard.press('Space')
       await expect(stage).toHaveAttribute('aria-pressed', 'true')
-      await expect(page.getByLabel('Optical reading')).toContainText(
-        screen.unit
-      )
       await expect(scene).toBeInViewport({ ratio: 0.9 })
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth)
@@ -366,6 +367,15 @@ for (const screen of [
         path: info.outputPath(screen.stage.toLowerCase() + '.png'),
         animations: 'disabled'
       })
+      const measurements = page.getByText('Measurements and views', {
+        exact: true
+      })
+
+      await measurements.focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByLabel('Optical reading')).toContainText(
+        screen.unit
+      )
       const playhead = page.getByRole('slider', { name: 'Process playback' })
 
       await playhead.focus()
@@ -378,6 +388,140 @@ for (const screen of [
     }
   )
 }
+
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 1366, height: 900 }
+]) {
+  test(
+    'keeps the workbench in place from setup to replay at ' +
+      viewport.width +
+      ' px',
+    async ({ page }, info) => {
+      await page.setViewportSize(viewport)
+      await open(page)
+      const viewer = page.getByRole('region', { name: 'Process viewer' })
+      const scene = page.getByLabel('Light projection and resist cross-section')
+
+      const takeLayout = async () => ({
+        scene: await scene.boundingBox(),
+        viewerHeight: await viewer.evaluate(
+          (el) => el.getBoundingClientRect().height
+        ),
+        recipeTop: await page
+          .getByRole('heading', { name: 'Exposure recipe' })
+          .evaluate((el) => el.getBoundingClientRect().top),
+        scroll: await page.evaluate(() => window.scrollY)
+      })
+
+      const setup = await takeLayout()
+
+      await page.screenshot({ path: info.outputPath('setup.png') })
+      await page.getByRole('button', { name: 'Run lithography' }).click()
+      const pause = page.getByRole('button', { name: 'Pause', exact: true })
+
+      await expect(pause).toBeEnabled()
+      await page.screenshot({ path: info.outputPath('playing.png') })
+
+      const checkLayout = async () => {
+        const layout = await takeLayout()
+
+        const labelsFit = await page
+          .getByRole('group', { name: 'Process stages' })
+          .getByRole('button')
+          .evaluateAll((buttons) =>
+            buttons.every((button) => {
+              const range = document.createRange()
+
+              range.selectNodeContents(button)
+              const text = range.getBoundingClientRect()
+              const bounds = button.getBoundingClientRect()
+
+              return (
+                text.left >= bounds.left + 1 && text.right <= bounds.right - 1
+              )
+            })
+          )
+
+        expect(labelsFit).toBe(true)
+        expect(layout.scroll).toBe(setup.scroll)
+        expect(layout.scene).toEqual(setup.scene)
+        expect(
+          Math.abs(layout.viewerHeight - setup.viewerHeight)
+        ).toBeLessThanOrEqual(2)
+        expect(
+          Math.abs(layout.recipeTop - setup.recipeTop)
+        ).toBeLessThanOrEqual(2)
+      }
+
+      await checkLayout()
+      const timeline = page.getByRole('slider', { name: 'Process playback' })
+
+      for (const time of ['2', '5', '9.2']) {
+        await timeline.fill(time)
+        await checkLayout()
+      }
+
+      await page.getByRole('button', { name: 'Replay process' }).click()
+      await expect(pause).toBeEnabled()
+      await checkLayout()
+      await timeline.fill('9.2')
+      await expect(page.getByLabel('Developed widths')).toBeHidden()
+      await page.getByText('Measurements and views', { exact: true }).click()
+      await expect(page.getByLabel('Developed widths')).toBeVisible()
+      await expect(page.getByLabel('Developed widths')).toContainText('1.27 µm')
+    }
+  )
+}
+
+test('starts and pauses the first run from the same keyboard control', async ({
+  page
+}) => {
+  await open(page)
+  const play = page.getByRole('button', { name: 'Play process', exact: true })
+  const pause = page.getByRole('button', { name: 'Pause', exact: true })
+
+  await expect(play).toBeEnabled({ timeout: 1500 })
+  await expect(page.getByLabel('Process playback')).toBeDisabled()
+  const startup = await page
+    .getByRole('heading', { name: 'Projection setup' })
+    .evaluateHandle((heading) => {
+      const stages = new Set<string | null>()
+      const observer = new MutationObserver((changes) => {
+        for (const change of changes) {
+          stages.add(change.oldValue)
+        }
+
+        stages.add(heading.textContent)
+      })
+
+      observer.observe(heading, {
+        subtree: true,
+        characterData: true,
+        characterDataOldValue: true
+      })
+
+      return { stages, observer }
+    })
+
+  await play.focus()
+  await page.keyboard.press('Enter')
+  await expect(pause).toBeFocused()
+  await page.keyboard.press('Space')
+  await expect(play).toBeFocused()
+  expect(
+    await startup.evaluate(({ stages, observer }) => {
+      observer.disconnect()
+
+      return Array.from(stages)
+    })
+  ).not.toContain('Development')
+  await expect(page.getByLabel('Process playback')).toBeEnabled()
+  await expect(
+    page.getByLabel('Retained exposure').locator('option')
+  ).toHaveCount(2)
+})
 
 test('keeps the optical transport and cross-section together through each material stage', async ({
   page
@@ -524,6 +668,7 @@ test('follows one resist film continuously from illumination through dissolution
     await expect(page.getByLabel('Developed line plan view')).toHaveCount(0)
   }
 
+  await page.getByText('Measurements and views', { exact: true }).click()
   await expect(page.getByLabel('Developed widths')).toContainText('1.27 µm')
   await page.screenshot({
     path: info.outputPath('continuous-development.png'),
@@ -561,6 +706,7 @@ test('holds the reacted film after a partial shutter while the projection heads 
   await slider.fill('5.9')
   expect(await film.screenshot()).toEqual(closed)
   expect(await head.getAttribute('transform')).not.toEqual(position)
+  await page.getByText('Measurements and views', { exact: true }).click()
   await page.getByLabel('Show optical fields').check()
   await slider.fill('2.8')
   await expect(page.getByLabel('Optical reading')).toContainText('0 MW/m³')

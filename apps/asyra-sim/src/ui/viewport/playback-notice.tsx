@@ -1,3 +1,4 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useWorkbenchValue } from '../shell/workbench-context'
 import type { PlaybackFeedback } from '../experiments/playback-feedback'
 import { FeedbackDetails } from './feedback-details'
@@ -55,7 +56,7 @@ export function PlaybackNotice() {
 
       {feedback.checkedTime !== null && (
         <p className="mt-1 text-[11px] tabular-nums">
-          Checked {feedback.checkedTime.toFixed(4)} s
+          Checked {formatSeconds(feedback.checkedTime)} s
           {!matches && ' - last checked pose'}
         </p>
       )}

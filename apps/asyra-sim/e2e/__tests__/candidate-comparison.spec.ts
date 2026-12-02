@@ -39,7 +39,7 @@ async function movePost(page: Page, x: string) {
   await expect(page.getByRole('status')).toContainText('Property updated')
   await expect(
     page.getByLabel('Mount position (m) X', { exact: true })
-  ).toHaveValue(x)
+  ).toHaveValue(Number(x).toFixed(6))
 }
 
 test('Undoing the selected duplicate never presents a different candidate as the active model', async ({
@@ -109,7 +109,7 @@ test('independent A/B/C candidates retain and compare real runs with traceable b
     .click()
   await expect(
     page.getByLabel('Mount position (m) X', { exact: true })
-  ).toHaveValue('-0.75')
+  ).toHaveValue('-0.750000')
   await page
     .getByRole('button', { name: 'Runs & compare', exact: true })
     .click()

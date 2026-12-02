@@ -656,9 +656,9 @@ it('serializes completed edits arriving during a Feature action against the next
     [1, 0.03],
     [2, 0.04]
   ])
-  expect(field.value).toBe('40')
+  expect(field.value).toBe('40.000')
   await act(async () => finishSecond())
-  expect(field.value).toBe('40')
+  expect(field.value).toBe('40.000')
 })
 
 it('reuses an edited import source across a non-trajectory canonical revision without parsing again', async () => {
@@ -815,7 +815,7 @@ it('does not acknowledge a failed edit when the shell reports and consumes the F
   )
   expect(updateExperiment).toHaveBeenCalledOnce()
   expect(host.textContent).toContain('Experiment edit was not committed')
-  expect(field.value).toBe('25')
+  expect(field.value).toBe('25.000')
   expect(button('Run analysis')).toBeDefined()
 })
 

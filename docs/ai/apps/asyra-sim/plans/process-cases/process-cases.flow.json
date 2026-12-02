@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 96,
+  "revision": 101,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -1302,11 +1302,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "aa10ad84bdd234a0f7d77f910a50393daa93ae7d4b9bc96a5be6acc5bebe9afe",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:13:23.879Z"
+        "at": "2026-12-02T10:40:27.862Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -1315,11 +1315,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "70e8b9a2fcbec2a0ca6c4e655c224899cba8f90eb21dbd145e345fb7b873d406",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:13:23.880Z"
+        "at": "2026-12-02T10:40:27.863Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -1328,11 +1328,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "f548b4894527b8041a5425b278024bb1667d9f79ed2ad0dddb9051c2210079a6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:13:23.880Z"
+        "at": "2026-12-02T10:40:27.863Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -1341,11 +1341,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "6642ed7295d592d58acaa1298a2edbafe39b358b7fd3d092d571581ee11fcc7e",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:13:23.880Z"
+        "at": "2026-12-02T10:40:27.863Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -1354,11 +1354,11 @@
         "status": "passed",
         "binding": "d66bb65778f159f07cfe51c5f1c2eaf5b48b079ff3c7e034e5e2200902afcb5e",
         "actor": "playwright",
-        "executionId": "5a0e3de1-ba54-4039-b714-e484b55b4693",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "b8b053faa7412e6a6e2e4726f74331e3ea3dadc1120f625b5caa78afb06a1fa8",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-11-30T10:13:23.880Z"
+        "at": "2026-12-02T10:40:27.863Z"
       },
       {
         "nodeId": "etching-workbench",
@@ -1388,13 +1388,13 @@
         "criterionId": "wafer-journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "7e9a39c4c085e81b169a8342fddf25ed01a3db095183bbd67eca6829e85c17f6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.677Z"
+        "at": "2026-12-02T10:40:27.863Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1437,91 +1437,91 @@
         "criterionId": "wafer-playback",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "fc9acbb01679ff08c4cb63d5dca2e9e4d72c4928bd5c0057fc7c9f13148a17e1",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.678Z"
+        "at": "2026-12-02T10:40:27.863Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-camera",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "99611df8747cd62f69505c9ae5d91c082d593a1ca92eb84712ada5691bf4e0a9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.678Z"
+        "at": "2026-12-02T10:40:27.863Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-preview",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "25e646bd2c9a1820ca3755a3af82e5f78880f65f961f6ad67a139e2f45f678c6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.678Z"
+        "at": "2026-12-02T10:40:27.863Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-finish",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "82f5995b92ee92b96418b7e8d5cb689ea32f5eb6e31e6f2d9663c5d86b4b3fc9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.678Z"
+        "at": "2026-12-02T10:40:27.864Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "workbench-appearance",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "707983035b0feea62f7e8084e0b811289eb9ad1810ae95a5532dddc595d4fca8",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.864Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-responsive",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "9cb5ebf98bd7ec4600199d8ea957e32b3c988639589e2e128abb778db3df9b40",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.864Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-etch-entry",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "cffbc5a33933963ecafad3bf51a7b6bcc61a1329621914591fe13ed4021bf99e",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.864Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1541,13 +1541,13 @@
         "criterionId": "wafer-time-window",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "4299744e33cf83d16e11c86fda43044b26cfd2fc9e6d3d883acc0d59090ea9a0",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.864Z"
       },
       {
         "nodeId": "wafer-transfer",
@@ -1567,52 +1567,52 @@
         "criterionId": "wafer-map-journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "87bc20352ac9570276f5043a39f47fe881bcd03711f44026df69ed8a3d39103b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.864Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-check-sites",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "b38c984506ef525f9ccda5cdfa70dc953946894268c2e782b65da2adc3a3c457",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.864Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-inspection-zoom",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "c99802960dac0d9de8d25e609a07fd07c2e5175f59c94585880534cc106c2ba5",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.864Z"
       },
       {
         "nodeId": "wafer-transfer",
         "criterionId": "wafer-inspection-pinch",
         "kind": "automated",
         "status": "passed",
-        "binding": "49a571df28af1728c1efa4bdbc76d7860f61101f235b367c24f79b32ed48fb6c",
+        "binding": "e499c8d6936a8f9eee516a4ed28001cef6f321bc75e5ec88c88bc6b25e1e8ce9",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "73291736ab2879c66e760e674588abc96b89209e4b396eeb4c552957a2b7d579",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.865Z"
       },
       {
         "nodeId": "lithography-feasibility",
@@ -1736,104 +1736,104 @@
         "criterionId": "head-pose",
         "kind": "automated",
         "status": "passed",
-        "binding": "0357c5157469426e3fd8547b4570159f0c43418d1bef74d9b3949ef077f4843a",
+        "binding": "3100427f7691f4f32941d017f6a5ac214d2a0ec41fd2abcda3550caef992d827",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "6f7a5294eb43885a9215e99b692b36d88a5377d74ce9aec5169ea8b9f257ef28",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.865Z"
       },
       {
         "nodeId": "lithography-workbench",
         "criterionId": "l06-stages",
         "kind": "automated",
         "status": "passed",
-        "binding": "529495adcf5ccf31a2d7c0fc65ef247d9172a7656e98b9a483669b7e13ef3ec7",
+        "binding": "0a6ff81ed35dc8251ab3a21fabf123b7a344b18e827eaa13d8c2ff509f8c25d8",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "501dd9394f2bb5119a978570416fc78a1ccedadb17d9925306ced03f3d6d0437",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.865Z"
       },
       {
         "nodeId": "lithography-workbench",
         "criterionId": "l06-playback",
         "kind": "automated",
         "status": "passed",
-        "binding": "529495adcf5ccf31a2d7c0fc65ef247d9172a7656e98b9a483669b7e13ef3ec7",
+        "binding": "0a6ff81ed35dc8251ab3a21fabf123b7a344b18e827eaa13d8c2ff509f8c25d8",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "7503b76f5cf394bcb517f419a5993bd9e84f9ef951d445adac6b9f70404c955f",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.679Z"
+        "at": "2026-12-02T10:40:27.865Z"
       },
       {
         "nodeId": "lithography-workbench",
         "criterionId": "l06-paired",
         "kind": "automated",
         "status": "passed",
-        "binding": "529495adcf5ccf31a2d7c0fc65ef247d9172a7656e98b9a483669b7e13ef3ec7",
+        "binding": "0a6ff81ed35dc8251ab3a21fabf123b7a344b18e827eaa13d8c2ff509f8c25d8",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "54ce4a827e406b28575f51dc0090e352ffcbcf4061d59a2d104aaa195d809853",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.680Z"
+        "at": "2026-12-02T10:40:27.865Z"
       },
       {
         "nodeId": "lithography-workbench",
         "criterionId": "l06-lifecycle",
         "kind": "automated",
         "status": "passed",
-        "binding": "529495adcf5ccf31a2d7c0fc65ef247d9172a7656e98b9a483669b7e13ef3ec7",
+        "binding": "0a6ff81ed35dc8251ab3a21fabf123b7a344b18e827eaa13d8c2ff509f8c25d8",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "6fb82c6df5baff8dc3fbd51cae0a8a944e72bdad44f8e251bef77d054f7feba6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.680Z"
+        "at": "2026-12-02T10:40:27.865Z"
       },
       {
         "nodeId": "transfer",
         "criterionId": "b01-replay",
         "kind": "automated",
         "status": "passed",
-        "binding": "bd85f1bebe15c3ff54922ec9550ac5d3dbc770a844fd451e349adfa1a2ef12c9",
+        "binding": "6ec990a870349af853d2aacdef987eec3592f1afad5d406679315b0c67ba2b62",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "dd35aa9b668efe6c86f0fc4a48a10e1148aa9d16b42bb4b69a06cc3c0723c14e",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.680Z"
+        "at": "2026-12-02T10:40:27.865Z"
       },
       {
         "nodeId": "transfer",
         "criterionId": "b01-reject",
         "kind": "automated",
         "status": "passed",
-        "binding": "bd85f1bebe15c3ff54922ec9550ac5d3dbc770a844fd451e349adfa1a2ef12c9",
+        "binding": "6ec990a870349af853d2aacdef987eec3592f1afad5d406679315b0c67ba2b62",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "2142c22d6db452f893b51191ffe7462e291248a54eb51e42cee249ce74a8fd30",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.680Z"
+        "at": "2026-12-02T10:40:27.865Z"
       },
       {
         "nodeId": "transfer",
         "criterionId": "b01-undo",
         "kind": "automated",
         "status": "passed",
-        "binding": "bd85f1bebe15c3ff54922ec9550ac5d3dbc770a844fd451e349adfa1a2ef12c9",
+        "binding": "6ec990a870349af853d2aacdef987eec3592f1afad5d406679315b0c67ba2b62",
         "actor": "playwright",
-        "executionId": "6a3cceeb-3974-477d-b288-4003c4d670d3",
+        "executionId": "de1e0f51-bb84-45ef-9bc8-79721ae69148",
         "caseId": "048812b540aa91b42c60857a2b612ae0fc0c3b55afa4a44e1595138c49026365",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-01T19:11:26.680Z"
+        "at": "2026-12-02T10:40:27.865Z"
       },
       {
         "nodeId": "lithography-feasibility",

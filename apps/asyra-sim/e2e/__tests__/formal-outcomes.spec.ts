@@ -23,7 +23,7 @@ async function createSphereStudy(
       .getByLabel('Mount position (m) X', { exact: true })
       .press('Enter')
     await page.getByLabel('Shape 1 type').selectOption('sphere')
-    await expect(page.getByLabel('Shape 1 radius (m)')).toHaveValue('0.1')
+    await expect(page.getByLabel('Shape 1 radius (m)')).toHaveValue('0.100000')
   }
 
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
@@ -98,7 +98,7 @@ for (const [outcome, distance, threshold, coverage, label, verdict] of [
 
     await pair.locator('summary').click()
     await expect(pair).toContainText(label)
-    await expect(pair).toContainText('Witness time: 0 s')
+    await expect(pair).toContainText('Witness time: 0.00 s')
     const retainedText = await result.innerText()
     const history = await page.getByTestId('history-depth').innerText()
 
@@ -106,7 +106,7 @@ for (const [outcome, distance, threshold, coverage, label, verdict] of [
       .getByRole('button', { name: 'Replay witness', exact: true })
       .click()
     await expect(page.locator('.viewport-summary')).toContainText(
-      'Historical run replay - 0.0000 s'
+      'Historical run replay - 0.00 s'
     )
     await page.getByRole('button', { name: 'Fit all', exact: true }).click()
     await pair.scrollIntoViewIfNeeded()

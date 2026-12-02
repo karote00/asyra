@@ -246,6 +246,7 @@ test(
 
     await page.getByRole('button', { name: 'Run lithography' }).click()
     await page.getByRole('button', { name: 'Development', exact: true }).click()
+    await page.getByText('Measurements and views', { exact: true }).click()
     await expect(page.getByLabel('Developed widths')).toContainText('1.27 µm')
     await page
       .getByRole('button', { name: 'Transfer developed pattern' })

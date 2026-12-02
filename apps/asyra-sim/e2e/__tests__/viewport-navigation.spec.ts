@@ -30,7 +30,7 @@ test('starting a left-button view gesture preserves normal Object field completi
   await page.keyboard.press('Meta+z')
   await expect(
     page.getByLabel('Mount position (m) X', { exact: true })
-  ).toHaveValue('-0.75')
+  ).toHaveValue('-0.750000')
 })
 
 for (const button of ['middle', 'left'] as const) {
@@ -99,7 +99,7 @@ for (const button of ['middle', 'left'] as const) {
     await expect(page.getByLabel('Object name')).toHaveValue('fixture post')
     await expect(
       page.getByLabel('Mount position (m) X', { exact: true })
-    ).toHaveValue('-0.75')
+    ).toHaveValue('-0.750000')
     await canvas.screenshot({ path: info.outputPath('after-pan.png') })
     await info.attach('viewport-review', {
       contentType: 'application/json',
@@ -180,7 +180,7 @@ for (const [modifier, width] of [
     await canvas.screenshot({ path: info.outputPath('fit-button.png') })
     await expect(
       page.getByLabel('Mount position (m) X', { exact: true })
-    ).toHaveValue('-0.75')
+    ).toHaveValue('-0.750000')
     await expect(page.getByTestId('history-depth')).toHaveText(history)
     await info.attach('viewport-review', {
       contentType: 'application/json',

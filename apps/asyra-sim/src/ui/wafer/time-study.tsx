@@ -1,3 +1,9 @@
+import { NumericInput } from '../shared/numeric-input'
+import {
+  formatMeasurement,
+  formatOxideThickness
+} from '../../presentation/format-measurement'
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useState } from 'react'
 import {
   etchTimeWindow,
@@ -15,16 +21,16 @@ export function WaferTimeStudy({
   fastestTravelNm: number
 }) {
   const [visited, setVisited] = useState(false)
-  const [limit, setLimit] = useState('')
+  const [limit, setLimit] = useState<string | number>('')
   const [limitIncomplete, setLimitIncomplete] = useState(false)
-  const [variation, setVariation] = useState('0')
+  const [variation, setVariation] = useState<string | number>(0)
   const result =
-    visited && !limitIncomplete && variation.trim() !== ''
+    visited && !limitIncomplete && variation !== ''
       ? etchTimeWindow(
           recipe,
           slowestTravelNm,
           fastestTravelNm,
-          limit.trim() === '' ? null : Number(limit),
+          limit === '' ? null : Number(limit),
           Number(variation)
         )
       : null
@@ -33,8 +39,8 @@ export function WaferTimeStudy({
   if (result?.feasible) {
     windowText =
       limit === ''
-        ? `Clearance starts at ${result.earliest} s`
-        : `${result.earliest}–${result.latest} s`
+        ? `Clearance starts at ${formatSeconds(result.earliest)} s`
+        : `${formatSeconds(result.earliest)}–${formatSeconds(result.latest)} s`
   }
 
   return (
@@ -61,12 +67,23 @@ export function WaferTimeStudy({
           <div className="grid gap-3 sm:grid-cols-2">
             <label>
               Maximum lateral etch per side (nm)
-              <input
+              <NumericInput
+                fractionDigits={2}
                 type="number"
                 min="0"
                 step="any"
                 placeholder="Optional limit"
                 value={limit}
+                onBlur={(event) => {
+                  const input = event.currentTarget
+
+                  if (
+                    input.validity.valid &&
+                    Number.isFinite(input.valueAsNumber)
+                  ) {
+                    setLimit(input.valueAsNumber)
+                  }
+                }}
                 onInput={(event) => {
                   setLimit(event.currentTarget.value)
                   setLimitIncomplete(event.currentTarget.validity.badInput)
@@ -75,11 +92,22 @@ export function WaferTimeStudy({
             </label>
             <label>
               Rate variation (±%)
-              <input
+              <NumericInput
+                fractionDigits={2}
                 type="number"
                 min="0"
                 step="any"
                 value={variation}
+                onBlur={(event) => {
+                  const input = event.currentTarget
+
+                  if (
+                    input.validity.valid &&
+                    Number.isFinite(input.valueAsNumber)
+                  ) {
+                    setVariation(input.valueAsNumber)
+                  }
+                }}
                 onChange={(e) => setVariation(e.target.value)}
               />
             </label>
@@ -98,8 +126,8 @@ export function WaferTimeStudy({
                   <dt>Clearance requires</dt>
                   <dd aria-label="Clearance requires">
                     {result.earliest > waferExposureSeconds.max
-                      ? `Beyond ${waferExposureSeconds.max} s`
-                      : `${result.earliest} s or longer`}
+                      ? `Beyond ${formatSeconds(waferExposureSeconds.max)} s`
+                      : `${formatSeconds(result.earliest)} s or longer`}
                   </dd>
                 </div>
                 <div>
@@ -107,15 +135,15 @@ export function WaferTimeStudy({
                   <dd aria-label="Lateral limit allows">
                     {limit === ''
                       ? 'No limit entered'
-                      : `${result.latest} s or shorter`}
+                      : `${formatSeconds(result.latest)} s or shorter`}
                   </dd>
                 </div>
               </dl>
               <p className="mt-3 text-xs">
-                At the recipe time of {recipe.seconds} s, up to{' '}
-                {Number(result.worstRemainingNm.toFixed(2))} nm oxide remains in
-                an opening and lateral etch reaches{' '}
-                {Number(result.worstLateralNm.toFixed(2))} nm per side.
+                At the recipe time of {formatSeconds(recipe.seconds)} s, up to{' '}
+                {formatOxideThickness(result.worstRemainingNm)} nm oxide remains
+                in an opening and lateral etch reaches{' '}
+                {formatMeasurement(result.worstLateralNm)} nm per side.
               </p>
             </div>
           ) : (
@@ -126,8 +154,9 @@ export function WaferTimeStudy({
           )}
           <p className="text-xs text-sim-muted">
             Rate provenance - {recipe.rateSource}. Variation is an assumed range
-            around each site rate. The model covers {waferExposureSeconds.min}–
-            {waferExposureSeconds.max} s.
+            around each site rate. The model covers{' '}
+            {formatSeconds(waferExposureSeconds.min)}–
+            {formatSeconds(waferExposureSeconds.max)} s.
           </p>
         </section>
       )}

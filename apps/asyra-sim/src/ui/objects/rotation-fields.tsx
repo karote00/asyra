@@ -58,6 +58,7 @@ export function RotationFields({
 
       <NumberField
         label={angleLabel}
+        fractionDigits={angleScale === 1 ? 4 : 2}
         value={Number((angle * angleScale).toPrecision(10))}
         onChange={(next) => {
           onChange(axisAngle(axis, next / angleScale))

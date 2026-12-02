@@ -29,7 +29,7 @@ test('direct toolbar replay updates completed trajectory and experiment fields',
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(clearance).toHaveValue(before)
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
-  await expect(clearance).toHaveValue('25')
+  await expect(clearance).toHaveValue('25.000')
   await page
     .getByRole('treeitem', { name: '◇ fixture post', exact: true })
     .click()
@@ -115,7 +115,7 @@ test('erroneous authored inputs persist independently, replay and reload, with i
   await expect(clearance).toHaveValue(before)
   await expect(source).toHaveValue(invalid)
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
-  await expect(clearance).toHaveValue('25')
+  await expect(clearance).toHaveValue('25.000')
   await page.locator('summary').filter({ hasText: 'Analysis scope' }).click()
   const exclusions = page.getByLabel('Excluded pairs', { exact: true })
 
@@ -145,7 +145,7 @@ test('erroneous authored inputs persist independently, replay and reload, with i
   await page.locator('summary').filter({ hasText: 'Analysis scope' }).click()
   await expect(source).toHaveValue(invalid)
   await expect(exclusions).toHaveValue('unfinished exclusion')
-  await expect(clearance).toHaveValue('35')
+  await expect(clearance).toHaveValue('35.000')
   await expectAnalysisBlocked(page)
   await source.fill(initial)
   await source.press('Tab')
@@ -247,8 +247,8 @@ test('finite interval edits persist independently while timing errors are immedi
 
   await source.fill(original.replace('\n8,', '\n11,'))
   await source.press('Tab')
-  await expect(start).toHaveValue('9')
-  await expect(end).toHaveValue('10')
+  await expect(start).toHaveValue('9.00')
+  await expect(end).toHaveValue('10.00')
   await expect(
     page.getByRole('button', { name: 'Run analysis', exact: true })
   ).toBeEnabled()
@@ -261,9 +261,9 @@ test('finite interval edits persist independently while timing errors are immedi
     'Saved locally'
   )
   await page.getByRole('button', { name: 'Experiments', exact: true }).click()
-  await expect(start).toHaveValue('9')
-  await expect(end).toHaveValue('10')
-  await expect(clearance).toHaveValue('25')
+  await expect(start).toHaveValue('9.00')
+  await expect(end).toHaveValue('10.00')
+  await expect(clearance).toHaveValue('25.000')
   await start.fill('0')
   await start.press('Enter')
   await end.fill('8')
@@ -272,6 +272,6 @@ test('finite interval edits persist independently while timing errors are immedi
     page.getByRole('button', { name: 'Run analysis', exact: true })
   ).toBeEnabled()
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
-  await expect(end).toHaveValue('10')
+  await expect(end).toHaveValue('10.00')
   await expectAnalysisBlocked(page)
 })

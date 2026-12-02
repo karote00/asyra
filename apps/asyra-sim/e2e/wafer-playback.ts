@@ -10,6 +10,6 @@ export async function seekWaferExposure(
     .fill(String(fraction))
   // The readout and material surface are rendered from the same deferred frame.
   await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
-    `${expectedSeconds} s of wet etching`
+    `${expectedSeconds.toFixed(2)} s of wet etching`
   )
 }

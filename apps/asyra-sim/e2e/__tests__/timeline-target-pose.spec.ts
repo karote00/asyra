@@ -48,7 +48,7 @@ test('timeline dragging keeps last checked feedback until valid target evidence 
 
   const first = await drag(3.888)
 
-  await expect(feedback).toContainText(`Checked ${first.toFixed(4)} s`, {
+  await expect(feedback).toContainText(`Checked ${first.toFixed(2)} s`, {
     timeout: 15_000
   })
   await expect(feedback).toHaveAttribute('data-kind', 'collision')
@@ -96,7 +96,7 @@ test('timeline dragging keeps last checked feedback until valid target evidence 
 
   const second = await drag(3.92)
 
-  await expect(feedback).toContainText(`Checked ${second.toFixed(4)} s`, {
+  await expect(feedback).toContainText(`Checked ${second.toFixed(2)} s`, {
     timeout: 15_000
   })
   await expect(feedback).toHaveAttribute('data-kind', 'collision')
@@ -126,7 +126,7 @@ test('timeline dragging keeps last checked feedback until valid target evidence 
       (frame) =>
         frame.kind === 'collision' &&
         frame.matches === 'false' &&
-        frame.text.includes(`Checked ${first.toFixed(4)} s`)
+        frame.text.includes(`Checked ${first.toFixed(2)} s`)
     )
   ).toBe(true)
   const heights = frames.map((frame) => frame.height)
@@ -138,7 +138,7 @@ test('timeline dragging keeps last checked feedback until valid target evidence 
   expect(
     frames.every((frame) => frame.text.includes('Collision - gripper'))
   ).toBe(true)
-  expect(frames.at(-1)?.text.includes(`Checked ${second.toFixed(4)} s`)).toBe(
+  expect(frames.at(-1)?.text.includes(`Checked ${second.toFixed(2)} s`)).toBe(
     true
   )
 
@@ -149,7 +149,7 @@ test('timeline dragging keeps last checked feedback until valid target evidence 
   const recorded = await observations.textContent()
 
   await time.fill(String(first))
-  await expect(feedback).toContainText(`Checked ${first.toFixed(4)} s`)
+  await expect(feedback).toContainText(`Checked ${first.toFixed(2)} s`)
   await expect(feedback).toHaveAttribute('data-pose-matches', 'true')
   await expect(observations).toHaveText(recorded ?? '')
   expect(workers).toHaveLength(1)

@@ -51,7 +51,7 @@ it('shows validated received counts without presenting them as coverage or a tim
 
     expect(host.textContent).toContain('150 / 100000')
 
-    expect(host.textContent).toContain('30 s')
+    expect(host.textContent).toContain('30.00 s')
 
     expect(host.textContent).toContain('not a clearance conclusion')
 

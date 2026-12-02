@@ -200,7 +200,7 @@ test('ultrawide section and robot workspaces keep tools at usable widths', async
   await expect(slice).toBeVisible()
   expect(await slice.evaluate((el) => el.clientWidth)).toBeLessThanOrEqual(520)
   await slice.fill('0')
-  await expect(page.getByLabel('Process time')).toHaveText('0.000 s')
+  await expect(page.getByLabel('Process time')).toHaveText('0.00 s')
   await page.getByRole('link', { name: 'Robot arm example' }).click()
   const header = page.getByRole('banner')
   const bounds = await header.evaluate((el) =>

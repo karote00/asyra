@@ -179,7 +179,7 @@ test('local project A/B/A replacement resets history and view without duplicatin
     .click()
   await expect(
     page.getByLabel('Mount position (m) X', { exact: true })
-  ).toHaveValue('-0.75')
+  ).toHaveValue('-0.750000')
   await expect(page.getByTestId('history-depth')).toHaveText('Undo steps: 0')
   await page.screenshot({ path: info.outputPath('reopened-project-a.png') })
   await page.getByRole('button', { name: 'Projects', exact: true }).click()

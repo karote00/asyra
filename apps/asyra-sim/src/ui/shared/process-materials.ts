@@ -20,5 +20,5 @@ export function waferMaskMaterial(recipe: WaferRecipe) {
 }
 
 export function openingSizeLabel({ w, h }: MaskOpening) {
-  return Number(w.toFixed(2)) + ' × ' + Number(h.toFixed(2)) + ' µm'
+  return w.toFixed(2) + ' × ' + h.toFixed(2) + ' µm'
 }

@@ -22,7 +22,7 @@ test('full-workcell manual preview changes clearance to collision at a penetrati
     feedback.locator('[data-pair-id]').filter({ hasText: name }).first()
 
   await slider.fill('3.84')
-  await expect(feedback).toContainText('Checked 3.8400 s')
+  await expect(feedback).toContainText('Checked 3.84 s')
   await expect(feedback).toHaveAttribute('data-pose-matches', 'true')
   await expect(pair('gripper - fixture table')).toHaveAttribute(
     'data-pair-kind',
@@ -55,7 +55,7 @@ test('full-workcell manual preview changes clearance to collision at a penetrati
   })
 
   await slider.fill('3.856')
-  await expect(feedback).toContainText('Checked 3.8560 s')
+  await expect(feedback).toContainText('Checked 3.86 s')
   await expect(feedback).toHaveAttribute('data-pose-matches', 'true')
   await expect(pair('workpiece - fixture table')).toHaveAttribute(
     'data-pair-kind',
@@ -66,7 +66,7 @@ test('full-workcell manual preview changes clearance to collision at a penetrati
   })
 
   await slider.fill('4')
-  await expect(feedback).toContainText('Checked 4.0000 s')
+  await expect(feedback).toContainText('Checked 4.00 s')
   await expect(pair('workpiece - fixture table')).toHaveAttribute(
     'data-pair-kind',
     'collision'
@@ -80,7 +80,7 @@ test('full-workcell manual preview changes clearance to collision at a penetrati
     .textContent()
 
   await slider.fill('3.84')
-  await expect(feedback).toContainText('Checked 3.8400 s')
+  await expect(feedback).toContainText('Checked 3.84 s')
   await expect(pair('gripper - fixture table')).toHaveAttribute(
     'data-pair-kind',
     'collision'
@@ -95,7 +95,7 @@ test('full-workcell manual preview changes clearance to collision at a penetrati
   await expect(page.getByTestId('analysis-result')).toHaveCount(0)
 
   await slider.fill('3.856')
-  await expect(feedback).toContainText('Checked 3.8560 s')
+  await expect(feedback).toContainText('Checked 3.86 s')
   await expect(pair('workpiece - fixture table')).toHaveAttribute(
     'data-pair-kind',
     'collision'
@@ -110,7 +110,7 @@ test('full-workcell manual preview changes clearance to collision at a penetrati
   await page.keyboard.press('Tab')
   await page.getByRole('tab', { name: 'Preview', exact: true }).click()
   await slider.fill('3.84')
-  await expect(feedback).toContainText('Checked 3.8400 s')
+  await expect(feedback).toContainText('Checked 3.84 s')
   await expect(feedback).toHaveAttribute('data-complete', 'true')
   await feedback
     .locator('summary')
@@ -301,7 +301,7 @@ test('cold 200 mm live preview resolves a direct first seek to the table collisi
       { timeout: 30_000 }
     )
     .toEqual({ kind: 'collision', poseMatches: 'true' })
-  await expect(feedback).toContainText('Checked 4.0000 s')
+  await expect(feedback).toContainText('Checked 4.00 s')
   await expect(
     feedback
       .locator('[data-pair-id*="workpiece"][data-pair-id*="fixture-table"]')

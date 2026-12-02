@@ -1,3 +1,4 @@
+import { formatSeconds } from '../../presentation/format-seconds'
 import { useEffect, useState } from 'react'
 import { useContentReveal } from '../shared/use-content-reveal'
 import type { TrajectoryInput } from '../../domain/trajectory-input'
@@ -332,8 +333,12 @@ export function TrajectoryImportPanel({
           </strong>
 
           <span>
-            {preview.value.trajectory.keyframes[0]?.time ?? 0}s →{' '}
-            {preview.value.trajectory.keyframes.at(-1)?.time ?? 0}s
+            {formatSeconds(preview.value.trajectory.keyframes[0]?.time ?? 0)} s
+            →{' '}
+            {formatSeconds(
+              preview.value.trajectory.keyframes.at(-1)?.time ?? 0
+            )}{' '}
+            s
           </span>
 
           <div
@@ -353,10 +358,14 @@ export function TrajectoryImportPanel({
                   Keyframe {sample.frameIndex + 1} - {sample.sourceField}
                 </div>
                 <div className="font-mono">
-                  {Number(sample.sourceValue.toPrecision(10))}{' '}
+                  {sample.sourceUnit === 's'
+                    ? formatSeconds(sample.sourceValue)
+                    : Number(sample.sourceValue.toPrecision(10))}{' '}
                   {sample.sourceUnit}
                   {' → '}
-                  {Number(sample.canonicalValue.toPrecision(10))}{' '}
+                  {sample.canonicalUnit === 's'
+                    ? formatSeconds(sample.canonicalValue)
+                    : Number(sample.canonicalValue.toPrecision(10))}{' '}
                   {sample.canonicalUnit}
                 </div>
               </div>

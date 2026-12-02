@@ -50,12 +50,13 @@ test('B01 transfers one cleared interval and repeats the linked run after export
     .evaluate((swatch) => getComputedStyle(swatch).backgroundColor)
   const runId = await page.getByLabel('Retained exposure').inputValue()
 
+  await page.getByText('Measurements and views', { exact: true }).click()
   const width = await page
     .getByText('Bottom opening', { exact: false })
     .locator('b')
     .innerText()
   const dimensions =
-    width.replace(' µm', '') + ' × ' + optics.lineLength + ' µm'
+    width.replace(' µm', '') + ' × ' + optics.lineLength.toFixed(2) + ' µm'
 
   await page.getByRole('button', { name: 'Transfer developed pattern' }).click()
   await expect(page.getByLabel('Transferred opening size')).toHaveText(

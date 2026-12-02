@@ -45,7 +45,7 @@ for (const name of names) {
       .getByRole('button', { name: 'Pause trajectory', exact: true })
       .click()
     await page.getByLabel('Sampled trajectory preview time').press('End')
-    await expect(page.locator('.viewport-summary')).toContainText('8.0000 s')
+    await expect(page.locator('.viewport-summary')).toContainText('8.00 s')
     await expect(page.getByTestId('history-depth')).toHaveText(history ?? '')
     await page.screenshot({ path: info.outputPath('study-preview.png') })
     await page
@@ -183,7 +183,7 @@ test('a focused interval keeps all workcell parts, reports real findings and rep
   )
   await pair.getByRole('button', { name: 'Replay pair', exact: true }).click()
   await expect(page.locator('.viewport-summary')).toContainText(
-    'Historical run replay - 3.8000 s'
+    'Historical run replay - 3.80 s'
   )
   await expect(page.getByTestId('history-depth')).toHaveText(
     `Undo steps: ${Number(history?.match(/\d+/)?.[0]) + 1}`
@@ -195,7 +195,7 @@ test('a focused interval keeps all workcell parts, reports real findings and rep
   await canvas.hover()
   await page.mouse.wheel(0, -700)
   await expect(page.locator('.viewport-summary')).toContainText(
-    'Historical run replay - 3.8000 s'
+    'Historical run replay - 3.80 s'
   )
   expect(await result.innerText()).toBe(recorded)
   await expect(page.getByTestId('history-depth')).toHaveText(

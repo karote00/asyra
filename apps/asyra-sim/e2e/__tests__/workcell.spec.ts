@@ -79,23 +79,23 @@ test('normal CUSTOM workbench renders, edits, undoes, resizes, and picks canonic
   await expect(page.getByLabel('Object name')).toBeFocused()
   await expect(
     page.getByLabel('Mount position (m) X', { exact: true })
-  ).toHaveValue('-1.25')
+  ).toHaveValue('-1.250000')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(
     page.getByLabel('Mount position (m) X', { exact: true })
-  ).toHaveValue('-0.75')
+  ).toHaveValue('-0.750000')
   await page.getByRole('button', { name: 'Redo' }).click()
   await expect(
     page.getByLabel('Mount position (m) X', { exact: true })
-  ).toHaveValue('-1.25')
+  ).toHaveValue('-1.250000')
   await page.getByRole('button', { name: 'Undo' }).click()
   await expect(
     page.getByLabel('Mount position (m) X', { exact: true })
-  ).toHaveValue('-0.75')
+  ).toHaveValue('-0.750000')
   await page.getByLabel('Length unit').selectOption('mm')
   await expect(
     page.getByLabel('Mount position (mm) X', { exact: true })
-  ).toHaveValue('-750')
+  ).toHaveValue('-750.000')
   await page.getByRole('treeitem', { name: '◉ J1 - Base yaw' }).click()
   await page.setViewportSize({ width: 1600, height: 1050 })
   await expect
@@ -186,7 +186,7 @@ test('invalid original part placement is rejected without losing the existing mo
   await page.getByLabel('Object name').click()
   await expect(page.getByRole('alert')).toBeVisible()
   await expect(page.getByLabel('Visual scale X', { exact: true })).toHaveValue(
-    '1'
+    '1.000000'
   )
   await expect(page.getByRole('treeitem')).toHaveCount(11)
 })

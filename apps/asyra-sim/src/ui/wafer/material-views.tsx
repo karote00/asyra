@@ -126,7 +126,7 @@ export function WaferMap({
         aria-label="Remaining opening oxide scale"
         role="group"
       >
-        <span>{recipe.oxideNm} nm</span>
+        <span>{recipe.oxideNm.toFixed(2)} nm</span>
         <span
           aria-hidden="true"
           className="h-2 flex-1 rounded-sm"
@@ -134,7 +134,7 @@ export function WaferMap({
             background: `linear-gradient(to right, ${thickOxide}, ${thinOxide})`
           }}
         />
-        <span>0 nm</span>
+        <span>0.00 nm</span>
       </div>
     </>
   )

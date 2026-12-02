@@ -1,3 +1,5 @@
+import { formatMeasurement } from '../../presentation/format-measurement'
+import { NumericInput } from '../shared/numeric-input'
 import { useState } from 'react'
 import { type OpticalRecipe } from '../../analysis/lithography/model'
 
@@ -20,7 +22,8 @@ function NumberField({
   return (
     <label>
       {label}
-      <input
+      <NumericInput
+        fractionDigits={2}
         required
         aria-invalid={invalid}
         type="number"
@@ -55,7 +58,8 @@ function NumberField({
       />
       {invalid && (
         <span role="alert">
-          Enter a value from {min} to {max}.
+          Enter a value from {formatMeasurement(min)} to{' '}
+          {formatMeasurement(max)}.
         </span>
       )}
     </label>

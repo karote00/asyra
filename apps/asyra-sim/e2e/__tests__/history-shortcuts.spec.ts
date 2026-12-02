@@ -19,18 +19,18 @@ for (const modifier of ['Meta', 'Control']) {
     await expect.poll(() => readHistoryDepth(page)).toBe(initialDepth + 1)
     // Enter leaves focus on the page, so no native field editor owns the shortcut.
     await page.keyboard.press(`${modifier}+z`)
-    await expect(x).toHaveValue('-0.75')
+    await expect(x).toHaveValue('-0.750000')
     await expect.poll(() => readHistoryDepth(page)).toBe(initialDepth)
     await expect(page.getByRole('status')).toHaveText('Undo applied')
     await page.keyboard.press(`${modifier}+Shift+z`)
-    await expect(x).toHaveValue('-1.25')
+    await expect(x).toHaveValue('-1.250000')
     await expect.poll(() => readHistoryDepth(page)).toBe(initialDepth + 1)
     await expect(page.getByRole('status')).toHaveText('Redo applied')
     // Buttons and keyboard must operate the same history, not parallel stacks.
     await page.getByRole('button', { name: 'Undo', exact: true }).click()
-    await expect(x).toHaveValue('-0.75')
+    await expect(x).toHaveValue('-0.750000')
     await page.keyboard.press(`${modifier}+Shift+z`)
-    await expect(x).toHaveValue('-1.25')
+    await expect(x).toHaveValue('-1.250000')
   })
 }
 
@@ -56,7 +56,7 @@ test('text and numeric input retain native Undo without replaying model history'
   await name.pressSequentially(' draft')
   await name.press(`${nativeUndoModifier}+z`)
   await expect(name).toHaveValue('fixture post')
-  await expect(x).toHaveValue('-1.25')
+  await expect(x).toHaveValue('-1.250000')
   await expect.poll(() => readHistoryDepth(page)).toBe(initialDepth + 1)
   await name.press(`${nativeUndoModifier}+Shift+z`)
   await expect(name).toHaveValue('fixture post draft')
@@ -66,7 +66,7 @@ test('text and numeric input retain native Undo without replaying model history'
   await expect.poll(() => readHistoryDepth(page)).toBe(initialDepth + 1)
   await x.press('Escape')
   await page.keyboard.press('Meta+z')
-  await expect(x).toHaveValue('-0.75')
+  await expect(x).toHaveValue('-0.750000')
 })
 
 test('project replacement binds shortcuts to the successor exactly once', async ({
@@ -105,10 +105,10 @@ test('project replacement binds shortcuts to the successor exactly once', async 
   await x.fill('-1.25')
   await x.press('Enter')
   await page.keyboard.press('Meta+z')
-  await expect(x).toHaveValue('-1')
+  await expect(x).toHaveValue('-1.000000')
   await expect(page.getByTestId('history-depth')).toHaveText('Undo steps: 1')
   await page.keyboard.press('Meta+Shift+z')
-  await expect(x).toHaveValue('-1.25')
+  await expect(x).toHaveValue('-1.250000')
   await expect(page.getByTestId('history-depth')).toHaveText('Undo steps: 2')
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(errors).toEqual([])

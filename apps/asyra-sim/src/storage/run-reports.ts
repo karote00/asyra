@@ -1,3 +1,4 @@
+import { formatSeconds } from '../presentation/format-seconds'
 import { validateRunRecord, type RunRecord } from './run-record'
 import { collectReportText } from './report-text'
 import { StorageFormats } from './formats'
@@ -178,7 +179,7 @@ export function exportRunHtml(input: RunRecord): string {
         return [
           row([
             pair.id,
-            snapshot.interval.join(' – '),
+            snapshot.interval.map(formatSeconds).join(' – '),
             'unknown',
             'unknown',
             'No retained evidence',
@@ -190,7 +191,7 @@ export function exportRunHtml(input: RunRecord): string {
       return item.leaves.map((leaf) =>
         row([
           pair.id,
-          `${leaf.start} – ${leaf.end}`,
+          `${formatSeconds(leaf.start)} – ${formatSeconds(leaf.end)}`,
           leaf.lower,
           leaf.upper,
           leaf.state,

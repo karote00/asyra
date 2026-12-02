@@ -5,6 +5,7 @@ import { newGeometry, shapeUpdate } from './native-part-edits'
 import { useViewValue } from '../shared/use-view-value'
 import type { ReadonlyView } from '../shared/view-source'
 import {
+  lengthFractionDigits,
   useNativeCollider,
   type BodySource,
   type DisplayUnits
@@ -68,6 +69,7 @@ function NativePart({
           label={`Shape ${index + 1} size (${lengthUnit})`}
           value={collider.geometry.size}
           scale={lengthScale}
+          fractionDigits={lengthFractionDigits(lengthUnit)}
           onChange={(size) => geometry(collider.id, { kind: 'box', size })}
         />
       ) : null}
@@ -77,6 +79,7 @@ function NativePart({
         <>
           <NumberField
             label={`Shape ${index + 1} radius (${lengthUnit})`}
+            fractionDigits={lengthFractionDigits(lengthUnit)}
             value={collider.geometry.radius * lengthScale}
             onChange={(radius) =>
               geometry(collider.id, {
@@ -89,6 +92,7 @@ function NativePart({
           {collider.geometry.kind === 'capsule' && (
             <NumberField
               label={`Shape ${index + 1} length (${lengthUnit})`}
+              fractionDigits={lengthFractionDigits(lengthUnit)}
               value={collider.geometry.length * lengthScale}
               onChange={(length) =>
                 geometry(collider.id, {
@@ -107,6 +111,7 @@ function NativePart({
         label={`Shape ${index + 1} offset (${lengthUnit})`}
         value={collider.pose.position}
         scale={lengthScale}
+        fractionDigits={lengthFractionDigits(lengthUnit)}
         onChange={(position) =>
           shape(collider.id, { pose: { ...collider.pose, position } })
         }

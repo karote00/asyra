@@ -53,7 +53,7 @@ test('W03 runs the patterned wafer, inspects two sites, strips resist and reopen
   })
   await page.getByRole('button', { name: 'Wet etch', exact: true }).click()
   await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
-  await expect(page.getByText('160 s of wet etching')).toBeVisible()
+  await expect(page.getByText('160.00 s of wet etching')).toBeVisible()
   await expect(page.getByText('233.33 nm', { exact: true })).toBeVisible()
   await page.screenshot({
     path: info.outputPath('wafer-in-bath.png'),
@@ -103,7 +103,7 @@ test('calibrates a recipe from two partial losses and exports independent point 
     .getByLabel('Blanket coupon measurements')
     .fill('0,500,300,120\n24,500,310,120')
   await page.getByRole('button', { name: 'Apply measured rates' }).click()
-  await expect(page.getByLabel('Edge rate (nm/min)')).toHaveValue('80')
+  await expect(page.getByLabel('Edge rate (nm/min)')).toHaveValue('80.00')
   await openTools(page, 'Recipe and saved runs')
   await page.getByRole('button', { name: 'Run wafer etch' }).click()
   await openTools(page, 'Wafer map and measurements')
@@ -111,7 +111,7 @@ test('calibrates a recipe from two partial losses and exports independent point 
   await page.getByLabel('Holdout reference').fill('Independent test B')
   await page.getByLabel('Film thickness measurements').fill('0,0,-9,-5,60,397')
   await page.getByRole('button', { name: 'Compare measurements' }).click()
-  await expect(page.getByText(/RMS residual 3 nm/)).toBeVisible()
+  await expect(page.getByText(/RMS residual 3\.00 nm/)).toBeVisible()
   const exported = page.waitForEvent('download')
 
   await page.getByRole('button', { name: 'Export comparison' }).click()
@@ -237,7 +237,7 @@ test('W04 animates wafer removal, pauses the moving interface and replays the re
 
   await page.waitForTimeout(180)
   expect(await holder.getAttribute('transform')).toBe(held)
-  await expect(output).toHaveText('0 s of wet etching')
+  await expect(output).toHaveText('0.00 s of wet etching')
   await page.getByRole('button', { name: 'Resume process' }).click()
   await expect(
     page.getByRole('button', { name: 'Wet etch', exact: true })
@@ -255,7 +255,7 @@ test('W04 animates wafer removal, pauses the moving interface and replays the re
   const slider = page.getByRole('slider', { name: 'Bath exposure' })
 
   await slider.fill('0.5')
-  await expect(output).toHaveText('160 s of wet etching')
+  await expect(output).toHaveText('160.00 s of wet etching')
   await expect(page.getByText('233.33 nm', { exact: true })).toBeVisible()
   const halfway = await front.getAttribute('d')
 
@@ -276,7 +276,9 @@ test('W04 animates wafer removal, pauses the moving interface and replays the re
   await expect(resist).toHaveCount(0)
   await page.getByRole('button', { name: 'Replay etch' }).click()
   await expect(pause).toBeVisible()
-  await expect.poll(() => output.textContent()).not.toBe('320 s of wet etching')
+  await expect
+    .poll(() => output.textContent())
+    .not.toBe('320.00 s of wet etching')
   await slider.fill('0.5')
   await expect(front).toHaveAttribute('d', halfway ?? 'missing interface')
   await page.getByRole('button', { name: 'After strip' }).click()
@@ -364,7 +366,7 @@ test('W05 orbits the die at fixed exposure and restores its cutaway camera', asy
   await expect(face).toHaveCount(0)
   await panel.screenshot({ path: info.outputPath('die-rear.png') })
   await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
-    '160 s of wet etching'
+    '160.00 s of wet etching'
   )
   await expect(page.getByText('233.33 nm', { exact: true })).toBeVisible()
   expect(await map.innerHTML()).toBe(tiles)
@@ -511,7 +513,7 @@ test('W06 previews the current recipe and confines each drag to its visible scen
   const early = await scale()
 
   await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
-    '0 s of wet etching'
+    '0.00 s of wet etching'
   )
   await page.clock.runFor(400)
   expect(await scale()).toBeGreaterThan(early)
@@ -589,7 +591,7 @@ test('previews edited rates and durations without altering a retained result', a
   await expect(source).toHaveValue('recipe')
   await expect(etchant).not.toBeChecked()
   await slider.fill('0.5')
-  await expect(page.getByText('450 nm', { exact: true })).toBeVisible()
+  await expect(page.getByText('450.00 nm', { exact: true })).toBeVisible()
   await source.selectOption('retained')
   await expect(etchant).not.toBeChecked()
   await slider.fill('0.5')
@@ -631,7 +633,7 @@ test('W07 follows rinse and strip continuously and holds the final view', async 
   await page.clock.runFor(500)
   expect(await opacity(liquid)).toBe(rinse)
   await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
-    '320 s of wet etching'
+    '320.00 s of wet etching'
   )
   const wet = page.getByRole('switch', { name: 'Show buffered oxide etchant' })
 
@@ -686,7 +688,7 @@ test('touch inspection hides etchant in the bath, cutaway and section without ch
     await expect(level).toHaveCSS('opacity', '0')
     await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
     await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
-      '160 s of wet etching'
+      '160.00 s of wet etching'
     )
     const plot = page.getByRole('img', {
       name: 'Three-dimensional material topography'
@@ -712,7 +714,7 @@ test('touch inspection hides etchant in the bath, cutaway and section without ch
     await expect(plot.getByLabel('Etchant bath')).toHaveCSS('opacity', '1')
     await expect(front).toHaveAttribute('d', shape ?? '')
     await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
-      '160 s of wet etching'
+      '160.00 s of wet etching'
     )
   } finally {
     await context.close()
@@ -779,7 +781,7 @@ test('W09 keeps wafer controls within reach across wide and narrow workspaces', 
   }
 
   await slider.fill('0.5')
-  await expect(time).toHaveText('160 s of wet etching')
+  await expect(time).toHaveText('160.00 s of wet etching')
   await openTools(page, 'Wafer map and measurements')
   await expect(page.getByLabel('Inspect die')).toBeVisible()
   await openTools(page, 'Recipe and saved runs')
@@ -787,6 +789,275 @@ test('W09 keeps wafer controls within reach across wide and narrow workspaces', 
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(320)
+})
+
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 390, height: 844 },
+  { width: 1366, height: 768 }
+]) {
+  test(
+    'keeps the wafer and playback controls in place through both journeys at ' +
+      viewport.width +
+      ' px',
+    async ({ page }, info) => {
+      await page.setViewportSize(viewport)
+      await page.goto('/?example=wafer')
+      const plot = page.getByRole('group', { name: 'Wafer viewport' })
+      const controls = page.getByRole('group', { name: 'Process playback' })
+      const action = controls.getByRole('button', {
+        name: /^(Play etch|Pause process|Resume process|Replay etch)$/
+      })
+      const speed = page.getByLabel('Playback speed')
+      const timeline = page.getByLabel('Bath exposure', { exact: true })
+      const map = page
+        .locator('summary')
+        .filter({ hasText: 'Wafer map and measurements' })
+
+      const stages = controls
+        .getByRole('group', { name: 'Process stages' })
+        .getByRole('button')
+
+      await expect(stages).toHaveCount(5)
+      const anchorsToCheck = [
+        plot,
+        action,
+        speed,
+        timeline,
+        map,
+        ...(await stages.all())
+      ]
+
+      const anchors = () =>
+        Promise.all(
+          anchorsToCheck.map((locator) =>
+            locator.evaluate((el) => {
+              const { x, y, width, height } = el.getBoundingClientRect()
+
+              return [x, y + window.scrollY, width, height]
+            })
+          )
+        )
+
+      await expect(action).toHaveText(/Play etch/)
+      const initial = await anchors()
+
+      await page.screenshot({ path: info.outputPath('before-play.png') })
+      await action.click()
+      await expect(action).toHaveText(/Pause process/)
+      expect(await anchors()).toEqual(initial)
+      await expect(timeline).toBeInViewport({ ratio: 1 })
+      await page.screenshot({ path: info.outputPath('wet-etch.png') })
+      await expect(action).toBeFocused()
+      await page.keyboard.press('Space')
+      await expect(action).toHaveText(/Resume process/)
+      expect(await anchors()).toEqual(initial)
+      await timeline.fill('0.445')
+      await expect(page.getByLabel('Wet etch time')).toHaveText(
+        '142.40 s of wet etching'
+      )
+      expect(await anchors()).toEqual(initial)
+      const fullProcess = page.getByRole('button', {
+        name: 'Play full process'
+      })
+
+      await expect(fullProcess).toBeInViewport({ ratio: 1, timeout: 1500 })
+      await fullProcess.click()
+      await expect(
+        page.getByRole('img', { name: 'Wafer immersion' })
+      ).toBeInViewport({ ratio: 1 })
+      await expect(page.getByRole('button', { name: 'Cutaway' })).toBeDisabled()
+      expect(await anchors()).toEqual(initial)
+      for (const stage of [
+        'Immerse wafer',
+        'Wet etch',
+        'Rinse',
+        'After strip'
+      ]) {
+        await page.getByRole('button', { name: stage, exact: true }).click()
+        expect(await anchors()).toEqual(initial)
+      }
+
+      await action.click()
+      await expect(action).toHaveText(/Pause process/)
+      expect(await anchors()).toEqual(initial)
+      await expect(page.getByLabel('Inspect die', { exact: true })).toBeHidden()
+    }
+  )
+}
+
+test('keeps the wafer viewport anchored when saving the first preview', async ({
+  page
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.goto('/?example=wafer')
+  const plot = page.getByRole('group', { name: 'Wafer viewport' })
+
+  const bounds = () =>
+    plot.evaluate((el) => {
+      const { y, width, height } = el.getBoundingClientRect()
+
+      return [y + window.scrollY, width, height]
+    })
+
+  const initial = await bounds()
+
+  await expect(page.getByLabel('Playback source')).toBeDisabled()
+  await openTools(page, 'Recipe and saved runs')
+  await page.getByRole('button', { name: 'Run wafer etch and save' }).click()
+  await expect(page.getByLabel('Playback source')).toHaveValue('retained')
+  expect(await bounds()).toEqual(initial)
+})
+
+test('explains the recipe boundary and follows the displayed wafer when seeking or replaying', async ({
+  page
+}, info) => {
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.goto('/?example=wafer')
+  await openTools(page, 'Recipe and saved runs')
+  const duration = page.getByLabel('Etch time (s)', { exact: true })
+
+  await duration.fill('60')
+  await duration.press('Tab')
+  await page
+    .locator('summary')
+    .filter({ hasText: 'Recipe and saved runs' })
+    .click()
+  const cue = page.getByLabel('Step transition')
+  const guide = page.getByRole('status', { name: 'Step explanation' })
+
+  await expect(page.getByRole('progressbar')).toHaveCount(0, { timeout: 1200 })
+  await expect(cue).toHaveText('Rinse at 60.00 s of bath exposure.', {
+    timeout: 1500
+  })
+  await page.getByLabel('Bath exposure', { exact: true }).fill('0.5')
+  await expect(
+    page.getByRole('button', { name: 'Wet etch', exact: true })
+  ).toContainText('30.00 / 60.00 s')
+  await expect(page.getByLabel('Wet etch time')).toHaveText(
+    '30.00 s of wet etching'
+  )
+  await expect(guide).toContainText('openings')
+  await page.screenshot({ path: info.outputPath('step-guide-wet.png') })
+  await page.getByRole('button', { name: 'Rinse', exact: true }).click()
+  await expect(guide).toContainText('60.00 s')
+  await expect(guide).toContainText('stops')
+  await expect(
+    page.getByRole('button', { name: 'Rinse', exact: true })
+  ).toHaveAttribute('aria-current', 'step')
+  await page.getByRole('button', { name: 'After strip', exact: true }).click()
+  await expect(
+    page.getByRole('heading', { name: 'Etch complete' })
+  ).toBeVisible()
+  await expect(guide).toContainText('oxide remains')
+  await page.screenshot({ path: info.outputPath('step-guide-finish.png') })
+  await page.getByRole('button', { name: 'Replay etch' }).click()
+  await expect(
+    page.getByRole('button', { name: 'Wet etch', exact: true })
+  ).toHaveAttribute('aria-current', 'step')
+  await expect(cue).toHaveText('Rinse at 60.00 s of bath exposure.')
+})
+
+test('can stop at each handoff and continue at the chosen speed without changing exposure', async ({
+  page
+}, info) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/?example=wafer')
+  const hold = page.getByRole('checkbox', { name: 'Pause at each step' })
+
+  await expect(hold).toBeVisible({ timeout: 1500 })
+  await expect(hold).not.toBeChecked()
+  await hold.check()
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 100))
+  const stages = page.getByRole('group', { name: 'Process stages' })
+  const next = page.getByRole('button', { name: 'Continue process' })
+
+  await page.getByRole('button', { name: 'Play full process' }).click()
+  await expect(
+    stages.getByRole('button', { name: 'Patterned resist' })
+  ).toHaveAttribute('aria-current', 'step')
+  await page.clock.runFor(1300)
+  await expect(next).toBeEnabled()
+  await expect(
+    stages.getByRole('button', { name: 'Immerse wafer' })
+  ).toHaveAttribute('aria-current', 'step')
+  await page.clock.runFor(4200)
+  await expect(
+    stages.getByRole('button', { name: 'Immerse wafer' })
+  ).toHaveAttribute('aria-current', 'step')
+  await next.click()
+  await page.clock.runFor(4100)
+  await expect(next).toBeEnabled()
+  await expect(
+    stages.getByRole('button', { name: 'Wet etch', exact: true })
+  ).toHaveAttribute('aria-current', 'step')
+  await expect(page.getByLabel('Wet etch time')).toHaveText(
+    '0.00 s of wet etching'
+  )
+  await next.click()
+  await page.clock.runFor(5000)
+  expect(
+    parseFloat(await page.getByLabel('Wet etch time').innerText())
+  ).toBeCloseTo(160, -1)
+  await page.getByLabel('Playback speed').selectOption('4')
+  await page.clock.runFor(1400)
+  await expect(
+    stages.getByRole('button', { name: 'Rinse', exact: true })
+  ).toHaveAttribute('aria-current', 'step')
+  await expect(page.getByLabel('Wet etch time')).toHaveText(
+    '320.00 s of wet etching'
+  )
+  await expect(next).toBeEnabled()
+  await page.screenshot({ path: info.outputPath('paused-at-rinse.png') })
+  await next.click()
+  await page.clock.runFor(650)
+  await expect(next).toBeEnabled()
+  await expect(
+    stages.getByRole('button', { name: 'Remove photoresist' })
+  ).toHaveAttribute('aria-current', 'step')
+  await hold.uncheck()
+  await page.getByRole('button', { name: 'Resume process' }).click()
+  await page.clock.runFor(650)
+  await expect(page.getByRole('button', { name: 'Replay etch' })).toBeEnabled()
+  await expect(
+    stages.getByRole('button', { name: 'After strip' })
+  ).toHaveAttribute('aria-current', 'step')
+})
+
+test('honors step pauses when enabled during etching or at the scrubbed bath endpoint', async ({
+  page
+}) => {
+  await page.goto('/?example=wafer')
+  const hold = page.getByRole('checkbox', { name: 'Pause at each step' })
+  const rinse = page.getByRole('button', { name: 'Rinse', exact: true })
+  const next = page.getByRole('button', { name: 'Continue process' })
+  const time = page.getByLabel('Wet etch time')
+
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 100))
+  await page.getByRole('button', { name: 'Play etch', exact: true }).click()
+  await page.clock.runFor(2200)
+  const before = await time.innerText()
+
+  await hold.check()
+  expect(await time.innerText()).toEqual(before)
+  await page.clock.runFor(8200)
+  await expect(rinse).toHaveAttribute('aria-current', 'step')
+  await expect(next).toBeEnabled()
+  const slider = page.getByLabel('Bath exposure', { exact: true })
+
+  await slider.fill('0.5')
+  await slider.fill('1')
+  await expect(
+    page.getByRole('button', { name: 'Wet etch', exact: true })
+  ).toHaveAttribute('aria-current', 'step')
+  await page.getByRole('button', { name: 'Resume process' }).click()
+  await expect(rinse).toHaveAttribute('aria-current', 'step')
+  await page.clock.runFor(2200)
+  await expect(rinse).toHaveAttribute('aria-current', 'step', { timeout: 1200 })
+  await expect(next).toBeEnabled()
 })
 
 test('W10 starts at wet etch and compares radial wafer sites at one exposure', async ({
@@ -800,10 +1071,10 @@ test('W10 starts at wet etch and compares radial wafer sites at one exposure', a
   const stage = page.getByRole('button', { name: 'Wet etch', exact: true })
 
   await expect(stage).toHaveAttribute('aria-pressed', 'true')
-  await expect(time).toHaveText('0 s of wet etching')
+  await expect(time).toHaveText('0.00 s of wet etching')
   await expect(page.getByTestId('oxide-interface')).toBeVisible()
   await page.getByRole('button', { name: 'Play etch', exact: true }).click()
-  await expect(time).not.toHaveText('0 s of wet etching')
+  await expect(time).not.toHaveText('0.00 s of wet etching')
   await page.getByRole('button', { name: 'Pause process' }).click()
   await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
   await openTools(page, 'Wafer map and measurements')
@@ -825,7 +1096,7 @@ test('W10 starts at wet etch and compares radial wafer sites at one exposure', a
   await expect(compare).toHaveText('Selected 270.95 nm - Center 233.33 nm')
   expect(await color(-20, 30)).not.toBe(await color(0, 0))
   expect(await color(-20, 30)).toBe(await color(20, -30))
-  await expect(time).toHaveText('160 s of wet etching')
+  await expect(time).toHaveText('160.00 s of wet etching')
   await map.screenshot({ path: info.outputPath('wafer-map.png') })
   await die.selectOption({ label: 'X 20, Y -30 mm' })
   await expect(compare).toHaveText('Selected 270.95 nm - Center 233.33 nm')
@@ -836,7 +1107,7 @@ test('W10 starts at wet etch and compares radial wafer sites at one exposure', a
   await expect(
     page.getByRole('img', { name: 'Wafer immersion' })
   ).toBeInViewport()
-  await expect(time).toHaveText('0 s of wet etching')
+  await expect(time).toHaveText('0.00 s of wet etching')
   expect(workers.filter((url) => url.includes('wafer.worker'))).toHaveLength(0)
 })
 
@@ -852,27 +1123,27 @@ test('W11 screens whole-second times against clearance and lateral travel withou
   const limit = page.getByLabel('Maximum lateral etch per side (nm)')
   const spread = page.getByLabel('Rate variation (±%)')
 
-  await expect(result).toContainText('368 s')
+  await expect(result).toContainText('368.00 s')
   await limit.press('e')
   await expect(result).toHaveCount(0)
   await page.locator('summary').filter({ hasText: 'Find etch time' }).click()
   await openTools(page, 'Find etch time')
   await expect(result).toHaveCount(0)
   await limit.press('Backspace')
-  await expect(result).toContainText('368 s')
+  await expect(result).toContainText('368.00 s')
   await limit.fill('650')
-  await expect(result).toHaveText('368–390 s')
+  await expect(result).toHaveText('368.00–390.00 s')
   await spread.fill('2')
-  await expect(result).toHaveText('376–382 s')
+  await expect(result).toHaveText('376.00–382.00 s')
   await page.getByRole('slider', { name: 'Bath exposure' }).fill('0.5')
-  await expect(result).toHaveText('376–382 s')
+  await expect(result).toHaveText('376.00–382.00 s')
   await spread.fill('5')
   await expect(result).toContainText('No feasible time')
   await expect(page.getByLabel('Clearance requires')).toHaveText(
-    '388 s or longer'
+    '388.00 s or longer'
   )
   await expect(page.getByLabel('Lateral limit allows')).toHaveText(
-    '371 s or shorter'
+    '371.00 s or shorter'
   )
   await spread.fill('100')
   await expect(result).toHaveCount(0)
@@ -883,7 +1154,7 @@ test('W11 screens whole-second times against clearance and lateral travel withou
     .filter({ has: limit })
     .screenshot({ path: info.outputPath('modeled-window.png') })
   await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
-    '160 s of wet etching'
+    '160.00 s of wet etching'
   )
   expect(workers.filter((url) => url.includes('wafer.worker'))).toHaveLength(0)
   await openTools(page, 'Recipe and saved runs')
@@ -894,7 +1165,7 @@ test('W11 screens whole-second times against clearance and lateral travel withou
   ).toHaveCount(1)
   await openTools(page, 'Find etch time')
   await limit.fill('650')
-  await expect(result).toHaveText('368–390 s')
+  await expect(result).toHaveText('368.00–390.00 s')
 })
 
 test('W12 imports coordinate measurements, reserves a wafer and reopens its fitted field', async ({
@@ -964,18 +1235,18 @@ test('W12 imports coordinate measurements, reserves a wafer and reopens its fitt
     'No feasible time'
   )
   await expect(page.getByLabel('Clearance requires')).toHaveText(
-    '410 s or longer'
+    '410.00 s or longer'
   )
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(page.getByLabel('Rate provenance')).toHaveValue(
     'Engineering assumption'
   )
   await expect(page.getByLabel('Modeled exposure window')).toHaveText(
-    '368–390 s'
+    '368.00–390.00 s'
   )
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
   await expect(page.getByLabel('Clearance requires')).toHaveText(
-    '410 s or longer'
+    '410.00 s or longer'
   )
   await page.getByRole('button', { name: 'Run wafer etch' }).click()
   await expect(
@@ -1064,7 +1335,7 @@ test('W13 compares synthetic check sites on desktop and mobile', async ({
     await expect(map.locator('circle').nth(1)).toHaveAttribute('cx', '-24')
     await expect(map.locator('circle').nth(1)).toHaveAttribute('cy', '-24')
     await expect(
-      panel.getByText(/422 measured, 420.00 predicted/)
+      panel.getByText(/422\.00 measured, 420\.00 predicted/)
     ).toBeVisible()
     expect(
       await page.evaluate(
@@ -1140,7 +1411,7 @@ test('W14 zooms about a wafer edge and pans the scene independently of material 
   expect(moved.f - zoom.f).toBeCloseTo(-22, 0)
   await expect(face).toHaveAttribute('d', geometry ?? '')
   await expect(page.getByLabel('Wet etch time', { exact: true })).toHaveText(
-    '280 s of wet etching'
+    '280.00 s of wet etching'
   )
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click()
   await plot.focus()
@@ -1270,4 +1541,100 @@ test.describe('Wafer multitouch inspection', () => {
       await touch.detach()
     }
   })
+})
+
+test('keeps the seconds unit anchored across integer and fractional exposure readings', async ({
+  page
+}) => {
+  await page.goto('/?example=wafer')
+  await openTools(page, 'Recipe and saved runs')
+  const duration = page.getByLabel('Etch time (s)', { exact: true })
+  const time = page.getByLabel('Wet etch time')
+  const slider = page.getByLabel('Bath exposure', { exact: true })
+
+  const unitPosition = () =>
+    time.evaluate((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+
+      while (walker.nextNode()) {
+        const node = walker.currentNode
+        const text = node.textContent ?? ''
+
+        if (text.trimEnd().endsWith('s')) {
+          const range = document.createRange()
+          const offset = text.lastIndexOf('s')
+
+          range.setStart(node, offset)
+          range.setEnd(node, offset + 1)
+
+          return range.getBoundingClientRect().x
+        }
+      }
+
+      throw new Error('Missing seconds unit')
+    })
+
+  await duration.fill('19.98')
+  await duration.press('Tab')
+  await slider.fill('0.5')
+  await expect(time).toHaveText('9.99 s of wet etching', { timeout: 1500 })
+  const left = await unitPosition()
+
+  await duration.fill('20')
+  await duration.press('Tab')
+  await expect(duration).toHaveValue('20.00', { timeout: 1500 })
+  await expect(time).toHaveText('10.00 s of wet etching')
+  expect(await unitPosition()).toBe(left)
+})
+
+test('keeps the oxide thickness aligned from the initial film to clearance', async ({
+  page
+}, info) => {
+  await page.goto('/?example=wafer')
+  const field = page
+    .getByText('Oxide remaining', { exact: true })
+    .locator('..')
+    .locator('strong')
+  const slider = page.getByLabel('Bath exposure', { exact: true })
+
+  const unitPosition = () =>
+    field.evaluate((el) => {
+      const range = document.createRange()
+
+      range.selectNodeContents(el)
+
+      return range.getBoundingClientRect().right
+    })
+
+  await expect(field).toHaveText('500.00 nm', { timeout: 1200 })
+  const right = await unitPosition()
+
+  for (const [fraction, expected] of [
+    ['0.5', '233.33 nm'],
+    ['0.375', '300.00 nm'],
+    ['1', '0.00 nm']
+  ]) {
+    await slider.fill(fraction)
+    await expect(field).toHaveText(expected)
+    expect(await unitPosition()).toBe(right)
+  }
+
+  await slider.fill('0.375')
+  await expect(field).toHaveText('300.00 nm')
+  await page.screenshot({ path: info.outputPath('wafer-precision.png') })
+
+  await openTools(page, 'Recipe and saved runs')
+  const film = page.getByLabel('Oxide film (nm)')
+
+  await film.fill('100.001')
+  await film.press('Tab')
+  await expect(film).toHaveValue('100.00')
+  await film.focus()
+  await expect(film).toHaveValue('100.001')
+  const duration = page.getByLabel('Etch time (s)')
+
+  await duration.fill('60')
+  await duration.press('Tab')
+  await slider.fill('1')
+  await expect(field).toHaveText('<0.01 nm')
 })

@@ -110,3 +110,45 @@ it('shows a cross-field diagnostic immediately without blocking a finite authore
     vi.unstubAllGlobals()
   }
 })
+
+it('displays two decimals while preserving a sub-centisecond tolerance through focus and blur', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const host = document.createElement('div')
+
+  document.body.append(host)
+  const root = createRoot(host)
+  const commit = vi.fn()
+
+  try {
+    await act(() =>
+      root.render(
+        createElement(CommittedInput, {
+          fractionDigits: 2,
+          value: 0.000125,
+          type: 'number',
+          step: 'any',
+          min: 0.000000001,
+          validateOnCommit: true,
+          onCommit: commit
+        })
+      )
+    )
+    const field = host.querySelector('input')
+
+    if (!field) {
+      throw new Error('Missing tolerance field')
+    }
+
+    expect(field.value).toBe('0.00')
+    expect(field.validity.valid).toBe(true)
+    await act(() => field.focus())
+    expect(field.value).toBe('0.000125')
+    await act(() => field.blur())
+    expect(field.value).toBe('0.00')
+    expect(commit).not.toHaveBeenCalled()
+  } finally {
+    await act(() => root.unmount())
+    host.remove()
+    vi.unstubAllGlobals()
+  }
+})

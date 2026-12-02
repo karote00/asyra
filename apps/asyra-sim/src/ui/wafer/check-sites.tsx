@@ -117,13 +117,15 @@ export function CheckSites({
                 {p.wafer} - ({p.x}, {p.y}) mm
               </strong>
               <p>
-                Oxide - {p.afterNm} measured, {p.predictedNm.toFixed(2)}{' '}
-                predicted ({p.residualNm.toFixed(2)} error).
+                Oxide - {p.afterNm.toFixed(2)} measured,{' '}
+                {p.predictedNm.toFixed(2)} predicted ({p.residualNm.toFixed(2)}{' '}
+                error).
               </p>
               {p.sideNm !== null && (
                 <p>
-                  Lateral - {p.sideNm} measured, {p.predictedSideNm.toFixed(2)}{' '}
-                  predicted ({p.sideResidualNm?.toFixed(2)} error).
+                  Lateral - {p.sideNm.toFixed(2)} measured,{' '}
+                  {p.predictedSideNm.toFixed(2)} predicted (
+                  {p.sideResidualNm?.toFixed(2)} error).
                 </p>
               )}
             </li>
