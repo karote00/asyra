@@ -73,11 +73,16 @@ for (const development of [true, false]) {
           await page.setViewportSize({ width: 320, height: 720 })
           const rectangles = []
 
-          for (const name of [
-            'Drawing tools',
-            'Zoom controls',
-            'Object navigation'
-          ]) {
+          await expect(
+            frame.getByRole('button', { name: 'Browse objects', exact: true })
+          ).toHaveCount(0)
+          await expect(
+            frame.getByRole('navigation', {
+              name: 'Object navigation',
+              exact: true
+            })
+          ).toHaveCount(0)
+          for (const name of ['Drawing tools', 'Zoom controls']) {
             const rectangle = await frame
               .getByRole('navigation', { name, exact: true })
               .boundingBox()
@@ -1026,9 +1031,9 @@ test(
       assert.deepEqual(await endpoint.boundingBox(), before)
       await page.evaluate(() => globalThis.fixture.editor.flush())
       await page.reload()
-      await expect(frame.getByLabel('Object navigation')).toContainText(
-        '3 objects'
-      )
+      await expect(
+        frame.getByRole('status', { name: 'Board objects' })
+      ).toContainText('3 objects')
       await page.mouse.click(origin.x + 565, origin.y + 300)
       assert.deepEqual(await endpoint.boundingBox(), before)
     })

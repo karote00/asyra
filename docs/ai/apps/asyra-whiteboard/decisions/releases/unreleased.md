@@ -1,5 +1,38 @@
 # Unreleased decisions
 
+## 2026-12-02 - Remove object navigation
+
+User-directed standalone follow-up to local commit `1a5556b43`: remove the
+lower-left object navigation entry, dialog and unused controller action. Retain
+fill visibility and existing canvas selection, zoom, pan and tools. Keep only
+the nonvisual accessible object-count announcement, subscribed to retained IDs.
+No scene tree, minimap or new navigation feature is introduced.
+
+Bounded scope: the App presentation owner and directly unused controller/icon/
+dialog code, their tests, installed SDK UI consumers and current documentation.
+Discovery is limited to those references. Present step: input is the retained
+projection ID list; output is an accessible count with no interactive controls,
+node reads or selected-node subscription. The existing intent owner loses only
+the unused navigation action; no input or Feature contract is replaced. Review
+these owner boundaries and preserve the existing fill/render flow before edits.
+
+Verify removal with a failing formal test first. Run App units and Chrome E2E,
+App/SDK builds, installed consumers, types, scoped lint, naming, docs and Flow
+checks. Inspect desktop and narrow screenshots from the live App. Finish with a
+reviewed local commit and working preview; no remote operation or publication.
+
+Validation: the removal regression fails on the preceding implementation, then
+146 App unit tests, 54 Chrome App E2E cases and 20 installed SDK consumer cases
+pass. App/SDK builds, App types, scoped lint, naming and generated docs checks
+pass. The dependency audit passes with recorded transitive-only findings. Agent
+review of live 320x720, 1024x720 and 1440x1000 screenshots confirms no lower-left
+entry, nonoverlapping controls and retained fill visibility. Tests select routed
+connections directly on the canvas, including after history and reload. The
+unchanged Framework scheduling correction retains its preceding qualification;
+this follow-up does not claim a new Render package qualification. Local evidence
+is retained under `tmp/whiteboard-navigation-fill/removal-*` and App test-results.
+The next section records the preceding version, not the current navigation UI.
+
 ## 2026-12-02 - Object navigation and fill visibility
 
 Standalone follow-up to merged PR #400, based on

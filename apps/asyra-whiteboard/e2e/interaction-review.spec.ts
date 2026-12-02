@@ -131,7 +131,7 @@ test('import from a shared board opens a local identity without room credentials
     page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')
   await expect(
-    page.getByRole('navigation', { name: 'Object navigation' })
+    page.getByRole('status', { name: 'Board objects' })
   ).toContainText('1')
 })
 
@@ -362,7 +362,7 @@ test('text modal contains focus and background shortcuts at short viewport heigh
   await dialog.getByRole('button', { name: 'Apply', exact: true }).focus()
   await page.keyboard.press('Delete')
   await expect(
-    page.getByRole('navigation', { name: 'Object navigation' })
+    page.getByRole('status', { name: 'Board objects' })
   ).toContainText('1 objects')
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press('Tab')

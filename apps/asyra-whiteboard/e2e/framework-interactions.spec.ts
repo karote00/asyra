@@ -72,7 +72,9 @@ test('live additive marquee uses the registered overlay and keeps the first obje
   await expect(page.locator('[data-drawing-preview]')).toHaveCount(0)
   await expect.poll(() => hasPreviewBorder(page, 450, 200)).toBe(false)
   await page.keyboard.press('Delete')
-  await expect(page.getByLabel('Object navigation')).toContainText('1 objects')
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('1 objects')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   await expect(page.locator('[data-selection-outline]')).toHaveCount(2)
   await expect(first).toHaveCSS('left', '200px')
@@ -100,7 +102,9 @@ test('middle-button pan and history interruption share the native input lifecycl
   await expect(page.getByLabel('X', { exact: true })).toHaveValue('450')
   await page.keyboard.press('Control+z')
   await page.mouse.up()
-  await expect(page.getByLabel('Object navigation')).toContainText('0 objects')
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('0 objects')
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
   await expect(page.getByLabel('X', { exact: true })).toHaveValue('300')
   await page.screenshot({ path: info.outputPath('history-interruption.png') })

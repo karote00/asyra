@@ -37,8 +37,6 @@ Bound connections route around objects and update during dragging. Pinch to zoom
 the canvas and scroll with two fingers to pan. Escape cancels a drag.
 Click the board title to rename it.
 Use the fill eye icon to hide/show a fill while retaining its color and opacity.
-The lower-left object-browser icon opens previous/next navigation to select and
-reveal objects, including those outside the viewport.
 Undo reverses your last edit. Edits save automatically; there is no confirmation
 button. Longer writes show activity, and a persistent warning exposes details and
 retry if storage fails. Reload restores the saved board. Browser storage belongs

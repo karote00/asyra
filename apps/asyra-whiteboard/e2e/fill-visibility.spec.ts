@@ -10,74 +10,6 @@ async function rectangle(page: Page, x = 360) {
   await page.mouse.up()
 }
 
-test('object navigation is an explicit compact entry with keyboard dismissal and off-screen reveal', async ({
-  page
-}, info) => {
-  await page.goto('/')
-  const entry = page.getByRole('button', {
-    name: 'Browse objects',
-    exact: true
-  })
-
-  await expect(entry).toBeVisible()
-  await expect(
-    page.getByRole('button', { name: 'Next object', exact: true })
-  ).toHaveCount(0)
-  const closed = await page
-    .getByRole('navigation', { name: 'Object navigation' })
-    .boundingBox()
-
-  expect(closed?.width).toBeLessThanOrEqual(48)
-  await entry.click()
-  const dialog = page.getByRole('dialog', { name: 'Objects', exact: true })
-
-  await expect(
-    dialog.getByText('No objects yet', { exact: true })
-  ).toBeVisible()
-  await expect(
-    dialog.getByRole('button', { name: 'Next object', exact: true })
-  ).toBeDisabled()
-  await page.keyboard.press('Escape')
-  await expect(entry).toBeFocused()
-  await rectangle(page)
-  const x = page.getByLabel('X', { exact: true })
-
-  await x.fill('5000')
-  await x.press('Enter')
-  await entry.click()
-  await dialog.getByRole('button', { name: 'Next object', exact: true }).click()
-  await expect(dialog.getByText('1 of 1', { exact: true })).toBeVisible()
-  await expect(dialog.getByText('rectangle', { exact: true })).toBeVisible()
-  await page.screenshot({ path: info.outputPath('objects-open-desktop.png') })
-  await page.keyboard.press('Escape')
-  const selection = await page.locator('[data-selection-outline]').boundingBox()
-
-  expect(selection?.x).toBeGreaterThan(0)
-  expect((selection?.x ?? 1440) + (selection?.width ?? 0)).toBeLessThan(1440)
-  await page.screenshot({ path: info.outputPath('objects-closed-desktop.png') })
-  await page.setViewportSize({ width: 320, height: 568 })
-  await entry.click()
-  const bounds = await dialog.boundingBox()
-
-  expect(bounds?.x).toBeGreaterThanOrEqual(12)
-  expect((bounds?.x ?? 320) + (bounds?.width ?? 0)).toBeLessThanOrEqual(308)
-  expect((bounds?.y ?? 568) + (bounds?.height ?? 0)).toBeLessThanOrEqual(556)
-  await page.screenshot({ path: info.outputPath('objects-open-narrow.png') })
-  await dialog
-    .getByRole('button', { name: 'Close object navigation', exact: true })
-    .click()
-  await expect(entry).toBeFocused()
-  await page.goto(page.url() + '&readonly=1')
-  await entry.click()
-  await dialog.getByRole('button', { name: 'Next object', exact: true }).click()
-  await expect(dialog.getByText('1 of 1', { exact: true })).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(entry).toBeFocused()
-  await expect(
-    page.getByRole('button', { name: 'Hide fill', exact: true })
-  ).toHaveCount(0)
-})
-
 test('fill eye controls preserve color and opacity through history and reload', async ({
   page
 }, info) => {
@@ -125,7 +57,9 @@ test('fill eye controls preserve color and opacity through history and reload', 
 
     observeRenderCounters()
   })
-  await expect(page.getByLabel('Object navigation')).toContainText('1 objects')
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('1 objects')
   await page.mouse.click(480, 320)
   await expect(
     page.getByRole('button', { name: 'Show fill', exact: true })

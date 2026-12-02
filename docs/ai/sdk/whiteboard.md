@@ -64,9 +64,9 @@ Registry publication, website updates and commercial research are separate work.
 
 ## Five role acceptance
 
-The inherited App UI collapses object navigation into a named, keyboard-operable
-dialog. Fill visibility uses canonical `fillVisible`, independently of color and
-opacity; the eye control preserves those values through history and recovery.
+The inherited App UI uses direct canvas selection, pan and zoom, without a visible
+object navigator. Fill visibility uses canonical `fillVisible`, independently of
+color and opacity; the eye control preserves those values through history and recovery.
 Public `update` and custom node style defaults accept this boolean. Rendering
 and PNG export share the same field; no SDK-side visibility cache is introduced.
 

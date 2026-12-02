@@ -327,51 +327,6 @@ export function createBoardController(
       )
     },
 
-    navigate(direction: number) {
-      const ids = session.projection.getIds()
-
-      if (!ids.length) {
-        return
-      }
-
-      const index = ids.indexOf(state.selected[0] ?? '')
-      const id = ids[(index + direction + ids.length) % ids.length]
-
-      if (id) {
-        select([id])
-        const viewport = session.core.getCanvasBounds()
-        const node = session.projection.worldNodes.get(id)
-
-        if (!viewport || !node) {
-          return
-        }
-
-        const endpoints = session.projection.geometry.get(id)
-        let center = {
-          x:
-            node.x +
-            (Math.cos(node.rotation) * node.width) / 2 -
-            (Math.sin(node.rotation) * node.height) / 2,
-          y:
-            node.y +
-            (Math.sin(node.rotation) * node.width) / 2 +
-            (Math.cos(node.rotation) * node.height) / 2
-        }
-
-        if (endpoints) {
-          center = {
-            x: (endpoints[0].x + endpoints[1].x) / 2,
-            y: (endpoints[0].y + endpoints[1].y) / 2
-          }
-        }
-
-        camera({
-          x: viewport.width / 2 - center.x * state.zoom,
-          y: viewport.height / 2 - center.y * state.zoom
-        })
-      }
-    },
-
     selectAll() {
       select(session.projection.getIds())
     },

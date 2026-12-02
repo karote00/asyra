@@ -15,8 +15,6 @@ const paths = {
   external: 'M14 3h7v7 M21 3 10 14 M10 5H4v15h15v-6',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   eyeClosed: 'M3 9s3 6 9 6 9-6 9-6 M5 13l-2 3 M9 15l-1 4 M15 15l1 4 M19 13l2 3',
-  objects:
-    'M4 4h5v5H4Z M13 6.5h7 M6.5 13a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5 M13 15.5h7',
   sliders: 'M4 7h16 M4 17h16 M8 4v6 M16 14v6',
   select: 'M5 3 19 12 12 14 9 21Z M12 14l5 6',
   hand: 'M8 12V6a2 2 0 0 1 4 0v5-7a2 2 0 0 1 4 0v7-5a2 2 0 0 1 4 0v9c0 4-2 6-6 6h-2c-2 0-3-1-4-3l-4-6a2 2 0 0 1 3-2l3 3',
@@ -52,8 +50,6 @@ const paths = {
   top: 'M3 4h18 M6 7h4v13H6Z M14 7h4v8h-4Z',
   middle: 'M3 12h18 M6 3h4v18H6Z M14 7h4v10h-4Z',
   bottom: 'M3 20h18 M6 4h4v13H6Z M14 9h4v8h-4Z',
-  previous: 'm14 6-6 6 6 6',
-  next: 'm10 6 6 6-6 6',
   close: 'm6 6 12 12 M6 18 18 6'
 } as const
 

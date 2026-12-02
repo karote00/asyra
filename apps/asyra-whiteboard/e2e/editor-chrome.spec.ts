@@ -112,12 +112,13 @@ for (const width of [320, 390, 640, 1024]) {
   }, info) => {
     await page.setViewportSize({ width, height: 720 })
     await page.goto('/')
-    const browse = await page
-      .getByRole('button', { name: 'Browse objects', exact: true })
-      .boundingBox()
-
-    expect(browse?.width).toBe(36)
-    const labels = ['Object navigation', 'Drawing tools', 'Zoom controls']
+    await expect(
+      page.getByRole('button', { name: 'Browse objects', exact: true })
+    ).toHaveCount(0)
+    await expect(
+      page.getByRole('navigation', { name: 'Object navigation', exact: true })
+    ).toHaveCount(0)
+    const labels = ['Drawing tools', 'Zoom controls']
     const boxes = []
 
     for (const name of labels) {

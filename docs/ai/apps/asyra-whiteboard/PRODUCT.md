@@ -38,8 +38,8 @@ support promise. Keyboard access and IME-safe text editing are v1 requirements. 
 Core Input System physical keys and Feature execution, independent of the text
 input layout. Editable fields, contenteditable surfaces and modal controls retain
 native editing; releasing or holding a tool key must not dispatch another switch.
-Use English and Traditional Chinese IME cases. Do not promise screen-reader
-canvas parity without a tested accessible object-navigation alternative.
+Use English and Traditional Chinese IME cases. The object count is announced to
+assistive technology; this alone does not provide screen-reader canvas parity.
 
 ## Editing semantics
 
@@ -246,7 +246,7 @@ zones just outside the corners. Rotation preserves center; resizing preserves th
 opposing local anchor, including rotated parents. Shift locks proportions or snaps
 rotation to 15 degrees. Escape cancels; pointer release is one history entry.
 
-Bottom controls share a responsive layout: object navigation and zoom occupy the
+Bottom controls share a responsive layout: zoom occupies the right of the
 first row below 768px, with drawing tools centered on the second row. Properties
 collapse behind an icon at that width. Controls, title input and action tooltips
 stay inside the viewport without overlapping at the qualified widths down to 320px.
@@ -268,13 +268,12 @@ Incomplete numeric/hex text is a local draft. Enter/blur commits one validated
 change; Escape restores the canonical value. Errors remain associated with the
 field without displacing adjacent controls. Multi-selection shows each selected
 world outline, using resolved endpoints for arrows. None is an explicit color state; mixed selections do not display the
-first object's value as a shared value. Object navigation is collapsed by default
-behind a named icon. Its anchored dialog identifies the current object and
-provides previous/next controls, an empty state and keyboard dismissal with focus
-restoration. The object count remains announced to assistive technology without
-a permanent visible counter. Navigation reveals off-screen objects,
-and toolbar zoom centers on the actual canvas viewport. Tool shortcuts are
-visible in hover/focus hints and share the toolbar action registry. Selected-row
+first object's value as a shared value. There is no visible object navigator or
+previous/next dialog. Users select directly on the canvas and navigate with pan
+and zoom. The object count remains announced to assistive technology without
+visible controls or selected-node subscriptions. Toolbar zoom centers on the
+actual canvas viewport. Tool shortcuts are visible in hover/focus hints and share
+the toolbar action registry. Selected-row
 subscriptions retain stable snapshots, share work across consumers and release
 subscriptions when the selection view is no longer used.
 

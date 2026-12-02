@@ -123,7 +123,7 @@ test('two clients converge, recover offline edits, and enforce view-only access'
     await Promise.all([create(page, 650, 250), create(other, 800, 450)])
     for (const client of [page, other]) {
       await expect(
-        client.getByRole('navigation', { name: 'Object navigation' })
+        client.getByRole('status', { name: 'Board objects' })
       ).toContainText('3 objects')
     }
 
@@ -151,7 +151,7 @@ test('two clients converge, recover offline edits, and enforce view-only access'
     })
     for (const client of [page, other]) {
       await expect(
-        client.getByRole('navigation', { name: 'Object navigation' })
+        client.getByRole('status', { name: 'Board objects' })
       ).toContainText('4 objects')
     }
 

@@ -3,9 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { expect, it, vi } from 'vitest'
 import { createSession } from '../../init/session'
 import { createBoardController } from '../../controllers/board'
-import { ObjectNavigation } from '../object-navigation'
+import { ObjectCount } from '../object-count'
 
-it('keeps closed navigation compact without reading the selected object on selection changes', async () => {
+it('announces object count without navigation controls or selected-object reads', async () => {
   const session = createSession()
   const controller = createBoardController(session)
   const container = document.createElement('div')
@@ -27,23 +27,26 @@ it('keeps closed navigation compact without reading the selected object on selec
     const selectionReads = getNode.mock.calls.length
 
     getNode.mockClear()
-    await act(async () =>
-      root.render(
-        <ObjectNavigation session={session} controller={controller} />
-      )
-    )
-    expect(container.querySelectorAll('button')).toHaveLength(1)
-    expect(container.querySelector('button')?.getAttribute('aria-label')).toBe(
-      'Browse objects'
-    )
+    await act(async () => root.render(<ObjectCount session={session} />))
+    expect(container.querySelectorAll('button, nav, dialog')).toHaveLength(0)
     expect(getNode).not.toHaveBeenCalled()
     getNode.mockClear()
     await act(async () => controller.select([a]))
     await act(async () => controller.select([b]))
     expect(getNode).toHaveBeenCalledTimes(selectionReads)
-    expect(container.querySelector('[aria-live="polite"]')?.textContent).toBe(
-      '2 objects'
-    )
+    const status = container.querySelector('[role="status"]')
+
+    expect(status?.getAttribute('aria-label')).toBe('Board objects')
+    expect(status?.classList.contains('sr-only')).toBe(true)
+    expect(status?.textContent).toBe('2 objects')
+    await act(async () => {
+      session.commands.remove([a, b])
+    })
+    expect(status?.textContent).toBe('0 objects')
+    await act(async () => {
+      session.commands.create('rectangle')
+    })
+    expect(status?.textContent).toBe('1 objects')
   } finally {
     await act(async () => root.unmount())
     await controller.dispose()

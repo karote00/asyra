@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 479,
+  "revision": 490,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -461,7 +461,7 @@
           "conditions": [
             "Editable session and valid tool policy",
             "Resize fixes the opposite anchor in world/parent coordinates; rotation preserves center; Shift constrains proportions or 15-degree increments; preview cancel restores canonical state",
-            "Camera zoom uses actual viewport center; navigation reveals retained projected geometry; modifier-safe shortcuts do not enter from text fields or overlays",
+            "Camera zoom uses actual viewport center; modifier-safe shortcuts do not enter from text fields or overlays",
             "Image insertion centers world dimensions at the current viewport center, including non-unit zoom",
             "Physical keyboard shortcuts enter through Core Input System registration and Feature execution, independent of the active text layout; held releases/repeats, editable/modal targets, IME composition and foreign hosts are admitted explicitly",
             "Direct connections start from a selected bindable object side, use its normalized source anchor, and create one arrow on drag completion. Click, drop on source, cancellation and tool interruption create no edit. Endpoint drags preview the existing arrow, restore on cancellation and commit one update; no separate drawing overlay represents an edited arrow.",
@@ -621,7 +621,7 @@
             "Registered overlay layer owns drawing/marquee output; retained preview geometry is projected only on preview/camera change. DOM handles describe targets and own focus/capture only.",
             "Preview revisions and cancellation are transient Core system-property writes, using Core render invalidation even when membership and selection do not change.",
             "The interactive DOM surface binds Core input during layout before its first paint; the first native selection must not depend on a later passive effect.",
-            "Object navigation is collapsed behind a named icon with an accessible count announcement. Its anchored dialog retains previous/next reveal, empty state, keyboard dismissal and focus restoration; selected-node subscriptions exist only while open. Fill eye controls expose visible/hidden/mixed state without replacing color or opacity. Canvas and export consume the canonical visibility field.",
+            "No visible object navigation entry, dialog or previous/next controls. An accessible count announcement observes only retained IDs without selected-node reads or subscriptions. Existing canvas selection and zoom remain available. Fill eye controls expose visible/hidden/mixed state without replacing color or opacity. Canvas and export consume the canonical visibility field.",
             "Render owns pending-frame scheduling. A complete resync or removal may consume queued element updates, but the next scheduled layer evaluation must retire its pending marker without a redundant draw or canonical read; later edits request a new coalesced frame. App controls never force a frame to repair stale scheduling."
           ],
           "bypasses": [
@@ -1307,41 +1307,41 @@
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "435f2a791518b99689b4dfdcd197825b0bce7b3b237eef2a646f4c06a89cc83b",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "f659f448b5748bd7a90787c5797e2e7bc7b51bd62acb2d59b719c75a12def971",
+        "actor": "Codex - Whiteboard follow-up owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "summary": "Removal and retained canvas/fill behavior pass App and installed SDK cases on the declared source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
+          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
+          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
+          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
+          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
+          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T09:52:21.924Z",
+        "executionId": "whiteboard-navigation-removal-68b36e63c218",
         "caseId": "whiteboard-intent-cases"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "aac534366ee35f4cb9ab29a877fd0495f8e463e64e8ad4351198c48430a87a25",
-        "actor": "Codex - delegated Whiteboard task owner",
+        "binding": "474d91ecb25dbf6332d0c78702a9a2091c15ec28e93aaf44e1070beb161c0272",
+        "actor": "Codex - Whiteboard follow-up owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "summary": "Reviewed owner inputs, outputs, conditions, bypasses, contributors, boundaries and failure ownership. Deleted only unused navigation behavior; existing input and rendering owners remain authoritative.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
+          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
+          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
+          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
+          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
+          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T09:52:21.930Z"
       },
       {
         "nodeId": "write",
@@ -1429,43 +1429,41 @@
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "cb6321c20355a4014763c26bd501c9ab4f07b0ce50bf7f262113f98c3a17ff52",
+        "binding": "48a35132bae04d024f4750dc2abf219906e0263d6b1f362c12bf8c59fbf44cc8",
         "actor": "Codex - Whiteboard follow-up owner",
         "status": "passed",
-        "summary": "App, direct Render and installed SDK gates preserve accepted behavior and verify the navigation/fill contract on the declared source.",
+        "summary": "Removal and retained canvas/fill behavior pass App and installed SDK cases on the declared source.",
         "details": [
-          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
-          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
-          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
-          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
-          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
-          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
-          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
-          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
+          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
+          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
+          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
+          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
+          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
+          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
         ],
-        "at": "2026-12-02T09:22:57.859Z",
-        "executionId": "whiteboard-navigation-fill-4db22eaaf643",
+        "at": "2026-12-02T09:52:21.935Z",
+        "executionId": "whiteboard-navigation-removal-68b36e63c218",
         "caseId": "whiteboard-present-cases"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "5545b47f3bb9c1bd0f885670dfd278e1e328c25bf48a8d3b220895aff541ef33",
+        "binding": "a0fb2e2e1ef69e2e16bde1d69479b0ed358af624180ccef73d9d13dce75ae94f",
         "actor": "Codex - Whiteboard follow-up owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs/outputs, conditions, bypasses, allowed/forbidden contributors, implementation boundaries and work lifetime; no App repair of Render state.",
+        "summary": "Reviewed owner inputs, outputs, conditions, bypasses, contributors, boundaries and failure ownership. Deleted only unused navigation behavior; existing input and rendering owners remain authoritative.",
         "details": [
-          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
-          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
-          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
-          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
-          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
-          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
-          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
-          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
+          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
+          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
+          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
+          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
+          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
+          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
         ],
-        "at": "2026-12-02T09:22:57.868Z"
+        "at": "2026-12-02T09:52:21.939Z"
       },
       {
         "nodeId": "persist",
@@ -1671,43 +1669,41 @@
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
-        "binding": "443c6c099b6aaa9e04896ffc125f416455f6649836ca91f855621b6c272b413f",
+        "binding": "9aac91b9818582d470016db7b6a78c06378f06999ec896397162f6bd80dd3733",
         "actor": "Codex - Whiteboard follow-up owner",
         "status": "passed",
-        "summary": "146 App units, 55 Chrome E2E cases, 281 Render units and 20 installed SDK cases pass with applicable build and quality gates.",
+        "summary": "146 App units, 54 Chrome E2E cases and 20 installed SDK cases pass with scoped quality gates.",
         "details": [
-          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
-          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
-          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
-          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
-          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
-          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
-          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
-          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
+          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
+          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
+          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
+          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
+          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
+          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
         ],
-        "at": "2026-12-02T09:22:57.873Z",
-        "executionId": "whiteboard-navigation-fill-4db22eaaf643",
+        "at": "2026-12-02T09:52:21.943Z",
+        "executionId": "whiteboard-navigation-removal-68b36e63c218",
         "caseId": "whiteboard-integration-cases"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
         "kind": "manual",
-        "binding": "90cc78497881de39c51241c69925e0997534faa0fd22e7d0c20007b8dd40fd13",
+        "binding": "c0c9b894386baf77c5b678fa019461d2849a0530743757d2a2f4b113fd0780e3",
         "actor": "Codex - Whiteboard follow-up owner",
         "status": "accepted",
-        "summary": "Reviewed compact object navigation, independent fill visibility and live screenshot parity. Actual canvas paint after reload and PNG export agree; Framework scheduling correction preserves coalescing without redundant node work.",
+        "summary": "Reviewed removal in live desktop/narrow layouts and retained fill controls; no visible replacement navigator is introduced.",
         "details": [
-          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
-          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
-          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
-          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
-          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
-          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
-          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
-          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
+          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
+          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
+          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
+          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
+          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
+          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
         ],
-        "at": "2026-12-02T09:22:57.878Z"
+        "at": "2026-12-02T09:52:21.946Z"
       }
     ],
     "notes": [],
@@ -1719,7 +1715,7 @@
       },
       {
         "nodeId": "intent",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9"
       },
       {
         "nodeId": "write",
@@ -1731,7 +1727,7 @@
       },
       {
         "nodeId": "present",
-        "revision": "4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d"
+        "revision": "68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9"
       },
       {
         "nodeId": "persist",
@@ -1755,7 +1751,7 @@
       },
       {
         "nodeId": "integration",
-        "revision": "4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d"
+        "revision": "68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9"
       }
     ],
     "warnings": []

@@ -45,15 +45,15 @@ test('physical editing commands keep one undo entry and physical history keys', 
   await page.mouse.move(440, 320)
   await page.mouse.up()
   const canvas = page.getByRole('application')
-  const navigation = page.getByRole('navigation', { name: 'Object navigation' })
+  const count = page.getByRole('status', { name: 'Board objects' })
 
   await canvas.focus()
   await physicalKey(canvas, 'KeyD', 'ㄎ', { ctrlKey: true })
-  await expect(navigation).toContainText('2 objects')
+  await expect(count).toContainText('2 objects')
   await physicalKey(canvas, 'KeyZ', 'ㄈ', { ctrlKey: true })
-  await expect(navigation).toContainText('1 objects')
+  await expect(count).toContainText('1 objects')
   await physicalKey(canvas, 'KeyZ', 'ㄈ', { ctrlKey: true, shiftKey: true })
-  await expect(navigation).toContainText('2 objects')
+  await expect(count).toContainText('2 objects')
 })
 
 test('tool keys preserve editable targets, composition and modifiers', async ({
