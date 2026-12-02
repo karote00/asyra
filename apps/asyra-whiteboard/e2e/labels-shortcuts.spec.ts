@@ -56,7 +56,9 @@ test('transparent labels cut the route, drag on it, undo, reload and export', as
   await page
     .getByRole('textbox', { name: 'Edit text', exact: true })
     .fill('Relationship')
-  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  await page
+    .getByRole('textbox', { name: 'Edit text', exact: true })
+    .press('ControlOrMeta+Enter')
   await expect.poll(async () => (await labelCenter(page)).x).toBeCloseTo(600, 0)
   await page
     .getByRole('button', { name: 'Move arrow label', exact: true })

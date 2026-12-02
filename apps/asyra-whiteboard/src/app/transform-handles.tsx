@@ -19,6 +19,7 @@ export function TransformHandles({
 }) {
   const selected = useView(controller, 'selected')
   const tool = useView(controller, 'tool')
+  const draft = useView(controller, 'draft')
   const local = useNode(
     session.projection,
     selected.length === 1 ? (selected[0] ?? '') : ''
@@ -45,7 +46,7 @@ export function TransformHandles({
     </div>
   ) : null
 
-  if (session.readOnly) {
+  if (session.readOnly || draft) {
     return notice
   }
 

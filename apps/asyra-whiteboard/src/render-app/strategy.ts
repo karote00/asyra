@@ -174,7 +174,7 @@ export const createBoardStrategy =
       }
     }
 
-    if (labelLayout?.text) {
+    if (labelLayout?.text && !data.editingText) {
       const layout = labelLayout
 
       g.text(

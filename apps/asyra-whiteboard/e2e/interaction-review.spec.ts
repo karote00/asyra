@@ -341,45 +341,42 @@ test('transparent color and mixed selection are represented truthfully', async (
   expect(errors).toEqual([])
 })
 
-test('text modal contains focus and background shortcuts at short viewport heights', async ({
+test('inline text keeps native input local and remains aligned in short viewports', async ({
   page
 }, info) => {
-  await page.goto('/')
-  await rectangle(page)
-  await page.getByRole('button', { name: 'Edit text', exact: true }).click()
   await page.setViewportSize({ width: 390, height: 360 })
-  const dialog = page.getByRole('dialog', { name: 'Edit text', exact: true })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Rectangle', exact: true }).click()
+  await page.mouse.move(70, 150)
+  await page.mouse.down()
+  await page.mouse.move(280, 270)
+  await page.mouse.up()
+  await page.getByRole('application').focus()
+  await page.keyboard.press('Enter')
+  const editor = page.getByRole('textbox', { name: 'Edit text', exact: true })
 
-  await expect(dialog).toBeVisible()
-  await expect(dialog.getByText('Edit text', { exact: true })).toHaveCount(0)
-  await dialog
-    .getByRole('textbox', { name: 'Edit text', exact: true })
-    .fill('Draft text')
-  await dialog.getByRole('button', { name: 'Apply', exact: true }).focus()
-  await page.keyboard.press('Delete')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await editor.fill('Draft text')
+  await editor.press('ControlOrMeta+a')
+  await editor.press('Delete')
   await expect(
     page.getByRole('status', { name: 'Board objects' })
   ).toContainText('1 objects')
-  for (let i = 0; i < 8; i++) {
-    await page.keyboard.press('Tab')
-    expect(
-      await dialog.evaluate((node) => node.contains(document.activeElement))
-    ).toBe(true)
-  }
-
-  const box = await dialog.boundingBox()
+  await expect(editor).toHaveValue('')
+  await editor.fill('Inline text')
+  const box = await editor.boundingBox()
 
   expect(box).not.toBeNull()
   if (box) {
-    expect(box.x).toBeGreaterThanOrEqual(8)
-    expect(box.y).toBeGreaterThanOrEqual(8)
-    expect(box.x + box.width).toBeLessThanOrEqual(382)
-    expect(box.y + box.height).toBeLessThanOrEqual(352)
+    expect(box.x).toBeGreaterThanOrEqual(70)
+    expect(box.x + box.width).toBeLessThanOrEqual(280)
+    expect(box.y).toBeGreaterThanOrEqual(150)
+    expect(box.y + box.height).toBeLessThanOrEqual(270)
   }
 
-  await page.screenshot({ path: info.outputPath('text-modal-short.png') })
-  await page.keyboard.press('Escape')
-  await expect(dialog).toBeHidden()
+  await page.screenshot({ path: info.outputPath('inline-text-short.png') })
+  await editor.press('Escape')
+  await expect(editor).toBeHidden()
 })
 
 test('startup errors offer recovery and file errors can be dismissed', async ({

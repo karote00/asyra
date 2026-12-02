@@ -51,7 +51,9 @@ test('native clipboard preserves a fragment and IME composition does not commit 
   ).toContainText('2 objects')
   await page.getByRole('button', { name: 'Edit text', exact: true }).click()
   await expect(text).toHaveValue('協作白板輸入法測試')
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page
+    .getByRole('textbox', { name: 'Edit text', exact: true })
+    .press('Escape')
   await page.getByRole('button', { name: 'Undo', exact: true }).click()
   const pending = page.waitForEvent('download')
 
@@ -92,7 +94,9 @@ test('rounded borders and wrapped labels remain coherent at normal and enlarged 
     .fill(
       'A shared workshop note wraps inside its box without hiding the authored text from the editor.'
     )
-  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  await page
+    .getByRole('textbox', { name: 'Edit text', exact: true })
+    .press('ControlOrMeta+Enter')
   await page.mouse.click(1060, 750)
   await page.screenshot({ path: info.outputPath('styles-overview.png') })
   await page.screenshot({

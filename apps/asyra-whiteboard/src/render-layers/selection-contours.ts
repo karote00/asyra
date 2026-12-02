@@ -1,3 +1,4 @@
+import type { ArrowPresentation } from '../domain/arrow-label'
 import {
   createOverlayLayerRegistration,
   type OverlayCanvas,
@@ -87,7 +88,12 @@ export function createSelectionUpdate(
   let bounds: Bounds | undefined
   const previous = new Map<
     string,
-    { node?: BoardNode; path?: ShapePath; route?: ConnectionRoute }
+    {
+      node?: BoardNode
+      path?: ShapePath
+      route?: ConnectionRoute
+      presentation?: ArrowPresentation
+    }
   >()
 
   return (canvas: OverlayCanvas) => {
@@ -104,7 +110,8 @@ export function createSelectionUpdate(
         return (
           old?.node !== projection.worldNodes.get(id) ||
           old?.path !== projection.paths.get(id) ||
-          old?.route !== projection.routes.get(id)
+          old?.route !== projection.routes.get(id) ||
+          old?.presentation !== projection.arrowPresentations.get(id)
         )
       })
 
@@ -139,7 +146,12 @@ export function createSelectionUpdate(
       const path = projection.paths.get(id)
       const route = projection.routes.get(id)
 
-      previous.set(id, { node, path, route })
+      previous.set(id, {
+        node,
+        path,
+        route,
+        presentation: projection.arrowPresentations.get(id)
+      })
       if (!node) {
         continue
       }

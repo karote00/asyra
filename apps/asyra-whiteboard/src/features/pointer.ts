@@ -34,7 +34,7 @@ export function registerBoardPointer(
   )
 
   const cancel = () => {
-    void controller.cancel().catch(() => undefined)
+    void controller.cancelInteraction().catch(() => undefined)
   }
 
   const lostCapture = (event: PointerEvent) => {

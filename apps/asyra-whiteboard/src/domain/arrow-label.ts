@@ -55,7 +55,8 @@ export function prepareArrowPresentation(
   points: readonly Point[],
   layout: LabelLayout | undefined,
   position: number,
-  strokeWidth: number
+  strokeWidth: number,
+  editing = false
 ): ArrowPresentation {
   if (!points.length) {
     return { paths: [], head: [] }
@@ -82,7 +83,7 @@ export function prepareArrowPresentation(
     )
   }
 
-  if (!layout?.text) {
+  if (!layout || (!layout.text && !editing)) {
     return {
       paths: [{ points: [...points], offset: 0 }],
       head: head.length ? [{ points: head, offset: 0 }] : []

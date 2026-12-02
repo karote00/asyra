@@ -54,7 +54,9 @@ test('acknowledged local edits reopen with their style and text', async ({
   await page
     .getByRole('textbox', { name: 'Edit text', exact: true })
     .fill('Persisted workshop note')
-  await page.getByRole('button', { name: 'Apply', exact: true }).click()
+  await page
+    .getByRole('textbox', { name: 'Edit text', exact: true })
+    .press('ControlOrMeta+Enter')
   await expect(
     page.getByRole('status', { name: 'Autosave', exact: true })
   ).toHaveAttribute('data-save-state', 'saved')

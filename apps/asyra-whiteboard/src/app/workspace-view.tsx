@@ -1,4 +1,4 @@
-import { TextDialog } from './text-dialog'
+import { TextEditor } from './text-editor'
 import { Inspector } from './inspector'
 import { DocumentTitle } from './document-title'
 import { SaveIndicator } from './save-indicator'
@@ -244,6 +244,7 @@ export function WorkspaceView({
           <PeerCursors room={runtime.room} controller={runtime.controller} />
         )}
         <DrawingPreview controller={runtime.controller} />
+        <TextEditor session={runtime.session} controller={runtime.controller} />
       </div>
       {!options.hideUI && (
         <header
@@ -334,7 +335,6 @@ export function WorkspaceView({
           {!options.hideUI && options.inspector !== false && (
             <Inspector {...runtime} />
           )}
-          <TextDialog controller={runtime.controller} />
         </>
       )}
     </main>

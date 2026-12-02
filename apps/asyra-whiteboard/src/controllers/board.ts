@@ -1,3 +1,4 @@
+import { createTextEditing, type TextDraft } from '../common-apis/text-edit'
 import { PREVIEW_PROPERTY } from '../config/system-properties'
 import {
   SharedDataChannelNames,
@@ -43,7 +44,7 @@ export interface ViewState {
     points: readonly Point[]
     blocked?: boolean
   } | null
-  draft: { id: string; text: string } | null
+  draft: TextDraft | null
 }
 
 export function createBoardController(
@@ -164,6 +165,8 @@ export function createBoardController(
     }
   }
 
+  const textEditing = createTextEditing(session, (draft) => set('draft', draft))
+
   const operations = createInteractionOperations(session, {
     get: (key) => state[key],
 
@@ -201,6 +204,10 @@ export function createBoardController(
       }
 
       if (session.readOnly && tool !== 'select' && tool !== 'hand') {
+        return
+      }
+
+      if (state.draft && !textEditing.finish()) {
         return
       }
 
@@ -319,8 +326,10 @@ export function createBoardController(
       select([])
     },
 
+    cancelInteraction: () => interaction.cancel(),
+
     cancel() {
-      set('draft', null)
+      textEditing.cancel()
 
       return interaction.cancel()
     },
@@ -336,26 +345,13 @@ export function createBoardController(
 
       if (node && node.kind !== 'group') {
         select([node.id])
-        set('draft', { id: node.id, text: node.text })
+        textEditing.begin(node.id)
       }
     },
 
-    draft(text: string) {
-      if (state.draft) {
-        set('draft', { ...state.draft, text })
-      }
-    },
+    draft: textEditing.update,
 
-    commitText() {
-      const draft = state.draft
-
-      if (draft) {
-        run(() => {
-          session.commands.update([draft.id], { text: draft.text })
-          set('draft', null)
-        })
-      }
-    },
+    commitText: textEditing.finish,
 
     remove() {
       run(() =>
@@ -368,6 +364,7 @@ export function createBoardController(
     },
 
     async undo() {
+      textEditing.cancel()
       try {
         await session.undo()
       } catch (e) {
@@ -376,6 +373,7 @@ export function createBoardController(
     },
 
     async redo() {
+      textEditing.cancel()
       try {
         await session.redo()
       } catch (e) {
@@ -512,6 +510,7 @@ export function createBoardController(
       return
     }
 
+    textEditing.cancel()
     disposed = true
     releaseSelection()
     releasePublication()

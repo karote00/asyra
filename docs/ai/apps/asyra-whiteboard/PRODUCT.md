@@ -277,14 +277,27 @@ stay inside the viewport without overlapping at the qualified widths down to 320
 
 The App uses a single-line editable title without an uneditable subtitle.
 Sharing exposes edit/view links through a dismissible, keyboard-operable popup
-with copy/open actions and explicit progress, failure and retry. Text editing is
-a focus-contained modal. Panels and dialogs omit redundant purpose headers such
-as Properties and Edit text; accessible region and input names remain available.
-The narrow inspector toggle also closes the panel, and the text dialog places its
-close action beside the editor without a separate title row. Inspector sections
+with copy/open actions and explicit progress, failure and retry. Text editing uses
+a transparent native textarea directly on the element or arrow label, following
+its retained world transform, rotation and camera. Double-click, Enter or Edit
+text opens it without a popup. Enter inserts a newline; Cmd/Ctrl+Enter or a click
+outside accepts before the next action, and Escape discards the draft. IME and
+native text shortcuts remain local; interruption during composition cannot drop
+or prematurely commit the draft. Panels omit redundant purpose headers; accessible
+region and input names remain available. The narrow inspector toggle also closes
+the panel. Inspector sections
 omit visible Position, Appearance, Stroke and Text headings because their fields
 already identify those controls; section names remain accessible to assistive
 technology. Field labels, save status and actionable errors remain visible.
+Text drafts live outside document transactions. The projection prepares the draft
+label and arrow gap once per changed text/typography/geometry; camera updates reuse
+them without scene reads or rerouting. Only engine-painted text is suppressed
+while native input is active; shape fill/stroke and connector geometry stay visible.
+Completion validates current text and permission and commits one ordinary history
+entry. Cancel and unchanged drafts create no document edit. Conflicting, removed
+or read-only targets retain a copyable draft with an error; runtime cleanup removes
+transient presentation. Transform handles hide while typing.
+
 Object opacity and fill opacity remain distinct editable properties. Popup and modal commands cannot
 mutate the background board. All overlays fit narrow and short desktop viewports. Sharing creates a
 shared copy; importing from a shared session opens a new local board without

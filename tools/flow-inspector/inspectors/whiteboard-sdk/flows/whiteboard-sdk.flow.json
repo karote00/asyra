@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 605,
+  "revision": 639,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -473,7 +473,8 @@
             "InputSystem clears ordinary and held keyboard state and timers on host blur, focus recovery, hidden document and detach. Native modifier flags reconcile missed releases before keyboard or pointer dispatch; browser Command interception cannot leave ordinary chords latched. Wheel pinch modifiers remain event-local.",
             "An unmodified click on a multi-selected member narrows selection on release; dragging retains all selected members. Native click count preserves the initial click-sequence intent: a sequence begun to narrow selection cannot open text editing, while a fresh double click on an already sole-selected object may. Explicit text-edit commands remain available.",
             "Idle Escape clears local selection without history, including read-only; active gesture or draft cancellation takes precedence and preserves selection. Selected arrow label handles enter the existing Core pointer Feature session and preview normalized arc-length placement; release commits one update and cancellation restores it.",
-            "Basic shortcut admission covers all tools, select-all, 1/10-unit nudges, deletion, copy/cut/paste, duplicate, group/ungroup, history, label editing, stacking and canvas zoom presets, including Shift+2 fitting selected Core subtrees with retained render bounds. Space temporary pan is transient held input with release/cancel recovery; text fields, dialogs, IME and foreign hosts retain native behavior. Escape captures active-gesture cancellation intent before Feature settlement. Clipboard/image requests serialize outside transactions, capture selected identities at admission, and check the owning Core lifetime before invocation. Cut removes only captured unchanged roots after successful clipboard write and live task admission; failures preserve objects. Pan held lifecycle uses its own queued Feature so focus/cancel recovery cannot occupy the immediate shortcut command slot. Core normalizes selected descendants to selected parents; Cut preserves that canonical root admission."
+            "Basic shortcut admission covers all tools, select-all, 1/10-unit nudges, deletion, copy/cut/paste, duplicate, group/ungroup, history, label editing, stacking and canvas zoom presets, including Shift+2 fitting selected Core subtrees with retained render bounds. Space temporary pan is transient held input with release/cancel recovery; text fields, dialogs, IME and foreign hosts retain native behavior. Escape captures active-gesture cancellation intent before Feature settlement. Clipboard/image requests serialize outside transactions, capture selected identities at admission, and check the owning Core lifetime before invocation. Cut removes only captured unchanged roots after successful clipboard write and live task admission; failures preserve objects. Pan held lifecycle uses its own queued Feature so focus/cancel recovery cannot occupy the immediate shortcut command slot. Core normalizes selected descendants to selected parents; Cut preserves that canonical root admission.",
+            "Text editing is a transient native in-place draft entered through existing double-click/Enter/edit commands. Cmd/Ctrl+Enter or an outside pointer finishes before the next action; Escape cancels, ordinary Enter inserts a newline, and IME/native text shortcuts remain local. Pointer interruption does not discard text drafts. Failed or conflicting completion preserves a copyable draft."
           ],
           "bypasses": [
             "Read-only and invalid commands reject; camera is local"
@@ -501,7 +502,8 @@
             "packages/input-system/src",
             "packages/utils/src/types/input.ts",
             "apps/asyra-whiteboard/src/common-apis/arrow-label.ts",
-            "apps/asyra-whiteboard/src/config/__tests__/shortcuts.test.ts"
+            "apps/asyra-whiteboard/src/config/__tests__/shortcuts.test.ts",
+            "apps/asyra-whiteboard/src/common-apis/text-edit.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
@@ -532,7 +534,8 @@
             "Endpoint previews validate points and binding targets through the existing common API, update local computed data only, and restore from canonical properties before a single completed edit.",
             "Edit-result selection shares the edit transaction; ordinary selection is immediate and non-undoable. Undo/Redo consumes Core history without UI repair.",
             "Fill visibility is a validated App property independent of color and opacity. One multi-object toggle creates one Undo entry, preserving individual colors/opacity. Explicitly showing a none color initializes the node kind default; ordinary load/replay uses the existing schema default.",
-            "Arrow labelPosition is a finite normalized route arc-length value in [0,1], defaulting to 0.5 through the App property schema. Preview is transient; completion commits one property update and ordinary persistence/publication/replay retain it."
+            "Arrow labelPosition is a finite normalized route arc-length value in [0,1], defaulting to 0.5 through the App property schema. Preview is transient; completion commits one property update and ordinary persistence/publication/replay retain it.",
+            "Text drafts make no canonical writes or open transactions. Finish checks unchanged target text and current permission, commits changed text through the existing command Feature once, and produces one Undo entry. Cancel/no-op produce none; retired runtimes cannot finish."
           ],
           "bypasses": [
             "No-op and rollback create no saved edit"
@@ -578,7 +581,8 @@
             "Controller snapshots observe Core selection/publication channels and viewport observables; external writes and history update views without a second writable selection/camera owner.",
             "Prepare native shape curves and sampled hit/pattern geometry once per kind/width/height/radius revision using Core curve sampling. Sample error is bounded at the supported maximum camera scale; camera, position and style changes do not rebuild local geometry.",
             "A detached endpoint outside an obstacle body can escape its routing-clearance envelope without being classified as blocked. Escape segments avoid actual bodies and route search retains obstacle clearance elsewhere; truly enclosed bound ports still return an explicit blocked route. The local spatial query remains the only obstacle source.",
-            "Bound anchors resolve onto the actual target shape perimeter in local coordinates, including rounded rectangles, ellipses and rotations. Route leads use the resolved side. Arrow presentation derives label placement and stroke subpaths outside its padded rectangle once per route/layout/position revision. Dragging labels does not remeasure text or rebuild obstacle routes. The same producer prepares the arrowhead and clips it around labels near either endpoint; render/export do not construct an unclipped second arrowhead."
+            "Bound anchors resolve onto the actual target shape perimeter in local coordinates, including rounded rectangles, ellipses and rotations. Route leads use the resolved side. Arrow presentation derives label placement and stroke subpaths outside its padded rectangle once per route/layout/position revision. Dragging labels does not remeasure text or rebuild obstacle routes. The same producer prepares the arrowhead and clips it around labels near either endpoint; render/export do not construct an unclipped second arrowhead.",
+            "The App projection owns transient text layout and arrow gap preparation separately from canonical node text. A changed draft measures its label once without scene reads, shape preparation or obstacle routing; unchanged drafts and camera updates reuse it. Canonical typography/pose updates refresh presentation, and clear/disposal removes transient editing state."
           ],
           "bypasses": [
             "Unrelated changes do not rebuild bindings"
@@ -637,7 +641,7 @@
           "conditions": [
             "Ready renderer and supported export capabilities",
             "Icon controls retain accessible names and in-viewport tooltips; bottom controls share responsive layout and properties collapse below 768px; resize markers remain constant screen size",
-            "Single-line title; bounded share/error popovers and focus-contained text modal; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
+            "Single-line title; bounded share/error popovers and in-place native text editor; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
             "Share creates an explicit copy and cancels obsolete requests; imported boards navigate to a fresh local identity without room credentials; tooltips escape scrolling clips within the viewport",
             "Validation messages preserve adjacent field alignment; selected contours consume retained shape curves or routed/freehand points through the registered selection overlay, with no duplicate DOM outline; multiple renderable selections additionally have a persistent 2 CSS-pixel collective range matching Design while preserving each individual contour",
             "Local/host autosave is passive after acknowledgement and during short writes, with no confirmation icon or reserved status width. The title card sizes to its committed text and remains bounded while editing. Show activity after 500ms and persistent failure/temporary information with details and retry; closing recovered details returns focus to the canvas. Shared status stays separate; presentation timers never delay writes and end on unmount.",
@@ -654,7 +658,8 @@
             "Render selection projection requests a coalesced frame after changed element/vector membership; missing channels and repeated memberships do not schedule work. App selection overlay reads canonical selection and Render viewport state, without UI timing dependencies.",
             "Every sole-selected non-arrow object has a transformed local bounds selection box plus its real contour. Arrow selection follows prepared stroke subpaths with the transparent label gap. Label text has no opaque backing.",
             "RenderGraphics preserves supplied round, bevel or miter stroke joins in engine-neutral operations; Pixi forwards them without overwriting omitted defaults. Arrowhead paint must not protrude past the target border at microscope zoom.",
-            "Compact bottom controls occupy one row with tools left and zoom right. The tool strip scrolls without shrinking button targets; keyboard-selected tools stay visible. Zoom controls and tooltips remain reachable without overlap at 320px and across the 768px desktop breakpoint."
+            "Compact bottom controls occupy one row with tools left and zoom right. The tool strip scrolls without shrinking button targets; keyboard-selected tools stay visible. Zoom controls and tooltips remain reachable without overlap at 320px and across the 768px desktop breakpoint.",
+            "Shapes and arrows edit through a transparent native textarea at the retained affine label transform, without a popup or duplicated engine text. Shape fill/stroke and routed arrow gaps remain visible. Native focus, composition, multiline and outside-pointer completion follow Design text-canvas semantics; transform/connector handles hide while editing."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -1311,19 +1316,20 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "d31619743c516eb9585be3ab1c88f02e291df7db2b628479aef6a805d4bb12a3",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved compose owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "3eccdb2671ea936fecf452e8d5e88f7ef57cc5c769371286d7a4c9607fc9285e",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved compose behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.387Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.056Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-compose-cases"
       },
       {
@@ -1331,37 +1337,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "83fb6f391a76fe1c699e0fae33b654e2d8d29b02e7b629aabf39e5879d3dfd09",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved compose owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "1eb1b64ef22c40b72c0b9d1dc977f93dcd006ad77d904e4dde7e3f6ee5c48578",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved compose behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.392Z"
+        "at": "2026-12-02T16:16:15.061Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "fef040c3a15e37a30aef6d0f55112cbf74484739b51ecffaf5c6f76d62eb3bd5",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Completed physical shortcuts, staged Escape cancellation, ordered clipboard I/O and held-pan recovery without changing Framework arbitration.",
+        "binding": "d1853d46f61e71efac4229e9650d48060273d78c68e74a8595c148ac51ca9e05",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Native in-place editing preserves input admission, selection narrowing, composition and cancellation.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.401Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.070Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-intent-cases"
       },
       {
@@ -1369,37 +1377,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "6e81e1e4794450b2bdbfca77b777d3b67f5514cbb410b8e625994ffd40859299",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Completed physical shortcuts, staged Escape cancellation, ordered clipboard I/O and held-pan recovery without changing Framework arbitration.",
+        "binding": "c9fa66624c408585e045373b726c05000e23d619fa825d34cca3f8064c026b16",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Native in-place editing preserves input admission, selection narrowing, composition and cancellation.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.405Z"
+        "at": "2026-12-02T16:16:15.074Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "084a3a07cf16d92e98d7dc77cf42a78b8b7635fce3aa1b4a2bcfdd6d492709a4",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Committed label movement and successful Cut through canonical commands with one intended Undo entry.",
+        "binding": "38f138f17332c78a9571ae28eaf400baaab064b3029a969d4617e305b74347f0",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "One validated completion commits one text edit; cancelled, unchanged and rejected drafts preserve canonical data.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.412Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.081Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-write-cases"
       },
       {
@@ -1407,37 +1417,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "41c32d0c84fc33029726133c920f28b8f1f480256b04db9fec01c43e6319c40c",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Committed label movement and successful Cut through canonical commands with one intended Undo entry.",
+        "binding": "2f75b774e5f2b61fdfe0c77203175ddeec6635a7cbac217af4fe67d3086ce9f5",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "One validated completion commits one text edit; cancelled, unchanged and rejected drafts preserve canonical data.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.416Z"
+        "at": "2026-12-02T16:16:15.085Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "cf48451a40281920ccac6899ef4709638e92d859ccba4e9fe1637b609908fc57",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Resolved bound endpoints to actual borders and prepared shared transparent label/stroke/head geometry with scoped invalidation.",
+        "binding": "7994b7b91e4d681be974efedb1816781fbe83f45b5ccbd438aa7f5aedc089732",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Transient label layout and arrow gaps reuse cached geometry without scene reads or rerouting while typing.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.424Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.092Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-project-cases"
       },
       {
@@ -1445,37 +1457,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "e16e123d149347331d3de20330c0a5c11cde5c135d2780dbb8c3026af2d46cb2",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Resolved bound endpoints to actual borders and prepared shared transparent label/stroke/head geometry with scoped invalidation.",
+        "binding": "98a2b425bae9f7a1534e68a460200c4d0a475a7b2a33e9dfaa2d03a7b6213868",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Transient label layout and arrow gaps reuse cached geometry without scene reads or rerouting while typing.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.428Z"
+        "at": "2026-12-02T16:16:15.096Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "d14b0bb8151d2fe102a9dbd46d238bb1e6a1c2cc0b8a43bcf7f15f8e816056f0",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Restored transformed single-object bounds and validated transparent draggable labels, keyboard hints, engine-neutral stroke joins, live endpoint presentation and compact one-row controls.",
+        "binding": "8183daad00ae5d5b709c4f298a494267b0fcf3848cd3b43354461507af6c6cb1",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Transparent native textarea follows retained affine geometry and camera without duplicate text or a popup.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.436Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.103Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-present-cases"
       },
       {
@@ -1483,37 +1497,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "45b70cea994ca532fd703fa53ac26f17ded2b2263f50092085f36f2c6194b1e5",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Restored transformed single-object bounds and validated transparent draggable labels, keyboard hints, engine-neutral stroke joins, live endpoint presentation and compact one-row controls.",
+        "binding": "776d5fc9f71528628c9ba2facb74b8c38175113bdcfa1bfc9244df4c56766a53",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Transparent native textarea follows retained affine geometry and camera without duplicate text or a popup.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.440Z"
+        "at": "2026-12-02T16:16:15.107Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "b497ca754558a9f5a2d3fb9100f3dcbf032d00bf28aa9a20e73befaa04175c48",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved persist owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "1ebdaf9149af4beab7011a2ce7f19783ec3ca257f6ff4c94f3d909a02d2076b9",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved persist behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.448Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.114Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-persist-cases"
       },
       {
@@ -1521,37 +1537,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "8315582d7ec5b8e4dead86f5cb51c7931f5a9bb5b423ef078c059bf30117bf43",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved persist owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "6565cabbe457075daa925e7de4c3c1c5a1303a5bce29bea112386f6674541d5d",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved persist behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.452Z"
+        "at": "2026-12-02T16:16:15.118Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "0051224bff563d45d7e98bcfaf09f8c5ce542be49983578d1d44874c7a4874a7",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved sync owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "b7b2855722901a3cd4ebf2baf7f526944aa0e3e5d7f92b725a869e7a19785cfe",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved sync behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.460Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.124Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-sync-cases"
       },
       {
@@ -1559,37 +1577,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "4652695a2d516dacab56fee560bea8cb9f0b403cea470c90e4af11a0842628fe",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved sync owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "b77004012b4ce04f8d80e5924c5467eb8f2236baff250cdd361a3dd2d457b8b4",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved sync behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.464Z"
+        "at": "2026-12-02T16:16:15.128Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "6fb8a8e3f8473a812055b7a2cfd37fbc329597a23a798f97430363c4f595f8b3",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved apply owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "3d771ab6e3a3bc6842e94ae79bc04b2ec43e51001ac8d35bc91b8db938ae8fa9",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved apply behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.471Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.136Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-apply-cases"
       },
       {
@@ -1597,37 +1617,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "5f2130070342ca133256216a26ca24b32930972440130d404a7c027ee12fa94f",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved apply owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "ffc0cef7b82e84af0ce6a553298dca0e032b5798359c9a269eeb4d6dfa662557",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved apply behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.475Z"
+        "at": "2026-12-02T16:16:15.140Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "78932f9b0e6ce649244c2ced7235256becc7da8674756fa658b3891cd3d4c2dc",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved dispose owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "1cdcce9aee23bd56fce460d5fe6eb2cc528769bee4c2d8cdd51d6c62e0329d65",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved dispose behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.483Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.150Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-dispose-cases"
       },
       {
@@ -1635,37 +1657,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "26bac76da08cb47af3715c49d9814ee413c02fce2b11a696cf067e34afa67533",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved dispose owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "9017070d2bfdd811b86268271ac47dfdf2bb62856e271682c97cd530f3afb60b",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved dispose behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.487Z"
+        "at": "2026-12-02T16:16:15.154Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "c6f7586fe888f46c750908ec2257d42182c4133f86d60e8daf2a8a75600ad72e",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved assets owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "d30a5841075c6332a20789870d5a6e1d43284d6ae226ea07d760ca2f79eb6d89",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved assets behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.494Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.162Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-assets-cases"
       },
       {
@@ -1673,37 +1697,39 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "c7e5eefc275dcafb15873c96e8cea72a36a149ca7cc691997420100a4e8a0c37",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Preserved assets owner behavior through existing App and installed SDK scenarios on the reviewed source.",
+        "binding": "4dfb8ed346847623667fb04e57d0d39ccb6222dbe2d7e87e48a42ff7a0cb8829",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "Preserved assets behavior through existing App and installed SDK cases on the reviewed source.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.498Z"
+        "at": "2026-12-02T16:16:15.166Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "07d71d37cf576ba516adfef8318190dee3f3f5917d5bf940c7ab95b90bd9f90d",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Verified all four requested fixes, the basic shortcut audit, compact footer and existing App/installed SDK behavior on the reviewed source.",
+        "binding": "4d832afae257d5766a595ce8fe3363b5ae63ac67374743b34a8dbd1f79ca593f",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "In-place shape and arrow editing passes new regressions and existing App/installed SDK journeys.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.506Z",
-        "executionId": "labels-shortcuts-f2b7ddc8a951",
+        "at": "2026-12-02T16:16:15.175Z",
+        "executionId": "inline-text-a867cd0de99d",
         "caseId": "whiteboard-integrated-release"
       },
       {
@@ -1711,18 +1737,19 @@
         "criterionId": "product",
         "kind": "manual",
         "status": "accepted",
-        "binding": "3474eb6544dbdcefbfe3089037a9ca156eee5589a9dea15c69af73b595bdc6b0",
-        "actor": "Codex - Whiteboard input and geometry owner",
-        "summary": "Verified all four requested fixes, the basic shortcut audit, compact footer and existing App/installed SDK behavior on the reviewed source.",
+        "binding": "52490de66cfd1832547efa63bd4bccb9ae2a7d718187c766aaa3037b7ce7c1ec",
+        "actor": "Codex - Whiteboard text editing owner",
+        "summary": "In-place shape and arrow editing passes new regressions and existing App/installed SDK journeys.",
         "details": [
-          "Source SHA-256: f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b; inventory: tmp/whiteboard-labels/source.json.",
-          "Formal red/green cases cover non-arrow bounds, idle/active Escape, interior bound endpoints, horizontal/vertical labels, genuine stroke gaps including arrowheads, typed label positions, label drag/Undo/cancel, shortcut admission, safe Cut and rapid clipboard ordering. Existing browser recovery exposed immediate Feature exclusion; Space held lifecycle now uses a separate queued Feature.",
-          "Passed 219 Whiteboard unit cases, all 78 Whiteboard browser cases and 20 installed SDK consumer cases. App type/production build, SDK build, scoped lint, naming, public-doc freshness and task-context preflight passed. 334 Render/engine unit cases also passed, including explicit/default join transfer and invalid join rejection. Dependency audit passed with existing transitive findings and no direct findings.",
-          "Existing browser coverage preserves autosave/reload, collaboration, export, read-only, narrow layouts, DPR 1/2, and mixed 100/1,000/10,000-object operations. Labels reuse text/route work during movement and camera changes; only one intended document update is committed.",
-          "Inspected live APP_URL http://127.0.0.1:5198/ at 1440x1000, DPR 1, 100% and endpoint microscope 400%: single ellipse retains bounds plus contour, routed endpoints meet rectangle/ellipse borders, transparent labels reveal the colored object below, and PNG export retains the genuine gap. Reviewed tip-overlap screenshot and the source-space clipping oracle. The new 400% pixel oracle first failed on miter protrusion and passes with engine-neutral join forwarding. Reviewed compact controls at 320/390/640/767/768/1024px: one row, scrollable tools, fixed zoom, keyboard-selected tools visible.",
-          "Bounded diff/consumer review preserves Core physical input, Feature session/task ownership, canonical commands and projection output shared with render/picking/export. Group selection is normalized by Core; the initially invalid group/child test assumption was corrected without a production workaround. Evidence: tmp/whiteboard-labels/."
+          "Source SHA-256: a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043; inventory: tmp/whiteboard-inline-text/source.json; base: 6f8b0300a0890a6c088827894d9899cbc4ebf4ba.",
+          "New formal controller and browser oracles first rejected the old modal behavior. Native editing follows Design text-canvas ownership: one transient draft, affine textarea, IME guards, outside-pointer completion and one finite command. Browser regression caught and corrected focus-before-cancel blur committing an Escape draft.",
+          "Passed all 226 App unit cases, all 81 App browser cases and all 20 installed SDK consumer cases. App and SDK builds, scoped lint, naming, public-doc freshness and task-context preflight pass. Dependency audit passes with existing transitive findings and no direct findings; no dependency changes.",
+          "Draft tests prove changed text builds one label per edit with no canonical reads, routing, transaction or history; repeated text and camera updates reuse prepared output. Completion commits once; cancel/no-op do not write; changed/deleted/read-only target drafts remain available for copying. Engine-text suppression retains shape fill/stroke and arrow gaps.",
+          "Browser coverage preserves existing multi-selection narrowing, intercepted-key recovery, transparent draggable labels, autosave/reload, collaboration, export, read-only, responsive controls, DPR 1/2 and mixed 100/1,000/10,000-object operations. New cases verify direct shape/arrow entry, composition and window interruption, local native shortcuts, multiline text, outside click, Escape, Undo/Redo, rotation and Core pinch without page zoom.",
+          "Inspected live APP_URL http://127.0.0.1:5198/: rectangle and arrow input at 1440x1000/DPR 1/100%, rotated rectangle at 200%, and inline editor at 390x360/100%. Text appears once at its label, arrow gap follows the draft, and short viewport editing remains on the object. Screenshots: tmp/whiteboard-inline-text/focused-complete/ and browser-final/.",
+          "Bounded diff and direct-consumer review preserves Core/Feature mutation admission, native text isolation, prepared projection reuse and existing document/SDK contracts. Removed the superseded text modal. Preview PID 91902 remains on port 5198; isolated browser cases did not modify the user board."
         ],
-        "at": "2026-12-02T14:58:19.510Z"
+        "at": "2026-12-02T16:16:15.180Z"
       }
     ],
     "notes": [],
@@ -1730,47 +1757,47 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "intent",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "write",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "project",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "present",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "persist",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "sync",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "apply",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "dispose",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "assets",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       },
       {
         "nodeId": "integration",
-        "revision": "f2b7ddc8a95169898f22e4a3459935ab7de87083dfb82490ae1160ca7945895b"
+        "revision": "a867cd0de99deb3c858070c9b2b762c12195b2463d885b0048342c3144a2d043"
       }
     ],
     "warnings": []

@@ -36,18 +36,24 @@ for (const method of ['marquee', 'shift-click', 'select-all']) {
     ).toBeVisible()
     await page.mouse.dblclick(340, 310)
     await expect(page.getByLabel('X', { exact: true })).toHaveValue('250')
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(
+      page.getByRole('textbox', { name: 'Edit text', exact: true })
+    ).toHaveCount(0)
     await page.screenshot({ path: info.outputPath('narrowed-selection.png') })
     await page.mouse.dblclick(340, 310)
     await expect(
       page.getByRole('textbox', { name: 'Edit text', exact: true })
     ).toBeVisible()
-    await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await page
+      .getByRole('textbox', { name: 'Edit text', exact: true })
+      .press('Escape')
     await page.getByRole('application').focus()
     await page.keyboard.press('ControlOrMeta+a')
     await page.mouse.click(690, 410)
     await expect(page.getByLabel('X', { exact: true })).toHaveValue('600')
-    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(
+      page.getByRole('textbox', { name: 'Edit text', exact: true })
+    ).toHaveCount(0)
   })
 }
 

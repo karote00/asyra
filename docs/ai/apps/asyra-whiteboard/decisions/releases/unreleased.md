@@ -1,5 +1,67 @@
 # Unreleased decisions
 
+## 2026-12-02 - In-place element text editing
+
+Standalone follow-up after `6f8b0300a`. Replace the text popup for shapes, notes,
+text objects and arrows with a transparent native textarea at the actual label.
+Double-click, Enter and Edit text retain their existing Core input admission;
+creation and multi-selection narrowing stay unchanged. Enter inserts a newline;
+Cmd/Ctrl+Enter or a click outside finishes, Escape cancels. IME composition and
+native text shortcuts stay local. No Apply/Cancel popup, rich text, new dependency,
+Framework API, remote operation or publication.
+
+Bounded discovery: Design text-canvas editor/Feature/common APIs, Whiteboard text
+controller, projection, rendering, selection and direct App/SDK consumers. Use
+Design's affine textarea, native composition guards, outside-pointer completion
+before the next action and one finite command on finish. Do not suspend an entire
+shape to hide its text: backgrounds and connector paths must remain visible.
+
+Reviewed owner cards before implementation:
+- Project owns transient label layouts and arrow gaps, keyed by edited identity,
+  draft text and current typography/geometry. Canonical node text stays unchanged.
+  Prepare once per changed draft; camera changes reuse the result, with no scene
+  reads, outline preparation or obstacle routing. Clear/rebuild on completion or
+  cancellation and delete transient state at runtime disposal.
+- Intent/Write keeps one native editing draft outside transactions. Finish checks
+  current target text and write permission, then uses existing command Features
+  for one history entry. Rejected/conflicting drafts remain available for copying;
+  cancel restores presentation without a document edit. Pointer interruption must
+  not discard a text draft. Focus changes during composition cannot commit it.
+- Present positions the native textarea from the retained world transform and
+  label layout, follows pan/zoom/rotation, and suppresses only the engine-painted
+  text. Shape fill/stroke, arrow gap and selection remain coherent. Pointer handles
+  are hidden during text entry. Accessible input names remain; old modal UI is
+  removed rather than retained as a fallback.
+
+Formal gates: source-space layout/render/work-count tests, draft/Undo/cancel/stale
+and read-only tests, and browser cases for shapes/arrows, IME, native shortcuts,
+outside clicks, multiline text, camera transforms, persistence and export. Update
+old modal tests to the new contract, run App units/browser and builds, SDK build
+and installed consumers, lint/naming/docs/security, then inspect live screenshots.
+Close with a validated local commit and keep the preview available.
+
+The new controller and browser oracles first failed against the modal behavior.
+The browser case also caught a focus-before-cancel ordering defect: moving focus
+caused blur to commit the draft before Escape cancellation. Cancel now settles
+before canvas focus. Six controller cases cover transient work counts, one Undo,
+no-op/cancel and stale/deleted/read-only draft retention. Render tests verify
+that editing suppresses only engine text while preserving shape fill and stroke.
+
+Validation: all 226 App unit cases, all 81 App browser cases and all 20 installed
+SDK consumer cases pass, including
+composition, outside-click completion, multiline input, rotation, pinch anchoring,
+multi-selection narrowing, persistence, export and existing performance scenarios.
+App and SDK builds, scoped lint, naming, documentation freshness and task-context
+preflight pass. The dependency audit passes with existing transitive findings and
+no direct findings; dependencies are unchanged.
+
+Reviewed live screenshots at `http://127.0.0.1:5198/`: rectangle and arrow editing
+at 1440x1000, DPR 1, 100%; a 30-degree rectangle at 200%; and a 390x360 viewport
+at 100%. The native text follows the label, the arrow gap updates without double
+text, and the short viewport keeps editing on the element. Logs and screenshots
+are retained under `tmp/whiteboard-inline-text/`. Preview PID 91902 remains on
+port 5198; the user's saved board was not changed by the isolated browser tests.
+
 ## 2026-12-02 - Remove redundant property section headings
 
 Standalone presentation refinement after `cc72a17d2`. Audit only the inspector

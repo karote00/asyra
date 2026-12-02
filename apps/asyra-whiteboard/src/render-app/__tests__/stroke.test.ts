@@ -210,3 +210,47 @@ it('cuts the arrowhead too when the label is dragged over its tip', () => {
   expect(lines.length).toBeGreaterThan(0)
   expect(Math.max(...lines)).toBeLessThanOrEqual(275)
 })
+
+it('hides only engine text during native editing and retains shape paint', () => {
+  const text = vi.fn(),
+    fill = vi.fn(),
+    stroke = vi.fn()
+  const graphic = new Proxy({} as RenderGraphics, {
+    get(_target, key) {
+      return (...args: unknown[]) => {
+        if (key === 'text') {
+          text(...args)
+        }
+
+        if (key === 'fill') {
+          fill(...args)
+        }
+
+        if (key === 'stroke') {
+          stroke(...args)
+        }
+
+        return graphic
+      }
+    }
+  })
+  const node = createValues('rectangle', { text: 'Original' })
+  const strategy = createBoardStrategy()
+
+  strategy(graphic, {
+    ...node,
+    shapeOutline: prepareShape(node).shapeOutline,
+    labelLayout: {
+      text: 'Draft',
+      x: 8,
+      y: 8,
+      width: 100,
+      height: 26,
+      lineHeight: 26
+    },
+    editingText: true
+  } as Parameters<typeof strategy>[1])
+  expect(text).not.toHaveBeenCalled()
+  expect(fill).toHaveBeenCalledOnce()
+  expect(stroke).toHaveBeenCalledOnce()
+})

@@ -54,6 +54,8 @@ export class BoardProjection {
 
   private textLayouts = new Map<string, LabelLayout>()
 
+  private textDrafts = new Map<string, string>()
+
   private ids: readonly string[] = []
 
   private ownerProperties = new Map<string, string[]>()
@@ -83,6 +85,82 @@ export class BoardProjection {
   reads = 0
 
   constructor(private core: Core) {}
+
+  getTextLayout(id: string) {
+    return this.nodes.get(id)?.kind === 'arrow'
+      ? this.arrowPresentations.get(id)?.label
+      : this.textLayouts.get(id)
+  }
+
+  setTextDraft(id: string, text: string | undefined) {
+    if (this.textDrafts.get(id) === text) {
+      return
+    }
+
+    if (text === undefined) {
+      this.textDrafts.delete(id)
+    } else {
+      this.textDrafts.set(id, text)
+    }
+
+    const node = this.nodes.get(id)
+
+    if (!node) {
+      return
+    }
+
+    const layout = this.prepareText(node)
+
+    this.core.updateLocalComputedData([
+      {
+        elementId: id,
+        values: {
+          labelLayout: layout,
+          editingText: text !== undefined
+        }
+      }
+    ])
+    this.prepareArrowText(id)
+  }
+
+  private prepareText(node: BoardNode) {
+    const editing = this.textDrafts.has(node.id)
+    const layout = prepareLabel(
+      editing
+        ? { ...node, text: this.textDrafts.get(node.id) as string }
+        : node,
+      this.core.measureText.bind(this.core),
+      editing
+    )
+
+    this.textLayouts.set(node.id, layout)
+    this.labelBuilds++
+
+    return layout
+  }
+
+  private prepareArrowText(id: string) {
+    const node = this.worldNodes.get(id),
+      route = this.routes.get(id)
+
+    if (!node || node.kind !== 'arrow' || !route) {
+      return
+    }
+
+    const presentation = prepareArrowPresentation(
+      route.points.map((p) => inversePoint(node, p)),
+      this.textLayouts.get(id),
+      node.labelPosition,
+      node.borderWidth,
+      this.textDrafts.has(id)
+    )
+
+    this.arrowPresentations.set(id, presentation)
+    this.arrowPresentationBuilds++
+    this.core.updateLocalComputedData([
+      { elementId: id, values: { arrowPresentation: presentation } }
+    ])
+  }
 
   getIds = () => this.ids
 
@@ -275,12 +353,7 @@ export class BoardProjection {
               previous[key as keyof BoardNode] !== node[key as keyof BoardNode]
           )
         ) {
-          prepared.labelLayout = prepareLabel(
-            node,
-            this.core.measureText.bind(this.core)
-          )
-          this.textLayouts.set(id, prepared.labelLayout)
-          this.labelBuilds++
+          prepared.labelLayout = this.prepareText(node)
         }
 
         if (
@@ -376,6 +449,7 @@ export class BoardProjection {
         this.routes.delete(id)
         this.arrowPresentations.delete(id)
         this.textLayouts.delete(id)
+        this.textDrafts.delete(id)
         this.routeBounds.delete(id)
         obstacleChanges.add(id)
         this.paths.delete(id)
@@ -534,25 +608,7 @@ export class BoardProjection {
     }
 
     for (const id of new Set([...arrows, ...labels])) {
-      const node = this.worldNodes.get(id),
-        route = this.routes.get(id)
-
-      if (!node || node.kind !== 'arrow' || !route) {
-        continue
-      }
-
-      const presentation = prepareArrowPresentation(
-        route.points.map((p) => inversePoint(node, p)),
-        this.textLayouts.get(id),
-        node.labelPosition,
-        node.borderWidth
-      )
-
-      this.arrowPresentations.set(id, presentation)
-      this.arrowPresentationBuilds++
-      this.core.updateLocalComputedData([
-        { elementId: id, values: { arrowPresentation: presentation } }
-      ])
+      this.prepareArrowText(id)
     }
 
     for (const parent of orderedParents) {
@@ -661,6 +717,7 @@ export class BoardProjection {
     this.routes.clear()
     this.arrowPresentations.clear()
     this.textLayouts.clear()
+    this.textDrafts.clear()
     this.obstacles.clear()
     this.routeBounds.clear()
     this.paths.clear()
