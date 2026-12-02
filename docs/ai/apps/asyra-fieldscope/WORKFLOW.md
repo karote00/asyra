@@ -25,9 +25,14 @@ cases with 60-second guards; their complete assertions do not share one timer. S
 runs omit artifact-only page screenshots while retaining interaction checks
 and screenshot comparisons that prove canvas behavior.
 
-Desktop-to-mobile and return-navigation readiness assertions share their existing case deadlines.
-Playwright's default five-second assertion wait is not a separate product
-responsiveness SLA; each case retains its declared 30- or 60-second deadline.
+Readiness assertions for responsive layout, return navigation, the first rendered
+robot and the initial recovery owner share their existing case deadlines.
+The greenhouse-ready label does not imply that the chassis has drawn; recovery
+begins after the first clearance result. Playwright's default five-second
+assertion wait is not a separate product responsiveness SLA. Each case retains
+its declared deadline. Recovery still proves an enabled independent wrist during
+search/detour, the same resumed fruit, preservation of that wrist change and the
+existing 30-second resume guard.
 
 Build workspace dependencies before app checks when working in a fresh checkout. E2E must use the current worktree's development server and the configured `APP_URL`, not another checkout on the same port. Retain formal test files and inspect synchronized screenshots for visual changes. Preserve test timeouts and resource guards.
 

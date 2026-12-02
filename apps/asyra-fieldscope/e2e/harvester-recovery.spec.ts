@@ -13,13 +13,16 @@ test('replans for the same tomato while another arm remains operable', async ({
   await panel.getByRole('button', { name: '對準作物' }).click()
   const notice = page.locator('.machine-recovery')
 
-  await expect(notice).toHaveAttribute('data-arm', '0')
+  await expect(notice).toHaveAttribute('data-arm', '0', {
+    timeout: info.timeout
+  })
   const selector = panel.locator('.machine-tabs + label select')
 
   await selector.selectOption('3')
   const wrist = panel.locator('input[type=range]').nth(5)
   const initial = await wrist.inputValue()
 
+  await expect(wrist).toBeEnabled()
   await expect(notice).toHaveAttribute('data-phase', /^(searching|detour)$/)
   await wrist.focus()
   await wrist.press('ArrowRight')

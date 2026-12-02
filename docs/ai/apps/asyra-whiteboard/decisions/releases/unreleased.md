@@ -444,3 +444,30 @@ The exact arm-bench case passes with both configurations (23.6 seconds for the
 software run and 7.1 seconds for the Metal run, including runner startup). Scoped
 lint/naming pass and the owned temporary server closes. CI evidence and local
 logs remain under the main repository's tmp/whiteboard-framework-alignment/.
+
+Bounded browser-test replan after repeated CI iterations: inspect the failing
+robot-workspace assertions, their captured pages and their direct readiness
+owners before another correction. The greenhouse-ready label precedes the
+driver's first chassis draw; the recovery notice follows the first asynchronous
+clearance result. Both failures impose Playwright's default five-second wait on
+work covered by existing 45/90-second case guards. The captured recovery page
+shows the original arm busy and the other-arm selector available, not a terminal
+result. These are functional sequencing tests, not five-second product SLAs.
+
+Restrict this slice to the robot-layout helper, recovery test and their workflow
+documentation. Wait for the actual rendered robot and recovery owner within the
+existing case deadlines. Preserve the recovery-in-progress phase assertion,
+prove the other wrist is enabled before changing it, and retain the same-fruit,
+preserved-wrist and 30-second resumed-result assertions. Keep all case/suite
+deadlines, renderer settings, samples and retries unchanged. The three failed
+current-head CI cases are the red evidence. Validate all four layout variants
+and recovery with SwiftShader and Metal, then the complete robot-workspace
+group with SwiftShader and current-head CI. No product/Inspector, Whiteboard UI,
+rendering or clearance behavior is changed by this correction.
+
+All five affected cases pass with SwiftShader (54.8 seconds) and Metal (19.8
+seconds); the complete 16-case robot-workspace group passes with SwiftShader
+(3.7 minutes). Scoped lint, types, naming, public-doc freshness, task preflight,
+group-assignment contracts and the dependency audit pass. The audit retains its
+transitive-only findings. The temporary server is released and the user's
+Whiteboard preview remains available. Current-head CI is still required.
