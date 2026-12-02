@@ -163,6 +163,9 @@ requirements in the shared computation rule above.
 
 ## Test Placement Standards
 
+For oversized files, test necessity, incorrect oracles and environment-sensitive
+timeouts, follow [file and test maintainability](rules/file-and-test-maintainability.md).
+
 - Unit, integration, and contract test files must live in a `__tests__`
   directory at the same directory level as the source or contract area they
   verify.

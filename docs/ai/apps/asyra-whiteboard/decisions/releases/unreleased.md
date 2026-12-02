@@ -422,3 +422,10 @@ passes 661 cases with one existing installer qualification skip, followed by all
 four workspace-build checks. Scoped lint and naming pass. The original
 failure evidence and current results are retained in
 tmp/framework-alignment/shared-{regression-red,regression-green,scripts-full}.log.
+
+User-requested repository rule: existing guidance covers scenario partitioning
+and machine-dependent timings, but not the complete timeout decision. Add the
+shared file/test maintainability rule and route AGENTS, coding standards and
+verification to it. It distinguishes necessary coverage, incorrect oracles,
+local/CI differences and actual failure ownership before selecting a remedy.
+This documentation slice does not change test assertions or budgets.
