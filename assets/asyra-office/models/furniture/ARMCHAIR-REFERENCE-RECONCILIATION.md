@@ -7,15 +7,295 @@ recipes, prose descriptions and reconstruction hints are secondary. When they
 conflict, correct the recipe and oracle to the images; do not change the intended
 shape to satisfy a stale number. Automated success is not visual acceptance.
 
-The live app candidate uses the round-nose clay study. The latest editable
-white model and its five paired photographs are in the
-[whole-chair study](#whole-chair-white-study).
+The live app candidate uses the round-nose clay study. The current native white model and its five photographic comparisons are in the
+[upholstery and camera review](#upholstery-and-camera-review).
 
 The approved appearance remains `source/side-source-reset/five-views-v3-wider.png`.
 On 2026-10-26 the user selected a 15% wider default: **713 x 610 x 690 mm**.
-The current five-view fit retains the 713 mm width and 690 mm height and increases the nominal finished depth to 659 mm. The 610 mm figure is the construction pattern depth. Voxel
-sampling permits millimetre-scale depth variation; width and height are fitted
-at authoring time, not corrected by an app-side patch.
+The earlier five-view construction study targeted 713 mm width, 690 mm height and 659 mm finished depth. The 610 mm figure is the construction pattern depth. The removable-cushion study below records its measured mesh dimensions separately.
+
+## Upholstery and camera review
+
+Open the [editable clay model](../lounge-furnishings/armchair-tailored-white.blend), [unmarked photographic comparisons](../lounge-furnishings/review/armchair-tailored-white-clean.jpg) and [the same views with the original traces](../lounge-furnishings/review/armchair-tailored-white-traces.jpg). Each row uses a single camera and a single whole-chair crop for the empty shell and the fitted chair. The loose cushion can be hidden independently in Blender.
+
+Two previously unmeasured defects were visible in the clean photographs. A lower cushion corner could extend 26.4 mm farther forward than the middle of its own boxing. A centrally supported pad could also miss the apron immediately behind its front edge. The review now probes both cheeks at two heights and measures support at 21 stations across the front return. An independent Cycles pass assigns a distinct unlit color to each of the six physical parts. Its visible boundaries are checked against the beauty render and the camera-ray samples. The source digest prevents mixing studies, and each beauty image is checked against its original file digest.
+
+The evaluated shell spans 713.000 mm. The seat has zero intersecting face pairs with the shell and a median clearance of 0.76 mm across 289 bearing samples. The largest lower cheek flare is 1.5 mm. The maximum secondary rise across the cushion crown is below 0.01 mm. The finished shell passed the 3 mm and 9 mm moving probes on both sampling grids.
+
+The old reconstruction of a shifted camera ray missed a native Blender surface hit by 22.87 mm. The corrected reconstruction uses the camera film plane. Its maximum disagreement over five views of this file is 0.51 mm with integer-millimetre depth samples. Every view agreed on the interior part labels and transparent silhouette. The review uses Blender's native renderer and ray casts. The retired scratch rasterizers could crash the Python process when called through a raw pointer and are unnecessary for these checks.
+
+At 480 pixels of registered chair height, mean outer contour distances in front, right, back, overhead and oblique order are 3.78, 5.37, 2.60, 2.38 and 6.19 pixels. These measure the silhouette only. In the unmarked photographs the inner shoulder turn is more distinct, particularly overhead. The lower side dart and the oblique feet also remain visibly offset. The clay review is separate from approval for the coloured production asset.
+
+### White model surface smoothness
+
+The [right-side detail](../lounge-furnishings/review/armchair-surface-side.jpg) shows the area below the arm seam at the same scale and studio exposure. The [five pairs under grazing light](../lounge-furnishings/review/armchair-surface-raking.jpg) show the previous and revised geometry with identical cameras and lighting. The outer arms were faired along the fabric panels while retaining the tighter radii at the nose and upper roll. The separate cushion has a continuous convex crown and its original bearing surface. The spline inventory, foot geometry, and camera transforms match the preceding white model.
+
+The moving probe compares the depth at each panel sample to a cubic through four neighbours. The physical spacing is 12 or 21 mm on both axes. The following values are the 99th percentile of the absolute difference in millimetres, outside intentional seam compression.
+
+| Surface | Before (mm) | After (mm) |
+| --- | ---: | ---: |
+| Left side | 0.361 | 0.111 |
+| Right side | 0.360 | 0.112 |
+| Outer back | 0.064 | 0.052 |
+| Inner back | 0.194 | 0.160 |
+| Cushion crown | 0.340 | 0.104 |
+
+The deepest longitudinal hollow on the crown fell from 4.561 to 0.049 mm. Both staggered 3 mm and 9 mm curvature scans passed on the underlying foam and finished cover. The [comparison baseline](../lounge-furnishings/review/armchair-panel-fairness-baseline.npz) was measured from the previous white model (SHA-256 `c39236f74d5a91f7d14a86dd5e1514eda4bafae4761bcb9a8f57602a9cf73cf5`).
+
+To regenerate the comparisons and audit their registration from the repository root:
+
+```sh
+model=assets/asyra-office/models/lounge-furnishings/armchair-tailored-white.blend
+out=.yarn/armchair-tailored-review
+scripts=apps/asyra-office/scripts
+mkdir -p "$out"
+baseline=assets/asyra-office/models/lounge-furnishings/review/armchair-panel-fairness-baseline.npz
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-panel-fairness.py" -- check "$baseline" "$out/panel-fairness.npz"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-panel-fairness.py" -- rake "$out/raking"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-removable-seat.py" -- fingerprint "$out/cushion.sha"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-removable-seat.py" -- render "$out/views" "$out/cushion.sha"
+blender -b "$model" --python-exit-code 1 -P "$scripts/check-armchair-render-registration.py" -- capture "$out/ids"
+python3 "$scripts/check-armchair-render-registration.py" check "$out/ids" "$out/views/assembled"
+python3 "$scripts/check-armchair-edge-fit.py" "$out/views/assembled" --cushion-samples "$out/ids/native-rays.npz"
+python3 "$scripts/review-armchair-removable-seat.py" clean-sheet "$out/views" "$out/clean.jpg"
+python3 "$scripts/review-armchair-removable-seat.py" revised-sheet "$out/views" "$out/traces.jpg"
+```
+
+## Fixed-trace panel review
+
+**Open.** The [Blender study](../lounge-furnishings/armchair-panel-registration-study.blend) is a review asset. The five original photographs, shell and assembly are available [without guides](../lounge-furnishings/review/armchair-panel-registration-clean.jpg) and [with the fixed photographic guides](../lounge-furnishings/review/armchair-panel-registration-traces.jpg). Both model columns use the assembled crop. The room asset has not been replaced.
+
+The earlier 3.61 px result was a local cushion measurement. Testing that model against the complete chair finds 28 px of error at the side rise and 26 px at the overhead front arms. In this revision the two measurements are 2 and 21 px respectively, at a registered height of 480 px. Although the overhead mean improved from 9.47 to 6.66 px, the side mean increased from 7.12 to 8.67 px. In the unmarked images the front boxing still appears lifted, and the overhead arm ends are too narrow.
+
+The [stitch detail](../lounge-furnishings/review/armchair-panel-registration-junctions.png) measures the real curve endpoints projected from Blender. The upper junction now misses the right and oblique marks by 0.61 and 0.19 px, respectively. At the lower junction the oblique photographic mark lies 15.63 px from the line of possible projections of the right mark under this registration. A single 3D endpoint cannot exactly hit both marks in this camera setup. This concerns that endpoint only.
+
+The evaluated shell width is 713.000 mm. The finished-surface curvature check still fails after moving the pressed seams. Release remains open for the arm profiles, seat boxing, and smooth upholstery. Generate the permanent review evidence from the same saved model. Run the combined image check after sampling the chair and rendering the five views:
+
+```sh
+python3 apps/asyra-office/scripts/check-armchair-edge-fit.py "$out/views/assembled" --previous "$previous/views/assembled" --cushion-samples "$out/samples.npz"
+python3 apps/asyra-office/scripts/review-armchair-removable-seat.py clean-sheet "$out/views" "$out/clean.jpg"
+```
+
+## 713 mm white armchair
+
+Open the [editable Blender model](../lounge-furnishings/armchair-713-white.blend) or the [five-view comparison](../lounge-furnishings/review/armchair-713-white-five-views.jpg). Each row shows the photograph, the bare upholstered shell and the chair with its cushion fitted. The two renders share the assembled crop. Both use the original camera origins and viewing rays.
+
+The shell measures 713.000 mm across its evaluated upholstery. The arm rolls turn continuously into the back. Each inside shoulder join crosses its roll and ends in the seat well. A separate cushion has a crowned top, a smooth front boxing panel, rounded front returns and a compressed underside. The evaluated cushion has zero intersecting face pairs with the shell. The median clearance on 289 central bearing rays is 0.69 mm. The Blender file is self-contained.
+
+The complete exposed upholstery passed both moving-probe grids. On the standard grid the largest adjacent-turn changes were 3.98° at 3 mm and 9.49° at 9 mm. With the grid shifted half a pitch they were 3.75° and 9.42°. The respective limits are 4° and 10°. The probe excludes intentional seams and the concealed central bearing as specified in the review script.
+
+The [visible cushion outlines](../lounge-furnishings/review/armchair-713-white-cushion.png) use the fixed 600 × 500 photographic frame.
+
+| View | Mean contour distance | Visible area intersection over union |
+| --- | ---: | ---: |
+| Front | 3.14 px | 93.5% |
+| Right | 3.97 px | 61.4% |
+| Back | Fully concealed | — |
+| Top | 1.71 px | 98.1% |
+| Three-quarter | 4.69 px | 87.7% |
+
+The exposed forward edge in the three-quarter view measures 3.61 px from its trace across rows 255–295, down from 25.88 px in the preceding model. Viewed from above, the rear edge measures 1.25 px and the two front corners measure 2.48 and 2.78 px. These values measure projected edges. They do not establish photographic identity.
+
+To reproduce the comparison from the repository root:
+
+```sh
+study=assets/asyra-office/models/lounge-furnishings/armchair-713-white.blend
+review=apps/asyra-office/scripts/review-armchair-removable-seat.py
+probe=apps/asyra-office/scripts/review-armchair-surface.py
+out=.yarn/armchair-white-review
+mkdir -p "$out"
+blender -b "$study" --python-exit-code 1 -P "$review" -- width
+blender -b "$study" --python-exit-code 1 -P "$review" -- check-separation
+blender -b "$study" --python-exit-code 1 -P "$probe" -- --finished
+blender -b "$study" --python-exit-code 1 -P "$probe" -- --finished --half-step
+blender -b "$study" --python-exit-code 1 -P "$review" -- sample "$out/samples.npz"
+python3 "$review" check-finished-seat "$out/samples.npz"
+blender -b "$study" --python-exit-code 1 -P "$review" -- fingerprint "$out/cushion.sha"
+blender -b "$study" --python-exit-code 1 -P "$review" -- render "$out/views" "$out/cushion.sha"
+python3 "$review" revised-sheet "$out/views" "$out/comparison.jpg"
+```
+
+## 713 mm shell and independent cushion
+
+The [editable white model](../lounge-furnishings/armchair-713-shell-seat-study.blend) has a 713.000 mm evaluated shell. The reconstruction used the nominal 690 mm height. The shell and cushion are independently editable. The cushion has a new perimeter, a rounded upper panel and a compressed bearing face. At the fitted position the evaluated meshes have zero intersecting face pairs. The median vertical clearance across 289 central bearing samples is 0.48 mm.
+
+The [five-view comparison](../lounge-furnishings/review/armchair-713-shell-and-cushion.jpg) shows each original photograph, the bare shell and the assembled chair. The two Blender renders share the same camera, lens and crop. The five camera origins and ray directions match the previous study exactly. The traced silhouette includes the cushion wherever it protrudes in the photograph.
+
+The [visible cushion comparison](../lounge-furnishings/review/armchair-713-cushion-traces.png) compares the edges of the part visible from each camera. Distances below are bidirectional means in the 600 × 500 registered frame. The rear view has zero visible cushion pixels.
+
+| Visible cushion | Previous (px) | Revised (px) | Revised area intersection over union |
+| --- | ---: | ---: | ---: |
+| Front | 3.30 | 2.53 | 94.7% |
+| Right | 10.57 | 3.35 | 60.9% |
+| Top | 8.25 | 2.65 | 97.0% |
+| Three-Quarter | 8.88 | 6.25 | 83.6% |
+
+Overhead, the rear edge improved from 13.21 to 3.07 px. The left front corner improved from 11.43 to 1.80 px and the right front corner from 11.34 to 1.81 px.
+
+Both rising arm-to-back junctions passed the finished-skin moving probe on the standard and half-step grids. The inspected region is above 360 mm, behind the local Y station of −155 mm and more than 160 mm from the centre plane. The 3 mm and 9 mm probes reached 3.96° and 9.81° on the standard grid, and 3.99° and 9.92° on the offset grid. The limits are 4° and 10°. The whole-shell sweep remains open with 1,975 and 8,288 over-limit windows respectively on the standard grid. The highest scores occur near the front arm nose. Photographic deviations remain visible at the foot stance and at the cushion's exposed three-quarter edge. This asset is a review study.
+
+To reproduce the measurements and paired renders from the repository root:
+
+```sh
+study=assets/asyra-office/models/lounge-furnishings/armchair-713-shell-seat-study.blend
+review=apps/asyra-office/scripts/review-armchair-removable-seat.py
+probe=apps/asyra-office/scripts/review-armchair-surface.py
+out=.yarn/armchair-713-review
+mkdir -p "$out"
+blender -b "$study" --python-exit-code 1 -P "$review" -- width
+blender -b "$study" --python-exit-code 1 -P "$review" -- check-separation
+blender -b "$study" --python-exit-code 1 -P "$probe" -- --finished --shoulders
+blender -b "$study" --python-exit-code 1 -P "$probe" -- --finished --shoulders --half-step
+blender -b "$study" --python-exit-code 1 -P "$review" -- sample "$out/samples.npz"
+python3 "$review" check-seat "$out/samples.npz"
+blender -b "$study" --python-exit-code 1 -P "$review" -- fingerprint "$out/cushion.sha"
+blender -b "$study" --python-exit-code 1 -P "$review" -- render "$out/views" "$out/cushion.sha"
+python3 "$review" revised-sheet "$out/views" "$out/comparison.jpg"
+```
+
+## Removable cushion and isolated shell
+
+The [editable white model](../lounge-furnishings/armchair-removable-seat-study.blend) uses the loose cushion from `a6895f3d0` as a comparison baseline. Cushion shape approval is still open. The cushion's control mesh, evaluated subdivision mesh, connectivity and world transform reproduce the source fingerprint `e8f2181148ea90b859f9676f166af5d7a818eca7c34c928c1c1914a6ece3c53e`.
+
+The [five-view comparison](../lounge-furnishings/review/armchair-shell-seat-five-views.jpg) places the source photograph, bare shell with fixed photographic traces, and fitted assembly with the same traces side by side. Each render pair shares one camera, lens, crop and scale. Green follows the complete photographic silhouette. Blue follows part boundaries and magenta follows upholstery seams. The bare view omits cushion-owned internal lines. The photographic outer silhouette still includes the exposed cushion in the right view. The source photographs show the cushion fitted, so the bare bearing surface has no photographic target.
+
+The assembled native mesh measures 778.4 mm wide, 695.1 mm deep and 699.1 mm high including the feet. Before this isolated shell edit, the fixed-seat assembly was 770.3 mm wide, 695.1 mm deep and 699.1 mm high. The revision adds 8.1 mm of measured width. The 65.4 mm difference from the nominal 713 mm remains open. The photo registration normalizes height and cannot certify physical scale.
+
+The side lining and rear lining fit around the baseline cushion. The deck supports its underside. Each distance below is sampled between the evaluated meshes in their assembly position.
+
+| Interface | Samples | Gap range (mm) |
+| --- | ---: | ---: |
+| Side | 128 | 0.71 to 4.59 |
+| Rear | 90 | 1.53 to 3.14 |
+| Deck | 150 | 0.09 to 0.42 |
+
+At column 370 of the right view, the rising arm silhouette coincides with the fixed photographic edge. At row 400 overhead, the two outer arm edges differ from the trace by at most one pixel. These stations sample the silhouette at those positions. The fixed inner shoulder landmarks have a mean error of 6.45 px obliquely and 12.35 px overhead, compared with 10.89 px and 23.95 px in the preceding trace-fit study. The finished shell still has 1,349 of 1,734,363 windows above 4° at 3 mm pitch and 2,062 of 1,494,470 windows above 10° at 9 mm pitch. Repeating the sweep on a half-step grid found 1,348 violations at 3 mm and 1,981 at 9 mm. Most failures are near the low front rail and bearing surface. Above 350 mm, three windows exceed their limits on the original grid and two on the offset grid. The remaining deviations keep the shell study open.
+
+The [visible cushion contours](../lounge-furnishings/review/armchair-baseline-cushion-contours.png) show the photograph in magenta, the projected visible cushion in cyan and coincident edge pixels in white. The measured distances use both directions in the registered 600 × 500 frame. Detail panels are enlarged after measurement. The right-side measure includes occlusion by the near arm. The back view has zero visible cushion pixels. The baseline cushion also fails the existing flat-front test with a 6.84 mm bow and a 9.23° rake.
+
+| Visible cushion | Mean contour distance (px) | Area intersection over union |
+| --- | ---: | ---: |
+| Front | 3.30 | 93.2% |
+| Right | 10.57 | 15.4% |
+| Top | 8.25 | 91.2% |
+| Three-Quarter | 8.88 | 77.2% |
+
+To reproduce the comparison from the repository root:
+
+```sh
+study=assets/asyra-office/models/lounge-furnishings
+review=apps/asyra-office/scripts/review-armchair-removable-seat.py
+out=.yarn/armchair-shell-seat-review
+mkdir -p "$out"
+git show "a6895f3d0:$study/armchair-whole-study.blend" > "$out/seat-source.blend"
+blender -b "$out/seat-source.blend" --python-exit-code 1 -P "$review" -- fingerprint "$out/seat.sha"
+blender -b "$study/armchair-removable-seat-study.blend" --python-exit-code 1 -P "$review" -- assembly
+blender -b "$study/armchair-removable-seat-study.blend" --python-exit-code 1 -P "$review" -- render "$out" "$out/seat.sha"
+python3 "$review" sheet "$out" "$out/five-views.jpg"
+blender -b "$study/armchair-removable-seat-study.blend" --python-exit-code 1 -P "$review" -- sample "$out/samples.npz"
+python3 "$review" seat-errors "$out/samples.npz" "$out/cushion-contours.png"
+```
+
+## Front upholstery detail study
+
+The preceding [editable Blender study](../lounge-furnishings/armchair-front-upholstery-study.blend) contains the revised arm and back upholstery. The [five-view comparison](../lounge-furnishings/review/armchair-front-upholstery-five-views.jpg) pairs each approved photograph with a full-chair clay render. The [surface inspection bands](../lounge-furnishings/review/armchair-surface-probe.jpg) compare the previous and revised shell with identical camera-relative bands. The loose seat, four feet and five review cameras match the preceding study.
+
+### Photographic edge overlays
+
+Open the [five-view edge overlay](../lounge-furnishings/review/armchair-reference-edges.html) to fade the traces in and out, or use the [full-size comparison sheet](../lounge-furnishings/review/armchair-reference-edges.jpg). Green follows the full silhouette, including the feet. Blue follows visible part boundaries and pink follows visible upholstery seams. The trace ends at an occlusion or where the edge can no longer be distinguished in the photograph. Broad changes in lighting and velvet texture are excluded.
+
+Each view uses the established whole-chair registration in a 600 × 500 frame. Both chairs are fitted uniformly to 480 pixels high and centered horizontally. The reference trace is drawn once on the registered photograph. The renderer composites that identical layer onto the corresponding white model at the same coordinates. Keep these photographic paths fixed when revising a model. Re-render all five cameras and compare the same edges again before accepting a change. This registration compares proportions and projected edge positions. Absolute dimensions and surface smoothness require separate measurements.
+
+The [editable trace-fit study](../lounge-furnishings/armchair-traced-fit-study.blend) contains the revised continuous shell, loose crowned cushion, separate feet and native stitch guides. The [unmarked five-view sheet](../lounge-furnishings/review/armchair-traced-fit-five-views.jpg) pairs the photographs with the actual white model. The reference drawings retain their original coordinates.
+
+#### Camera and stitch registration
+
+The original saved oblique render touched the left frame edge. Resizing this clipped image displaced the stitches in the comparison. Both the previous and current measurements below use an uncropped render. The current raw 860 × 860 images have a minimum clear margin of 36 pixels across all five views. The current edge checker rejects a clipped image.
+
+The front, back and overhead perspectives retain their preceding poses. The revised right camera is at an azimuth of 85.57° from the front and an elevation of 6.59°. The oblique camera uses 52.69° and 5.37°. Camera distances to the target are 2.87 m and 5.23 m respectively. The oblique field of view includes the entire chair before image registration.
+
+The initial reconstruction used symmetric foot contacts and leg roots, the front arm roll and loose cushion boxing, followed by the side-panel traces. The upper dart junction was reserved for that estimate. In one calibration its two rays nearly intersected, but their intersection projected about 19 pixels outside the front silhouette and 28 pixels outside the rear silhouette. The final fit constrains the upper junction to lie on the actual upholstered panel, uses it in the camera fit, and measures the lower junction separately. A trial that brought both junctions closer by rotating the oblique camera to 46.47° increased the mean oblique outline error to 9.37 pixels with the entire chair in frame, compared with 5.34 pixels for the selected camera.
+
+Open the [photographic stitch detail](../lounge-furnishings/review/armchair-stitch-registration.png) to see each saved 3D endpoint projected onto both photographs. The circles mark the source traces and the crosses mark the model. The teal line shows where any point on the corresponding right-camera ray could appear in the oblique image.
+
+The [enlarged source traces](../lounge-furnishings/review/armchair-source-trace-detail.png) show two limits of the fixed targets. A sample on the overhead rear crown lies 1.93 pixels outside the photographic chair mask. A sample on the oblique shell above the feet lies 2.14 pixels outside. These source discrepancies are separate from the larger errors on the modeled inner shoulder.
+
+| Dart endpoint | Prior right / oblique error (px) | Current right / oblique error (px) | Current mark-to-ray distance (px) |
+| --- | ---: | ---: | ---: |
+| Arm roll junction | 20.02 / 13.72 | 0.77 / 1.06 | 0.22 |
+| Lower dart end | 12.87 / 11.29 | 7.95 / 8.68 | 16.05 |
+
+#### Five-view geometry
+
+At column 370 in the right view the photographic arm rise crosses row 69 and the model crosses row 69. Overhead, the outside arm edges at row 400 are at columns 33 and 565 in the photograph and 34 and 565 on the model.
+
+| Registered silhouette | Prior mean (px) | Current mean (px) | Current 95th percentile (px) |
+| --- | ---: | ---: | ---: |
+| Front | 3.28 | 3.29 | 10.00 |
+| Right | 4.70 | 5.26 | 16.30 |
+| Back | 3.86 | 3.87 | 15.00 |
+| Top | 2.23 | 2.89 | 6.71 |
+| Three-quarter | 5.99 | 5.34 | 16.12 |
+
+These distances cover the visible outer boundary in both directions in a 600 × 500 registered frame. The oblique and overhead inner-shoulder landmark errors are 10.89 and 23.95 pixels. The rear plan changes heading by at most 5.73° per 10 mm. The cushion crown's largest depression over 748 sampled chords is 0.18 mm. The three horizontal cushion nose sections and the overhead nose outline pass the continuous-turn check.
+
+| Finished-cover probe | 3 mm above limit / sampled (peak) | 9 mm above limit / sampled (peak) |
+| --- | ---: | ---: |
+| Default | 0 / 1,802,665 (3.79°) | 0 / 1,550,620 (9.87°) |
+| Half-step | 0 / 1,803,014 (3.99°) | 0 / 1,551,004 (9.46°) |
+
+The whole-chair check stopped at “Front rail face spans 17.54 mm in depth”. The rear-cover detail check stopped at “Missing vertical rear cover section”. The study remains open.
+
+```sh
+model=assets/asyra-office/models/lounge-furnishings/armchair-traced-fit-study.blend
+scripts=apps/asyra-office/scripts
+out=.yarn/armchair-edge-review/traced-fit
+mkdir -p "$out"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-whole.py" -- --render "$out/views"
+python3 "$scripts/review-armchair-edge-overlay.py" "$out/views" "$out"
+python3 "$scripts/check-armchair-edge-fit.py" "$out/views"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-trace-consistency.py" -- --cameras "$out/projections.json"
+python3 "$scripts/review-armchair-trace-consistency.py" --source-detail "$out/source-trace-detail.png"
+python3 "$scripts/review-armchair-trace-consistency.py" "$out/projections.json" "$out/views" "$out/stitch-registration.png"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-surface.py" -- --finished
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-surface.py" -- --finished --half-step
+```
+
+### Preceding front upholstery study measurements
+
+The earlier cage had short, tightly spaced edges next to long edges. Smooth shading and the silhouette checks left abrupt changes of surface direction between measured sections. The revised shell uses a remeshed continuous surface. The arm rolls and back panel were faired over neighbouring surface sections and the existing stitching paths were projected back onto the fabric. The [previous arm and back close-ups](../lounge-furnishings/review/armchair-back-and-arm-details.jpg) record the preceding study.
+
+The moving probe samples eight horizontal directions, eight elevated directions, both arm interiors and the top. Each projection uses four sweep directions. Four consecutive surface contacts compare the change between two signed, arc-length-normalized turns. The grid has a 3 mm pitch. The wider test uses every third contact. Diagonal sweeps have a longer physical step by a factor of √2. Silhouette breaks, grazing rays, the loose seat and the central front rail do not count. The bare-shell run includes the fabric under the stitch paths. On the finished cover the test excludes a 20 mm band around those paths. Separate photographic checks cover the actual stitches.
+
+The table gives **windows above the limit / valid windows** and the maximum change. Windows overlap, so a count is not a count of distinct surface defects. Shifting the sampling grid by 1.5 mm checks the intervals between the first set of traces.
+
+| Surface | 3 mm grid step, 4° limit | 9 mm grid step, 10° limit |
+| --- | ---: | ---: |
+| Preceding foam | 59,357 / 1,950,377 (92.60°) | 54,760 / 1,721,242 (86.45°) |
+| Revised foam | 1,362 / 1,904,071 (14.03°) | 2,826 / 1,702,667 (36.38°) |
+| Revised foam, half-step offset | 1,360 / 1,904,127 (12.95°) | 2,881 / 1,703,285 (36.75°) |
+| Finished cover away from seams | 0 / 1,620,176 (3.55°) | 0 / 1,399,157 (9.84°) |
+| Finished cover, half-step offset | 0 / 1,620,775 (3.82°) | 0 / 1,400,202 (8.95°) |
+
+To reproduce the measurements and comparison renders from the worktree root:
+
+```sh
+model=assets/asyra-office/models/lounge-furnishings/armchair-front-upholstery-study.blend
+scripts=apps/asyra-office/scripts
+out=.yarn/armchair-reconstruction/surface-review
+mkdir -p "$out"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-surface.py"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-surface.py" -- --half-step
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-surface.py" -- --finished
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-surface.py" -- --finished --half-step
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-surface.py" -- --render-bands "$out/bands"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-front-upholstery.py" -- --sample "$out/details.npz"
+python3 "$scripts/review-armchair-front-upholstery.py" --photos "$out/details.npz"
+blender -b "$model" --python-exit-code 1 -P "$scripts/review-armchair-whole.py" -- --render "$out/views"
+python3 "$scripts/review-armchair-whole.py" --sheet "$out/views" "$out/five-views.jpg"
+```
+
+The moving-probe gate remains open wherever a row has a nonzero count. Its limits are independent of the photographic landmark checks. Whole-chair review remains open. Both the preceding and revised models reach the same existing failure at the separate cushion's front section at 250 mm height. The Office room continues to use its production asset.
 
 ## White model study
 

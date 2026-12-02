@@ -29,14 +29,32 @@ def registered(mask, bbox):
     return np.asarray(panel)
 
 
+def camera_points(rig, depth, row, col):
+    origin = rig[0]
+    corners = rig[1:]
+    # A shifted perspective camera has four unequal corner-ray lengths at
+    # unit optical depth. Recover the rectangle before interpolating pixels.
+    # Opposite corners of that rectangle have the same vector sum.
+    _, _, vectors = np.linalg.svd(corners.T * np.array([1, -1, 1, -1]))
+    lengths = vectors[-1]
+    if lengths[0] < 0:
+        lengths = -lengths
+    if np.any(lengths <= 0):
+        raise ValueError('Camera corner rays do not form a perspective rectangle')
+    tr, br, bl, tl = corners * lengths[:, None]
+    axis = np.cross(tr - tl, br - tr)
+    axis /= np.linalg.norm(axis)
+    if axis @ tl < 0:
+        axis = -axis
+    rays = (tl + (tr-tl)*(col[..., None]+.5)/depth.shape[1]
+            + (bl-tl)*(row[..., None]+.5)/depth.shape[0])
+    return origin + rays * (depth[row, col]*.001 / (rays @ axis))[..., None]
+
+
 def traces(data, name):
     parts, depth, rig = (data[name+'_'+field] for field in ('parts','depth','rig'))
-    origin,tr,_,bl,tl = rig
-    axis = tr + bl
-    axis /= np.linalg.norm(axis)
-    row,col = np.indices(parts.shape)
-    rays = tl + (tr-tl)*(col[...,None]+.5)/parts.shape[1] + (bl-tl)*(row[...,None]+.5)/parts.shape[0]
-    xyz = origin + rays * (depth*.001 / (rays @ axis))[...,None]
+    row, col = np.indices(parts.shape)
+    xyz = camera_points(rig, depth, row, col)
     # Adjacent hits on different surfaces must not produce a false roll normal.
     dv,du = np.gradient(xyz,axis=(0,1))
     normal = np.cross(dv,du)

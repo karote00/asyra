@@ -6,6 +6,11 @@ separate floor flowers and other lounge furnishings remain. The armchair has bee
 approval remains separate from automated and agent visual review. All work
 uses the existing local Blender without additional spending.
 
+The [current white armchair and photographic review](../furniture/ARMCHAIR-REFERENCE-RECONCILIATION.md#upholstery-and-camera-review) include unmarked renders of the shell and the independent cushion in all five views, fixed trace overlays, a grazing-light comparison and physical measurements of panel smoothness.
+The [713 mm armchair white model and five-view overlays](../furniture/ARMCHAIR-REFERENCE-RECONCILIATION.md#713-mm-white-armchair) document the independently fitted cushion and the whole-shell surface measurements.
+
+The [fixed-trace panel review](../furniture/ARMCHAIR-REFERENCE-RECONCILIATION.md#fixed-trace-panel-review) records the open geometric discrepancies, the physical stitch locations and the unmarked five-view comparison.
+
 ## Authority and production owners
 
 The [complete approved scene](../architecture/review/approved-office-reference.jpg)
