@@ -100,6 +100,7 @@ export function planTransform(
         borderWidth: child.borderWidth * scale,
         radius: child.radius * scale,
         waypoints: child.waypoints.map((point) => ({
+          ...point,
           x: point.x * scale,
           y: point.y * scale
         })),

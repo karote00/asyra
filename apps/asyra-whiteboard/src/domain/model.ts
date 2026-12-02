@@ -22,6 +22,9 @@ export interface Point extends Record<string, unknown> {
   x: number
   y: number
 }
+export interface RouteWaypoint extends Point {
+  tangent?: number
+}
 export interface Anchor extends Record<string, unknown> {
   targetId: string
   u: number
@@ -54,7 +57,7 @@ export interface BoardValues {
   textAlign: 'left' | 'center' | 'right'
   verticalAlign: 'top' | 'middle' | 'bottom'
   points: Point[]
-  waypoints: Point[]
+  waypoints: RouteWaypoint[]
   start: Anchor | null
   end: Anchor | null
   assetId: string
@@ -184,7 +187,13 @@ export const VALIDATORS: Record<
   waypoints: (v) =>
     Array.isArray(v) &&
     v.length <= 256 &&
-    v.every((p) => p && numberIn(-1e7, 1e7)(p.x) && numberIn(-1e7, 1e7)(p.y)),
+    v.every(
+      (p) =>
+        p &&
+        numberIn(-1e7, 1e7)(p.x) &&
+        numberIn(-1e7, 1e7)(p.y) &&
+        (p.tangent === undefined || numberIn(-Math.PI, Math.PI)(p.tangent))
+    ),
 
   start: anchor,
   end: anchor,

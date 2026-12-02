@@ -1,6 +1,11 @@
 import { describe, it, expect, vi } from 'vitest'
 import { createSession } from '../../init/session'
 import { createValues } from '../../domain/model'
+import { arrowEndpoints } from '../../domain/geometry'
+import { routeConnection } from '../../domain/routing'
+import { blocksConnection } from '../../domain/connections'
+import { worldBounds } from '../../domain/bounds'
+import { expandBounds, intersects } from '../../domain/bounds-index'
 
 describe('bounded board work', () => {
   it('inserts a flat clipboard batch through one plural owner operation', async () => {
@@ -109,14 +114,39 @@ describe('mixed document budgets', () => {
         session.commands.move([{ id, x: 100, y: 100 }])
         const moveMs = performance.now() - moveStart
 
-        // The moved body also enters the next row connection's influence region.
-        expect(session.projection.geometryBuilds - before.bindings).toBe(2)
+        const adjacentId = ids[54]
+        const adjacent = session.projection.worldNodes.get(adjacentId)
+
+        if (!adjacent) {
+          throw new Error('Missing neighboring connection')
+        }
+
+        const obstacles = [...session.projection.worldNodes.values()]
+          .filter(blocksConnection)
+          .map((node) => ({
+            id: node.id,
+            bounds: expandBounds(worldBounds(node), node.borderWidth / 2)
+          }))
+        const fresh = routeConnection(
+          adjacent,
+          session.projection.worldNodes,
+          arrowEndpoints(adjacent, session.projection.worldNodes),
+          (bounds) =>
+            obstacles.filter((obstacle) => intersects(bounds, obstacle.bounds))
+        )
+
+        expect(session.projection.routes.get(adjacentId)?.points).toEqual(
+          fresh.points
+        )
+        // The adjacent route stays outside the moved body's influence. Prove
+        // retained geometry equals a fresh solve instead of requiring extra work.
+        expect(session.projection.geometryBuilds - before.bindings).toBe(1)
         expect(
           [...session.projection.routes]
             .filter(([id, route]) => route !== routes.get(id))
             .map(([id]) => id)
             .sort()
-        ).toEqual([ids[4], ids[54]].sort())
+        ).toEqual([ids[4]])
         expect(session.projection.worldBuilds - before.poses).toBe(1)
         process.stdout.write(
           JSON.stringify({

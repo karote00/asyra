@@ -159,4 +159,15 @@ different diagram-layout capabilities, not a claim of this single-route solver.
 - Existing interaction checkpoint pushed and draft PR #409 created; all 35
   selected local check groups passed on `d370327b1`.
 - Complete-flow design reviewed against current owners and public APIs.
-- Routing implementation and qualification pending.
+- Admission and projection slices implemented. Formal red cases detected invalid
+  tangent admission, tangent loss during group scaling/rotation, avoidable bends,
+  off-center routes, false narrow-gap blocking and repeated obstacle reads.
+- First projection checkpoint: 30 geometry cases, 36 independent lattice
+  configurations, 287 App unit cases, and 50 focused admission/projection cases
+  passed, with typecheck, lint and naming clean. Normal-caller tests prove one
+  graph for 16 preferences, style reuse, obstacle invalidation and history.
+- The mixed-board work-count oracle now verifies fresh-solve equivalence for the
+  neighboring route. Its retained geometry is unchanged, so the new route
+  influence correctly rebuilds one affected arrow instead of the previous two.
+- Segment intent, additional stress/visual/performance qualification and final
+  whole-flow review remain pending.

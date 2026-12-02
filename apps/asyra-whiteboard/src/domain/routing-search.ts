@@ -1,238 +1,281 @@
-import type { Rect } from '@asyra/utils'
-import type { Point } from './model'
-import type { ConnectionObstacle } from './routing'
+import type { Point, RouteWaypoint } from './model'
+import {
+  RoutingGraph,
+  type RouteObstacle,
+  type RoutingWork
+} from './routing-graph'
+import { RouteHeap } from './routing-heap'
+import {
+  EPSILON,
+  NO_DIRECTION,
+  bendCost,
+  cardinalDirection
+} from './route-geometry'
 
-export const CLEARANCE = 16
-export const EPSILON = 1e-7
-
-export function inside(p: Point, r: Rect) {
-  return (
-    p.x > r.x + EPSILON &&
-    p.x < r.x + r.width - EPSILON &&
-    p.y > r.y + EPSILON &&
-    p.y < r.y + r.height - EPSILON
-  )
-}
-
-export function crossesObstacle(a: Point, b: Point, r: Rect): boolean {
-  let lo = 0,
-    hi = 1
-
-  for (const [start, delta, min, max] of [
-    [a.x, b.x - a.x, r.x + EPSILON, r.x + r.width - EPSILON],
-    [a.y, b.y - a.y, r.y + EPSILON, r.y + r.height - EPSILON]
-  ] as const) {
-    if (Math.abs(delta) < EPSILON) {
-      if (start <= min || start >= max) {
-        return false
-      }
-    } else {
-      const t1 = (min - start) / delta,
-        t2 = (max - start) / delta
-
-      lo = Math.max(lo, Math.min(t1, t2))
-      hi = Math.min(hi, Math.max(t1, t2))
-      if (hi <= lo) {
-        return false
-      }
-    }
-  }
-
-  return hi > lo && hi > EPSILON && lo < 1 - EPSILON
+export interface RouteTerminal {
+  point: Point
+  endpoint: Point
 }
 
 interface SearchEntry {
   key: number
-  x: number
-  y: number
+  vertex: number
+  phase: number
   direction: number
+  pendingAxis: number
   cost: number
+  quality: number
   rank: number
+  previous?: SearchEntry
+  origin: Point
 }
 
-export function orthogonalPath(
-  start: Point,
-  end: Point,
-  obstacles: readonly ConnectionObstacle[]
+const distance = (a: Point, b: Point) =>
+  Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+
+const samePoint = (a: Point, b: Point) =>
+  Math.abs(a.x - b.x) < EPSILON && Math.abs(a.y - b.y) < EPSILON
+
+const center = (a: Point, b: Point): Point => ({
+  x: (a.x + b.x) / 2,
+  y: (a.y + b.y) / 2
+})
+
+const capLength = (terminal: RouteTerminal) =>
+  Math.hypot(
+    terminal.point.x - terminal.endpoint.x,
+    terminal.point.y - terminal.endpoint.y
+  )
+
+/** Direction and ordered preference progress are part of one shortest-path state. */
+export function searchRoute(
+  starts: readonly RouteTerminal[],
+  ends: readonly RouteTerminal[],
+  preferences: readonly RouteWaypoint[],
+  obstacles: readonly RouteObstacle[],
+  work: RoutingWork
 ): Point[] | null {
-  if (obstacles.some((o) => inside(start, o.bounds) || inside(end, o.bounds))) {
+  if (!starts.length || !ends.length) {
     return null
   }
 
-  const xs = [
-    ...new Set([
-      start.x,
-      end.x,
-      ...obstacles.flatMap((o) => [o.bounds.x, o.bounds.x + o.bounds.width])
-    ])
-  ].sort((a, b) => a - b)
-  const ys = [
-    ...new Set([
-      start.y,
-      end.y,
-      ...obstacles.flatMap((o) => [o.bounds.y, o.bounds.y + o.bounds.height])
-    ])
-  ].sort((a, b) => a - b)
-  const costs = new Map<number, number>(),
-    previous = new Map<number, number>()
-  const entries = new Map<number, SearchEntry>()
-  const heap: SearchEntry[] = []
+  const firstStart = starts[0],
+    firstEnd = ends[0]
 
-  const key = (x: number, y: number, direction: number) =>
-    (y * xs.length + x) * 3 + direction
+  if (!firstStart || !firstEnd) {
+    return null
+  }
 
-  const push = (entry: SearchEntry) => {
+  const stages = [firstStart.point, ...preferences, firstEnd.point]
+  const centers = stages
+    .slice(1)
+    .map((point, i) => center(stages[i] as Point, point))
+  const graph = new RoutingGraph(
+    [...starts, ...ends].map((t) => t.point).concat(preferences),
+    centers,
+    obstacles,
+    work
+  )
+  const remaining: number[] = []
+
+  for (let i = preferences.length - 1; i >= 0; i--) {
+    const point = preferences[i] as Point
+    const next = preferences[i + 1]
+
+    remaining[i] = next
+      ? distance(point, next) + (remaining[i + 1] ?? 0)
+      : Math.min(
+          ...ends.map((end) => distance(point, end.point) + capLength(end))
+        )
+  }
+
+  const heuristic = (point: Point, phase: number) => {
+    const target = preferences[phase]
+
+    return target
+      ? distance(point, target) + (remaining[phase] ?? 0)
+      : Math.min(
+          ...ends.map((end) => distance(point, end.point) + capLength(end))
+        )
+  }
+
+  const heap = new RouteHeap<SearchEntry>(
+    (a, b) => a.rank - b.rank || a.quality - b.quality || a.key - b.key
+  )
+  const best = new Map<number, SearchEntry>()
+  let winner:
+    | { entry: SearchEntry; end: Point; cost: number; quality: number }
+    | undefined
+
+  function admit(entry: SearchEntry) {
+    const point = graph.point(entry.vertex)
+    let preference = preferences[entry.phase]
+
+    while (preference && samePoint(point, preference)) {
+      if (preference.tangent !== undefined) {
+        const axis =
+          Math.abs(Math.cos(preference.tangent)) >=
+          Math.abs(Math.sin(preference.tangent))
+            ? 0
+            : 1
+
+        if (entry.direction === NO_DIRECTION || entry.direction % 2 !== axis) {
+          if (entry.pendingAxis !== 2 && entry.pendingAxis !== axis) {
+            return
+          }
+
+          entry.pendingAxis = axis
+        }
+      }
+
+      entry.phase++
+      preference = preferences[entry.phase]
+    }
+
+    entry.key =
+      ((entry.phase * graph.size + entry.vertex) * 5 + entry.direction) * 3 +
+      entry.pendingAxis
+    entry.rank = entry.cost + heuristic(point, entry.phase)
+    const previous = best.get(entry.key)
+
+    if (
+      previous &&
+      (entry.cost > previous.cost + EPSILON ||
+        (Math.abs(entry.cost - previous.cost) <= EPSILON &&
+          entry.quality >= previous.quality - EPSILON))
+    ) {
+      return
+    }
+
+    best.set(entry.key, entry)
     heap.push(entry)
-    let i = heap.length - 1
-
-    while (i > 0) {
-      const parent = Math.floor((i - 1) / 2),
-        value = heap[parent]
-
-      if (!value || value.rank <= entry.rank) {
-        break
-      }
-
-      heap[i] = value
-      i = parent
-    }
-
-    heap[i] = entry
   }
 
-  const pop = () => {
-    const first = heap[0],
-      last = heap.pop()
-
-    if (heap.length && last) {
-      let i = 0
-
-      while (i * 2 + 1 < heap.length) {
-        let child = i * 2 + 1
-        const right = heap[child + 1],
-          left = heap[child]
-
-        if (right && left && right.rank < left.rank) {
-          child++
-        }
-
-        const next = heap[child]
-
-        if (!next || next.rank >= last.rank) {
-          break
-        }
-
-        heap[i] = next
-        i = child
-      }
-
-      heap[i] = last
-    }
-
-    return first
+  for (const start of starts) {
+    admit({
+      key: 0,
+      vertex: graph.vertex(start.point),
+      phase: 0,
+      direction: cardinalDirection(start.endpoint, start.point),
+      pendingAxis: 2,
+      cost: capLength(start),
+      quality: 0,
+      rank: 0,
+      origin: start.endpoint
+    })
   }
 
-  const vertex = (ix: number, iy: number): Point => {
-    const x = xs[ix],
-      y = ys[iy]
+  while (heap.size) {
+    const current = heap.pop()
 
-    if (x === undefined || y === undefined) {
-      throw new Error('Missing connection vertex')
-    }
-
-    return { x, y }
-  }
-
-  const initial = {
-    x: xs.indexOf(start.x),
-    y: ys.indexOf(start.y),
-    direction: 2,
-    cost: 0,
-    rank: 0,
-    key: 0
-  }
-
-  initial.key = key(initial.x, initial.y, initial.direction)
-  costs.set(initial.key, 0)
-  entries.set(initial.key, initial)
-  push(initial)
-  while (heap.length) {
-    const current = pop()
-
-    if (!current || current.cost !== costs.get(current.key)) {
+    if (!current || best.get(current.key) !== current) {
       continue
     }
 
-    const a = vertex(current.x, current.y)
-
-    if (a.x === end.x && a.y === end.y) {
-      const result = [end]
-      let cursor = current.key
-
-      while (previous.has(cursor)) {
-        const parent = previous.get(cursor)
-        const entry = parent === undefined ? undefined : entries.get(parent)
-
-        if (!entry) {
-          throw new Error('Incomplete connection path')
-        }
-
-        result.push(vertex(entry.x, entry.y))
-        cursor = entry.key
-      }
-
-      return result.reverse()
+    if (winner && current.rank > winner.cost + EPSILON) {
+      break
     }
 
-    for (const [dx, dy, direction] of [
-      [-1, 0, 0],
-      [1, 0, 0],
-      [0, -1, 1],
-      [0, 1, 1]
-    ] as const) {
-      const ix = current.x + dx,
-        iy = current.y + dy
-      const x = xs[ix],
-        y = ys[iy]
+    work.settledStates++
+    const a = graph.point(current.vertex)
 
-      if (x === undefined || y === undefined) {
+    if (current.phase === preferences.length) {
+      for (const end of ends) {
+        if (!samePoint(a, end.point)) {
+          continue
+        }
+
+        const direction = cardinalDirection(end.point, end.endpoint)
+
+        if (
+          current.pendingAxis !== 2 &&
+          (direction === NO_DIRECTION || direction % 2 !== current.pendingAxis)
+        ) {
+          continue
+        }
+
+        if (
+          direction !== NO_DIRECTION &&
+          current.direction !== NO_DIRECTION &&
+          (direction + 2) % 4 === current.direction
+        ) {
+          continue
+        }
+
+        const turn = bendCost(current.direction, direction)
+        const cost = current.cost + capLength(end) + turn
+        const quality =
+          current.quality + (turn ? distance(a, centers.at(-1) as Point) : 0)
+
+        if (
+          !winner ||
+          cost < winner.cost - EPSILON ||
+          (Math.abs(cost - winner.cost) <= EPSILON &&
+            quality < winner.quality - EPSILON)
+        ) {
+          winner = { entry: current, end: end.endpoint, cost, quality }
+        }
+      }
+    }
+
+    for (let direction = 0; direction < 4; direction++) {
+      if (current.pendingAxis !== 2 && direction % 2 !== current.pendingAxis) {
         continue
       }
 
-      const b = { x, y }
+      const lastPreference = preferences[current.phase - 1]
+      const explicitReturn =
+        lastPreference &&
+        lastPreference.tangent === undefined &&
+        samePoint(a, lastPreference)
 
-      if (obstacles.some((o) => crossesObstacle(a, b, o.bounds))) {
+      if (
+        current.direction !== NO_DIRECTION &&
+        (direction + 2) % 4 === current.direction &&
+        !explicitReturn
+      ) {
         continue
       }
 
-      const cost =
-        current.cost +
-        Math.abs(x - a.x) +
-        Math.abs(y - a.y) +
-        (current.direction !== 2 && direction !== current.direction
-          ? CLEARANCE
-          : 0)
-      const id = key(ix, iy, direction)
+      const next = graph.neighbor(current.vertex, direction)
 
-      if (cost >= (costs.get(id) ?? Infinity)) {
+      if (!next) {
         continue
       }
 
-      const entry = {
-        key: id,
-        x: ix,
-        y: iy,
+      const turn = bendCost(current.direction, direction)
+      const cost = current.cost + next.cost + turn
+      const targetCenter = centers[current.phase] ?? (centers.at(-1) as Point)
+      const quality = current.quality + (turn ? distance(a, targetCenter) : 0)
+
+      admit({
+        key: 0,
+        vertex: next.vertex,
+        phase: current.phase,
         direction,
+        pendingAxis: 2,
         cost,
-        rank: cost + Math.abs(x - end.x) + Math.abs(y - end.y)
-      }
-
-      costs.set(id, cost)
-      entries.set(id, entry)
-      previous.set(id, current.key)
-      push(entry)
+        quality,
+        rank: 0,
+        previous: current,
+        origin: current.origin
+      })
     }
   }
 
-  return null
+  if (!winner) {
+    return null
+  }
+
+  const result = [winner.end]
+  let entry: SearchEntry | undefined = winner.entry
+
+  while (entry) {
+    result.push(graph.point(entry.vertex))
+    entry = entry.previous
+  }
+
+  result.push(winner.entry.origin)
+
+  return result.reverse()
 }

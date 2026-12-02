@@ -6,6 +6,8 @@ import { BoundsIndex, expandBounds } from '../domain/bounds-index'
 import { blocksConnection } from '../domain/connections'
 import { worldBounds } from '../domain/bounds'
 import { routeConnection, type ConnectionRoute } from '../domain/routing'
+import { createRoutingWork } from '../domain/routing-graph'
+import { transformRouteWaypoint } from '../domain/route-waypoints'
 import { prepareShape, type ShapePath } from '../domain/shape-path'
 import { prepareLabel, type LabelLayout } from '../domain/text-layout'
 import { EntityTypes } from '@asyra/utils'
@@ -71,6 +73,8 @@ export class BoardProjection {
   readonly geometry = new Map<string, readonly [Point, Point]>()
 
   readonly routes = new Map<string, ConnectionRoute>()
+
+  readonly routingWork = createRoutingWork()
 
   private obstacles = new BoundsIndex()
 
@@ -206,7 +210,9 @@ export class BoardProjection {
           const obstacle = this.obstacles.get(id)
 
           return obstacle ? [{ id, bounds: obstacle }] : []
-        })
+        }),
+      [],
+      this.routingWork
     )
   }
 
@@ -585,7 +591,8 @@ export class BoardProjection {
 
             return obstacle ? [{ id, bounds: obstacle }] : []
           }),
-        node.waypoints.map((point) => transformPoint(node, point))
+        node.waypoints.map((point) => transformRouteWaypoint(node, point)),
+        this.routingWork
       )
 
       this.routes.set(id, route)

@@ -1,12 +1,31 @@
-import type { Point } from './model'
+import type { BoardNode, Point, RouteWaypoint } from './model'
+import { inversePoint, transformPoint } from './geometry'
 import type { ConnectionObstacle } from './routing'
-import { inside, EPSILON } from './routing-search'
+import { inside, EPSILON } from './route-geometry'
+
+export function transformRouteWaypoint(
+  node: Pick<BoardNode, 'x' | 'y' | 'rotation'>,
+  point: RouteWaypoint,
+  inverse = false
+): RouteWaypoint {
+  const position = inverse
+    ? inversePoint(node, point)
+    : transformPoint(node, point)
+
+  if (point.tangent === undefined) {
+    return position
+  }
+
+  const angle = point.tangent + (inverse ? -node.rotation : node.rotation)
+
+  return { ...position, tangent: Math.atan2(Math.sin(angle), Math.cos(angle)) }
+}
 
 /** Resolve authored preferences against exposed edges of the obstacle union. */
 export function clearRouteWaypoints(
-  points: readonly Point[],
+  points: readonly RouteWaypoint[],
   obstacles: readonly ConnectionObstacle[]
-): Point[] {
+): RouteWaypoint[] {
   if (!points.length) {
     return []
   }
@@ -93,7 +112,13 @@ export function clearRouteWaypoints(
         : { x: projected, y: edge.fixed }
       const d = Math.hypot(candidate.x - point.x, candidate.y - point.y)
 
-      if (d < distance) {
+      if (
+        d < distance - EPSILON ||
+        (Math.abs(d - distance) < EPSILON &&
+          nearest &&
+          (candidate.x < nearest.x ||
+            (candidate.x === nearest.x && candidate.y < nearest.y)))
+      ) {
         nearest = candidate
         distance = d
       }
@@ -103,7 +128,7 @@ export function clearRouteWaypoints(
       throw new Error('No clear waypoint boundary')
     }
 
-    return nearest
+    return { ...point, ...nearest }
   })
 }
 
