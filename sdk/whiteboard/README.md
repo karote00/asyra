@@ -46,6 +46,24 @@ from the document menu to keep a portable copy. Changing the local server port
 changes the storage origin. This repository does not publish the archive for you.
 After a registry release, `npm install @asyra/whiteboard@0.1.0 vite@6` is equivalent.
 
+### Edit a label on the canvas
+
+Select a shape, sticky note or arrow and press Enter, or double-click the
+selected object. Type directly on it. Enter inserts a line break, Cmd/Ctrl+Enter
+accepts the label, and Escape discards the draft. An arrow leaves a gap behind
+its label so the board shows through. Undo an accepted edit to restore the
+previous text.
+
+### Adjust a connection
+
+Select a bound arrow and drag a segment beside the label to adjust its path.
+Dragging the label itself moves the text along the arrow. Move a connected
+shape to see the path recalculate, then select the arrow again. Escape during a drag
+cancels it; Escape when idle clears the selection. A selected arrow is outlined
+along its path. Choose **Reset route** in the inspector to return to automatic
+routing, then Undo to restore your adjustment. See [Connection routing](#connection-routing)
+for the stored fields and the equivalent SDK command.
+
 ## JavaScript quickstart
 
 Give the attached host a height. Serve through a bundler such as Vite; opening
@@ -185,9 +203,13 @@ Custom node style defaults may also set `fillVisible`.
   portable backup if a provider cannot persist. Browser unload cannot promise
   completion of asynchronous network writes.
 
+### Connection routing
+
 Bound arrows use one obstacle-aware route for display, picking, labels and export.
 Dragging a segment saves its midpoint and direction, while other bends remain
-automatic. Endpoints stay on the target borders when objects move. The contextual
+automatic. Earlier manual preferences on other segments are retained. The router
+solves the ordered path together and treats object stroke bounds as obstacles.
+Endpoints stay on the target borders when objects move. The contextual
 Reset route button clears manual adjustments; the public equivalent is
 `editor.update([arrowId], { waypoints: [] })`.
 
@@ -205,6 +227,13 @@ layout are outside this single-connection router's contract.
 ## Host UI and accessibility
 
 `ui: { hideUI: true }` hides default chrome while preserving the interactive canvas.
+The built-in toolbar and inspector expose named controls. For browser tests,
+locate a field by its accessible name, such as **Edit text**, and scope it to
+the board iframe. The compact inspector omits redundant visible section titles.
+After switching away and back, canvas shortcuts use the current modifier state.
+Trackpad pinch keeps the point under the pointer in place. Rounded shapes retain
+smooth fill and stroke in both the canvas and PNG.
+
 Individual `toolbar`, `inspector` and `documentActions` flags can be false.
 `label` names the iframe for assistive technology. Builtin icon buttons have labels,
 keyboard shortcuts and focus treatment. Host shortcuts/CSS do not enter the frame.

@@ -24,7 +24,7 @@
     },
     {
       "id": "overview",
-      "pageSha256": "c8099b54e8a471fda2888901294dad93c3f05311c08dd09eec6c6b129780fd2e",
+      "pageSha256": "2c37e9b6cfe07d3447e19b5b2fdc3f3e4199fc5128b9a435dc1b8b65bbfb4f88",
       "sources": [
         {
           "path": "sdk/design/README.md",
@@ -36,7 +36,7 @@
         },
         {
           "path": "sdk/whiteboard/README.md",
-          "sha256": "65d767154cab95df2e423dca831b2d34f3059b787ca71098ef44be659df7b712"
+          "sha256": "9b195060f77baa891996143d64d4806367cc35fecf1cd57dbf0e809233fee0da"
         },
         {
           "path": "sdk/whiteboard/examples/AI_BRIEF.md",

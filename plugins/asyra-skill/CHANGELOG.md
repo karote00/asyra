@@ -2,6 +2,7 @@
 
 ## 0.1.23 - Unreleased
 
+- Guide diagram integrations to built-in inline labels, editable arrow routes and the SDK waypoint contract.
 - Route sticky-note and connected-object requests to the Whiteboard archive quickstart and offline ticket exercise.
 
 - Guide SDK integration using the version resolved by the consuming app. Restore existing lockfiles and honor a requested version or source on first install.
