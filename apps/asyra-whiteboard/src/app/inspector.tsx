@@ -245,7 +245,10 @@ export function Inspector({
 
   return (
     <>
-      <div className="absolute right-3 top-[76px] z-30 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:hidden">
+      <div
+        data-viewport-inset="top"
+        className="absolute right-3 top-[76px] z-30 rounded-xl border border-slate-200 bg-white p-1 shadow-sm md:hidden"
+      >
         <IconButton
           tooltipAlign="end"
           label="Object properties"
@@ -255,6 +258,7 @@ export function Inspector({
         />
       </div>
       <aside
+        data-viewport-inset="right"
         aria-label="Object properties"
         className={`absolute right-3 top-[128px] z-20 max-h-[calc(100dvh-260px)] w-60 overflow-y-auto rounded-xl border border-slate-200/80 bg-white shadow-lg shadow-slate-900/5 md:right-4 md:top-[84px] md:max-h-[calc(100dvh-178px)] ${expanded ? '' : 'max-md:hidden'}`}
       >

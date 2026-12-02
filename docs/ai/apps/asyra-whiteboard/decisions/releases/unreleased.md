@@ -1,5 +1,56 @@
 # Unreleased decisions
 
+## 2026-12-02 - Shift+1 zoom to fit
+
+Standalone user-requested follow-up to `a353b4219`. Add physical Shift+Digit1
+through existing Core Input System admission and the immediate shortcut Feature.
+Fit all rendered objects inside the current unobstructed canvas with the shared
+Design `calculateZoomFit` utility and default padding. Preserve selection, tool,
+document, history and save state; permit read-only camera navigation. Ignore
+editable/modal targets, composition, repeats and extra Ctrl/Meta/Alt modifiers.
+An empty board or unavailable viewport is a no-op. Cap enlargement at 800%; allow
+finite positive camera scales and readable sub-percent zoom for large boards.
+
+Bounded owner slices: first share the existing renderer's content bounds and
+label placement in the App geometry domain, without changing rendered output.
+Then the intent owner aggregates retained world poses and prepared geometry once
+per explicit fit command, and writes only Core camera system properties. Reuse
+prepared labels/routes; no canonical scene scan, rerouting, text measurement,
+document capture or per-frame aggregate. No new cache or Framework API is needed.
+The presentation adapter measures marked visible edge controls on demand and
+passes a canvas-local viewport from the mounted workspace, including embedded
+offsets and hidden UI. Existing lifetime owns input registration and disposal.
+All new names are internal App identities; persisted and SDK contracts stay fixed.
+
+Scope: these App owners, direct formal tests, installed SDK consumers, product
+docs and matching Flow conditions. Exclude new navigation controls, automatic
+fit on load, selection-only fit, Framework changes, dependencies and publication.
+Prove the missing shortcut in a formal browser case first. Test rotated/nested
+objects, routed connectors, prepared labels, empty/large boards, repeated fits,
+read-only input, cancellation, excluded targets and canvas layout at desktop and
+narrow widths. Run App units/E2E, App/SDK builds, installed consumers, scoped
+lint/types/naming/docs, dependency audit and source-bound Flow evidence. Inspect
+live App screenshots, then close with a reviewed local commit and preview.
+
+Direct-consumer review: fit can produce a valid sub-percent camera. The prior
+integer label would show 0%, and the manual 10% floor would turn zoom-out into
+zoom-in. Add formal regressions before correcting these same camera/UI owners:
+manual zoom accepts finite positive scales up to 800%, and sub-percent labels
+retain two significant digits. No separate minimum or fit-only state is kept.
+
+Validation: the original missing-shortcut case fails with the distant object at
+4180px instead of inside the viewport. The two direct-consumer regressions also
+fail first (0% display and a zoom-out jump to 10%). Final source passes 154 App
+unit tests, 59 Chrome browser cases and 20 installed SDK consumer cases, including
+native Shift+Digit1 in both packaged development and production examples.
+App/SDK builds, types, scoped lint, naming and generated docs checks pass. The
+dependency audit passes with recorded transitive-only findings. Live screenshots
+at 1440x1000 and 320x720 were inspected. Scope includes synthetic non-English
+keyboard values and wheel events, not a new physical-device qualification.
+The same Core registration and Feature arbitration as existing Whiteboard
+shortcuts own the action; no window keyboard listener was added. Evidence is
+retained in `tmp/whiteboard-fit-zoom`; the preview remains on port 5198.
+
 ## 2026-12-02 - Remove object navigation
 
 User-directed standalone follow-up to local commit `1a5556b43`: remove the

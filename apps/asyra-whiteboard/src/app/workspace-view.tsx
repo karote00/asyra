@@ -5,6 +5,7 @@ import { SaveIndicator } from './save-indicator'
 import { IconButton, type IconName } from './icons'
 import { DrawingPreview } from './drawing-preview'
 import { ObjectCount } from './object-count'
+import { formatZoom } from './viewport'
 import type { RoomSession } from '../collaboration/provider'
 import { SharedStatus, PeerCursors } from './shared-session'
 import { DocumentMenu } from './document-menu'
@@ -108,7 +109,7 @@ function Zoom({ controller }: { controller: BoardController }) {
         size="compact"
       />
       <span className="w-11 text-center text-[11px] tabular-nums text-slate-600">
-        {Math.round(zoom * 100)}%
+        {formatZoom(zoom)}
       </span>
       <IconButton
         label="Zoom in"
@@ -201,6 +202,7 @@ export function WorkspaceView({
           ref={canvas}
           role="application"
           aria-label="Whiteboard canvas"
+          aria-keyshortcuts="Shift+1"
           tabIndex={0}
           className="absolute inset-0 touch-none"
           data-board-pointer="canvas"
@@ -215,7 +217,10 @@ export function WorkspaceView({
         <DrawingPreview controller={runtime.controller} />
       </div>
       {!options.hideUI && (
-        <header className="pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-2 md:inset-x-4 md:top-4">
+        <header
+          data-viewport-inset="top"
+          className="pointer-events-none absolute inset-x-3 top-3 z-40 flex items-start justify-between gap-2 md:inset-x-4 md:top-4"
+        >
           <div className="pointer-events-auto flex min-w-0 items-center gap-1 rounded-xl border border-slate-200/80 bg-white px-2 py-1.5 shadow-sm">
             <span
               aria-hidden="true"
@@ -265,6 +270,7 @@ export function WorkspaceView({
           {!options.hideUI && (
             <footer
               aria-label="Canvas controls"
+              data-viewport-inset="bottom"
               className="pointer-events-none absolute inset-x-3 bottom-3 z-30 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 md:inset-x-4 md:bottom-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
             >
               <div className="col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1">

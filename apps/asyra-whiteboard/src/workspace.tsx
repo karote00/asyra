@@ -6,6 +6,7 @@ import { createBoardController } from './controllers/board'
 import { registerBoardPointer } from './features/pointer'
 import { registerBoardNavigation } from './features/navigation'
 import { registerBoardShortcuts } from './features/shortcuts'
+import { fitViewport } from './app/viewport'
 import type { RoomSession } from './collaboration/provider'
 import {
   WorkspaceView,
@@ -111,7 +112,7 @@ export async function mountWorkspace(
     session = createSession(opened.options)
     runtime = {
       session,
-      controller: createBoardController(session)
+      controller: createBoardController(session, () => fitViewport(frame))
     }
     session.core.registerRenderLayer(
       createDrawingPreviewLayer(runtime.controller)

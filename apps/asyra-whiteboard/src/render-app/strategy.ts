@@ -1,11 +1,14 @@
 import { dottedPoints } from '../domain/outline'
-import type { LabelLayout } from '../domain/text-layout'
+import {
+  ARROW_LABEL_PADDING,
+  placedLabel,
+  contentLocalBounds,
+  type BoardRenderValues
+} from '../domain/content-bounds'
 import type { Assets } from '../assets/store'
 import type { EngineNeutralRenderStrategy, RenderGraphics } from '@asyra/core'
 import { setElementGeometryLocalBounds } from '@asyra/utils'
 import { isFillVisible, type BoardValues, type Point } from '../domain/model'
-
-const ARROW_LABEL_PADDING = { x: 4, y: 2 }
 
 function strokePolyline(
   g: RenderGraphics,
@@ -108,16 +111,7 @@ function strokePolyline(
 }
 
 export const createBoardStrategy =
-  (
-    assets?: Assets
-  ): EngineNeutralRenderStrategy<
-    BoardValues & {
-      resolvedPoints?: Point[]
-      resolvedMidpoint?: Point
-      shapeOutline?: Point[]
-      labelLayout?: LabelLayout
-    }
-  > =>
+  (assets?: Assets): EngineNeutralRenderStrategy<BoardRenderValues> =>
   (g, data) => {
     g.clear()
     g.transformGroup = data.kind === 'frame'
@@ -125,64 +119,11 @@ export const createBoardStrategy =
     g.y = data.y
     g.rotation = data.rotation
     g.alpha = data.opacity
-    let labelLayout = data.labelLayout
-
-    if (data.kind === 'arrow' && data.resolvedPoints?.length === 0) {
-      labelLayout = undefined
-    }
-
-    if (data.kind === 'arrow' && labelLayout && data.resolvedMidpoint) {
-      labelLayout = {
-        ...labelLayout,
-        x: data.resolvedMidpoint.x - labelLayout.width / 2,
-        y: data.resolvedMidpoint.y - labelLayout.height / 2
-      }
-    }
+    const labelLayout = placedLabel(data)
 
     setElementGeometryLocalBounds(
       g as Parameters<typeof setElementGeometryLocalBounds>[0],
-      (() => {
-        const points = data.resolvedPoints ?? data.points
-
-        if ((data.kind === 'arrow' || data.kind === 'draw') && points.length) {
-          const bounds = points.reduce(
-            (box, p) => ({
-              minX: Math.min(box.minX, p.x),
-              minY: Math.min(box.minY, p.y),
-              maxX: Math.max(box.maxX, p.x),
-              maxY: Math.max(box.maxY, p.y)
-            }),
-            { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
-          )
-
-          if (labelLayout?.text) {
-            const padding =
-              data.kind === 'arrow' ? ARROW_LABEL_PADDING : { x: 0, y: 0 }
-
-            bounds.minX = Math.min(bounds.minX, labelLayout.x - padding.x)
-            bounds.minY = Math.min(bounds.minY, labelLayout.y - padding.y)
-            bounds.maxX = Math.max(
-              bounds.maxX,
-              labelLayout.x + labelLayout.width + padding.x
-            )
-            bounds.maxY = Math.max(
-              bounds.maxY,
-              labelLayout.y + labelLayout.height + padding.y
-            )
-          }
-
-          const margin = Math.max(12, data.borderWidth * 4)
-
-          return {
-            x: bounds.minX - margin,
-            y: bounds.minY - margin,
-            width: bounds.maxX - bounds.minX + margin * 2,
-            height: bounds.maxY - bounds.minY + margin * 2
-          }
-        }
-
-        return { x: 0, y: 0, width: data.width, height: data.height }
-      })()
+      contentLocalBounds(data, labelLayout)
     )
     g.hitArea = {
       contains: (x: number, y: number) =>

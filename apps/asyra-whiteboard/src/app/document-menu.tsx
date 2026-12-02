@@ -45,6 +45,7 @@ export function DocumentMenu({
       <div
         ref={anchor}
         aria-label="Document actions"
+        data-viewport-inset="top"
         aria-busy={busy}
         className="absolute left-3 top-[76px] z-30 flex items-center gap-0.5 rounded-xl border border-slate-200/80 bg-white p-1 text-xs shadow-sm md:left-4 md:top-[84px]"
       >

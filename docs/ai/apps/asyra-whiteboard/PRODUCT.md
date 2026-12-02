@@ -277,6 +277,18 @@ the toolbar action registry. Selected-row
 subscriptions retain stable snapshots, share work across consumers and release
 subscriptions when the selection view is no longer used.
 
+Shift+1 fits all rendered objects into the unobstructed canvas, accounting for
+visible tools and properties. It uses physical Digit1 through Core Input System
+and the existing shortcut Feature, independent of the input layout. Prepared
+world poses, connection paths and label bounds feed the same geometry used by
+rendering and the shared zoom-fit utility. Each explicit fit aggregates once;
+camera changes do not rebuild geometry or measure text. Selection, tool, history
+and saved data remain unchanged. Read-only boards support fit. Empty boards or
+unavailable viewports are a no-op; enlargement caps at 800%. Manual zoom accepts
+finite positive scales so zoom-out after a large-board fit remains outward;
+sub-percent labels retain two significant digits. Editable fields, dialogs,
+composition, held repeats and extra Ctrl/Meta/Alt modifiers retain normal input.
+
 Asa delegated the complete App UI/UX/DX review to the agent on 2026-12-01.
 Agent review requires formal workflow evidence and actual screenshot inspection;
 it does not imply direct human aesthetic approval or SDK qualification.

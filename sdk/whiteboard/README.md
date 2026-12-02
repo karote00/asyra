@@ -35,6 +35,7 @@ the right panel to change fill and border. Select an object and drag a + handle
 to another object to connect them; drag an arrow endpoint to rebind or detach it.
 Bound connections route around objects and update during dragging. Pinch to zoom
 the canvas and scroll with two fingers to pan. Escape cancels a drag.
+Press Shift+1 to fit all objects inside the canvas, clear of the visible controls.
 Click the board title to rename it.
 Use the fill eye icon to hide/show a fill while retaining its color and opacity.
 Undo reverses your last edit. Edits save automatically; there is no confirmation

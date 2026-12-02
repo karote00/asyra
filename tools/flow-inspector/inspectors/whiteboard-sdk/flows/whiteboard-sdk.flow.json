@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 490,
+  "revision": 501,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -466,7 +466,8 @@
             "Physical keyboard shortcuts enter through Core Input System registration and Feature execution, independent of the active text layout; held releases/repeats, editable/modal targets, IME composition and foreign hosts are admitted explicitly",
             "Direct connections start from a selected bindable object side, use its normalized source anchor, and create one arrow on drag completion. Click, drop on source, cancellation and tool interruption create no edit. Endpoint drags preview the existing arrow, restore on cancellation and commit one update; no separate drawing overlay represents an edited arrow.",
             "Core normalized non-passive wheel input zooms around the pointer for Ctrl/Meta pinch and pans otherwise. Camera changes remain local and available read-only; panels retain native scrolling. Hit testing consumes the projected polyline.",
-            "Core Input System admits canvas/handle mouse input. Feature session state owns drag lifecycle; exceptions, Escape, tool/permission/history interruption restore previews and roll back. Sync external writes reject active gestures. Indexed full-containment marquee updates live and Shift unions the initial selection. Detached Feature tasks own clipboard/image I/O outside transactions and check abort before accepted-result writes."
+            "Core Input System admits canvas/handle mouse input. Feature session state owns drag lifecycle; exceptions, Escape, tool/permission/history interruption restore previews and roll back. Sync external writes reject active gestures. Indexed full-containment marquee updates live and Shift unions the initial selection. Detached Feature tasks own clipboard/image I/O outside transactions and check abort before accepted-result writes.",
+            "Physical Shift+Digit1 fits all rendered content using the shared zoom-fit utility and retained world/route/label data. One explicit command aggregates bounds once and changes only local Core camera properties; selection, tool, document, history and persistence stay unchanged. Read-only is allowed; empty or unavailable viewport is a no-op. Enlargement caps at 800%; manual zoom accepts finite positive scales and finite resulting camera positions so zoom-out remains outward after sub-percent fits."
           ],
           "bypasses": [
             "Read-only and invalid commands reject; camera is local"
@@ -489,7 +490,8 @@
             "apps/asyra-whiteboard/src/common-apis/interaction.ts",
             "apps/asyra-whiteboard/src/config/pointer.ts",
             "packages/utils/src/constants/pointer.ts",
-            "packages/input-system/src/__tests__/middle-pointer.test.ts"
+            "packages/input-system/src/__tests__/middle-pointer.test.ts",
+            "apps/asyra-whiteboard/src/common-apis/viewport.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -622,7 +624,9 @@
             "Preview revisions and cancellation are transient Core system-property writes, using Core render invalidation even when membership and selection do not change.",
             "The interactive DOM surface binds Core input during layout before its first paint; the first native selection must not depend on a later passive effect.",
             "No visible object navigation entry, dialog or previous/next controls. An accessible count announcement observes only retained IDs without selected-node reads or subscriptions. Existing canvas selection and zoom remain available. Fill eye controls expose visible/hidden/mixed state without replacing color or opacity. Canvas and export consume the canonical visibility field.",
-            "Render owns pending-frame scheduling. A complete resync or removal may consume queued element updates, but the next scheduled layer evaluation must retire its pending marker without a redundant draw or canonical read; later edits request a new coalesced frame. App controls never force a frame to repair stale scheduling."
+            "Render owns pending-frame scheduling. A complete resync or removal may consume queued element updates, but the next scheduled layer evaluation must retire its pending marker without a redundant draw or canonical read; later edits request a new coalesced frame. App controls never force a frame to repair stale scheduling.",
+            "Renderer and fit use the same App content-bound and label-placement helpers. The mounted UI measures visible edge controls on explicit fit only, passing a canvas-local unobstructed viewport; hidden UI and embedded offsets remain supported. No browser-page zoom or new navigation control is introduced.",
+            "Sub-percent zoom labels retain two significant digits instead of displaying 0%; ordinary zoom labels retain integer percentages."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -643,7 +647,9 @@
             "apps/asyra-whiteboard/src/domain/geometry.ts",
             "apps/asyra-whiteboard/src/render-layers",
             "apps/asyra-whiteboard/src/config/system-properties.ts",
-            "packages/render/src/stores/scene-tree.ts"
+            "packages/render/src/stores/scene-tree.ts",
+            "apps/asyra-whiteboard/src/domain/content-bounds.ts",
+            "apps/asyra-whiteboard/src/workspace.tsx"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -1307,41 +1313,41 @@
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "f659f448b5748bd7a90787c5797e2e7bc7b51bd62acb2d59b719c75a12def971",
-        "actor": "Codex - Whiteboard follow-up owner",
+        "binding": "c5366536909dd86d89a93d0860708e277cb74ebf274df7df50b6543818429cb1",
+        "actor": "Codex - Whiteboard fit owner",
         "status": "passed",
-        "summary": "Removal and retained canvas/fill behavior pass App and installed SDK cases on the declared source.",
+        "summary": "Shift+1 fit and preserved input/render behavior pass on the declared source, including installed SDK consumers.",
         "details": [
-          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
-          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
-          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
-          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
-          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
-          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
+          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
+          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
+          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
+          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
+          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
+          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
         ],
-        "at": "2026-12-02T09:52:21.924Z",
-        "executionId": "whiteboard-navigation-removal-68b36e63c218",
+        "at": "2026-12-02T10:22:48.917Z",
+        "executionId": "whiteboard-fit-ecf42ff841b4",
         "caseId": "whiteboard-intent-cases"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "474d91ecb25dbf6332d0c78702a9a2091c15ec28e93aaf44e1070beb161c0272",
-        "actor": "Codex - Whiteboard follow-up owner",
+        "binding": "a8f49aaa8c3471d60b36bb2b48d01f55331d1be40d96d86f54c09ffd20693abd",
+        "actor": "Codex - Whiteboard fit owner",
         "status": "accepted",
-        "summary": "Reviewed owner inputs, outputs, conditions, bypasses, contributors, boundaries and failure ownership. Deleted only unused navigation behavior; existing input and rendering owners remain authoritative.",
+        "summary": "Reviewed owner inputs/outputs, conditions, bypasses, contributors, implementation boundaries and failure ownership. Existing Framework input and camera authorities remain intact; geometry is shared rather than reconstructed by UI.",
         "details": [
-          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
-          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
-          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
-          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
-          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
-          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
+          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
+          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
+          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
+          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
+          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
+          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
         ],
-        "at": "2026-12-02T09:52:21.930Z"
+        "at": "2026-12-02T10:22:48.922Z"
       },
       {
         "nodeId": "write",
@@ -1429,41 +1435,41 @@
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "48a35132bae04d024f4750dc2abf219906e0263d6b1f362c12bf8c59fbf44cc8",
-        "actor": "Codex - Whiteboard follow-up owner",
+        "binding": "607bca843458629a2273131ea129e1a537411ddd4f131d7473766513e5cd3c02",
+        "actor": "Codex - Whiteboard fit owner",
         "status": "passed",
-        "summary": "Removal and retained canvas/fill behavior pass App and installed SDK cases on the declared source.",
+        "summary": "Shift+1 fit and preserved input/render behavior pass on the declared source, including installed SDK consumers.",
         "details": [
-          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
-          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
-          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
-          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
-          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
-          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
+          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
+          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
+          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
+          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
+          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
+          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
         ],
-        "at": "2026-12-02T09:52:21.935Z",
-        "executionId": "whiteboard-navigation-removal-68b36e63c218",
+        "at": "2026-12-02T10:22:48.926Z",
+        "executionId": "whiteboard-fit-ecf42ff841b4",
         "caseId": "whiteboard-present-cases"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "a0fb2e2e1ef69e2e16bde1d69479b0ed358af624180ccef73d9d13dce75ae94f",
-        "actor": "Codex - Whiteboard follow-up owner",
+        "binding": "6481ba7119f38984203f7fe2974a05dbf9eea2bb040a10d998a983cc1d76ddee",
+        "actor": "Codex - Whiteboard fit owner",
         "status": "accepted",
-        "summary": "Reviewed owner inputs, outputs, conditions, bypasses, contributors, boundaries and failure ownership. Deleted only unused navigation behavior; existing input and rendering owners remain authoritative.",
+        "summary": "Reviewed owner inputs/outputs, conditions, bypasses, contributors, implementation boundaries and failure ownership. Existing Framework input and camera authorities remain intact; geometry is shared rather than reconstructed by UI.",
         "details": [
-          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
-          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
-          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
-          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
-          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
-          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
+          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
+          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
+          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
+          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
+          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
+          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
         ],
-        "at": "2026-12-02T09:52:21.939Z"
+        "at": "2026-12-02T10:22:48.929Z"
       },
       {
         "nodeId": "persist",
@@ -1669,41 +1675,41 @@
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
-        "binding": "9aac91b9818582d470016db7b6a78c06378f06999ec896397162f6bd80dd3733",
-        "actor": "Codex - Whiteboard follow-up owner",
+        "binding": "2b3fba880ce1bf7f33ce004d606776d61c6017bc40649921b4a51477b335e2c0",
+        "actor": "Codex - Whiteboard fit owner",
         "status": "passed",
-        "summary": "146 App units, 54 Chrome E2E cases and 20 installed SDK cases pass with scoped quality gates.",
+        "summary": "154 App units, 59 Chrome E2E cases and 20 installed consumers pass with scoped quality gates.",
         "details": [
-          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
-          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
-          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
-          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
-          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
-          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
+          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
+          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
+          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
+          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
+          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
+          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
         ],
-        "at": "2026-12-02T09:52:21.943Z",
-        "executionId": "whiteboard-navigation-removal-68b36e63c218",
+        "at": "2026-12-02T10:22:48.932Z",
+        "executionId": "whiteboard-fit-ecf42ff841b4",
         "caseId": "whiteboard-integration-cases"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
         "kind": "manual",
-        "binding": "c0c9b894386baf77c5b678fa019461d2849a0530743757d2a2f4b113fd0780e3",
-        "actor": "Codex - Whiteboard follow-up owner",
+        "binding": "cdd5448466a4069b64b52d7794d9a50b7419393605e29db9c78d386179b07088",
+        "actor": "Codex - Whiteboard fit owner",
         "status": "accepted",
-        "summary": "Reviewed removal in live desktop/narrow layouts and retained fill controls; no visible replacement navigator is introduced.",
+        "summary": "Reviewed fit of distant content in desktop/narrow layouts, read-only access, native and layout-independent shortcuts, and retained camera/history semantics.",
         "details": [
-          "Source SHA-256: 68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9; exact file inventory: tmp/whiteboard-navigation-fill/removal-source.json.",
-          "User-directed removal of the lower-left object navigation entry and dialog; unused controller navigation action, icons and top-dialog placement removed. No scene tree or replacement navigation feature added.",
-          "The formal removal regression fails first on the preceding implementation. The retained accessible count observes stable projection IDs and adds no selected-node reads; create/delete announcements remain tested.",
-          "146 App unit tests, 54 Chrome App E2E cases and 20 clean installed SDK consumer cases pass. Direct canvas connector selection preserves target following, one-step history and reload behavior. Existing zoom, pan, sharing, modal focus, read-only and fill visibility cases pass.",
-          "App/SDK builds, App types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with transitive-only findings; no dependencies changed.",
-          "Reviewed live APP_URL http://127.0.0.1:5198 screenshots at 320x720, 1024x720 and 1440x1000. No lower-left entry, overlapping controls or lost fill eye control. Evidence: tmp/whiteboard-navigation-fill/removal-visual-review.json and removal-*.log.",
-          "The prior Framework scheduling correction is unchanged; its preceding Render qualification is retained rather than claimed as newly rerun. No new physical-trackpad or 40000-object qualification, remote operation or publication."
+          "Source SHA-256: ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b; exact inventory: tmp/whiteboard-fit-zoom/source.json.",
+          "Compared Design key-combinations, zoom-fit Feature and viewport common API. Whiteboard reuses Core Input System physical Digit1 registration, its existing immediate shortcut Feature, @asyra/utils calculateZoomFit and Core Preset camera system properties.",
+          "The missing shortcut fails first with a distant object outside the viewport. Subsequent sub-percent regressions fail first for a 0% label and reversed zoom-out; both direct camera/UI owners are corrected without a separate fit-state cache.",
+          "154 App units, 59 Chrome App browser cases and 20 clean installed SDK consumer cases pass. Native Shift+Digit1 works in packaged development and production iframes; synthetic non-English key values, read-only, excluded inputs/modifiers/repeats, drag rollback and narrow layout are covered.",
+          "Render and fit share App content bounds and label placement. Fit visits retained world rows once per command, reuses completed route/label data, and does not rebuild projection geometry, measure text, scan canonical document data, change selection/tool, add history or publish document changes. Group rotation/movement, Undo, empty/tiny/large scenes and sub-percent zoom-out are tested.",
+          "App/SDK builds, App types, scoped lint, naming, task preflight and generated docs checks pass. Security audit passes with transitive-only findings; no dependency changes.",
+          "Agent reviewed live APP_URL http://127.0.0.1:5198 at 1440x1000 and 320x720. All content fits outside marked visible controls. Evidence: tmp/whiteboard-fit-zoom/visual-review.json and formal logs. No new physical-device or 40000-object qualification, publication or remote operation."
         ],
-        "at": "2026-12-02T09:52:21.946Z"
+        "at": "2026-12-02T10:22:48.936Z"
       }
     ],
     "notes": [],
@@ -1715,7 +1721,7 @@
       },
       {
         "nodeId": "intent",
-        "revision": "68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9"
+        "revision": "ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b"
       },
       {
         "nodeId": "write",
@@ -1727,7 +1733,7 @@
       },
       {
         "nodeId": "present",
-        "revision": "68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9"
+        "revision": "ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b"
       },
       {
         "nodeId": "persist",
@@ -1751,7 +1757,7 @@
       },
       {
         "nodeId": "integration",
-        "revision": "68b36e63c218133a84d6baf9eac786f2f53a59442e8a51cf825ffff89d351ef9"
+        "revision": "ecf42ff841b48b59cec5bca3d8634bdb6cbb0de9b1b44eca952b86e948c8779b"
       }
     ],
     "warnings": []

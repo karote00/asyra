@@ -1,5 +1,10 @@
 import { PREVIEW_PROPERTY } from '../config/system-properties'
-import { SharedDataChannelNames, type SelectionChange } from '@asyra/utils'
+import {
+  SharedDataChannelNames,
+  type SelectionChange,
+  type Rect
+} from '@asyra/utils'
+import { zoomFit, MAX_ZOOM } from '../common-apis/viewport'
 import type { ResizeHandle } from '../domain/transform'
 import type { ClipboardNode } from '../common-apis/board'
 import { PresetSystemPropertyKeys, SelectionChannels } from '@asyra/preset'
@@ -39,7 +44,14 @@ export interface ViewState {
 }
 
 export function createBoardController(
-  session: ReturnType<typeof createSession>
+  session: ReturnType<typeof createSession>,
+  viewport: () => Rect | null = () => {
+    const bounds = session.core.getCanvasBounds()
+
+    return bounds
+      ? { x: 0, y: 0, width: bounds.width, height: bounds.height }
+      : null
+  }
 ) {
   let state: ViewState = {
     tool: 'select',
@@ -214,6 +226,10 @@ export function createBoardController(
     },
 
     zoom(scale: number, anchor?: Point) {
+      if (!Number.isFinite(scale) || scale <= 0) {
+        return
+      }
+
       const bounds = session.core.getCanvasBounds()
 
       const center =
@@ -224,11 +240,16 @@ export function createBoardController(
         return
       }
 
-      const next = Math.max(0.1, Math.min(8, scale))
+      const next = Math.min(MAX_ZOOM, scale)
       const p = world(center)
+      const position = { x: center.x - p.x * next, y: center.y - p.y * next }
 
-      camera({ x: center.x - p.x * next, y: center.y - p.y * next }, next)
+      if (Number.isFinite(position.x) && Number.isFinite(position.y)) {
+        camera(position, next)
+      }
     },
+
+    zoomFit: () => run(() => zoomFit(session, viewport())),
 
     begin: (screen: Point, shift = false, pan = false) =>
       interaction.start({ kind: 'canvas', screen, shift, pan }),

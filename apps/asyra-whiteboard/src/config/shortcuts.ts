@@ -32,6 +32,7 @@ export type ShortcutCommand =
         | 'duplicate'
         | 'remove'
         | 'cancel'
+        | 'zoomFit'
     }
 
 function commandFor(raw: RawInputEvent): ShortcutCommand | undefined {
@@ -61,6 +62,10 @@ function commandFor(raw: RawInputEvent): ShortcutCommand | undefined {
     }
 
     return
+  }
+
+  if (shift && key === keyMap.keys.Digit1) {
+    return { type: 'action', action: 'zoomFit' }
   }
 
   const step = shift ? 10 : 1
@@ -113,7 +118,8 @@ export function shortcutCombinations(
             keyMap.keys.ArrowDown,
             keyMap.keys.Delete,
             keyMap.keys.Backspace,
-            keyMap.keys.Escape
+            keyMap.keys.Escape,
+            keyMap.keys.Digit1
           ])
         ],
 

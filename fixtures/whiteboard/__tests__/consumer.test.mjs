@@ -70,6 +70,23 @@ for (const development of [true, false]) {
           await frame
             .getByRole('button', { name: 'Show fill', exact: true })
             .click()
+          const canvas = frame.getByRole('application')
+
+          await canvas.focus()
+          await canvas.press('Shift+Digit1')
+          const fitted = await frame
+            .locator('[data-selection-outline]')
+            .boundingBox()
+          const properties = await frame
+            .getByRole('complementary', { name: 'Object properties' })
+            .boundingBox()
+          const viewport = await canvas.boundingBox()
+
+          assert.ok(fitted && properties && viewport)
+          assert.ok(fitted.x >= viewport.x + 19)
+          assert.ok(fitted.x + fitted.width <= properties.x - 19)
+          assert.ok(fitted.y >= viewport.y + 19)
+          assert.ok(fitted.height > 160)
           await page.setViewportSize({ width: 320, height: 720 })
           const rectangles = []
 
