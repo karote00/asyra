@@ -26,7 +26,7 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
 - Middle-button down/move/up belong to the canonical PointerKey registry, just
   like left-button phases. Mouse normalization and matching consume this same
   registry; Apps must not bypass it with parallel drag listeners.
-- Wheel events merge their own modifier flags with currently held keys for that
+- Wheel events use their own current modifier flags, without stale key state, for that
   event's matching and normalized payload. Trackpad pinch can supply `ctrlKey`
   without a keyboard event. These flags never mutate held-key state or survive
   into later events. Consumers retain ownership of 2D/3D pan and zoom policy.
@@ -63,7 +63,11 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
   that default. Held release dispatch runs in capture phase without preventing
   native editing; it must reach consumers even when an editor stops propagation.
   Blur, focus changes, composition start, hidden documents and host detach cancel
-  held state. Scene consumers must unregister and stop their own scheduled work
+  ordinary and held state plus ordinary chord timers. Window focus recovery also
+  resets keyboard state. Native keyboard and mouse modifier flags repair missed
+  releases before matching; a released Command chord clears swallowed keyups.
+  Native mouse click counts are available as optional `pointer.clickCount` for
+  semantic click-sequence admission. Scene consumers must unregister and stop their own scheduled work
   on disposal. Runtime reset attempts all cleanup even if cancellation throws.
 - `switchWatchedElement(element)` derives the element's owning `Window`. A
   target/document switch removes exact prior listeners before attaching the new

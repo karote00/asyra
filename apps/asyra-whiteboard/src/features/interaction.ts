@@ -19,6 +19,7 @@ export interface PointerIntent {
   screen: Point
   shift?: boolean
   pan?: boolean
+  clickCount?: number
   side?: ConnectionSide
   handle?: ResizeHandle
 }
@@ -54,7 +55,13 @@ export function registerBoardInteraction(
           }
 
           if (intent.kind === 'canvas') {
-            operations.begin(state, intent.screen, intent.shift, intent.pan)
+            operations.begin(
+              state,
+              intent.screen,
+              intent.shift,
+              intent.pan,
+              intent.clickCount
+            )
           } else if (intent.kind === 'connect') {
             operations.beginConnection(
               state,

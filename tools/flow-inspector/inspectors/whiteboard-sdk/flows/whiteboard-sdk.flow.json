@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 528,
+  "revision": 563,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -469,7 +469,9 @@
             "Core normalized non-passive wheel input zooms around the pointer for Ctrl/Meta pinch and pans otherwise. Camera changes remain local and available read-only; panels retain native scrolling. Hit testing consumes the projected polyline.",
             "Core Input System admits canvas/handle mouse input. Feature session state owns drag lifecycle; exceptions, Escape, tool/permission/history interruption restore previews and roll back. Sync external writes reject active gestures. Indexed full-containment marquee updates live and Shift unions the initial selection. Detached Feature tasks own clipboard/image I/O outside transactions and check abort before accepted-result writes.",
             "Physical Shift+Digit1 fits all rendered content using the shared zoom-fit utility and retained world/route/label data. One explicit command aggregates bounds once and changes only local Core camera properties; selection, tool, document, history and persistence stay unchanged. Read-only is allowed; empty or unavailable viewport is a no-op. Enlargement caps at 800%; manual zoom accepts finite positive scales and finite resulting camera positions so zoom-out remains outward after sub-percent fits.",
-            "Trackpad pinch inverts the browser logarithmic scale encoding with exp(-deltaY / 100); calculateZoomToCenter preserves the supplied local pointer anchor. Fit centers the rendered-content bounds on the full canvas; symmetric visible-control insets constrain scale only."
+            "Trackpad pinch inverts the browser logarithmic scale encoding with exp(-deltaY / 100); calculateZoomToCenter preserves the supplied local pointer anchor. Fit centers the rendered-content bounds on the full canvas; symmetric visible-control insets constrain scale only.",
+            "InputSystem clears ordinary and held keyboard state and timers on host blur, focus recovery, hidden document and detach. Native modifier flags reconcile missed releases before keyboard or pointer dispatch; browser Command interception cannot leave ordinary chords latched. Wheel pinch modifiers remain event-local.",
+            "An unmodified click on a multi-selected member narrows selection on release; dragging retains all selected members. Native click count preserves the initial click-sequence intent: a sequence begun to narrow selection cannot open text editing, while a fresh double click on an already sole-selected object may. Explicit text-edit commands remain available."
           ],
           "bypasses": [
             "Read-only and invalid commands reject; camera is local"
@@ -493,10 +495,13 @@
             "apps/asyra-whiteboard/src/config/pointer.ts",
             "packages/utils/src/constants/pointer.ts",
             "packages/input-system/src/__tests__/middle-pointer.test.ts",
-            "apps/asyra-whiteboard/src/common-apis/viewport.ts"
+            "apps/asyra-whiteboard/src/common-apis/viewport.ts",
+            "packages/input-system/src",
+            "packages/utils/src/types/input.ts"
           ],
           "specRefs": [
-            "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
+            "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
+            "docs/ai/framework/packages/input-system.md"
           ]
         },
         {
@@ -566,7 +571,8 @@
             "Selected-row views share stable snapshots and subscriptions; unrelated rows and draft keystrokes cause no selected-row reads",
             "Resolve bound-arrow routes with outward endpoint leads and orthogonal obstacle avoidance. Projected world obstacle and route influence bounds invalidate only affected arrows during pose previews, completion, cancel, undo and replay. Free arrows remain authored lines; enclosed bound ports produce an explicit blocked route. Containers do not obstruct their contents. New connection previews query the same routing producer without creating canonical nodes. Prepared arrow labels use measured fitted width; movement reuses that layout without measuring text again.",
             "Controller snapshots observe Core selection/publication channels and viewport observables; external writes and history update views without a second writable selection/camera owner.",
-            "Prepare native shape curves and sampled hit/pattern geometry once per kind/width/height/radius revision using Core curve sampling. Sample error is bounded at the supported maximum camera scale; camera, position and style changes do not rebuild local geometry."
+            "Prepare native shape curves and sampled hit/pattern geometry once per kind/width/height/radius revision using Core curve sampling. Sample error is bounded at the supported maximum camera scale; camera, position and style changes do not rebuild local geometry.",
+            "A detached endpoint outside an obstacle body can escape its routing-clearance envelope without being classified as blocked. Escape segments avoid actual bodies and route search retains obstacle clearance elsewhere; truly enclosed bound ports still return an explicit blocked route. The local spatial query remains the only obstacle source."
           ],
           "bypasses": [
             "Unrelated changes do not rebuild bindings"
@@ -593,7 +599,8 @@
             "apps/asyra-whiteboard/src/domain/text-layout.ts",
             "apps/asyra-whiteboard/src/controllers/board.ts",
             "apps/asyra-whiteboard/src/domain/shape-path.ts",
-            "apps/asyra-whiteboard/src/domain/outline.ts"
+            "apps/asyra-whiteboard/src/domain/outline.ts",
+            "apps/asyra-whiteboard/src/domain/routing-search.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-whiteboard/PRODUCT.md"
@@ -1284,424 +1291,400 @@
         "nodeId": "compose",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "c03188ef15aa4e98ecdcaf9341dc74592018efdf5e3daabe757beb3c23e4f263",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "binding": "2596d394ccc8c85440bf172b9f0adc39c3c54cf4e5da023ae392b53c4f29db86",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved compose owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T13:03:29.708Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
         "caseId": "whiteboard-compose-cases"
       },
       {
         "nodeId": "compose",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "a42cbe57c52562e629dba5ee607c38a1a135ce4388bb553bad9a952c734c2ac3",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "binding": "e351894fdd4e687e87ec18365bd18c580765601448c1c1466b4fde977728cde7",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved compose owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T13:03:29.713Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "35ca05eebefffd1d19dedb758f13b31c36cab56245f365a0f2b1b2057b128360",
-        "actor": "Codex - Whiteboard geometry owner",
         "status": "passed",
-        "summary": "Verified proportional pinch with pointer anchoring and full-canvas-centered fit through existing Core input and shared Design viewport utilities.",
+        "binding": "3a11d05ea24dd6f57480eadf17818684b4c0895b2db39f0bdf1abd88a7b1ea81",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Recovered interrupted physical input and separated member-click selection from text-edit admission.",
         "details": [
-          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
-          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
-          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
-          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
-          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
-          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
-          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
-          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T11:46:57.784Z",
-        "executionId": "whiteboard-geometry-2a3bcda70552",
-        "caseId": "intent-proof"
+        "at": "2026-12-02T13:03:29.721Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
+        "caseId": "whiteboard-intent-cases"
       },
       {
         "nodeId": "intent",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "f210a5e331f833a5e3a3f2ca0e3afb09fb9bc5f77185ec3cc02d24be745e1609",
-        "actor": "Codex - Whiteboard geometry owner",
         "status": "accepted",
-        "summary": "Verified proportional pinch with pointer anchoring and full-canvas-centered fit through existing Core input and shared Design viewport utilities.",
+        "binding": "c5dc33bd2433196f95539c11fbfb06b35d5275c63d4c79946f0492913dd2b86e",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Recovered interrupted physical input and separated member-click selection from text-edit admission.",
         "details": [
-          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
-          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
-          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
-          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
-          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
-          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
-          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
-          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T11:47:29.287Z"
+        "at": "2026-12-02T13:03:29.725Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "3feb0e01181199b9c204ff492abb70a13c1485ca5f7ec535df9245e04199cdaf",
-        "actor": "Codex - Whiteboard follow-up owner",
         "status": "passed",
-        "summary": "App, direct Render and installed SDK gates preserve accepted behavior and verify the navigation/fill contract on the declared source.",
+        "binding": "abfd0bc2a3b3f8137581fbfc972ea423aac82249b7811125a7161899b74e8f36",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved write owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
-          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
-          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
-          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
-          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
-          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
-          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
-          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T09:22:57.850Z",
-        "executionId": "whiteboard-navigation-fill-4db22eaaf643",
+        "at": "2026-12-02T13:03:29.732Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
         "caseId": "whiteboard-write-cases"
       },
       {
         "nodeId": "write",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "c78839fe67c4b095a7d9d63d9220e6f5e9833f40260fc1d5cc8df183b4282ae4",
-        "actor": "Codex - Whiteboard follow-up owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs/outputs, conditions, bypasses, allowed/forbidden contributors, implementation boundaries and work lifetime; no App repair of Render state.",
+        "binding": "268e3bc66c954495e50fa871ea4bd6b2e57cfe71385310b8ca8a6e3abce9b956",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved write owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source SHA-256: 4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d; exact file inventory: tmp/whiteboard-navigation-fill/source.json.",
-          "146 App unit tests, 55 Chrome App E2E cases, 281 Render unit tests and 20 installed SDK consumer cases pass on this source.",
-          "Fill visibility retains independent color/opacity through one Undo entry, portable storage/reload and mixed selection; read-only and disposed writes reject. No geometry/label rebuild is introduced by visibility edits.",
-          "Closed object navigation subscribes only to retained IDs; open navigation retains off-screen reveal, empty/read-only behavior, bounded 320px layout, keyboard dismissal and focus restoration.",
-          "Formal canvas pixel checks exposed a stale Framework pending-flush marker after loaded projection resync. A focused Render regression failed first; the pending layer now retires that marker without drawing or rereading canonical nodes, then schedules and coalesces subsequent edits normally.",
-          "Canvas pixels are verified before export through hide, Undo, reload and show; PNG center color is independently verified. Reviewed six live App screenshots at 1440x1000 and 320x568 from APP_URL http://127.0.0.1:5198.",
-          "App/SDK/Render builds, types, scoped lint, naming, task preflight and generated documentation checks pass. Security audit passes with recorded transitive findings and no direct-dependency findings.",
-          "Evidence: tmp/whiteboard-navigation-fill/app-unit.log, app-e2e-final.log, render-unit-final.log, sdk-consumers.log, visual-review.json; App test-results screenshots. No physical-trackpad or new 40000-object qualification claimed. No push or publication performed."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T09:22:57.855Z"
+        "at": "2026-12-02T13:03:29.736Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "d5d81e0874a876dc241896ec219ae67cefddc006584ec0aaadc13dcb6fa39feb",
-        "actor": "Codex - Whiteboard geometry owner",
         "status": "passed",
-        "summary": "Verified retained curve preparation, Core adaptive sampling, work reuse and scoped invalidation.",
+        "binding": "5e0f5b361e005aedae60742867b09b2eb2de55d43cac190b5f18efce645e4a8f",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Routed detached endpoints out of clearance without crossing actual bodies; preserved local projection reuse.",
         "details": [
-          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
-          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
-          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
-          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
-          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
-          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
-          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
-          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T11:46:57.792Z",
-        "executionId": "whiteboard-geometry-2a3bcda70552",
-        "caseId": "project-proof"
+        "at": "2026-12-02T13:03:29.743Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
+        "caseId": "whiteboard-project-cases"
       },
       {
         "nodeId": "project",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "1083cf31866668eb8b14c8fef3547c125e1ae045ad6c34e469f5362cf93a1b72",
-        "actor": "Codex - Whiteboard geometry owner",
         "status": "accepted",
-        "summary": "Verified retained curve preparation, Core adaptive sampling, work reuse and scoped invalidation.",
+        "binding": "671cce1586d6600ebe831303f5439fcf64d46154c033214478d0afa95acdb49d",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Routed detached endpoints out of clearance without crossing actual bodies; preserved local projection reuse.",
         "details": [
-          "Source SHA-256: 2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3; exact inventory: tmp/whiteboard-interaction-polish/source.json.",
-          "Reference review: Design viewport APIs, Preset rectangle/oval/vector strategies and selection overlay. Reuse calculateZoomFit/calculateZoomToCenter, Core Input System/Feature registration, RenderGraphics and Core adaptive curve/OverlayCanvas APIs.",
-          "Test-first evidence: asymmetric fit, weak pinch scale, corner chord error, missing selection registration and Render selection invalidation fail before owner corrections. Microscopy rejects native engine curve faceting at 800%; retained Core-adaptive samples fix fill/stroke/export without engine-specific patches. Missing contour data never invents bounds.",
-          "158 App units, 284 Render units, 427 Preset units, 61 Chrome App E2E cases and 20 clean installed SDK consumer cases pass on the final production source. Formal logs are retained in tmp/whiteboard-interaction-polish.",
-          "Geometry is retained per shape revision; camera updates and unchanged frames do not rebuild contours or routes. Core selection projection schedules changed membership, while repeated or missing membership is silent. Registered App overlays replace duplicate DOM and aggregate selection bounds.",
-          "App/SDK and Render builds, scoped lint/types, naming, task preflight and generated docs checks pass. Dependency audit passes with transitive-only findings; dependencies are unchanged.",
-          "Reviewed desktop/narrow screenshots and 800% corner microscope crops at DPR 1/2. Six zoom/DPR configurations verify all four corners. Local 10000-object browser measurements: import 4612ms, edit 104ms, recovery 3785ms. No new 40000-object or physical trackpad qualification.",
-          "Live preview is http://127.0.0.1:5198, PID 46859. No SDK publication, website deployment or remote Git delivery."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T11:47:29.294Z"
+        "at": "2026-12-02T13:03:29.747Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "84dfe2b915203592add8942102c239709c3ec6f2d18b90c93fdb1db980cb53a5",
-        "actor": "Codex - Whiteboard selection owner",
-        "summary": "Verified persistent multi-selection bounds with preserved individual contours and geometry reuse.",
+        "binding": "83d76c7ea00c89147eedeac09054c8f128cac1947649cdffe67cbb2274e8e7bc",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Verified arrow preview/settlement and single/collective selection feedback in the live App.",
         "details": [
-          "Source SHA-256: 79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3; exact inventory: tmp/whiteboard-multi-selection/source.json.",
-          "User confirmed the missing behavior is the collective bounds selection box for marquee, Shift-click and select-all. Baseline per-contour tests passed; strengthened exact bounds and 2 CSS-pixel assertions failed before the fix.",
-          "Reuse Design/Preset selection presentation through the registered Core overlay. Retain real contours and cache collective world bounds by selection/geometry revision; camera-only and 1,000 unchanged updates do not rebuild bounds.",
-          "Passed 158 App units, 67 App browser cases (15 initial passing cases plus 52 after fixing a stale header expectation), and 20 installed SDK consumer cases. App/SDK builds, lint, naming, public-doc and formatting checks passed.",
-          "Browser checks cover three selection inputs, pointer release, pan/zoom, deselection, Undo, read-only, DPR 1/2, and mixed 100/1,000/10,000-object boards. Reviewed real screenshots at 100% and 150%; original contours remain and the collective box is visible.",
-          "Evidence logs and screenshots: tmp/whiteboard-multi-selection/. No Framework APIs, selection commands, transactions, exports or persistence contracts changed."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T12:30:05.379Z",
-        "executionId": "multi-selection-79dc4914f9a4",
-        "caseId": "collective-selection-feedback"
+        "at": "2026-12-02T13:03:29.755Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
+        "caseId": "whiteboard-present-cases"
       },
       {
         "nodeId": "present",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "17d89772dc980ed4c96476687cca9dbfba7baa09c464b6c9ef7fc6478206b395",
-        "actor": "Codex - Whiteboard selection owner",
-        "summary": "Verified persistent multi-selection bounds with preserved individual contours and geometry reuse.",
+        "binding": "d63f96d22bc60b8d7217dd04b02d7a18cd3dc9e3f91395c63d0da5bea9d7027f",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Verified arrow preview/settlement and single/collective selection feedback in the live App.",
         "details": [
-          "Source SHA-256: 79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3; exact inventory: tmp/whiteboard-multi-selection/source.json.",
-          "User confirmed the missing behavior is the collective bounds selection box for marquee, Shift-click and select-all. Baseline per-contour tests passed; strengthened exact bounds and 2 CSS-pixel assertions failed before the fix.",
-          "Reuse Design/Preset selection presentation through the registered Core overlay. Retain real contours and cache collective world bounds by selection/geometry revision; camera-only and 1,000 unchanged updates do not rebuild bounds.",
-          "Passed 158 App units, 67 App browser cases (15 initial passing cases plus 52 after fixing a stale header expectation), and 20 installed SDK consumer cases. App/SDK builds, lint, naming, public-doc and formatting checks passed.",
-          "Browser checks cover three selection inputs, pointer release, pan/zoom, deselection, Undo, read-only, DPR 1/2, and mixed 100/1,000/10,000-object boards. Reviewed real screenshots at 100% and 150%; original contours remain and the collective box is visible.",
-          "Evidence logs and screenshots: tmp/whiteboard-multi-selection/. No Framework APIs, selection commands, transactions, exports or persistence contracts changed."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T12:30:05.384Z"
+        "at": "2026-12-02T13:03:29.758Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "72e7c3ba81bb2e84c0c6fb5fe4105cb5b4682830afee6db25a722a9c89642a71",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "binding": "4040172a08848d7e0babf8617cae37ada18467f7b2884aadb8277caf6940e019",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved persist owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T13:03:29.766Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
         "caseId": "whiteboard-persist-cases"
       },
       {
         "nodeId": "persist",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "704d6bde53b40cf7a2d32182efff85a646631759f303528bf46c938a33e1c72e",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "binding": "b9964e99e6c05b2f73e88287d633b16f64c499fcab0e8e9ffa421be9e358f99d",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved persist owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T13:03:29.770Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "273e747d8b3602ce11497754fa050a8b55a549c7551153c835f6bb39542abec3",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "binding": "b2123c9e0b29295d29dbed520458b5bea44bba22e4e2d9b009e3d0f09bedc48c",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved sync owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T13:03:29.777Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
         "caseId": "whiteboard-sync-cases"
       },
       {
         "nodeId": "sync",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "6bb82ae195f3e176935f71574c5510aa3aead1d4bfa34b5f6c005ee181acab47",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "binding": "049766d3819d5c60eadfae3e3f8676e06e1e1330b2209fb87ac748c920d5e5f5",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved sync owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T13:03:29.781Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "6d934ed19e31f71634c9218c64e1b42abf5c443e349c9cafbbe202190c839995",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "binding": "fcc006553c12513bddffe69cbb26b104a91fdbc8693aee0691cd590c0c7e3704",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved apply owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T13:03:29.788Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
         "caseId": "whiteboard-apply-cases"
       },
       {
         "nodeId": "apply",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "db748953edfc8d6d5f519d007d651d4bc9436406f99517cfe8d90d0bdf3cbc36",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "binding": "496642398e9481c5648923ba110ece7351d6f7421b8f6c31d68bd219717a8911",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved apply owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T13:03:29.792Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "7df62122d53e436f8a5c6eb79c60111fa6f9990f434a69f17869fc27aadcd0b0",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "binding": "9ea2f33fa1d80d6a5341a3bdd282cf78c9046f997dd2420d87901a3541739077",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved dispose owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T13:03:29.800Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
         "caseId": "whiteboard-dispose-cases"
       },
       {
         "nodeId": "dispose",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "e0b547032ce0381ff749f94456edf795750a52b3ce1ddc2ec6cc68633a66a749",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "binding": "05ef6db70e5d7baf349039c1932dd2b1f25fd26926011794f970fc8e28518234",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved dispose owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T13:03:29.805Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "8751ca400b4dd38f700ba7123209fd6aa16a508b4ffff319d07621dd39ea11bc",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Applicable App, installed SDK and direct Framework cases pass on the declared source.",
+        "binding": "eaf43667d41033b272cc7714979a7eb22bbf04d131cd1e6981ea90ae2021bb83",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved assets owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z",
-        "executionId": "whiteboard-framework-f6fb466a531b",
+        "at": "2026-12-02T13:03:29.813Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
         "caseId": "whiteboard-assets-cases"
       },
       {
         "nodeId": "assets",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "d32a66dfe1b1c1a13f3d6d7322897bea8a73da6e6e8950f02e7468dff5ec9b39",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed exact owner inputs, outputs, conditions, bypasses, allowed/forbidden contributors, implementation and failure/lifetime boundaries; accepted behavior preserved.",
+        "binding": "8abe1404f0a4bf6107fd1d8df8f4da13a0e863c8776647789da9f352bbec6d72",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Preserved assets owner behavior through existing App and installed SDK scenarios on the reviewed source.",
         "details": [
-          "Source: f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875",
-          "App: 138 unit tests including first-layout native selection, and 52 Chrome E2E cases; SDK: 20 clean installed Chrome consumer cases across five roles.",
-          "Framework: 105 utils, 42 Input System and 21 direct Design consumer tests.",
-          "App/SDK builds, TypeScript, scoped lint, naming, generated guide and task preflight pass. Security audit passes with recorded transitive cross-spawn finding.",
-          "Visual review: live APP_URL http://127.0.0.1:5198; 1440x1000 and 320px; 100%/144%; live marquee exact final corner and clear; direct connector and endpoint replacement; third-obstacle routing; packed example. Screenshot review is separate from automated assertions.",
-          "No physical trackpad, Safari/Firefox or new 40000-object qualification claimed.",
-          "Logs: tmp/framework-alignment/app-unit-readiness.log, app-e2e-readiness.log, commercial-docs-consumers.log, source.json; screenshots: apps/asyra-whiteboard/test-results and tmp/whiteboard/consumers/results.json."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-01T18:56:38.218Z"
+        "at": "2026-12-02T13:03:29.817Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "cef45278af32b30058644739fc96a2e59f2f1d7ab1afb94273cf1b83c99b2199",
-        "actor": "Codex - Whiteboard selection owner",
-        "summary": "Verified persistent multi-selection bounds with preserved individual contours and geometry reuse.",
+        "binding": "01e6855174e55cc81a7aab39542d8a73958515647a9d15d2de6c0d65bd998341",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Verified the three reported interaction failures and preserved the complete existing Whiteboard browser contract.",
         "details": [
-          "Source SHA-256: 79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3; exact inventory: tmp/whiteboard-multi-selection/source.json.",
-          "User confirmed the missing behavior is the collective bounds selection box for marquee, Shift-click and select-all. Baseline per-contour tests passed; strengthened exact bounds and 2 CSS-pixel assertions failed before the fix.",
-          "Reuse Design/Preset selection presentation through the registered Core overlay. Retain real contours and cache collective world bounds by selection/geometry revision; camera-only and 1,000 unchanged updates do not rebuild bounds.",
-          "Passed 158 App units, 67 App browser cases (15 initial passing cases plus 52 after fixing a stale header expectation), and 20 installed SDK consumer cases. App/SDK builds, lint, naming, public-doc and formatting checks passed.",
-          "Browser checks cover three selection inputs, pointer release, pan/zoom, deselection, Undo, read-only, DPR 1/2, and mixed 100/1,000/10,000-object boards. Reviewed real screenshots at 100% and 150%; original contours remain and the collective box is visible.",
-          "Evidence logs and screenshots: tmp/whiteboard-multi-selection/. No Framework APIs, selection commands, transactions, exports or persistence contracts changed."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T12:30:05.389Z",
-        "executionId": "multi-selection-79dc4914f9a4",
+        "at": "2026-12-02T13:03:29.826Z",
+        "executionId": "interaction-recovery-319e3ba25d91",
         "caseId": "whiteboard-integrated-release"
       },
       {
@@ -1709,18 +1692,18 @@
         "criterionId": "product",
         "kind": "manual",
         "status": "accepted",
-        "binding": "b889393994530385becb1ba5575457f835cdf26227243ed7eef9feef9366a295",
-        "actor": "Codex - Whiteboard selection owner",
-        "summary": "Verified persistent multi-selection bounds with preserved individual contours and geometry reuse.",
+        "binding": "2bff5f1dbd2da140dbc316153b81eea5aca11f6962c0dffe1b06ce06e58101de",
+        "actor": "Codex - Whiteboard interaction owner",
+        "summary": "Verified the three reported interaction failures and preserved the complete existing Whiteboard browser contract.",
         "details": [
-          "Source SHA-256: 79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3; exact inventory: tmp/whiteboard-multi-selection/source.json.",
-          "User confirmed the missing behavior is the collective bounds selection box for marquee, Shift-click and select-all. Baseline per-contour tests passed; strengthened exact bounds and 2 CSS-pixel assertions failed before the fix.",
-          "Reuse Design/Preset selection presentation through the registered Core overlay. Retain real contours and cache collective world bounds by selection/geometry revision; camera-only and 1,000 unchanged updates do not rebuild bounds.",
-          "Passed 158 App units, 67 App browser cases (15 initial passing cases plus 52 after fixing a stale header expectation), and 20 installed SDK consumer cases. App/SDK builds, lint, naming, public-doc and formatting checks passed.",
-          "Browser checks cover three selection inputs, pointer release, pan/zoom, deselection, Undo, read-only, DPR 1/2, and mixed 100/1,000/10,000-object boards. Reviewed real screenshots at 100% and 150%; original contours remain and the collective box is visible.",
-          "Evidence logs and screenshots: tmp/whiteboard-multi-selection/. No Framework APIs, selection commands, transactions, exports or persistence contracts changed."
+          "Source SHA-256: 319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927; inventory: tmp/whiteboard-input-routing/source.json.",
+          "Formal regressions failed before production changes: interrupted ordinary keys/timers, stale wheel modifiers, detached endpoints inside routing clearance, and narrowing multi-selection without opening text editing.",
+          "Passed 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design selection/text/movement unit cases, all 72 Whiteboard browser cases, and 20 installed Whiteboard SDK consumer cases. App and Design types/production builds, SDK build, scoped lint, naming and public-doc checks passed.",
+          "Existing browser scenarios preserve cancellation, Undo, read-only, persistence, sync, export, DPR 1/2 and mixed 100/1,000/10,000-object operation. The 10,000-object run measured import 4509ms, acknowledged edit 94ms and recovery 3597ms; unchanged formal budgets passed.",
+          "Inspected live APP_URL http://127.0.0.1:5198/ screenshots at 1440x1000 and 100% zoom: detached endpoint preview/settlement stays visible outside the bodies; narrowing selects one shape without a dialog. Browser tests simulate swallowed keyups, not the macOS screenshot application.",
+          "Bounded review preserves Core input/Feature/transaction ownership and one shared projected route. Routing search was split without changing its search semantics; clearance escape uses local obstacle queries, with no fallback line or scene scan. Evidence: tmp/whiteboard-input-routing/."
         ],
-        "at": "2026-12-02T12:30:05.395Z"
+        "at": "2026-12-02T13:03:29.830Z"
       }
     ],
     "notes": [],
@@ -1728,47 +1711,47 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "intent",
-        "revision": "2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "write",
-        "revision": "4db22eaaf6439b3d822d62641da868f7bd5e46425b7bfb5b8d4d6adfc411bf0d"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "project",
-        "revision": "2a3bcda70552858ec970154b9753a617cc29e446c5025c44908d1bf9e5ae1dc3"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "present",
-        "revision": "79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "persist",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "sync",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "apply",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "dispose",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "assets",
-        "revision": "f6fb466a531b7ff214ab2c1a966ec13cb1097b1c388c741e4a1e0728db72b875"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       },
       {
         "nodeId": "integration",
-        "revision": "79dc4914f9a4623c42be28efcbd057369b10e835ff3be52546f7edf79779a5f3"
+        "revision": "319e3ba25d91b2161552bcacd0777e83818bae22ac74a569992d7b22fc290927"
       }
     ],
     "warnings": []

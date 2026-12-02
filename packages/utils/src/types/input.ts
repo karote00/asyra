@@ -44,6 +44,8 @@ export interface WheelEventData {
 }
 
 export interface PointerEventData {
+  /** Native mouse click count for semantic click-sequence admission. */
+  clickCount?: number
   clientX: number
   clientY: number
   deltaX: number

@@ -161,7 +161,7 @@ class InputSystem {
         this.browserListener(this.hiddenKeyboard)
       )
     )
-    attempt(this.cancelHeldKeyboard)
+    attempt(this.cancelKeyboard)
   }
 
   private addPointerListeners(target: Window | HTMLElement): void {
@@ -184,9 +184,10 @@ class InputSystem {
       ['keydown', this.browserListener(this.handleKeyDown as EventListener)],
       ['keyup', this.browserListener(this.releaseKey as EventListener), true],
       ['keyup', this.browserListener(this.handleKeyUp as EventListener)],
-      ['blur', this.browserListener(this.cancelHeldKeyboard)],
-      ['focusin', this.browserListener(this.cancelHeldKeyboard)],
-      ['compositionstart', this.browserListener(this.cancelHeldKeyboard)]
+      ['blur', this.browserListener(this.cancelKeyboard)],
+      ['focus', this.browserListener(this.cancelKeyboard)],
+      ['focusin', this.browserListener(this.cancelKeyboard)],
+      ['compositionstart', this.browserListener(this.cancelKeyboard)]
     ]
   }
 
@@ -335,11 +336,12 @@ class InputSystem {
   }
 
   private handleKeyDown = (event: KeyboardEvent) => {
+    this.synchronizeModifiers(event)
     const key = this.keyMap.mapKey(event.code)
     const interested = this.hasHeldInterest(key)
 
     if (event.isComposing) {
-      this.cancelHeldKeyboard()
+      this.cancelKeyboard()
     } else {
       if (key && !this.keyMap.isModifierKeys(key)) {
         this.heldKeyboardKeys.add(key)
@@ -370,10 +372,14 @@ class InputSystem {
   // Release bookkeeping must survive editors stopping event propagation.
   // Capture publishes opted-in held releases only; ordinary chord dispatch stays in bubble phase.
   private releaseKey = (event: KeyboardEvent, notifyHeld = true) => {
+    this.synchronizeModifiers(event)
     const key = this.keyMap.mapKey(event.code)
 
     if (key) {
-      this.activeKeys.delete(key)
+      if (!this.keyMap.isModifierKeys(key)) {
+        this.activeKeys.delete(key)
+      }
+
       this.clearTimer(key)
       if (notifyHeld) {
         this.heldKeyboardKeys.delete(key)
@@ -480,7 +486,14 @@ class InputSystem {
     return accepted
   }
 
-  private cancelHeldKeyboard = () => {
+  private cancelKeyboard = () => {
+    for (const key of this.activeKeys) {
+      if (!POINTER_KEYS.has(key)) {
+        this.activeKeys.delete(key)
+        this.clearTimer(key)
+      }
+    }
+
     if (!this.heldKeyboardKeys.size) {
       return
     }
@@ -489,13 +502,34 @@ class InputSystem {
     this.dispatchHeldKeyboard(null, undefined, 'cancel')
   }
 
+  private synchronizeModifiers(event: KeyboardEvent | MouseEvent) {
+    // Browsers can swallow the remaining keyups of an OS Command shortcut.
+    if (this.activeKeys.has('Meta') && !event.metaKey) {
+      this.cancelKeyboard()
+    }
+
+    for (const [key, down] of [
+      ['Shift', event.shiftKey],
+      ['Ctrl', event.ctrlKey],
+      ['Alt', event.altKey],
+      ['Meta', event.metaKey]
+    ] as const) {
+      if (down) {
+        this.activeKeys.add(key)
+      } else {
+        this.activeKeys.delete(key)
+      }
+    }
+  }
+
   private hiddenKeyboard = () => {
     if (this.browserHost?.document.hidden) {
-      this.cancelHeldKeyboard()
+      this.cancelKeyboard()
     }
   }
 
   private handleMouseDown = (event: MouseEvent) => {
+    this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
     }
@@ -513,12 +547,14 @@ class InputSystem {
       this.checkCombinations(InputType.POINTER, {
         ...DefaultPointerEventData,
         ...this._startPos,
+        clickCount: event.detail,
         button
       })
     }
   }
 
   private handleMouseUp = (event: MouseEvent) => {
+    this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
     }
@@ -534,6 +570,7 @@ class InputSystem {
         ...DefaultPointerEventData,
         clientX: event.clientX,
         clientY: event.clientY,
+        clickCount: event.detail,
         button
       })
 
@@ -543,6 +580,7 @@ class InputSystem {
   }
 
   private handleMouseMove = (event: MouseEvent) => {
+    this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
     }
@@ -586,6 +624,7 @@ class InputSystem {
   }
 
   private handleDoubleClick = (event: MouseEvent) => {
+    this.synchronizeModifiers(event)
     if (this.pointerInputBlocked) {
       return
     }
@@ -598,6 +637,7 @@ class InputSystem {
       ...DefaultPointerEventData,
       clientX: event.clientX,
       clientY: event.clientY,
+      clickCount: event.detail,
       button
     })
 
@@ -733,7 +773,7 @@ class InputSystem {
 
       // Trackpad pinch supplies ctrlKey on the wheel event without a keydown.
       // Keep these modifiers local to this event; never latch them into keys.
-      const modifiers = new Set(this.getActiveModifiers(this.activeKeys))
+      const modifiers = new Set<ModifierKey>()
 
       if (event.ctrlKey) {
         modifiers.add(ModifierKey.CTRL)

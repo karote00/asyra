@@ -38,6 +38,9 @@ support promise. Keyboard access and IME-safe text editing are v1 requirements. 
 Core Input System physical keys and Feature execution, independent of the text
 input layout. Editable fields, contenteditable surfaces and modal controls retain
 native editing; releasing or holding a tool key must not dispatch another switch.
+Blur, focus recovery, hidden documents and host detach clear ordinary and held
+keyboard state through InputSystem. Native event modifier flags repair swallowed
+releases; no second key press is required after an intercepted OS shortcut.
 Use English and Traditional Chinese IME cases. The object count is announced to
 assistive technology; this alone does not provide screen-reader canvas parity.
 
@@ -51,6 +54,10 @@ assistive technology; this alone does not provide screen-reader canvas parity.
 - Read-only mode rejects mutations through both UI and programmatic commands;
   it permits camera navigation, selection and export. Server permissions remain
   authoritative for collaboration; hiding a toolbar is not authorization.
+- Clicking a multi-selected member without Shift narrows selection on release;
+  dragging preserves the selected group. A double-click sequence begun to narrow
+  selection does not open the text editor. A fresh double click on an already
+  sole-selected object edits its label; explicit Edit text remains available.
 - Sticky notes own text, color and explicit dimensions. v1 uses plain text with
   wrapping; no implicit auto-resize during typing. Overflow policy must remain
   consistent in editor, render and export and is decided in phase P0.
@@ -64,6 +71,9 @@ assistive technology; this alone does not provide screen-reader canvas parity.
   obstacles to their contents. Routing refreshes during target or obstacle move,
   resize and rotation, including preview, cancellation, undo and replay. An
   enclosed bound port exposes a blocked route instead of crossing another body.
+  A detached endpoint outside a body may escape its routing-clearance envelope
+  through a cardinal lead that avoids actual bodies, including overlapping
+  clearance envelopes. Remaining route segments keep normal obstacle clearance.
 - A selected bindable object exposes four screen-sized connection handles. Drag
   from a handle to another object to create a bound arrow without changing tools;
   release on empty canvas for a free endpoint. A click, return to the source,

@@ -1,5 +1,71 @@
 # Unreleased decisions
 
+## 2026-12-02 - Interrupted input, connector clearance and selection intent
+
+Standalone follow-up to `5161313b8`, bounded to three reported failures. Reuse
+Design's physical input, Feature gesture settlement and text-edit admission
+patterns. Discovery is limited to Core InputSystem normalization/lifecycle,
+Whiteboard endpoint routing/selection interaction, their direct consumers and
+existing Design selection/text references. Preserve real obstacle avoidance,
+explicit text editing, multi-object dragging, Undo, persistence and read-only mode.
+
+Owner steps, reviewed before production changes:
+
+1. Intent - InputSystem must clear ordinary and held keyboard state/timers when
+   the host loses focus, becomes hidden or detaches. Native modifier flags repair
+   missed modifier releases before later dispatch. Preserve held alternatives,
+   pointer ownership, editable fields and event-local trackpad pinch. Add optional
+   native click-count metadata to the typed pointer contract so the App can
+   distinguish a multi-selection narrowing click sequence from text editing.
+2. Project - routeConnection owns endpoint escape from obstacle clearance zones.
+   A free endpoint outside a body must not be blocked solely by routing clearance;
+   retain avoidance of the actual body and genuine enclosed-bound-port failures.
+   Consume the existing local obstacle query; no scene scan or fallback line.
+3. Intent - retain a multi-selection while dragging, but settle an unmodified
+   click on one member to that member. Native click-sequence admission suppresses
+   the double-click text popup when the sequence began as multi-selection
+   narrowing. Explicit Edit text remains available, and a later double-click on
+   an already selected object edits normally. Feature sessions own gestures;
+   session-scoped interaction operations retain admission across the native click
+   sequence.
+
+Scope: InputSystem/typed pointer metadata, App routing/interaction/pointer
+adapters, direct formal tests and current package/App/flow docs. No new dependency,
+new selection transform feature, unrelated App cleanup, publication or remote
+operation. Prove all three failures in formal regressions before implementation.
+Run each owner slice's tests, then InputSystem/Core input contracts, App units/E2E,
+Design selection/text tests and type/build checks, Whiteboard SDK build/installed
+consumers, naming/lint/docs and live visual review. Finish with a clean local commit
+and leave the existing preview available.
+
+The new formal regressions failed first: nine interrupted-input cases, one stale
+wheel-modifier case, eleven clearance-routing cases, and three selection-click
+cases. InputSystem now clears keyboard state/timers and reconciles native flags;
+wheel modifiers remain event-local. The shared route producer considers cardinal
+escape leads through padding while rejecting segments through actual bodies.
+Path search is split into `routing-search.ts`; consumers still share one route.
+Selection narrows at gesture settlement and click-count admission prevents the
+same native double-click sequence from unexpectedly opening the label editor.
+
+Validation: 52 InputSystem, 14 Core lifecycle, 175 Whiteboard and 23 focused Design
+selection/text/movement unit cases pass. All 72 Whiteboard browser cases pass,
+including interrupted shortcuts, three multi-selection methods, endpoint preview,
+Undo, cancellation, read-only, DPR 1/2 and mixed 100/1,000/10,000-object scenarios.
+App/Design type and production builds and 20 installed Whiteboard SDK consumer
+cases pass. Scoped lint, naming and public-doc freshness checks pass. The dependency
+audit passes with existing transitive findings and no direct dependency findings.
+The Design package-wide entry was broader than this fix and initially lacked
+built dependencies; validation uses its four directly affected Vitest files and
+rebuilt declared dependencies for types/build, without changing unrelated owners.
+
+Visual review used the live `APP_URL` at `http://127.0.0.1:5198/`, 1440x1000,
+100% zoom, with actual selected arrow/shape overlays. Inspected preview/settled
+arrow and narrowed-selection screenshots from `interaction-recovery.spec.ts`;
+the route remains visible outside both bodies and selection does not open a
+text popup. Logs, source inventory and screenshots are retained under
+`tmp/whiteboard-input-routing/`. This proves browser-event recovery with omitted
+keyup events; it does not claim automation of the macOS screenshot interface.
+
 ## 2026-12-02 - Persistent multi-selection feedback
 
 Standalone bug fix after `633db9803`. Baseline marquee and select-all tests pass,

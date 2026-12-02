@@ -3,8 +3,14 @@ import type { Anchor, BoardNode, Point } from './model'
 import { worldBounds } from './bounds'
 import { expandBounds } from './bounds-index'
 
-const CLEARANCE = 16
-const EPSILON = 1e-7
+import {
+  CLEARANCE,
+  EPSILON,
+  inside,
+  crossesObstacle,
+  orthogonalPath
+} from './routing-search'
+export { crossesObstacle } from './routing-search'
 
 export interface ConnectionObstacle {
   id: string
@@ -28,42 +34,6 @@ export function pathBounds(points: readonly Point[]): Rect {
     y = Math.min(...ys)
 
   return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
-}
-
-function inside(p: Point, r: Rect) {
-  return (
-    p.x > r.x + EPSILON &&
-    p.x < r.x + r.width - EPSILON &&
-    p.y > r.y + EPSILON &&
-    p.y < r.y + r.height - EPSILON
-  )
-}
-
-export function crossesObstacle(a: Point, b: Point, r: Rect): boolean {
-  let lo = 0,
-    hi = 1
-
-  for (const [start, delta, min, max] of [
-    [a.x, b.x - a.x, r.x + EPSILON, r.x + r.width - EPSILON],
-    [a.y, b.y - a.y, r.y + EPSILON, r.y + r.height - EPSILON]
-  ] as const) {
-    if (Math.abs(delta) < EPSILON) {
-      if (start <= min || start >= max) {
-        return false
-      }
-    } else {
-      const t1 = (min - start) / delta,
-        t2 = (max - start) / delta
-
-      lo = Math.max(lo, Math.min(t1, t2))
-      hi = Math.min(hi, Math.max(t1, t2))
-      if (hi <= lo) {
-        return false
-      }
-    }
-  }
-
-  return hi > lo && hi > EPSILON && lo < 1 - EPSILON
 }
 
 function lead(
@@ -110,202 +80,6 @@ function lead(
   const distance = Math.max(0, Math.min(tx, ty))
 
   return { x: point.x + dx * distance, y: point.y + dy * distance }
-}
-
-interface SearchEntry {
-  key: number
-  x: number
-  y: number
-  direction: number
-  cost: number
-  rank: number
-}
-
-function orthogonalPath(
-  start: Point,
-  end: Point,
-  obstacles: readonly ConnectionObstacle[]
-): Point[] | null {
-  if (obstacles.some((o) => inside(start, o.bounds) || inside(end, o.bounds))) {
-    return null
-  }
-
-  const xs = [
-    ...new Set([
-      start.x,
-      end.x,
-      ...obstacles.flatMap((o) => [o.bounds.x, o.bounds.x + o.bounds.width])
-    ])
-  ].sort((a, b) => a - b)
-  const ys = [
-    ...new Set([
-      start.y,
-      end.y,
-      ...obstacles.flatMap((o) => [o.bounds.y, o.bounds.y + o.bounds.height])
-    ])
-  ].sort((a, b) => a - b)
-  const costs = new Map<number, number>(),
-    previous = new Map<number, number>()
-  const entries = new Map<number, SearchEntry>()
-  const heap: SearchEntry[] = []
-
-  const key = (x: number, y: number, direction: number) =>
-    (y * xs.length + x) * 3 + direction
-
-  const push = (entry: SearchEntry) => {
-    heap.push(entry)
-    let i = heap.length - 1
-
-    while (i > 0) {
-      const parent = Math.floor((i - 1) / 2),
-        value = heap[parent]
-
-      if (!value || value.rank <= entry.rank) {
-        break
-      }
-
-      heap[i] = value
-      i = parent
-    }
-
-    heap[i] = entry
-  }
-
-  const pop = () => {
-    const first = heap[0],
-      last = heap.pop()
-
-    if (heap.length && last) {
-      let i = 0
-
-      while (i * 2 + 1 < heap.length) {
-        let child = i * 2 + 1
-        const right = heap[child + 1],
-          left = heap[child]
-
-        if (right && left && right.rank < left.rank) {
-          child++
-        }
-
-        const next = heap[child]
-
-        if (!next || next.rank >= last.rank) {
-          break
-        }
-
-        heap[i] = next
-        i = child
-      }
-
-      heap[i] = last
-    }
-
-    return first
-  }
-
-  const vertex = (ix: number, iy: number): Point => {
-    const x = xs[ix],
-      y = ys[iy]
-
-    if (x === undefined || y === undefined) {
-      throw new Error('Missing connection vertex')
-    }
-
-    return { x, y }
-  }
-
-  const initial = {
-    x: xs.indexOf(start.x),
-    y: ys.indexOf(start.y),
-    direction: 2,
-    cost: 0,
-    rank: 0,
-    key: 0
-  }
-
-  initial.key = key(initial.x, initial.y, initial.direction)
-  costs.set(initial.key, 0)
-  entries.set(initial.key, initial)
-  push(initial)
-  while (heap.length) {
-    const current = pop()
-
-    if (!current || current.cost !== costs.get(current.key)) {
-      continue
-    }
-
-    const a = vertex(current.x, current.y)
-
-    if (a.x === end.x && a.y === end.y) {
-      const result = [end]
-      let cursor = current.key
-
-      while (previous.has(cursor)) {
-        const parent = previous.get(cursor)
-        const entry = parent === undefined ? undefined : entries.get(parent)
-
-        if (!entry) {
-          throw new Error('Incomplete connection path')
-        }
-
-        result.push(vertex(entry.x, entry.y))
-        cursor = entry.key
-      }
-
-      return result.reverse()
-    }
-
-    for (const [dx, dy, direction] of [
-      [-1, 0, 0],
-      [1, 0, 0],
-      [0, -1, 1],
-      [0, 1, 1]
-    ] as const) {
-      const ix = current.x + dx,
-        iy = current.y + dy
-      const x = xs[ix],
-        y = ys[iy]
-
-      if (x === undefined || y === undefined) {
-        continue
-      }
-
-      const b = { x, y }
-
-      if (obstacles.some((o) => crossesObstacle(a, b, o.bounds))) {
-        continue
-      }
-
-      const cost =
-        current.cost +
-        Math.abs(x - a.x) +
-        Math.abs(y - a.y) +
-        (current.direction !== 2 && direction !== current.direction
-          ? CLEARANCE
-          : 0)
-      const id = key(ix, iy, direction)
-
-      if (cost >= (costs.get(id) ?? Infinity)) {
-        continue
-      }
-
-      const entry = {
-        key: id,
-        x: ix,
-        y: iy,
-        direction,
-        cost,
-        rank: cost + Math.abs(x - end.x) + Math.abs(y - end.y)
-      }
-
-      costs.set(id, cost)
-      entries.set(id, entry)
-      previous.set(id, current.key)
-      push(entry)
-    }
-  }
-
-  return null
 }
 
 function simplify(points: readonly Point[]) {
@@ -365,6 +139,74 @@ function midpoint(points: readonly Point[], fallback: Point): Point {
   return fallback
 }
 
+interface RoutingObstacle extends ConnectionObstacle {
+  body: Rect
+}
+
+function escapeLeads(
+  point: Point,
+  obstacles: readonly RoutingObstacle[]
+): Point[] {
+  if (!obstacles.some((o) => inside(point, o.bounds))) {
+    return [point]
+  }
+
+  // A detached endpoint can start in padding. Cardinal escape segments may
+  // cross padding, but never an actual body. Connected padding intervals are
+  // merged so nearby objects do not trap an endpoint in overlapping margins.
+  const leads: Point[] = []
+
+  for (const [dx, dy] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1]
+  ] as const) {
+    const intervals: [number, number][] = []
+
+    for (const { bounds } of obstacles) {
+      const cross = dx ? point.y : point.x
+      const min = dx ? bounds.y : bounds.x
+      const extent = dx ? bounds.height : bounds.width
+
+      if (cross <= min + EPSILON || cross >= min + extent - EPSILON) {
+        continue
+      }
+
+      const axis = dx ? point.x : point.y
+      const edge = dx ? bounds.x : bounds.y
+      const size = dx ? bounds.width : bounds.height
+      const direction = dx || dy
+      const a = (edge - axis) * direction,
+        b = (edge + size - axis) * direction
+
+      intervals.push([Math.min(a, b), Math.max(a, b)])
+    }
+
+    intervals.sort((a, b) => a[0] - b[0])
+    let distance = 0
+
+    for (const [min, max] of intervals) {
+      if (min > distance + EPSILON) {
+        break
+      }
+
+      distance = Math.max(distance, max)
+    }
+
+    const lead = { x: point.x + dx * distance, y: point.y + dy * distance }
+
+    if (
+      distance > 0 &&
+      !obstacles.some((o) => crossesObstacle(point, lead, o.body))
+    ) {
+      leads.push(lead)
+    }
+  }
+
+  return leads
+}
+
 export function routeConnection(
   node: Pick<BoardNode, 'start' | 'end' | 'borderWidth'>,
   nodes: ReadonlyMap<string, BoardNode>,
@@ -393,7 +235,7 @@ export function routeConnection(
     return result(endpoints)
   }
 
-  const obstacles = new Map<string, ConnectionObstacle>()
+  const obstacles = new Map<string, RoutingObstacle>()
 
   const collect = (bounds: Rect) => {
     let changed = false
@@ -412,6 +254,7 @@ export function routeConnection(
 
       obstacles.set(obstacle.id, {
         id: obstacle.id,
+        body: obstacle.bounds,
         bounds: expandBounds(obstacle.bounds, clearance)
       })
       changed = true
@@ -435,22 +278,56 @@ export function routeConnection(
     if (
       candidates.some(
         (o) =>
-          (o.id !== node.start?.targetId &&
+          (node.start &&
+            o.id !== node.start.targetId &&
             crossesObstacle(endpoints[0], start, o.bounds)) ||
-          (o.id !== node.end?.targetId &&
+          (node.end &&
+            o.id !== node.end.targetId &&
             crossesObstacle(endpoints[1], end, o.bounds))
       )
     ) {
       return result([], true)
     }
 
-    const path = orthogonalPath(start, end, candidates)
+    const starts = node.start ? [start] : escapeLeads(start, candidates)
+    const ends = node.end ? [end] : escapeLeads(end, candidates)
+    let points: Point[] | undefined
+    let best = Infinity
 
-    if (!path) {
+    for (const a of starts) {
+      for (const b of ends) {
+        const path = orthogonalPath(a, b, candidates)
+
+        if (!path) {
+          continue
+        }
+
+        const candidate = simplify([endpoints[0], ...path, endpoints[1]])
+        const cost = candidate.slice(1).reduce((sum, p, i) => {
+          const previous = candidate[i]
+
+          if (!previous) {
+            throw new Error('Missing route vertex')
+          }
+
+          return (
+            sum +
+            Math.hypot(p.x - previous.x, p.y - previous.y) +
+            (i ? CLEARANCE : 0)
+          )
+        }, 0)
+
+        if (cost < best) {
+          best = cost
+          points = candidate
+        }
+      }
+    }
+
+    if (!points) {
       return result([], true)
     }
 
-    const points = simplify([endpoints[0], ...path, endpoints[1]])
     const bounds = pathBounds(points)
 
     if (!collect(bounds)) {

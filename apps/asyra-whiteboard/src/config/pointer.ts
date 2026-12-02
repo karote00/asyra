@@ -36,6 +36,7 @@ export function pointerCombinations(
     const intent: PointerIntent = {
       kind: 'canvas',
       screen,
+      clickCount: raw.pointer.clickCount,
       shift: raw.modifiers.shift,
       pan: raw.pointer.button === MouseButton.MIDDLE
     }

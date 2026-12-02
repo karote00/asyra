@@ -34,6 +34,7 @@ export interface InteractionState {
     points: Point[]
     camera: Point
     source?: Anchor
+    targetId?: string
   } | null
   endpoint: {
     id: string
@@ -57,6 +58,7 @@ export function createInteractionOperations(
   }
 ) {
   const set = view.set
+  let editTarget: string | undefined
 
   function transformValues(
     interaction: InteractionState,
@@ -251,15 +253,41 @@ export function createInteractionOperations(
     moved,
     camera,
 
+    textTarget(screen: Point) {
+      const target = hit(world(screen))
+      const admitted =
+        target?.id === editTarget &&
+        view.get('tool') === 'select' &&
+        view.get('selected').length === 1 &&
+        view.get('selected')[0] === target?.id
+
+      editTarget = undefined
+
+      return admitted ? target : undefined
+    },
+
     begin(
       interaction: InteractionState,
       screen: Point,
       shift = false,
-      pan = false
+      pan = false,
+      clickCount = 1
     ) {
       const start = world(screen),
         target = hit(start),
         tool = pan ? 'hand' : view.get('tool')
+
+      if (clickCount < 2) {
+        editTarget =
+          tool === 'select' &&
+          !shift &&
+          view.get('selected').length === 1 &&
+          view.get('selected')[0] === target?.id
+            ? target?.id
+            : undefined
+      } else if (shift || tool !== 'select' || editTarget !== target?.id) {
+        editTarget = undefined
+      }
 
       if (tool === 'select') {
         if (target) {
@@ -282,6 +310,7 @@ export function createInteractionOperations(
         screen,
         tool,
         ids: target ? view.get('selected') : [],
+        targetId: target?.id,
         initialSelection: view.get('selected'),
         additive: shift,
         origins: new Map(
@@ -528,6 +557,12 @@ export function createInteractionOperations(
           )
         } else if (!g.ids.length && Math.hypot(dx, dy) > 2) {
           marquee(g, p)
+        } else if (g.targetId && !g.additive && Math.hypot(dx, dy) <= 2) {
+          select([g.targetId])
+        }
+
+        if (Math.hypot(dx, dy) > 2) {
+          editTarget = undefined
         }
 
         return
@@ -609,6 +644,7 @@ export function createInteractionOperations(
     },
 
     cancel(interaction: InteractionState) {
+      editTarget = undefined
       if (interaction.endpoint) {
         session.interactionCommands.restorePreview([interaction.endpoint.id])
       }

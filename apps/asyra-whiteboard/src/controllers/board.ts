@@ -167,7 +167,7 @@ export function createBoardController(
 
     set
   })
-  const { world, hit, moved, camera } = operations
+  const { world, moved, camera } = operations
   const interaction = registerBoardInteraction(session.core, operations)
   const transfer = registerBoardTasks(session, world)
 
@@ -257,8 +257,8 @@ export function createBoardController(
 
     zoomFit: () => run(() => zoomFit(session, viewport())),
 
-    begin: (screen: Point, shift = false, pan = false) =>
-      interaction.start({ kind: 'canvas', screen, shift, pan }),
+    begin: (screen: Point, shift = false, pan = false, clickCount = 1) =>
+      interaction.start({ kind: 'canvas', screen, shift, pan, clickCount }),
 
     beginConnection: (side: ConnectionSide, screen: Point) =>
       interaction.start({ kind: 'connect', side, screen }),
@@ -290,7 +290,7 @@ export function createBoardController(
       }
 
       const node = screen
-        ? hit(world(screen))
+        ? operations.textTarget(screen)
         : session.projection.get(state.selected[0] ?? '')
 
       if (node) {
