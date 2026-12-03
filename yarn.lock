@@ -252,6 +252,7 @@ __metadata:
     "@asyra/core": "workspace:*"
     "@asyra/preset": "workspace:*"
     "@asyra/utils": "workspace:*"
+    "@playwright/test": "npm:^1.62.1"
     "@tailwindcss/vite": "npm:^4.3.3"
     "@types/node": "npm:^24.13.3"
     "@types/react": "npm:^19.2.18"
@@ -5619,6 +5620,16 @@ __metadata:
     inquirer: "npm:^14.2.0"
   bin:
     create-asyra-design: ./bin/index.js
+  languageName: unknown
+  linkType: soft
+
+"create-asyra-whiteboard-app@workspace:create-app/asyra-whiteboard":
+  version: 0.0.0-use.local
+  resolution: "create-asyra-whiteboard-app@workspace:create-app/asyra-whiteboard"
+  dependencies:
+    inquirer: "npm:^14.2.0"
+  bin:
+    create-asyra-whiteboard: ./bin/index.js
   languageName: unknown
   linkType: soft
 

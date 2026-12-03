@@ -1,12 +1,16 @@
 # Asyra Whiteboard
 
-Private, App-first whiteboard for local and shared editing. The Whiteboard SDK
+App-first whiteboard for local and shared editing. The Whiteboard SDK
 embeds this workspace through its public composition; this workspace owns the
 complete App experience.
 
 ## Development
 
-From the repository root, install the declared lockfile dependencies and run:
+In a generated project, run `npm start`, `npm test` and `npm run build` or
+their equivalents in your selected package manager. The CLI prepares the
+local environment. Use `--no-install` to install dependencies yourself.
+
+In the Asyra monorepo, install the declared lockfile dependencies and run:
 
 ```sh
 yarn workspace @asyra/asyra-whiteboard build:dependencies
@@ -40,10 +44,6 @@ require a development server address.
 
 Start the configured development server before running E2E. Tests use the
 already installed Chrome channel. Keep source stable while browser tests run.
-
-The [App plan](../../docs/ai/apps/asyra-whiteboard/plans/completed/whiteboard-app-plan.md)
-records accepted scope, current evidence and remaining work. The separate
-[SDK plan](../../docs/ai/sdk/plans/completed/whiteboard-sdk-plan.md) records the completed v0.1.0 extraction and installed-consumer qualification.
 
 ## Interaction guide
 

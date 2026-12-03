@@ -17,8 +17,9 @@ npx create-asyra-design-app my-product
 ```
 
 The CLI asks which supported package manager to use, copies the verified
-template into one new directory, creates its package-manager files, and
-installs dependencies.
+template into one new directory, creates its package-manager files,
+prepares the local environment from the example, and installs dependencies.
+Pass `--no-install` to run the installation separately.
 
 For automation, select the package manager explicitly:
 

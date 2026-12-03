@@ -121,3 +121,37 @@ schema, geometry and edit commands. Installation is scoped to an editor.
 Document replacement reattaches the view without creating a second command
 registry. Verify the guide examples and lifecycle via the
 [shared consumer tests](../../../fixtures/canvas/__tests__/customization.test.mjs).
+
+## Delivering an App
+
+Follow the [App delivery plan](plans/app-delivery/README.md) when adding a product.
+Start with the App workspace. The standalone shell and the SDK use that same
+workspace. Keep public editing policies in the App and use Framework or Preset
+owners for reusable behavior. No editor depends on a CLI project at runtime.
+
+- Source projects use the product's release config and CLI package metadata.
+  Run `node scripts/release-template.js --prod=asyra-whiteboard` or substitute
+  `asyra-design`. Check the result with the same command and `--check`. Edit the
+  shared CLI in `scripts/create-editor-app.mjs`. Regenerate both products after
+  a shared change. The editable project consumes versioned packages and excludes
+  the SDK configuration, declaration helpers and local state.
+- Each App exports its `sdk.config.mjs` via the private workspace subpath
+  `./sdk-config`. It supplies the SDK package identity, workspace input under
+  the SDK build inputs, runtime name, declaration inputs and product checks.
+  The package build calls `buildEditorPackage`. It stages declarations, embedded
+  assets and compiled shared and public modules. The product finish hook owns
+  optional engines or loader budgets. Only a successful build replaces dist.
+  The public API, App semantics and React component names stay hand-authored.
+- React providers share one external store implementation per provider instance.
+  Supply the native lifecycle's current editor and subscription cleanup.
+  Keep framework-specific imports out of the native entry. JSX placement
+  follows the host tree and the closest provider owns sibling controls.
+
+Run `yarn test:editor-delivery` for packed CLI generation, local package
+installation, type checks and production previews in Chrome. This exercises the current
+Framework without publishing. For an SDK change build the affected product,
+then run `node scripts/sdk-api-diff.mjs BASELINE_SDK CANDIDATE_SDK` on two
+built package directories. Exit code 1 requires review of changed exports or
+reachable declaration files. This compares declaration text after parsing.
+It cannot establish semantic compatibility. Run installed browser tests too.
+For shared changes verify both SDKs and mixed editors on the same page.

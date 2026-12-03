@@ -1,0 +1,37 @@
+{
+  "name": "create-asyra-whiteboard-app",
+  "version": "0.1.0",
+  "description": "Create a ready-to-use Asyra Whiteboard app",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "bin": {
+    "create-asyra-whiteboard": "./bin/index.js"
+  },
+  "files": [
+    "bin",
+    "template"
+  ],
+  "dependencies": {
+    "inquirer": "^14.2.0"
+  },
+  "packageManager": "yarn@4.3.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karote00/asyra.git",
+    "directory": "create-app/asyra-whiteboard"
+  },
+  "homepage": "https://asyra-framework.pages.dev",
+  "keywords": [
+    "asyra",
+    "whiteboard",
+    "react",
+    "typescript"
+  ],
+  "editor": {
+    "title": "Asyra Whiteboard",
+    "url": "http://127.0.0.1:5198"
+  }
+}

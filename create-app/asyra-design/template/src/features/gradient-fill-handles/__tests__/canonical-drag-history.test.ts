@@ -190,8 +190,7 @@ describe('Gradient canonical drag History', () => {
           { x: 100, y: 0 }
         ]
       },
-      canvasBounds: null,
-      pendingClientPos: null,
+      pendingCanvasPos: null,
       rafId: null,
       isDragging: false,
       previousSelectedStop: null,

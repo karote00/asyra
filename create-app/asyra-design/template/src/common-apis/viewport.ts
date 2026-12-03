@@ -12,6 +12,7 @@ import {
 } from '@asyra/utils'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import core from '../contexts'
+import { workspacePoint, workspaceRoot } from '../workspace/dom'
 
 export const viewportApis = {
   /**
@@ -82,13 +83,14 @@ export const viewportApis = {
    * Accounts for UI layout (sidebars, toolbars)
    */
   zoomFit: () => {
-    const viewportAnchor = document.getElementById('viewport-anchor')
+    const viewportAnchor = workspaceRoot().getElementById('viewport-anchor')
 
     if (!viewportAnchor) {
       return
     }
 
-    const viewportBounds = viewportAnchor.getBoundingClientRect()
+    const { x, y, width, height } = viewportAnchor.getBoundingClientRect()
+    const viewportBounds = { ...workspacePoint(x, y), width, height }
     const elementsBounds = core.getAllElementsBounds()
 
     if (!elementsBounds) {

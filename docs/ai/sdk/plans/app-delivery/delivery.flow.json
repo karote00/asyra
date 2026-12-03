@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 1,
+  "projectId": "app-delivery",
+  "flowId": "delivery",
+  "revision": 6,
+  "definition": {
+    "title": "App delivery",
+    "purpose": "Ship canonical App sources and embedded editors from one checkout",
+    "nodes": [
+      {
+        "id": "cli",
+        "title": "Generate portable App projects",
+        "objective": "Source distribution. Generate both self-contained CLI executables and templates from one CLI source plus product metadata. Remove SDK build inputs, private files and workspace dependency protocols. Preserve standalone tests and product servers. Fail on drift, unresolved public dependencies or invalid targets. Compare generated output to source, exercise installed bins, and compile both generated projects with built public dependencies.",
+        "owner": "scripts/release-template.js",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "proof",
+            "title": "Generate portable App projects",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "delivery-cli"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/app-delivery/README.md"
+        ],
+        "implementationRefs": [
+          "scripts/release-template.js",
+          "create-app",
+          "release-configs"
+        ],
+        "actions": []
+      },
+      {
+        "id": "sdk",
+        "title": "Build isolated native packages",
+        "objective": "SDK distribution. Stage type checks, shared modules, Vite workspace chunks, URL modules and declarations once per build. Validate product policies before replacing dist. Keep Design borrowed canvas and document store, Whiteboard canvas dependency, notices and size limits. Fail on absent entry or CSS, forbidden modules, missing bindings or leaking workspace declarations. Validate App configuration against the SDK package. Review public surface differences against a built baseline.",
+        "owner": "scripts/sdk-workspace-build.mjs",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "proof",
+            "title": "Build isolated native packages",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "delivery-sdk"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/app-delivery/README.md"
+        ],
+        "implementationRefs": [
+          "scripts/sdk-editor-package.mjs",
+          "scripts/sdk-workspace-bundle.mjs",
+          "apps/asyra-design/sdk.config.mjs",
+          "apps/asyra-whiteboard/sdk.config.mjs",
+          "sdk"
+        ],
+        "actions": []
+      },
+      {
+        "id": "react",
+        "title": "Bind sibling controls to the nearest live editor",
+        "objective": "React. Share one provider store implementation, one registration per mounted provider, live snapshots, release and definition checks. Design supplies ready/release events, Whiteboard supplies abort. No global mutable editor. Reject duplicate binding, ignore stale cleanup, support remount and SSR.",
+        "owner": "sdk/shared",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "delivery",
+            "nodeId": "sdk"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "proof",
+            "title": "Bind sibling controls to the nearest live editor",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "delivery-react"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/app-delivery/README.md"
+        ],
+        "implementationRefs": [
+          "sdk/shared",
+          "sdk/design/src",
+          "sdk/whiteboard/src"
+        ],
+        "actions": []
+      },
+      {
+        "id": "consumers",
+        "title": "Verify installed products and preserved behavior",
+        "objective": "Integration. Compile current Apps and SDKs. Run installed consumer suites for native and React, custom controls, independent and injected history, key ownership, lifecycle, dev and production. Run script tests, graph, lint, naming and dependency audit. Fail on unexpected skips or stale generated files. Use negative cases for malformed products and duplicate registrations.",
+        "owner": "fixtures/canvas",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "delivery",
+            "nodeId": "cli"
+          },
+          {
+            "flowId": "delivery",
+            "nodeId": "react"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "proof",
+            "title": "Verify installed products and preserved behavior",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "delivery-integration"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/app-delivery/README.md"
+        ],
+        "implementationRefs": [
+          "fixtures/canvas",
+          "fixtures/whiteboard",
+          "scripts/__tests__"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": []
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "cli",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "9376b3ed966e6a7dd092f6ca03d45e368c9a4815ff8210028446034f57406391",
+        "actor": "delivery-tests",
+        "executionId": "363f5158f434daff32d0f4c77bfdd959a01f8f5618e1feb1fe88a7c7255ccf89",
+        "caseId": "delivery-cli",
+        "summary": "Both packaged CLIs reject invalid targets and build editable projects against local archives. Chrome found visible canvases covering the input surface center.",
+        "at": "2026-12-03T19:09:03.740Z"
+      },
+      {
+        "nodeId": "sdk",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a7e99b8e0537711c99d47592bc214138b76c3b3346cce6350c4c3b75ee1a2363",
+        "actor": "delivery-tests",
+        "executionId": "132c16ececfd2b59a09bcb3fdc65f9ff1c021c1568d187933ba5980cd0ca09c1",
+        "caseId": "delivery-sdk",
+        "summary": "App-configured build with both workspaces and all 25 build tasks passed. API comparison identified only the two reviewed provider declarations and their containing modules.",
+        "at": "2026-12-03T19:00:35.120Z"
+      },
+      {
+        "nodeId": "react",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "bd323a6606f7d9d6a13260c2470e5a5bccd9d182e5b2b6bd16b8b1ab718e2341",
+        "actor": "delivery-tests",
+        "executionId": "bb76288df5b473e40f10a8f9f4569bce8601c467f69d06a452dd4621fecaf03a",
+        "caseId": "delivery-react",
+        "summary": "Store test verifies duplicate rejection, identity on reused host, rollback after failed subscription and cleanup counts.",
+        "at": "2026-12-03T19:00:35.294Z"
+      },
+      {
+        "nodeId": "consumers",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "dc2b55662548b70ec5c33e2a49a5db94ba98b28bd961fa77a623794e6a5c176c",
+        "actor": "delivery-tests",
+        "executionId": "abd57131714eb20c5ee67dbcb1a1a3a2f700c8b1b0cd00527502b00ae0c8673b",
+        "caseId": "delivery-consumers",
+        "summary": "119 installed canvas, Design and mixed cases, 25 Whiteboard, 2 CLI previews, 669 script and 4 build tests passed. Optional real Skill installer skipped.",
+        "at": "2026-12-03T19:09:11.791Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}

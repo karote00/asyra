@@ -605,7 +605,15 @@ test('Public-facing surfaces preserve the official project identities', () => {
     cliReadme,
     new RegExp(`\\*\\*${referenceAppDisplayName}\\*\\*`, 'u')
   )
-  assert.match(cliSource, new RegExp(referenceAppDisplayName, 'u'))
+  const cliManifest = JSON.parse(
+    fs.readFileSync(
+      path.join(repositoryRoot, 'create-app/asyra-design/package.json'),
+      'utf8'
+    )
+  )
+
+  assert.equal(cliManifest.editor.title, referenceAppDisplayName)
+  assert.match(cliSource, /product\.title/u)
   assert.match(
     templateReadme,
     new RegExp(`^# ${referenceAppDisplayName}`, 'mu')

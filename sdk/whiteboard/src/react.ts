@@ -34,7 +34,7 @@ export interface BoardProps<
 export function Board<const N extends readonly NodeDefinition[]>(
   props: BoardProps<N>
 ): ReactElement {
-  const bind = useContext(Binding)
+  const scope = useContext(Binding)
   const host = useRef<HTMLDivElement>(null)
   const retirement = useRef<Promise<void>>(Promise.resolve())
   const callbacks = useRef(props)
@@ -68,7 +68,7 @@ export function Board<const N extends readonly NodeDefinition[]>(
       })
       lifetime.signal.throwIfAborted()
       try {
-        bind?.(editor)
+        scope?.bind(editor)
         callbacks.current.onReady?.(editor)
       } catch (error) {
         await editor.destroy()
@@ -101,7 +101,7 @@ export function Board<const N extends readonly NodeDefinition[]>(
         callbacks.current.onError?.(failure)
       })
     }
-  }, [bind])
+  }, [scope])
 
   return createElement(
     'div',

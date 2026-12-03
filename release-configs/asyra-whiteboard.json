@@ -1,0 +1,27 @@
+{
+  "src": "apps/asyra-whiteboard",
+  "dest": "create-app/asyra-whiteboard/template",
+  "license": "create-app/asyra-whiteboard/LICENSE",
+  "standaloneVitestConfig": true,
+  "removeScripts": [
+    "build:dependencies"
+  ],
+  "scriptOverrides": {
+    "start": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test:e2e": "playwright test",
+    "test:e2e:ci": "playwright test --reporter=line,json"
+  },
+  "cleanFiles": [
+    "node_modules",
+    "dist",
+    "coverage",
+    "test-results",
+    "playwright-report",
+    ".turbo",
+    ".env*",
+    ".local",
+    ".DS_Store"
+  ],
+  "editor": true
+}

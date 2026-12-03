@@ -58,7 +58,7 @@
       "sources": [
         {
           "path": "create-app/asyra-design/package.json",
-          "sha256": "ac3ceab786d6401f4ae761ccc529f2f9c0fe2c862852cbec7cfb7b4c19c3dfa5"
+          "sha256": "712dc58943993a7b076c5a4960057336e562b65b4be3c74215a74320fe9c8199"
         },
         {
           "path": "create-app/asyra-design/template/README.md",
@@ -440,7 +440,7 @@
       "sources": [
         {
           "path": "create-app/asyra-design/package.json",
-          "sha256": "ac3ceab786d6401f4ae761ccc529f2f9c0fe2c862852cbec7cfb7b4c19c3dfa5"
+          "sha256": "712dc58943993a7b076c5a4960057336e562b65b4be3c74215a74320fe9c8199"
         },
         {
           "path": "create-app/asyra-design/template/README.md",
@@ -926,7 +926,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "0304e5bc19b3c83eb27afaada05f4ae0fecb8ea9c374e917f2905ff8a82499a9"
+          "sha256": "ac76b3fa2d3f2cda61d13df90857e3cfa352d81f320dfc035da437cb7e634096"
         }
       ]
     },

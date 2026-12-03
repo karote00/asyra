@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react'
 import { UIItems } from '../workspace/ui-parts'
 import type { WorkspaceChild } from '../workspace/component-registry'
 import type { ReactNode } from 'react'
@@ -8,6 +9,20 @@ import { usePrimaryTool } from '../providers'
 import { switchPrimaryTool } from '../controllers/app'
 import { PrimaryToolType } from '../constants'
 import { resetStoredDocument } from './reset-stored-document'
+
+const hints = (
+  import.meta as ImportMeta & {
+    editorHints?: {
+      snapshot(): number
+      read(id: string): string | undefined
+      subscribe(fn: () => void): () => void
+    }
+  }
+).editorHints
+
+const initial = () => 0
+
+const noHints = () => () => undefined
 
 const tools = [
   { tool: PrimaryToolType.SELECT, label: 'Select', key: 'V', icon: 'Select' },
@@ -27,11 +42,15 @@ const tools = [
   icon: IconName
 }[]
 
+export const toolKeys = () =>
+  Object.fromEntries(tools.map(({ tool, key }) => [toolId(tool), key]))
+
 const ToolButton = ({
   onReset = resetStoredDocument
 }: {
   onReset?: () => Promise<void>
 }) => {
+  useSyncExternalStore(hints?.subscribe ?? noHints, hints?.snapshot ?? initial)
   const primaryTool = usePrimaryTool()
 
   const handleReset = useCallback(() => {
@@ -95,7 +114,8 @@ const ToolButton = ({
             data-toolbar-action={toolId(tool)}
             data-testid={'tool-' + toolId(tool)}
             data-active={primaryTool === tool}
-            title={`${label} (${key})`}
+            title={label + ' (' + (hints?.read(toolId(tool)) ?? key) + ')'}
+            aria-keyshortcuts={(hints?.read(toolId(tool)) ?? key).toLowerCase()}
           >
             <Icon name={icon} />
           </button>

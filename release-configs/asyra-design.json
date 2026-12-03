@@ -143,5 +143,6 @@
     "playwright.endpoint-performance.config.ts",
     "test-data/knowledge-evaluation/__tests__/consultation.test.mjs",
     "test-data/knowledge-evaluation/replay-saved-document.mjs"
-  ]
+  ],
+  "editor": true
 }

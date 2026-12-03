@@ -100,7 +100,6 @@
     ]
   },
   "exports": {
-    "./sdk-build": "./sdk-build.mjs",
     "./workspace": "./src/workspace.tsx"
   },
   "packageManager": "yarn@4.3.1"

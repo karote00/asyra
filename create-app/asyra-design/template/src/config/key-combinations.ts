@@ -12,6 +12,7 @@ import {
 import { keyMap } from '@asyra/core'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import core from '../contexts'
+import { workspacePointer, workspaceRoot } from '../workspace/dom'
 import { InputSystemEvents, PrimaryToolType } from '../constants'
 import { groupShortcutInputRegistrations } from './group-command-descriptors'
 
@@ -71,7 +72,7 @@ const updateToolShortcutState = (raw: RawInputEvent, key: string) => {
     return false
   }
 
-  if (isEditableShortcutTarget(document.activeElement)) {
+  if (isEditableShortcutTarget(workspaceRoot().activeElement)) {
     return false
   }
 
@@ -83,7 +84,7 @@ const updateGroupShortcutState = (raw: RawInputEvent) => {
   raw.detail = {
     ...raw.detail,
     groupShortcut: true,
-    editableTarget: isEditableShortcutTarget(document.activeElement)
+    editableTarget: isEditableShortcutTarget(workspaceRoot().activeElement)
   }
 }
 
@@ -152,7 +153,7 @@ export const keyCombinations = {
       keys: [PointerKey.LEFT_MOUSE_DOWN],
 
       callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = raw.pointer
+        const { clientX, clientY, button } = workspacePointer(raw)
 
         updateMouseState({
           dragStart: { x: clientX, y: clientY },
@@ -172,7 +173,7 @@ export const keyCombinations = {
       keys: [PointerKey.LEFT_MOUSE_DOWN, PointerKey.LEFT_MOUSE_MOVE],
 
       callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = raw.pointer
+        const { clientX, clientY, button } = workspacePointer(raw)
         const currentMouse = getCurrentMouseState()
         const startPos = currentMouse.dragStart || { x: clientX, y: clientY }
 
@@ -197,7 +198,7 @@ export const keyCombinations = {
       keys: [PointerKey.LEFT_MOUSE_UP],
 
       callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = raw.pointer
+        const { clientX, clientY, button } = workspacePointer(raw)
         const currentMouse = getCurrentMouseState()
         const startPos = currentMouse.dragStart || { x: clientX, y: clientY }
 
@@ -222,7 +223,7 @@ export const keyCombinations = {
       keys: [PointerKey.MOUSE_DOUBLE_CLICK],
 
       callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = raw.pointer
+        const { clientX, clientY, button } = workspacePointer(raw)
 
         updateMouseState({
           position: { x: clientX, y: clientY },
@@ -241,7 +242,7 @@ export const keyCombinations = {
       keys: [PointerKey.LEFT_MOUSE_MOVE],
 
       callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, button } = raw.pointer
+        const { clientX, clientY, button } = workspacePointer(raw)
 
         updateMouseState({
           position: { x: clientX, y: clientY },
@@ -260,7 +261,7 @@ export const keyCombinations = {
       keys: [PointerKey.WHEEL],
 
       callback: (raw: RawInputEvent) => {
-        const { clientX, clientY, deltaX, deltaY } = raw.pointer
+        const { clientX, clientY, deltaX, deltaY } = workspacePointer(raw)
 
         updateMouseState({
           position: { x: clientX, y: clientY },

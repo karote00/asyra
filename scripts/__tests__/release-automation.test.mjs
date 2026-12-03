@@ -795,7 +795,15 @@ test('create-app installs once and hands the selected package manager a runnable
     cli,
     /packageManager === 'yarn'[\s\S]*\.yarnrc\.yml[\s\S]*nodeLinker: node-modules/
   )
-  assert.match(cli, /http:\/\/localhost:3000\/\?fileId=my-design/)
+  const manifest = JSON.parse(
+    readFileSync(
+      path.join(repositoryRoot, 'create-app/asyra-design/package.json'),
+      'utf8'
+    )
+  )
+
+  assert.equal(manifest.editor.url, 'http://localhost:3000/?fileId=my-design')
+  assert.match(cli, /product\.url/)
 
   const readme = readFileSync(
     path.join(repositoryRoot, 'create-app/asyra-design/README.md'),
