@@ -953,6 +953,75 @@ session, or call `downloadRecoveryFile()` to export its recovery document.
 
 See the [feature map](./FEATURES.md) for each editing entry, shortcut and document flow.
 
+## Compose a workspace with JSX
+
+Use React 19 and React DOM 19 in the host. This example adds a ticket tool
+and an Undo button. Focus the canvas, press J, then click the canvas to place a ticket.
+
+```tsx
+import {
+  DesignEditorProvider, Design, Node, Toolbar, Tool, Action, Properties, useSelection
+} from '@asyra/design/react'
+
+const ticket = { id: 'ticket', node: { name: 'Ticket', fields: { status: 'Open' } } }
+
+function SelectionCount() {
+  const ids = useSelection()
+  return <span>Selected {ids.length}</span>
+}
+
+export default function App() {
+  return (
+    <DesignEditorProvider>
+      <header>
+        <Toolbar>
+          <Tool id="select" />
+          <Tool id="place" label="Ticket" shortcut="KeyJ"
+            onPointerUp={({ editor, point }) => {
+              editor.createNode(ticket, { ...point, width: 200, height: 100 })
+            }}
+          />
+          <Action id="undo" />
+        </Toolbar>
+      </header>
+      <Design style={{ height: 600, display: 'block' }} options={{ hideUI: true }}>
+        <Node id={ticket.id} {...ticket.node}
+          component={({ fields, update }) => (
+            <button onClick={() => update({ status: 'Done' })}>
+              {fields.status}
+            </button>
+          )}
+        />
+      </Design>
+      <Properties><SelectionCount /></Properties>
+    </DesignEditorProvider>
+  )
+}
+```
+
+`Toolbar` and `Properties` render as divs in JSX order. Use your own layout,
+`className` or `style` without a target ID. Wrap siblings in one `DesignEditorProvider`
+per editor. Inside `Design` the editor scope is already available. Context menus
+and popups keep their canvas positioning.
+
+Declare each `Node` directly under `Design` or in a fragment. Its ID, field
+defaults and geometry enter the native catalog once. Change the workspace
+`key` to open different initial options or schemas. To keep local Hook state
+across parent renders, pass a stable component such as `component={Ticket}`.
+Type its props with `NodeProps<{ status: string }>`. Views use portals under
+your providers, retire offscreen and are excluded from native image export.
+Save durable values through `update` so native Undo and persistence apply.
+
+Children mount after editor readiness. `useEditor()` returns the nearest
+workspace editor. `useSelection()` subscribes to its selected IDs. Place
+React children in `Toolbar`, `Properties`, `ContextMenu` and `Popup`. Call
+`editor.showPopup()` to open the popup. A Tool or Action without a handler
+references a registered command. Supply `onPointerUp` or `run` to register
+one. Render `<Shortcut command="rectangle" keys="KeyQ" />` to remap a
+command or `<Extension value={plugin} />` to install a stable native
+extension. Conditional removal releases that registration. Keep native
+controls visible by omitting the hide setting.
+
 ## Customize one workspace
 
 Pass a sized div typed as `HTMLDivElement`. A generic `HTMLElement` may also be a borrowed canvas. The shared customization API belongs to a full
@@ -1008,8 +1077,9 @@ await editor.destroy()
 
 Use the same `customization` object for JSON lists of command IDs, shortcuts
 and startup `plugins`. The additional toolbar, properties, contextMenu and
-popup accept ordered ID lists or `slots` callbacks receiving a DOM host and
-the editor. Return a cleanup function for subscriptions. To replace native
+popup accept ordered ID lists or `slots` callbacks receiving a DOM host,
+the editor and a command button binder. Call `bindCommand(button, id)`
+and release its return value on cleanup. Return a cleanup function for subscriptions. To replace native
 chrome, hide it with `hideUI: true` and supply the desired controls. Keep extension IDs
 unique. The ID `workspace` belongs to the mount configuration.
 

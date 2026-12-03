@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard-sdk",
   "flowId": "whiteboard",
-  "revision": 127,
+  "revision": 133,
   "definition": {
     "title": "Whiteboard SDK v0.1.0",
     "purpose": "Embed the canonical App with typed extensions and verified five-role developer journeys.",
@@ -120,7 +120,7 @@
       {
         "id": "bindings",
         "title": "SDK host lifecycle",
-        "objective": "Isolated awaited editor and disposed lifetime. Container editors own scoped extension registration, active tool, visible node views and cleanup. Input System resolves shortcuts. Native workspace commands own edits. Failed installs unwind without altering existing contributions.",
+        "objective": "Isolated awaited editor and disposed lifetime. Container editors own scoped extension registration, active tool, visible node views and cleanup. Input System resolves shortcuts. Native workspace commands own edits. Failed installs unwind without altering existing contributions. React composition freezes node schemas at workspace startup, scopes hooks to the ready editor, renders toolbars and properties at the JSX position under a workspace or its matching provider, and portals only menus, popups and visible views. Native button bindings retain focus and shortcut ownership. Conditional controls release their native registrations on removal. Reuse the native editor lifecycle and commands. No independent roots or global input.",
         "owner": "SDK host lifecycle",
         "required": true,
         "applicable": true,
@@ -156,7 +156,12 @@
           "packages/input-system/src/shortcuts.ts",
           "fixtures/canvas/custom-workspaces.js",
           "fixtures/canvas/__tests__/packed-consumer.mjs",
-          "fixtures/canvas/verify.mjs"
+          "fixtures/canvas/verify.mjs",
+          "fixtures/canvas/examples/ReactComposition.tsx",
+          "fixtures/canvas/composition-react.js",
+          "yarn.lock",
+          "sdk/whiteboard/package.json",
+          "sdk/whiteboard/build.mjs"
         ],
         "actions": []
       },
@@ -416,7 +421,7 @@
           "laneId": "sdk",
           "title": "SDK host lifecycle",
           "ownerPackage": "SDK host lifecycle",
-          "purpose": "Isolated awaited editor and disposed lifetime. Container editors own scoped extension registration, active tool, visible node views and cleanup. Input System resolves shortcuts. Native workspace commands own edits. Failed installs unwind without altering existing contributions.",
+          "purpose": "Isolated awaited editor and disposed lifetime. Container editors own scoped extension registration, active tool, visible node views and cleanup. Input System resolves shortcuts. Native workspace commands own edits. Failed installs unwind without altering existing contributions. React composition freezes node schemas at workspace startup, scopes hooks to the ready editor, renders toolbars and properties at the JSX position under a workspace or its matching provider, and portals only menus, popups and visible views. Native button bindings retain focus and shortcut ownership. Conditional controls release their native registrations on removal. Reuse the native editor lifecycle and commands. No independent roots or global input.",
           "failureOwnerStepId": "bindings",
           "order": 3,
           "inputs": [
@@ -433,7 +438,8 @@
             "Use the reviewed public contract; reject invalid input before mutation",
             "Bind callbacks and owned resources to the current mount lifetime",
             "Bind the actual same-realm canvas through @asyra/canvas per editor. Route keyboard input only inside the owning shadow root. Never create an iframe or publish runtime globals. Await mount and destroy, including replacement and failed startup. Forward App policy completion and retain accepted presentation across replacement. A React provider exposes one live editor to its own subtree and releases it when the board closes.",
-            "Resolve declared shortcuts and pointer gestures through the mounted Input System. Only visible schema-backed views receive field writers. Detach views before changing sessions. Preserve command registrations until editor disposal."
+            "Resolve declared shortcuts and pointer gestures through the mounted Input System. Only visible schema-backed views receive field writers. Detach views before changing sessions. Preserve command registrations until editor disposal.",
+            "React composition freezes node schemas at workspace startup, scopes hooks to the ready editor, renders toolbars and properties at the JSX position under a workspace or its matching provider, and portals only menus, popups and visible views. Native button bindings retain focus and shortcut ownership. Conditional controls release their native registrations on removal. Reuse the native editor lifecycle and commands. No independent roots or global input."
           ],
           "bypasses": [
             "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
@@ -459,7 +465,12 @@
             "packages/input-system/src/shortcuts.ts",
             "fixtures/canvas/custom-workspaces.js",
             "fixtures/canvas/__tests__/packed-consumer.mjs",
-            "fixtures/canvas/verify.mjs"
+            "fixtures/canvas/verify.mjs",
+            "fixtures/canvas/examples/ReactComposition.tsx",
+            "fixtures/canvas/composition-react.js",
+            "yarn.lock",
+            "sdk/whiteboard/package.json",
+            "sdk/whiteboard/build.mjs"
           ],
           "specRefs": [
             "docs/ai/sdk/whiteboard.md"
@@ -852,15 +863,14 @@
         "nodeId": "bindings",
         "criterionId": "review",
         "kind": "manual",
-        "status": "accepted",
-        "binding": "2a1aafb34047b53f8912149cf6950956a0423493669302c6606ec71b30e9b821",
+        "binding": "2c8a76ef0d376a547823a2e42c6773dedc625d188a1d532df66508bd711ab618",
+        "at": "2026-12-03T15:59:09.040Z",
         "actor": "Codex - SDK review",
-        "summary": "Checked host-scoped gesture and shortcut registration, failed installation rollback, editor disposal, typed guide examples and replacement of interactive views.",
+        "status": "accepted",
+        "summary": "Reviewed JSX sibling placement, nearest editor scope, command bindings, popup positioning and release on conditional removal.",
         "details": [
-          "Checked host-scoped gesture and shortcut registration, failed installation rollback, editor disposal, typed guide examples and replacement of interactive views.",
-          "Whiteboard 333 App tests, 95 Chrome scenarios, 25 installed journeys. Input System 57 tests and combined packed consumers 117 tests."
-        ],
-        "at": "2026-12-03T14:53:20.183Z"
+          "Checked button focus, DOM order under custom navigation, scoped selection and undo across installed React hosts in development and production."
+        ]
       },
       {
         "nodeId": "package",
@@ -950,17 +960,13 @@
         "nodeId": "bindings",
         "criterionId": "proof",
         "kind": "automated",
-        "status": "passed",
-        "binding": "fa1ed28f28518e72aca68ecdbed96d1f1b8d1a1fefc6bd7edd38d7c7fe10106c",
+        "binding": "a366a3d1c1bac9f0b14a798697946abd8af477548bc3aa300f23ff4822078b2b",
+        "at": "2026-12-03T15:59:09.035Z",
         "actor": "SDK consumer verification",
-        "summary": "Whiteboard App, Input System, workspace and packed consumers passed.",
-        "details": [
-          "Checked host-scoped gesture and shortcut registration, failed installation rollback, editor disposal, typed guide examples and replacement of interactive views.",
-          "Whiteboard 333 App tests, 95 Chrome scenarios, 25 installed journeys. Input System 57 tests and combined packed consumers 117 tests."
-        ],
-        "at": "2026-12-03T14:53:05.593Z",
-        "executionId": "bd7279b3-7d67-465c-afae-186c4029b131",
-        "caseId": "whiteboard-sdk-bindings"
+        "status": "passed",
+        "executionId": "b4c92ad7-804f-42f4-ab64-7cb0a26dc101",
+        "caseId": "whiteboard-sdk-bindings",
+        "summary": "All 119 packed SDK tests and 25 Whiteboard consumer journeys passed including inline JSX controls in both browser modes."
       },
       {
         "nodeId": "package",

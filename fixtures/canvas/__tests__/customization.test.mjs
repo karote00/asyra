@@ -262,3 +262,88 @@ test('failed installs roll back, layers unwind out of order, views follow replac
     )
   })
 })
+
+for (const development of [true, false]) {
+  test(
+    'React composition preserves providers, scope, history and conditional registrations in ' +
+      (development ? 'development' : 'production'),
+    async () => {
+      await withConsumer(
+        [
+          ...packages,
+          ...['react', 'react-dom', 'scheduler', '@types/react', 'csstype'].map(
+            (name) => 'node_modules/' + name
+          )
+        ],
+        'composition-react.js',
+        async (page) => {
+          const button = (name) =>
+            page.getByRole('button', { name, exact: true })
+
+          const toolbar = page.locator(
+            'nav[aria-label="Host navigation"] > span:first-child + .my-tools[role="toolbar"]:nth-last-child(2)'
+          )
+
+          await expect(toolbar).toHaveAccessibleName('Ticket tools')
+          await expect(
+            toolbar.getByRole('button', { name: 'Rectangle' })
+          ).toBeVisible()
+          await expect(
+            page.locator('aside[aria-label="Design tools"] > [role="toolbar"]')
+          ).toHaveCount(1)
+          await expect(
+            page.locator('aside[aria-label="Panel"] > [role="group"]')
+          ).toHaveCount(1)
+          await expect(button('Design Open Blue')).toBeVisible()
+          await expect(button('Board Open Blue 0')).toBeVisible()
+          await button('Design selected 1').click()
+          await expect(button('Design selected 0')).toBeVisible()
+          await button('Selected 1').click()
+          await expect(button('Selected 0')).toBeVisible()
+          const rect = button('Rectangle')
+
+          await expect(rect.first()).toHaveAttribute('aria-keyshortcuts', 'r')
+          await expect(rect.last()).toHaveAttribute('aria-keyshortcuts', 'q')
+          await button('Theme').click()
+          await button('Board Open Red 0').click()
+          await expect(button('Board Done Red 1')).toBeVisible()
+          await expect(button('Design Open Red')).toBeVisible()
+          await button('Undo').last().click()
+          await expect(button('Board Open Red 1')).toBeVisible()
+          await button('Design Open Red').click()
+          await expect(button('Design Done Red')).toBeVisible()
+          await button('Undo').first().click()
+          await expect(button('Design Open Red')).toBeVisible()
+          await button('Details').click()
+          await expect(
+            page.getByText('Details Red', { exact: true })
+          ).toBeVisible()
+          await button('Toggle').click()
+          await expect(button('Place')).toHaveCount(0)
+          await expect(button('Report')).toHaveCount(0)
+          await expect(rect.last()).toHaveAttribute('aria-keyshortcuts', 'r')
+          await button('Toggle').click()
+          await expect(button('Report')).toBeEnabled()
+          await expect(button('Place')).toHaveCount(1)
+          const canvas = page.getByRole('application', {
+            name: 'Whiteboard canvas'
+          })
+
+          await rect.last().click()
+          await expect(canvas).toBeFocused()
+          await page.keyboard.press('j')
+          await expect(button('Place')).toHaveAttribute('aria-pressed', 'true')
+          await canvas.click({ position: { x: 410, y: 140 } })
+          await expect(page.locator('[data-node-view]')).toHaveCount(3)
+          await canvas.click({ button: 'right', position: { x: 90, y: 150 } })
+          await expect(
+            page.getByText('Menu Red', { exact: true })
+          ).toBeVisible()
+          await page.evaluate(() => globalThis.closeDemo())
+          await expect(page.locator('[data-node-view]')).toHaveCount(0)
+        },
+        { development }
+      )
+    }
+  )
+}

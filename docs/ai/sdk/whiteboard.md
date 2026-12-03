@@ -151,3 +151,15 @@ through the shared viewport utility. These changes add no SDK API or saved field
 Follow the shared workspace customization section of the canvas embedding plan.
 The App owns shape geometry, pointer admission and normalized port positions.
 SDK presentation callbacks never enter documents, publications or undo records.
+
+### React workspace composition
+
+The React entry maps direct Node children (including fragments) to initial
+native schemas. A keyed workspace change opens a new catalog. After readiness
+the nearest editor supplies selection observations, native registrations and
+slot targets. Toolbar and Properties render in their parent DOM order, including
+siblings under the matching editor provider. Buttons use native focus and command
+bindings. Popup, context menu and node portals stay under caller providers. Conditional tools,
+actions, shortcut overrides and extensions unwind on removal. Verify both
+installed SDKs together in Strict Mode, including instance isolation, live
+context, field changes, Undo, and disposal. Keep raw SDK imports React-free.

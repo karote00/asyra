@@ -1,6 +1,12 @@
 'use client'
 
+import { composition } from './react-composition.js'
+export type { NodeProps } from './react-composition.js'
+
 import {
+  Fragment,
+  useState,
+  type ReactNode,
   createElement,
   useCallback,
   useContext,
@@ -10,7 +16,12 @@ import {
   type ReactElement,
   type HTMLAttributes
 } from 'react'
-import type { DesignEditor, WorkspaceOptions, WorkspaceTool } from './index.js'
+import type {
+  WorkspaceNode,
+  DesignEditor,
+  WorkspaceOptions,
+  WorkspaceTool
+} from './index.js'
 import type { NodeCatalog } from './element-properties.js'
 import { designTag, type DesignElement } from './element.js'
 
@@ -243,3 +254,59 @@ export function createDesignBoard<
 }
 
 export { DesignUI, UI } from './react-components.js'
+
+const adapter = composition<
+  DesignEditor<string>,
+  Omit<WorkspaceNode, 'name' | 'fields'>
+>(
+  (editor, notify) => editor.observe('elementSelection', notify),
+  useScopedEditor
+)
+export const {
+  Node,
+  Toolbar,
+  Tool,
+  Properties,
+  Action,
+  Popup,
+  ContextMenu,
+  Shortcut,
+  Extension,
+  useEditor,
+  useSelection
+} = adapter
+
+/** Initial schemas belong to this workspace key. Controls remain reactive. */
+export function Design({
+  children,
+  options,
+  onMount,
+  ...host
+}: BoardProps<string, string, string, string, NodeCatalog> & {
+  children?: ReactNode
+}) {
+  const [settings] = useState(() => ({
+    ...options,
+    extensions: [
+      ...(options?.extensions ?? []),
+      ...adapter.schemas(children).map(({ id, ...node }) => ({ id, node }))
+    ]
+  }))
+  const [editor, setEditor] = useState<DesignEditor<string> | null>(null)
+  const board = useBoard<string, string, string, string, NodeCatalog>({
+    ...host,
+    options: settings,
+
+    onMount(active) {
+      onMount?.(active)
+      setEditor(active)
+    }
+  })
+
+  return createElement(
+    Fragment,
+    null,
+    board,
+    editor && createElement(adapter.Scope, { editor }, children)
+  )
+}

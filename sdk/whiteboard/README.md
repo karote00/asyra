@@ -485,6 +485,75 @@ release archives in development and production. They are reproducible integratio
 checks, not a claim of recruited human usability studies or independent model
 success rates. See the repository's `fixtures/whiteboard` for executable criteria.
 
+## Compose a workspace with JSX
+
+Use React 19 and React DOM 19 in the host. This example adds a ticket tool
+and an Undo button. Focus the canvas, press J, then click the canvas to place a ticket.
+
+```tsx
+import {
+  BoardEditorProvider, Whiteboard, Node, Toolbar, Tool, Action, Properties, useSelection
+} from '@asyra/whiteboard/react'
+
+const ticket = { id: 'ticket', node: { name: 'Ticket', fields: { status: 'Open' } } }
+
+function SelectionCount() {
+  const ids = useSelection()
+  return <span>Selected {ids.length}</span>
+}
+
+export default function App() {
+  return (
+    <BoardEditorProvider>
+      <header>
+        <Toolbar>
+          <Tool id="select" />
+          <Tool id="place" label="Ticket" shortcut="KeyJ"
+            onPointerUp={({ editor, point }) => {
+              editor.createNode(ticket.id, { ...point, width: 200, height: 100 })
+            }}
+          />
+          <Action id="undo" />
+        </Toolbar>
+      </header>
+      <Whiteboard style={{ height: 600, display: 'block' }} options={{ ui: { hideUI: true } }}>
+        <Node id={ticket.id} {...ticket.node}
+          component={({ fields, update }) => (
+            <button onClick={() => update({ status: 'Done' })}>
+              {fields.status}
+            </button>
+          )}
+        />
+      </Whiteboard>
+      <Properties><SelectionCount /></Properties>
+    </BoardEditorProvider>
+  )
+}
+```
+
+`Toolbar` and `Properties` render as divs in JSX order. Use your own layout,
+`className` or `style` without a target ID. Wrap siblings in one `BoardEditorProvider`
+per editor. Inside `Whiteboard` the editor scope is already available. Context menus
+and popups keep their canvas positioning.
+
+Declare each `Node` directly under `Whiteboard` or in a fragment. Its ID, field
+defaults and geometry enter the native catalog once. Change the workspace
+`key` to open different initial options or schemas. To keep local Hook state
+across parent renders, pass a stable component such as `component={Ticket}`.
+Type its props with `NodeProps<{ status: string }>`. Views use portals under
+your providers, retire offscreen and are excluded from native image export.
+Save durable values through `update` so native Undo and persistence apply.
+
+Children mount after editor readiness. `useEditor()` returns the nearest
+workspace editor. `useSelection()` subscribes to its selected IDs. Place
+React children in `Toolbar`, `Properties`, `ContextMenu` and `Popup`. Call
+`editor.showPopup()` to open the popup. A Tool or Action without a handler
+references a registered command. Supply `onPointerUp` or `run` to register
+one. Render `<Shortcut command="rectangle" keys="KeyQ" />` to remap a
+command or `<Extension value={plugin} />` to install a stable native
+extension. Conditional removal releases that registration. Keep native
+controls visible by omitting the hide setting.
+
 ## Customize one workspace
 
 Pass a sized HTML container. The shared customization API belongs to a full
@@ -540,8 +609,9 @@ await editor.destroy()
 
 Use the same `customization` object for JSON lists of command IDs, shortcuts
 and startup `plugins`. The additional toolbar, properties, contextMenu and
-popup accept ordered ID lists or `slots` callbacks receiving a DOM host and
-the editor. Return a cleanup function for subscriptions. To replace native
+popup accept ordered ID lists or `slots` callbacks receiving a DOM host,
+the editor and a command button binder. Call `bindCommand(button, id)`
+and release its return value on cleanup. Return a cleanup function for subscriptions. To replace native
 chrome, hide it with `ui: { hideUI: true }` and supply the desired controls. Keep extension IDs
 unique. The ID `workspace` belongs to the mount configuration.
 

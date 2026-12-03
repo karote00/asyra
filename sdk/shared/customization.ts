@@ -1,7 +1,7 @@
+import { commandButtons } from './command-button.js'
 import {
   commands,
   retire,
-  displayKey,
   type CustomAction,
   type CustomTool,
   type InputBindings,
@@ -18,6 +18,11 @@ export { defineAction, defineTool } from './commands.js'
 export type { CustomAction, CustomTool, ToolEvent } from './commands.js'
 export type { NodeView, NodeViewContext } from './node-views.js'
 export type Placement = 'toolbar' | 'properties' | 'contextMenu' | 'popup'
+export type BindCommand = (
+  button: HTMLButtonElement,
+  id: string,
+  customContent?: boolean
+) => Release
 export interface Extension<E> {
   id: string
   actions?: readonly CustomAction<E>[]
@@ -28,7 +33,13 @@ export interface Extension<E> {
   properties?: readonly string[]
   popup?: readonly string[]
   views?: readonly NodeView[]
-  slots?: Partial<Record<Placement, Mount<[host: HTMLElement, editor: E]>>>
+  bindControls?: Mount<[bindCommand: BindCommand]>
+  slots?: Partial<
+    Record<
+      Placement,
+      Mount<[host: HTMLElement, editor: E, bindCommand: BindCommand]>
+    >
+  >
   setup?: Mount<[editor: E]>
 }
 export type Customization<E> = Omit<Extension<E>, 'id'> & {
@@ -208,6 +219,14 @@ export function customize<E extends Keyboard>(
       'position:absolute;right:12px;top:20%;max-height:70%;max-width:45%;overflow:auto'
     layer.append(bar, panel, context, popup)
 
+    const bindButton = commandButtons(
+      registry,
+      listeners,
+      canvas,
+      context,
+      popupHost
+    )
+
     function mount(plugin: Extension<E>) {
       const cleanup: Release[] = []
 
@@ -218,6 +237,14 @@ export function customize<E extends Keyboard>(
       })
       if (plugin.views?.length) {
         cleanup.push(attachViews(views, surface, plugin.views))
+      }
+
+      const releaseControls = plugin.bindControls?.((button, id, custom) =>
+        bindButton(null, button, id, custom)
+      )
+
+      if (releaseControls) {
+        cleanup.push(releaseControls)
       }
 
       for (const [place, parent] of Object.entries({
@@ -233,6 +260,9 @@ export function customize<E extends Keyboard>(
           continue
         }
 
+        const bindCommand: BindCommand = (button, id, custom) =>
+          bindButton(place, button, id, custom)
+
         const group = doc.createElement('div')
 
         group.dataset.extension = plugin.id
@@ -247,48 +277,11 @@ export function customize<E extends Keyboard>(
           const button = doc.createElement('button')
 
           button.type = 'button'
-          button.style.cssText =
-            'cursor:pointer;padding:6px 9px;white-space:nowrap;border-radius:6px'
-
-          function refresh() {
-            const command = registry.describe(id)
-
-            button.disabled = !command
-            if (!command) {
-              return
-            }
-
-            const key = command.shortcut ? displayKey(command.shortcut) : ''
-
-            button.textContent = command.icon ?? command.label
-            button.title = command.label + (key ? ' (' + key + ')' : '')
-            button.setAttribute('aria-label', command.label)
-            if (key) {
-              button.setAttribute('aria-keyshortcuts', key.toLowerCase())
-            } else {
-              button.removeAttribute('aria-keyshortcuts')
-            }
-
-            button.style.background = command.active ? '#dbeafe' : 'transparent'
-          }
-
-          refresh()
-          listeners.add(refresh)
-          cleanup.push(() => listeners.delete(refresh))
-          button.onclick = () => {
-            context.hidden = true
-            if (place === 'popup') {
-              popupHost.hidden = true
-            }
-
-            canvas.focus({ preventScroll: true })
-            void registry.api.executeAction(id)
-          }
-
+          cleanup.push(bindCommand(button, id))
           group.append(button)
         }
 
-        const off = slot?.(group, editor)
+        const off = slot?.(group, editor, bindCommand)
 
         if (off) {
           cleanup.push(off)

@@ -145,6 +145,7 @@ export async function withConsumer(
     entry === 'react.js' ||
     entry === 'component-react.js' ||
     entry === 'provider-react.js' ||
+    entry === 'composition-react.js' ||
     entry === 'ui-react.js' ||
     entry === 'common.js' ||
     entry === 'workspace.js' ||
@@ -222,22 +223,29 @@ export async function withConsumer(
     await cp(path.join(fixture, 'types', file), path.join(cwd, file))
   }
 
-  if (entry === 'custom-workspaces.js') {
+  const jsxGuide = entry === 'composition-react.js'
+
+  if (entry === 'custom-workspaces.js' || jsxGuide) {
     for (const name of ['design', 'whiteboard']) {
       const guide = await readFile(
         path.join(cwd, 'node_modules', '@asyra', name, 'README.md'),
         'utf8'
       )
       const example = guide
-        .split('## Customize one workspace')[1]
-        ?.match(/^```ts\n([\s\S]*?)^```$/m)
+        .split(
+          jsxGuide
+            ? '## Compose a workspace with JSX'
+            : '## Customize one workspace'
+        )[1]
+        ?.match(/^```tsx?\n([\s\S]*?)^```$/m)
 
       assert.ok(example, 'Missing workspace example in ' + name)
-      const file = 'custom-' + name + '.ts'
+      const file = 'custom-' + name + (jsxGuide ? '.tsx' : '.ts')
 
       await writeFile(
         path.join(cwd, file),
-        'declare const container: HTMLDivElement\n' + example[1]
+        (jsxGuide ? '' : 'declare const container: HTMLDivElement\n') +
+          example[1]
       )
       designTypeTests.push(file)
     }
@@ -260,6 +268,9 @@ export async function withConsumer(
       '--moduleResolution',
       'bundler',
       ...(firstInstall ? [] : ['consumer.ts', ...designTypeTests]),
+      ...(entry === 'composition-react.js'
+        ? ['--jsx', 'react-jsx', 'examples/ReactComposition.tsx']
+        : []),
       ...(entry === 'provider-react.js'
         ? ['--jsx', 'react-jsx', 'examples/ComparisonBoard.tsx']
         : []),

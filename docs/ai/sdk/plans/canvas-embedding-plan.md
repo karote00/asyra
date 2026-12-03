@@ -251,3 +251,15 @@ positions from App viewport and geometry, and send field edits through the
 App commands. Host controls own their events. The workspace keeps the rest.
 Verify packed consumers for key hints, tool dispatch, ordering, disposal,
 collisions, interactive fields, history and visibility. No release or merge.
+
+### React workspace composition
+
+The React entry maps direct Node children (including fragments) to initial
+native schemas. A keyed workspace change opens a new catalog. After readiness
+the nearest editor supplies selection observations, native registrations and
+slot targets. Toolbar and Properties render in their parent DOM order, including
+siblings under the matching editor provider. Buttons use native focus and command
+bindings. Popup, context menu and node portals stay under caller providers. Conditional tools,
+actions, shortcut overrides and extensions unwind on removal. Verify both
+installed SDKs together in Strict Mode, including instance isolation, live
+context, field changes, Undo, and disposal. Keep raw SDK imports React-free.

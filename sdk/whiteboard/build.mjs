@@ -63,6 +63,7 @@ try {
     'workspace.js',
     'workspace-host.js',
     'commands.js',
+    'command-button.js',
     'customization.js',
     'node-views.js'
   ]
@@ -78,7 +79,10 @@ try {
     await writeFile(destination, code)
   }
 
-  for (const files of [loader, ['react.js', 'react-scope.js']]) {
+  for (const files of [
+    loader,
+    ['react.js', 'react-scope.js', 'react-composition.js', 'react-controls.js']
+  ]) {
     const bytes = (
       await Promise.all(
         files.map(async (file) => (await stat(path.join(output, file))).size)

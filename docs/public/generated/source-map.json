@@ -28,15 +28,15 @@
       "sources": [
         {
           "path": "sdk/design/README.md",
-          "sha256": "693eb359a6de9e917240365992d0d7bcccd2393287bf2e3d2994d00216430d24"
+          "sha256": "65a28de92ae1f596d66bbd08f0d7b758a504017b911ff1269b2a8b5ab4170fdc"
         },
         {
           "path": "sdk/design/package.json",
-          "sha256": "63fa775151f1a78aaf3b70c75f8061fb8165fac61fe49bd7643577e36509a0ee"
+          "sha256": "f582a613b800037c464922d33c5e45885b8cf3373ba71606a32a32d9c50d7a3b"
         },
         {
           "path": "sdk/whiteboard/README.md",
-          "sha256": "23cadfb9b8468a3a56c02a164464cb42410788c65ffbe3d03cbc2d2313969edd"
+          "sha256": "b3d14a09983178c5ddff0146ab885d24b8c9f735883ba971091dae0c940244c2"
         },
         {
           "path": "sdk/whiteboard/examples/AI_BRIEF.md",
@@ -76,7 +76,7 @@
         },
         {
           "path": "sdk/design/README.md",
-          "sha256": "693eb359a6de9e917240365992d0d7bcccd2393287bf2e3d2994d00216430d24"
+          "sha256": "65a28de92ae1f596d66bbd08f0d7b758a504017b911ff1269b2a8b5ab4170fdc"
         }
       ]
     },
