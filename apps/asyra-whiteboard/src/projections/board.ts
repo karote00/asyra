@@ -88,7 +88,13 @@ export class BoardProjection {
 
   reads = 0
 
-  constructor(private core: Core) {}
+  constructor(
+    private core: Core,
+    readonly definition: (
+      type: string
+    ) => import('../domain/extensions').NodeDefinition | undefined = () =>
+      undefined
+  ) {}
 
   getTextLayout(id: string) {
     return this.nodes.get(id)?.kind === 'arrow'
@@ -202,8 +208,8 @@ export class BoardProjection {
       { start: source, end: target, borderWidth: DEFAULT_VALUES.borderWidth },
       this.worldNodes,
       [
-        resolveAnchor(source, start, this.worldNodes, end),
-        resolveAnchor(target, end, this.worldNodes, start)
+        resolveAnchor(source, start, this.worldNodes, end, this.definition),
+        resolveAnchor(target, end, this.worldNodes, start, this.definition)
       ],
       (bounds) =>
         this.obstacles.query(bounds).flatMap((id) => {
@@ -337,13 +343,16 @@ export class BoardProjection {
 
         if (
           !previous ||
-          ['kind', 'width', 'height', 'radius'].some(
+          ['kind', 'nodeType', 'width', 'height', 'radius'].some(
             (key) =>
               previous[key as keyof BoardNode] !== node[key as keyof BoardNode]
           )
         ) {
           if (!['arrow', 'draw', 'group', 'text'].includes(node.kind)) {
-            const shape = prepareShape(node)
+            const shape = prepareShape(
+              node,
+              this.definition(node.nodeType)?.polygon
+            )
 
             prepared.shapeOutline = shape.shapeOutline
             this.paths.set(id, shape.shapePath)
@@ -578,7 +587,7 @@ export class BoardProjection {
         continue
       }
 
-      const resolved = arrowEndpoints(node, this.worldNodes)
+      const resolved = arrowEndpoints(node, this.worldNodes, this.definition)
 
       this.geometry.set(id, resolved)
       const route = routeConnection(

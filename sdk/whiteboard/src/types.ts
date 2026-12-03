@@ -61,11 +61,13 @@ export type Slot<N extends readonly NodeDefinition[]> = (
   container: HTMLElement,
   editor: BoardEditor<N>
 ) => undefined | (() => void)
+import type { Customization, CustomEditor } from './customization.js'
 export type BoardOptions<
   N extends readonly NodeDefinition[] = readonly NodeDefinition[]
 > = Omit<EmbeddedOptions, 'nodes'> & {
   /** Supply an @asyra/factory Factory. Sharing also shares history and teardown. */
   factory?: EditorFactory
+  customization?: Customization<BoardEditor<NoInfer<N>>>
   nodes?: N
   slots?: Partial<Record<SlotName, Slot<N>>>
   label?: string
@@ -76,7 +78,8 @@ export type BoardEditor<
   EmbeddedEditor,
   'createNode' | 'updateFields' | 'getNode' | 'create' | 'update'
 > &
-  EditorShortcuts & {
+  EditorShortcuts &
+  CustomEditor<BoardEditor<N>> & {
     /** Aborted when this editor starts closing, including host cancellation. */
     readonly signal: AbortSignal
     create(

@@ -1,3 +1,14 @@
+import {
+  defineTool as tool,
+  defineAction as action,
+  defineExtension as extension
+} from './customization.js'
+export const defineTool = tool<DesignEditor<string>>
+export const defineAction = action<DesignEditor<string>>
+export const defineExtension = extension<DesignEditor<string>>
+
+export { renderWithRoot } from './node-views.js'
+export type * from './customization.js'
 import type { NodeCatalog } from './element-properties.js'
 import { createCanvas, type CanvasBinding } from '@asyra/canvas'
 import {
@@ -28,6 +39,16 @@ export { numberField, textField, booleanField } from './node-field.js'
 
 export type * from './editor-types.js'
 export type * from './workspace-tools.js'
+
+export function defineNode<
+  const D extends {
+    id: string
+    node: import('./index.js').WorkspaceNode
+    render?: import('./customization.js').NodeView['render']
+  }
+>(definition: D) {
+  return definition
+}
 
 interface CanvasOptions {
   factory?: EditorFactory

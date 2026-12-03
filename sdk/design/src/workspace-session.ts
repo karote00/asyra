@@ -10,6 +10,8 @@ import type {
 type Observations = Pick<WorkspaceEditingTools, 'observe' | 'observeKeys'>
 export type Commands = Omit<WorkspaceEditingTools, keyof Observations>
 export type Session = Omit<WorkspaceTools, keyof Commands> & {
+  toolKeys: Record<string, string>
+  nodePose(id: string): { x: number; y: number; rotation: number } | undefined
   createNode(
     id: string,
     bounds: Rectangle,

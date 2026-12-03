@@ -27,6 +27,7 @@ try {
       'run',
       'build:design',
       'build:simulation',
+      'build:whiteboard',
       '--concurrency=1',
       '--output-logs=errors-only'
     ],
@@ -34,7 +35,13 @@ try {
   )
   execFileSync(
     process.execPath,
-    ['--test', 'fixtures/canvas/__tests__/consumer.test.mjs'],
+    [
+      '--test',
+      '--test-concurrency=1',
+      'fixtures/canvas/__tests__/consumer.test.mjs',
+      'fixtures/canvas/__tests__/mixed-workspaces.test.mjs',
+      'fixtures/canvas/__tests__/customization.test.mjs'
+    ],
     options
   )
   status = 'passed'
@@ -53,7 +60,7 @@ try {
       caseId: 'canvas/consumer',
       summary:
         status === 'passed'
-          ? 'Separate packed base, design and simulation installations passed type, build and Chromium checks.'
+          ? 'Packed base, Design, Simulation, Whiteboard and shared customization consumers passed type, build and Chromium checks.'
           : 'Build or browser verification failed.',
       at: new Date().toISOString()
     }

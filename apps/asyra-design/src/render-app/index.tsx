@@ -233,6 +233,7 @@ const RenderApp: React.FC<RenderAppProps> = ({
       {...AiDocumentInteractionTargetProps.VIEWPORT_NAVIGATION}
       className="absolute inset-0"
       data-editor-panel="canvas"
+      data-editor-surface=""
       data-testid="canvas-host"
       tabIndex={-1}
       onContextMenu={handleContextMenu}

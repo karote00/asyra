@@ -52,3 +52,17 @@ PLAYWRIGHT_CHANNEL=chrome node --test fixtures/canvas/__tests__/mixed-workspaces
 
 Verify tool keys, changing focus while Shift is down, independent Undo,
 native typing, teardown of one workspace and continued input in its peer.
+
+## Shared customization acceptance
+
+Run the combined product check with Chrome available on the host.
+
+```sh
+PLAYWRIGHT_CHANNEL=chrome node fixtures/canvas/verify.mjs
+```
+
+The customization tests compile both published guide examples from clean
+archives, exercise native shortcut hints, command rollback, card interaction,
+viewport filtering, history and replacement in the same page. For a focused
+rerun after building both packages, run
+`PLAYWRIGHT_CHANNEL=chrome node --test fixtures/canvas/__tests__/customization.test.mjs`.

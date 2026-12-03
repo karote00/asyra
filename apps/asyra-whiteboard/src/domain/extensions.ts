@@ -9,6 +9,10 @@ import {
 } from './model'
 
 export interface NodeDefinition {
+  /** Normalized convex outline surrounding the center. */
+  polygon?: readonly (readonly [number, number])[]
+  ports?: Readonly<Record<string, readonly [number, number]>>
+  resize?: { minWidth?: number; minHeight?: number; proportional?: boolean }
   id: string
   name: string
   shape?: 'rectangle' | 'ellipse' | 'note'
@@ -46,6 +50,77 @@ const styleKeys = new Set([
   'verticalAlign'
 ])
 
+function validateGeometry({ ports, polygon, resize, shape }: NodeDefinition) {
+  const pair = (p: readonly number[]) =>
+    Array.isArray(p) &&
+    p.length === 2 &&
+    p.every((x) => Number.isFinite(x) && x >= 0 && x <= 1)
+
+  if (
+    ports &&
+    (!Object.keys(ports).length ||
+      Object.keys(ports).length > 64 ||
+      Object.entries(ports).some(
+        ([name, p]) =>
+          !identifier.test(name) ||
+          name in Object.prototype ||
+          !pair(p) ||
+          (p[0] === 0.5 && p[1] === 0.5)
+      ))
+  ) {
+    throw new Error('Invalid connection ports')
+  }
+
+  if (
+    resize &&
+    ([resize.minWidth, resize.minHeight].some(
+      (value) => value !== undefined && (!Number.isFinite(value) || value < 1)
+    ) ||
+      (resize.proportional !== undefined &&
+        typeof resize.proportional !== 'boolean'))
+  ) {
+    throw new Error('Invalid resize limits')
+  }
+
+  if (!polygon) {
+    return
+  }
+
+  if (
+    shape === 'ellipse' ||
+    !Array.isArray(polygon) ||
+    polygon.length < 3 ||
+    polygon.length > 128 ||
+    !polygon.every(pair)
+  ) {
+    throw new Error('Invalid polygon')
+  }
+
+  for (const [i, [x, y]] of polygon.entries()) {
+    const [u, v] = polygon[(i + 1) % polygon.length] as readonly [
+      number,
+      number
+    ]
+
+    const cross = (a: number, b: number) =>
+      (u - x) * (b - y) - (v - y) * (a - x)
+
+    const center = cross(0.5, 0.5)
+
+    if (
+      !center ||
+      polygon.some(
+        ([a, b], index) =>
+          index !== i &&
+          index !== (i + 1) % polygon.length &&
+          cross(a, b) * center <= 0
+      )
+    ) {
+      throw new Error('Expected a convex polygon around the center')
+    }
+  }
+}
+
 export function createNodeRegistry(
   definitions: readonly NodeDefinition[] = []
 ) {
@@ -79,8 +154,9 @@ export function createNodeRegistry(
       }
     }
 
+    validateGeometry(definition)
     registry.register(definition.id, {
-      ...definition,
+      ...structuredClone(definition),
       fields: Object.freeze({ ...definition.fields }),
       style: Object.freeze({ ...definition.style })
     })
@@ -129,6 +205,8 @@ export function createNodeRegistry(
   }
 
   return {
+    geometry: (type: string) => (type ? registry.get(type) : undefined),
+
     require: requireNode,
     validate,
 

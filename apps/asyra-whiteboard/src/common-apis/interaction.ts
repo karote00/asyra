@@ -85,7 +85,8 @@ export function createInteractionOperations(
             start,
             point,
             handle,
-            shift || node.kind === 'group'
+            shift || node.kind === 'group',
+            session.projection.definition(node.nodeType)?.resize
           )
         : rotateAroundCenter(node, start, point, shift)
 
@@ -207,6 +208,18 @@ export function createInteractionOperations(
     }
 
     const local = inversePoint(target, point)
+    const ports = session.projection.definition(target.nodeType)?.ports
+
+    if (ports) {
+      const distance = ([u, v]: readonly [number, number]) =>
+        Math.hypot(local.x - target.width * u, local.y - target.height * v)
+
+      const [u, v] = Object.values(ports).reduce((a, b) =>
+        distance(a) <= distance(b) ? a : b
+      )
+
+      return { targetId: target.id, u, v }
+    }
 
     return {
       targetId: target.id,
@@ -455,7 +468,17 @@ export function createInteractionOperations(
         return
       }
 
-      const [u, v] = CONNECTION_ANCHORS[side]
+      const ports: Readonly<Record<string, readonly [number, number]>> =
+        session.projection.definition(node.nodeType)?.ports ??
+        CONNECTION_ANCHORS
+
+      const port = ports[side]
+
+      if (!Object.hasOwn(ports, side) || !port) {
+        return
+      }
+
+      const [u, v] = port
       const start = transformPoint(node, {
         x: node.width * u,
         y: node.height * v

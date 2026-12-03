@@ -5,6 +5,7 @@ import { URL } from 'node:url'
 // Vite resolves these bindings inside the per-editor function, never on window.
 export const editorDefines = {
   'process.env.NODE_ENV': '"production"',
+  'import.meta.editorHints': 'editorBindings.hints',
   'import.meta.editorFactory': 'editorBindings.factory',
   'import.meta.connectShortcuts': 'editorBindings.connectShortcuts'
 }
@@ -69,7 +70,8 @@ export type EditorShortcuts = {
   resetShortcut(shortcut: string): void
   clearShortcuts(): void
 }
-export interface EditorBindings {
+type InputBindings=import('./commands.js').InputBindings
+export interface EditorBindings extends InputBindings {
   factory?: EditorFactory
   readonly shortcuts: EditorShortcuts
   disposeShortcuts(): void

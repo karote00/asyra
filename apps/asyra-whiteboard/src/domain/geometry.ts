@@ -23,11 +23,16 @@ export function inversePoint(
   return { x: x * c + y * s, y: -x * s + y * c }
 }
 
+type Geometry = (
+  type: string
+) => import('./extensions').NodeDefinition | undefined
+
 export function resolveAnchor(
   anchor: Anchor | null,
   fallback: Point,
   nodes: ReadonlyMap<string, BoardNode>,
-  toward?: Point
+  toward?: Point,
+  geometry?: Geometry
 ): Point {
   const target = anchor ? nodes.get(anchor.targetId) : undefined
 
@@ -46,12 +51,16 @@ export function resolveAnchor(
     }
   }
 
-  return transformPoint(target, connectionBoundary(target, point))
+  return transformPoint(
+    target,
+    connectionBoundary(target, point, geometry?.(target.nodeType)?.polygon)
+  )
 }
 
 export function arrowEndpoints(
   node: BoardNode,
-  nodes: ReadonlyMap<string, BoardNode>
+  nodes: ReadonlyMap<string, BoardNode>,
+  geometry?: Geometry
 ): readonly [Point, Point] {
   const first = node.points[0] ?? { x: 0, y: 0 }
   const last = node.points.at(-1) ?? { x: node.width, y: node.height }
@@ -72,13 +81,15 @@ export function arrowEndpoints(
       node.start,
       transformPoint(node, first),
       nodes,
-      authored(node.end, last)
+      authored(node.end, last),
+      geometry
     ),
     resolveAnchor(
       node.end,
       transformPoint(node, last),
       nodes,
-      authored(node.start, first)
+      authored(node.start, first),
+      geometry
     )
   ]
 }

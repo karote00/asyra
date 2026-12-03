@@ -41,3 +41,5 @@ Verification: run dev and production consumers, check drawing/styles/Undo and re
 custom field type errors, two isolated instances, failed provider retry, SSR import,
 Strict Mode cleanup, invalid schema preservation and no callbacks after destruction.
 Use the locally built or supplied release tarball in a clean folder; no workspace aliases or source imports.
+
+For container editors see README - Customize one workspace. Use customization for ordered toolbar, properties, contextMenu and popup command IDs. Register typed schemas on mount. Use installExtension for reversible tools, actions and views, setShortcut for semantic remapping, and renderWithRoot for a host React root. DOM views are transient.

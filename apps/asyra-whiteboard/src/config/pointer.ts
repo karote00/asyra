@@ -6,7 +6,7 @@ import {
   type RawInputEvent
 } from '@asyra/utils'
 import { INTERACTION_INPUT, type PointerIntent } from '../features/interaction'
-import { CONNECTION_ANCHORS } from '../domain/connections'
+
 import { RESIZE_HANDLES } from '../domain/transform'
 
 export const EDIT_INPUT = 'board-edit-input'
@@ -57,7 +57,7 @@ export function pointerCombinations(
       if (kind === 'connect') {
         const side = target.dataset.connectionSide
 
-        if (!side || !(side in CONNECTION_ANCHORS)) {
+        if (!side) {
           return false
         }
 

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard-sdk",
   "flowId": "whiteboard",
-  "revision": 121,
+  "revision": 127,
   "definition": {
     "title": "Whiteboard SDK v0.1.0",
     "purpose": "Embed the canonical App with typed extensions and verified five-role developer journeys.",
@@ -45,7 +45,7 @@
       {
         "id": "extensions",
         "title": "App custom node admission",
-        "objective": "Validated canonical values and typed node metadata",
+        "objective": "Validated canonical values and typed node metadata including validated convex outlines, port directions and resize limits. Project geometry once per shape revision for drawing, point and marquee selection. Bound arrows use the same registered outline.",
         "owner": "App custom node admission",
         "required": true,
         "applicable": true,
@@ -75,7 +75,8 @@
           "apps/asyra-whiteboard/src/persistence",
           "apps/asyra-whiteboard/src/collaboration",
           "apps/asyra-whiteboard/src/init",
-          "apps/asyra-whiteboard/src/projections"
+          "apps/asyra-whiteboard/src/projections",
+          "apps/asyra-whiteboard/src/config/pointer.ts"
         ],
         "actions": []
       },
@@ -119,7 +120,7 @@
       {
         "id": "bindings",
         "title": "SDK host lifecycle",
-        "objective": "Isolated awaited editor and disposed lifetime",
+        "objective": "Isolated awaited editor and disposed lifetime. Container editors own scoped extension registration, active tool, visible node views and cleanup. Input System resolves shortcuts. Native workspace commands own edits. Failed installs unwind without altering existing contributions.",
         "owner": "SDK host lifecycle",
         "required": true,
         "applicable": true,
@@ -145,7 +146,17 @@
         ],
         "implementationRefs": [
           "sdk/whiteboard/src",
-          "sdk/whiteboard/build-inputs"
+          "sdk/whiteboard/build-inputs",
+          "sdk/shared",
+          "scripts/sdk-workspace-build.mjs",
+          "scripts/sdk-workspace-host.mjs",
+          "fixtures/canvas/__tests__/customization.test.mjs",
+          "packages/input-system/src/tool-input.ts",
+          "packages/input-system/src/input-system.ts",
+          "packages/input-system/src/shortcuts.ts",
+          "fixtures/canvas/custom-workspaces.js",
+          "fixtures/canvas/__tests__/packed-consumer.mjs",
+          "fixtures/canvas/verify.mjs"
         ],
         "actions": []
       },
@@ -315,7 +326,7 @@
           "laneId": "sdk",
           "title": "App custom node admission",
           "ownerPackage": "App custom node admission",
-          "purpose": "Validated canonical values and typed node metadata",
+          "purpose": "Validated canonical values and typed node metadata including validated convex outlines, port directions and resize limits. Project geometry once per shape revision for drawing, point and marquee selection. Bound arrows use the same registered outline.",
           "failureOwnerStepId": "extensions",
           "order": 1,
           "inputs": [
@@ -327,7 +338,8 @@
           ],
           "conditions": [
             "Use the reviewed public contract; reject invalid input before mutation",
-            "Bind callbacks and owned resources to the current mount lifetime"
+            "Bind callbacks and owned resources to the current mount lifetime",
+            "Validate normalized geometry and ports at registration. A shape revision owns its outline for rendering and picking. Project port rays onto that same perimeter."
           ],
           "bypasses": [
             "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
@@ -347,7 +359,8 @@
             "apps/asyra-whiteboard/src/persistence",
             "apps/asyra-whiteboard/src/collaboration",
             "apps/asyra-whiteboard/src/init",
-            "apps/asyra-whiteboard/src/projections"
+            "apps/asyra-whiteboard/src/projections",
+            "apps/asyra-whiteboard/src/config/pointer.ts"
           ],
           "specRefs": [
             "docs/ai/sdk/whiteboard.md"
@@ -403,7 +416,7 @@
           "laneId": "sdk",
           "title": "SDK host lifecycle",
           "ownerPackage": "SDK host lifecycle",
-          "purpose": "Isolated awaited editor and disposed lifetime",
+          "purpose": "Isolated awaited editor and disposed lifetime. Container editors own scoped extension registration, active tool, visible node views and cleanup. Input System resolves shortcuts. Native workspace commands own edits. Failed installs unwind without altering existing contributions.",
           "failureOwnerStepId": "bindings",
           "order": 3,
           "inputs": [
@@ -419,7 +432,8 @@
           "conditions": [
             "Use the reviewed public contract; reject invalid input before mutation",
             "Bind callbacks and owned resources to the current mount lifetime",
-            "Bind the actual same-realm canvas through @asyra/canvas per editor. Route keyboard input only inside the owning shadow root. Never create an iframe or publish runtime globals. Await mount and destroy, including replacement and failed startup. Forward App policy completion and retain accepted presentation across replacement. A React provider exposes one live editor to its own subtree and releases it when the board closes."
+            "Bind the actual same-realm canvas through @asyra/canvas per editor. Route keyboard input only inside the owning shadow root. Never create an iframe or publish runtime globals. Await mount and destroy, including replacement and failed startup. Forward App policy completion and retain accepted presentation across replacement. A React provider exposes one live editor to its own subtree and releases it when the board closes.",
+            "Resolve declared shortcuts and pointer gestures through the mounted Input System. Only visible schema-backed views receive field writers. Detach views before changing sessions. Preserve command registrations until editor disposal."
           ],
           "bypasses": [
             "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
@@ -435,7 +449,17 @@
           "cacheDimensions": [],
           "implementationBoundary": [
             "sdk/whiteboard/src",
-            "sdk/whiteboard/build-inputs"
+            "sdk/whiteboard/build-inputs",
+            "sdk/shared",
+            "scripts/sdk-workspace-build.mjs",
+            "scripts/sdk-workspace-host.mjs",
+            "fixtures/canvas/__tests__/customization.test.mjs",
+            "packages/input-system/src/tool-input.ts",
+            "packages/input-system/src/input-system.ts",
+            "packages/input-system/src/shortcuts.ts",
+            "fixtures/canvas/custom-workspaces.js",
+            "fixtures/canvas/__tests__/packed-consumer.mjs",
+            "fixtures/canvas/verify.mjs"
           ],
           "specRefs": [
             "docs/ai/sdk/whiteboard.md"
@@ -799,16 +823,14 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "6d1e0449069185d736e71285161ccd57e25af7a1f120e48181bae12529190f0e",
-        "actor": "Codex - Whiteboard SDK integration review",
-        "summary": "extensions: The SDK retains App registration and validation for custom metadata. The installed advanced host exercises typed metadata and Undo.",
+        "binding": "6e192136d3e9da8a0eb6a3b614067c52670cc3402dca323ec97613d01a9e675a",
+        "actor": "Codex - SDK review",
+        "summary": "Checked normalized outline validation, projected shape reuse, native hit and marquee ownership, port projection and anchored resize limits.",
         "details": [
-          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
-          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
-          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
-          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
+          "Checked normalized outline validation, projected shape reuse, native hit and marquee ownership, port projection and anchored resize limits.",
+          "Whiteboard 333 App tests, 95 Chrome scenarios, 25 installed journeys. Input System 57 tests and combined packed consumers 117 tests."
         ],
-        "at": "2026-12-03T09:12:01.535Z"
+        "at": "2026-12-03T14:53:20.177Z"
       },
       {
         "nodeId": "adapters",
@@ -831,16 +853,14 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "5ec172806f7ecf0c833058a0cba8bb251d835fa3007971daa1316358e03199bb",
-        "actor": "Codex - Whiteboard SDK integration review",
-        "summary": "bindings: The same-document workspace owns a shadow root. The shared runtime factory creates isolated module state and binds the canvas through the Canvas SDK. React provider controls follow the lifetime signal and stay isolated from siblings.",
+        "binding": "2a1aafb34047b53f8912149cf6950956a0423493669302c6606ec71b30e9b821",
+        "actor": "Codex - SDK review",
+        "summary": "Checked host-scoped gesture and shortcut registration, failed installation rollback, editor disposal, typed guide examples and replacement of interactive views.",
         "details": [
-          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
-          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
-          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
-          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
+          "Checked host-scoped gesture and shortcut registration, failed installation rollback, editor disposal, typed guide examples and replacement of interactive views.",
+          "Whiteboard 333 App tests, 95 Chrome scenarios, 25 installed journeys. Input System 57 tests and combined packed consumers 117 tests."
         ],
-        "at": "2026-12-03T09:12:01.547Z"
+        "at": "2026-12-03T14:53:20.183Z"
       },
       {
         "nodeId": "package",
@@ -897,17 +917,15 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "89aebfbf6df14099b8c3f331b14d7af36c7878ec5a21c40f7419b9ac50196444",
-        "actor": "Codex - Whiteboard SDK integration review",
-        "summary": "extensions: The SDK retains App registration and validation for custom metadata. The installed advanced host exercises typed metadata and Undo.",
+        "binding": "ce3fcc1097f4c26819bcfbca08227f486cf6a0004f57d51651b78a88f868d60f",
+        "actor": "SDK consumer verification",
+        "summary": "Whiteboard App, Input System, workspace and packed consumers passed.",
         "details": [
-          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
-          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
-          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
-          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
+          "Checked normalized outline validation, projected shape reuse, native hit and marquee ownership, port projection and anchored resize limits.",
+          "Whiteboard 333 App tests, 95 Chrome scenarios, 25 installed journeys. Input System 57 tests and combined packed consumers 117 tests."
         ],
-        "at": "2026-12-03T09:12:01.532Z",
-        "executionId": "direct-a70262571431",
+        "at": "2026-12-03T14:53:05.588Z",
+        "executionId": "4b642b9c-b71f-4683-b4d2-47ef909311b8",
         "caseId": "whiteboard-sdk-extensions"
       },
       {
@@ -933,17 +951,15 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "de0966fd065bbf75883f76e0659e0e0e4fbe6d18e37981747d40f436a1f72224",
-        "actor": "Codex - Whiteboard SDK integration review",
-        "summary": "bindings: The same-document workspace owns a shadow root. The shared runtime factory creates isolated module state and binds the canvas through the Canvas SDK. React provider controls follow the lifetime signal and stay isolated from siblings.",
+        "binding": "fa1ed28f28518e72aca68ecdbed96d1f1b8d1a1fefc6bd7edd38d7c7fe10106c",
+        "actor": "SDK consumer verification",
+        "summary": "Whiteboard App, Input System, workspace and packed consumers passed.",
         "details": [
-          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
-          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
-          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
-          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
+          "Checked host-scoped gesture and shortcut registration, failed installation rollback, editor disposal, typed guide examples and replacement of interactive views.",
+          "Whiteboard 333 App tests, 95 Chrome scenarios, 25 installed journeys. Input System 57 tests and combined packed consumers 117 tests."
         ],
-        "at": "2026-12-03T09:12:01.545Z",
-        "executionId": "direct-a70262571431",
+        "at": "2026-12-03T14:53:05.593Z",
+        "executionId": "bd7279b3-7d67-465c-afae-186c4029b131",
         "caseId": "whiteboard-sdk-bindings"
       },
       {

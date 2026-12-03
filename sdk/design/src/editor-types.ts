@@ -239,13 +239,18 @@ type BoardNodeValues<
     ? NodeValues<Schema>
     : never
 
+import type { Customization, CustomEditor, NodeView } from './customization.js'
 export type WorkspaceExtension<
   Id extends string = string,
   GroupId extends string = string,
   OwnerId extends string = Id,
   Catalog extends NodeCatalog = DeclaredNodes<OwnerId>
 > = (
-  | { readonly id: OwnerId; readonly node: WorkspaceNode }
+  | {
+      readonly id: OwnerId
+      readonly node: WorkspaceNode
+      render?: NodeView['render']
+    }
   | { readonly id?: OwnerId; readonly node?: never }
 ) & {
   actions?: Partial<
@@ -278,6 +283,7 @@ export interface WorkspaceOptions<
   DesignOptions<Id | OwnerId | StandaloneId>,
   'toolbar' | 'actions'
 > {
+  customization?: Customization<DesignEditor<string>>
   toolbar?: DesignOptions<NoInfer<Id>>['toolbar']
   actions?: Partial<
     Record<
@@ -329,7 +335,7 @@ export type DesignEditor<
   Catalog extends NodeCatalog = DeclaredNodes<Id>
 > = ToolsFor<Tool, Catalog, WorkspaceFeature | Id> &
   (WorkspaceTool extends Tool
-    ? {
+    ? CustomEditor<DesignEditor<string>> & {
         createNode<Node extends BoardNode<Id, Catalog>>(
           type: Node,
           bounds: Rectangle,

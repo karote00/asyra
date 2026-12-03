@@ -1,3 +1,4 @@
+import { toolKeys } from './toolbar/tool-button'
 import { bindWorkspaceContainer } from './workspace/dom'
 import { WorkspaceLayoutContext } from './workspace/ui-parts'
 import { InspectorTemplates } from './properties/inspector-template'
@@ -175,6 +176,28 @@ export function mount(options: WorkspaceOptions) {
   const common = createCommonSession(lifetime.signal)
 
   return {
+    toolKeys: toolKeys(),
+
+    nodePose(id: string) {
+      const metadata = core.getElementMetadata(id)
+
+      if (!metadata || metadata.visible === false) {
+        return
+      }
+
+      const origin = core.elementLocalToWorkspace(id, { x: 0, y: 0 })
+      const axis = core.elementLocalToWorkspace(id, { x: 1, y: 0 })
+
+      if (!origin || !axis) {
+        return
+      }
+
+      return {
+        ...origin,
+        rotation: Math.atan2(axis.y - origin.y, axis.x - origin.x)
+      }
+    },
+
     createNode(
       type: string,
       { x, y, width, height }: Bounds,

@@ -122,6 +122,14 @@ registrations. Cleanup failure is reported to Core, preventing successful
 reconstruction. Other instances are unaffected. Ordinary reset/dispose retain
 their attachment semantics; the App must not enumerate private listeners.
 
+## Workspace tool input
+
+The instance binding supplies the existing chord normalizer for semantic
+command conflicts and a scoped primary pointer gesture binding. Only the
+active tool claims gestures beginning on its surface. Capture loss, blur,
+tool changes and teardown cancel a pending gesture once. The workspace
+maps surface coordinates through its viewport and owns tool callbacks.
+
 ## Validation Checklist
 
 - Keyboard shortcuts resolve consistently across supported platforms.

@@ -151,8 +151,8 @@ export function Workspace() {
 A custom node uses a builtin rectangle, ellipse or sticky note and your scalar
 fields. Its shape, clipboard, history and persistence use the same App pipeline.
 Registration is required whenever loading its document; unknown types reject
-without erasing the saved board. This version does not support arbitrary React
-canvas renderers or custom geometry.
+without erasing the saved board. The container editor also supports interactive views and normalized
+convex outlines. See the customization example below.
 
 ```ts
 import { createBoard } from '@asyra/whiteboard'
@@ -484,3 +484,93 @@ Formal five-role fixtures cover these recipes and failure paths from installed
 release archives in development and production. They are reproducible integration
 checks, not a claim of recruited human usability studies or independent model
 success rates. See the repository's `fixtures/whiteboard` for executable criteria.
+
+## Customize one workspace
+
+Pass a sized HTML container. The shared customization API belongs to a full
+workspace. The borrowed Canvas binding keeps its existing minimal contract.
+
+```ts
+import { createBoard, defineNode, defineExtension } from '@asyra/whiteboard'
+
+const ticket = defineNode({
+  id: 'ticket',
+  name: 'Ticket', fields: { status: 'Open' },
+  render(host, { fields, update }) {
+    const button = host.ownerDocument.createElement('button')
+    button.style.pointerEvents = 'auto'
+    button.textContent = String(fields.status)
+    button.onclick = () => update({ status: 'Done' })
+    host.append(button)
+  }
+})
+
+const controls = defineExtension({
+  id: 'workflow',
+  actions: [{
+    id: 'details',
+    label: 'Details',
+    shortcut: 'KeyJ',
+    run(editor) { editor.showPopup() }
+  }],
+  tools: [{
+    id: 'place',
+    label: 'Place ticket',
+    onPointerUp({ editor, point }) {
+      editor.createNode('ticket', { ...point, width: 200, height: 100 })
+    }
+  }],
+  toolbar: ['select', 'place', 'details'],
+  contextMenu: ['details'],
+  popup: ['undo', 'redo']
+})
+
+const editor = await createBoard(container, {
+  nodes: [ticket],
+  customization: { shortcuts: { rectangle: 'KeyK' } }
+})
+const remove = editor.installExtension(controls)
+const restore = editor.setShortcut('rectangle', 'KeyQ')
+
+// Later, release only these contributions.
+restore()
+remove()
+await editor.destroy()
+```
+
+Use the same `customization` object for JSON lists of command IDs, shortcuts
+and startup `plugins`. The additional toolbar, properties, contextMenu and
+popup accept ordered ID lists or `slots` callbacks receiving a DOM host and
+the editor. Return a cleanup function for subscriptions. To replace native
+chrome, hide it with `ui: { hideUI: true }` and supply the desired controls. Keep extension IDs
+unique. The ID `workspace` belongs to the mount configuration.
+
+- Use `getCommands()` and `observeCommands(listener)` for shortcut help.
+  `setShortcut` remaps the primary chord and updates native tool hints. It
+  rejects collisions with declared primary chords and registered handlers.
+  Secondary App gestures remain independent. Use the lower-level keyboard
+  API for explicit overrides. Keep the returned release functions.
+- `defineAction`, `defineTool` and `defineExtension` describe contributions.
+  `registerAction`, `registerTool` and `installExtension` install them and
+  return removers. `executeAction(id)` dispatches through the same command as
+  the UI. Activate or stop custom tools with `activateTool` and `deactivateTool`.
+  Tools receive onActivate, onPointerDown, onPointerMove, onPointerUp,
+  onCancel and onDeactivate. Pointer points are in workspace coordinates.
+- Register node schemas at startup. Use a view callback for host content,
+  with pointer events enabled only on interactive children. The native App
+  owns document edits and Undo. Register the schema again when reopening.
+  Views are transient DOM, excluded from native image exports. They retire
+  when offscreen or smaller than eight CSS pixels on either axis. A field
+  or size change remounts the view. Return a cleanup function when needed.
+- For React, import `renderWithRoot` from the same SDK and pass
+  `render: renderWithRoot(createRoot, context => <Ticket {...context} />)`
+  with your own `createRoot` from `react-dom/client`. The host controls the
+  React runtime and supplies any required providers.
+
+For a diamond, add `polygon: [[0.5,0],[1,0.5],[0.5,1],[0,0.5]]` to a
+rectangle node. The normalized polygon must be strictly convex and contain
+its center. Add `ports: { input: [0,0.5], output: [1,0.5] }` to restrict
+connections to named perimeter directions. Use
+`resize: { minWidth: 100, minHeight: 50, proportional: true }` for manual
+resize constraints. Polygon rendering, picking and marquee tests share
+the App outline.

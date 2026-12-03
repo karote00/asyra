@@ -28,7 +28,7 @@
       "sources": [
         {
           "path": "sdk/design/README.md",
-          "sha256": "d32f6c49bbe4054a42184ffef1d1011febc8193a5cd60f526396055292a4d8a3"
+          "sha256": "693eb359a6de9e917240365992d0d7bcccd2393287bf2e3d2994d00216430d24"
         },
         {
           "path": "sdk/design/package.json",
@@ -36,7 +36,7 @@
         },
         {
           "path": "sdk/whiteboard/README.md",
-          "sha256": "33c54894262c2da38e2f68e4cca85eff0946b915890fbd993cfcc026099a1eac"
+          "sha256": "23cadfb9b8468a3a56c02a164464cb42410788c65ffbe3d03cbc2d2313969edd"
         },
         {
           "path": "sdk/whiteboard/examples/AI_BRIEF.md",
@@ -76,7 +76,7 @@
         },
         {
           "path": "sdk/design/README.md",
-          "sha256": "d32f6c49bbe4054a42184ffef1d1011febc8193a5cd60f526396055292a4d8a3"
+          "sha256": "693eb359a6de9e917240365992d0d7bcccd2393287bf2e3d2994d00216430d24"
         }
       ]
     },
@@ -254,7 +254,7 @@
         },
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "c79f85c20fc15ad1a890ef53842f1fa20c0c14635c82c1d799fee85f54ac286a"
+          "sha256": "bb034aa500b9b590c56ec647857e687d27c2fae7b55c8b66eebcfba4825756eb"
         },
         {
           "path": "docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md",
@@ -626,7 +626,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "c79f85c20fc15ad1a890ef53842f1fa20c0c14635c82c1d799fee85f54ac286a"
+          "sha256": "bb034aa500b9b590c56ec647857e687d27c2fae7b55c8b66eebcfba4825756eb"
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
@@ -728,7 +728,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "c79f85c20fc15ad1a890ef53842f1fa20c0c14635c82c1d799fee85f54ac286a"
+          "sha256": "bb034aa500b9b590c56ec647857e687d27c2fae7b55c8b66eebcfba4825756eb"
         },
         {
           "path": "packages/input-system/package.json",

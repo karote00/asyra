@@ -322,6 +322,7 @@ export function createShortcutRegistry() {
 
   return {
     api,
+    chordKeys,
     accepts,
 
     attach(registry: InputSystemRegistry) {

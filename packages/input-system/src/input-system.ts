@@ -1,3 +1,4 @@
+import { bindToolInput } from './tool-input.js'
 import { createShortcutRegistry } from './shortcuts.js'
 import {
   MouseData,
@@ -995,10 +996,13 @@ export { InputSystem }
 
 type InputMeta = ImportMeta & {
   connectShortcuts?: (
-    create: typeof createShortcutRegistry
+    create: typeof createShortcutRegistry,
+    toolInput: typeof bindToolInput
   ) => ReturnType<typeof createShortcutRegistry>
 }
 const connect = (import.meta as InputMeta).connectShortcuts
-const inputSystem = new InputSystem(connect?.(createShortcutRegistry))
+const inputSystem = new InputSystem(
+  connect?.(createShortcutRegistry, bindToolInput)
+)
 
 export default inputSystem

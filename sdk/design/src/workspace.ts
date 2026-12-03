@@ -16,6 +16,8 @@ import type {
   WorkspaceTools,
   WorkspaceObservations
 } from './index.js'
+import { customize, type CustomEditor } from './customization.js'
+import { designSurface } from './view-surface.js'
 type Editor = DesignEditor<string, WorkspaceTool>
 type Common = WorkspaceTools['common']
 type Observer = (value: unknown) => void
@@ -83,7 +85,7 @@ export async function mountWorkspace(
   const stop = () => lifetime.abort()
 
   signal?.throwIfAborted()
-  let element: HTMLElement
+  let element!: HTMLElement
   let observeKeys: readonly (keyof WorkspaceObservations)[]
   let session: Session | undefined
   let closing: Promise<void> | undefined
@@ -148,6 +150,7 @@ export async function mountWorkspace(
     ),
     (id, target) => groups.api.mount(id, target)
   )
+  let extensionsHost: ReturnType<typeof customize<Editor>> | undefined
   let editor: Editor
   const base = {
     createNode: (extension, bounds, fields) =>
@@ -327,6 +330,7 @@ export async function mountWorkspace(
     },
 
     destroy() {
+      extensionsHost?.dispose()
       components.dispose()
       groups.destroy()
       templates.dispose()
@@ -356,7 +360,11 @@ export async function mountWorkspace(
     }
   } satisfies Omit<
     Editor,
-    keyof typeof bindings.shortcuts | keyof Commands | 'toolGroups' | 'common'
+    | keyof CustomEditor<Editor>
+    | keyof typeof bindings.shortcuts
+    | keyof Commands
+    | 'toolGroups'
+    | 'common'
   >
 
   let appearance = presentation(options, base.runAction)
@@ -424,6 +432,7 @@ export async function mountWorkspace(
         return
       }
 
+      extensionsHost?.unbind()
       groups.pause()
       detachObservers()
       const previous = session
@@ -457,6 +466,10 @@ export async function mountWorkspace(
               entry.detach = current().observe(entry.key, entry.listener)
             }
 
+            extensionsHost?.bind(
+              element,
+              designSurface(editor, nodes, current())
+            )
             groups.activate()
           }
         }
@@ -492,6 +505,7 @@ export async function mountWorkspace(
     editor = Object.assign(
       base,
       bindings.shortcuts,
+      {} as CustomEditor<Editor>,
       bindMethods(current().commands, () => current().commands),
       {
         toolGroups: groups.api,
@@ -504,6 +518,37 @@ export async function mountWorkspace(
       }
     )
     groups.activate()
+    extensionsHost = customize(
+      editor,
+      Object.fromEntries(
+        actions.map(({ id }) => [
+          id,
+          current().toolKeys[id] ??
+            (
+              { undo: 'Mod+KeyZ', redo: 'Mod+Shift+KeyZ' } as Record<
+                string,
+                string
+              >
+            )[id] ??
+            ''
+        ])
+      ),
+      (id) => editor.runAction(id),
+      bindings
+    )
+    Object.assign(editor, extensionsHost.api)
+    extensionsHost.bind(element, designSurface(editor, nodes, current()))
+    extensionsHost.start({
+      ...options.customization,
+      views: [
+        ...(options.customization?.views ?? []),
+        ...(options.extensions ?? []).flatMap((item) =>
+          item.node && item.render
+            ? [{ type: item.id, render: item.render }]
+            : []
+        )
+      ]
+    })
 
     return editor
   } catch (error) {

@@ -63,8 +63,10 @@ covers the following workspace and host responsibilities.
   reserved and malformed IDs/fields before startup. Fields are typed and validated
   in canonical commands, clipboard, load and remote apply. Type identity is
   immutable after creation. Unknown schemas reject startup/import before mutation;
-  original input and saved data stay recoverable. Arbitrary React canvas nodes
-  and custom geometry/renderers are outside v0.1.0.
+  original input and saved data stay recoverable. Visible node views may mount host controls, including a supplied React
+  root. Normalized convex polygons share the App outline, picking and anchor
+  projection. Named ports and proportional or minimum resize limits are schema
+  configuration. Document exports contain the native shape and scalar fields.
 - Storage consumes one initial checkpoint and ordered document publications using
   the existing App journal. Default `storageKey` uses local IndexedDB; an explicit
   host journal is mutually exclusive with that key. No key means temporary state.
@@ -143,3 +145,9 @@ fill and stroke in canvas and export. Physical Shift+1 centers content on the
 whole embedded canvas, with visible chrome constraining scale symmetrically.
 Trackpad pixel pinch deltas restore browser scale and preserve the pointer anchor
 through the shared viewport utility. These changes add no SDK API or saved fields.
+
+## Shared workspace customization
+
+Follow the shared workspace customization section of the canvas embedding plan.
+The App owns shape geometry, pointer admission and normalized port positions.
+SDK presentation callbacks never enter documents, publications or undo records.

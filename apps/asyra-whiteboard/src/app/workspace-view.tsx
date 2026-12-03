@@ -10,7 +10,12 @@ import type { RoomSession } from '../collaboration/provider'
 import { SharedStatus, PeerCursors } from './shared-session'
 import { DocumentMenu } from './document-menu'
 import { TransformHandles } from './transform-handles'
-import { useLayoutEffect, useRef, type PointerEvent } from 'react'
+import {
+  useSyncExternalStore,
+  useLayoutEffect,
+  useRef,
+  type PointerEvent
+} from 'react'
 import { TOOL_SHORTCUTS } from '../config/shortcuts'
 import type { createSession } from '../init/session'
 import type { WorkspaceViewOptions } from './presentation'
@@ -18,6 +23,20 @@ import { TOOL_IDS, type BoardController, type Tool } from '../controllers/board'
 import { useView } from './hooks'
 import './styles.css'
 type Session = ReturnType<typeof createSession>
+const hints = (
+  import.meta as ImportMeta & {
+    editorHints?: {
+      snapshot(): number
+      read(id: string): string | undefined
+      subscribe(fn: () => void): () => void
+    }
+  }
+).editorHints
+
+const initial = () => 0
+
+const noHints = () => () => undefined
+
 const tools: Record<Tool, readonly [string, IconName]> = {
   select: ['Select', 'select'],
   hand: ['Pan', 'hand'],
@@ -39,6 +58,7 @@ function Toolbar({
   order?: readonly Tool[]
   readOnly: boolean
 }) {
+  useSyncExternalStore(hints?.subscribe ?? noHints, hints?.snapshot ?? initial)
   const current = useView(controller, 'tool')
   const strip = useRef<HTMLElement>(null)
 
@@ -68,6 +88,7 @@ function Toolbar({
       className="pointer-events-auto flex w-fit max-w-full touch-pan-x items-center gap-0.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1.5 max-md:gap-0 max-md:p-1 shadow-lg shadow-slate-900/5"
     >
       {order.map((tool) => {
+        const shortcut = hints?.read(tool) ?? TOOL_SHORTCUTS[tool]
         const [label, icon] = tools[tool]
 
         return (
@@ -75,8 +96,8 @@ function Toolbar({
             key={tool}
             label={label}
             icon={icon}
-            shortcut={TOOL_SHORTCUTS[tool]}
-            aria-keyshortcuts={TOOL_SHORTCUTS[tool].toLowerCase()}
+            shortcut={shortcut}
+            aria-keyshortcuts={shortcut.toLowerCase()}
             tooltipAlign={tool === 'select' ? 'start' : 'end'}
             disabled={readOnly && tool !== 'select' && tool !== 'hand'}
             aria-pressed={current === tool}
@@ -225,6 +246,7 @@ export function WorkspaceView({
           tabIndex={0}
           className="absolute inset-0 touch-none"
           style={{ cursor: panning ? 'grab' : undefined }}
+          data-editor-surface=""
           data-board-pointer="canvas"
           onPointerMove={(e) =>
             runtime.room?.cursor(runtime.controller.world(point(e)))

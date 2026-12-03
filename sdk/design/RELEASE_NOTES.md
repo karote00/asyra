@@ -1,5 +1,12 @@
 # Design SDK release notes
 
+## Unreleased
+
+Container editors support reversible command and tool extensions, semantic
+shortcut remapping, host UI contributions and interactive views on registered
+nodes. See [workspace customization](./README.md#customize-one-workspace).
+Borrowed canvas sessions retain their minimal controls.
+
 ## 0.2.0
 
 Design 0.2.0 uses the published Canvas 0.1.0 runtime.

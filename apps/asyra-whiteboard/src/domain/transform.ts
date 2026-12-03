@@ -19,7 +19,8 @@ export function resizeFromAnchor(
   start: Point,
   point: Point,
   handle: ResizeHandle,
-  proportional: boolean
+  proportional: boolean,
+  limits?: import('./extensions').NodeDefinition['resize']
 ): Pick<BoardValues, 'x' | 'y' | 'width' | 'height'> {
   const [u, v] = RESIZE_HANDLES[handle]
   const from = inversePoint(node, start)
@@ -35,7 +36,13 @@ export function resizeFromAnchor(
     height = Math.max(1, node.height + (to.y - from.y) * (v === 0 ? -1 : 1))
   }
 
-  if (proportional && node.width > 0 && node.height > 0) {
+  width = Math.max(width, limits?.minWidth ?? 1)
+  height = Math.max(height, limits?.minHeight ?? 1)
+  if (
+    (proportional || limits?.proportional) &&
+    node.width > 0 &&
+    node.height > 0
+  ) {
     let scale = width / node.width
 
     if (
@@ -45,7 +52,11 @@ export function resizeFromAnchor(
       scale = height / node.height
     }
 
-    scale = Math.max(scale, 1 / node.width, 1 / node.height)
+    scale = Math.max(
+      scale,
+      (limits?.minWidth ?? 1) / node.width,
+      (limits?.minHeight ?? 1) / node.height
+    )
     width = node.width * scale
     height = node.height * scale
   }

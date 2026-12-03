@@ -140,3 +140,19 @@ it('releases only the original listener and drops retained commands on disposal'
     a.close()
   }
 })
+
+it('uses the dispatch normalizer for semantic shortcut conflicts', () => {
+  const input = new InputSystem()
+
+  try {
+    expect(input.shortcuts.chordKeys('Shift+Mod+Z')).toEqual(
+      input.shortcuts.chordKeys('Mod+Shift+KeyZ')
+    )
+    expect(input.shortcuts.chordKeys('P')).toEqual(
+      input.shortcuts.chordKeys('KeyP')
+    )
+    expect(() => input.shortcuts.chordKeys('Mod+Ctrl+Q')).toThrow()
+  } finally {
+    input.reset()
+  }
+})

@@ -222,6 +222,27 @@ export async function withConsumer(
     await cp(path.join(fixture, 'types', file), path.join(cwd, file))
   }
 
+  if (entry === 'custom-workspaces.js') {
+    for (const name of ['design', 'whiteboard']) {
+      const guide = await readFile(
+        path.join(cwd, 'node_modules', '@asyra', name, 'README.md'),
+        'utf8'
+      )
+      const example = guide
+        .split('## Customize one workspace')[1]
+        ?.match(/^```ts\n([\s\S]*?)^```$/m)
+
+      assert.ok(example, 'Missing workspace example in ' + name)
+      const file = 'custom-' + name + '.ts'
+
+      await writeFile(
+        path.join(cwd, file),
+        'declare const container: HTMLDivElement\n' + example[1]
+      )
+      designTypeTests.push(file)
+    }
+  }
+
   await prepare?.(cwd)
 
   execFileSync(

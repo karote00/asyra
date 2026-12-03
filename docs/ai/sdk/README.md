@@ -112,3 +112,12 @@ provider failures and the five role journeys. The
 The [release group](../../../release-configs/sdk/whiteboard.json) selects only
 Whiteboard at 0.1.0 with no prerequisite SDK packages. Registry publication is a
 separate authorized operation; this implementation does not publish anything.
+
+## Shared extension ownership
+
+Both container facades compile the same command, presentation and node-view
+sources in `sdk/shared`. The workspace provides the active Input System,
+schema, geometry and edit commands. Installation is scoped to an editor.
+Document replacement reattaches the view without creating a second command
+registry. Verify the guide examples and lifecycle via the
+[shared consumer tests](../../../fixtures/canvas/__tests__/customization.test.mjs).

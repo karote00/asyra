@@ -30,6 +30,11 @@ const output = path.join(temp, 'dist')
 
 try {
   compile('tsconfig.workspace.json')
+  execFileSync(
+    process.execPath,
+    [tsc, '-p', path.resolve(root, '../shared'), '--outDir', output],
+    { stdio: 'inherit' }
+  )
   await buildWorkspace(output, path.join(root, 'build-inputs/workspace.ts'))
   const project = path.join(temp, 'tsconfig.json')
   const compiled = path.join(temp, 'compiled')
