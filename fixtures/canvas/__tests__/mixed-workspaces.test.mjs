@@ -1,7 +1,10 @@
+import { appendFile } from 'node:fs/promises'
+import { build } from 'vite'
+import path from 'node:path'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
-import { withConsumer } from './packed-consumer.mjs'
+import { root, withConsumer } from './packed-consumer.mjs'
 
 test('one page routes tools and Undo to the focused Design or Whiteboard workspace', async () => {
   await withConsumer(
@@ -69,6 +72,174 @@ test('one page routes tools and Undo to the focused Design or Whiteboard workspa
         .toBe(0)
       await page.evaluate(async () => (await globalThis.ready)[0].destroy())
       await expect(page.locator('[data-workspace-host]')).toHaveCount(0)
+    }
+  )
+})
+
+test('injected factories own history and shortcut removal is scoped and reversible', async () => {
+  await withConsumer(
+    ['sdk/canvas', 'sdk/design', 'sdk/whiteboard'],
+    'injected-workspaces.js',
+    async (page) => {
+      const depths = () =>
+        page.evaluate(() =>
+          globalThis.factories.map((f) => f.getUndoHistoryDepth())
+        )
+
+      await page.evaluate(async () => {
+        const [design, board, canvas] = await globalThis.ready
+        const bounds = { x: 20, y: 20, width: 50, height: 50 }
+
+        design.drawRectangle(bounds)
+        board.create('rectangle')
+        canvas.drawRectangle(bounds)
+      })
+      assert.deepEqual(await depths(), [1, 1, 1])
+      const targets = [
+        page.getByTestId('canvas-host'),
+        page.getByRole('application', { name: 'Whiteboard canvas' }),
+        page.locator('body > canvas')
+      ]
+
+      for (const [index, target] of targets.entries()) {
+        await page.evaluate(async (i) => {
+          const editor = (await globalThis.ready)[i]
+
+          const release = editor.unregisterShortcut('Mod+z')
+
+          globalThis.restore = editor.unregisterShortcut('Mod+KeyZ')
+          release()
+          release()
+          globalThis.hostHandled = null
+          globalThis.addEventListener('keydown', function host(event) {
+            if (event.code !== 'KeyZ') {
+              return
+            }
+
+            globalThis.removeEventListener('keydown', host)
+            globalThis.hostHandled = !event.defaultPrevented
+            event.preventDefault()
+          })
+        }, index)
+        await target.focus()
+        await page.keyboard.press('Control+z')
+        assert.equal(
+          await page.evaluate(() => globalThis.hostHandled),
+          true,
+          String(index)
+        )
+        assert.deepEqual(await depths(), [1, 1, 1])
+        await page.evaluate(() => globalThis.restore())
+        await page.keyboard.press('Control+z')
+        await expect
+          .poll(depths)
+          .toEqual([0, 1, 2].map((i) => (i === index ? 0 : 1)))
+        if (index < 2) {
+          await expect
+            .poll(() =>
+              page.evaluate(async (i) => {
+                const [design, board] = await globalThis.ready
+
+                return (i === 0 ? design.getLayers().ids : board.getIds())
+                  .length
+              }, index)
+            )
+            .toBe(0)
+        }
+
+        await page.evaluate(
+          async (i) => (await globalThis.ready)[i].redo(),
+          index
+        )
+        assert.deepEqual(await depths(), [1, 1, 1])
+      }
+
+      await page
+        .evaluate(async () => {
+          const [design, board] = await globalThis.ready
+          const snapshot = await board.getDocument()
+
+          const invalid = globalThis.structuredClone(snapshot)
+
+          invalid.version = 'invalid'
+          try {
+            await board.replaceDocument(invalid)
+            throw new Error('Invalid replacement resolved')
+          } catch (error) {
+            if (error.message === 'Invalid replacement resolved') {
+              throw error
+            }
+          }
+
+          if (globalThis.factories[1].getUndoHistoryDepth() !== 1) {
+            throw new Error('Replacement discarded live history')
+          }
+
+          await board.replaceDocument(snapshot)
+          board.create('ellipse')
+          await design.reset()
+          design.drawRectangle({ x: 40, y: 40, width: 40, height: 40 })
+
+          return globalThis.factories.map((f) => f.getUndoHistoryDepth())
+        })
+        .then((values) => assert.deepEqual(values, [1, 1, 1]))
+      await page.evaluate(async () => {
+        const [design, board, canvas] = await globalThis.ready
+        const shared = await globalThis.share()
+
+        shared.create('rectangle')
+        if (globalThis.factories[0].getUndoHistoryDepth() !== 2) {
+          throw new Error('Shared history was not reused')
+        }
+
+        await shared.destroy()
+        await design.destroy()
+        await board.undo()
+        await canvas.undo()
+      })
+      assert.deepEqual(await depths(), [0, 0, 0])
+      await page.evaluate(async () => {
+        const [, board, canvas] = await globalThis.ready
+
+        await board.destroy()
+        await canvas.destroy()
+      })
+      assert.deepEqual(
+        await page.evaluate(() => globalThis.openIndependent()),
+        [1, 1, 1, 0, 1]
+      )
+    },
+    {
+      async prepare(cwd) {
+        await appendFile(
+          path.join(cwd, 'consumer.ts'),
+          `
+import {createDesign,attachDesignTools} from '@asyra/design'
+import {createBoard} from '@asyra/whiteboard'
+import {Factory} from '@asyra/factory'
+const factory = new Factory()
+const host = document.createElement('section')
+const editors = [await createDesign(host,{factory}),await createBoard(host,{factory}),
+  await createDesign(document.createElement('canvas'), {factory}), await attachDesignTools(surface,{factory})]
+for (const editor of editors) editor.unregisterShortcut('Mod+KeyZ')()
+`
+        )
+
+        await build({
+          configFile: false,
+          logLevel: 'silent',
+          build: {
+            outDir: cwd,
+            emptyOutDir: false,
+            lib: {
+              entry: path.join(root, 'packages/factory/dist/index.js'),
+              formats: ['es'],
+
+              fileName: () => 'host-factory.js'
+            }
+          }
+        })
+      }
     }
   )
 })

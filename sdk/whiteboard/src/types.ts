@@ -1,3 +1,4 @@
+import type { EditorFactory } from './workspace-host.js'
 import type {
   EmbeddedEditor,
   EmbeddedOptions,
@@ -62,6 +63,8 @@ export type Slot<N extends readonly NodeDefinition[]> = (
 export type BoardOptions<
   N extends readonly NodeDefinition[] = readonly NodeDefinition[]
 > = Omit<EmbeddedOptions, 'nodes'> & {
+  /** Supply an @asyra/factory Factory. Sharing also shares history and teardown. */
+  factory?: EditorFactory
   nodes?: N
   slots?: Partial<Record<SlotName, Slot<N>>>
   label?: string
@@ -72,6 +75,8 @@ export type BoardEditor<
   EmbeddedEditor,
   'createNode' | 'updateFields' | 'getNode' | 'create' | 'update'
 > & {
+  /** Release one physical chord to the host. Call the returned function to restore it. */
+  unregisterShortcut(shortcut: string): () => void
   /** Aborted when this editor starts closing, including host cancellation. */
   readonly signal: AbortSignal
   create(

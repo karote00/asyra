@@ -1,5 +1,9 @@
 # Asyra Skill releases
 
+## 0.1.25 - Unreleased
+
+- Cover injected transaction history, shared Factory risks and editor-specific shortcut overrides in the Design and Whiteboard guides.
+
 ## 0.1.24 - Unreleased
 
 - Document direct same-document mounting and event boundaries in both editor SDKs.

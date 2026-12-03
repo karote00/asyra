@@ -1,4 +1,8 @@
-import { createWorkspaceHost, loadWorkspace } from './workspace-host.js'
+import {
+  createWorkspaceHost,
+  loadWorkspace,
+  type EditorBindings
+} from './workspace-host.js'
 import type { EmbeddedEditor, EmbeddedOptions } from './runtime.js'
 
 interface Runtime {
@@ -12,6 +16,7 @@ export async function openWorkspace(
   host: HTMLElement,
   options: EmbeddedOptions,
   signal: AbortSignal,
+  bindings: EditorBindings,
   label: string
 ): Promise<{
   editor: EmbeddedEditor
@@ -29,6 +34,9 @@ export async function openWorkspace(
         await editor?.destroy()
       } finally {
         element.remove()
+        // Core reset creates a successor. This module is being discarded,
+        // so release its registrations on a retained external Factory too.
+        bindings.factory?.resetRuntime()
       }
     })()
 
@@ -40,7 +48,8 @@ export async function openWorkspace(
     const runtime = await loadWorkspace<Runtime>(
       content,
       getAssets(host.ownerDocument.baseURI),
-      signal
+      signal,
+      bindings
     )
 
     editor = await runtime.mount(content, {

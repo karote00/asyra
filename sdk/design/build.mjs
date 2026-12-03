@@ -1,3 +1,7 @@
+import {
+  editorDefines,
+  verifyEditorBindings
+} from '../../scripts/sdk-workspace-build.mjs'
 import { buildWorkspace } from '@asyra/asyra-design/sdk-build'
 import { execFileSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
@@ -70,7 +74,7 @@ try {
     root,
     configFile: false,
     publicDir: false,
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: editorDefines,
     build: {
       write: false,
       target: 'es2022',
@@ -85,11 +89,12 @@ try {
   })
   const script = built[0].output.find((entry) => entry.type === 'chunk').code
 
+  verifyEditorBindings(script)
   await writeFile(
     path.join(output, 'runtime.js'),
-    'export function createRuntime() {\n' +
+    'export function createRuntime(editorBindings) {\n' +
       script +
-      '\nreturn canvasRuntime.createRuntime()\n}\n'
+      '\nreturn canvasRuntime.createRuntime(editorBindings)\n}\n'
   )
   const dist = path.join(root, 'dist')
 

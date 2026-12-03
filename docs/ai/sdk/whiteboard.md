@@ -30,7 +30,10 @@ covers the following workspace and host responsibilities.
 
 - `createBoard(container, options)` returns an awaited editor; invalid detached
   or occupied containers fail explicitly. Each instance mounts into an open shadow root in the host document.
-  A shared module factory creates separate framework state and history. Input
+  The module factory creates separate framework state and history by default.
+  An injected Factory owns history, including a staged document handoff. Sharing
+  it can redirect replay and reset another editor. `unregisterShortcut` releases
+  an exact physical chord to the host until all its callers restore it. Input
   follows the watched root. Composed events remain visible to the host. Host CSP must allow
   the emitted same-origin script/style assets and the documented canvas styles.
 - React `Board` mounts only in an effect and awaits cleanup before reuse. SSR import,

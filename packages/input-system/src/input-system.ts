@@ -383,7 +383,17 @@ class InputSystem {
     return hasMeta && hasNumber
   }
 
+  private readonly acceptsShortcut = (
+    import.meta as ImportMeta & {
+      acceptsShortcut?: (event: KeyboardEvent) => boolean
+    }
+  ).acceptsShortcut
+
   private handleKeyDown = (event: KeyboardEvent) => {
+    if (this.acceptsShortcut?.(event) === false) {
+      return
+    }
+
     this.synchronizeModifiers(event)
     const key = this.keyMap.mapKey(event.code)
     const interested = this.hasHeldInterest(key)
@@ -437,6 +447,10 @@ class InputSystem {
   }
 
   private handleKeyUp = (event: KeyboardEvent) => {
+    if (this.acceptsShortcut?.(event) === false) {
+      return
+    }
+
     if (
       !this.hasHeldInterest(this.keyMap.mapKey(event.code)) &&
       (!this._isInputActive(event) || this._hasTriggerBrowserShortcut(event))

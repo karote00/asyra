@@ -1,3 +1,4 @@
+import { createEditorBindings } from './workspace-host.js'
 import { openWorkspace } from './workspace.js'
 import type { EmbeddedEditor, NodeDefinition, NodeFields } from './runtime.js'
 import type {
@@ -86,7 +87,9 @@ export async function createBoard<
     }
   }
 
-  let options = { ...configuration, ui: structuredClone(configuration.ui) }
+  const { factory, ...settings } = configuration
+  const bindings = createEditorBindings(factory)
+  let options = { ...settings, ui: structuredClone(configuration.ui) }
 
   occupied.add(container)
   const lifetime = new AbortController()
@@ -192,7 +195,15 @@ export async function createBoard<
     return closing
   }
 
-  const api: Record<string, unknown> = { destroy }
+  const api: Record<string, unknown> = {
+    destroy,
+
+    unregisterShortcut(shortcut: string) {
+      current()
+
+      return bindings.unregisterShortcut(shortcut)
+    }
+  }
 
   Object.defineProperty(api, 'signal', { value: lifetime.signal })
 
@@ -299,6 +310,7 @@ export async function createBoard<
         staging.style.cssText =
           'position:absolute;inset:0;visibility:hidden;pointer-events:none'
         viewport.append(staging)
+        const staged = factory?.stageRuntime()
         let committed = false
 
         try {
@@ -306,6 +318,7 @@ export async function createBoard<
             staging,
             nextOptions,
             lifetime.signal,
+            staged ? { ...bindings, factory: staged.factory } : bindings,
             options.label ?? 'Whiteboard'
           )
           lifetime.signal.throwIfAborted()
@@ -341,6 +354,7 @@ export async function createBoard<
             previousHost.remove()
           }
 
+          staged?.commit()
           active = candidate
           candidate = undefined
           options = nextOptions
@@ -389,6 +403,7 @@ export async function createBoard<
       viewport,
       options,
       lifetime.signal,
+      bindings,
       options.label ?? 'Whiteboard'
     )
 

@@ -1,3 +1,4 @@
+import type { EditorFactory } from './workspace-host.js'
 import type { InspectorRowId, InspectorFields } from './inspector-registry.js'
 import type {
   DesignTool,
@@ -89,6 +90,8 @@ export interface DesignOptions<
   Id extends string = never,
   Tool extends string = WorkspaceTool
 > {
+  /** Supply an @asyra/factory Factory. Sharing also shares history and teardown. */
+  factory?: EditorFactory
   /** Hide the built-in controls. Enabled tools still accept canvas input and SDK calls. */
   hideUI?: boolean
   /**
@@ -344,6 +347,8 @@ export type DesignEditor<
         readonly toolGroups: ToolGroups<ActionId, GroupId>
       }
     : unknown) & {
+    /** Release one physical chord to the host. Call the returned function to restore it. */
+    unregisterShortcut(shortcut: string): () => void
     /** All feature IDs registered with this editor, including currently disabled IDs. */
     readonly features: NonNullable<DesignOptions<Id, Tool>['disabledFeatures']>
     /** Replace the entire disabled list on this editor. Pass [] to enable all registered features. */

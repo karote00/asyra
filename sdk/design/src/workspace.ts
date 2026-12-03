@@ -1,4 +1,4 @@
-import { createWorkspaceHost } from './workspace-host.js'
+import { createWorkspaceHost, createEditorBindings } from './workspace-host.js'
 import { createWorkspaceLayout } from './workspace-layout.js'
 import { createInspectorTemplates } from './inspector-templates.js'
 import { openLocalDocument } from './local-document.js'
@@ -74,6 +74,7 @@ export async function mountWorkspace(
     throw new Error('Attach the Design workspace container before mounting')
   }
 
+  const bindings = createEditorBindings(options.factory)
   const { storageKey } = options
   let localDocument: Awaited<ReturnType<typeof openLocalDocument>> | undefined
 
@@ -149,6 +150,12 @@ export async function mountWorkspace(
   )
   let editor: Editor
   const base = {
+    unregisterShortcut(shortcut) {
+      current()
+
+      return bindings.unregisterShortcut(shortcut)
+    },
+
     createNode: (extension, bounds, fields) =>
       current().createNode(extension.id, bounds, fields),
 
@@ -376,7 +383,7 @@ export async function mountWorkspace(
     element = workspace.host
     const initialPresentation = appearance
 
-    session = await startWorkspace(workspace.content, lifetime, {
+    session = await startWorkspace(workspace.content, lifetime, bindings, {
       document: documentData,
       nodes: Array.from(nodes, ([id, node]) => ({ id, node })),
       collaboration,

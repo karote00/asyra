@@ -27,7 +27,7 @@ export function createWorkspaceHost(parent, label) {
   return { host, content }
 }
 
-export async function loadWorkspace(content, assets, signal) {
+export async function loadWorkspace(content, assets, signal, bindings) {
   signal.throwIfAborted()
   const url = assets['workspace.js']
   const css = Object.entries(assets).find(([name]) =>
@@ -62,9 +62,96 @@ export async function loadWorkspace(content, assets, signal) {
 
     signal.throwIfAborted()
 
-    return module.createWorkspace(assets)
+    return module.createWorkspace(assets, bindings)
   } finally {
     signal.removeEventListener('abort', cancel)
     link.onload = link.onerror = null
+  }
+}
+
+// Owned by the editor, including across document replacement and reset.
+export function createEditorBindings(factory) {
+  if (
+    factory !== undefined &&
+    typeof factory?.bindTransactionEvents !== 'function'
+  ) {
+    throw new TypeError(
+      'Expected an @asyra/factory Factory with bindTransactionEvents'
+    )
+  }
+
+  const exclusions = new Set()
+  const released = new Set()
+
+  return {
+    factory,
+
+    unregisterShortcut(shortcut) {
+      const parts = shortcut.split('+').map((part) => part.trim().toLowerCase())
+      let code = parts.pop()
+
+      if (/^[a-z]$/.test(code)) {
+        code = 'key' + code
+      }
+
+      if (/^[0-9]$/.test(code)) {
+        code = 'digit' + code
+      }
+
+      const modifiers = new Set(parts)
+
+      if (
+        !code ||
+        modifiers.size !== parts.length ||
+        parts.some(
+          (part) => !['mod', 'ctrl', 'meta', 'alt', 'shift'].includes(part)
+        ) ||
+        (modifiers.has('mod') &&
+          (modifiers.has('ctrl') || modifiers.has('meta')))
+      ) {
+        throw new TypeError(
+          'Use a physical code with optional modifiers, e.g. Mod+Shift+KeyZ'
+        )
+      }
+
+      const match = (event) =>
+        code === event.code.toLowerCase() &&
+        event.shiftKey === modifiers.has('shift') &&
+        event.altKey === modifiers.has('alt') &&
+        (modifiers.has('mod')
+          ? event.ctrlKey !== event.metaKey
+          : event.metaKey === modifiers.has('meta') &&
+            event.ctrlKey === modifiers.has('ctrl'))
+
+      exclusions.add(match)
+
+      return () => {
+        exclusions.delete(match)
+      }
+    },
+
+    acceptsShortcut(event) {
+      if (event.type === 'keyup') {
+        return !released.delete(event.code)
+      }
+
+      if (!event.repeat) {
+        released.delete(event.code)
+      }
+
+      if (released.has(event.code)) {
+        return false
+      }
+
+      for (const match of exclusions) {
+        if (match(event)) {
+          released.add(event.code)
+
+          return false
+        }
+      }
+
+      return true
+    }
   }
 }

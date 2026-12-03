@@ -313,6 +313,15 @@ infrastructure.
 
 ## Instance Contract
 
+- Embedded runtimes use `bindTransactionEvents` to route replay, settlement
+  and owner callbacks through the mounting Core's copy of Reactive Events.
+  A later binding can redirect replay. A shared Factory has one history and
+  a shared reset boundary, even across different editor hosts.
+- `stageRuntime()` creates a separate candidate for document replacement.
+  Discard a failed candidate. Retire the previous editor before calling
+  `commit()` to promote the idle candidate. Resolve transaction owners and
+  subscriptions again after handoff.
+
 - The package exports a default `factory` instance and the `Factory` class.
 - Consumers may create additional factory instances without creating an entire
   framework runtime bundle.

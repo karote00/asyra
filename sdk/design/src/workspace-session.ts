@@ -1,4 +1,4 @@
-import { loadWorkspace } from './workspace-host.js'
+import { loadWorkspace, type EditorBindings } from './workspace-host.js'
 import { getAssets } from './workspace-assets.js'
 import type {
   InspectorRowId,
@@ -40,15 +40,33 @@ interface Runtime {
 export async function startWorkspace(
   content: HTMLElement,
   lifetime: AbortController,
+  bindings: EditorBindings,
   options: Record<string, unknown>
 ) {
   const { signal } = lifetime
   const runtime = await loadWorkspace<Runtime>(
     content,
     getAssets(content.ownerDocument.baseURI),
-    signal
+    signal,
+    bindings
   )
-  const session = runtime.mount({ ...options, container: content })
+  let session: ReturnType<Runtime['mount']>
+
+  try {
+    session = runtime.mount({ ...options, container: content })
+  } catch (error) {
+    bindings.factory?.resetRuntime()
+    throw error
+  }
+
+  const destroy = session.destroy.bind(session)
+  let closing: Promise<void> | undefined
+
+  session.destroy = () => {
+    closing ??= destroy().finally(() => bindings.factory?.resetRuntime())
+
+    return closing
+  }
 
   const stop = () => {
     void session.destroy()

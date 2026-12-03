@@ -9,6 +9,7 @@ import {
 import { createActions } from './actions.js'
 import { createToolbar } from './toolbar.js'
 import { mountWorkspace } from './workspace.js'
+import { createEditorBindings, type EditorFactory } from './workspace-host.js'
 import { createRuntime } from './runtime.js'
 import type {
   DesignTools,
@@ -25,6 +26,7 @@ export type * from './editor-types.js'
 export type * from './workspace-tools.js'
 
 interface CanvasOptions {
+  factory?: EditorFactory
   document?: unknown
   /** Features to disable on this canvas. Existing document content remains visible. */
   disabledFeatures?: readonly CanvasFeature[]
@@ -35,6 +37,7 @@ export async function attachDesignTools(
   options: CanvasOptions = {}
 ): Promise<
   DesignTools & {
+    unregisterShortcut(shortcut: string): () => void
     /** All feature IDs registered with this canvas, including disabled IDs. */
     readonly features: readonly CanvasFeature[]
     /** Replace the entire disabled list. Pass [] to enable all registered features. */
@@ -64,7 +67,7 @@ export async function attachDesignTools(
 
 function mountTools(
   canvas: CanvasBinding,
-  options: { document?: unknown },
+  options: { document?: unknown; factory?: EditorFactory },
   {
     disabled,
     validateDisabled,
@@ -79,15 +82,18 @@ function mountTools(
   }
 
   return canvas.mount(async (target) => {
-    const { destroy, updateAvailability, ...tools } =
-      await createRuntime().start(target, {
-        ...options,
-        disabledFeatures: disabled
-      })
+    const bindings = createEditorBindings(options.factory)
+    const { destroy, updateAvailability, ...tools } = await createRuntime(
+      bindings
+    ).start(target, {
+      ...options,
+      disabledFeatures: disabled
+    })
 
     return {
       tools: {
         ...tools,
+        unregisterShortcut: bindings.unregisterShortcut,
 
         async setDisabledFeatures(ids: readonly string[]) {
           updateAvailability(validateDisabled(ids))
@@ -95,7 +101,14 @@ function mountTools(
 
         isFeatureEnabled: isEnabled
       },
-      destroy
+
+      async destroy() {
+        try {
+          await destroy()
+        } finally {
+          bindings.factory?.resetRuntime()
+        }
+      }
     }
   })
 }

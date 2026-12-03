@@ -211,19 +211,21 @@ export function createDesignBoard<
     > & {
       options?: Pick<
         WorkspaceOptions,
-        'document' | 'collaboration' | 'storageKey'
+        'document' | 'collaboration' | 'storageKey' | 'factory'
       >
     }
   ) {
     const session = props.options
     const hasSession =
       props.storageKey !== undefined ||
+      session?.factory !== undefined ||
       session?.document !== undefined ||
       session?.collaboration !== undefined ||
       session?.storageKey !== undefined
     const settings = hasSession
       ? {
           ...options,
+          factory: session?.factory ?? options.factory,
           document: session?.document,
           collaboration: session?.collaboration,
           storageKey: props.storageKey ?? session?.storageKey

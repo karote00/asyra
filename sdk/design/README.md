@@ -358,6 +358,43 @@ If the host moves during initialization, retry mounting after the move settles.
 If a resource fails to load during a reset, retry `await editor.reset()` on the
 same editor. Feature changes issued during a reset apply to the reopened session.
 
+## History and keyboard ownership
+
+By default every editor owns a separate transaction history. Omit `factory`
+for independent boards. To supply your own, use a compatible `@asyra/factory`
+build that includes `bindTransactionEvents` and `stageRuntime`. Keep the
+instance stable for the lifetime of the editor, including React renders.
+The same options work on a borrowed canvas and with `attachDesignTools`.
+
+```js
+import { Factory } from '@asyra/factory'
+import { createDesign } from '@asyra/design'
+
+const factory = new Factory()
+const editor = await createDesign(container, { factory })
+const restore = editor.unregisterShortcut('Mod+KeyZ')
+// The host can now handle Cmd+Z and Ctrl+Z. Toolbar and API actions still work.
+await editor.undo()
+restore()
+```
+
+Use physical keyboard codes such as `KeyR`, `Shift+Digit1`, or `Mod+Shift+KeyZ`.
+Single letters and digits are accepted. Modifiers match exactly. `Mod` matches
+either Meta or Ctrl. Use `Meta`, `Ctrl`, `Alt` and `Shift` for explicit chords.
+Each call affects only this editor, survives document changes and returns an
+idempotent restore function. Restore every registration to re-enable a chord.
+The editor leaves the matching key event to the host and browser. Call
+`preventDefault()` in your own handler when you replace the browser action.
+
+> **Shared Factory risk.** You can pass one instance to multiple editors.
+> They share undo, redo, transaction state and data channels. A later mount
+> can redirect replay to its own document. Undo can affect another editor
+> or fail. Reset, document replacement or destruction can clear history,
+> registrations and subscriptions still needed by a sibling. This can lose
+> unsaved work. Save each document before teardown. Use separate instances for
+> independent boards and call the editor's own history methods to respect its
+> permissions and active gestures.
+
 ## Customize the tools
 
 For a React button used in one place, its `onClick` can call an editor method

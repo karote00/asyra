@@ -28,7 +28,7 @@
       "sources": [
         {
           "path": "sdk/design/README.md",
-          "sha256": "e1e1bb1d5d03019a25d71a091cd2f5e28024855aac8af600e7e9f47eea877958"
+          "sha256": "8762066159710eb2704d3cc259de767f5bd67df9e852d3c342b3a628f47763c6"
         },
         {
           "path": "sdk/design/package.json",
@@ -36,7 +36,7 @@
         },
         {
           "path": "sdk/whiteboard/README.md",
-          "sha256": "aa30601d45ce4eba16a59bfc83f45cf77068f35ca3b572226e1c07dea8fbb166"
+          "sha256": "cbf06978c62496c44963468663cf81f482b097aa0fca4b143fe7123dd53ffe88"
         },
         {
           "path": "sdk/whiteboard/examples/AI_BRIEF.md",
@@ -76,7 +76,7 @@
         },
         {
           "path": "sdk/design/README.md",
-          "sha256": "e1e1bb1d5d03019a25d71a091cd2f5e28024855aac8af600e7e9f47eea877958"
+          "sha256": "8762066159710eb2704d3cc259de767f5bd67df9e852d3c342b3a628f47763c6"
         }
       ]
     },
@@ -204,7 +204,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/factory.md",
-          "sha256": "3543d8b8fad5ee283611055add412f6591ebe0d02387037a3720ff7b8706e4dc"
+          "sha256": "91adc13d73cbcc4ff8206d4819959b07d9f47d27dc3eae418b120bb2272fc857"
         },
         {
           "path": "docs/ai/framework/packages/reactive-events.md",
@@ -294,7 +294,7 @@
         },
         {
           "path": "docs/ai/framework/packages/factory.md",
-          "sha256": "3543d8b8fad5ee283611055add412f6591ebe0d02387037a3720ff7b8706e4dc"
+          "sha256": "91adc13d73cbcc4ff8206d4819959b07d9f47d27dc3eae418b120bb2272fc857"
         }
       ]
     },
@@ -700,7 +700,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/factory.md",
-          "sha256": "3543d8b8fad5ee283611055add412f6591ebe0d02387037a3720ff7b8706e4dc"
+          "sha256": "91adc13d73cbcc4ff8206d4819959b07d9f47d27dc3eae418b120bb2272fc857"
         },
         {
           "path": "packages/factory/package.json",

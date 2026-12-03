@@ -32,6 +32,28 @@ describe('Factory complete runtime reset', () => {
     expect(Factory.prototype.resetRuntime).toBeTypeOf('function')
   )
 
+  it('stages a document independently and only promotes an idle current generation', () => {
+    const factory = new Factory()
+    const staged = factory.stageRuntime()
+    const stale = factory.stageRuntime()
+
+    commit(factory)
+    expect(staged.factory.getUndoHistoryDepth()).toBe(0)
+    staged.factory.startTransaction()
+    expect(() => staged.commit()).toThrow(/active/)
+    staged.factory.endTransaction()
+    expect(factory.getUndoHistoryDepth()).toBe(1)
+    factory.resetRuntime()
+    staged.commit()
+    expect(factory.getTransactionOwner()).toBe(
+      staged.factory.getTransactionOwner()
+    )
+    commit(staged.factory)
+    expect(factory.getUndoHistoryDepth()).toBe(1)
+    expect(() => stale.commit()).toThrow(/superseded/)
+    expect(() => staged.commit()).toThrow(/superseded/)
+  })
+
   it('clears Undo and Redo without replaying canonical changes and can reset repeatedly', () => {
     const factory = new Factory(),
       replay = vi.fn(() => true)
