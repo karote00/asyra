@@ -498,7 +498,7 @@
         },
         {
           "path": "packages/preset/package.json",
-          "sha256": "e29cd9818057f05c628f254636563a7b90a045acb5a3d32767ed91106b817d09"
+          "sha256": "1f1029637355a20c1b792063b4bdd732de062df8ef1f1e28aa0730dcf9893da8"
         },
         {
           "path": "packages/core/src/index.ts",
@@ -544,7 +544,7 @@
         },
         {
           "path": "packages/preset/package.json",
-          "sha256": "e29cd9818057f05c628f254636563a7b90a045acb5a3d32767ed91106b817d09"
+          "sha256": "1f1029637355a20c1b792063b4bdd732de062df8ef1f1e28aa0730dcf9893da8"
         },
         {
           "path": "packages/core/src/index.ts",
@@ -760,7 +760,7 @@
         },
         {
           "path": "packages/preset/package.json",
-          "sha256": "e29cd9818057f05c628f254636563a7b90a045acb5a3d32767ed91106b817d09"
+          "sha256": "1f1029637355a20c1b792063b4bdd732de062df8ef1f1e28aa0730dcf9893da8"
         }
       ]
     },
