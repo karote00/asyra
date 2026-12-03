@@ -6,30 +6,30 @@ export interface NodeUpdate {
   values: Partial<BoardValues>
 }
 
-export function subtreeIds(core: Core, ids: readonly string[]): string[] {
+export function subtreeIds(core: Core, ids: readonly string[]): Set<string> {
   const result = new Set<string>()
+  const pending = [...ids].reverse()
 
-  function visit(id: string) {
-    if (result.has(id)) {
-      return
+  while (pending.length) {
+    const id = pending.pop()
+
+    if (id === undefined || result.has(id)) {
+      continue
     }
 
     result.add(id)
-    const data = core.getElementData(id)
+    const count = core.getElementMetadata(id)?.childCount
 
-    if (
-      data &&
-      core.isContainerType(data.type) &&
-      'children' in data &&
-      Array.isArray(data.children)
-    ) {
-      data.children.forEach(visit)
+    if (count) {
+      const { elementIds } = core.getElementChildren(id, 0, count)
+
+      for (const child of elementIds.reverse()) {
+        pending.push(child)
+      }
     }
   }
 
-  ids.forEach(visit)
-
-  return [...result]
+  return result
 }
 
 export function planTransform(
@@ -80,7 +80,11 @@ export function planTransform(
     }
   ]
 
-  for (const childId of subtreeIds(core, [id]).slice(1)) {
+  for (const childId of subtreeIds(core, [id])) {
+    if (childId === id) {
+      continue
+    }
+
     const child = projection.get(childId)
 
     if (!child) {

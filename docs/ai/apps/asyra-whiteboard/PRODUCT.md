@@ -366,9 +366,11 @@ previous/next dialog. Users select directly on the canvas and navigate with pan
 and zoom. The object count remains announced to assistive technology without
 visible controls or selected-node subscriptions. Toolbar zoom centers on the
 actual canvas viewport. Tool shortcuts are visible in hover/focus hints and share
-the toolbar action registry. Selected-row
-subscriptions retain stable snapshots, share work across consumers and release
-subscriptions when the selection view is no longer used.
+the toolbar action registry. Inspector fields subscribe individually to Core UI
+properties. Preset geometry and board-specific scalar aggregates share the
+framework mixed sentinel. Effective fill visibility follows the board fill
+policy. Selection, previews, edits and history update derived values without
+a second editable model. Drafts stay local and unmount releases subscriptions.
 
 Shift+1 and Cmd/Ctrl+1 center the rendered-content bounds on the entire canvas. Symmetric
 insets account for visible floating tools and properties when choosing the scale;
@@ -466,6 +468,34 @@ Control points keep keyboard focus and cancellation, using at most 1-2px of
 border emphasis without an external outline, ring or shadow.
 
 ### Framework interaction ownership
+
+Whiteboard installs the Input, Viewport, Selection, Containers, Basic Shapes
+and UI Context presets. Each active board uses the mounted Core runtime. The App and
+embedded SDK read the same controller snapshots.
+
+| Surface | Framework owner | Whiteboard responsibility |
+| --- | --- | --- |
+| Tools and navigation | Input System, Features and primary tool and viewport properties | Bind the canvas and keyboard, define shortcuts and fit policy |
+| Selection and inspector | Selection and UI Context | Project stable selected IDs, register style aggregates and effective fill visibility, restrict group edits to transforms |
+| Drawing and text | Render layers, system properties and UI Context | Provide contours, routes, preview geometry and transient inline drafts |
+| Commands and history | Core transactions and scene tree | Validate edits and record surviving selection before deleting subtrees |
+| Storage and collaboration | Shared publications and collaboration sessions | Supply local storage, asset providers, transport and room policy |
+
+Use Preset operations first and Core public APIs for remaining shared behavior.
+Ordering and frame membership use Preset hierarchy moves. Whiteboard decides
+which objects a frame captures and converts their poses to frame coordinates.
+Copy, delete, group scaling, preview restoration and fit-to-selection share
+one traversal over Core metadata and child pages.
+
+React subscribes to individual field values. During a Feature gesture the
+committed batch has not yet reached preset observers. The board projection
+passes changed geometry keys and retained selection rows to the same UI
+Context aggregates for preview and cancellation. A group anywhere in the selection
+limits the panel to transforms regardless of selection order. In style-editable
+selections containing an arrow, hide fill color, visibility and fill opacity.
+Keep overall opacity with stroke controls. This affects only the panel. Text drafts,
+pan mode and command feedback are transient. They never create history entries
+or shared document writes.
 
 Canvas/handle mouse input, wheel and physical shortcuts enter Core Input System
 and registered Features. The interactive DOM surface binds Core input during

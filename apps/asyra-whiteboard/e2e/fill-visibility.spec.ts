@@ -186,3 +186,78 @@ test('a hollow shape accepts an interior click and inline text editing', async (
   await page.mouse.dblclick(480, 320)
   await expect(editor).toHaveValue('Whiteboard note')
 })
+
+test('multi-selection distinguishes shared and mixed properties through edits and Undo', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await rectangle(page)
+  await rectangle(page, 650)
+  const style = page.getByLabel('Border style', { exact: true })
+  const width = page.getByLabel('Width', { exact: true })
+  const x = page.getByLabel('X', { exact: true })
+
+  await style.selectOption('dashed')
+  await page.getByRole('application').focus()
+  await page.keyboard.press('ControlOrMeta+a')
+  await expect(width).toHaveValue('240')
+  await expect(x).toHaveAttribute('placeholder', 'Mixed')
+  await expect(style.locator('option:checked')).toHaveText('Mixed')
+  await page.screenshot({ path: info.outputPath('mixed-fields.png') })
+  await width.fill('180')
+  await width.press('Enter')
+  await expect(width).toHaveValue('180')
+  await expect(style).toHaveValue('')
+  await style.selectOption('solid')
+  await expect(style).toHaveValue('solid')
+  const undo = page.getByRole('button', { name: 'Undo', exact: true })
+
+  await undo.click()
+  await expect(style.locator('option:checked')).toHaveText('Mixed')
+  await expect(width).toHaveValue('180')
+  await undo.click()
+  await expect(width).toHaveValue('240')
+  await expect(x).toHaveAttribute('placeholder', 'Mixed')
+})
+
+test('arrow selections expose stroke and overall opacity without fill controls', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await rectangle(page)
+  const fill = page.getByLabel('Fill hex', { exact: true })
+  const opacity = page.getByLabel('Opacity', { exact: true })
+  const eye = page.getByRole('button', { name: /^(Show|Hide) fill$/ })
+  const fillOpacity = page.getByLabel('Fill opacity', { exact: true })
+  const stroke = page.getByLabel('Border style', { exact: true })
+
+  async function expectStrokeControls() {
+    await expect(stroke).toBeVisible()
+    await expect(opacity).toBeVisible()
+    await expect(fill).toHaveCount(0)
+    await expect(eye).toHaveCount(0)
+    await expect(fillOpacity).toHaveCount(0)
+  }
+
+  await expect(fill).toBeVisible()
+  await page.getByRole('button', { name: 'Arrow', exact: true }).click()
+  await page.mouse.move(300, 500)
+  await page.mouse.down()
+  await page.mouse.move(680, 500, { steps: 4 })
+  await page.mouse.up()
+  await expectStrokeControls()
+  await stroke.selectOption('dashed')
+  await opacity.fill('65')
+  await opacity.press('Enter')
+  await expect(opacity).toHaveValue('65')
+  await expect(stroke).toHaveValue('dashed')
+  await page.screenshot({ path: info.outputPath('arrow-properties.png') })
+  await page.getByRole('application').focus()
+  await page.keyboard.press('ControlOrMeta+a')
+  await expect(opacity).toHaveAttribute('placeholder', 'Mixed')
+  await expectStrokeControls()
+  await page.mouse.click(450, 300)
+  await expect(fill).toBeVisible()
+  await expect(eye).toBeVisible()
+  await expect(fillOpacity).toBeVisible()
+})

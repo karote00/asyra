@@ -1,6 +1,6 @@
 import type { createSession } from '../init/session'
 
-export interface TextDraft {
+export interface TextDraft extends Record<string, unknown> {
   id: string
   text: string
   baseline: string
@@ -37,9 +37,8 @@ export function createTextEditing(
     current = null
     if (id && session.core.getRuntimeState() === 'active') {
       session.projection.setTextDraft(id, undefined)
+      publish(null)
     }
-
-    publish(null)
   }
 
   function finish() {

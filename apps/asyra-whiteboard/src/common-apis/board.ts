@@ -1,8 +1,13 @@
+import { projectPreviewProperties } from '../projections/preview-properties'
 import { createNodeRegistry, type NodeRegistry } from '../domain/extensions'
 import { canBindArrowTarget } from '../domain/connections'
 import { containsNode, worldBounds } from '../domain/bounds'
 import { planTransform, subtreeIds } from './transforms'
-import { groupElements, ungroupElement } from '@asyra/preset'
+import {
+  groupElements,
+  moveElementsWithGroupGeometry,
+  ungroupElement
+} from '@asyra/preset'
 import { EntityTypes } from '@asyra/utils'
 import { inversePoint, transformPoint } from '../domain/geometry'
 import type { BoardProjection } from '../projections/board'
@@ -116,7 +121,7 @@ export function createBoardCommands(
   }
 
   function select(ids: readonly string[], undoable = false) {
-    if (ids.some((id) => !core.getElementData(id))) {
+    if (ids.some((id) => !core.getElementMetadata(id))) {
       throw new Error('Unknown board object')
     }
 
@@ -151,7 +156,7 @@ export function createBoardCommands(
   }
 
   function frameFor(values: BoardValues, id?: string) {
-    const forbidden = new Set(id ? subtreeIds(core, [id]) : [])
+    const forbidden = id ? subtreeIds(core, [id]) : new Set<string>()
     const frames = [...projection.frameIds]
       .flatMap((id) => {
         const node = projection.worldNodes.get(id)
@@ -218,7 +223,7 @@ export function createBoardCommands(
         throw new Error('Missing workspace')
       }
 
-      if (core.getElementData(id)?.name === name) {
+      if (core.getElementMetadata(id)?.name === name) {
         return
       }
 
@@ -299,16 +304,17 @@ export function createBoardCommands(
         throw new Error('Reorder objects in the same container')
       }
 
-      const parent = core.getElementData(parentId)
-      const children =
-        parent && 'children' in parent && Array.isArray(parent.children)
-          ? parent.children
-          : []
-      const ordered = children.filter((id) => ids.includes(id))
+      const children = core.getElementChildren(
+        parentId,
+        0,
+        Number.MAX_SAFE_INTEGER
+      ).elementIds
+      const moving = new Set(ids)
+      const ordered = children.filter((id) => moving.has(id))
 
       runTransaction(
         () =>
-          core.moveElements({
+          moveElementsWithGroupGeometry(core, {
             elementIds: ordered,
             targetParentId: parentId,
             targetIndex:
@@ -354,16 +360,19 @@ export function createBoardCommands(
       core.updateLocalComputedData(
         planned.map(({ id, values }) => ({ elementId: id, values }))
       )
+      const fields = new Map(
+        planned.map(({ id, values }) => [id, new Set(Object.keys(values))])
+      )
+
       projection.refresh(
         planned.map(({ id }) => id),
-        new Map(
-          planned.map(({ id, values }) => [id, new Set(Object.keys(values))])
-        )
+        fields
       )
+      projectPreviewProperties(core, projection, fields)
     },
 
     restorePreview(ids) {
-      ids = subtreeIds(core, ids)
+      ids = [...subtreeIds(core, ids)]
       const properties = ids.flatMap((id) =>
         Object.values(core.getElementData(id)?.props ?? {}).filter(
           (value): value is string => typeof value === 'string'
@@ -371,34 +380,17 @@ export function createBoardCommands(
       )
 
       core.projectLocalComputedDataFromPropertyIds(properties)
-      projection.refresh(
-        ids,
-        new Map(ids.map((id) => [id, new Set(Object.keys(DEFAULT_VALUES))]))
+      const fields = new Map(
+        ids.map((id) => [id, new Set(Object.keys(DEFAULT_VALUES))])
       )
+
+      projection.refresh(ids, fields)
+      projectPreviewProperties(core, projection, fields)
     },
 
     copy(ids) {
       existing(ids)
-      const copied = new Set<string>()
-
-      const visit = (id: string) => {
-        if (copied.has(id)) {
-          return
-        }
-
-        copied.add(id)
-        const data = core.getElementData(id)
-
-        if (data && core.isContainerType(data.type)) {
-          const children = 'children' in data ? data.children : undefined
-
-          if (Array.isArray(children)) {
-            children.forEach((child) => visit(child))
-          }
-        }
-      }
-
-      ids.forEach(visit)
+      const copied = subtreeIds(core, ids)
 
       return [...copied].map((id) => {
         const local = projection.get(id),
@@ -623,7 +615,7 @@ export function createBoardCommands(
           )
 
           if (contained.length) {
-            core.moveElements({
+            moveElementsWithGroupGeometry(core, {
               elementIds: contained.map((node) => node.id),
               targetParentId: id,
               targetIndex: 0
@@ -689,7 +681,9 @@ export function createBoardCommands(
         nodeRegistry.validate({ ...projection.get(id), ...patch })
       )
       if (
-        ids.some((id) => core.getElementData(id)?.type === EntityTypes.GROUP) &&
+        ids.some(
+          (id) => core.getElementMetadata(id)?.type === EntityTypes.GROUP
+        ) &&
         Object.keys(patch).some(
           (key) => !['x', 'y', 'width', 'height', 'rotation'].includes(key)
         )
@@ -745,16 +739,16 @@ export function createBoardCommands(
         () => {
           for (const item of planned) {
             if (item.parentId !== item.previous) {
-              const parent = core.getElementData(item.parentId)
-              const children =
-                parent && 'children' in parent && Array.isArray(parent.children)
-                  ? parent.children
-                  : []
+              const parent = core.getElementMetadata(item.parentId)
 
-              core.moveElements({
+              if (!parent) {
+                throw new Error('Missing destination container')
+              }
+
+              moveElementsWithGroupGeometry(core, {
                 elementIds: [item.id],
                 targetParentId: item.parentId,
-                targetIndex: children.length
+                targetIndex: parent.childCount
               })
             }
           }
@@ -770,27 +764,7 @@ export function createBoardCommands(
     remove(ids) {
       admit()
       existing(ids)
-      const removed = new Set<string>()
-
-      const visit = (id: string) => {
-        if (removed.has(id)) {
-          return
-        }
-
-        removed.add(id)
-        const data = core.getElementData(id)
-
-        if (
-          data &&
-          core.isContainerType(data.type) &&
-          'children' in data &&
-          Array.isArray(data.children)
-        ) {
-          data.children.forEach(visit)
-        }
-      }
-
-      ids.forEach(visit)
+      const removed = subtreeIds(core, ids)
       const detaching = projection
         .arrowsForTargets(removed)
         .flatMap((id) => {
@@ -827,6 +801,13 @@ export function createBoardCommands(
         () => {
           if (detaching.length) {
             core.updateElementProperties(detaching)
+          }
+
+          const selected = core.getSelectedElementIds()
+          const remaining = selected.filter((id) => !removed.has(id))
+
+          if (remaining.length !== selected.length) {
+            select(remaining, true)
           }
 
           core.removeSubtrees(ids)

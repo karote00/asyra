@@ -1,4 +1,10 @@
-import { PREVIEW_PROPERTY } from '../config/system-properties'
+import { registerInspectorProperties } from './inspector-properties'
+import {
+  PREVIEW_PROPERTY,
+  PAN_PROPERTY,
+  DRAFT_PROPERTY,
+  STATUS_PROPERTY
+} from '../config/system-properties'
 import type { ViewState } from '../controllers/board'
 import { createNodeRegistry, type NodeDefinition } from '../domain/extensions'
 import { EventTypes } from '@asyra/core/contracts'
@@ -68,11 +74,18 @@ export function createSession(
   applyPreset(core, {
     defaults: [
       PresetDefaults.BASIC_SHAPES,
+      PresetDefaults.INPUT,
       PresetDefaults.VIEWPORT,
       PresetDefaults.SELECTION,
-      PresetDefaults.CONTAINERS
+      PresetDefaults.CONTAINERS,
+      PresetDefaults.UI_CONTEXT
     ]
   })
+  core.defineSystemProperty(PAN_PROPERTY, false)
+  core.defineUIProperty<ViewState['draft']>(DRAFT_PROPERTY, {
+    defaultValue: null
+  })
+  core.defineUIProperty(STATUS_PROPERTY, { defaultValue: 'Ready' })
   core.defineSystemProperty<ViewState['preview']>(PREVIEW_PROPERTY, null)
   core.definePropertyComponent({
     type: BOARD_PROPERTY,
@@ -98,6 +111,7 @@ export function createSession(
     core.registerRenderStrategy(type, createBoardStrategy(options.assets))
   }
 
+  registerInspectorProperties(core)
   core.setLoadSource({
     name: 'board-document',
 

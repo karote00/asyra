@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 847,
+  "revision": 949,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -415,6 +415,7 @@
           ],
           "conditions": [
             "Only after registration and awaited prior teardown",
+            "Install Input and UI Context defaults and register board properties through Core before startup. Session reset retires App registrations.",
             "App-relative APP_URL configuration is shared by Vite and Playwright; invalid settings fail with actionable setup instructions",
             "Standalone and embedded consumers share mountWorkspace; validate presentation before opening providers",
             "Register shortcut Features before Core startup; unregister input before teardown and let Core drain retired Feature execution",
@@ -533,11 +534,12 @@
           "conditions": [
             "One intended command or gesture transaction",
             "Preset ungroup composes removed parent rotation into each child pose",
+            "Use Preset hierarchy moves for ordering and frame membership. Core metadata and child pages supply hierarchy reads. Whiteboard owns containment and frame-local poses.",
             "Workspace rename uses canonical name; completed center-preserving transforms commit once",
             "Custom node fields are validated against the session registry before one canonical transaction",
             "Endpoint previews validate points and binding targets through the existing common API, update local computed data only, and restore from canonical properties before a single completed edit.",
             "Edit-result selection shares the edit transaction; ordinary selection is immediate and non-undoable. Undo/Redo consumes Core history without UI repair.",
-            "Fill visibility is a validated App property independent of color and opacity. One multi-object toggle creates one Undo entry, preserving individual colors/opacity. Explicitly showing a none color initializes the node kind default; ordinary load/replay uses the existing schema default.",
+            "Delete records selection of surviving IDs before subtree removal in the same transaction for Undo. Fill visibility is a validated App property independent of color and opacity. One multi-object toggle creates one Undo entry, preserving individual colors/opacity. Explicitly showing a none color initializes the node kind default; ordinary load/replay uses the existing schema default.",
             "Arrow labelPosition is a finite normalized route arc-length value in [0,1], defaulting to 0.5 through the App property schema. Preview is transient; completion commits one property update and ordinary persistence/publication/replay retain it.",
             "Text drafts make no canonical writes or open transactions. Finish checks unchanged target text and current permission, commits changed text through the existing command Feature once, and produces one Undo entry. Cancel/no-op produce none; retired runtimes cannot finish.",
             "Arrow waypoints are at most 256 finite local-coordinate points within the existing point bounds, defaulting to an independent empty array. Each may carry a finite local tangent angle in [-pi, pi]; rotations transform it and uniform scaling preserves it. Commands, group scaling, copy, load, publication and history preserve this one property; preview is local computed data and accepted completion is one update.",
@@ -585,9 +587,9 @@
           "conditions": [
             "Changed semantic dependency only",
             "Workspace title observes only canonical name publications; unrelated board changes do not notify title consumers or rebuild geometry",
-            "Selected-row views share stable snapshots and subscriptions; unrelated rows and draft keystrokes cause no selected-row reads",
+            "Core UI properties aggregate selected computed fields with MIXED_STRING. Effective fill visibility uses the App fill policy. Selection, edits, previews and replay refresh derived values. While a Feature transaction is open, project changed geometry through UI Context aggregates using refreshed selection rows, including cancellation. Unrelated edits and drafts must not notify unchanged fields or read selected projection rows.",
             "Resolve bound-arrow routes with outward endpoint leads and orthogonal obstacle avoidance. Projected world obstacle and route influence bounds invalidate only affected arrows during pose previews, completion, cancel, undo and replay. Free arrows remain authored lines; enclosed bound ports produce an explicit blocked route. Containers do not obstruct their contents. New connection previews query the same routing producer without creating canonical nodes. Prepared arrow labels use measured fitted width; movement reuses that layout without measuring text again.",
-            "Controller snapshots observe Core selection/publication channels and viewport observables; external writes and history update views without a second writable selection/camera owner.",
+            "Controller snapshots observe Core element selection, primary tool, pan, preview and viewport properties. UI Context exposes transient draft and command feedback. Release subscriptions on teardown; external writes and history update views without a second writable selection/camera owner.",
             "Prepare native shape curves and sampled hit/pattern geometry once per kind/width/height/radius revision using Core curve sampling. Sample error is bounded at the supported maximum camera scale; camera, position and style changes do not rebuild local geometry.",
             "A detached endpoint outside an obstacle body can escape its routing-clearance envelope without being classified as blocked. Escape segments avoid actual bodies and route search retains hard stroke clearance and penalizes preferred-spacing exposure elsewhere; truly enclosed bound ports still return an explicit blocked route. The local spatial query remains the only obstacle source.",
             "Bound anchors resolve onto the actual target shape perimeter in local coordinates, including rounded rectangles, ellipses and rotations. Route leads use the resolved side. Arrow presentation derives label placement and stroke subpaths outside its padded rectangle once per route/layout/position revision. Dragging labels does not remeasure text or rebuild obstacle routes. The same producer prepares the arrowhead and clips it around labels near either endpoint; render/export do not construct an unclipped second arrowhead.",
@@ -659,6 +661,7 @@
             "artifact:present-result"
           ],
           "conditions": [
+            "Inspector fields subscribe independently to Core UI properties. Selections containing arrows omit fill controls while retaining overall opacity and stroke controls where styles are editable. Mixed is a presentation placeholder. Field edits use existing validated controller commands and leave unrelated values intact.",
             "Ready renderer and supported export capabilities",
             "Icon controls retain accessible names and in-viewport tooltips; bottom controls share responsive layout and properties collapse below 768px; resize markers remain constant screen size",
             "Single-line title; bounded share/error popovers and in-place native text editor; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
@@ -1339,17 +1342,17 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "38988c13087057481f2b9d4cdbc9fc93d1cc9783ba76c844dbb57ba7e858b6da",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified compose contract and accepted existing behavior on the canvas selection source.",
+        "binding": "8391c1617f3635addeb80ed9b8ac885e4556c46d513e565691fc5173ba822e1e",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified compose contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:46.974Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.832Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-compose-cases"
       },
       {
@@ -1357,33 +1360,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "e5ea2bf7176217105364516261e4600b10021fc0ba2f496fa26a12c4189e1e6b",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified compose contract and accepted existing behavior on the canvas selection source.",
+        "binding": "217683acc1c806978e2a9b061af2494e3fa93de2a2782891373971a6bf69bf70",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified compose contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:46.980Z"
+        "at": "2026-12-03T08:06:49.837Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "d4f02de739007d3220a538ab9894606f7979948169d26c0f35c4ae6f9326d2cc",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified intent contract and accepted existing behavior on the canvas selection source.",
+        "binding": "97fa547f0c4520b9c096f1a4d168e8a4800a651d3a69663b6c16dbd6668abd71",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified intent contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:46.984Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.841Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-intent-cases"
       },
       {
@@ -1391,33 +1394,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "f7a9b33a0e331da143804c77aef5e73bc110bf2c4000c92634e84579ea565893",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified intent contract and accepted existing behavior on the canvas selection source.",
+        "binding": "a60f81e0d2a75596b3adb3b2948620cefdc4993c992840e1b82dad87a167f6a5",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified intent contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:46.988Z"
+        "at": "2026-12-03T08:06:49.846Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "76d37111e316c47533f82d96fd4e61755255298a70761a8a5b701e155aff3e09",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified write contract and accepted existing behavior on the canvas selection source.",
+        "binding": "4a135e606ce54e9b26857ff21ad88704a04f9075f99d9874cb28f44e14de52ad",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified write contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:46.992Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.850Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-write-cases"
       },
       {
@@ -1425,33 +1428,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "9d0b40c66ee304ca327e9039b17a0e8391895314c125e957eeee72a6bc8258a3",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified write contract and accepted existing behavior on the canvas selection source.",
+        "binding": "238b890af16e6119c22b7bd6de028ad32b68eda5fd74c37d7fa2b6c86edeae08",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified write contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:46.996Z"
+        "at": "2026-12-03T08:06:49.854Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "b4ce6040b4cd563cd458309a53c312000ad918d450b42fae176f0689352070e5",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified project contract and accepted existing behavior on the canvas selection source.",
+        "binding": "69319de27da23c56a773ed769a7c15dad7600eb4e40b55cd88cfb8857a9cf22b",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified project contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.000Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.858Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-project-cases"
       },
       {
@@ -1459,33 +1462,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "868b2e403b24e84949d57cefef64f92fd2fdf4a1986c944046ad3cbb34aa1346",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified project contract and accepted existing behavior on the canvas selection source.",
+        "binding": "c94d4b1b5cafb391177296cb55b1d052aa703bea9420d1bbab816b2d9dc3a5ab",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified project contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.004Z"
+        "at": "2026-12-03T08:06:49.862Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "b80121c104ebcd3f41e7544eb621e96de1c2729fc58cf68edadd4c37cf9802df",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified present contract and accepted existing behavior on the canvas selection source.",
+        "binding": "d8fb4d1210d3cb746b98f34ecbef99ee164b7133b1483f6e07231678af503fee",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified present contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.008Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.867Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-present-cases"
       },
       {
@@ -1493,33 +1496,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "c8b6406fce457f3fc4a6ff0044cc262d773a4c8353a84eacb050e0b4a2af75ae",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified present contract and accepted existing behavior on the canvas selection source.",
+        "binding": "429187827ca022966e1ef539a83ae94a32b8bb88b09b48771d5be146602e22ca",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified present contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.012Z"
+        "at": "2026-12-03T08:06:49.871Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "2a8989c5d5c100d70f1d3029704a341cd2ac9e2cac431fb34c2a6f494f196b89",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified persist contract and accepted existing behavior on the canvas selection source.",
+        "binding": "388b5a57c316e575c96ad14077d83838c9208f6b8e12626532f11891b5a15179",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified persist contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.016Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.875Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-persist-cases"
       },
       {
@@ -1527,33 +1530,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "27ddd280e7cc4023ba3154f2205b45ab28404a1f5b0e296fe8c804544870ceb4",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified persist contract and accepted existing behavior on the canvas selection source.",
+        "binding": "02e17d073917a66ad580935e15df8031fb0960e18a1a67e566806c2967aeb82e",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified persist contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.020Z"
+        "at": "2026-12-03T08:06:49.880Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "012802b6c0b57dd73e51974032433894472f7aca0d111b6ba095c2c980ffb720",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified sync contract and accepted existing behavior on the canvas selection source.",
+        "binding": "50f335906ef7ec10c9d513543a84483e71366612266bbc68b83cc7e62e9a5d7d",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified sync contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.025Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.883Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-sync-cases"
       },
       {
@@ -1561,33 +1564,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "ca15649c6bf931df69c446f217666dcdf90df9189dbdfa3ee9858daf4c99ef1b",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified sync contract and accepted existing behavior on the canvas selection source.",
+        "binding": "7cc70d727ed2d19f2f342d9e8556feb3cf271a03bb474c09d29750946c9be026",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified sync contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.029Z"
+        "at": "2026-12-03T08:06:49.889Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "9d457d5adaceeaa247f0d19aa9a99b74f44f474e416e0252d9732250b844b781",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified apply contract and accepted existing behavior on the canvas selection source.",
+        "binding": "ff81f44d1733b27b88c5bc613576c8fa22c8c806ee1e290377af99d7ccf657c8",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified apply contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.033Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.893Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-apply-cases"
       },
       {
@@ -1595,33 +1598,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "7af29c29a89b42764abe6b2fa96d065a5c0e2d8b13edcea32faa0245007f039b",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified apply contract and accepted existing behavior on the canvas selection source.",
+        "binding": "cd451cec6ed705bec9ecc9c22cc44d00f9cb2cbb45c4f01d4289f507d480f648",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified apply contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.036Z"
+        "at": "2026-12-03T08:06:49.897Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "27d50fa25ed244966f3400ee1e8be24be181b7b5f5b8303fced0abc43c4a9fbb",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified dispose contract and accepted existing behavior on the canvas selection source.",
+        "binding": "9bb30517855ba541053333d7aaae514fc01e0c63ec353736a857cc667acdddf6",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified dispose contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.040Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.901Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-dispose-cases"
       },
       {
@@ -1629,33 +1632,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "6a2a721daedd0d8e66e1b84fb82374208c756932cd9f5d5470bc6f0e22efdea8",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified dispose contract and accepted existing behavior on the canvas selection source.",
+        "binding": "aa4d1d2e5c9d96df4ca0e240d513b6e41cc6521b15a0b75a50caf040636769ae",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified dispose contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.044Z"
+        "at": "2026-12-03T08:06:49.906Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "56e1d321282dae3546c751a60cedab200a0e0e45b2568fdfb702264266bc068c",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified assets contract and accepted existing behavior on the canvas selection source.",
+        "binding": "86c66cc13cd2e48a825f543fd19a68813f2bfe0d4b5bea8f418279faca0b94f8",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified assets contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.048Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.910Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-assets-cases"
       },
       {
@@ -1663,33 +1666,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "f906a2f0a9a8e6e2ebf1db202e26d51fbd25121e1df2df406728c7fb41e9c407",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified assets contract and accepted existing behavior on the canvas selection source.",
+        "binding": "dce08eb173bb40626d9743a188e8568b1d4e145a68fad9aaec9de661a260b442",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified assets contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.052Z"
+        "at": "2026-12-03T08:06:49.914Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "832abeeae570d412af46ea6b9e8f258d2e1ad3d3d930d18f8d9db356a02e2f5f",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified integration contract and accepted existing behavior on the canvas selection source.",
+        "binding": "f8648e00e03fc8a6a056e74a054a3240852e062dc91eb45910e8a1e85f311602",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified integration contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.057Z",
-        "executionId": "precise-f07e8f2513a9",
+        "at": "2026-12-03T08:06:49.918Z",
+        "executionId": "arrowfill-57f636108c31",
         "caseId": "whiteboard-integrated-release"
       },
       {
@@ -1697,16 +1700,16 @@
         "criterionId": "product",
         "kind": "manual",
         "status": "accepted",
-        "binding": "76fb3d9f4fa1ecd4539738b3b73cc5fc2d7d194cca3d45f548dee80c47078876",
-        "actor": "Codex - Whiteboard selection review",
-        "summary": "Qualified integration contract and accepted existing behavior on the canvas selection source.",
+        "binding": "d4ce87d10204b65b9039ed0efc5427e5551644cfd4b203eeaf95d1bfb63f7b8a",
+        "actor": "Codex - Whiteboard arrow panel review",
+        "summary": "Qualified integration contract and accepted existing behavior on the arrow panel source.",
         "details": [
-          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
-          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
-          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
-          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
+          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
+          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
+          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
+          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
         ],
-        "at": "2026-12-03T06:37:47.061Z"
+        "at": "2026-12-03T08:06:49.923Z"
       }
     ],
     "notes": [],
@@ -1714,47 +1717,47 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "intent",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "write",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "project",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "present",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "persist",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "sync",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "apply",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "dispose",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "assets",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       },
       {
         "nodeId": "integration",
-        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
+        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
       }
     ],
     "warnings": []

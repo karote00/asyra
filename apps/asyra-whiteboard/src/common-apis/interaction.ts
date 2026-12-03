@@ -59,7 +59,7 @@ export function createInteractionOperations(
   session: ReturnType<typeof createSession>,
   view: {
     get<K extends keyof ViewState>(key: K): ViewState[K]
-    set<K extends keyof ViewState>(key: K, value: ViewState[K]): void
+    set<K extends 'tool' | 'preview'>(key: K, value: ViewState[K]): void
   }
 ) {
   const segmentDrag = createSegmentDrag(session)
@@ -281,7 +281,7 @@ export function createInteractionOperations(
         continue
       }
 
-      const data = session.core.getElementData(id)
+      const data = session.core.getElementMetadata(id)
 
       if (data?.lock || data?.visible === false || !touches(node, bounds)) {
         continue
@@ -290,7 +290,7 @@ export function createInteractionOperations(
       const target = selectionTarget(node)
 
       if (target !== node) {
-        const group = session.core.getElementData(target.id)
+        const group = session.core.getElementMetadata(target.id)
 
         if (group?.lock || group?.visible === false) {
           continue

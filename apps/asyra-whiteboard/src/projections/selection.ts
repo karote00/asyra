@@ -1,49 +1,28 @@
-import type { BoardProjection } from './board'
-import type { BoardNode } from '../domain/model'
+import type { Core } from '@asyra/core'
 
-/** A scoped external-store snapshot for one selection, never a document copy. */
-export function createSelectionView(
-  projection: Pick<BoardProjection, 'get' | 'subscribe'>,
-  ids: readonly string[]
-) {
-  const rows = new Map(ids.map((id) => [id, projection.get(id)]))
-  let value = [...rows.values()].filter((node): node is BoardNode =>
-    Boolean(node)
-  )
-  const listeners = new Set<() => void>()
-  let releases: (() => void)[] = []
+// One stable array per Core selection revision for controller and SDK readers.
+export function createSelectionView(core: Core) {
+  const source = core.getUIPropertySubject<Set<string>>('elementSelection')
 
-  function refresh(id: string) {
-    const next = projection.get(id)
-
-    if (rows.get(id) === next) {
-      return
-    }
-
-    rows.set(id, next)
-    value = [...rows.values()].filter((node): node is BoardNode =>
-      Boolean(node)
-    )
-    listeners.forEach((listener) => listener())
+  if (!source) {
+    throw new Error('Selection UI property is required')
   }
 
+  let membership = source.getValue()
+  let ids: readonly string[] = Array.from(membership)
+
   return {
-    get: () => value,
+    getValue() {
+      const current = source.getValue()
 
-    subscribe(listener: () => void) {
-      listeners.add(listener)
-      if (listeners.size === 1) {
-        releases = ids.map((id) => projection.subscribe(id, () => refresh(id)))
-        ids.forEach(refresh)
+      if (current !== membership) {
+        membership = current
+        ids = Array.from(current)
       }
 
-      return () => {
-        listeners.delete(listener)
-        if (!listeners.size) {
-          releases.forEach((release) => release())
-          releases = []
-        }
-      }
-    }
+      return ids
+    },
+
+    subscribe: (notify: () => void) => source.subscribe(notify)
   }
 }

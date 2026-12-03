@@ -1,5 +1,5 @@
-import { useMemo, useSyncExternalStore } from 'react'
-import { createSelectionView } from '../projections/selection'
+import { useCallback, useSyncExternalStore } from 'react'
+import type { Core } from '@asyra/core'
 import type { BoardController, ViewState } from '../controllers/board'
 import type { BoardProjection } from '../projections/board'
 
@@ -20,11 +20,14 @@ export function useNode(projection: BoardProjection, id: string) {
   )
 }
 
-export function useNodes(projection: BoardProjection, ids: readonly string[]) {
-  const view = useMemo(
-    () => createSelectionView(projection, ids),
-    [projection, ids]
+export function useProperty<T extends number | string | boolean>(
+  core: Core,
+  key: string
+) {
+  const subscribe = useCallback(
+    (notify: () => void) => core.onUIPropertyChange(key, notify),
+    [core, key]
   )
 
-  return useSyncExternalStore(view.subscribe, view.get)
+  return useSyncExternalStore(subscribe, () => core.getUIProperty<T>(key))
 }

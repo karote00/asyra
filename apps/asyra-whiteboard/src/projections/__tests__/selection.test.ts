@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { createSession } from '../../init/session'
 import { createSelectionView } from '../selection'
 
-it('reads only selected changed rows and shares a stable snapshot between consumers', async () => {
+it('shares membership snapshots without reading rows or notifying on field edits', async () => {
   const session = createSession()
 
   try {
@@ -10,37 +10,42 @@ it('reads only selected changed rows and shares a stable snapshot between consum
     const a = session.commands.create('rectangle')
     const b = session.commands.create('rectangle')
     const unrelated = session.commands.create('rectangle')
-    const read = vi.fn(session.projection.get.bind(session.projection))
 
-    const view = createSelectionView(
-      { get: read, subscribe: session.projection.subscribe },
-      [a, b]
-    )
+    session.commands.select([a, b])
+    const read = vi.spyOn(session.projection, 'get')
+    const view = createSelectionView(session.core)
     const notify = vi.fn()
+    const field = vi.fn()
     const release = view.subscribe(notify)
     const releaseOther = view.subscribe(vi.fn())
-    const initial = view.get()
+    const stop = session.core.onUIPropertyChange('width', field)
+    const initial = view.getValue()
 
-    read.mockClear()
-    expect(view.get()).toBe(initial)
-    expect(view.get()).toBe(initial)
-    expect(read).not.toHaveBeenCalled()
-    session.commands.update([unrelated], { width: 400 })
-    expect(read).not.toHaveBeenCalled()
+    expect(initial).toEqual([a, b])
+    notify.mockClear()
+    field.mockClear()
+    expect(view.getValue()).toBe(initial)
+    session.core.updateElementProperties([
+      { elementId: unrelated, values: { width: 400 } }
+    ])
+    expect(field).not.toHaveBeenCalled()
+    session.core.updateElementProperties([
+      { elementId: b, values: { width: 300 } }
+    ])
+    expect(field).toHaveBeenCalledTimes(1)
+    expect(view.getValue()).toBe(initial)
     expect(notify).not.toHaveBeenCalled()
-    session.commands.update([b], { width: 300 })
-    expect(read).toHaveBeenCalledTimes(1)
-    expect(view.get()[1]?.width).toBe(300)
-    expect(view.get()[0]).toBe(initial[0])
-    release()
-    releaseOther()
-    read.mockClear()
-    session.commands.update([b], { width: 320 })
     expect(read).not.toHaveBeenCalled()
+    stop()
+    release.unsubscribe()
+    releaseOther.unsubscribe()
+    session.commands.select([b])
+    expect(notify).not.toHaveBeenCalled()
     const reconnect = view.subscribe(notify)
 
-    expect(view.get()[1]?.width).toBe(320)
-    reconnect()
+    expect(view.getValue()).toEqual([b])
+    expect(session.core.getUIProperty('width')).toBe(300)
+    reconnect.unsubscribe()
   } finally {
     await session.dispose()
   }
