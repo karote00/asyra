@@ -304,7 +304,9 @@ const createHarness = () => {
     {
       registerTransactionInverter: vi.fn(),
       registerTransactionReplayHandler: vi.fn()
-    } as never
+    } as never,
+    {} as never,
+    {} as never
   )
 
   return { apis, parent, props, sceneTree, sequence }

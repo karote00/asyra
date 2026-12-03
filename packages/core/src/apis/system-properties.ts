@@ -1,6 +1,6 @@
-import systemContext from '@asyra/system-context'
+import type { SystemContext } from '@asyra/system-context'
 
-export const createSystemPropertyAPIs = () => ({
+export const createSystemPropertyAPIs = (systemContext: SystemContext) => ({
   defineSystemProperty: <T>(
     key: string,
     defaultValue: T,

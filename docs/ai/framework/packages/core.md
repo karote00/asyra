@@ -7,6 +7,7 @@ System orchestrator and lifecycle coordinator.
 ## Owns
 
 - framework startup and dependency wiring
+- System property APIs use the injected System Context. Canvas attachment calls the injected Input System directly so mounting one Core cannot retarget the default listener.
 - optional app-owned collaboration-session lifecycle ordering through a
   package-neutral bridge
 - renderer/read-only load-source integration entrypoints

@@ -23,7 +23,7 @@ const createCoreForTest = (requestRender = vi.fn()) =>
     } as never,
     sceneTree: {} as never,
     selection: {} as never,
-    systemContext: {} as never
+    systemContext
   })
 
 describe('Core system-property lifecycle facade', () => {

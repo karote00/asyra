@@ -402,7 +402,9 @@ class Core implements CoreAPIs {
       deps.render,
       deps.selection,
       deps.props,
-      deps.factory
+      deps.factory,
+      deps.inputSystem,
+      deps.systemContext
     )
 
     Object.assign(this, apis as CoreAPIs)
