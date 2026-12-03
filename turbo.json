@@ -248,7 +248,13 @@
         "@asyra/render-engine#build:render-engine",
         "@asyra/render-engine-pixi#build:render-engine-pixi",
         "@asyra/ui-context#build:ui-context",
-        "@asyra/utils#build:utils"
+        "@asyra/utils#build:utils",
+        "@asyra/factory#build:factory",
+        "@asyra/input-system#build:input-system",
+        "@asyra/props-manager#build:props-manager",
+        "@asyra/scene-tree#build:scene-tree",
+        "@asyra/selection#build:selection",
+        "@asyra/system-context#build:system-context"
       ]
     },
     "@asyra/props-manager#build:props-manager": {
