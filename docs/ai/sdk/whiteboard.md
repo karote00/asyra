@@ -103,9 +103,10 @@ setup and verification. Version 0.1.0 and MIT remain unchanged.
 ### Connection routing
 
 The public `NodeProperties.waypoints` inherits App schema admission: at most 256
-local points with optional finite local tangent radians in [-pi, pi]. Segment
-drags save one midpoint/tangent preference and retain unrelated authored intent;
-derived bends are never saved. The same canonical route supplies border ports,
+local points with optional finite local tangent radians in [-pi, pi]. Dragging a bound
+orthogonal segment saves alternating interior axes with `manual: true` and
+perpendicular tangents. Diagonal leads use explicit vertices with `manual: "corner"`. Other corners stay fixed. Manual lines can cross bodies.
+Reset restores automatic obstacle avoidance. The same canonical route supplies border ports,
 contours, selection controls, hit testing, label gaps and export. Physically open
 narrow gaps remain usable; enclosed ports report blocked. The contextual Reset
 route action and `update([id], { waypoints: [] })` share the canonical edit path.

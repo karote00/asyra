@@ -1,12 +1,10 @@
 import type { createSession } from '../init/session'
 import type { BoardNode, Point, RouteWaypoint } from '../domain/model'
+import { admitsSegment, slideSegment } from '../domain/manual-route'
 import { inversePoint } from '../domain/geometry'
 import {
   moveRouteSegment,
-  moveSegmentIntent,
-  prepareSegmentIntent,
-  transformRouteWaypoint,
-  type SegmentIntent
+  transformRouteWaypoint
 } from '../domain/route-waypoints'
 
 export interface SegmentDrag {
@@ -19,7 +17,7 @@ export interface SegmentDrag {
   threshold: number
   distance: number
   value: RouteWaypoint[]
-  intent: SegmentIntent | null
+  manual: boolean
 }
 
 export function createSegmentDrag(session: ReturnType<typeof createSession>) {
@@ -41,13 +39,15 @@ export function createSegmentDrag(session: ReturnType<typeof createSession>) {
     if (distance !== 0) {
       const delta = { x: nx * distance, y: ny * distance }
 
-      waypoints = drag.intent
-        ? moveSegmentIntent(drag.intent, delta).map((p) =>
-            transformRouteWaypoint(drag.node, p, true)
-          )
-        : moveRouteSegment(drag.points, drag.index, delta).map((p) =>
-            inversePoint(drag.node, p)
-          )
+      if (drag.manual) {
+        waypoints = slideSegment(drag.points, drag.index, delta).map((p) =>
+          transformRouteWaypoint(drag.node, p, true)
+        )
+      } else {
+        waypoints = moveRouteSegment(drag.points, drag.index, delta).map((p) =>
+          inversePoint(drag.node, p)
+        )
+      }
     }
 
     session.interactionCommands.preview([
@@ -83,20 +83,14 @@ export function createSegmentDrag(session: ReturnType<typeof createSession>) {
 
       const length = Math.hypot(b.x - a.x, b.y - a.y)
       const bound = node.start || node.end
-      const intent = bound
-        ? prepareSegmentIntent(
-            route.points,
-            index,
-            node.waypoints.map((p) => transformRouteWaypoint(node, p)),
-            route.preferences
-          )
-        : null
+      const manual = Boolean(bound)
 
-      if (bound && !intent) {
+      if (manual && !admitsSegment(route.points, index, node.waypoints)) {
         return null
       }
 
       return {
+        manual,
         normal: { x: -(b.y - a.y) / length, y: (b.x - a.x) / length },
         id,
         node,
@@ -105,8 +99,7 @@ export function createSegmentDrag(session: ReturnType<typeof createSession>) {
         origin: point,
         threshold,
         distance: 0,
-        value: node.waypoints,
-        intent
+        value: node.waypoints
       }
     },
 

@@ -1,5 +1,6 @@
 import type { Rect } from '@asyra/utils'
 import type { BoardNode, Point, RouteWaypoint } from './model'
+import { manualRoute } from './manual-route'
 import { clearRouteWaypoints } from './route-waypoints'
 import { expandBounds } from './bounds-index'
 import {
@@ -58,6 +59,12 @@ export function routeConnection(
 
   if (!node.start && !node.end) {
     return result([endpoints[0], ...waypoints, endpoints[1]])
+  }
+
+  if (waypoints[0]?.manual) {
+    const points = manualRoute(endpoints[0], endpoints[1], waypoints)
+
+    return result(points, points.length < 2)
   }
 
   const obstacles = new Map<string, RouteObstacle>()

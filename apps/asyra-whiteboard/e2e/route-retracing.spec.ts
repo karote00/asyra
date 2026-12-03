@@ -100,11 +100,8 @@ test('repeated segment drags past an ellipse never leave a retraced tail', async
     const live = await vertical(page, next)
 
     assertNoRetraces(await readRoute(page))
-    // Beyond the far side, the line must return above the ellipse without a
-    // tail. On its near side a direct segment to the bound border is valid.
-    if (next > 1050) {
-      expect(live.box.y + live.box.height).toBeLessThan(280)
-    }
+    // Moving the leg keeps the return at its original height across the ellipse.
+    expect(live.box.y + live.box.height).toBeCloseTo(endY, 0)
 
     if (next === 1100) {
       await page.screenshot({
@@ -139,7 +136,7 @@ test('repeated segment drags past an ellipse never leave a retraced tail', async
   await page.mouse.click(1100, 150)
   expect(
     (await vertical(page, 1100)).box.y + (await vertical(page, 1100)).box.height
-  ).toBeLessThan(280)
+  ).toBeCloseTo(endY, 0)
   const png = page.waitForEvent('download')
 
   await page.getByRole('button', { name: 'Export PNG', exact: true }).click()

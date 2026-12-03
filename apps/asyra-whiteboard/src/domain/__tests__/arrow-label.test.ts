@@ -72,3 +72,14 @@ it('validates the persisted normalized label position and defaults it to the mid
     labelPosition: 0.75
   })
 })
+
+it('orients the head along the last visible leg while a terminal leg collapses', () => {
+  const tip = { x: 100, y: 100 }
+  const path = [{ x: 200, y: 100 }, tip]
+
+  const head = (points: typeof path) =>
+    prepareArrowPresentation(points, undefined, 0.5, 2).head
+
+  expect(head([...path, tip])).toEqual(head(path))
+  expect(head([tip, tip])).toEqual([])
+})

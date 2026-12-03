@@ -205,16 +205,19 @@ Custom node style defaults may also set `fillVisible`.
 
 ### Connection routing
 
-Bound arrows use one obstacle-aware route for display, picking, labels and export.
-Dragging a segment saves its midpoint and direction, while other bends remain
-automatic. Earlier manual preferences on other segments are retained. The router
-solves the ordered path together and treats object stroke bounds as obstacles.
+Automatic connections avoid object bodies. Dragging a bound orthogonal segment
+switches to manual routing. Only the adjacent legs stretch. Dragging a terminal
+leg leaves a short stub at the port. You can pull a line across a shape, including
+its own target. Display, picking, labels and export use the same path.
+Manual routes store one local midpoint per interior segment with `manual: true`
+and alternating perpendicular tangents. Paths with diagonal leads store local
+vertices marked `manual: "corner"` without tangents. Keep each list together on copy.
 Endpoints stay on the target borders when objects move. The contextual
 Reset route button clears manual adjustments; the public equivalent is
 `editor.update([arrowId], { waypoints: [] })`.
 
 `waypoints` accepts up to 256 local-space points. Each may include `tangent`, a
-finite local-space angle in radians from `-Math.PI` to `Math.PI`; the prepared
+finite local-space angle in radians from `-Math.PI` to `Math.PI`. In automatic mode the prepared
 route passes the point with an incident segment on the nearest world cardinal
 axis. Rotation transforms the angle; uniform group scaling preserves it. Plain
 points constrain position only. Covered preferences project to the nearest free

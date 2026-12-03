@@ -1,84 +1,7 @@
 import type { BoardNode, Point, RouteWaypoint } from './model'
-import { MAX_ROUTE_WAYPOINTS } from './model'
-import { inversePoint, segmentDistance, transformPoint } from './geometry'
-import { routePosition } from './arrow-label'
+import { inversePoint, transformPoint } from './geometry'
 import type { ConnectionObstacle } from './routing'
-import { inside, EPSILON, routeTangentAxis } from './route-geometry'
-
-export interface SegmentIntent {
-  retained: readonly RouteWaypoint[]
-  insertAt: number
-  point: Point
-  tangent: number
-}
-
-/** Prepare authored intent once at pointer admission, without saving auto bends. */
-export function prepareSegmentIntent(
-  points: readonly Point[],
-  index: number,
-  authored: readonly RouteWaypoint[],
-  effective: readonly RouteWaypoint[]
-): SegmentIntent | null {
-  const a = points[index],
-    b = points[index + 1]
-
-  if (!a || !b) {
-    return null
-  }
-
-  const tangent = Math.atan2(b.y - a.y, b.x - a.x)
-  const axis = routeTangentAxis(tangent)
-  const point = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
-  const position = routePosition(points, point)
-  const retained: RouteWaypoint[] = []
-  let insertAt: number | undefined
-
-  for (let i = 0; i < authored.length; i++) {
-    const original = authored[i],
-      resolved = effective[i]
-
-    if (!original || !resolved) {
-      throw new Error('Missing prepared route preference')
-    }
-
-    const represented =
-      segmentDistance(resolved, a, b) < EPSILON &&
-      (resolved.tangent === undefined ||
-        routeTangentAxis(resolved.tangent) === axis)
-
-    if (represented) {
-      insertAt ??= retained.length
-      continue
-    }
-
-    if (insertAt === undefined && routePosition(points, resolved) >= position) {
-      insertAt = retained.length
-    }
-
-    retained.push(original)
-  }
-
-  if (retained.length >= MAX_ROUTE_WAYPOINTS) {
-    return null
-  }
-
-  return { retained, insertAt: insertAt ?? retained.length, point, tangent }
-}
-
-export function moveSegmentIntent(
-  intent: SegmentIntent,
-  delta: Point
-): RouteWaypoint[] {
-  return [
-    ...intent.retained.slice(0, intent.insertAt),
-    {
-      x: intent.point.x + delta.x,
-      y: intent.point.y + delta.y,
-      tangent: intent.tangent
-    },
-    ...intent.retained.slice(intent.insertAt)
-  ]
-}
+import { inside, EPSILON } from './route-geometry'
 
 export function transformRouteWaypoint(
   node: Pick<BoardNode, 'x' | 'y' | 'rotation'>,
@@ -90,12 +13,16 @@ export function transformRouteWaypoint(
     : transformPoint(node, point)
 
   if (point.tangent === undefined) {
-    return position
+    return point.manual ? { ...position, manual: point.manual } : position
   }
 
   const angle = point.tangent + (inverse ? -node.rotation : node.rotation)
 
-  return { ...position, tangent: Math.atan2(Math.sin(angle), Math.cos(angle)) }
+  return {
+    ...point,
+    ...position,
+    tangent: Math.atan2(Math.sin(angle), Math.cos(angle))
+  }
 }
 
 /** Resolve authored preferences against exposed edges of the obstacle union. */

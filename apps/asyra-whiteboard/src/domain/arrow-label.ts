@@ -62,8 +62,14 @@ export function prepareArrowPresentation(
     return { paths: [], head: [] }
   }
 
-  const a = points.at(-2),
-    b = points.at(-1)
+  const b = points.at(-1)
+  let i = points.length - 2
+  let a = points[i]
+
+  while (a && b && Math.hypot(a.x - b.x, a.y - b.y) <= 1e-7) {
+    a = points[--i]
+  }
+
   const head: Point[] = []
 
   if (a && b) {

@@ -36,7 +36,7 @@ it('previews one segment, reuses repeated input, cancels and commits one bound e
       labels = session.projection.labelBuilds
 
     await view.move({ x: 480, y: 400 })
-    expect(required(session.projection.get(id)).waypoints).toHaveLength(1)
+    expect(required(session.projection.get(id)).waypoints).toHaveLength(3)
     expect(
       Math.max(
         ...required(session.projection.routes.get(id)).points.map((p) => p.y)

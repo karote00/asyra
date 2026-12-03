@@ -25,6 +25,7 @@ export interface Point extends Record<string, unknown> {
 }
 export interface RouteWaypoint extends Point {
   tangent?: number
+  manual?: true | 'corner'
 }
 export interface Anchor extends Record<string, unknown> {
   targetId: string
@@ -189,10 +190,17 @@ export const VALIDATORS: Record<
     Array.isArray(v) &&
     v.length <= MAX_ROUTE_WAYPOINTS &&
     v.every(
-      (p) =>
+      (p, i) =>
         p &&
         numberIn(-1e7, 1e7)(p.x) &&
         numberIn(-1e7, 1e7)(p.y) &&
+        (p.manual === undefined ||
+          (p.manual === 'corner' && p.tangent === undefined) ||
+          (p.manual === true && p.tangent !== undefined)) &&
+        p.manual === v[0]?.manual &&
+        (p.manual !== true ||
+          !i ||
+          Math.abs(Math.cos(p.tangent - v[i - 1].tangent)) < 1e-7) &&
         (p.tangent === undefined || numberIn(-Math.PI, Math.PI)(p.tangent))
     ),
 

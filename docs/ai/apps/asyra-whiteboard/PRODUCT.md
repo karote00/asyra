@@ -66,7 +66,7 @@ assistive technology; this alone does not provide screen-reader canvas parity.
 - An arrow endpoint is either a free document-space point or an explicit binding
   to a target ID and normalized anchor. The binding owner projects that anchor
   to the actual rotated rectangle, rounded rectangle or ellipse perimeter;
-  render, hit testing and export consume the same derived geometry. Bound arrows route around object bodies with orthogonal segments and outward
+  render, hit testing and export consume the same derived geometry. Automatic bound arrows route around object bodies with orthogonal segments and outward
   endpoint leads; free arrows retain their authored line. Routing uses conservative
   world bounds for rotated and curved objects, with clearance around the stroke.
   Connection labels default to the path midpoint with a transparent background.
@@ -99,16 +99,21 @@ assistive technology; this alone does not provide screen-reader canvas parity.
   with an independent empty array as the default. A waypoint may also carry a
   finite local-space `tangent` angle in [-pi, pi]; it requires an incident segment
   on the nearest world cardinal axis after rotation. Plain points remain
-  positional preferences. Bound-segment edits save one moved midpoint/tangent,
-  replacing preferences on the edited segment and retaining other authored
-  preferences; automatic turns are never saved as new preferences. Returning to
+  positional preferences. Dragging a bound orthogonal segment captures the
+  visible path as alternating interior axes (each local midpoint has `manual: true`
+  and a tangent). Only the selected axis moves. Adjacent legs stretch and remote
+  corners stay fixed. Terminal edits preserve a stub up to 16 world units.
+  Manual paths may cross bodies and approach ports from either direction.
+  Paths with diagonal leads store explicit local vertices marked `manual: "corner"`.
+  Self-crossing and alignment preserve segment order. The arrowhead follows
+  the last nonzero leg. Returning to
   the starting pointer position restores the original property. The contextual
   Reset route command clears manual preferences in one Undo entry. At the
   256-point limit a new segment preference is rejected without partial writes.
   Moving a target reconnects to
   the authored preferences; arrow/parent transforms and group scaling transform
   them. Copy, load, publication and replay preserve the same property.
-  Bound routing resolves a covered preference to the nearest clear boundary of
+  Automatic routing resolves a covered preference to the nearest clear boundary of
   the hard-obstacle union, then solves the complete ordered route with incoming
   direction carried between preferences. One graph and its lazily prepared
   obstacle intervals are shared across every preference and endpoint candidate
