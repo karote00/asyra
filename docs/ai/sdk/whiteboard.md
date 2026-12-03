@@ -13,10 +13,25 @@ Registry publication, website updates and commercial research are separate work.
 
 ## Product and developer contract
 
+The [Asyra integration follow-up](plans/whiteboard/preset-integration.md)
+covers the following workspace and host responsibilities.
+
+- The SDK uses the public `@asyra/canvas` binding on the actual workspace canvas.
+  The App starts Core on the supplied target and owns the single resize observer.
+  The binding awaits App disposal. Startup failure releases the binding and the
+  workspace retires incomplete sessions. The build checks the public Canvas
+  entry in the emitted runtime before replacing the previous output.
+- Native tool and inspector section lists select ordered App controls. Invalid
+  configuration fails before presentation changes. Field reads and subscriptions
+  project Core UI Context values, including mixed and unavailable selections.
+  React controls resolve one editor per provider and release it on abort.
+  Await permission changes. Reconcile the active App policy and UI before
+  retiring the previous document during a staged replacement.
+
 - `createBoard(container, options)` returns an awaited editor; invalid detached
-  or occupied containers fail explicitly. Each instance owns a same-origin iframe
-  realm, as Design does, isolating framework singletons, CSS, focus and history.
-  No cross-origin frame or sandbox escape contract is offered. Host CSP must allow
+  or occupied containers fail explicitly. Each instance mounts into an open shadow root in the host document.
+  A shared module factory creates separate framework state and history. Input
+  follows the watched root. Composed events remain visible to the host. Host CSP must allow
   the emitted same-origin script/style assets and the documented canvas styles.
 - React `Board` mounts only in an effect and awaits cleanup before reuse. SSR import,
   hydration, Strict Mode, early unmount and repeated destroy must be safe. Host

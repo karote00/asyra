@@ -1,3 +1,4 @@
+import { INSPECTOR_SECTIONS, type InspectorSection } from './presentation'
 import { useState, type ReactNode } from 'react'
 import type { createSession } from '../init/session'
 import type { BoardController } from '../controllers/board'
@@ -9,6 +10,7 @@ import {
 } from './inspector-field'
 import {
   INSPECTOR_SELECTION,
+  supportsInspectorField,
   type InspectorSelection,
   type InspectorField as FieldKey
 } from '../init/inspector-properties'
@@ -49,10 +51,12 @@ function RouteReset({
 function Fields({
   session,
   controller,
-  ids
+  ids,
+  sections = INSPECTOR_SECTIONS
 }: {
   session: Session
   controller: BoardController
+  sections?: readonly InspectorSection[]
   ids: readonly string[]
 }) {
   const kind = useProperty<InspectorSelection>(
@@ -96,33 +100,45 @@ function Fields({
     )
   }
 
-  return (
-    <>
-      <Section title="Position">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-          {field('x', 'X')}
-          {field('y', 'Y')}
-          {field('width', 'Width')}
-          {field('height', 'Height')}
-          {field('rotation', 'Rotation', 'number', 180 / Math.PI, '°')}
-          {kind !== 'group' && field('radius', 'Corner radius')}
-        </div>
-      </Section>
-      {kind !== 'group' && (
-        <>
-          {kind !== 'arrow' && (
-            <Section title="Appearance">
-              <div className="grid grid-cols-[1fr_auto] items-end gap-2">
-                {field('fill', 'Fill', 'color')}
-                <FillVisibility {...props} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                {field('opacity', 'Opacity', 'number', 100, '%')}
-                {field('fillOpacity', 'Fill opacity', 'number', 100, '%')}
-              </div>
-            </Section>
-          )}
-          <Section title="Stroke">
+  function renderSection(section: InspectorSection) {
+    if (kind === 'group' && section !== 'position') {
+      return null
+    }
+
+    if (section === 'fill' && !supportsInspectorField(kind, 'fill')) {
+      return null
+    }
+
+    switch (section) {
+      case 'position':
+        return (
+          <Section key={section} title="Position">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+              {field('x', 'X')}
+              {field('y', 'Y')}
+              {field('width', 'Width')}
+              {field('height', 'Height')}
+              {field('rotation', 'Rotation', 'number', 180 / Math.PI, '°')}
+              {kind !== 'group' && field('radius', 'Corner radius')}
+            </div>
+          </Section>
+        )
+      case 'fill':
+        return (
+          <Section key={section} title="Appearance">
+            <div className="grid grid-cols-[1fr_auto] items-end gap-2">
+              {field('fill', 'Fill', 'color')}
+              <FillVisibility {...props} />
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {field('opacity', 'Opacity', 'number', 100, '%')}
+              {field('fillOpacity', 'Fill opacity', 'number', 100, '%')}
+            </div>
+          </Section>
+        )
+      case 'stroke':
+        return (
+          <Section key={section} title="Stroke">
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2 grid grid-cols-[1fr_auto] items-end gap-2">
                 {field('border', 'Border', 'color')}
@@ -141,11 +157,14 @@ function Fields({
                 'dotted',
                 'none'
               ])}
-              {kind === 'arrow' &&
+              {(kind === 'arrow' || !sections.includes('fill')) &&
                 field('opacity', 'Opacity', 'number', 100, '%')}
             </div>
           </Section>
-          <Section title="Text">
+        )
+      case 'text':
+        return (
+          <Section key={section} title="Text">
             <div className="grid grid-cols-[1fr_auto] items-end gap-2">
               {field('fontSize', 'Font size')}
               <IconButton
@@ -170,8 +189,13 @@ function Fields({
               ])}
             </div>
           </Section>
-        </>
-      )}
+        )
+    }
+  }
+
+  return (
+    <>
+      {sections.map(renderSection)}
       <div className="sticky bottom-0 z-10 flex items-center justify-between border-t border-slate-100 bg-white px-3 py-2">
         <div className="flex">
           <IconButton
@@ -221,8 +245,10 @@ function Fields({
 
 export function Inspector({
   session,
-  controller
+  controller,
+  sections
 }: {
+  sections?: readonly InspectorSection[]
   session: Session
   controller: BoardController
 }) {
@@ -274,6 +300,7 @@ export function Inspector({
         {selected.length ? (
           <fieldset disabled={session.readOnly}>
             <Fields
+              sections={sections}
               session={session}
               controller={controller}
               key={selected.join(':')}

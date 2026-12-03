@@ -21,14 +21,32 @@ const styleFields = [
   'verticalAlign'
 ] as const satisfies readonly (keyof BoardValues)[]
 
-export type InspectorField =
-  | (typeof styleFields)[number]
-  | 'x'
-  | 'y'
-  | 'width'
-  | 'height'
-  | 'rotation'
-  | 'fillVisible'
+export const geometryFields = ['x', 'y', 'width', 'height', 'rotation'] as const
+export const inspectorFields = [
+  ...geometryFields,
+  ...styleFields,
+  'fillVisible'
+] as const
+
+export type InspectorField = (typeof inspectorFields)[number]
+
+export function supportsInspectorField(
+  selection: InspectorSelection | undefined,
+  key: InspectorField
+) {
+  if (!selection) {
+    return false
+  }
+
+  if (selection === 'group') {
+    return geometryFields.some((field) => field === key)
+  }
+
+  return (
+    selection !== 'arrow' ||
+    (key !== 'fill' && key !== 'fillOpacity' && key !== 'fillVisible')
+  )
+}
 
 export const INSPECTOR_SELECTION = 'inspectorSelection'
 

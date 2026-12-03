@@ -70,10 +70,10 @@ export async function transactionsAndTools() {
   v.zoomToCenter(1.4, 40, 30)
   ok(Math.abs(v.getScale() - 1.4) < 0.01, 'zoom')
   v.zoomFit()
-  ok(v.getScale() > 0, 'zoom fit')
+  ok(v.getScale() > 0 && v.getScale() !== 1.4, 'zoom fit uses this workspace')
   const canvas = globalThis.document
-    .querySelector('iframe')
-    .contentDocument.querySelector('canvas')
+    .querySelector('[data-workspace-host]')
+    .shadowRoot.querySelector('canvas')
 
   cursor.setCanvasCursor('crosshair')
   equal(canvas.style.cursor, 'crosshair')

@@ -228,6 +228,19 @@ class InputSystem {
     const generation = this.runtimeGeneration
 
     const guarded: EventListener = (event) => {
+      if (event.type === 'keydown' || event.type === 'keyup') {
+        const target = this.pointerTarget
+
+        // Composed keyboard events reach every window listener, including sibling editors.
+        if (target && 'getRootNode' in target) {
+          const root = target.getRootNode()
+
+          if ('host' in root && !event.composedPath().includes(root)) {
+            return
+          }
+        }
+      }
+
       if (generation === this.runtimeGeneration) {
         listener(event)
       }
@@ -320,10 +333,11 @@ class InputSystem {
   }
 
   private _isInputActive(event: KeyboardEvent) {
+    const origin = (event.composedPath?.()[0] ?? event.target) as HTMLElement
+
     return (
-      InputFieldsList.includes(
-        (event.target as HTMLElement)?.tagName?.toLowerCase() as InputField
-      ) || (event.target as HTMLElement)?.isContentEditable
+      InputFieldsList.includes(origin?.tagName?.toLowerCase() as InputField) ||
+      origin?.isContentEditable
     )
   }
 
@@ -442,7 +456,7 @@ class InputSystem {
       keyboard: {
         phase,
         changedKey: key ?? null,
-        target: event?.target ?? null,
+        target: event?.composedPath?.()[0] ?? event?.target ?? null,
         repeat: event?.repeat ?? false,
         isComposing: event?.isComposing ?? false
       }

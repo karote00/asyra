@@ -1,7 +1,15 @@
 import { buildWorkspace } from '@asyra/asyra-whiteboard/sdk-build'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { readFile, stat } from 'node:fs/promises'
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rename,
+  rm,
+  stat,
+  writeFile
+} from 'node:fs/promises'
 import path from 'node:path'
 import process from 'node:process'
 import { URL, fileURLToPath } from 'node:url'
@@ -9,35 +17,64 @@ import { URL, fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('.', import.meta.url))
 const require = createRequire(import.meta.url)
 
-await buildWorkspace(
-  path.join(root, 'dist'),
-  path.join(root, 'build-inputs/workspace.ts')
-)
-execFileSync(
-  process.execPath,
-  [
-    require.resolve('typescript/bin/tsc'),
-    '-p',
-    path.join(root, 'tsconfig.json')
-  ],
-  { stdio: 'inherit' }
-)
-for (const files of [['index.js', 'frame.js'], ['react.js']]) {
-  const bytes = (
-    await Promise.all(
-      files.map(
-        async (file) => (await stat(path.join(root, 'dist', file))).size
-      )
-    )
-  ).reduce((sum, size) => sum + size, 0)
+const tsc = require.resolve('typescript/bin/tsc')
+const scratch = path.resolve(root, '../../tmp/whiteboard')
+const dist = path.join(root, 'dist')
 
-  if (bytes > 30 * 1024) {
-    throw new Error(files.join(', ') + ' exceeds the 30 KiB loader budget')
-  }
+function compile(project) {
+  execFileSync(process.execPath, [tsc, '-p', project], {
+    cwd: root,
+    stdio: 'inherit'
+  })
 }
 
-const declaration = await readFile(path.join(root, 'dist/runtime.d.ts'), 'utf8')
+await mkdir(scratch, { recursive: true })
+const staging = await mkdtemp(path.join(scratch, 'sdk-'))
+const output = path.join(staging, 'dist')
 
-if (/from ['"]@asyra\/|import\(['"]@asyra\//.test(declaration)) {
-  throw new Error('Packed declarations must be standalone')
+try {
+  compile('tsconfig.workspace.json')
+  await buildWorkspace(
+    output,
+    path.join(root, 'build-inputs/workspace.ts'),
+    require.resolve('@asyra/canvas')
+  )
+  const project = path.join(staging, 'tsconfig.json')
+
+  await writeFile(
+    project,
+    JSON.stringify({
+      extends: path.join(root, 'tsconfig.json'),
+      compilerOptions: {
+        rootDirs: [path.join(root, 'src'), output],
+        outDir: output
+      }
+    })
+  )
+  compile(project)
+  for (const files of [
+    ['index.js', 'workspace.js', 'workspace-host.js'],
+    ['react.js', 'react-scope.js']
+  ]) {
+    const bytes = (
+      await Promise.all(
+        files.map(async (file) => (await stat(path.join(output, file))).size)
+      )
+    ).reduce((sum, size) => sum + size, 0)
+
+    if (bytes > 30 * 1024) {
+      throw new Error(files.join(', ') + ' exceeds the 30 KiB loader budget')
+    }
+  }
+
+  const declaration = await readFile(path.join(output, 'runtime.d.ts'), 'utf8')
+
+  if (/from ['"]@asyra\/|import\(['"]@asyra\//.test(declaration)) {
+    throw new Error('Packed declarations must be standalone')
+  }
+
+  await rm(dist, { recursive: true, force: true })
+  await rename(output, dist)
+} finally {
+  await rm(staging, { recursive: true, force: true })
 }

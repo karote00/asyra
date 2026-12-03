@@ -113,7 +113,7 @@ function ActiveTextEditor({
         }}
         onCompositionEnd={() => {
           composing.current = false
-          if (input.current?.ownerDocument.activeElement !== input.current) {
+          if (!input.current?.matches(':focus')) {
             finish()
           }
         }}

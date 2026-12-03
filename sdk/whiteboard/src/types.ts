@@ -46,6 +46,10 @@ export type TypedNode<
   fields: Fields<N, K>
 }
 export type UIOptions = NonNullable<EmbeddedOptions['ui']>
+export type InspectorField = Parameters<EmbeddedEditor['getInspectorValue']>[0]
+export type InspectorSection = NonNullable<
+  UIOptions['inspectorSections']
+>[number]
 export type StorageOptions = Pick<
   EmbeddedOptions,
   'storageKey' | 'storage' | 'assets'
@@ -68,6 +72,8 @@ export type BoardEditor<
   EmbeddedEditor,
   'createNode' | 'updateFields' | 'getNode' | 'create' | 'update'
 > & {
+  /** Aborted when this editor starts closing, including host cancellation. */
+  readonly signal: AbortSignal
   create(
     kind: Parameters<EmbeddedEditor['create']>[0],
     properties?: NodeProperties

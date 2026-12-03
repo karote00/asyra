@@ -6,9 +6,12 @@ export async function verifyAutosavedRectangle(
   { checkHistory = false } = {}
 ) {
   const board = page.locator('asyra-design')
-  const frame = board.locator('iframe')
+  const frame = board.locator('[data-workspace-host]')
 
-  await board.frameLocator('iframe').getByTestId('tool-rectangle').click()
+  await board
+    .locator('[data-workspace-host]')
+    .getByTestId('tool-rectangle')
+    .click()
   const originalIds = await board.evaluate((el) => el.editor.getLayers().ids)
   const box = await frame.boundingBox()
   const x = box.x + box.width * 0.48
@@ -41,7 +44,7 @@ export async function verifyAutosavedRectangle(
   const drawn = await geometry()
 
   if (checkHistory) {
-    const controls = board.frameLocator('iframe')
+    const controls = board.locator('[data-workspace-host]')
 
     await controls.locator('[data-toolbar-action="undo"]').click()
     await expect.poll(findRectangle).toBeFalsy()

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 949,
+  "revision": 1016,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -420,7 +420,8 @@
             "Standalone and embedded consumers share mountWorkspace; validate presentation before opening providers",
             "Register shortcut Features before Core startup; unregister input before teardown and let Core drain retired Feature execution",
             "Register canvas navigation Feature/input before startup and retire input before controller teardown; Core watches the actual interaction surface through its public API.",
-            "One active mount per default runtime; reject overlapping mounts before opening providers. Register interaction Features, tasks and preview layer before start."
+            "One active mount per default runtime; reject overlapping mounts before opening providers. Register interaction Features, tasks and preview layer before start.",
+            "The App starts Core on the injected canvas, retains one resize observer and renders native toolbar and inspector sections from validated presentation. Standalone mounts retain their own surface."
           ],
           "bypasses": [
             "Invalid configuration rejects startup"
@@ -684,7 +685,8 @@
             "Compact bottom controls occupy one row with tools left and zoom right. The tool strip scrolls without shrinking button targets; keyboard-selected tools stay visible. Zoom controls and tooltips remain reachable without overlap at 320px and across the 768px desktop breakpoint.",
             "Shapes and arrows edit through a transparent native textarea at the retained affine label transform, without a popup or duplicated engine text. Shape fill/stroke and routed arrow gaps remain visible. Native focus, composition, multiline and outside-pointer completion follow Design text-canvas semantics; transform/connector handles hide while editing.",
             "Each sole-selected arrow segment exposes a constant-screen-size drag target with a small midpoint marker. Targets consume the retained world route and add no second arrow paint or focus ring. Endpoint and label controls take priority; read-only and text editing hide segment controls. Segment gestures capture on the stable canvas so rerouted segment membership cannot cancel pointer capture. Native segment-button focus is suppressed and active pan retains focus, preserving Core held-key state.",
-            "Segment controls and Reset route observe the existing projected/canonical state. They never compute a competing route; selection, picking, labels, fit and PNG export consume the same prepared geometry."
+            "Segment controls and Reset route observe the existing projected/canonical state. They never compute a competing route; selection, picking, labels, fit and PNG export consume the same prepared geometry.",
+            "Validate tool and section identifiers before publishing presentation. Host controls consume Core UI Context through the embedded API."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -1342,17 +1344,17 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "8391c1617f3635addeb80ed9b8ac885e4556c46d513e565691fc5173ba822e1e",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified compose contract and accepted existing behavior on the arrow panel source.",
+        "binding": "e9211627ae5de5b004e771c0724f90358e872f3196938318ec65de76d81c6675",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "compose: The shared mount validates presentation, starts Core against the selected target and preserves the original standalone path.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.832Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.350Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-compose-cases"
       },
       {
@@ -1360,33 +1362,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "217683acc1c806978e2a9b061af2494e3fa93de2a2782891373971a6bf69bf70",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified compose contract and accepted existing behavior on the arrow panel source.",
+        "binding": "f6dbce49c51aa18105872f85a4cdd473642c66d39b920b8ae73f65a2143de95f",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "compose: The shared mount validates presentation, starts Core against the selected target and preserves the original standalone path.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.837Z"
+        "at": "2026-12-03T09:12:01.355Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "97fa547f0c4520b9c096f1a4d168e8a4800a651d3a69663b6c16dbd6668abd71",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified intent contract and accepted existing behavior on the arrow panel source.",
+        "binding": "d1ec4c17c8bbd3247b165fcb14e6111a9c0d85c4bfc4c860117c9b657a5fc887",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "intent: Native tool ordering filters the shared tool registry. The App completes its transition to selection before read-only completion.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.841Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.360Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-intent-cases"
       },
       {
@@ -1394,33 +1396,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "a60f81e0d2a75596b3adb3b2948620cefdc4993c992840e1b82dad87a167f6a5",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified intent contract and accepted existing behavior on the arrow panel source.",
+        "binding": "285e5c6b899ef2afa504c619f64489a07828ed5194b74e4396340c34acec0434",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "intent: Native tool ordering filters the shared tool registry. The App completes its transition to selection before read-only completion.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.846Z"
+        "at": "2026-12-03T09:12:01.364Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "4a135e606ce54e9b26857ff21ad88704a04f9075f99d9874cb28f44e14de52ad",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified write contract and accepted existing behavior on the arrow panel source.",
+        "binding": "8a5532d8e47a466930116f152c515dd19bf99d7e4604d8601896ed9b589bf452",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "write: App commands continue through existing common APIs. Installed consumers exercise edits, Undo and history isolation.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.850Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.369Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-write-cases"
       },
       {
@@ -1428,33 +1430,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "238b890af16e6119c22b7bd6de028ad32b68eda5fd74c37d7fa2b6c86edeae08",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified write contract and accepted existing behavior on the arrow panel source.",
+        "binding": "1892feed2be931f278411e444dccc1c2ef989bdc644826c237fd3d2847e02b3c",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "write: App commands continue through existing common APIs. Installed consumers exercise edits, Undo and history isolation.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.854Z"
+        "at": "2026-12-03T09:12:01.372Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "69319de27da23c56a773ed769a7c15dad7600eb4e40b55cd88cfb8857a9cf22b",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified project contract and accepted existing behavior on the arrow panel source.",
+        "binding": "632077d7a553f87a68e9353527f039380c26c13069882db354039540fe15d73e",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "project: Preview and inspector geometry share the same field definitions. Inspector observations read Core UI Context without a separate row scan.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.858Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.378Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-project-cases"
       },
       {
@@ -1462,33 +1464,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "c94d4b1b5cafb391177296cb55b1d052aa703bea9420d1bbab816b2d9dc3a5ab",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified project contract and accepted existing behavior on the arrow panel source.",
+        "binding": "8172b48e3303c23fbb33140a891ff9855b76496949a21954e0870709e6534f09",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "project: Preview and inspector geometry share the same field definitions. Inspector observations read Core UI Context without a separate row scan.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.862Z"
+        "at": "2026-12-03T09:12:01.382Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "d8fb4d1210d3cb746b98f34ecbef99ee164b7133b1483f6e07231678af503fee",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified present contract and accepted existing behavior on the arrow panel source.",
+        "binding": "b985ed85e6c5c0d19a4ecbe5b9b59f3b6461be9f197427b49adf5313d52b1d0a",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "present: Reviewed native mixed fields, arrow stroke controls and ordered sections. The SDK uses the same App components.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.867Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.387Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-present-cases"
       },
       {
@@ -1496,33 +1498,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "429187827ca022966e1ef539a83ae94a32b8bb88b09b48771d5be146602e22ca",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified present contract and accepted existing behavior on the arrow panel source.",
+        "binding": "9d5cb03bd75ba6c4cc9be3ccf3e013efbee3ffd3a2ad1440f0a5caa9d8320bf3",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "present: Reviewed native mixed fields, arrow stroke controls and ordered sections. The SDK uses the same App components.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.871Z"
+        "at": "2026-12-03T09:12:01.391Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "388b5a57c316e575c96ad14077d83838c9208f6b8e12626532f11891b5a15179",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified persist contract and accepted existing behavior on the arrow panel source.",
+        "binding": "4f05496cf7abfceb49f6d9d4d45146b56086fd6ceef94cc94b191ce079d377ab",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "persist: Local reload and portable import retain data. Delayed replacement retains current permissions and presentation.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.875Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.395Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-persist-cases"
       },
       {
@@ -1530,33 +1532,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "02e17d073917a66ad580935e15df8031fb0960e18a1a67e566806c2967aeb82e",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified persist contract and accepted existing behavior on the arrow panel source.",
+        "binding": "fc4eb4fa16ac4f9814b5b2e4ac337f8a8cff5c633ba56f19b1ba2e450ae5d53f",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "persist: Local reload and portable import retain data. Delayed replacement retains current permissions and presentation.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.880Z"
+        "at": "2026-12-03T09:12:01.400Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "50f335906ef7ec10c9d513543a84483e71366612266bbc68b83cc7e62e9a5d7d",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified sync contract and accepted existing behavior on the arrow panel source.",
+        "binding": "9cb84291730b02c2c041215cd2d6421f8a6ac05ca11650641fe364dcb77338bb",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "sync: The two-client browser case covers disconnected edits, recovery and view-only operation. The installed host verifies ordered publications without echo.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.883Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.404Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-sync-cases"
       },
       {
@@ -1564,33 +1566,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "7cc70d727ed2d19f2f342d9e8556feb3cf271a03bb474c09d29750946c9be026",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified sync contract and accepted existing behavior on the arrow panel source.",
+        "binding": "e26e45202f033b81f7ba6c976a8fead8ee3814e23e7cd5cee48e90c60d327ee0",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "sync: The two-client browser case covers disconnected edits, recovery and view-only operation. The installed host verifies ordered publications without echo.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.889Z"
+        "at": "2026-12-03T09:12:01.408Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "ff81f44d1733b27b88c5bc613576c8fa22c8c806ee1e290377af99d7ccf657c8",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified apply contract and accepted existing behavior on the arrow panel source.",
+        "binding": "1e0fe7a886dad8983bfe3292cd126931ddfbdd43b3893155c5776a0a55f284b1",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "apply: App admission remains responsible for documents. The installed host exercises invalid input and replacement failure paths.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.893Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.412Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-apply-cases"
       },
       {
@@ -1598,33 +1600,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "cd451cec6ed705bec9ecc9c22cc44d00f9cb2cbb45c4f01d4289f507d480f648",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified apply contract and accepted existing behavior on the arrow panel source.",
+        "binding": "c50bad8818af7b0674d1ee79f4cf409a85f09434e179b842c738ca3e6b3b12b7",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "apply: App admission remains responsible for documents. The installed host exercises invalid input and replacement failure paths.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.897Z"
+        "at": "2026-12-03T09:12:01.416Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "9bb30517855ba541053333d7aaae514fc01e0c63ec353736a857cc667acdddf6",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified dispose contract and accepted existing behavior on the arrow panel source.",
+        "binding": "bbcc847198765aeabbaf09e61afa7a2d254df355efc4d8e55849b67c52a8c1ee",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "dispose: Mount tests cover failed canvas ownership and concurrent awaited teardown. React sibling controls remain live when the first editor closes.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.901Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.420Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-dispose-cases"
       },
       {
@@ -1632,33 +1634,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "aa4d1d2e5c9d96df4ca0e240d513b6e41cc6521b15a0b75a50caf040636769ae",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified dispose contract and accepted existing behavior on the arrow panel source.",
+        "binding": "2c5cbbdc7188aa2bd7d39d43e1a2a4b47dc8d4b2211e0408f70613ca3ab52f10",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "dispose: Mount tests cover failed canvas ownership and concurrent awaited teardown. React sibling controls remain live when the first editor closes.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.906Z"
+        "at": "2026-12-03T09:12:01.424Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "86c66cc13cd2e48a825f543fd19a68813f2bfe0d4b5bea8f418279faca0b94f8",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified assets contract and accepted existing behavior on the arrow panel source.",
+        "binding": "042dc84e012e9eca870224c409b00cdd3ff87026c567e69a7a6c8e4431384102",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "assets: The browser image case covers reload, portable transfer and PNG export through the existing asset lifecycle.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.910Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.428Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-assets-cases"
       },
       {
@@ -1666,33 +1668,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "dce08eb173bb40626d9743a188e8568b1d4e145a68fad9aaec9de661a260b442",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified assets contract and accepted existing behavior on the arrow panel source.",
+        "binding": "fe87047d6d8e2adbc949ff26001119f7005c13400189d12fd6a25cc8b78943a9",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "assets: The browser image case covers reload, portable transfer and PNG export through the existing asset lifecycle.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.914Z"
+        "at": "2026-12-03T09:12:01.433Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "f8648e00e03fc8a6a056e74a054a3240852e062dc91eb45910e8a1e85f311602",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified integration contract and accepted existing behavior on the arrow panel source.",
+        "binding": "2e0f1792814d90d020e8cc32a7254c6456ff1a8e8a1f6cf4b7d1269604ef33bd",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "integration: Reviewed the connected App and SDK paths and installed consumer screenshots for scoped controls and native composition.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.918Z",
-        "executionId": "arrowfill-57f636108c31",
+        "at": "2026-12-03T09:12:01.437Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-integrated-release"
       },
       {
@@ -1700,16 +1702,16 @@
         "criterionId": "product",
         "kind": "manual",
         "status": "accepted",
-        "binding": "d4ce87d10204b65b9039ed0efc5427e5551644cfd4b203eeaf95d1bfb63f7b8a",
-        "actor": "Codex - Whiteboard arrow panel review",
-        "summary": "Qualified integration contract and accepted existing behavior on the arrow panel source.",
+        "binding": "2396182aef3a08e0d1c6f48ebf45f14f9302cc451bd1434934f1246c2b0f7218",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "integration: Reviewed the connected App and SDK paths and installed consumer screenshots for scoped controls and native composition.",
         "details": [
-          "Reviewed Design preset composition and Whiteboard ownership from Input and Feature sessions through transactions, projections and React fields. Ordering, frame capture and frame changes go through moveElementsWithGroupGeometry. Core metadata and child pages replace raw document reads for hierarchy traversal. Controller reads Core properties directly. Session disposal retires subscriptions. Storage, assets and collaboration still consume canonical publications.",
-          "Focused failures reproduced missing Core aggregates, duplicated tool state, selection history loss and delayed preview values. The Feature drag regression now checks live shared Y, mixed X, unchanged width and cancellation. The hierarchy tests verify one child page per copied container, no raw element reads during copy, stable world positions and one Undo for reordered siblings.",
-          "329 App tests, 95 Chrome cases and 20 installed SDK cases passed in tmp/arrowfill-app.log, tmp/arrowfill-browser.log and tmp/arrowfill-sdk.log. App and SDK builds, typecheck, lint, naming, public documentation and developer bundle checks passed.",
-          "Reviewed arrow-properties.png. Arrow styling exposes dashed stroke and 65% overall opacity without fill controls. The browser regression checks mixed selection and reselecting the rectangle. Reviewed mixed-fields.png and fill-mixed.png. Two selected rectangles show shared dimensions and mixed X, with independent border, color and opacity states. The middle-button case verifies X during drag and restores the original position on Redo. No shared framework package or Design code changed."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-03T08:06:49.923Z"
+        "at": "2026-12-03T09:12:01.443Z"
       }
     ],
     "notes": [],
@@ -1717,47 +1719,47 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "intent",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "write",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "project",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "present",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "persist",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "sync",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "apply",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "dispose",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "assets",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "integration",
-        "revision": "57f636108c31ed7353e7d9c551ed774f9b49c37223d4e05aa0aaab4766a3c92f"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       }
     ],
     "warnings": []

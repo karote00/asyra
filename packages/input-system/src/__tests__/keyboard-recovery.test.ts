@@ -140,3 +140,36 @@ it('does not carry interrupted modifiers into wheel navigation or latch pinch Co
     })
   )
 })
+
+it('routes keys only to the watched shadow workspace and leaves host input alone', () => {
+  const a = setup(),
+    b = setup()
+  const hosts = [a, b].map(({ system }) => {
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = host.attachShadow({ mode: 'open' })
+    const canvas = root.appendChild(document.createElement('canvas'))
+
+    system.switchWatchedElement(canvas)
+
+    return { host, canvas }
+  })
+
+  try {
+    const press = (target: Element) =>
+      target.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          code: 'KeyR',
+          bubbles: true,
+          composed: true
+        })
+      )
+
+    press(document.body)
+    expect(a.keyboard).not.toHaveBeenCalled()
+    press(hosts[0].canvas)
+    expect(a.keyboard).toHaveBeenCalledTimes(1)
+    expect(b.keyboard).not.toHaveBeenCalled()
+  } finally {
+    hosts.forEach(({ host }) => host.remove())
+  }
+})

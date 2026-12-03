@@ -28,7 +28,7 @@
       "sources": [
         {
           "path": "sdk/design/README.md",
-          "sha256": "c93ad6bbd6ee468dd7f11a3fa51ec37ec4608fe9f48893306d0aaceb698b77e5"
+          "sha256": "e1e1bb1d5d03019a25d71a091cd2f5e28024855aac8af600e7e9f47eea877958"
         },
         {
           "path": "sdk/design/package.json",
@@ -36,7 +36,7 @@
         },
         {
           "path": "sdk/whiteboard/README.md",
-          "sha256": "adfab28546a03ae35270da72808c34cd42e8b839d585d1dbc3e7af29238eebfe"
+          "sha256": "aa30601d45ce4eba16a59bfc83f45cf77068f35ca3b572226e1c07dea8fbb166"
         },
         {
           "path": "sdk/whiteboard/examples/AI_BRIEF.md",
@@ -76,7 +76,7 @@
         },
         {
           "path": "sdk/design/README.md",
-          "sha256": "c93ad6bbd6ee468dd7f11a3fa51ec37ec4608fe9f48893306d0aaceb698b77e5"
+          "sha256": "e1e1bb1d5d03019a25d71a091cd2f5e28024855aac8af600e7e9f47eea877958"
         }
       ]
     },

@@ -171,7 +171,7 @@ Each SDK-owned workspace surface and control exposes a domain-specific DOM
 attribute at its rendering owner. Host extensions own the contents of their
 marked mounts. Rendering a marker does not register a composable template.
 Packed React and JavaScript hosts verify the catalog, field markers, panel
-ownership and relocation. Debug examples cover iframe and shadow boundaries.
+ownership and relocation. Debug examples cover the same-document workspace and shadow boundaries.
 
 ### Compose and place workspace controls
 

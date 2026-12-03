@@ -35,6 +35,7 @@ export const GroupContextMenu = ({
 
   return (
     <ContextMenu
+      portalContainer={session.invoker?.parentElement ?? undefined}
       data-context-menu="canvas"
       aria-label="Canvas commands"
       inline={Boolean(

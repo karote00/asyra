@@ -1,5 +1,11 @@
 # Asyra Skill releases
 
+## 0.1.24 - Unreleased
+
+- Document direct same-document mounting and event boundaries in both editor SDKs.
+
+- Include the Whiteboard Canvas binding, native UI composition, inspector observations and scoped React controls in the SDK guide.
+
 ## 0.1.23 - Unreleased
 
 - Guide diagram integrations to built-in inline labels, editable arrow routes and the SDK waypoint contract.

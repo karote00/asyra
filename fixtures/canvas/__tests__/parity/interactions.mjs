@@ -21,7 +21,7 @@ export async function layerAndMenuGestures(page) {
     (await page.evaluate(() => globalThis.editor.getSelection())).sort(),
     [a, b].sort()
   )
-  const box = await page.locator('main iframe').boundingBox()
+  const box = await page.locator('main [data-workspace-host]').boundingBox()
 
   await page.mouse.click(box.x + 370, box.y + 240, { button: 'right' })
   const menu = host.getByRole('menu', { name: 'Canvas commands' })
@@ -74,7 +74,7 @@ export async function canvasInput(page) {
   const host = frame(page)
 
   await host.getByTestId('tool-select').click()
-  const box = await page.locator('main iframe').boundingBox()
+  const box = await page.locator('main [data-workspace-host]').boundingBox()
 
   const at = (x, y) => ({ x: box.x + x, y: box.y + y })
 
@@ -126,7 +126,7 @@ export async function canvasInput(page) {
 
 export async function inlineTextAndComposition(page) {
   const host = frame(page)
-  const origin = await page.locator('main iframe').boundingBox()
+  const origin = await page.locator('main [data-workspace-host]').boundingBox()
 
   await host.getByTestId('tool-text').click()
   await drag(
@@ -228,7 +228,7 @@ export async function layerDraggingAndChildSelection(page) {
     )
     .toBe(scene.parent)
   await row(scene.parent).click()
-  const point = await page.locator('main iframe').boundingBox()
+  const point = await page.locator('main [data-workspace-host]').boundingBox()
 
   await page.mouse.dblclick(point.x + 359, point.y + 250)
   await expect
@@ -254,7 +254,7 @@ export async function layerDraggingAndChildSelection(page) {
 
 export async function hoverSelectionAndGroupShortcuts(page) {
   const host = frame(page)
-  const box = await page.locator('main iframe').boundingBox()
+  const box = await page.locator('main [data-workspace-host]').boundingBox()
   const [a, b] = await page.evaluate(() => {
     const e = globalThis.editor
 

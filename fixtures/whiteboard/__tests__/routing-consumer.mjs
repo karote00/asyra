@@ -29,7 +29,7 @@ export async function verifyRoutingIntent(page, arrowId) {
   assert.equal(state.rejected, true)
   assert.deepEqual(state.waypoints, authored)
   assert.deepEqual(state.copy, authored)
-  const frame = page.frameLocator('iframe')
+  const frame = page.locator('[data-workspace-host]')
 
   await frame.getByRole('button', { name: 'Reset route', exact: true }).click()
   assert.deepEqual(

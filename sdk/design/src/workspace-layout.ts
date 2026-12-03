@@ -15,7 +15,7 @@ export function createWorkspaceLayout(
   document: Document,
   templates: ReturnType<typeof createInspectorTemplates>,
   actionIds: readonly string[],
-  getFrameDocument: () => Document | null,
+  getWorkspaceRoot: () => ShadowRoot | null,
   groupIds: readonly string[],
   mountComponent: (id: string, target: HTMLElement) => () => void
 ) {
@@ -172,7 +172,7 @@ export function createWorkspaceLayout(
     if (
       !owner?.defaultView ||
       !(target instanceof owner.defaultView.HTMLElement) ||
-      (owner !== document && owner !== getFrameDocument())
+      owner !== document
     ) {
       throw new TypeError(
         'Expected an HTML target belonging to this editor or its host document'
@@ -199,7 +199,7 @@ export function createWorkspaceLayout(
 
     host.style.display = 'contents'
     const shadow = host.attachShadow({ mode: 'open' })
-    const sheet = getFrameDocument()?.querySelector<HTMLLinkElement>(
+    const sheet = getWorkspaceRoot()?.querySelector<HTMLLinkElement>(
       'link[rel="stylesheet"]'
     )
 

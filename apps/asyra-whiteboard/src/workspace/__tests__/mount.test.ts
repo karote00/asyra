@@ -406,3 +406,56 @@ it('routes native mouse input through Core and Feature sessions without React po
     await workspace.destroy()
   }
 })
+
+it('awaits the supplied canvas owner once and retires incomplete starts before reuse', async () => {
+  const container = host()
+
+  const open = async () => opened()
+
+  await expect(
+    mountWorkspace(container, {
+      open,
+
+      mountSurface: async () => {
+        throw new Error('Canvas unavailable')
+      }
+    })
+  ).rejects.toThrow('Canvas unavailable')
+  expect(container.childElementCount).toBe(0)
+
+  let release: () => void = () => {
+    throw new Error('Unexpected early release')
+  }
+
+  const gate = new Promise<void>((resolve) => {
+    release = () => {
+      resolve()
+    }
+  })
+  const disposeSurface = vi.fn()
+  const workspace = await mountWorkspace(container, {
+    open,
+
+    async mountSurface(parent, start, dispose) {
+      const canvas = document.createElement('canvas')
+
+      parent.append(canvas)
+      await start(canvas)
+
+      return async () => {
+        disposeSurface()
+        await gate
+        await dispose()
+      }
+    }
+  })
+  const closed = workspace.destroy()
+
+  expect(workspace.destroy()).toBe(closed)
+  await Promise.resolve()
+  expect(disposeSurface).toHaveBeenCalledTimes(1)
+  expect(container.querySelector('canvas')).not.toBeNull()
+  release()
+  await closed
+  expect(container.childElementCount).toBe(0)
+})

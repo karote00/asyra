@@ -24,11 +24,13 @@ export function Dialog({
 
   useLayoutEffect(() => {
     const dialog = ref.current
-    const previous = document.activeElement
 
     if (!dialog) {
       return
     }
+
+    const previous = (dialog.getRootNode() as Document | ShadowRoot)
+      .activeElement
 
     dialog.showModal()
 

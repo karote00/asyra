@@ -323,22 +323,22 @@ editor. The native anchors remain available on `items`.
 ## Find the right document
 
 Use the editor returned by `await createDesign(host)` or delivered to React's
-`onMount`. Each editor has its own document and registry. In Elements, expand
-the board's iframe and inspect its document. React's `<asyra-design>` host
-also has an open shadow root around the iframe. For example, in the console
+`onMount`. Each editor has its own registry and an open shadow root in the host document.
+In Elements, expand the workspace host. React's `<asyra-design>` has an outer
+shadow root around that host. For example, in the console
 with one React board on the page:
 
 ```js
 const board = document.querySelector('asyra-design')
 const editor = board.editor // available after design-ready
-const workspace = board.shadowRoot.querySelector('iframe').contentDocument
+const workspace = board.shadowRoot.querySelector('[data-workspace-host]').shadowRoot
 const rows = workspace.querySelectorAll('[data-inspector-row]')
 console.table(Array.from(rows, row => ({ row: row.dataset.inspectorRow })))
 ```
 
-With the plain JS container API, use `host.querySelector('iframe').contentDocument`.
+With the plain JS container API, use `host.querySelector('[data-workspace-host]').shadowRoot`.
 Select an element on the canvas to see its properties. Closing a panel or
-setting `hideUI` removes the built-in panel from that document.
+setting `hideUI` removes the built-in panel from that workspace.
 
 ## Debug a moved row
 

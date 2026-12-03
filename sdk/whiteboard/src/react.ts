@@ -1,7 +1,9 @@
 'use client'
 
-import { createElement, useEffect, useRef, useState } from 'react'
+import { createElement, useContext, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
+import { Binding } from './react-scope.js'
+export { BoardEditorProvider, useBoardEditor } from './react-scope.js'
 import { createBoard } from './index.js'
 import type { BoardEditor, BoardOptions, NodeDefinition } from './types.js'
 export type { BoardEditor, BoardOptions } from './types.js'
@@ -21,6 +23,7 @@ export interface BoardProps<
 export function Board<const N extends readonly NodeDefinition[]>(
   props: BoardProps<N>
 ) {
+  const bind = useContext(Binding)
   const host = useRef<HTMLDivElement>(null)
   const retirement = useRef<Promise<void>>(Promise.resolve())
   const callbacks = useRef(props)
@@ -53,7 +56,13 @@ export function Board<const N extends readonly NodeDefinition[]>(
         signal: lifetime.signal
       })
       lifetime.signal.throwIfAborted()
-      callbacks.current.onReady?.(editor)
+      try {
+        bind?.(editor)
+        callbacks.current.onReady?.(editor)
+      } catch (error) {
+        await editor.destroy()
+        throw error
+      }
     })
 
     void opening.catch((cause: unknown) => {
@@ -81,7 +90,7 @@ export function Board<const N extends readonly NodeDefinition[]>(
         callbacks.current.onError?.(failure)
       })
     }
-  }, [])
+  }, [bind])
 
   return createElement(
     'div',

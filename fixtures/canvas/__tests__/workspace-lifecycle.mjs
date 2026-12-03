@@ -29,14 +29,16 @@ async function workspace(check) {
   })
 }
 
-const scriptUrl = (page) =>
+const stylesheetUrl = (page) =>
   page
-    .locator('iframe')
-    .evaluate((frame) => frame.contentDocument.querySelector('script[src]').src)
+    .locator('[data-workspace-host]')
+    .evaluate(
+      (frame) => frame.shadowRoot.querySelector('link[rel=stylesheet]').href
+    )
 
 test('packed Design lifecycle releases a host moved during startup', async () => {
   await workspace(async (page) => {
-    const url = await scriptUrl(page)
+    const url = await stylesheetUrl(page)
     let requested
     const started = new Promise((resolve) => {
       requested = resolve
@@ -106,9 +108,13 @@ test('packed Design lifecycle applies availability during reset', async () => {
 
 test('packed Design lifecycle retries an interrupted reset', async () => {
   await workspace(async (page) => {
-    await page.route(await scriptUrl(page), (route) => route.abort('failed'), {
-      times: 1
-    })
+    await page.route(
+      await stylesheetUrl(page),
+      (route) => route.abort('failed'),
+      {
+        times: 1
+      }
+    )
     await assert.rejects(
       page.evaluate(() => globalThis.editor.reset()),
       /Unable to load/
@@ -179,7 +185,7 @@ test('packed Design lifecycle mounts a React tool in its host target and returns
       .poll(() => host.evaluate((el) => el.editor?.features.includes('sample')))
       .toBe(true)
     const outlet = host
-      .frameLocator('iframe')
+      .locator('[data-workspace-host]')
       .locator('[data-ui-slot="toolbar.top"]')
 
     await expect(outlet.getByText('Sample')).toHaveCount(1)
@@ -876,7 +882,7 @@ test('packed node extension restores its own type, appearance and fields on a di
     assert.deepEqual(persisted, state.edited)
     assert.match(JSON.stringify(fills), /e24989/i)
     // Check the restored renderer and its hit target with the extension disabled.
-    const frame = page.locator('main iframe')
+    const frame = page.locator('main [data-workspace-host]')
     let center
 
     await expect
@@ -1100,8 +1106,8 @@ test('packed Design resolves only configured UI targets and releases failed moun
 
       const external = numberMounted()
       const internal = host
-        .querySelector('iframe')
-        .contentDocument.querySelector(
+        .querySelector('[data-workspace-host]')
+        .shadowRoot.querySelector(
           '[data-ui-slot="toolbar.top"] [data-extension-group="anotherRow"]'
         )?.textContent
       const temporary = document.createElement('div')
@@ -1157,7 +1163,7 @@ test('packed Design moving Position removes the inspector copy and retains Dimen
     await page.getByRole('button', { name: 'Select two rectangles' }).click()
     await page.getByLabel('Position row placement').selectOption('manual')
     const inspector = page
-      .frameLocator('main iframe')
+      .locator('main [data-workspace-host]')
       .getByTestId('properties-panel')
 
     await expect(
@@ -1213,7 +1219,7 @@ for (const useReact of [true, false]) {
 
             e.select([e.drawRectangle({ x: 10, y: 12, width: 80, height: 40 })])
           })
-          const frame = host.frameLocator('iframe')
+          const frame = host.locator('[data-workspace-host]')
           const panel = frame.locator('[data-editor-panel="properties"]')
           const position = page.locator(
             '#my-toolbar [data-inspector-row="positionRow"]'
@@ -1460,7 +1466,7 @@ test('packed Design React moves built-in rows and updates presentation through d
     const x = page.locator('#position').getByTestId('prop-x')
 
     await expect(x).toHaveValue('12')
-    const frame = page.frameLocator('asyra-design iframe')
+    const frame = page.locator('asyra-design [data-workspace-host]')
 
     await expect(frame.getByTestId('prop-x')).toHaveCount(0)
     await page.evaluate(() =>
@@ -1493,5 +1499,63 @@ test('packed Design React moves built-in rows and updates presentation through d
       ),
       true
     )
+  })
+})
+
+test('packed Design reuses the workspace module without sharing sessions or creating browsing contexts', async (t) => {
+  await workspace(async (page) => {
+    const result = await page.evaluate(async () => {
+      const { document, performance, editor, createDesign } = globalThis
+      const host = document.createElement('section')
+
+      host.style.cssText = 'width:720px;height:480px'
+      document.body.append(host)
+      const before = editor.getLayers().ids.length
+      const samples = []
+
+      for (let i = 0; i < 3; i++) {
+        const start = performance.now()
+        const peer = await createDesign(host)
+        const mounted = performance.now()
+        const initialCount = peer.getLayers().ids.length
+
+        peer.drawRectangle({ x: 50, y: 40, width: 60, height: 80 })
+        const independent =
+          peer.getLayers().ids.length === initialCount + 1 &&
+          editor.getLayers().ids.length === before
+        const element = host.querySelector('[data-workspace-host]')
+        const sameDocument =
+          element.shadowRoot.querySelector('canvas').ownerDocument === document
+        const closing = performance.now()
+
+        await peer.destroy()
+        samples.push({
+          independent,
+          sameDocument,
+          remaining: host.childElementCount,
+          mount: mounted - start,
+          close: performance.now() - closing
+        })
+      }
+
+      host.remove()
+
+      return {
+        samples,
+        loads: performance
+          .getEntriesByType('resource')
+          .filter((e) =>
+            /\/workspace(?!-assets-)(?:-[\w-]+)?\.js(?:\?|$)/.test(e.name)
+          ).length
+      }
+    })
+
+    t.diagnostic(JSON.stringify(result))
+    assert.equal(result.loads, 1)
+    assert.equal(page.frames().length, 1)
+    for (const s of result.samples) {
+      assert.ok(s.independent && s.sameDocument)
+      assert.equal(s.remaining, 0)
+    }
   })
 })

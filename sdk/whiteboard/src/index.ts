@@ -1,4 +1,4 @@
-import { openFrame } from './frame.js'
+import { openWorkspace } from './workspace.js'
 import type { EmbeddedEditor, NodeDefinition, NodeFields } from './runtime.js'
 import type {
   BoardEditor,
@@ -22,10 +22,12 @@ const methods = [
   'setTool',
   'getIds',
   'getSelection',
+  'getInspectorValue',
   'getTool',
   'getTitle',
   'getSaveStatus',
   'getReadOnly',
+  'setReadOnly',
   'applyPublication',
   'getDocument',
   'exportPng',
@@ -38,6 +40,7 @@ const observations = [
   'observeNode',
   'observeIds',
   'observeSelection',
+  'observeInspectorValue',
   'observeTitle',
   'observeSaveStatus',
   'observeTool',
@@ -83,8 +86,9 @@ export async function createBoard<
     }
   }
 
+  let options = { ...configuration, ui: structuredClone(configuration.ui) }
+
   occupied.add(container)
-  let options = { ...configuration }
   const lifetime = new AbortController()
   const wrapper = container.ownerDocument.createElement('div')
   const viewport = container.ownerDocument.createElement('div')
@@ -95,7 +99,7 @@ export async function createBoard<
     'grid-row:2;grid-column:1;position:relative;min-height:0;min-width:0;overflow:hidden'
   wrapper.append(viewport)
   container.append(wrapper)
-  type Instance = Awaited<ReturnType<typeof openFrame>>
+  type Instance = Awaited<ReturnType<typeof openWorkspace>>
   let active: Instance | undefined
   let candidate: Instance | undefined
   let closed = false
@@ -190,6 +194,8 @@ export async function createBoard<
 
   const api: Record<string, unknown> = { destroy }
 
+  Object.defineProperty(api, 'signal', { value: lifetime.signal })
+
   for (const method of methods) {
     api[method] = (...args: unknown[]) =>
       (current()[method] as (...values: unknown[]) => unknown)(...args)
@@ -251,14 +257,11 @@ export async function createBoard<
       return type === undefined || node?.nodeType === type ? node : undefined
     },
 
-    setReadOnly(value: boolean) {
-      current().setReadOnly(value)
-      options = { ...options, readOnly: value }
-    },
-
     updateUI(ui: BoardOptions<N>['ui']) {
-      current().updateUI(ui)
-      options = { ...options, ui }
+      const snapshot = structuredClone(ui)
+
+      current().updateUI(snapshot)
+      options = { ...options, ui: snapshot }
     },
 
     replaceDocument(
@@ -270,7 +273,8 @@ export async function createBoard<
       }
 
       const replace = async () => {
-        current()
+        const previous = current()
+
         if (
           (destination.storageKey !== undefined &&
             destination.storageKey === options.storageKey) ||
@@ -285,10 +289,10 @@ export async function createBoard<
         const nextOptions = {
           ...options,
           document,
-          storageKey: undefined,
-          storage: undefined,
-          assets: undefined,
-          ...destination
+          readOnly: previous.getReadOnly(),
+          storageKey: destination.storageKey,
+          storage: destination.storage,
+          assets: destination.assets
         }
         const staging = container.ownerDocument.createElement('div')
 
@@ -298,7 +302,7 @@ export async function createBoard<
         let committed = false
 
         try {
-          candidate = await openFrame(
+          candidate = await openWorkspace(
             staging,
             nextOptions,
             lifetime.signal,
@@ -306,11 +310,24 @@ export async function createBoard<
           )
           lifetime.signal.throwIfAborted()
           replacing = true
+          // The original App remains live while the destination providers open.
+          // Reconcile its policy before detaching any observers or retiring it.
+          nextOptions.readOnly = previous.getReadOnly()
+          if (candidate.editor.getReadOnly() !== nextOptions.readOnly) {
+            await candidate.editor.setReadOnly(nextOptions.readOnly)
+            lifetime.signal.throwIfAborted()
+          }
+
+          if (nextOptions.ui !== options.ui) {
+            candidate.editor.updateUI(options.ui)
+            nextOptions.ui = options.ui
+          }
+
           for (const subscription of subscriptions) {
             subscription.release()
           }
 
-          const previousHost = active?.frame.parentElement
+          const previousHost = active?.element.parentElement
           let retirementError: unknown
 
           try {
@@ -368,7 +385,7 @@ export async function createBoard<
   configuration.signal?.addEventListener('abort', abort, { once: true })
   try {
     configuration.signal?.throwIfAborted()
-    const opening = openFrame(
+    const opening = openWorkspace(
       viewport,
       options,
       lifetime.signal,

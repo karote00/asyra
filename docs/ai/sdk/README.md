@@ -93,7 +93,7 @@ App workspace. Its [current contract](whiteboard.md),
 typed extensions, adapters, packaging and five-role developer verification.
 The App retains its own product plan and canonical editing owners.
 
-Build with `yarn workspace @asyra/whiteboard build:whiteboard`. Run
+Build with `yarn turbo run build:whiteboard --filter=@asyra/whiteboard --concurrency=1`. Run
 `PLAYWRIGHT_CHANNEL=chrome yarn workspace @asyra/whiteboard test:ci` for clean
 archive installations, JavaScript/React dev and production, SSR/declarations,
 provider failures and the five role journeys. The

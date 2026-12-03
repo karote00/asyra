@@ -85,7 +85,7 @@ export async function gradientGesture(page) {
       id
     )
 
-  const box = await page.locator('main iframe').boundingBox()
+  const box = await page.locator('main [data-workspace-host]').boundingBox()
 
   for (const index of [0, 1]) {
     const from = (await read())[index]
@@ -184,7 +184,7 @@ export async function propertyControls(page) {
 }
 
 export async function gradientStopGesture(page) {
-  const origin = await page.locator('main iframe').boundingBox()
+  const origin = await page.locator('main [data-workspace-host]').boundingBox()
   const data = await page.evaluate(() => {
     const e = globalThis.editor
     const xy = e.common.element.getMousePosInWorkspace({ x: 340, y: 230 })

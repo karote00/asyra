@@ -17,7 +17,7 @@ async function verifyTickets(page) {
 
   await expect(add).toBeEnabled()
   await expect(
-    host.frameLocator('iframe').getByTestId('tool-rectangle')
+    host.locator('[data-workspace-host]').getByTestId('tool-rectangle')
   ).toBeHidden()
 
   const ids = () => host.evaluate((el) => el.editor.getLayers().ids)

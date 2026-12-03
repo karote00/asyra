@@ -1,3 +1,4 @@
+import { bindWorkspaceContainer } from './workspace/dom'
 import { WorkspaceLayoutContext } from './workspace/ui-parts'
 import { InspectorTemplates } from './properties/inspector-template'
 import type { ContextType } from 'react'
@@ -68,6 +69,7 @@ function createShape(type: 'rect' | 'oval', { x, y, width, height }: Bounds) {
 }
 
 interface WorkspaceOptions {
+  container: HTMLElement
   nodes?: readonly { id: string; node: WorkspaceNode }[]
   surface: RenderSession['surface']
   document?: RenderSession['document']
@@ -106,9 +108,8 @@ export function mount(options: WorkspaceOptions) {
     }
   }
 
-  const root = createRoot(
-    document.body.appendChild(document.createElement('div'))
-  )
+  const releaseContainer = bindWorkspaceContainer(options.container)
+  const root = createRoot(options.container)
 
   const reset = async () => {
     featureEnabled('reset', 'reject')
@@ -119,7 +120,10 @@ export function mount(options: WorkspaceOptions) {
     await options.reopen()
   }
 
-  const inspector = createInspectorRows(options.inspectorRefs ?? {})
+  const inspector = createInspectorRows(
+    options.inspectorRefs ?? {},
+    options.container.getRootNode() as ShadowRoot
+  )
 
   let cancel!: (error: Error) => void
   let presentation: Pick<WorkspaceOptions, 'hideUI' | 'panels' | 'toolbar'> =
@@ -289,6 +293,7 @@ export function mount(options: WorkspaceOptions) {
         lifetime.abort()
         cancel(new Error('Design workspace closed during startup'))
         root.unmount()
+        releaseContainer()
         closing = options.surface.destroy()
       }
 

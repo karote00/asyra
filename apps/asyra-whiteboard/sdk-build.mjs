@@ -1,3 +1,7 @@
+import {
+  prepareWorkspace,
+  workspaceStyles
+} from '../../scripts/sdk-workspace-build.mjs'
 import process from 'node:process'
 import { build } from 'vite'
 import tailwindcss from '@tailwindcss/vite'
@@ -7,7 +11,7 @@ import path from 'node:path'
 import { URL, fileURLToPath } from 'node:url'
 import { buildPublicTypes } from './sdk-types.mjs'
 
-export async function buildWorkspace(outDir, entry) {
+export async function buildWorkspace(outDir, entry, canvasEntry) {
   const root = fileURLToPath(new URL('.', import.meta.url))
 
   await buildPublicTypes(outDir)
@@ -17,12 +21,13 @@ export async function buildWorkspace(outDir, entry) {
     configFile: false,
     publicDir: false,
     plugins: [tailwindcss()],
+    css: { postcss: { plugins: [workspaceStyles] } },
     esbuild: { jsx: 'automatic' },
     define: { 'process.env.NODE_ENV': '"production"' },
     experimental: {
       renderBuiltUrl(name, { hostType }) {
         return hostType === 'js'
-          ? { runtime: 'window.workspaceAssets[' + JSON.stringify(name) + ']' }
+          ? { runtime: 'workspaceAssets[' + JSON.stringify(name) + ']' }
           : { relative: true }
       }
     },
@@ -42,6 +47,10 @@ export async function buildWorkspace(outDir, entry) {
 
   if (!script || gzipSync(script.code).length > 8 * 1024 * 1024) {
     throw new Error('Whiteboard runtime exceeds the 8 MiB gzip budget')
+  }
+
+  if (!script.modules[canvasEntry.split(path.sep).join('/')]?.renderedLength) {
+    throw new Error('The embedded workspace must use @asyra/canvas')
   }
 
   for (const [id, module] of Object.entries(script.modules)) {
@@ -126,6 +135,7 @@ export async function buildWorkspace(outDir, entry) {
       .map(([, text]) => text)
       .join('\n\n----------------------------------------\n\n')
   )
+  await prepareWorkspace(outDir, result, 'BoardWorkspaceRuntime')
   const urls = []
 
   for (const asset of result.output) {

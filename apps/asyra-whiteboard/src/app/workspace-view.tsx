@@ -13,27 +13,30 @@ import { TransformHandles } from './transform-handles'
 import { useLayoutEffect, useRef, type PointerEvent } from 'react'
 import { TOOL_SHORTCUTS } from '../config/shortcuts'
 import type { createSession } from '../init/session'
-import { type BoardController, type Tool } from '../controllers/board'
+import type { WorkspaceViewOptions } from './presentation'
+import { TOOL_IDS, type BoardController, type Tool } from '../controllers/board'
 import { useView } from './hooks'
 import './styles.css'
 type Session = ReturnType<typeof createSession>
-const tools: readonly [Tool, string, IconName][] = [
-  ['select', 'Select', 'select'],
-  ['hand', 'Pan', 'hand'],
-  ['rectangle', 'Rectangle', 'rectangle'],
-  ['ellipse', 'Ellipse', 'ellipse'],
-  ['note', 'Sticky note', 'note'],
-  ['text', 'Text', 'text'],
-  ['draw', 'Draw', 'draw'],
-  ['arrow', 'Arrow', 'arrow'],
-  ['frame', 'Frame', 'frame']
-]
+const tools: Record<Tool, readonly [string, IconName]> = {
+  select: ['Select', 'select'],
+  hand: ['Pan', 'hand'],
+  rectangle: ['Rectangle', 'rectangle'],
+  ellipse: ['Ellipse', 'ellipse'],
+  note: ['Sticky note', 'note'],
+  text: ['Text', 'text'],
+  draw: ['Draw', 'draw'],
+  arrow: ['Arrow', 'arrow'],
+  frame: ['Frame', 'frame']
+}
 
 function Toolbar({
   controller,
-  readOnly
+  readOnly,
+  order = TOOL_IDS
 }: {
   controller: BoardController
+  order?: readonly Tool[]
   readOnly: boolean
 }) {
   const current = useView(controller, 'tool')
@@ -56,7 +59,7 @@ function Toolbar({
     } else if (target.right > viewport.right) {
       container.scrollLeft += target.right - viewport.right
     }
-  }, [current])
+  }, [current, order])
 
   return (
     <nav
@@ -64,20 +67,24 @@ function Toolbar({
       aria-label="Drawing tools"
       className="pointer-events-auto flex w-fit max-w-full touch-pan-x items-center gap-0.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1.5 max-md:gap-0 max-md:p-1 shadow-lg shadow-slate-900/5"
     >
-      {tools.map(([tool, label, icon]) => (
-        <IconButton
-          key={tool}
-          label={label}
-          icon={icon}
-          shortcut={TOOL_SHORTCUTS[tool]}
-          aria-keyshortcuts={TOOL_SHORTCUTS[tool].toLowerCase()}
-          tooltipAlign={tool === 'select' ? 'start' : 'end'}
-          disabled={readOnly && tool !== 'select' && tool !== 'hand'}
-          aria-pressed={current === tool}
-          onClick={() => controller.tool(tool)}
-          className="max-md:h-8 max-md:w-8"
-        />
-      ))}
+      {order.map((tool) => {
+        const [label, icon] = tools[tool]
+
+        return (
+          <IconButton
+            key={tool}
+            label={label}
+            icon={icon}
+            shortcut={TOOL_SHORTCUTS[tool]}
+            aria-keyshortcuts={TOOL_SHORTCUTS[tool].toLowerCase()}
+            tooltipAlign={tool === 'select' ? 'start' : 'end'}
+            disabled={readOnly && tool !== 'select' && tool !== 'hand'}
+            aria-pressed={current === tool}
+            onClick={() => controller.tool(tool)}
+            className="max-md:h-8 max-md:w-8"
+          />
+        )
+      })}
     </nav>
   )
 }
@@ -154,30 +161,6 @@ function Zoom({ controller }: { controller: BoardController }) {
       />
     </nav>
   )
-}
-
-const VIEW_FLAGS = [
-  'hideUI',
-  'toolbar',
-  'inspector',
-  'documentActions',
-  'embedded'
-] as const
-
-export type WorkspaceViewOptions = Partial<
-  Record<(typeof VIEW_FLAGS)[number], boolean>
->
-
-export function validatePresentation(options: WorkspaceViewOptions = {}) {
-  for (const [key, value] of Object.entries(options)) {
-    if (!VIEW_FLAGS.includes(key as (typeof VIEW_FLAGS)[number])) {
-      throw new Error('Unknown presentation option: ' + key)
-    }
-
-    if (value !== undefined && typeof value !== 'boolean') {
-      throw new Error(key + ' must be a boolean')
-    }
-  }
 }
 
 export interface WorkspaceRuntime {
@@ -297,6 +280,7 @@ export function WorkspaceView({
               <div className="min-w-0 max-w-full justify-self-start md:col-start-2">
                 {options.toolbar !== false && (
                   <Toolbar
+                    order={options.tools}
                     controller={runtime.controller}
                     readOnly={runtime.session.readOnly}
                   />
@@ -341,7 +325,7 @@ export function WorkspaceView({
             </div>
           )}
           {!options.hideUI && options.inspector !== false && (
-            <Inspector {...runtime} />
+            <Inspector {...runtime} sections={options.inspectorSections} />
           )}
         </>
       )}

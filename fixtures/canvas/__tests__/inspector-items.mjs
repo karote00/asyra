@@ -59,7 +59,7 @@ test('packed Design inspector composes native and custom fields on an ordinary e
         Object.assign(globalThis, { editor: e, id, row, z, remove, stats })
       })
       const panel = page
-        .frameLocator('main iframe')
+        .locator('main [data-workspace-host]')
         .getByTestId('properties-panel')
       const zInput = panel.getByTestId('prop-abc')
 
@@ -127,7 +127,7 @@ test('packed Design inspector composes native and custom fields on an ordinary e
       })
 
       assert.equal(independent, true)
-      const peer = page.frameLocator('section > iframe')
+      const peer = page.locator('section > [data-workspace-host]')
 
       await expect(peer.getByTestId('prop-x')).toBeVisible()
       await expect(peer.getByLabel('Z', { exact: true })).toHaveCount(0)
@@ -180,7 +180,7 @@ test('packed Design inspector keeps independent row subscriptions and restores t
         Object.assign(globalThis, { stats, removeDepth })
       })
       const panel = page
-        .frameLocator('main iframe')
+        .locator('main [data-workspace-host]')
         .getByTestId('properties-panel')
       const input = panel.getByTestId('prop-depth')
 
@@ -340,7 +340,9 @@ test('packed Design JS composes a registered number at a row index and edits its
         globalThis.editor = restored
       })
       await expect(
-        page.frameLocator('main iframe').getByLabel('Z', { exact: true })
+        page
+          .locator('main [data-workspace-host]')
+          .getByLabel('Z', { exact: true })
       ).toHaveValue('9')
     }
   )

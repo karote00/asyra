@@ -1,0 +1,4 @@
+{
+  "extends": "../../apps/asyra-whiteboard/tsconfig.json",
+  "include": ["build-inputs/workspace.ts"]
+}

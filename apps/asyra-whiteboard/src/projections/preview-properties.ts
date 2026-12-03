@@ -2,7 +2,7 @@ import { uiContext, type Core } from '@asyra/core'
 import type { ComputedAttrs } from '@asyra/utils'
 import type { BoardProjection } from './board'
 
-const geometry = ['x', 'y', 'width', 'height', 'rotation'] as const
+import { geometryFields as geometry } from '../init/inspector-properties'
 
 // Preset observers receive the committed batch. During a gesture, feed only
 // the scalar geometry aggregates from the already refreshed local rows.

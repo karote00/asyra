@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pluginVersion": "0.1.23",
+  "pluginVersion": "0.1.24",
   "inputs": {
     "apps/starter-app/docs/ARCHITECTURE.md": "ab6b259b417ebf36d7c37012aeaa5b522025746a818996088bd6dda43433cbb8",
     "apps/starter-app/docs/ONBOARDING.md": "4b26fcecca29027c2cba3a5756914b495019368459704f8756a8a43cb5618242",
@@ -49,11 +49,11 @@
     "sdk/README.md": "cb7e63a8bc62169842568f291c316137617105557e6f7be692ef7bf8a467a506",
     "sdk/canvas/README.md": "10f66b0594b249b635f08f355928365c7f1ca03cc84551ced34f11e7d00d601e",
     "sdk/design/FEATURES.md": "2dc37583a5dffa07583542fb4be441e412c61c6a678b870e5ef104011ff70832",
-    "sdk/design/README.md": "c93ad6bbd6ee468dd7f11a3fa51ec37ec4608fe9f48893306d0aaceb698b77e5",
+    "sdk/design/README.md": "e1e1bb1d5d03019a25d71a091cd2f5e28024855aac8af600e7e9f47eea877958",
     "sdk/design/RELEASE_NOTES.md": "6ad1d6c9d4c96ad07648d860e14a9495f617c106e4f1fa073e27c2346882cbde",
-    "sdk/design/UI.md": "2a5b85eef0d61e0af3b7b252b8d27ac4e464bb405b64c6afc3195415df0a0e99",
+    "sdk/design/UI.md": "9efbdd7e111aa00687185b5be54e9f8665fc22932be18ec212a2a7180802d424",
     "sdk/simulation/README.md": "b02f94fd5d56956bfcc9b248ab531e6e482b2e81c495b33c1ba5b7e11c39ec9d",
-    "sdk/whiteboard/README.md": "adfab28546a03ae35270da72808c34cd42e8b839d585d1dbc3e7af29238eebfe",
+    "sdk/whiteboard/README.md": "aa30601d45ce4eba16a59bfc83f45cf77068f35ca3b572226e1c07dea8fbb166",
     "sdk/whiteboard/examples/AI_BRIEF.md": "3d86c079e15015a9465dd49c007ea01fec8488eb4fc994d874e60a0d71c61b88"
   },
   "referenceVersions": {
@@ -82,11 +82,11 @@
     "@asyra/whiteboard": "0.1.0"
   },
   "files": {
-    ".codex-plugin/plugin.json": "1077eb81ab08b4afea868d84120fc3f0cdd3c8ee2f41424a3162ec6629ce15b1",
-    ".claude-plugin/plugin.json": "db6ba32ab8cf417c517399e58b6008b35affb0a8d2fe0eacdbbb8b4079291ab9",
-    "bundle.config.json": "981c8f7d7c81f36c2fac0025ffa543f51cf91413813c40fe6d7ff3f712c139e3",
+    ".codex-plugin/plugin.json": "bcde328fee5f853c03a4eede7fe4227f0ece6526f30d75e6e5cbd2a076469bff",
+    ".claude-plugin/plugin.json": "76c146c8855e830d5feb2717f666af09122c629d917e6df0a249d4f4ea420fd3",
+    "bundle.config.json": "492bac0c52b7a4a3f67eee2fa43c4eddfe7f8c774e5f81a1d9fa3ebc204d3952",
     "README.md": "43c27c9a9803a46dc3efdaa2ffd8f7ea7f2a22364d10b5ddb05971820eb850dd",
-    "CHANGELOG.md": "31787d4a3b905ec5be6342428eff434975e2f9bf4a26714ed7e37fce5f24bb57",
+    "CHANGELOG.md": "8cecf1cfcb865750e974e9d9b9fb67a60c3f10497c489ee8b8b1c6935ccde806",
     "assets/icon.svg": "a7fd594de4944f6cc1daf3ef674efeb10a66e839084bebcbca0414591d96fb82",
     "skills/asyra-skill/SKILL.md": "abeb3e03f4035230f0f66cfba3eeaaf4534992a73577cf77e7978e6718cf138a",
     "skills/asyra-skill/references/apps/starter-app/docs/ARCHITECTURE.md": "02e64d33b75092dade4e7682c4ee08927371af45b402c100db95ccade5962244",
@@ -136,12 +136,12 @@
     "skills/asyra-skill/references/sdk/README.md": "80ecd56f3b385528faee1cba2269979537bdfc4388c08a8188c24ff6a66d277d",
     "skills/asyra-skill/references/sdk/canvas/README.md": "ecfa6bc10f81dd96b18bd08397968eee9420c8f3afa1289718e295a20cb02127",
     "skills/asyra-skill/references/sdk/design/FEATURES.md": "ea8b45087f3ce93399c83bc7387af9efa89ab45d817aee4aa2917bb4a40b4a39",
-    "skills/asyra-skill/references/sdk/design/README.md": "dc737fbaf69b8856def38a811601fcb5386e62eb7c34ab7756b68d7ddb3dee3b",
+    "skills/asyra-skill/references/sdk/design/README.md": "375a46f6709133e6e516f232f3b717970b5799ec21d122befacedda2894118ad",
     "skills/asyra-skill/references/sdk/design/RELEASE_NOTES.md": "ae81ffee4e49c93ec46a50e3d2670df12ee2b6df53e6b3c3b76cdb4ae4d6d89e",
-    "skills/asyra-skill/references/sdk/design/UI.md": "417ce9711be2c14bb5338716b4a99ad609639e7318e48731aee4cd324c7a9aff",
+    "skills/asyra-skill/references/sdk/design/UI.md": "4e93a61eb974f876c4d8f44a68afe89b2743be3c37a867251483dc0f75b87a4e",
     "skills/asyra-skill/references/sdk/simulation/README.md": "0ea69f033bdad8aa841fae1b982d422a6fd8a80a857601c934570b6c637766e9",
-    "skills/asyra-skill/references/sdk/whiteboard/README.md": "99e27abe9db187b651e034405ddf4ecd30477dfaf39ca6ffb29dccf500f8296b",
+    "skills/asyra-skill/references/sdk/whiteboard/README.md": "855234b91b02e99328fd52763b78b55be34fce078d97d1e0049b1ad05c3cc8c2",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "36c858c805dc078e3eaec8ac235a9c5911f2b514d22e1bfbea1d98add54c8961"
+  "contentDigest": "a5579a21f5d8e16645f357012d11b877c198102817395fcf8152181f1a461640"
 }

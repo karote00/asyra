@@ -9,11 +9,42 @@ import { expect } from '@playwright/test'
 import { prepare, finish, withConsumer, root } from './consumer-support.mjs'
 import { verifyRoutingIntent } from './routing-consumer.mjs'
 
+import {
+  verifyComposition,
+  verifyPolicy,
+  verifyReactScope,
+  verifyReplacement
+} from './native-composition.mjs'
+
 before(prepare)
 after(finish)
 const timeout = 180000
 
+test(
+  'staged replacement keeps live permissions and composition',
+  { timeout },
+  verifyReplacement
+)
+
+test(
+  'React editor providers isolate sibling controls and release destroyed boards',
+  { timeout },
+  verifyReactScope
+)
+
+test(
+  'policy completion waits for the App to return to selection',
+  { timeout },
+  verifyPolicy
+)
+
 for (const development of [true, false]) {
+  test(
+    'native composition and Canvas lifetime - ' +
+      (development ? 'development' : 'production'),
+    { timeout },
+    () => verifyComposition(development)
+  )
   test(
     `non-programmer can draw, style, rename, undo and recover the packaged example - ${development ? 'development' : 'production'}`,
     { timeout },
@@ -21,7 +52,7 @@ for (const development of [true, false]) {
       await withConsumer(
         'example',
         async (page) => {
-          const frame = page.frameLocator('iframe')
+          const frame = page.locator('[data-workspace-host]')
 
           await frame
             .getByRole('button', { name: 'Rectangle', exact: true })
@@ -250,7 +281,7 @@ for (const development of [true, false]) {
             2
           )
           await page.evaluate(() => globalThis.fixture.editor.destroy())
-          assert.equal(await page.locator('iframe').count(), 0)
+          assert.equal(await page.locator('[data-workspace-host]').count(), 0)
           assert.equal(
             await page.evaluate(() => globalThis.fixture.getCleaned()),
             1
@@ -359,13 +390,21 @@ test(
         recovered: 'Shared'
       })
       const canvas = page
-        .frameLocator('iframe')
+        .locator('[data-workspace-host]')
         .first()
         .getByRole('application')
 
       const key = async (code, value) => {
-        await canvas.dispatchEvent('keydown', { code, key: value })
-        await canvas.dispatchEvent('keyup', { code, key: value })
+        await canvas.dispatchEvent('keydown', {
+          code,
+          key: value,
+          composed: true
+        })
+        await canvas.dispatchEvent('keyup', {
+          code,
+          key: value,
+          composed: true
+        })
       }
 
       await canvas.focus()
@@ -404,7 +443,7 @@ test(
         await globalThis.fixture.second.destroy()
         await globalThis.fixture.editor.destroy()
       })
-      assert.equal(await page.locator('iframe').count(), 0)
+      assert.equal(await page.locator('[data-workspace-host]').count(), 0)
     })
   }
 )
@@ -437,7 +476,7 @@ for (const development of [true, false]) {
             'React persisted'
           )
           await page.evaluate(() => globalThis.fixture.unmount())
-          await expect(page.locator('iframe')).toHaveCount(0)
+          await expect(page.locator('[data-workspace-host]')).toHaveCount(0)
           assert.deepEqual(
             await page.evaluate(() => globalThis.fixture.faults),
             []
@@ -497,6 +536,13 @@ board.createNode('unknown')
 board.core.save()
 // @ts-expect-error Type identity is immutable
 board.update([id], {nodeType: 'another'})
+board.updateUI({tools:['arrow','select'],inspectorSections:['stroke']})
+const dimension = board.getInspectorValue('width')
+if(dimension.state==='value'){const numeric:number=dimension.value;void numeric}
+// @ts-expect-error Unknown native tool
+board.updateUI({tools:['pen-tool']})
+// @ts-expect-error Unknown inspector field
+board.observeInspectorValue('invented',()=>{})
 void estimate
 `
       )
@@ -712,10 +758,11 @@ test(
         await board.replaceDocument(portable)
         const frames = globalThis.document
           .querySelector('#second')
-          .querySelectorAll('iframe').length
+          .querySelectorAll('[data-workspace-host]').length
         const stages = globalThis.document
           .querySelector('#second')
-          .querySelector('iframe').parentElement.parentElement.children.length
+          .querySelector('[data-workspace-host]').parentElement.parentElement
+          .children.length
         const count = board.getIds().length
 
         await board.destroy()
@@ -823,7 +870,7 @@ test(
           errors,
           closed,
           count,
-          frames: host.querySelectorAll('iframe').length
+          frames: host.querySelectorAll('[data-workspace-host]').length
         }
       })
 
@@ -954,7 +1001,7 @@ test(
         })
         await page.waitForFunction(() => globalThis.fixture.closed === 1)
         assert.equal(await page.evaluate(() => globalThis.fixture.ready), 0)
-        await expect(page.locator('iframe')).toHaveCount(0)
+        await expect(page.locator('[data-workspace-host]')).toHaveCount(0)
         await page.evaluate(() => {
           globalThis.fixture.started = false
           globalThis.fixture.mount()
@@ -968,7 +1015,7 @@ test(
           await page.evaluate(() => globalThis.fixture.errors),
           []
         )
-        await expect(page.locator('iframe')).toHaveCount(0)
+        await expect(page.locator('[data-workspace-host]')).toHaveCount(0)
       },
       { react: true, development: true }
     )
@@ -992,7 +1039,7 @@ for (const development of [true, false]) {
             .poll(() => page.evaluate(() => globalThis.fixture.closed))
             .toBe(1)
           assert.equal(await page.evaluate(() => globalThis.fixture.ready), 0)
-          await expect(page.locator('iframe')).toHaveCount(0)
+          await expect(page.locator('[data-workspace-host]')).toHaveCount(0)
           await page.evaluate(() => {
             globalThis.fixture.unmount()
             globalThis.fixture.started = false
@@ -1005,7 +1052,7 @@ for (const development of [true, false]) {
           await expect
             .poll(() => page.evaluate(() => globalThis.fixture.closed))
             .toBe(2)
-          await expect(page.locator('iframe')).toHaveCount(0)
+          await expect(page.locator('[data-workspace-host]')).toHaveCount(0)
           await page.evaluate(() => globalThis.fixture.unmount())
           assert.deepEqual(
             await page.evaluate(() => globalThis.fixture.errors),
@@ -1036,8 +1083,8 @@ test(
         await editor.create('note', { x: 650, y: 240, width: 180, height: 120 })
         await editor.select([source])
       })
-      const frame = page.frameLocator('iframe')
-      const origin = await page.locator('iframe').boundingBox()
+      const frame = page.locator('[data-workspace-host]')
+      const origin = await page.locator('[data-workspace-host]').boundingBox()
 
       assert.ok(origin)
       await frame
@@ -1117,8 +1164,8 @@ test(
 
         return arrow
       })
-      const frame = page.frameLocator('iframe')
-      const origin = await page.locator('iframe').boundingBox()
+      const frame = page.locator('[data-workspace-host]')
+      const origin = await page.locator('[data-workspace-host]').boundingBox()
 
       assert.ok(origin)
       const routeSegment = await frame

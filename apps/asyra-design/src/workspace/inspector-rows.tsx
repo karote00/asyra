@@ -85,7 +85,7 @@ function RowPortal({
 
 // Each installed row keeps one portal target for the workspace lifetime.
 // Moving that node preserves the React controls and their property subscriptions.
-export function createInspectorRows(refs: InspectorRefs) {
+export function createInspectorRows(refs: InspectorRefs, root: ShadowRoot) {
   const surfaces = new Map<InspectorRowId, ReturnType<typeof createSurface>>()
 
   for (const id of Object.keys(refs) as InspectorRowId[]) {
@@ -111,9 +111,9 @@ export function createInspectorRows(refs: InspectorRefs) {
         throw new Error('Unknown inspector row: ' + id)
       }
 
-      if (container.ownerDocument !== document) {
+      if (container.getRootNode() !== root) {
         const shadow = container.attachShadow({ mode: 'open' })
-        const stylesheet = document.querySelector<HTMLLinkElement>(
+        const stylesheet = root.querySelector<HTMLLinkElement>(
           'link[rel="stylesheet"]'
         )
 

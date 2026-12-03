@@ -1,4 +1,4 @@
-export const frame = (page) => page.frameLocator('main iframe')
+export const frame = (page) => page.locator('main [data-workspace-host]')
 
 export async function drag(page, start, end) {
   await page.mouse.move(start.x, start.y)
@@ -8,7 +8,7 @@ export async function drag(page, start, end) {
 }
 
 export async function screenPoint(page, world) {
-  const origin = await page.locator('main iframe').boundingBox()
+  const origin = await page.locator('main [data-workspace-host]').boundingBox()
   const p = await page.evaluate(
     (p) => globalThis.editor.common.viewport.getCanvasPositionFromWorkspace(p),
     world

@@ -1,3 +1,7 @@
+import {
+  prepareWorkspace,
+  workspaceStyles
+} from '../../scripts/sdk-workspace-build.mjs'
 import { build } from 'vite'
 import { buildCommonTypes } from './sdk-types.mjs'
 import tailwindcss from '@tailwindcss/vite'
@@ -17,12 +21,13 @@ export async function buildWorkspace(outDir, entry) {
     configFile: false,
     publicDir: false,
     plugins: [tailwindcss()],
+    css: { postcss: { plugins: [workspaceStyles] } },
     esbuild: { jsx: 'automatic' },
     define: { 'process.env.NODE_ENV': '"production"' },
     experimental: {
       renderBuiltUrl(name, { hostType }) {
         return hostType === 'js'
-          ? { runtime: 'window.workspaceAssets[' + JSON.stringify(name) + ']' }
+          ? { runtime: 'workspaceAssets[' + JSON.stringify(name) + ']' }
           : { relative: true }
       }
     },
@@ -53,6 +58,7 @@ export async function buildWorkspace(outDir, entry) {
     }
   }
 
+  await prepareWorkspace(outDir, result, 'DesignWorkspaceRuntime')
   const urls = []
 
   for (const asset of result.output) {
