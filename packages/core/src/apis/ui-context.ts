@@ -1,7 +1,7 @@
-import uiContext from '@asyra/ui-context'
+import type { UIContext } from '@asyra/ui-context'
 import type { PropertyRegistration, PropertyValue } from '@asyra/ui-context'
 
-export const createUIContextAPIs = () => ({
+export const createUIContextAPIs = (uiContext: UIContext) => ({
   defineUIProperty: <T extends PropertyValue>(
     key: string,
     config: PropertyRegistration<T>

@@ -1,7 +1,6 @@
 import {
   VECTOR_TOKENS,
   createOverlayLayerRegistration,
-  renderSelectionStore,
   sortVectorItemsById,
   type OverlayCanvas
 } from '@asyra/core'
@@ -57,6 +56,7 @@ interface SelectionOverlayRenderLayerDeps extends Pick<
   PresetDependencies,
   'render' | 'sceneTree' | 'systemContext'
 > {
+  renderSelectionStore: PresetDependencies['renderSelectionStore']
   getSelection: (type: string) => ElementSelectionReader | undefined
 }
 
@@ -70,7 +70,7 @@ const getElementSelectionIds = (deps: SelectionOverlayRenderLayerDeps) => {
 
   return selectedIds.length > 0
     ? selectedIds
-    : [...renderSelectionStore.elementSelection]
+    : [...deps.renderSelectionStore.elementSelection]
 }
 
 export const projectWorkspacePointToOverlayScreen = (

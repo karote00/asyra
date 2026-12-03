@@ -47,7 +47,12 @@ export class RenderInteractionBridge {
 
   private capturedPointerId: number | null = null
 
-  constructor(resolvePositions: PositionResolver) {
+  constructor(
+    resolvePositions: PositionResolver,
+    private readonly targets = interactionTargetRegistry,
+    private readonly handlers = renderInteractionHandlerRegistry,
+    private readonly interactionOwner?: symbol
+  ) {
     this.resolvePositions = resolvePositions
   }
 
@@ -212,7 +217,7 @@ export class RenderInteractionBridge {
   }
 
   private resolveTarget(positions: RenderPointerPositions) {
-    return interactionTargetRegistry.hitTest({
+    return this.targets.hitTest({
       canvas: positions.canvas,
       workspace: positions.workspace
     })
@@ -252,19 +257,19 @@ export class RenderInteractionBridge {
 
     switch (eventType) {
       case 'pointerdown':
-        renderPointerDown(payload)
+        renderPointerDown(payload, this.interactionOwner)
         break
       case 'pointermove':
-        renderPointerMove(payload)
+        renderPointerMove(payload, this.interactionOwner)
         break
       case 'pointerup':
-        renderPointerUp(payload)
+        renderPointerUp(payload, this.interactionOwner)
         break
       case 'pointerenter':
-        renderPointerHover(payload)
+        renderPointerHover(payload, this.interactionOwner)
         break
       case 'pointerleave':
-        renderPointerLeave(payload)
+        renderPointerLeave(payload, this.interactionOwner)
         break
     }
 
@@ -276,10 +281,7 @@ export class RenderInteractionBridge {
     payload: RenderPointerPayload,
     target: RenderInteractionTarget
   ) {
-    const registrations = renderInteractionHandlerRegistry.get(
-      target.id,
-      eventType
-    )
+    const registrations = this.handlers.get(target.id, eventType)
 
     registrations.forEach((registration) => {
       registration.handler({ type: eventType, payload })
@@ -343,7 +345,7 @@ export class RenderInteractionBridge {
       blockInput: captureMode === 'pointer-block-input'
     }
 
-    renderPointerCaptureStart(payload)
+    renderPointerCaptureStart(payload, this.interactionOwner)
   }
 
   private endCaptureIfNeeded() {
@@ -372,7 +374,7 @@ export class RenderInteractionBridge {
       blockInput: captureMode === 'pointer-block-input'
     }
 
-    renderPointerCaptureEnd(payload)
+    renderPointerCaptureEnd(payload, this.interactionOwner)
 
     this.capturedTarget = null
     this.capturedPointerId = null

@@ -27,7 +27,7 @@ export function createWorkspaceHost(parent, label) {
   return { host, content }
 }
 
-export async function loadWorkspace(content, assets, signal) {
+export async function loadWorkspace(content, assets, signal, bindings) {
   signal.throwIfAborted()
   const url = assets['workspace.js']
   const css = Object.entries(assets).find(([name]) =>
@@ -62,9 +62,75 @@ export async function loadWorkspace(content, assets, signal) {
 
     signal.throwIfAborted()
 
-    return module.createWorkspace(assets)
+    return module.createWorkspace(assets, bindings)
   } finally {
     signal.removeEventListener('abort', cancel)
     link.onload = link.onerror = null
+  }
+}
+
+// Owned by the editor, including across document replacement and reset.
+export function createEditorBindings(factory) {
+  if (
+    factory !== undefined &&
+    typeof factory?.bindTransactionEvents !== 'function'
+  ) {
+    throw new TypeError(
+      'Expected an @asyra/factory Factory with bindTransactionEvents'
+    )
+  }
+
+  let toolInput
+  let shortcuts
+  const values = new Map()
+  const listeners = new Set()
+  let revision = 0
+  const hints = {
+    snapshot: () => revision,
+
+    set(id, value) {
+      if (value === undefined) {
+        values.delete(id)
+      } else {
+        values.set(id, value)
+      }
+
+      revision++
+      for (const notify of listeners) {
+        notify()
+      }
+    },
+
+    read: (id) => values.get(id),
+
+    subscribe(notify) {
+      listeners.add(notify)
+
+      return () => listeners.delete(notify)
+    }
+  }
+
+  return {
+    factory,
+    hints,
+
+    bindToolInput: (...args) => toolInput(...args),
+
+    chordKeys: (key) => shortcuts.chordKeys(key),
+
+    connectShortcuts(create, bind) {
+      toolInput = bind
+      shortcuts ??= create()
+
+      return shortcuts
+    },
+
+    get shortcuts() {
+      return shortcuts.api
+    },
+
+    acceptsShortcut: (event) => shortcuts.accepts(event),
+
+    disposeShortcuts: () => shortcuts?.dispose()
   }
 }

@@ -1,16 +1,13 @@
+import * as localEvents from './transaction-events.js'
 import type {
   HistoryGroupHandle,
   HistoryGroupOptions
 } from './history-group.js'
 import {
-  runTransaction,
-  runWithTransactionOwner,
-  transactionStatusChanged,
   type AllEvent,
   type CooperativeRenderBatchOptions,
   type TransactionReplayMode,
   type TransactionOwner,
-  userActionCompleted,
   type UpdateTransactionEvent
 } from '@asyra/reactive-events'
 import type {
@@ -67,49 +64,96 @@ class RemoteAsyncHandlerError extends Error {
   }
 }
 
+class FactoryRegistrations {
+  readonly sharedDataChannels = new SharedDataChannelRegistry()
+
+  readonly transactionStatusSubscribers = new Set<
+    (payload: TransactionStatusPayload) => void
+  >()
+
+  readonly commitCaptureSubscribers = new Set<
+    (payload: TransactionStatusPayload) => void
+  >()
+
+  readonly sharedDeliveryBatchSubscribers =
+    new Set<SharedDeliveryBatchSubscriber>()
+
+  readonly sharedPublicationSubscribers = new Set<SharedPublicationSubscriber>()
+
+  transactionReplayHandlers = new Map<string, TransactionReplayHandler>()
+
+  resettingRuntime = false
+}
+
 class Factory {
-  private readonly sharedDataChannels = new SharedDataChannelRegistry()
+  private registrations = new FactoryRegistrations()
 
   private readonly bridgeToReactiveEvents: boolean
 
-  private readonly transactionOwner: FactoryTransactionOwner
-
-  private readonly transactionStatusSubscribers = new Set<
-    (payload: TransactionStatusPayload) => void
-  >()
-
-  private readonly commitCaptureSubscribers = new Set<
-    (payload: TransactionStatusPayload) => void
-  >()
-
-  private readonly sharedDeliveryBatchSubscribers =
-    new Set<SharedDeliveryBatchSubscriber>()
-
-  private readonly sharedPublicationSubscribers =
-    new Set<SharedPublicationSubscriber>()
-
-  private readonly transactionReplayHandlers = new Map<
-    string,
-    TransactionReplayHandler
-  >()
+  private transactionOwner: FactoryTransactionOwner
 
   transact: DataTransact
 
-  private resettingRuntime = false
+  private get events() {
+    return this.transact.events
+  }
+
+  /** Replay handlers belong to the Core on the receiving event bus. */
+  bindTransactionEvents(events: typeof localEvents) {
+    if (events !== this.events) {
+      // A host can have its own replay handlers before the first mount.
+      // A second live workspace has its own Core handlers for the same names.
+      if (this.events !== localEvents) {
+        this.registrations.transactionReplayHandlers = new Map()
+      }
+
+      this.transact.events = events
+    }
+  }
+
+  /** Stage a document without changing live transactions until the old editor retires. */
+  stageRuntime() {
+    const previous = this.transact
+    const factory = new Factory({
+      bridgeToReactiveEvents: this.bridgeToReactiveEvents
+    })
+
+    return {
+      factory,
+
+      commit: () => {
+        if (
+          this.transact !== previous ||
+          !this.isTransactionBoundaryIdle() ||
+          !factory.isTransactionBoundaryIdle()
+        ) {
+          throw new Error(
+            'Cannot promote an active or superseded transaction runtime'
+          )
+        }
+
+        this.registrations = factory.registrations
+        this.transact = factory.transact
+        this.transactionOwner = factory.transactionOwner
+      }
+    }
+  }
 
   constructor(options: FactoryOptions = {}) {
     this.bridgeToReactiveEvents = options.bridgeToReactiveEvents === true
-    this.transact = new DataTransact(this.sharedDataChannels, {
+    this.transact = new DataTransact(this.registrations.sharedDataChannels, {
       canReplayEventBatch: (eventType) =>
-        !this.transactionReplayHandlers.has(eventType),
+        !this.registrations.transactionReplayHandlers.has(eventType),
 
       onCommitCapture: (payload) => this.emitCommitCapture(payload),
 
       onStatus: (payload) => this.emitTransactionStatus(payload),
 
-      onUserActionCompleted: this.bridgeToReactiveEvents
-        ? userActionCompleted
-        : undefined,
+      onUserActionCompleted: (payload) => {
+        if (this.bridgeToReactiveEvents || this.events !== localEvents) {
+          this.events.userActionCompleted(payload)
+        }
+      },
 
       onReplayEvent: (event, mode) => this.handleReplayEvent(event, mode),
 
@@ -138,7 +182,7 @@ class Factory {
   }
 
   private emitCommitCapture(payload: TransactionStatusPayload): void {
-    ;[...this.commitCaptureSubscribers].forEach((subscriber) => {
+    ;[...this.registrations.commitCaptureSubscribers].forEach((subscriber) => {
       try {
         subscriber(Object.freeze({ ...payload }))
       } catch {
@@ -148,18 +192,20 @@ class Factory {
   }
 
   private emitSharedDeliveryBatch(batch: SharedDeliveryBatch): void {
-    ;[...this.sharedDeliveryBatchSubscribers].forEach((subscriber) => {
-      try {
-        subscriber(batch)
-      } catch {
-        // Collaboration observers cannot alter local canonical settlement.
+    ;[...this.registrations.sharedDeliveryBatchSubscribers].forEach(
+      (subscriber) => {
+        try {
+          subscriber(batch)
+        } catch {
+          // Collaboration observers cannot alter local canonical settlement.
+        }
       }
-    })
+    )
   }
 
   private emitSharedPublication(publication: SharedPublication): boolean {
     return measureBrowserDragPhase('factory:notify-shared-publication', () => {
-      const subscribers = [...this.sharedPublicationSubscribers]
+      const subscribers = [...this.registrations.sharedPublicationSubscribers]
       let handedOff = false
 
       subscribers.forEach((subscriber) => {
@@ -176,16 +222,18 @@ class Factory {
   }
 
   private emitTransactionStatus(payload: TransactionStatusPayload) {
-    ;[...this.transactionStatusSubscribers].forEach((subscriber) => {
-      try {
-        subscriber(payload)
-      } catch {
-        // Status observers cannot change or interrupt the canonical outcome.
+    ;[...this.registrations.transactionStatusSubscribers].forEach(
+      (subscriber) => {
+        try {
+          subscriber(payload)
+        } catch {
+          // Status observers cannot change or interrupt the canonical outcome.
+        }
       }
-    })
-    if (this.bridgeToReactiveEvents) {
+    )
+    if (this.bridgeToReactiveEvents || this.events !== localEvents) {
       try {
-        transactionStatusChanged(payload)
+        this.events.transactionStatusChanged(payload)
       } catch {
         // The default diagnostic bridge follows the same observer isolation.
       }
@@ -206,8 +254,8 @@ class Factory {
 
   updateHistoryGroup<T>(handle: HistoryGroupHandle, mutate: () => T): T {
     return this.transact.withHistoryGroup(handle, () =>
-      runWithTransactionOwner(this.transactionOwner, () =>
-        runTransaction(() => {
+      this.events.runWithTransactionOwner(this.transactionOwner, () =>
+        this.events.runTransaction(() => {
           const result = mutate()
 
           if (
@@ -250,8 +298,8 @@ class Factory {
     this.transact.start('remote')
     const reactiveBoundaryOwner = this.createRemoteReactiveBoundaryOwner()
 
-    return runWithTransactionOwner(reactiveBoundaryOwner, () =>
-      runTransaction(
+    return this.events.runWithTransactionOwner(reactiveBoundaryOwner, () =>
+      this.events.runTransaction(
         () => {
           try {
             const result = this.runSynchronousRemoteMutation(mutate)
@@ -292,10 +340,13 @@ class Factory {
           continue
         }
 
-        runWithTransactionOwner(reactiveBoundaryOwner, () =>
-          runTransaction(() => this.runSynchronousRemoteMutation(mutate), {
-            failureKind: 'handler-error'
-          })
+        this.events.runWithTransactionOwner(reactiveBoundaryOwner, () =>
+          this.events.runTransaction(
+            () => this.runSynchronousRemoteMutation(mutate),
+            {
+              failureKind: 'handler-error'
+            }
+          )
         )
         if (completedSliceIndex < mutateSlices.length - 1) {
           await settleAfterSlice(completedSliceIndex)
@@ -364,13 +415,13 @@ class Factory {
   }
 
   undo() {
-    return runWithTransactionOwner(this.transactionOwner, () =>
+    return this.events.runWithTransactionOwner(this.transactionOwner, () =>
       this.transact.undo()
     )
   }
 
   redo() {
-    return runWithTransactionOwner(this.transactionOwner, () =>
+    return this.events.runWithTransactionOwner(this.transactionOwner, () =>
       this.transact.redo()
     )
   }
@@ -389,23 +440,24 @@ class Factory {
 
   /** Lifecycle owner only, after external work has quiesced. Never canonical load. */
   resetRuntime(): void {
-    if (this.resettingRuntime) {
+    if (this.registrations.resettingRuntime) {
       throw new Error('Factory runtime reset is already active')
     }
 
     // The transaction owner rejects before any Factory registration is changed.
-    this.sharedDataChannels.assertRuntimeResetAllowed()
+    this.registrations.sharedDataChannels.assertRuntimeResetAllowed()
     this.transact.resetRuntime()
-    this.resettingRuntime = true
+    this.registrations.resettingRuntime = true
     try {
-      this.transactionReplayHandlers.clear()
-      this.transactionStatusSubscribers.clear()
-      this.commitCaptureSubscribers.clear()
-      this.sharedDeliveryBatchSubscribers.clear()
-      this.sharedPublicationSubscribers.clear()
-      this.sharedDataChannels.clear()
+      this.registrations.transactionReplayHandlers.clear()
+      this.registrations.transactionStatusSubscribers.clear()
+      this.registrations.commitCaptureSubscribers.clear()
+      this.registrations.sharedDeliveryBatchSubscribers.clear()
+      this.registrations.sharedPublicationSubscribers.clear()
+      this.registrations.sharedDataChannels.clear()
+      this.bindTransactionEvents(localEvents)
     } finally {
-      this.resettingRuntime = false
+      this.registrations.resettingRuntime = false
     }
   }
 
@@ -424,17 +476,19 @@ class Factory {
     eventName: string,
     handler: TransactionReplayHandler
   ): () => void {
-    if (this.transactionReplayHandlers.has(eventName)) {
+    if (this.registrations.transactionReplayHandlers.has(eventName)) {
       throw new Error(
         `Transaction replay handler is already registered for ${eventName}`
       )
     }
 
-    this.transactionReplayHandlers.set(eventName, handler)
+    this.registrations.transactionReplayHandlers.set(eventName, handler)
 
     return () => {
-      if (this.transactionReplayHandlers.get(eventName) === handler) {
-        this.transactionReplayHandlers.delete(eventName)
+      if (
+        this.registrations.transactionReplayHandlers.get(eventName) === handler
+      ) {
+        this.registrations.transactionReplayHandlers.delete(eventName)
       }
     }
   }
@@ -443,7 +497,7 @@ class Factory {
     event: AllEvent,
     mode: TransactionReplayMode
   ): { handled: boolean; applied: boolean } {
-    const handler = this.transactionReplayHandlers.get(event.type)
+    const handler = this.registrations.transactionReplayHandlers.get(event.type)
 
     if (!handler) {
       return { handled: false, applied: false }
@@ -461,20 +515,20 @@ class Factory {
   subscribeToTransactionStatus(
     subscriber: (payload: TransactionStatusPayload) => void
   ): () => void {
-    this.transactionStatusSubscribers.add(subscriber)
+    this.registrations.transactionStatusSubscribers.add(subscriber)
 
     return () => {
-      this.transactionStatusSubscribers.delete(subscriber)
+      this.registrations.transactionStatusSubscribers.delete(subscriber)
     }
   }
 
   subscribeToCommitCapture(
     subscriber: (payload: TransactionStatusPayload) => void
   ): () => void {
-    this.commitCaptureSubscribers.add(subscriber)
+    this.registrations.commitCaptureSubscribers.add(subscriber)
 
     return () => {
-      this.commitCaptureSubscribers.delete(subscriber)
+      this.registrations.commitCaptureSubscribers.delete(subscriber)
     }
   }
 
@@ -506,15 +560,15 @@ class Factory {
     name: SharedDataChannelName,
     channel: SharedDataChannel
   ): void {
-    this.sharedDataChannels.register(name, channel)
+    this.registrations.sharedDataChannels.register(name, channel)
   }
 
   unregisterSharedDataChannel(name: SharedDataChannelName): boolean {
-    return this.sharedDataChannels.unregister(name)
+    return this.registrations.sharedDataChannels.unregister(name)
   }
 
   hasSharedDataChannel(name: SharedDataChannelName): boolean {
-    return this.sharedDataChannels.has(name)
+    return this.registrations.sharedDataChannels.has(name)
   }
 
   createLocalSharedDataChannel(): LocalSharedDataChannel {
@@ -524,49 +578,53 @@ class Factory {
   getSharedDataChannel(
     name: SharedDataChannelName
   ): SharedDataChannel | undefined {
-    return this.sharedDataChannels.get(name)
+    return this.registrations.sharedDataChannels.get(name)
   }
 
   getSharedDataChannelStrict(name: SharedDataChannelName): SharedDataChannel {
-    return this.sharedDataChannels.import(name)
+    return this.registrations.sharedDataChannels.import(name)
   }
 
   observeSharedDataChannel<TChange = unknown>(
     name: SharedDataChannelName,
     handler: SharedDataChannelChangeHandler<TChange>
   ): () => void {
-    return this.sharedDataChannels.observe(name, handler)
+    return this.registrations.sharedDataChannels.observe(name, handler)
   }
 
   observeSharedDataChannelBatch<TChange = unknown>(
     name: SharedDataChannelName,
     handler: SharedDataChannelBatchChangeHandler<TChange>
   ): () => void {
-    return this.sharedDataChannels.observeBatch(name, handler)
+    return this.registrations.sharedDataChannels.observeBatch(name, handler)
   }
 
   subscribeToSharedDeliveryBatch(
     subscriber: SharedDeliveryBatchSubscriber
   ): () => void {
-    this.sharedDeliveryBatchSubscribers.add(subscriber)
+    this.registrations.sharedDeliveryBatchSubscribers.add(subscriber)
 
     return () => {
-      this.sharedDeliveryBatchSubscribers.delete(subscriber)
+      this.registrations.sharedDeliveryBatchSubscribers.delete(subscriber)
     }
   }
 
   subscribeToSharedPublication(
     subscriber: SharedPublicationSubscriber
   ): () => void {
-    this.sharedPublicationSubscribers.add(subscriber)
+    this.registrations.sharedPublicationSubscribers.add(subscriber)
 
     return () => {
-      this.sharedPublicationSubscribers.delete(subscriber)
+      this.registrations.sharedPublicationSubscribers.delete(subscriber)
     }
   }
 }
 
-const factory = new Factory({ bridgeToReactiveEvents: true })
+type RuntimeMeta = ImportMeta & { editorFactory?: Factory }
+const injected = (import.meta as RuntimeMeta).editorFactory
+const factory = injected ?? new Factory({ bridgeToReactiveEvents: true })
+
+injected?.bindTransactionEvents(localEvents)
 
 export default factory
 

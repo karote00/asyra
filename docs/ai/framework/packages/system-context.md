@@ -20,6 +20,8 @@ Own global runtime state for modes and interaction/system flags.
 
 ## Rules
 
+- Each `new SystemContext()` owns fresh managed property state. Supplying explicit state preserves the caller’s ownership choice. The default export remains shared.
+
 - System-context values should be deterministic and serializable where needed.
 - Registration of managed properties should be explicit.
 - App can register custom managed properties through core-exposed API.

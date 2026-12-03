@@ -21,6 +21,7 @@ export const installSelectionDefault = (
   context.privatePrerequisites.acquire('render-layer:selection-overlay', () =>
     registerTrackedRenderLayer(context, (register) => {
       registerSelectionOverlayRenderLayer(register, {
+        renderSelectionStore: context.dependencies.renderSelectionStore,
         render: context.dependencies.render,
         sceneTree: context.dependencies.sceneTree,
         systemContext: context.dependencies.systemContext,

@@ -1,9 +1,4 @@
-import {
-  Render,
-  RenderContainer,
-  RenderGraphics,
-  renderStrategyRegistry
-} from '@asyra/render'
+import { Render, RenderContainer, RenderGraphics } from '@asyra/render'
 import { RecordingRenderEngine } from '@asyra/render-engine/testing'
 import {
   createDefaultFill,
@@ -779,15 +774,15 @@ describe('vector render strategy', () => {
     appRender.mockClear()
 
     const vectorType = VECTOR_COMPONENT_DEFINITION.type
-    const previousStrategy = renderStrategyRegistry.get(vectorType)
+    const previousStrategy = render.strategies.get(vectorType)
 
     if (previousStrategy) {
-      renderStrategyRegistry.unregister(vectorType)
+      render.strategies.unregister(vectorType)
     }
 
     const strategy = vi.fn(VECTOR_RENDER_STRATEGY)
 
-    renderStrategyRegistry.register(vectorType, strategy)
+    render.strategies.register(vectorType, strategy)
 
     const createVector = (
       id: string,
@@ -884,9 +879,9 @@ describe('vector render strategy', () => {
       render.flushFrame()
       expect(appRender).toHaveBeenCalledTimes(2)
     } finally {
-      renderStrategyRegistry.unregister(vectorType)
+      render.strategies.unregister(vectorType)
       if (previousStrategy) {
-        renderStrategyRegistry.register(vectorType, previousStrategy)
+        render.strategies.register(vectorType, previousStrategy)
       }
 
       render.dispose()

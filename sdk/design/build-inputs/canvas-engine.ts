@@ -78,7 +78,11 @@ async function releaseRuntime(target: HTMLCanvasElement) {
 
 export async function start(
   target: HTMLCanvasElement,
-  options: { document?: unknown; disabledFeatures: Set<string> }
+  options: {
+    document?: unknown
+    disabledFeatures: Set<string>
+    acceptsShortcut(event: KeyboardEvent): boolean
+  }
 ): Promise<
   DesignTools & {
     destroy(): Promise<void>
@@ -216,6 +220,7 @@ export async function start(
       throw new Error('Renderer did not bind the requested canvas')
     }
 
+    core.setupInputSystem(target, target)
     observer = new globalThis.ResizeObserver(() => {
       if (
         active &&
@@ -331,6 +336,10 @@ export async function start(
     target.addEventListener(
       'keydown',
       (event) => {
+        if (!options.acceptsShortcut(event)) {
+          return
+        }
+
         if (event.key === 'Escape') {
           cancel()
         }

@@ -18,6 +18,7 @@ import {
 import { EventTypes } from '../types.js'
 import {
   getTransactionOwner,
+  runWithTransactionOwner,
   type TransactionOwner
 } from '../transaction-owner.js'
 import {
@@ -37,8 +38,9 @@ export const renderIsReady = () => {
   })
 }
 
-export const fileLoadComplete = () => {
+export const fileLoadComplete = (projectionOwner?: symbol) => {
   publishEvent({
+    projectionOwner,
     type: EventTypes.FILE_LOAD_COMPLETE
   })
 }
@@ -416,19 +418,28 @@ export function runTransaction<T>(
   callback: () => T | Promise<T>,
   options: RunTransactionOptions = {}
 ) {
+  const owner = getTransactionOwner()
+
   startTransaction()
   try {
     const result = callback()
 
     if (isPromiseLike(result)) {
+      const settle = (complete: () => void) =>
+        owner ? runWithTransactionOwner(owner, complete) : complete()
+
       return result.then(
         (value) => {
-          endTransaction()
+          settle(() => endTransaction())
 
           return value
         },
         (error: unknown) => {
-          rollbackTransaction(toTransactionFailure(error, options.failureKind))
+          settle(() =>
+            rollbackTransaction(
+              toTransactionFailure(error, options.failureKind)
+            )
+          )
           throw error
         }
       )
@@ -523,7 +534,10 @@ export const redoWithRenderPolicy = (
 ): Promise<void> => runHistoryWithRenderPolicy('redo', options)
 
 // Renderer events - published by render engine adapter
-export const renderPointerHover = (payload: string | RenderPointerPayload) => {
+export const renderPointerHover = (
+  payload: string | RenderPointerPayload,
+  interactionOwner?: symbol
+) => {
   const resolved: RenderPointerPayload =
     typeof payload === 'string'
       ? {
@@ -535,12 +549,16 @@ export const renderPointerHover = (payload: string | RenderPointerPayload) => {
       : payload
 
   publishEvent({
+    interactionOwner,
     type: EventTypes.POINTER_HOVER,
     payload: resolved
   })
 }
 
-export const renderPointerLeave = (payload: string | RenderPointerPayload) => {
+export const renderPointerLeave = (
+  payload: string | RenderPointerPayload,
+  interactionOwner?: symbol
+) => {
   const resolved: RenderPointerPayload =
     typeof payload === 'string'
       ? {
@@ -552,45 +570,62 @@ export const renderPointerLeave = (payload: string | RenderPointerPayload) => {
       : payload
 
   publishEvent({
+    interactionOwner,
     type: EventTypes.POINTER_LEAVE,
     payload: resolved
   })
 }
 
-export const renderPointerDown = (payload: RenderPointerPayload) => {
+export const renderPointerDown = (
+  payload: RenderPointerPayload,
+  interactionOwner?: symbol
+) => {
   publishEvent({
+    interactionOwner,
     type: EventTypes.POINTER_DOWN,
     payload
   })
 }
 
-export const renderPointerMove = (payload: RenderPointerPayload) => {
+export const renderPointerMove = (
+  payload: RenderPointerPayload,
+  interactionOwner?: symbol
+) => {
   publishEvent({
+    interactionOwner,
     type: EventTypes.POINTER_MOVE,
     payload
   })
 }
 
-export const renderPointerUp = (payload: RenderPointerPayload) => {
+export const renderPointerUp = (
+  payload: RenderPointerPayload,
+  interactionOwner?: symbol
+) => {
   publishEvent({
+    interactionOwner,
     type: EventTypes.POINTER_UP,
     payload
   })
 }
 
 export const renderPointerCaptureStart = (
-  payload: RenderPointerCapturePayload
+  payload: RenderPointerCapturePayload,
+  interactionOwner?: symbol
 ) => {
   publishEvent({
+    interactionOwner,
     type: EventTypes.POINTER_CAPTURE_START,
     payload
   })
 }
 
 export const renderPointerCaptureEnd = (
-  payload: RenderPointerCapturePayload
+  payload: RenderPointerCapturePayload,
+  interactionOwner?: symbol
 ) => {
   publishEvent({
+    interactionOwner,
     type: EventTypes.POINTER_CAPTURE_END,
     payload
   })

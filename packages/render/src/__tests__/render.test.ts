@@ -9,7 +9,6 @@ import {
   SceneElement
 } from '../types.js'
 import { RenderContainer, RenderGraphics } from '../types/render-object.js'
-import renderStrategyRegistry from '../registries/render-strategy.js'
 
 describe('Render', () => {
   let render: Render
@@ -417,10 +416,10 @@ describe('Render', () => {
       y: 0
     } as unknown as RenderContainerData)
 
-    renderStrategyRegistry.register('throwing-test-vector', () => {
+    render.strategies.register('throwing-test-vector', () => {
       throw new Error('invalid vector topology')
     })
-    renderStrategyRegistry.register('safe-test-rect', (graphic, data) => {
+    render.strategies.register('safe-test-rect', (graphic, data) => {
       graphic.rect(0, 0, data.width, data.height).fill(0xff00ff)
     })
 
@@ -452,8 +451,8 @@ describe('Render', () => {
     expect(render.getElementById('good-rect')?.visible).toBe(true)
     expect(errorSpy).toHaveBeenCalledTimes(1)
 
-    renderStrategyRegistry.unregister('throwing-test-vector')
-    renderStrategyRegistry.unregister('safe-test-rect')
+    render.strategies.unregister('throwing-test-vector')
+    render.strategies.unregister('safe-test-rect')
     errorSpy.mockRestore()
   })
 
@@ -1470,8 +1469,8 @@ describe('Render', () => {
       height: 60
     } as unknown as RenderElementData
 
-    renderStrategyRegistry.register(vectorData.type, vectorStrategy)
-    renderStrategyRegistry.register(rectangleData.type, rectangleStrategy)
+    render.strategies.register(vectorData.type, vectorStrategy)
+    render.strategies.register(rectangleData.type, rectangleStrategy)
 
     try {
       render.addElement(vectorData)
@@ -1482,8 +1481,8 @@ describe('Render', () => {
       expect(rectangleStrategy).toHaveBeenCalledTimes(1)
       expect(rectangleStrategy.mock.calls[0]?.[1]).toBe(rectangleData)
     } finally {
-      renderStrategyRegistry.unregister(vectorData.type)
-      renderStrategyRegistry.unregister(rectangleData.type)
+      render.strategies.unregister(vectorData.type)
+      render.strategies.unregister(rectangleData.type)
     }
   })
 
@@ -1527,7 +1526,8 @@ describe('Render', () => {
           operation.type === 'draw' ? [operation.command.operations] : []
         )
 
-    renderStrategyRegistry.register(strategyType, strategy)
+    render.strategies.register(strategyType, strategy)
+    freshRender.strategies.register(strategyType, strategy)
 
     try {
       await render.init(100, 100, 0)
@@ -1558,7 +1558,7 @@ describe('Render', () => {
       expect(deltaDrawOperations).toEqual(freshDrawOperations)
       expect(deltaDrawOperations).toHaveLength(1)
     } finally {
-      renderStrategyRegistry.unregister(strategyType)
+      render.strategies.unregister(strategyType)
     }
   })
 

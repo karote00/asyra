@@ -2,6 +2,7 @@ import { BehaviorSubject } from 'rxjs'
 import { ComputedAttrs, MIXED_STRING } from '@asyra/utils'
 import * as lodashModule from 'lodash'
 import {
+  PropertyRegistry,
   propertyRegistry,
   PropertyValue,
   PropertyComputeContext,
@@ -17,36 +18,38 @@ const lodash =
 const { isEqual } = lodash
 
 class UIContext {
+  constructor(readonly registry = new PropertyRegistry()) {}
+
   registerProperty<
     T extends PropertyValue,
     TElementData extends object = Record<never, never>
   >(key: string, config: PropertyRegistration<T, TElementData>): void {
-    propertyRegistry.register<T, TElementData>(key, config)
+    this.registry.register<T, TElementData>(key, config)
   }
 
   get<T extends PropertyValue>(key: string): T | undefined {
-    return propertyRegistry.get<T>(key)
+    return this.registry.get<T>(key)
   }
 
   set<T extends PropertyValue>(key: string, value: T): void {
-    propertyRegistry.set<T>(key, value)
+    this.registry.set<T>(key, value)
   }
 
   getSubject<T extends PropertyValue>(
     key: string
   ): BehaviorSubject<T> | undefined {
-    return propertyRegistry.getSubject(key) as BehaviorSubject<T> | undefined
+    return this.registry.getSubject(key) as BehaviorSubject<T> | undefined
   }
 
   onChange<T extends PropertyValue>(
     key: string,
     callback: (value: T) => void
   ): () => void {
-    return propertyRegistry.onChange(key, callback)
+    return this.registry.onChange(key, callback)
   }
 
   recomputeSelectionProperties(context: PropertyComputeContext): void {
-    const keys = propertyRegistry.getSelectionTriggeredKeys()
+    const keys = this.registry.getSelectionTriggeredKeys()
 
     if (keys.length === 0) {
       return
@@ -60,7 +63,7 @@ class UIContext {
       const nextValue = this.computePropertyValue(key, context)
 
       if (nextValue !== SKIP_UPDATE) {
-        propertyRegistry.set(key, nextValue as PropertyValue)
+        this.registry.set(key, nextValue as PropertyValue)
       }
     })
   }
@@ -69,7 +72,7 @@ class UIContext {
     key: string,
     context: PropertyComputeContext
   ): PropertyValue | typeof SKIP_UPDATE {
-    const registration = propertyRegistry.getRegistration(key)
+    const registration = this.registry.getRegistration(key)
 
     if (!registration) {
       return SKIP_UPDATE
@@ -107,7 +110,7 @@ class UIContext {
   }
 }
 
-const uiContext = new UIContext()
+const uiContext = new UIContext(propertyRegistry)
 
 export default uiContext
 export { UIContext }

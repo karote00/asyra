@@ -234,3 +234,32 @@ extension actions, settings with erased field schemas, and keyed fill and stroke
 | Element reads and writes | Computed fields, high-level geometry and text edits, and bounded design-context columns each follow their own owner. An arbitrary element ID cannot determine which installed node is present. |
 | Common APIs and observations | Use registered element types, vector record fields, snapshot keys, raw tool IDs and per-editor feature IDs where the SDK owns the source. Custom data sources supplied to a reader or inspection adapter own their data. |
 | Host, storage and user values | DOM targets, room and storage keys, record IDs, render layer names registered at runtime, CSS cursors and colors, text, names and opaque metadata are supplied by the host or document. |
+
+## Shared workspace customization
+
+Both container SDKs own reversible command, shortcut, tool and extension
+lifetimes. The Input System owns keyboard dispatch. Native tools keep their
+App policy. Contributions supply data, callbacks and presentation only.
+A failed install rolls back the whole contribution. Dispose views before
+their session, and restore registrations after replacement without sharing
+any active tool or callback with another editor. Keep raw canvas and base
+Canvas contracts unchanged.
+
+Node schemas enter the native App registry at startup. Only data enters
+documents. Mount interactive views for visible registered nodes, derive their
+positions from App viewport and geometry, and send field edits through the
+App commands. Host controls own their events. The workspace keeps the rest.
+Verify packed consumers for key hints, tool dispatch, ordering, disposal,
+collisions, interactive fields, history and visibility. No release or merge.
+
+### React workspace composition
+
+The React entry maps direct Node children (including fragments) to initial
+native schemas. A keyed workspace change opens a new catalog. After readiness
+the nearest editor supplies selection observations, native registrations and
+slot targets. Toolbar and Properties render in their parent DOM order, including
+siblings under the matching editor provider. Buttons use native focus and command
+bindings. Popup, context menu and node portals stay under caller providers. Conditional tools,
+actions, shortcut overrides and extensions unwind on removal. Verify both
+installed SDKs together in Strict Mode, including instance isolation, live
+context, field changes, Undo, and disposal. Keep raw SDK imports React-free.

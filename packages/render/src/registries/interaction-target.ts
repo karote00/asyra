@@ -38,7 +38,7 @@ const resolveSpacePoint = (
   return space === 'workspace' ? positions.workspace : positions.canvas
 }
 
-class InteractionTargetRegistry {
+export class InteractionTargetRegistry {
   private targets = new MapRegistry<string, StoredTarget>()
 
   private order = 0

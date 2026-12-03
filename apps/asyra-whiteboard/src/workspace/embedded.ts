@@ -1,3 +1,4 @@
+import { TOOL_SHORTCUTS } from '../config/shortcuts'
 import { readInspectorValue, observeInspectorValue } from './inspector'
 import type { InspectorField } from '../init/inspector-properties'
 import { saveStatusMessage } from '../persistence/save-state'
@@ -337,6 +338,59 @@ export async function mountEmbedded(
       admit()
 
       return structuredClone(session.projection.get(id))
+    },
+
+    getToolShortcuts() {
+      admit()
+
+      return { ...TOOL_SHORTCUTS }
+    },
+
+    getViewport() {
+      admit()
+
+      return {
+        position: { ...controller.get('camera') },
+        scale: controller.get('zoom')
+      }
+    },
+
+    getVisibleNodes(
+      bounds: { x: number; y: number; width: number; height: number },
+      types: readonly string[]
+    ) {
+      admit()
+      const candidates = session.core.getElementIdsInBounds(bounds)
+      const result = []
+
+      for (const id of session.projection
+        .sortForPicking(candidates)
+        .reverse()) {
+        const node = session.projection.worldNodes.get(id)
+
+        if (
+          node &&
+          node.opacity > 0 &&
+          types.includes(node.nodeType) &&
+          session.core.getElementMetadata(id)?.visible !== false
+        ) {
+          result.push(structuredClone(node))
+        }
+      }
+
+      return result
+    },
+
+    observeViewport(listener: () => void) {
+      return subscribe(() => {
+        const pan = controller.subscribe('camera', listener)
+        const zoom = controller.subscribe('zoom', listener)
+
+        return () => {
+          pan()
+          zoom()
+        }
+      })
     },
 
     getIds() {

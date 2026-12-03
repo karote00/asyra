@@ -15,6 +15,17 @@ property controls that Design exposes, follow the [Design app contracts](../apps
 
 For inspector customization, see [how to insert a control between X and Y](../../../sdk/design/README.md#insert-a-control-between-x-and-y) and the [row composition contract](plans/canvas-embedding-plan.md#compose-inspector-row-items).
 
+## History and keyboard ownership
+
+Design and Whiteboard accept an optional Factory at mount. The injected
+instance owns the actual journal. The workspace binds its event bus before
+Core construction. Omitting the option creates one independent owner per
+editor. Sharing is permitted and can redirect replay or retire a sibling's
+history. Document that risk in both package guides. Shortcut handlers, overrides, exclusions and observers
+belong to the editor and persist across workspace generations. Verify these
+contracts with `fixtures/canvas/__tests__/mixed-workspaces.test.mjs` after
+building both SDKs and the Framework packages.
+
 ## UI ownership and debugging
 
 The [app row registry](../../../apps/asyra-design/src/properties/inspector-registry.ts)
@@ -101,3 +112,12 @@ provider failures and the five role journeys. The
 The [release group](../../../release-configs/sdk/whiteboard.json) selects only
 Whiteboard at 0.1.0 with no prerequisite SDK packages. Registry publication is a
 separate authorized operation; this implementation does not publish anything.
+
+## Shared extension ownership
+
+Both container facades compile the same command, presentation and node-view
+sources in `sdk/shared`. The workspace provides the active Input System,
+schema, geometry and edit commands. Installation is scoped to an editor.
+Document replacement reattaches the view without creating a second command
+registry. Verify the guide examples and lifecycle via the
+[shared consumer tests](../../../fixtures/canvas/__tests__/customization.test.mjs).

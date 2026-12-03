@@ -1,11 +1,37 @@
 import type { BoardValues, Point } from './model'
 
 /** Project a center ray onto the actual local outline, not its bounding box. */
-export function connectionBoundary(node: BoardValues, point: Point): Point {
+export function connectionBoundary(
+  node: BoardValues,
+  point: Point,
+  polygon?: readonly (readonly [number, number])[]
+): Point {
   const w = node.width / 2,
     h = node.height / 2
   const dx = point.x - w,
     dy = point.y - h
+
+  if (polygon) {
+    let t = Infinity
+
+    for (const [index, [u, v]] of polygon.entries()) {
+      const [a, b] = polygon[(index + 1) % polygon.length] as readonly [
+        number,
+        number
+      ]
+      const ex = (a - u) * node.width,
+        ey = (b - v) * node.height
+      const distance =
+        ((u * node.width - w) * ey - (v * node.height - h) * ex) /
+        (dx * ey - dy * ex)
+
+      if (distance > 0) {
+        t = Math.min(t, distance)
+      }
+    }
+
+    return { x: w + t * dx, y: h + t * dy }
+  }
 
   if (node.kind === 'ellipse') {
     const scale = 1 / Math.hypot(dx / w, dy / h)

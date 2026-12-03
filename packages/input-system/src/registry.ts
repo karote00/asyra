@@ -1,4 +1,4 @@
-import { MapRegistry } from '@asyra/utils'
+import { InputType, MapRegistry } from '@asyra/utils'
 import { InputEventCombo } from './event-mappings.js'
 
 export class InputSystemRegistry {
@@ -32,6 +32,19 @@ export class InputSystemRegistry {
    */
   getEventNames(): string[] {
     return this.mappings.keys()
+  }
+
+  getKeyboardBindings() {
+    return this.mappings.entries().flatMap(([eventName, combos]) =>
+      combos
+        .filter((combo) => combo.type === InputType.KEYBOARD)
+        .map((combo) => ({
+          eventName,
+          keys: [...combo.keys],
+          modifiers: [...(combo.modifiers ?? [])],
+          mode: combo.keyboardMode ?? 'chord'
+        }))
+    )
   }
 
   /**

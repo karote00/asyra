@@ -7,4 +7,5 @@ import { initInputSystemSubscribe } from './subscribe.js'
 initInputSystemSubscribe()
 
 export { InputSystem, InputSystemRegistry, InputEventCombo, keyMap }
+export { requestInputAttachment } from './subscribe.js'
 export default inputSystem

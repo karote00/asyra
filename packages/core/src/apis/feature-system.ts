@@ -1,11 +1,8 @@
-/**
- * Feature System APIs exposed at core level
- */
+import type { FeatureSystem } from '@asyra/feature-system'
 
-import { initFeatureSystem } from '../feature-integration.js'
-
-export const FeatureSystemAPIs = {
-  initFeatureSystem
-}
-
-export const createFeatureSystemAPIs = () => FeatureSystemAPIs
+export const createFeatureSystemAPIs = (features: FeatureSystem) => ({
+  initFeatureSystem: features.setCorePackages,
+  getSessionManager: features.getSessionManager,
+  invokeFeatureTask: features.invokeFeatureTask,
+  cancelFeatureTask: features.cancelFeatureTask
+})

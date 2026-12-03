@@ -108,7 +108,10 @@ export function installAnalysisFeature(
     exclusive: true,
     api,
 
-    task: (input: unknown, { signal }) => {
+    task: (
+      input: unknown,
+      { signal }
+    ): Promise<AnalysisResult | EtchingRun | OpticalRun | WaferRun> => {
       if (
         service.isRunning() ||
         etching.running ||

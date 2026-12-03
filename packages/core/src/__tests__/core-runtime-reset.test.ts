@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { eventRegistry } from '@asyra/reactive-events'
+import * as sharedFeatures from '@asyra/feature-system'
 import { Core } from '../core.js'
 import { DataChannelObserverRegistry } from '../data-channel-observer.js'
 
@@ -73,6 +74,7 @@ const createFixture = () => {
     dispose: reset('ordinary-render-dispose')
   }
   const core = new Core({
+    featureSystem: sharedFeatures,
     inputSystem: input as never,
     factory: factory as never,
     render: render as never,

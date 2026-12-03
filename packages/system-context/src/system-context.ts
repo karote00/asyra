@@ -1,5 +1,5 @@
 import { createAllAPIs } from './apis/index.js'
-import { managedPropertyState } from './states/index.js'
+import { ManagedPropertyState, managedPropertyState } from './states/index.js'
 import {
   HandlerDeps,
   SystemContextAPIs,
@@ -30,7 +30,11 @@ export class SystemContext implements SystemContextAPIs {
 
   saveManagedProperties!: ManagedPropertyStateAPIs['saveManagedProperties']
 
-  constructor(private readonly deps: HandlerDeps) {
+  constructor(
+    private readonly deps: HandlerDeps = {
+      managedPropertyState: new ManagedPropertyState()
+    }
+  ) {
     const apis = createAllAPIs(deps)
 
     Object.assign(this, apis)

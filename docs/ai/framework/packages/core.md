@@ -7,6 +7,14 @@ System orchestrator and lifecycle coordinator.
 ## Owns
 
 - framework startup and dependency wiring
+- System properties resolve through the injected System Context. Canvas
+  attachment uses a targeted, synchronous watched-element event.
+- Construct each independent editor with distinct Factory, Props, Scene Tree,
+  Selection, System Context, Render and Input System instances. Wire Scene Tree
+  to the same Props instance. Core supplies local Feature System, UI Context,
+  custom event and data channel registries unless explicitly injected.
+  The exported Core uses shared package defaults. Sharing dependencies shares
+  their state. App module state and component schemas are separate concerns.
 - optional app-owned collaboration-session lifecycle ordering through a
   package-neutral bridge
 - renderer/read-only load-source integration entrypoints
@@ -212,7 +220,9 @@ complete runtime replacement.
   entry, even if renderer initialization later rejects
 - validate every declared registration relation before renderer side effects
 - `destroy()` disposes the registered collaboration session before the
-  renderer; `destroyRenderer()` remains a renderer-only compatibility surface.
+  renderer. It detaches browser input before removing the renderer so detached
+  canvases cannot consume sibling key events. `destroyRenderer()` remains a
+  renderer-only compatibility surface.
   Neither reopens composition
 
 2. Registration composition contract

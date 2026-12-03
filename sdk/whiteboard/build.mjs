@@ -1,3 +1,4 @@
+import { transformWithEsbuild } from 'vite'
 import { buildWorkspace } from '@asyra/asyra-whiteboard/sdk-build'
 import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -34,6 +35,11 @@ const output = path.join(staging, 'dist')
 
 try {
   compile('tsconfig.workspace.json')
+  execFileSync(
+    process.execPath,
+    [tsc, '-p', path.resolve(root, '../shared'), '--outDir', output],
+    { stdio: 'inherit' }
+  )
   await buildWorkspace(
     output,
     path.join(root, 'build-inputs/workspace.ts'),
@@ -52,9 +58,30 @@ try {
     })
   )
   compile(project)
+  const loader = [
+    'index.js',
+    'workspace.js',
+    'workspace-host.js',
+    'commands.js',
+    'command-button.js',
+    'customization.js',
+    'node-views.js'
+  ]
+
+  for (const file of loader) {
+    const destination = path.join(output, file)
+    const { code } = await transformWithEsbuild(
+      await readFile(destination, 'utf8'),
+      file,
+      { minify: true, target: 'es2022' }
+    )
+
+    await writeFile(destination, code)
+  }
+
   for (const files of [
-    ['index.js', 'workspace.js', 'workspace-host.js'],
-    ['react.js', 'react-scope.js']
+    loader,
+    ['react.js', 'react-scope.js', 'react-composition.js', 'react-controls.js']
   ]) {
     const bytes = (
       await Promise.all(

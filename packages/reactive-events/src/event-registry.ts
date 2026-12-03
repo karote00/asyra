@@ -40,6 +40,7 @@ export type EventRegistrations<TDefinitions extends EventDefinitionsMap> = {
 
 /** Custom event shape - extends base for dynamic user events */
 interface CustomEventShape {
+  eventOwner?: symbol
   type: string
   payload?: unknown
   options?: unknown
@@ -62,75 +63,102 @@ interface CustomEventShape {
  * ```
  */
 
-export const eventRegistry = {
-  register<TPayload = unknown, TOptions = unknown>(
-    event: string | EventDefinition<TPayload, TOptions>
-  ): EventRegistration<TPayload, TOptions> {
-    const eventName = getEventName(event)
-    const registration: EventRegistration<TPayload, TOptions> = {
-      eventName,
+export const createEventRegistry = () => makeRegistry(true)
 
-      publish(payload?: TPayload, options?: TOptions) {
-        const event: Record<string, unknown> = { type: eventName }
+function makeRegistry(scoped = false) {
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous event payload/options */
+  const registry = new MapRegistry<string, EventRegistration<any, any>>()
 
-        if (payload !== undefined) {
-          event.payload = payload
-        }
+  const registerInRegistry = <TPayload, TOptions>(
+    eventName: string,
+    registration: EventRegistration<TPayload, TOptions>
+  ): EventRegistration<TPayload, TOptions> => {
+    return registry.register(eventName, registration, {
+      duplicateErrorMessage: `Event "${eventName}" is already registered`
+    }) as EventRegistration<TPayload, TOptions>
+  }
 
-        if (options !== undefined) {
-          event.options = options
-        }
+  return {
+    register<TPayload = unknown, TOptions = unknown>(
+      event: string | EventDefinition<TPayload, TOptions>
+    ): EventRegistration<TPayload, TOptions> {
+      const eventName = getEventName(event)
+      // A successor must not replay the previous registration's last event.
+      const owner = scoped ? Symbol(eventName) : undefined
+      const registration: EventRegistration<TPayload, TOptions> = {
+        eventName,
 
-        publishEvent(event as unknown as AllEvent)
-      },
+        publish(payload?: TPayload, options?: TOptions) {
+          const event: Record<string, unknown> = { type: eventName }
 
-      subscribe(
-        handler: (payload?: TPayload, options?: TOptions) => void
-      ): Subscription {
-        return subscribeToEvents((e: AllEvent) => {
-          if (e.type === eventName) {
-            const custom = e as CustomEventShape
-
-            handler(
-              custom.payload as TPayload | undefined,
-              custom.options as TOptions | undefined
-            )
+          if (owner) {
+            event.eventOwner = owner
           }
-        })
+
+          if (payload !== undefined) {
+            event.payload = payload
+          }
+
+          if (options !== undefined) {
+            event.options = options
+          }
+
+          publishEvent(event as unknown as AllEvent)
+        },
+
+        subscribe(
+          handler: (payload?: TPayload, options?: TOptions) => void
+        ): Subscription {
+          return subscribeToEvents((e: AllEvent) => {
+            if (
+              e.type === eventName &&
+              (e as CustomEventShape).eventOwner === owner
+            ) {
+              const custom = e as CustomEventShape
+
+              handler(
+                custom.payload as TPayload | undefined,
+                custom.options as TOptions | undefined
+              )
+            }
+          })
+        }
       }
+
+      return registerInRegistry(eventName, registration)
+    },
+
+    get<TPayload = unknown, TOptions = unknown>(
+      event: string | EventDefinition<TPayload, TOptions>
+    ): EventRegistration<TPayload, TOptions> | undefined {
+      const eventName = getEventName(event)
+
+      return registry.get(eventName) as EventRegistration<TPayload, TOptions>
+    },
+
+    has(event: string | EventDefinition): boolean {
+      const eventName = getEventName(event)
+
+      return registry.has(eventName)
+    },
+
+    unregister(event: string | EventDefinition): boolean {
+      const eventName = getEventName(event)
+
+      return registry.delete(eventName)
+    },
+
+    getRegisteredEvents(): string[] {
+      return registry.keys()
+    },
+
+    clear(): void {
+      registry.clear()
     }
-
-    return registerInRegistry(eventName, registration)
-  },
-
-  get<TPayload = unknown, TOptions = unknown>(
-    event: string | EventDefinition<TPayload, TOptions>
-  ): EventRegistration<TPayload, TOptions> | undefined {
-    const eventName = getEventName(event)
-
-    return registry.get(eventName) as EventRegistration<TPayload, TOptions>
-  },
-
-  has(event: string | EventDefinition): boolean {
-    const eventName = getEventName(event)
-
-    return registry.has(eventName)
-  },
-
-  unregister(event: string | EventDefinition): boolean {
-    const eventName = getEventName(event)
-
-    return registry.delete(eventName)
-  },
-
-  getRegisteredEvents(): string[] {
-    return registry.keys()
-  },
-
-  clear(): void {
-    registry.clear()
   }
 }
+
+export const eventRegistry = makeRegistry()
 
 export const defineEvent = <TPayload = unknown, TOptions = unknown>(
   eventName: string
@@ -155,16 +183,4 @@ export const registerEventDefinitions = <
 
 const getEventName = (event: string | EventDefinition): string => {
   return typeof event === 'string' ? event : event.eventName
-}
-
-/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous event payload/options */
-const registry = new MapRegistry<string, EventRegistration<any, any>>()
-
-const registerInRegistry = <TPayload, TOptions>(
-  eventName: string,
-  registration: EventRegistration<TPayload, TOptions>
-): EventRegistration<TPayload, TOptions> => {
-  return registry.register(eventName, registration, {
-    duplicateErrorMessage: `Event "${eventName}" is already registered`
-  }) as EventRegistration<TPayload, TOptions>
 }

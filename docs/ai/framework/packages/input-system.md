@@ -1,5 +1,14 @@
 # Package: @asyra/input-system
 
+## Instance ownership
+
+Core routes watched-element changes synchronously to the requested Input
+System. The request expires after dispatch. An optional keyboard target can
+cover a larger editor surface. With a scoped Render the watched element is
+the default target. Keyboard ownership follows the closest registered surface
+in the composed event path. Capture follows the Render interaction owner.
+Detaching removes these associations and restores temporary focusability.
+
 ## Responsibility
 
 Normalize raw keyboard/mouse/pointer input into framework input events.
@@ -78,6 +87,21 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
 - Core visual startup retains the typed watched-element event route. DOM-neutral
   import/construction is not a public Headless Core or Core Kernel guarantee.
 
+## Editor shortcut registrations
+
+`InputSystem.shortcuts.api` manages editor-owned physical chords above the
+App's keyboard mappings. Both SDKs expose its register, override, unregister,
+query, listener and reset operations. A host handler consumes one keydown and
+the matching release. A suppression leaves the browser action available.
+Independent removal handles can be disposed out of order. Modifier matching
+is exact. Mod expands to Ctrl and Meta. A batch validates before any write.
+
+`InputSystemRegistry.getKeyboardBindings()` returns detached App registration
+metadata without callbacks. It does not infer commands from held key lists.
+The SDK keeps the host registry for the logical editor lifetime. New document
+generations attach their own input mappings. Teardown removes their mappings
+and the final editor disposal releases all host commands and listeners.
+
 ## Extension Points
 
 - key-combination registration
@@ -97,6 +121,14 @@ owned listener removal, clears timers/transient state and removes input mapping
 registrations. Cleanup failure is reported to Core, preventing successful
 reconstruction. Other instances are unaffected. Ordinary reset/dispose retain
 their attachment semantics; the App must not enumerate private listeners.
+
+## Workspace tool input
+
+The instance binding supplies the existing chord normalizer for semantic
+command conflicts and a scoped primary pointer gesture binding. Only the
+active tool claims gestures beginning on its surface. Capture loss, blur,
+tool changes and teardown cancel a pending gesture once. The workspace
+maps surface coordinates through its viewport and owns tool callbacks.
 
 ## Validation Checklist
 

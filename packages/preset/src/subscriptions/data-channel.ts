@@ -1,11 +1,8 @@
 import {
   defineDataChannelObserver,
   EventTypes,
-  propertyRegistry,
-  renderSceneTreeStore,
-  renderSelectionStore,
+  renderSceneTreeStore as defaultRenderSceneTree,
   subscribeToSynchronousEvent,
-  uiContext,
   subscribeToFileLoadComplete,
   type DataChannelObserverRegistration,
   type SelectElementsEvent,
@@ -38,6 +35,7 @@ import {
 } from '@asyra/utils'
 import type {
   AllEvent,
+  FileLoadCompleteEvent,
   SceneTreeChangedEvent,
   UpdateComputedDataBatchEvent,
   UpdateComputedDataEvent,
@@ -90,7 +88,8 @@ const recordRenderProjectionOutcome = (outcome: unknown) => {
 }
 
 const getMatchingPropertiesForSceneTreeChange = (
-  change: SceneTreeChange
+  change: SceneTreeChange,
+  propertyRegistry: PresetDependencies['uiContext']['registry']
 ): string[] => {
   if (change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA) {
     const rawChange = change as UpdateElementDataChange
@@ -165,7 +164,10 @@ const getMatchingPropertiesForSceneTreeChange = (
 }
 
 // Render observers keep render-internal stores in sync with shared channel changes.
-const updateRenderSceneTree = (change: SceneTreeChange) => {
+const updateRenderSceneTree = (
+  change: SceneTreeChange,
+  renderSceneTreeStore: typeof defaultRenderSceneTree
+) => {
   switch (change.action) {
     case SCENE_TREE_ACTIONS.ADD_ELEMENT: {
       const { data, parentId, index } = change as AddRemoveElementChange
@@ -376,7 +378,7 @@ export const projectLocalComputedEventToRender = (
   const change = toLocalComputedSceneTreeChange(event)
 
   if (change) {
-    return updateRenderSceneTree(change)
+    return updateRenderSceneTree(change, defaultRenderSceneTree)
   }
 }
 
@@ -405,7 +407,10 @@ const toLocalComputedProjectionEvent = (
     | UpdateComputedDataPatchEvent
 }
 
-const updateRenderSceneTreeBatch = (changes: readonly SceneTreeChange[]) => {
+const updateRenderSceneTreeBatch = (
+  changes: readonly SceneTreeChange[],
+  renderSceneTreeStore: typeof defaultRenderSceneTree
+) => {
   let changeIndex = 0
 
   while (changeIndex < changes.length) {
@@ -413,7 +418,7 @@ const updateRenderSceneTreeBatch = (changes: readonly SceneTreeChange[]) => {
     const firstAddition = toRenderElementAddition(change)
 
     if (!firstAddition) {
-      updateRenderSceneTree(change)
+      updateRenderSceneTree(change, renderSceneTreeStore)
       changeIndex += 1
       continue
     }
@@ -440,7 +445,10 @@ const updateRenderSceneTreeBatch = (changes: readonly SceneTreeChange[]) => {
 }
 
 // Render selection mirror used by overlay/render behavior.
-const updateRenderSelection = (change: SelectionChange) => {
+const updateRenderSelection = (
+  change: SelectionChange,
+  renderSelectionStore: PresetDependencies['renderSelectionStore']
+) => {
   switch (change.action) {
     case SelectionActions.SELECT_ELEMENTS:
     case SelectionActions.DESELECT_ELEMENTS:
@@ -456,13 +464,6 @@ const updateRenderSelection = (change: SelectionChange) => {
       break
   }
 }
-
-// Data-channel observer definitions for render defaults.
-const renderSelectionDataChannelObserver = defineDataChannelObserver({
-  name: 'preset.render.selection',
-  channel: SharedDataChannelNames.SELECTION,
-  onChange: updateRenderSelection
-})
 
 // Read current selected IDs from selection runtime (single source of truth).
 const getSelectedIds = (
@@ -610,15 +611,16 @@ const syncElementSelectionAndDerived = (
 ) => {
   const selectedIds = getSelectedIds(core, SelectionChannels.ELEMENT)
 
-  uiContext.set('elementSelection', selectedIds)
-  uiContext.recomputeSelectionProperties(
+  deps.uiContext.set('elementSelection', selectedIds)
+  deps.uiContext.recomputeSelectionProperties(
     buildSelectionContext(deps, selectedIds)
   )
 }
 
 const syncSelectionOnElementRemovals = (
   core: PresetCoreAPIs,
-  removedIds: readonly string[]
+  removedIds: readonly string[],
+  deps: PresetDependencies
 ): boolean => {
   const selection = core.getSelection(SelectionChannels.ELEMENT)
 
@@ -645,18 +647,21 @@ const syncSelectionOnElementRemovals = (
 
   selection.select(next)
   selection.cleanChanges()
-  renderSelectionStore.updateSelection(SelectionChannels.ELEMENT)
+  deps.renderSelectionStore.updateSelection(SelectionChannels.ELEMENT)
 
   return true
 }
 
 // Sync vector point/segment selection mirrors for UI consumers.
-const syncVectorSelections = (core: PresetCoreAPIs) => {
-  uiContext.set(
+const syncVectorSelections = (
+  core: PresetCoreAPIs,
+  deps: PresetDependencies
+) => {
+  deps.uiContext.set(
     'vectorPointSelection',
     getSelectedIds(core, SelectionChannels.VECTOR_POINT)
   )
-  uiContext.set(
+  deps.uiContext.set(
     'vectorSegmentSelection',
     getSelectedIds(core, SelectionChannels.VECTOR_SEGMENT)
   )
@@ -718,12 +723,12 @@ const syncHierarchyUIContext = (
     workspace.children.forEach((id) => visit(id, workspace.id))
   }
 
-  uiContext.set('flattenedElementIds', flattenedIds)
-  uiContext.set('elementDataMap', map)
+  deps.uiContext.set('flattenedElementIds', flattenedIds)
+  deps.uiContext.set('elementDataMap', map)
   lifetime.hierarchy = {
-    map: uiContext.get<ProjectedElementDataMap>('elementDataMap') ?? map,
+    map: deps.uiContext.get<ProjectedElementDataMap>('elementDataMap') ?? map,
     flattenedIds:
-      uiContext.get<string[]>('flattenedElementIds') ?? flattenedIds,
+      deps.uiContext.get<string[]>('flattenedElementIds') ?? flattenedIds,
     parents,
     children,
     subtreeSizes
@@ -1151,6 +1156,7 @@ const planProjectedTailAdditions = (
 
 const projectUIContextSceneTreeBatch = (
   changes: readonly SceneTreeChange[],
+  deps: PresetDependencies,
   lifetime: UIContextSyncLifetime
 ): void => {
   if (changes.length === 0) {
@@ -1162,9 +1168,9 @@ const projectUIContextSceneTreeBatch = (
       sceneTreeChangeUpdatesProjectedHierarchy
     )
     const current =
-      uiContext.get<ProjectedElementDataMap>('elementDataMap') ?? {}
+      deps.uiContext.get<ProjectedElementDataMap>('elementDataMap') ?? {}
     const currentFlattenedIds =
-      uiContext.get<string[]>('flattenedElementIds') ?? []
+      deps.uiContext.get<string[]>('flattenedElementIds') ?? []
     const retained = lifetime.hierarchy
     const reusable =
       retained?.map === current && retained.flattenedIds === currentFlattenedIds
@@ -1940,26 +1946,28 @@ const projectUIContextSceneTreeBatch = (
         changedElementIds.size
       )
       const subject =
-        uiContext.getSubject<ProjectedElementDataMap>('elementDataMap')
+        deps.uiContext.getSubject<ProjectedElementDataMap>('elementDataMap')
 
       projected = mutation.commit(nextFlattenedIds)
       if (subject) {
         subject.next(projected)
       } else {
-        uiContext.set('elementDataMap', projected)
+        deps.uiContext.set('elementDataMap', projected)
       }
     }
 
     if (updatesHierarchy) {
-      uiContext.set('flattenedElementIds', nextFlattenedIds)
+      deps.uiContext.set('flattenedElementIds', nextFlattenedIds)
     }
 
-    const publishedFlattenedIds = uiContext.get<string[]>('flattenedElementIds')
+    const publishedFlattenedIds = deps.uiContext.get<string[]>(
+      'flattenedElementIds'
+    )
 
     if (
       completeHierarchy &&
       !lifetime.disposed &&
-      uiContext.get('elementDataMap') === projected &&
+      deps.uiContext.get('elementDataMap') === projected &&
       // The registry preserves the old array when the new order is value-equal.
       (publishedFlattenedIds === nextFlattenedIds ||
         publishedFlattenedIds === currentFlattenedIds)
@@ -2028,11 +2036,11 @@ const flushPendingUIContextSync = (
   measureBrowserDragPhase('ui-context:flush', () => {
     emitDiagnosticCounter('ui-context-transaction-flush')
 
-    projectUIContextSceneTreeBatch(pending.sceneTreeChanges, lifetime)
+    projectUIContextSceneTreeBatch(pending.sceneTreeChanges, deps, lifetime)
 
     if (
       pending.removedElementIds.size > 0 &&
-      syncSelectionOnElementRemovals(core, [...pending.removedElementIds])
+      syncSelectionOnElementRemovals(core, [...pending.removedElementIds], deps)
     ) {
       pending.elementSelectionAndDerived = true
     }
@@ -2049,7 +2057,7 @@ const flushPendingUIContextSync = (
       )
       const selectedIds = getSelectedIds(core, SelectionChannels.ELEMENT)
 
-      uiContext.recomputeProperties(
+      deps.uiContext.recomputeProperties(
         [...pending.dirtyPropertyKeys],
         buildSelectionContext(deps, selectedIds)
       )
@@ -2073,19 +2081,20 @@ const updateUIContextElementSelection = (
 
 const updateVectorEditingSelection = (
   change: SelectionChange,
-  core: PresetCoreAPIs
+  core: PresetCoreAPIs,
+  deps: PresetDependencies
 ): void => {
   switch (change.action) {
     case SelectionActions.SELECT_VECTOR_POINTS:
     case SelectionActions.DESELECT_VECTOR_POINTS:
-      uiContext.set(
+      deps.uiContext.set(
         'vectorPointSelection',
         getSelectedIds(core, SelectionChannels.VECTOR_POINT)
       )
       break
     case SelectionActions.SELECT_VECTOR_SEGMENTS:
     case SelectionActions.DESELECT_VECTOR_SEGMENTS:
-      uiContext.set(
+      deps.uiContext.set(
         'vectorSegmentSelection',
         getSelectedIds(core, SelectionChannels.VECTOR_SEGMENT)
       )
@@ -2097,11 +2106,14 @@ const updateVectorEditingSelection = (
 const handleUIContextSceneTreeChange = (
   change: SceneTreeChange,
   core: PresetCoreAPIs,
-  _deps: PresetDependencies,
+  deps: PresetDependencies,
   lifetime: UIContextSyncLifetime
 ): void => {
   lifetime.pending.sceneTreeChanges.push(change)
-  const updatedPropertyKeys = getMatchingPropertiesForSceneTreeChange(change)
+  const updatedPropertyKeys = getMatchingPropertiesForSceneTreeChange(
+    change,
+    deps.uiContext.registry
+  )
 
   updatedPropertyKeys.forEach((key) => {
     lifetime.pending.dirtyPropertyKeys.add(key)
@@ -2200,6 +2212,7 @@ export const registerDefaultDataChannelObservers = (
     uiContext: true
   }
 ): (() => void) => {
+  const { renderSceneTreeStore } = deps
   const propertyProjectionEnabled = options.propertyProjection === true
   const renderSceneEnabled = options.renderScene === true
   const selectionEnabled = options.selection === true
@@ -2315,7 +2328,7 @@ export const registerDefaultDataChannelObservers = (
     channel: SharedDataChannelNames.SELECTION,
 
     onChange: (change: SelectionChange) =>
-      updateVectorEditingSelection(change, core)
+      updateVectorEditingSelection(change, core, deps)
   })
 
   const selectionRuntimeDataChannelObserver = defineDataChannelObserver({
@@ -2359,7 +2372,10 @@ export const registerDefaultDataChannelObservers = (
       eventSubscriptions.push(
         subscribeToAppliedEventBatches((events) => {
           if (!disposed) {
-            updateRenderSceneTreeBatch(localSceneChangesFromEvents(events))
+            updateRenderSceneTreeBatch(
+              localSceneChangesFromEvents(events),
+              renderSceneTreeStore
+            )
           }
         })
       )
@@ -2395,16 +2411,33 @@ export const registerDefaultDataChannelObservers = (
 
     if (renderSceneEnabled) {
       eventSubscriptions.push(
-        subscribeToSynchronousEvent(EventTypes.FILE_LOAD_COMPLETE, () => {
-          renderSceneTreeStore.reload()
-        })
+        subscribeToSynchronousEvent<FileLoadCompleteEvent>(
+          EventTypes.FILE_LOAD_COMPLETE,
+          (event) => {
+            if (
+              event.projectionOwner !== undefined &&
+              event.projectionOwner !== deps.sceneTree.projectionOwner
+            ) {
+              return
+            }
+
+            renderSceneTreeStore.reload()
+          }
+        )
       )
       cleanupReporter.report()
     }
 
     if (uiContextEnabled || vectorEditingEnabled) {
       eventSubscriptions.push(
-        subscribeToFileLoadComplete(() => {
+        subscribeToFileLoadComplete((event) => {
+          if (
+            event.projectionOwner !== undefined &&
+            event.projectionOwner !== deps.sceneTree.projectionOwner
+          ) {
+            return
+          }
+
           if (uiContextEnabled) {
             resetPendingUIContextSync(uiContextSyncLifetime)
             syncHierarchyUIContext(deps, uiContextSyncLifetime)
@@ -2412,7 +2445,7 @@ export const registerDefaultDataChannelObservers = (
           }
 
           if (vectorEditingEnabled) {
-            syncVectorSelections(core)
+            syncVectorSelections(core, deps)
           }
         })
       )
@@ -2443,7 +2476,7 @@ export const registerDefaultDataChannelObservers = (
               )
 
               // Replay events bypass shared channel observers. Mirror them to render.
-              updateRenderSelection(change)
+              updateRenderSelection(change, deps.renderSelectionStore)
             }
 
             if (uiContextEnabled) {
@@ -2475,11 +2508,11 @@ export const registerDefaultDataChannelObservers = (
                 change.after,
                 change.options
               )
-              updateRenderSelection(change)
+              updateRenderSelection(change, deps.renderSelectionStore)
             }
 
             if (vectorEditingEnabled) {
-              updateVectorEditingSelection(change, core)
+              updateVectorEditingSelection(change, core, deps)
             }
           }
         )
@@ -2504,11 +2537,11 @@ export const registerDefaultDataChannelObservers = (
                 change.after,
                 change.options
               )
-              updateRenderSelection(change)
+              updateRenderSelection(change, deps.renderSelectionStore)
             }
 
             if (vectorEditingEnabled) {
-              updateVectorEditingSelection(change, core)
+              updateVectorEditingSelection(change, core, deps)
             }
           }
         )
@@ -2522,7 +2555,15 @@ export const registerDefaultDataChannelObservers = (
 
     if (selectionEnabled) {
       registerObserver(selectionRuntimeDataChannelObserver)
-      registerObserver(renderSelectionDataChannelObserver)
+      registerObserver(
+        defineDataChannelObserver({
+          name: 'preset.render.selection',
+          channel: SharedDataChannelNames.SELECTION,
+
+          onChange: (change: SelectionChange) =>
+            updateRenderSelection(change, deps.renderSelectionStore)
+        })
+      )
     }
 
     if (uiContextEnabled) {

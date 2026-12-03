@@ -1,3 +1,5 @@
+import type { EditorFactory, EditorShortcuts } from './workspace-host.js'
+export type { EditorShortcuts, ShortcutHandler } from './workspace-host.js'
 import type { InspectorRowId, InspectorFields } from './inspector-registry.js'
 import type {
   DesignTool,
@@ -89,6 +91,8 @@ export interface DesignOptions<
   Id extends string = never,
   Tool extends string = WorkspaceTool
 > {
+  /** Supply an @asyra/factory Factory. Sharing also shares history and teardown. */
+  factory?: EditorFactory
   /** Hide the built-in controls. Enabled tools still accept canvas input and SDK calls. */
   hideUI?: boolean
   /**
@@ -235,13 +239,18 @@ type BoardNodeValues<
     ? NodeValues<Schema>
     : never
 
+import type { Customization, CustomEditor, NodeView } from './customization.js'
 export type WorkspaceExtension<
   Id extends string = string,
   GroupId extends string = string,
   OwnerId extends string = Id,
   Catalog extends NodeCatalog = DeclaredNodes<OwnerId>
 > = (
-  | { readonly id: OwnerId; readonly node: WorkspaceNode }
+  | {
+      readonly id: OwnerId
+      readonly node: WorkspaceNode
+      render?: NodeView['render']
+    }
   | { readonly id?: OwnerId; readonly node?: never }
 ) & {
   actions?: Partial<
@@ -274,6 +283,7 @@ export interface WorkspaceOptions<
   DesignOptions<Id | OwnerId | StandaloneId>,
   'toolbar' | 'actions'
 > {
+  customization?: Customization<DesignEditor<string>>
   toolbar?: DesignOptions<NoInfer<Id>>['toolbar']
   actions?: Partial<
     Record<
@@ -325,7 +335,7 @@ export type DesignEditor<
   Catalog extends NodeCatalog = DeclaredNodes<Id>
 > = ToolsFor<Tool, Catalog, WorkspaceFeature | Id> &
   (WorkspaceTool extends Tool
-    ? {
+    ? CustomEditor<DesignEditor<string>> & {
         createNode<Node extends BoardNode<Id, Catalog>>(
           type: Node,
           bounds: Rectangle,
@@ -343,7 +353,8 @@ export type DesignEditor<
         readonly getUI: GetWorkspaceUI<ActionId, GroupId>
         readonly toolGroups: ToolGroups<ActionId, GroupId>
       }
-    : unknown) & {
+    : unknown) &
+  EditorShortcuts & {
     /** All feature IDs registered with this editor, including currently disabled IDs. */
     readonly features: NonNullable<DesignOptions<Id, Tool>['disabledFeatures']>
     /** Replace the entire disabled list on this editor. Pass [] to enable all registered features. */

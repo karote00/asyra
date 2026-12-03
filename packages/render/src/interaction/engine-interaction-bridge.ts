@@ -10,7 +10,8 @@ type EngineInteractionTargetResolver = (
 
 export class RenderEngineInteractionBridge {
   constructor(
-    private readonly resolveTarget: EngineInteractionTargetResolver
+    private readonly resolveTarget: EngineInteractionTargetResolver,
+    private readonly interactionOwner?: symbol
   ) {}
 
   handle(event: RenderEngineInteractionEvent): void {
@@ -25,12 +26,18 @@ export class RenderEngineInteractionBridge {
     }
 
     if (event.type === 'pointerover') {
-      ElementInteractionHandlers.handlePointerHover(targetId)
+      ElementInteractionHandlers.handlePointerHover(
+        targetId,
+        this.interactionOwner
+      )
 
       return
     }
 
-    ElementInteractionHandlers.handlePointerLeave(targetId)
+    ElementInteractionHandlers.handlePointerLeave(
+      targetId,
+      this.interactionOwner
+    )
   }
 }
 

@@ -158,3 +158,9 @@ The catalog groups callable operations, including geometry utilities and special
 ### properties
 
 `getChangedDefinedPatchEntries`, `mutationReceipt`
+
+## Container extensions
+
+Use the [workspace extension API](./README.md#customize-one-workspace) for
+temporary shortcut assignment, custom pointer tools, shared commands and
+interactive node views. Native feature admission still applies to commands.

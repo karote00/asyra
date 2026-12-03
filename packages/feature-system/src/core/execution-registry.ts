@@ -5,7 +5,11 @@ import type {
   ExecutionRegistry
 } from '../types/execution.js'
 import type { SystemContextSnapshot } from '@asyra/utils'
-import { runTransaction } from '@asyra/reactive-events'
+import {
+  runTransaction,
+  runWithTransactionOwner,
+  type TransactionOwner
+} from '@asyra/reactive-events'
 
 /**
  * Execution Registry
@@ -13,6 +17,8 @@ import { runTransaction } from '@asyra/reactive-events'
  * Used for one-time actions like selection (click), not for continuous actions like drag
  */
 export class ExecutionRegistryClass implements ExecutionRegistry {
+  constructor(private readonly owner?: () => TransactionOwner) {}
+
   private executionHandlers = new Map<string, ExecutionParticipant[]>()
 
   private activeFeatureCounts = new Map<string, number>()
@@ -63,42 +69,47 @@ export class ExecutionRegistryClass implements ExecutionRegistry {
       return false
     }
 
-    return runTransaction(
-      async () => {
-        let ranAny = false
-        let exclusiveFound = false
+    const execute = () =>
+      runTransaction(
+        async () => {
+          let ranAny = false
+          let exclusiveFound = false
 
-        for (const participant of handlers) {
-          if (exclusiveFound) {
-            break
-          }
+          for (const participant of handlers) {
+            if (exclusiveFound) {
+              break
+            }
 
-          if (!this.executionHandlers.get(eventName)?.includes(participant)) {
-            continue
-          }
+            if (!this.executionHandlers.get(eventName)?.includes(participant)) {
+              continue
+            }
 
-          this.markFeatureActive(participant.featureName)
-          let result: Awaited<ReturnType<ExecutionHandler>>
+            this.markFeatureActive(participant.featureName)
+            let result: Awaited<ReturnType<ExecutionHandler>>
 
-          try {
-            result = await participant.handler(snapshot)
-          } finally {
-            this.markFeatureInactive(participant.featureName)
-          }
+            try {
+              result = await participant.handler(snapshot)
+            } finally {
+              this.markFeatureInactive(participant.featureName)
+            }
 
-          if (result !== null && result !== undefined) {
-            participant.result = result
-            ranAny = true
-            if (participant.exclusive) {
-              exclusiveFound = true
+            if (result !== null && result !== undefined) {
+              participant.result = result
+              ranAny = true
+              if (participant.exclusive) {
+                exclusiveFound = true
+              }
             }
           }
-        }
 
-        return ranAny
-      },
-      { failureKind: 'handler-error' }
-    )
+          return ranAny
+        },
+        { failureKind: 'handler-error' }
+      )
+
+    return this.owner
+      ? runWithTransactionOwner(this.owner(), execute)
+      : execute()
   }
 
   getHandlers(eventName: string): ExecutionParticipant[] {

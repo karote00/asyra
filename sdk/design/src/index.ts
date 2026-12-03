@@ -1,3 +1,14 @@
+import {
+  defineTool as tool,
+  defineAction as action,
+  defineExtension as extension
+} from './customization.js'
+export const defineTool = tool<DesignEditor<string>>
+export const defineAction = action<DesignEditor<string>>
+export const defineExtension = extension<DesignEditor<string>>
+
+export { renderWithRoot } from './node-views.js'
+export type * from './customization.js'
 import type { NodeCatalog } from './element-properties.js'
 import { createCanvas, type CanvasBinding } from '@asyra/canvas'
 import {
@@ -9,6 +20,11 @@ import {
 import { createActions } from './actions.js'
 import { createToolbar } from './toolbar.js'
 import { mountWorkspace } from './workspace.js'
+import {
+  createEditorBindings,
+  type EditorFactory,
+  type EditorShortcuts
+} from './workspace-host.js'
 import { createRuntime } from './runtime.js'
 import type {
   DesignTools,
@@ -24,7 +40,18 @@ export { numberField, textField, booleanField } from './node-field.js'
 export type * from './editor-types.js'
 export type * from './workspace-tools.js'
 
+export function defineNode<
+  const D extends {
+    id: string
+    node: import('./index.js').WorkspaceNode
+    render?: import('./customization.js').NodeView['render']
+  }
+>(definition: D) {
+  return definition
+}
+
 interface CanvasOptions {
+  factory?: EditorFactory
   document?: unknown
   /** Features to disable on this canvas. Existing document content remains visible. */
   disabledFeatures?: readonly CanvasFeature[]
@@ -34,18 +61,19 @@ export async function attachDesignTools(
   canvas: CanvasBinding,
   options: CanvasOptions = {}
 ): Promise<
-  DesignTools & {
-    /** All feature IDs registered with this canvas, including disabled IDs. */
-    readonly features: readonly CanvasFeature[]
-    /** Replace the entire disabled list. Pass [] to enable all registered features. */
-    setDisabledFeatures(
-      ids: NonNullable<CanvasOptions['disabledFeatures']>
-    ): Promise<void>
-    /** Whether this canvas currently allows the feature. */
-    isFeatureEnabled(
-      id: NonNullable<CanvasOptions['disabledFeatures']>[number]
-    ): boolean
-  }
+  DesignTools &
+    EditorShortcuts & {
+      /** All feature IDs registered with this canvas, including disabled IDs. */
+      readonly features: readonly CanvasFeature[]
+      /** Replace the entire disabled list. Pass [] to enable all registered features. */
+      setDisabledFeatures(
+        ids: NonNullable<CanvasOptions['disabledFeatures']>
+      ): Promise<void>
+      /** Whether this canvas currently allows the feature. */
+      isFeatureEnabled(
+        id: NonNullable<CanvasOptions['disabledFeatures']>[number]
+      ): boolean
+    }
 > {
   const policy = createActions({
     disabledFeatures: options.disabledFeatures
@@ -64,7 +92,7 @@ export async function attachDesignTools(
 
 function mountTools(
   canvas: CanvasBinding,
-  options: { document?: unknown },
+  options: { document?: unknown; factory?: EditorFactory },
   {
     disabled,
     validateDisabled,
@@ -79,15 +107,18 @@ function mountTools(
   }
 
   return canvas.mount(async (target) => {
-    const { destroy, updateAvailability, ...tools } =
-      await createRuntime().start(target, {
-        ...options,
-        disabledFeatures: disabled
-      })
+    const bindings = createEditorBindings(options.factory)
+    const { destroy, updateAvailability, ...tools } = await createRuntime(
+      bindings
+    ).start(target, {
+      ...options,
+      disabledFeatures: disabled
+    })
 
     return {
       tools: {
         ...tools,
+        ...bindings.shortcuts,
 
         async setDisabledFeatures(ids: readonly string[]) {
           updateAvailability(validateDisabled(ids))
@@ -95,7 +126,15 @@ function mountTools(
 
         isFeatureEnabled: isEnabled
       },
-      destroy
+
+      async destroy() {
+        try {
+          await destroy()
+        } finally {
+          bindings.disposeShortcuts()
+          bindings.factory?.resetRuntime()
+        }
+      }
     }
   })
 }

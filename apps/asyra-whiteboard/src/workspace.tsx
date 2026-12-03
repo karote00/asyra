@@ -3,6 +3,7 @@ import {
   type WorkspaceViewOptions
 } from './app/presentation'
 import { createSelectionContourLayer } from './render-layers/selection-contours'
+import { flushSync } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { createDrawingPreviewLayer } from './render-layers/drawing-preview'
 import { createSession } from './init/session'
@@ -196,7 +197,12 @@ export async function mountWorkspace(
         <WorkspaceView runtime={readyRuntime} options={presentation} />
       )
 
-    render()
+    if (options.presentation?.embedded) {
+      flushSync(render)
+    } else {
+      render()
+    }
+
     options.signal?.addEventListener('abort', abort, { once: true })
 
     return {

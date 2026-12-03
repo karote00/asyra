@@ -87,6 +87,7 @@ export type {
 } from './types/render-interaction.js'
 export { renderSceneTreeStore, renderSelectionStore }
 export {
+  getRenderProjection,
   resetSharedRenderRuntime,
   beginSharedRenderRuntime
 } from './runtime-lifecycle.js'

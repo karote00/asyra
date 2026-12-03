@@ -1,4 +1,16 @@
+import { createEditorBindings } from './workspace-host.js'
 import { openWorkspace } from './workspace.js'
+import {
+  defineTool as tool,
+  defineAction as action,
+  defineExtension as extension
+} from './customization.js'
+export const defineTool = tool<BoardEditor>
+export const defineAction = action<BoardEditor>
+export const defineExtension = extension<BoardEditor>
+
+export { renderWithRoot } from './node-views.js'
+export type * from './customization.js'
 import type { EmbeddedEditor, NodeDefinition, NodeFields } from './runtime.js'
 import type {
   BoardEditor,
@@ -7,6 +19,15 @@ import type {
   SlotName
 } from './types.js'
 export type * from './types.js'
+
+import { customize, type NodeView } from './customization.js'
+import type { Tool } from './runtime.js'
+
+export function defineNode<
+  const D extends NodeDefinition & { render?: NodeView['render'] }
+>(definition: D) {
+  return definition
+}
 
 const occupied = new WeakSet<HTMLElement>()
 const methods = [
@@ -20,6 +41,9 @@ const methods = [
   'paste',
   'rename',
   'setTool',
+  'getToolShortcuts',
+  'getViewport',
+  'getVisibleNodes',
   'getIds',
   'getSelection',
   'getInspectorValue',
@@ -37,6 +61,7 @@ const methods = [
   'flush'
 ] as const satisfies readonly (keyof EmbeddedEditor)[]
 const observations = [
+  'observeViewport',
   'observeNode',
   'observeIds',
   'observeSelection',
@@ -86,7 +111,25 @@ export async function createBoard<
     }
   }
 
-  let options = { ...configuration, ui: structuredClone(configuration.ui) }
+  const { factory, customization, nodes, ...settings } = configuration
+  const views: NodeView[] = []
+  const schemas = nodes?.map(
+    (definition: NodeDefinition & { render?: NodeView['render'] }) => {
+      const { render, ...schema } = definition
+
+      if (render) {
+        views.push({ type: schema.id, render })
+      }
+
+      return schema
+    }
+  )
+  const bindings = createEditorBindings(factory)
+  let options = {
+    ...settings,
+    nodes: schemas,
+    ui: structuredClone(configuration.ui)
+  }
 
   occupied.add(container)
   const lifetime = new AbortController()
@@ -100,6 +143,7 @@ export async function createBoard<
   wrapper.append(viewport)
   container.append(wrapper)
   type Instance = Awaited<ReturnType<typeof openWorkspace>>
+  let extensions: ReturnType<typeof customize<BoardEditor<N>>> | undefined
   let active: Instance | undefined
   let candidate: Instance | undefined
   let closed = false
@@ -153,7 +197,9 @@ export async function createBoard<
       return closing
     }
 
+    extensions?.dispose()
     closed = true
+    bindings.disposeShortcuts()
     lifetime.abort(new Error('Board is disposed'))
     configuration.signal?.removeEventListener('abort', abort)
     closing = (async () => {
@@ -299,6 +345,7 @@ export async function createBoard<
         staging.style.cssText =
           'position:absolute;inset:0;visibility:hidden;pointer-events:none'
         viewport.append(staging)
+        const staged = factory?.stageRuntime()
         let committed = false
 
         try {
@@ -306,6 +353,7 @@ export async function createBoard<
             staging,
             nextOptions,
             lifetime.signal,
+            staged ? { ...bindings, factory: staged.factory } : bindings,
             options.label ?? 'Whiteboard'
           )
           lifetime.signal.throwIfAborted()
@@ -327,6 +375,7 @@ export async function createBoard<
             subscription.release()
           }
 
+          extensions?.unbind()
           const previousHost = active?.element.parentElement
           let retirementError: unknown
 
@@ -341,6 +390,7 @@ export async function createBoard<
             previousHost.remove()
           }
 
+          staged?.commit()
           active = candidate
           candidate = undefined
           options = nextOptions
@@ -351,6 +401,7 @@ export async function createBoard<
           }
 
           replacing = false
+          bindViews()
           for (const subscription of subscriptions) {
             if (!closed) {
               subscription.refresh()
@@ -380,7 +431,63 @@ export async function createBoard<
       return pending
     }
   })
-  const editor = api as BoardEditor<N>
+
+  function bindViews() {
+    if (!active || !extensions) {
+      throw new Error('Board not ready')
+    }
+
+    const instance = active
+    const source = instance.editor
+
+    extensions.bind(instance.element, {
+      viewport: () => source.getViewport(),
+
+      *visible(width, height, types) {
+        const { position, scale } = source.getViewport()
+
+        for (const n of source.getVisibleNodes(
+          {
+            x: -position.x / scale,
+            y: -position.y / scale,
+            width: width / scale,
+            height: height / scale
+          },
+          [...types]
+        )) {
+          yield {
+            id: n.id,
+            type: n.nodeType,
+            fields: n.fields,
+            scale,
+            width: n.width,
+            height: n.height,
+            rotation: n.rotation,
+            x: position.x + n.x * scale,
+            y: position.y + n.y * scale
+          }
+        }
+      },
+
+      update(type, id, patch) {
+        if (current() !== source || source.getNode(id)?.nodeType !== type) {
+          throw new Error('Retired node')
+        }
+
+        source.updateFields([id], patch)
+      },
+
+      observe(fn) {
+        const releases = [
+          source.observeViewport(fn),
+          source.subscribeDocument(fn),
+          source.observeIds(fn)
+        ]
+
+        return () => releases.forEach((off) => off())
+      }
+    })
+  }
 
   configuration.signal?.addEventListener('abort', abort, { once: true })
   try {
@@ -389,11 +496,36 @@ export async function createBoard<
       viewport,
       options,
       lifetime.signal,
+      bindings,
       options.label ?? 'Whiteboard'
     )
 
     queue = opening
     active = await opening
+    const editor = Object.assign(
+      api,
+      bindings.shortcuts
+    ) as unknown as BoardEditor<N>
+
+    extensions = customize(
+      editor,
+      {
+        ...active.editor.getToolShortcuts(),
+        undo: 'Mod+KeyZ',
+        redo: 'Mod+Shift+KeyZ'
+      },
+      (id) =>
+        id === 'undo' || id === 'redo'
+          ? editor[id]()
+          : editor.setTool(id as Tool),
+      bindings
+    )
+    Object.assign(editor, extensions.api)
+    bindViews()
+    extensions.start({
+      ...customization,
+      views: [...views, ...(customization?.views ?? [])]
+    })
     lifetime.signal.throwIfAborted()
     for (const [name, render] of Object.entries(options.slots ?? {}) as [
       SlotName,

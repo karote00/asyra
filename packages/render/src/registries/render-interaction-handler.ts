@@ -8,7 +8,7 @@ type InteractionHandlerMap = Record<
   RenderInteractionHandlerRegistration[]
 >
 
-class RenderInteractionHandlerRegistry {
+export class RenderInteractionHandlerRegistry {
   private handlers: InteractionHandlerMap = {}
 
   register(

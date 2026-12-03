@@ -244,7 +244,7 @@ describe('Render instance runtime reset', () => {
       old(event)
       expect(hover).not.toHaveBeenCalled()
       next.emitInteraction(event)
-      expect(hover).toHaveBeenCalledWith('next-shape')
+      expect(hover).toHaveBeenCalledWith('next-shape', render.interactionOwner)
     } finally {
       hover.mockRestore()
       render.resetRuntime()

@@ -163,10 +163,10 @@ export function TransformHandles({
           {tool === 'select' &&
             canBindArrowTarget(node) &&
             (
-              Object.entries(CONNECTION_ANCHORS) as [
-                ConnectionSide,
-                readonly [number, number]
-              ][]
+              Object.entries(
+                session.projection.definition(node.nodeType)?.ports ??
+                  CONNECTION_ANCHORS
+              ) as [ConnectionSide, readonly [number, number]][]
             ).map(([side, [u, v]]) => (
               <button
                 key={side}

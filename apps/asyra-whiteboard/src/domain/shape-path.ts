@@ -9,7 +9,8 @@ export type ShapePath = ShapeSegment[]
 
 /** Native curves and sampled hit/pattern geometry share one revision owner. */
 export function prepareShape(
-  data: Pick<BoardValues, 'kind' | 'width' | 'height' | 'radius'>
+  data: Pick<BoardValues, 'kind' | 'width' | 'height' | 'radius'>,
+  polygon?: readonly (readonly [number, number])[]
 ) {
   const { width, height } = data
   const path: ShapeSegment[] = []
@@ -57,7 +58,11 @@ export function prepareShape(
     }
   }
 
-  if (data.kind === 'ellipse') {
+  if (polygon) {
+    for (const [u, v] of polygon) {
+      line({ x: u * width, y: v * height })
+    }
+  } else if (data.kind === 'ellipse') {
     for (let i = 0; i < 4; i++) {
       arc(
         width / 2,

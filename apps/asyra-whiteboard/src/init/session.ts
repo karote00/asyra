@@ -123,7 +123,7 @@ export function createSession(
         props: {}
       } as unknown as CoreRawData)
   })
-  const projection = new BoardProjection(core)
+  const projection = new BoardProjection(core, nodes.geometry)
   const feature = registerBoardFeatures(
     createBoardCommands(
       core,

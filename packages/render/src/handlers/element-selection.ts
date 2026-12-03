@@ -13,11 +13,11 @@ import { renderPointerHover, renderPointerLeave } from '@asyra/reactive-events'
  * 4. hover-element feature subscribes and updates systemContext
  */
 export const ElementInteractionHandlers = {
-  handlePointerHover: (elementId: string) => {
-    renderPointerHover(elementId)
+  handlePointerHover: (elementId: string, interactionOwner?: symbol) => {
+    renderPointerHover(elementId, interactionOwner)
   },
 
-  handlePointerLeave: (elementId: string) => {
-    renderPointerLeave(elementId)
+  handlePointerLeave: (elementId: string, interactionOwner?: symbol) => {
+    renderPointerLeave(elementId, interactionOwner)
   }
 }

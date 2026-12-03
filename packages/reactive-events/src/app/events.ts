@@ -12,6 +12,7 @@ export interface RenderIsReadyEvent {
 }
 
 export interface FileLoadCompleteEvent {
+  projectionOwner?: symbol
   type: EventTypes
 }
 
@@ -81,6 +82,7 @@ export interface RedoEvent {
 }
 
 export interface RenderPointerEvent<TPayload> {
+  interactionOwner?: symbol
   type: EventTypes
   payload: TPayload
 }

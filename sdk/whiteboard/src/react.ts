@@ -1,8 +1,19 @@
 'use client'
 
-import { createElement, useContext, useEffect, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
-import { Binding } from './react-scope.js'
+import { composition } from './react-composition.js'
+export type { NodeProps } from './react-composition.js'
+
+import {
+  Fragment,
+  type ReactNode,
+  createElement,
+  useContext,
+  useEffect,
+  useRef,
+  useState
+} from 'react'
+import type { CSSProperties, ReactElement } from 'react'
+import { Binding, useBoardEditor } from './react-scope.js'
 export { BoardEditorProvider, useBoardEditor } from './react-scope.js'
 import { createBoard } from './index.js'
 import type { BoardEditor, BoardOptions, NodeDefinition } from './types.js'
@@ -22,7 +33,7 @@ export interface BoardProps<
 /** Effect-only mounting is safe for SSR, hydration and React Strict Mode. */
 export function Board<const N extends readonly NodeDefinition[]>(
   props: BoardProps<N>
-) {
+): ReactElement {
   const bind = useContext(Binding)
   const host = useRef<HTMLDivElement>(null)
   const retirement = useRef<Promise<void>>(Promise.resolve())
@@ -106,5 +117,57 @@ export function Board<const N extends readonly NodeDefinition[]>(
       }
     },
     error ? createElement('div', { role: 'alert' }, error.message) : null
+  )
+}
+
+const adapter = composition<
+  BoardEditor,
+  Omit<NodeDefinition, 'id' | 'fields' | 'name'>
+>((editor, notify) => editor.observeSelection(notify), useBoardEditor)
+export const {
+  Node,
+  Toolbar,
+  Tool,
+  Properties,
+  Action,
+  Popup,
+  ContextMenu,
+  Shortcut,
+  Extension,
+  useEditor,
+  useSelection
+} = adapter
+
+/** Initial schemas belong to this workspace key. Controls remain reactive. */
+export function Whiteboard({
+  children,
+  options,
+  onReady,
+  ...host
+}: BoardProps & { children?: ReactNode }) {
+  const [settings] = useState(() => ({
+    ...options,
+    nodes: [...(options?.nodes ?? []), ...adapter.schemas(children)]
+  }))
+  const [editor, setEditor] = useState<BoardEditor | null>(null)
+
+  return createElement(
+    Fragment,
+    null,
+    createElement(Board, {
+      ...host,
+      options: settings,
+
+      onReady(active) {
+        onReady?.(active)
+        setEditor(active)
+        active.signal.addEventListener(
+          'abort',
+          () => setEditor((current) => (current === active ? null : current)),
+          { once: true }
+        )
+      }
+    }),
+    editor && createElement(adapter.Scope, { editor }, children)
   )
 }

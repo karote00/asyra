@@ -6,7 +6,10 @@ The internal/workspace-assets export is for the package loader, never product co
 
 Core recipe: await createBoard(attachedElement, { storageKey, nodes, onError }).
 Set a visible host height. Do not instantiate at module scope during SSR.
-For React use Board with initial options and onReady; change key to reopen.
+For React use Board with initial options and onReady, or Whiteboard for JSX.
+Declare Node directly under Whiteboard. Use Toolbar, Properties, Popup,
+ContextMenu, Action, Tool, Shortcut and Extension for conditional controls.
+Use useEditor and useSelection in descendants. Change the workspace key to reopen.
 No key means temporary state. Await flush before asserting persistence and destroy
 before host removal. Handle errors with visible, actionable UI.
 
@@ -41,3 +44,5 @@ Verification: run dev and production consumers, check drawing/styles/Undo and re
 custom field type errors, two isolated instances, failed provider retry, SSR import,
 Strict Mode cleanup, invalid schema preservation and no callbacks after destruction.
 Use the locally built or supplied release tarball in a clean folder; no workspace aliases or source imports.
+
+For container editors see README - Customize one workspace. Use customization for ordered toolbar, properties, contextMenu and popup command IDs. Register typed schemas on mount. Use installExtension for reversible tools, actions and views, setShortcut for semantic remapping, and renderWithRoot for a host React root. DOM views are transient.

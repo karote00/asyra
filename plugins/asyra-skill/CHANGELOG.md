@@ -1,5 +1,13 @@
 # Asyra Skill releases
 
+## 0.1.25 - Unreleased
+
+- Include the shared command and extension APIs and React composition examples for inline tools, properties and node views.
+
+- Explain shortcut registration, observation, replacement, query and cleanup in both editor SDKs.
+
+- Cover injected transaction history, shared Factory risks and editor-specific shortcut overrides in the Design and Whiteboard guides.
+
 ## 0.1.24 - Unreleased
 
 - Document direct same-document mounting and event boundaries in both editor SDKs.

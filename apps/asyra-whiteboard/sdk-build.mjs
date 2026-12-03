@@ -1,4 +1,5 @@
 import {
+  editorDefines,
   prepareWorkspace,
   workspaceStyles
 } from '../../scripts/sdk-workspace-build.mjs'
@@ -23,7 +24,7 @@ export async function buildWorkspace(outDir, entry, canvasEntry) {
     plugins: [tailwindcss()],
     css: { postcss: { plugins: [workspaceStyles] } },
     esbuild: { jsx: 'automatic' },
-    define: { 'process.env.NODE_ENV': '"production"' },
+    define: editorDefines,
     experimental: {
       renderBuiltUrl(name, { hostType }) {
         return hostType === 'js'

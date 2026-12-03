@@ -160,6 +160,14 @@
       "workspaceDirectory": "apps/asyra-office"
     },
     {
+      "pattern": "sdk/shared/**",
+      "workspaceDirectory": "sdk/whiteboard"
+    },
+    {
+      "pattern": "sdk/shared/**",
+      "workspaceDirectory": "sdk/design"
+    },
+    {
       "pattern": "fixtures/canvas/**",
       "workspaceDirectory": "sdk/canvas"
     },

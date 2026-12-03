@@ -10,8 +10,11 @@ class RenderSelection {
 
   vectorSegmentSelection: Set<string>
 
-  constructor() {
-    this.selectionManager = selectionManager
+  constructor(
+    private readonly renderer = render,
+    owner = selectionManager
+  ) {
+    this.selectionManager = owner
     this.elementSelection = new Set()
     this.vectorPointSelection = new Set()
     this.vectorSegmentSelection = new Set()
@@ -68,7 +71,7 @@ class RenderSelection {
         break
     }
 
-    render.requestRender()
+    this.renderer.requestRender()
   }
 }
 

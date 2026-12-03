@@ -1,5 +1,8 @@
-import type { CorePackages } from '@asyra/feature-system'
+import type { CorePackages, FeatureSystem } from '@asyra/feature-system'
 
-export interface FeatureSystemAPIs {
+export interface FeatureSystemAPIs extends Pick<
+  FeatureSystem,
+  'getSessionManager' | 'invokeFeatureTask' | 'cancelFeatureTask'
+> {
   initFeatureSystem: (packages: CorePackages) => void
 }

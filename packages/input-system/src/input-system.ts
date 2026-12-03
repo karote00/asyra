@@ -1,3 +1,5 @@
+import { bindToolInput } from './tool-input.js'
+import { createShortcutRegistry } from './shortcuts.js'
 import {
   MouseData,
   MouseButton,
@@ -18,6 +20,7 @@ import { PointerKey } from '@asyra/utils'
 import { CLICK_THRESHOLD, CLEAR_KEY_TIME } from './constants.js'
 import { InputEventCombo } from './event-mappings.js'
 import { InputSystemRegistry } from './registry.js'
+import { attachInputScope, inputOwner } from './input-scope.js'
 import keymap, { KeyMap } from './keymap.js'
 
 type Callback = (raw: RawInputEvent) => void | Promise<void>
@@ -80,11 +83,19 @@ class InputSystem {
 
   public registry: InputSystemRegistry
 
+  private releaseScope?: () => void
+
   private runtimeGeneration = 0
 
   private browserListeners = new Map<EventListener, EventListener>()
 
-  constructor() {
+  readonly shortcuts: ReturnType<typeof createShortcutRegistry>
+
+  private readonly ownsShortcuts: boolean
+
+  constructor(shortcuts?: ReturnType<typeof createShortcutRegistry>) {
+    this.ownsShortcuts = !shortcuts
+    this.shortcuts = shortcuts ?? createShortcutRegistry()
     this.browserHost = null
     this.pointerTarget = null
     this.keyMap = keymap
@@ -95,6 +106,7 @@ class InputSystem {
     this.pointerInputBlocked = false
     this.pointerCaptureId = null
     this.registry = new InputSystemRegistry()
+    this.shortcuts.attach(this.registry)
   }
 
   attachBrowserHost(
@@ -105,6 +117,8 @@ class InputSystem {
       return
     }
 
+    this.shortcuts.attach(this.registry)
+    this.clearScope()
     if (this.pointerTarget && this.pointerTarget !== pointerTarget) {
       this.removePointerListeners(this.pointerTarget)
       this.pointerTarget = null
@@ -126,7 +140,20 @@ class InputSystem {
     }
   }
 
+  private clearScope() {
+    if (!this.releaseScope) {
+      return
+    }
+
+    this.releaseScope()
+    this.releaseScope = undefined
+    this.cancelKeyboard()
+    this.setPointerCaptureBlock(false)
+  }
+
   detachBrowserHost(): void {
+    this.shortcuts.detach(this.registry)
+    this.clearScope()
     if (this.pointerTarget) {
       this.removePointerListeners(this.pointerTarget)
       this.pointerTarget = null
@@ -229,10 +256,16 @@ class InputSystem {
 
     const guarded: EventListener = (event) => {
       if (event.type === 'keydown' || event.type === 'keyup') {
+        const owner = inputOwner(event)
+
+        if (owner ? owner !== this : this.releaseScope) {
+          return
+        }
+
         const target = this.pointerTarget
 
         // Composed keyboard events reach every window listener, including sibling editors.
-        if (target && 'getRootNode' in target) {
+        if (!owner && target && 'getRootNode' in target) {
           const root = target.getRootNode()
 
           if ('host' in root && !event.composedPath().includes(root)) {
@@ -286,7 +319,11 @@ class InputSystem {
     return true
   }
 
-  switchWatchedElement(watchedElement: HTMLElement): void {
+  switchWatchedElement(
+    watchedElement: HTMLElement,
+    interactionOwner?: symbol,
+    keyboardTarget?: HTMLElement
+  ): void {
     const host = watchedElement.ownerDocument.defaultView
 
     if (!host) {
@@ -295,7 +332,15 @@ class InputSystem {
       )
     }
 
+    this.clearScope()
     this.attachBrowserHost(host, watchedElement)
+    if (interactionOwner || keyboardTarget) {
+      this.releaseScope = attachInputScope(
+        this,
+        keyboardTarget ?? watchedElement,
+        interactionOwner
+      )
+    }
   }
 
   private startTimer(key: string) {
@@ -350,6 +395,10 @@ class InputSystem {
   }
 
   private handleKeyDown = (event: KeyboardEvent) => {
+    if (!this.shortcuts.accepts(event)) {
+      return
+    }
+
     this.synchronizeModifiers(event)
     const key = this.keyMap.mapKey(event.code)
     const interested = this.hasHeldInterest(key)
@@ -395,7 +444,7 @@ class InputSystem {
       }
 
       this.clearTimer(key)
-      if (notifyHeld) {
+      if (notifyHeld && !this.shortcuts.released(event.code)) {
         this.heldKeyboardKeys.delete(key)
         this.dispatchHeldKeyboard(event, key, 'up')
       }
@@ -403,6 +452,10 @@ class InputSystem {
   }
 
   private handleKeyUp = (event: KeyboardEvent) => {
+    if (!this.shortcuts.accepts(event)) {
+      return
+    }
+
     if (
       !this.hasHeldInterest(this.keyMap.mapKey(event.code)) &&
       (!this._isInputActive(event) || this._hasTriggerBrowserShortcut(event))
@@ -882,6 +935,10 @@ class InputSystem {
 
   private clearTransientState(): void {
     this.listeners.clear()
+    if (this.ownsShortcuts) {
+      this.shortcuts.api.clearShortcuts()
+    }
+
     this.timers.forEach((timer) => clearTimeout(timer))
     this.timers.clear()
     this.activeKeys.clear()
@@ -913,6 +970,7 @@ class InputSystem {
       }
     }
 
+    attempt(() => this.clearScope())
     if (this.pointerTarget) {
       this.removePointerListeners(this.pointerTarget, attempt)
     }
@@ -926,6 +984,8 @@ class InputSystem {
     this.browserListeners.clear()
     this.clearTransientState()
     this.registry.clear()
+    this.shortcuts.detach(this.registry)
+
     if (failures.length > 0) {
       throw failures[0]
     }
@@ -934,6 +994,15 @@ class InputSystem {
 
 export { InputSystem }
 
-const inputSystem = new InputSystem()
+type InputMeta = ImportMeta & {
+  connectShortcuts?: (
+    create: typeof createShortcutRegistry,
+    toolInput: typeof bindToolInput
+  ) => ReturnType<typeof createShortcutRegistry>
+}
+const connect = (import.meta as InputMeta).connectShortcuts
+const inputSystem = new InputSystem(
+  connect?.(createShortcutRegistry, bindToolInput)
+)
 
 export default inputSystem

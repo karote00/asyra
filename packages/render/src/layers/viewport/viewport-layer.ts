@@ -22,9 +22,9 @@ export class ViewportLayer {
 
   private renderLayer: RenderLayer
 
-  constructor() {
+  constructor(strategies?: ConstructorParameters<typeof RenderLayer>[0]) {
     this.layer = new RenderContainer({ transformGroup: true })
-    this.renderLayer = new RenderLayer()
+    this.renderLayer = new RenderLayer(strategies)
 
     this.layer.addChild(this.renderLayer.view)
   }

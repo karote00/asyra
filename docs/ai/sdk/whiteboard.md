@@ -30,7 +30,10 @@ covers the following workspace and host responsibilities.
 
 - `createBoard(container, options)` returns an awaited editor; invalid detached
   or occupied containers fail explicitly. Each instance mounts into an open shadow root in the host document.
-  A shared module factory creates separate framework state and history. Input
+  The module factory creates separate framework state and history by default.
+  An injected Factory owns history, including a staged document handoff. Sharing
+  it can redirect replay and reset another editor. `unregisterShortcut` releases
+  an exact physical chord to the host until all its callers restore it. Input
   follows the watched root. Composed events remain visible to the host. Host CSP must allow
   the emitted same-origin script/style assets and the documented canvas styles.
 - React `Board` mounts only in an effect and awaits cleanup before reuse. SSR import,
@@ -60,8 +63,10 @@ covers the following workspace and host responsibilities.
   reserved and malformed IDs/fields before startup. Fields are typed and validated
   in canonical commands, clipboard, load and remote apply. Type identity is
   immutable after creation. Unknown schemas reject startup/import before mutation;
-  original input and saved data stay recoverable. Arbitrary React canvas nodes
-  and custom geometry/renderers are outside v0.1.0.
+  original input and saved data stay recoverable. Visible node views may mount host controls, including a supplied React
+  root. Normalized convex polygons share the App outline, picking and anchor
+  projection. Named ports and proportional or minimum resize limits are schema
+  configuration. Document exports contain the native shape and scalar fields.
 - Storage consumes one initial checkpoint and ordered document publications using
   the existing App journal. Default `storageKey` uses local IndexedDB; an explicit
   host journal is mutually exclusive with that key. No key means temporary state.
@@ -140,3 +145,21 @@ fill and stroke in canvas and export. Physical Shift+1 centers content on the
 whole embedded canvas, with visible chrome constraining scale symmetrically.
 Trackpad pixel pinch deltas restore browser scale and preserve the pointer anchor
 through the shared viewport utility. These changes add no SDK API or saved fields.
+
+## Shared workspace customization
+
+Follow the shared workspace customization section of the canvas embedding plan.
+The App owns shape geometry, pointer admission and normalized port positions.
+SDK presentation callbacks never enter documents, publications or undo records.
+
+### React workspace composition
+
+The React entry maps direct Node children (including fragments) to initial
+native schemas. A keyed workspace change opens a new catalog. After readiness
+the nearest editor supplies selection observations, native registrations and
+slot targets. Toolbar and Properties render in their parent DOM order, including
+siblings under the matching editor provider. Buttons use native focus and command
+bindings. Popup, context menu and node portals stay under caller providers. Conditional tools,
+actions, shortcut overrides and extensions unwind on removal. Verify both
+installed SDKs together in Strict Mode, including instance isolation, live
+context, field changes, Undo, and disposal. Keep raw SDK imports React-free.

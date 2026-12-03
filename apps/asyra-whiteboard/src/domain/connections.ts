@@ -7,7 +7,7 @@ export const CONNECTION_ANCHORS = {
   left: [0, 0.5]
 } as const
 
-export type ConnectionSide = keyof typeof CONNECTION_ANCHORS
+export type ConnectionSide = string
 
 export function canBindArrowTarget(node: Pick<BoardValues, 'kind'>): boolean {
   return node.kind !== 'arrow' && node.kind !== 'draw'

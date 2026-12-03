@@ -30,6 +30,8 @@ export function sameCatalog(a?: Options, b?: Options) {
 
 export function sameMountOptions(a: Options, b: Options) {
   return (
+    a.customization === b.customization &&
+    a.factory === b.factory &&
     a.document === b.document &&
     a.storageKey === b.storageKey &&
     a.hideUI === b.hideUI &&

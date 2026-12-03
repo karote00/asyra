@@ -24,10 +24,17 @@ import { RenderElementData, RenderContainerData } from './types.js'
 import { ViewportLayer } from './layers/viewport/index.js'
 import { RenderLayerRegistry } from './registries/render-layer.js'
 import type { RenderLayerRegistration } from './types/render-layer.js'
+import renderStrategyRegistry, {
+  RenderStrategyRegistry
+} from './registries/render-strategy.js'
 import RenderInteractionBridge from './interaction/interaction-bridge.js'
 import RenderEngineInteractionBridge from './interaction/engine-interaction-bridge.js'
-import interactionTargetRegistry from './registries/interaction-target.js'
-import renderInteractionHandlerRegistry from './registries/render-interaction-handler.js'
+import interactionTargetRegistry, {
+  InteractionTargetRegistry
+} from './registries/interaction-target.js'
+import renderInteractionHandlerRegistry, {
+  RenderInteractionHandlerRegistry
+} from './registries/render-interaction-handler.js'
 import {
   CanvasPipelineEvidenceKinds,
   hasCanvasPipelineEvidenceSubscribers,
@@ -94,6 +101,8 @@ class Render {
 
   private _animateHandler: () => void
 
+  readonly interactionOwner: symbol | undefined
+
   private interactionBridge: RenderInteractionBridge
 
   private readonly engineInteractionBridge: RenderEngineInteractionBridge
@@ -134,7 +143,12 @@ class Render {
 
   private resettingRuntime = false
 
-  constructor(options: RenderEngineProviderOptions = {}) {
+  constructor(
+    options: RenderEngineProviderOptions = {},
+    private readonly interactionTargets = new InteractionTargetRegistry(),
+    private readonly interactionHandlers = new RenderInteractionHandlerRegistry(),
+    readonly strategies = new RenderStrategyRegistry()
+  ) {
     if (options.engine && options.engineProvider) {
       throw new Error(
         'Configure either a render engine instance or provider, not both'
@@ -143,11 +157,16 @@ class Render {
 
     this.providedEngine = options.engine ?? null
     this.engineProvider = options.engineProvider ?? null
-    this.viewport = new ViewportLayer()
+    this.viewport = new ViewportLayer(this.strategies)
     this._animateHandler = this.createAnimateHandler()
+    this.interactionOwner =
+      this.interactionTargets === interactionTargetRegistry
+        ? undefined
+        : Symbol('render-interaction')
     this.interactionBridge = this.createInteractionBridge()
-    this.engineInteractionBridge = new RenderEngineInteractionBridge((handle) =>
-      this.resolveEngineInteractionTarget(handle)
+    this.engineInteractionBridge = new RenderEngineInteractionBridge(
+      (handle) => this.resolveEngineInteractionTarget(handle),
+      this.interactionOwner
     )
   }
 
@@ -1203,6 +1222,8 @@ class Render {
       this.attachedCustomLayers.clear()
       this.customLayerContainers = []
       this.renderLayerRegistry.clear()
+      this.interactionTargets.clear()
+      this.interactionHandlers.clear()
       this.frameCompleteSubscribers.clear()
       this.runtime = null
       this.engine = null
@@ -1210,7 +1231,7 @@ class Render {
       this.providedEngine = null
       this.engineProvider = null
       this.providerToken = Symbol('render-engine-provider')
-      this.viewport = new ViewportLayer()
+      this.viewport = new ViewportLayer(this.strategies)
       this.frameScheduled = false
       this.renderDirty = true
       this.nextFrameRenderDirty = false
@@ -1243,10 +1264,14 @@ class Render {
   private createInteractionBridge(): RenderInteractionBridge {
     const generation = this.runtimeGeneration
 
-    return new RenderInteractionBridge((event) =>
-      generation === this.runtimeGeneration
-        ? this.getPointerPositions(event)
-        : null
+    return new RenderInteractionBridge(
+      (event) =>
+        generation === this.runtimeGeneration
+          ? this.getPointerPositions(event)
+          : null,
+      this.interactionTargets,
+      this.interactionHandlers,
+      this.interactionOwner
     )
   }
 
@@ -1255,9 +1280,9 @@ class Render {
     options?: { override?: boolean }
   ): void {
     if (Array.isArray(targets)) {
-      interactionTargetRegistry.registerMany(targets, options)
+      this.interactionTargets.registerMany(targets, options)
     } else {
-      interactionTargetRegistry.register(targets, options)
+      this.interactionTargets.register(targets, options)
     }
   }
 
@@ -1267,29 +1292,29 @@ class Render {
       | Partial<RenderInteractionTarget>
       | ((current: RenderInteractionTarget) => Partial<RenderInteractionTarget>)
   ): void {
-    interactionTargetRegistry.update(targetId, patch)
+    this.interactionTargets.update(targetId, patch)
   }
 
   unregisterInteractionTarget(targetId: string): boolean {
-    return interactionTargetRegistry.unregister(targetId)
+    return this.interactionTargets.unregister(targetId)
   }
 
   clearInteractionTargets(): void {
-    interactionTargetRegistry.clear()
+    this.interactionTargets.clear()
   }
 
   registerInteractionHandler(
     targetId: string | RegExp,
     registration: RenderInteractionHandlerRegistration
   ): void {
-    renderInteractionHandlerRegistry.register(targetId, registration)
+    this.interactionHandlers.register(targetId, registration)
   }
 
   unregisterInteractionHandler(
     targetId: string,
     eventType?: RenderInteractionEventType
   ): void {
-    renderInteractionHandlerRegistry.unregister(targetId, eventType)
+    this.interactionHandlers.unregister(targetId, eventType)
   }
 
   private getPointerPositions(
@@ -1403,7 +1428,12 @@ class Render {
   }
 }
 
-const render = new Render()
+const render = new Render(
+  {},
+  interactionTargetRegistry,
+  renderInteractionHandlerRegistry,
+  renderStrategyRegistry
+)
 
 export default render
 export { Render }

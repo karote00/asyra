@@ -1,3 +1,4 @@
+import * as localEvents from './transaction-events.js'
 import type {
   HistoryGroupHandle,
   HistoryGroupOptions,
@@ -157,24 +158,8 @@ import type {
   UserActionCompletedPayload
 } from '@asyra/reactive-events'
 import {
-  acknowledgeTransactionReplayApplied,
-  applyEventBatchToSynchronousOwners,
   EventTypes,
-  endTransaction,
-  hasSynchronousEventBatchHandler,
-  isDetachedTransactionValue,
-  isTransactionReplayApplied,
-  getTransactionReplayRestorationEvents,
-  getFailedTransactionReplayRestorationEvents,
-  publishEvent,
-  publishEventsToObservers,
-  publishEventToObservers,
-  resolveCooperativeRenderMaxItemsPerSlice,
-  runInTransactionReplayMode,
-  startTransaction,
-  userActionCompleted,
-  wasTransactionReplayApplied,
-  updateUndoRedoStatus
+  resolveCooperativeRenderMaxItemsPerSlice
 } from '@asyra/reactive-events'
 import {
   pushFactoryOwnedBatchToSharedChannel,
@@ -445,6 +430,8 @@ const toReplayFailure = (cause: unknown): TransactionFailure => ({
 })
 
 class DataTransact {
+  events = localEvents
+
   private journal: TransactionJournalEntry[] = []
 
   private readonly replaceLatestHistoryStages = new Map<
@@ -636,7 +623,7 @@ class DataTransact {
     this.onStatus = callbacks?.onStatus
     this.onUserActionCompleted = callbacks
       ? callbacks.onUserActionCompleted
-      : userActionCompleted
+      : localEvents.userActionCompleted
     this.onReplayEvent = callbacks?.onReplayEvent
     this.canReplayEventBatch = callbacks?.canReplayEventBatch
     this.onSharedDeliveryBatch = callbacks?.onSharedDeliveryBatch
@@ -1017,7 +1004,7 @@ class DataTransact {
 
     const deliveryHandle = this.activeDeliveryHandle ?? null
     const journalStart = this.journal.length
-    const trustedOwnerValues = isDetachedTransactionValue(events)
+    const trustedOwnerValues = this.events.isDetachedTransactionValue(events)
     let batchAccepted = false
 
     try {
@@ -3414,7 +3401,7 @@ class DataTransact {
 
     this.applyingReplayEvent = true
     try {
-      return runInTransactionReplayMode(mode, () => {
+      return this.events.runInTransactionReplayMode(mode, () => {
         const result = this.onReplayEvent?.(event, mode)
         const handled =
           typeof result === 'object' ? result.handled : result === true
@@ -3423,17 +3410,17 @@ class DataTransact {
 
         if (handled) {
           if (applied) {
-            acknowledgeTransactionReplayApplied()
+            this.events.acknowledgeTransactionReplayApplied()
           }
 
-          publishEventToObservers(event)
+          this.events.publishEventToObservers(event)
         } else {
-          publishEvent(event)
+          this.events.publishEvent(event)
         }
 
         return {
-          applied: isTransactionReplayApplied(),
-          restorationEvents: getTransactionReplayRestorationEvents()
+          applied: this.events.isTransactionReplayApplied(),
+          restorationEvents: this.events.getTransactionReplayRestorationEvents()
         }
       })
     } finally {
@@ -3449,13 +3436,13 @@ class DataTransact {
 
     this.applyingReplayEvent = true
     try {
-      return runInTransactionReplayMode(mode, () => {
-        applyEventBatchToSynchronousOwners(events)
-        publishEventsToObservers(events)
+      return this.events.runInTransactionReplayMode(mode, () => {
+        this.events.applyEventBatchToSynchronousOwners(events)
+        this.events.publishEventsToObservers(events)
 
         return {
-          applied: isTransactionReplayApplied(),
-          restorationEvents: getTransactionReplayRestorationEvents()
+          applied: this.events.isTransactionReplayApplied(),
+          restorationEvents: this.events.getTransactionReplayRestorationEvents()
         }
       })
     } finally {
@@ -3591,7 +3578,7 @@ class DataTransact {
       const firstEventType = firstStep.replayEvent.type
       const firstSourceSliceId = this.replayStepSourceSliceId(firstStep)
       const mayUseOwnerBatch =
-        hasSynchronousEventBatchHandler(firstEventType) &&
+        this.events.hasSynchronousEventBatchHandler(firstEventType) &&
         (this.canReplayEventBatch?.(firstEventType) ??
           this.onReplayEvent === undefined)
       const ownerBatch = [firstStep]
@@ -3692,8 +3679,10 @@ class DataTransact {
           )
         }
 
-        if (wasTransactionReplayApplied(error)) {
-          retainRestoration(getFailedTransactionReplayRestorationEvents(error))
+        if (this.events.wasTransactionReplayApplied(error)) {
+          retainRestoration(
+            this.events.getFailedTransactionReplayRestorationEvents(error)
+          )
         }
 
         failures.push(error)
@@ -5323,10 +5312,10 @@ class DataTransact {
 
     if (direction === 'inverse') {
       this.inUndo = true
-      updateUndoRedoStatus(UNDO.UNDO)
+      this.events.updateUndoRedoStatus(UNDO.UNDO)
     } else {
       this.inRedo = true
-      updateUndoRedoStatus(UNDO.REDO)
+      this.events.updateUndoRedoStatus(UNDO.REDO)
     }
 
     try {
@@ -5356,7 +5345,7 @@ class DataTransact {
       this.rollbackFailure ??= toReplayFailure(error)
       throw error
     } finally {
-      updateUndoRedoStatus(UNDO.NONE)
+      this.events.updateUndoRedoStatus(UNDO.NONE)
     }
   }
 
@@ -5407,11 +5396,11 @@ class DataTransact {
     let openedBoundary = false
 
     this.inUndo = true
-    updateUndoRedoStatus(UNDO.UNDO)
+    this.events.updateUndoRedoStatus(UNDO.UNDO)
 
     try {
       if (!hasOuterBoundary) {
-        startTransaction()
+        this.events.startTransaction()
         openedBoundary = true
       }
 
@@ -5435,7 +5424,7 @@ class DataTransact {
       }
 
       if (!hasOuterBoundary) {
-        endTransaction()
+        this.events.endTransaction()
         openedBoundary = false
       }
     } catch (error) {
@@ -5445,13 +5434,13 @@ class DataTransact {
         this.rollbackOnly = true
         this.rollbackFailure ??= failure
       } else if (openedBoundary) {
-        endTransaction({ outcome: 'rollback', failure })
+        this.events.endTransaction({ outcome: 'rollback', failure })
         openedBoundary = false
       }
 
       throw error
     } finally {
-      updateUndoRedoStatus(UNDO.NONE)
+      this.events.updateUndoRedoStatus(UNDO.NONE)
       if (!hasOuterBoundary) {
         this.journal = []
         this.nextImmediateDeliveryJournalIndex = 0
@@ -5493,11 +5482,11 @@ class DataTransact {
     let openedBoundary = false
 
     this.inRedo = true
-    updateUndoRedoStatus(UNDO.REDO)
+    this.events.updateUndoRedoStatus(UNDO.REDO)
 
     try {
       if (!hasOuterBoundary) {
-        startTransaction()
+        this.events.startTransaction()
         openedBoundary = true
       }
 
@@ -5520,7 +5509,7 @@ class DataTransact {
       }
 
       if (!hasOuterBoundary) {
-        endTransaction()
+        this.events.endTransaction()
         openedBoundary = false
       }
     } catch (error) {
@@ -5530,13 +5519,13 @@ class DataTransact {
         this.rollbackOnly = true
         this.rollbackFailure ??= failure
       } else if (openedBoundary) {
-        endTransaction({ outcome: 'rollback', failure })
+        this.events.endTransaction({ outcome: 'rollback', failure })
         openedBoundary = false
       }
 
       throw error
     } finally {
-      updateUndoRedoStatus(UNDO.NONE)
+      this.events.updateUndoRedoStatus(UNDO.NONE)
       if (!hasOuterBoundary) {
         this.journal = []
         this.nextImmediateDeliveryJournalIndex = 0

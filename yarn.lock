@@ -361,8 +361,11 @@ __metadata:
     vite: "npm:^6.4.4"
   peerDependencies:
     react: ^19.0.0
+    react-dom: ^19.0.0
   peerDependenciesMeta:
     react:
+      optional: true
+    react-dom:
       optional: true
   languageName: unknown
   linkType: soft
@@ -446,10 +449,16 @@ __metadata:
   resolution: "@asyra/preset@workspace:packages/preset"
   dependencies:
     "@asyra/core": "workspace:*"
+    "@asyra/factory": "workspace:*"
+    "@asyra/input-system": "workspace:*"
+    "@asyra/props-manager": "workspace:*"
     "@asyra/reactive-events": "workspace:*"
     "@asyra/render": "workspace:*"
     "@asyra/render-engine": "workspace:*"
     "@asyra/render-engine-pixi": "workspace:*"
+    "@asyra/scene-tree": "workspace:*"
+    "@asyra/selection": "workspace:*"
+    "@asyra/system-context": "workspace:*"
     "@asyra/ui-context": "workspace:*"
     "@asyra/utils": "workspace:*"
     "@types/three": "npm:0.185.4"
@@ -639,8 +648,11 @@ __metadata:
     vite: "npm:^6.4.4"
   peerDependencies:
     react: ^19.0.0
+    react-dom: ^19.0.0
   peerDependenciesMeta:
     react:
+      optional: true
+    react-dom:
       optional: true
   languageName: unknown
   linkType: soft

@@ -1,3 +1,7 @@
+import type { FeatureSystem } from '@asyra/feature-system'
+import type { UIContext } from '@asyra/ui-context'
+import type { InputSystem } from '@asyra/input-system'
+import type { SystemContext } from '@asyra/system-context'
 import { createElementPropertyIntentAPIs } from './property-intents.js'
 import {
   SceneTree,
@@ -44,7 +48,11 @@ export const createAPIs = (
   render: Render,
   selection: SelectionManager,
   props: PropsManager,
-  factory: Factory
+  factory: Factory,
+  inputSystem: InputSystem,
+  systemContext: SystemContext,
+  uiContext: UIContext,
+  featureSystem: FeatureSystem
 ): CoreAPIs => {
   const requireContainerParent = (parentId: string): GroupInstanceTypes => {
     const parent = sceneTree.getElementById(parentId)
@@ -550,8 +558,8 @@ export const createAPIs = (
   }
 
   return {
-    ...createInputSystemAPIs(),
-    ...createFeatureSystemAPIs(),
+    ...createInputSystemAPIs(inputSystem, render),
+    ...createFeatureSystemAPIs(featureSystem),
     ...propsAPIs,
     ...createRenderAPIs(renderRequests),
     ...sceneTreeAPIs,
@@ -602,8 +610,8 @@ export const createAPIs = (
         props.applyPreparedPropertyMutationBatch(preparedBatch)
     }),
     ...createElementSelectionAPIs(selection, factory),
-    ...createUIContextAPIs(),
-    ...createSystemPropertyAPIs(),
+    ...createUIContextAPIs(uiContext),
+    ...createSystemPropertyAPIs(systemContext),
     applyCanonicalChanges,
 
     isTransactionBoundaryIdle: () => factory.isTransactionBoundaryIdle(),

@@ -1,5 +1,12 @@
 # Package: @asyra/preset
 
+## Instance ownership
+
+Bind selection subscriptions, data channel projections and overlay rendering
+to the configured Core. Keep the same dependency graph across callbacks and
+dispose subscriptions with that runtime. A sibling editor may use the same
+element IDs and strategy names.
+
 ## Responsibility
 
 Provide selectable official framework defaults and preset-owned render-engine

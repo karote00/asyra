@@ -452,9 +452,16 @@ test('CI schedules discovered workspaces through one bounded build-then-test mat
   )
   assert.match(workspaceJob, /strategy:\n\s+fail-fast: false/)
   assert.match(workspaceJob, /max-parallel: 4/)
-  assert.match(
-    workspaceJob,
-    /timeout-minutes: \$\{\{ fromJSON\(vars\.TEST_JOB_MINUTES \|\| '30'\) \}\}/
+  const jobMinutes =
+    "vars.TEST_JOB_MINUTES || (matrix.workspace.directory == 'apps/asyra-sim' && matrix.workspace.e2eSelection.mode == 'full' && '40') || '30'"
+
+  assert.ok(
+    workspaceJob.includes(
+      'timeout-minutes: ${{ fromJSON(' + jobMinutes + ') }}'
+    )
+  )
+  assert.ok(
+    workspaceJob.includes('TEST_JOB_MINUTES: ${{ ' + jobMinutes + ' }}')
   )
   assert.match(workspaceJob, /name: Record original test job deadline/)
   assert.match(

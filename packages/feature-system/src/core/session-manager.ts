@@ -13,8 +13,13 @@ import {
   type SystemContextSnapshotWithDetail,
   type TransactionFailure
 } from '@asyra/utils'
-import { endTransaction, startTransaction } from '@asyra/reactive-events'
-import { interactionQueue } from './interaction-queue.js'
+import {
+  endTransaction,
+  startTransaction,
+  runWithTransactionOwner,
+  type TransactionOwner
+} from '@asyra/reactive-events'
+import { interactionQueue, type InteractionQueue } from './interaction-queue.js'
 
 const DEFAULT_HANDLER_TIMEOUT_MS = 5000
 
@@ -41,18 +46,42 @@ interface CapturedFailure {
   error: unknown
 }
 
-let activeSessionManager: SessionManager | undefined
-// Track the actual handler, not its timeout race: timed-out code can still run.
-const pendingHandlers = new Map<Promise<unknown>, AbortController | undefined>()
+export class SessionRuntime {
+  active?: SessionManager
 
-const setActiveSessionManager = (manager: SessionManager | undefined): void => {
-  activeSessionManager = manager
+  // Drain the actual handler even after its timeout race settles.
+  readonly pendingHandlers = new Map<
+    Promise<unknown>,
+    AbortController | undefined
+  >()
+
+  constructor(
+    readonly queue: InteractionQueue,
+    readonly owner?: () => TransactionOwner
+  ) {}
+
+  run<T>(operation: () => T): T {
+    return this.owner
+      ? runWithTransactionOwner(this.owner(), operation)
+      : operation()
+  }
 }
 
-export class SessionManager {
-  private readonly enqueue = interactionQueue.createRunner()
+export const sharedSessions = new SessionRuntime(interactionQueue)
 
-  private readonly runImmediately = interactionQueue.createImmediateRunner()
+export class SessionManager {
+  private readonly enqueue
+
+  private readonly runImmediately
+
+  constructor(private readonly runtime = sharedSessions) {
+    this.enqueue = runtime.queue.createRunner()
+    this.runImmediately = runtime.queue.createImmediateRunner()
+  }
+
+  private endTransaction(options?: Parameters<typeof endTransaction>[0]) {
+    this.runtime.run(() => endTransaction(options))
+  }
 
   private activeSessions = new Map<string, ActiveSession>()
 
@@ -91,10 +120,10 @@ export class SessionManager {
 
     const invocation = Promise.resolve().then(handler)
 
-    pendingHandlers.set(invocation, abortController)
+    this.runtime.pendingHandlers.set(invocation, abortController)
     void invocation.then(
-      () => pendingHandlers.delete(invocation),
-      () => pendingHandlers.delete(invocation)
+      () => this.runtime.pendingHandlers.delete(invocation),
+      () => this.runtime.pendingHandlers.delete(invocation)
     )
     let timeoutId: ReturnType<typeof setTimeout> | undefined
 
@@ -247,7 +276,7 @@ export class SessionManager {
       failure.failed ||
       cleanup.outcome === SessionCancelPolicies.ROLLBACK
 
-    endTransaction(
+    this.endTransaction(
       shouldRollback
         ? {
             outcome: 'rollback',
@@ -408,7 +437,7 @@ export class SessionManager {
     return this.runImmediately((assertOpen) => {
       const snapshot = getSnapshot()
 
-      if (!activeSessionManager) {
+      if (!this.runtime.active) {
         return operation(snapshot)
       }
 
@@ -454,7 +483,7 @@ export class SessionManager {
       return false
     }
 
-    startTransaction()
+    this.runtime.run(startTransaction)
     const abortController = new AbortController()
     const snapshotWithSignal = this.withDetail(
       snapshot,
@@ -507,7 +536,7 @@ export class SessionManager {
           abortController,
           true
         )
-        endTransaction({
+        this.endTransaction({
           outcome: 'rollback',
           failure: this.toTransactionFailure(error)
         })
@@ -518,7 +547,7 @@ export class SessionManager {
     }
 
     if (participants.length === 0) {
-      endTransaction()
+      this.endTransaction()
 
       return false
     }
@@ -530,7 +559,7 @@ export class SessionManager {
       states,
       abortController
     })
-    setActiveSessionManager(this)
+    this.runtime.active = this
 
     return true
   }
@@ -627,7 +656,7 @@ export class SessionManager {
       session.abortController?.abort()
     }
 
-    endTransaction(
+    this.endTransaction(
       failed
         ? {
             outcome: 'rollback',
@@ -663,7 +692,7 @@ export class SessionManager {
   private async cancelRuntimeActiveSessionsNow(
     snapshot: SystemContextSnapshotWithDetail
   ): Promise<void> {
-    const manager = activeSessionManager
+    const manager = this.runtime.active
 
     if (!manager) {
       return
@@ -673,28 +702,28 @@ export class SessionManager {
   }
 
   private releaseRuntimeOwnershipIfIdle(): void {
-    if (activeSessionManager === this && this.activeSessions.size === 0) {
-      setActiveSessionManager(undefined)
+    if (this.runtime.active === this && this.activeSessions.size === 0) {
+      this.runtime.active = undefined
     }
   }
 
   /** Lifecycle owner only: admission must close before this synchronous abort. */
-  static abortRuntime(): void {
-    for (const controller of pendingHandlers.values()) {
+  abortRuntime(): void {
+    for (const controller of this.runtime.pendingHandlers.values()) {
       controller?.abort()
     }
 
-    for (const session of activeSessionManager?.activeSessions.values() ?? []) {
+    for (const session of this.runtime.active?.activeSessions.values() ?? []) {
       session.abortController?.abort()
     }
   }
 
   /** Called after the queue drains; never admits another interaction. */
-  static async disposeRuntime(
+  async disposeRuntime(
     getSnapshot: () => SystemContextSnapshot
   ): Promise<void> {
     try {
-      const manager = activeSessionManager
+      const manager = this.runtime.active
 
       if (manager) {
         const snapshot = getSnapshot()
@@ -725,7 +754,7 @@ export class SessionManager {
     } finally {
       // Cleanup itself can time out. Do not signal quiescence until its actual
       // promises settle, even when the reset will ultimately report failure.
-      await Promise.allSettled([...pendingHandlers.keys()])
+      await Promise.allSettled([...this.runtime.pendingHandlers.keys()])
     }
   }
 

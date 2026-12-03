@@ -72,6 +72,12 @@
     "test:ci": "yarn has:test && vitest run --coverage --reporter=default --reporter=junit"
   },
   "devDependencies": {
+    "@asyra/factory": "workspace:*",
+    "@asyra/input-system": "workspace:*",
+    "@asyra/props-manager": "workspace:*",
+    "@asyra/scene-tree": "workspace:*",
+    "@asyra/selection": "workspace:*",
+    "@asyra/system-context": "workspace:*",
     "@types/three": "0.185.4",
     "@vitest/coverage-v8": "^3.2.6",
     "typescript": "^5.7.2",
