@@ -43,3 +43,26 @@ it.each([0, Math.PI / 2, -Math.PI, 3.7])(
     })
   }
 )
+
+it('admits only complete alternating manual segment axes and preserves their mode through transforms', () => {
+  const first = { x: 20, y: 10, tangent: 0, manual: true as const }
+  const second = { x: 30, y: 15, tangent: Math.PI / 2, manual: true as const }
+
+  for (const waypoints of [
+    [{ x: 0, y: 0, manual: true }],
+    [first, { x: 1, y: 1 }],
+    [first, first],
+    [{ ...first, manual: 'yes' }]
+  ]) {
+    expect(() => validatePatch({ waypoints })).toThrow(
+      'Invalid board field: waypoints'
+    )
+  }
+
+  const guides = [first, second].map((p) =>
+    transformRouteWaypoint({ x: 10, y: 30, rotation: Math.PI / 4 }, p)
+  )
+
+  expect(guides.every((p) => p.manual)).toBe(true)
+  expect(createValues('arrow', { waypoints: guides }).waypoints).toEqual(guides)
+})

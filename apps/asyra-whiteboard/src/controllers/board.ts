@@ -1,16 +1,10 @@
 import { createTextEditing, type TextDraft } from '../common-apis/text-edit'
-import { PREVIEW_PROPERTY } from '../config/system-properties'
-import {
-  SharedDataChannelNames,
-  calculateZoomToCenter,
-  type SelectionChange,
-  type Rect
-} from '@asyra/utils'
+import { createBoardView } from '../projections/board-view'
+import { calculateZoomToCenter, type Rect } from '@asyra/utils'
 import { zoomFit } from '../common-apis/viewport'
 import { MAX_ZOOM } from '../config/navigation'
 import type { ResizeHandle } from '../domain/transform'
 import type { ClipboardNode } from '../common-apis/board'
-import { PresetSystemPropertyKeys, SelectionChannels } from '@asyra/preset'
 import type { createSession } from '../init/session'
 import type { ConnectionSide } from '../domain/connections'
 import type { BoardValues, Point } from '../domain/model'
@@ -57,100 +51,10 @@ export function createBoardController(
       : null
   }
 ) {
-  let state: ViewState = {
-    tool: 'select',
-    panning: false,
-    selected: session.core.getSelectedElementIds(),
-    zoom:
-      session.core.getSystemProperty<number>(PresetSystemPropertyKeys.ZOOM) ??
-      1,
-    camera: session.core.getSystemProperty<Point>(
-      PresetSystemPropertyKeys.VIEWPORT_POSITION
-    ) ?? { x: 0, y: 0 },
-    status: 'Ready',
-    draft: null,
-    preview:
-      session.core.getSystemProperty<ViewState['preview']>(PREVIEW_PROPERTY) ??
-      null
-  }
-  const listeners = new Map<keyof ViewState, Set<() => void>>()
+  const view = createBoardView(session.core)
+  const { get, set, subscribe } = view
   let clipboard: ClipboardNode[] = []
   let disposed = false
-
-  function publish<K extends keyof ViewState>(key: K, value: ViewState[K]) {
-    state = { ...state, [key]: value }
-    listeners.get(key)?.forEach((fn) => fn())
-  }
-
-  function set<K extends keyof ViewState>(key: K, value: ViewState[K]) {
-    if (key === 'preview') {
-      session.core.setSystemProperty(PREVIEW_PROPERTY, value)
-    } else {
-      publish(key, value)
-    }
-  }
-
-  const previewSubscription = session.core
-    .getSystemPropertyObservable<ViewState['preview']>(PREVIEW_PROPERTY)
-    ?.subscribe((preview) => {
-      if (preview !== state.preview) {
-        publish('preview', preview)
-      }
-    })
-
-  function observeSelection(ids = session.core.getSelectedElementIds()) {
-    const selected = ids.filter((id) => session.core.getElementData(id))
-
-    if (
-      selected.length !== state.selected.length ||
-      selected.some((id, index) => id !== state.selected[index])
-    ) {
-      set('selected', selected)
-    }
-  }
-
-  const releaseSelection = session.core.observeSharedDataChannel(
-    SharedDataChannelNames.SELECTION,
-    (value) => {
-      const change = value as SelectionChange
-
-      if (change.selectionType === SelectionChannels.ELEMENT) {
-        observeSelection(change.after)
-      }
-    }
-  )
-  const releaseMembership = session.projection.subscribeIds(() =>
-    observeSelection()
-  )
-  const releasePublication = session.core.subscribeToSharedPublication(
-    (publication) => {
-      if (
-        publication.slices.some((slice) =>
-          slice.batches.some(
-            (batch) => batch.channel === SharedDataChannelNames.SELECTION
-          )
-        )
-      ) {
-        observeSelection()
-      }
-    }
-  )
-  const zoomSubscription = session.core
-    .getSystemPropertyObservable<number>(PresetSystemPropertyKeys.ZOOM)
-    ?.subscribe((zoom) => {
-      if (zoom !== state.zoom) {
-        set('zoom', zoom)
-      }
-    })
-  const cameraSubscription = session.core
-    .getSystemPropertyObservable<Point>(
-      PresetSystemPropertyKeys.VIEWPORT_POSITION
-    )
-    ?.subscribe((camera) => {
-      if (camera.x !== state.camera.x || camera.y !== state.camera.y) {
-        set('camera', camera)
-      }
-    })
 
   function run(action: () => unknown) {
     try {
@@ -167,11 +71,7 @@ export function createBoardController(
 
   const textEditing = createTextEditing(session, (draft) => set('draft', draft))
 
-  const operations = createInteractionOperations(session, {
-    get: (key) => state[key],
-
-    set
-  })
+  const operations = createInteractionOperations(session, view)
   const { world, moved, camera } = operations
   const interaction = registerBoardInteraction(session.core, operations)
   const transfer = registerBoardTasks(session, world)
@@ -181,19 +81,8 @@ export function createBoardController(
   }
 
   const controller = {
-    get: <K extends keyof ViewState>(key: K) => state[key],
-
-    subscribe(key: keyof ViewState, fn: () => void) {
-      const set = listeners.get(key) ?? new Set()
-
-      set.add(fn)
-      listeners.set(key, set)
-
-      return () => {
-        set.delete(fn)
-      }
-    },
-
+    get,
+    subscribe,
     select,
     world,
     run,
@@ -207,7 +96,7 @@ export function createBoardController(
         return
       }
 
-      if (state.draft && !textEditing.finish()) {
+      if (get('draft') && !textEditing.finish()) {
         return
       }
 
@@ -223,17 +112,17 @@ export function createBoardController(
     },
 
     style(patch: Partial<BoardValues>) {
-      return run(() => session.commands.update(state.selected, patch))
+      return run(() => session.commands.update(get('selected'), patch))
     },
 
     setFillVisibility(visible: boolean) {
       return run(() =>
-        session.commands.setFillVisibility(state.selected, visible)
+        session.commands.setFillVisibility(get('selected'), visible)
       )
     },
 
     pan(dx: number, dy: number) {
-      camera({ x: state.camera.x + dx, y: state.camera.y + dy })
+      camera({ x: get('camera').x + dx, y: get('camera').y + dy })
     },
 
     zoom(scale: number, anchor?: Point) {
@@ -253,8 +142,8 @@ export function createBoardController(
 
       const next = Math.min(MAX_ZOOM, scale)
       const { position } = calculateZoomToCenter({
-        currentScale: state.zoom,
-        currentPosition: state.camera,
+        currentScale: get('zoom'),
+        currentPosition: get('camera'),
         nextScale: next,
         center
       })
@@ -266,14 +155,14 @@ export function createBoardController(
 
     setPanning: (active: boolean) => set('panning', active),
 
-    zoomIn: () => controller.zoom(state.zoom * 1.2),
+    zoomIn: () => controller.zoom(get('zoom') * 1.2),
 
-    zoomOut: () => controller.zoom(state.zoom / 1.2),
+    zoomOut: () => controller.zoom(get('zoom') / 1.2),
 
     zoomReset: () => controller.zoom(1),
 
     editSelected: () => {
-      if (state.selected.length === 1) {
+      if (get('selected').length === 1) {
         controller.edit()
       }
     },
@@ -285,14 +174,14 @@ export function createBoardController(
     zoomFit: () => run(() => zoomFit(session, viewport())),
 
     zoomSelection: () =>
-      run(() => zoomFit(session, viewport(), state.selected)),
+      run(() => zoomFit(session, viewport(), get('selected'))),
 
     begin: (screen: Point, shift = false, pan = false, clickCount = 1) =>
       interaction.start({
         kind: 'canvas',
         screen,
         shift,
-        pan: pan || state.panning,
+        pan: pan || get('panning'),
         clickCount
       }),
 
@@ -320,7 +209,7 @@ export function createBoardController(
       interaction.end({ kind: 'canvas', screen, shift }),
 
     async escape() {
-      if (interaction.active() || state.draft) {
+      if (interaction.active() || get('draft')) {
         await controller.cancel()
 
         return
@@ -344,7 +233,7 @@ export function createBoardController(
 
       const node = screen
         ? operations.textTarget(screen)
-        : session.projection.get(state.selected[0] ?? '')
+        : session.projection.get(get('selected')[0] ?? '')
 
       if (node && node.kind !== 'group') {
         select([node.id])
@@ -357,13 +246,7 @@ export function createBoardController(
     commitText: textEditing.finish,
 
     remove() {
-      run(() =>
-        session.commands.selectResult(() => {
-          session.commands.remove(state.selected)
-
-          return []
-        })
-      )
+      run(() => session.commands.remove(get('selected')))
     },
 
     async undo() {
@@ -386,7 +269,7 @@ export function createBoardController(
 
     copy() {
       run(() => {
-        clipboard = session.commands.copy(state.selected)
+        clipboard = session.commands.copy(get('selected'))
       })
     },
 
@@ -403,7 +286,7 @@ export function createBoardController(
     nudge(dx: number, dy: number) {
       run(() =>
         session.commands.move(
-          state.selected.flatMap((id) => {
+          get('selected').flatMap((id) => {
             const node = session.projection.get(id)
 
             return node ? [{ id, ...moved(id, node, dx, dy) }] : []
@@ -415,15 +298,15 @@ export function createBoardController(
     align(
       alignment: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
     ) {
-      run(() => session.commands.align(state.selected, alignment))
+      run(() => session.commands.align(get('selected'), alignment))
     },
 
     order(direction: 'front' | 'back') {
-      run(() => session.commands.order(state.selected, direction))
+      run(() => session.commands.order(get('selected'), direction))
     },
 
     async copyToClipboard() {
-      if (!state.selected.length) {
+      if (!get('selected').length) {
         return
       }
 
@@ -438,7 +321,7 @@ export function createBoardController(
     },
 
     async cutToClipboard() {
-      if (session.readOnly || !state.selected.length) {
+      if (session.readOnly || !get('selected').length) {
         return
       }
 
@@ -475,13 +358,13 @@ export function createBoardController(
     group() {
       run(() =>
         session.commands.selectResult(() => [
-          session.commands.group(state.selected)
+          session.commands.group(get('selected'))
         ])
       )
     },
 
     ungroup() {
-      const id = state.selected[0]
+      const id = get('selected')[0]
 
       if (id) {
         run(() =>
@@ -515,13 +398,7 @@ export function createBoardController(
 
     textEditing.cancel()
     disposed = true
-    releaseSelection()
-    releasePublication()
-    releaseMembership()
-    previewSubscription?.unsubscribe()
-    zoomSubscription?.unsubscribe()
-    cameraSubscription?.unsubscribe()
-    listeners.clear()
+    view.dispose()
   }
 
   session.core.registerRuntimeCleanup('board-controller', release)

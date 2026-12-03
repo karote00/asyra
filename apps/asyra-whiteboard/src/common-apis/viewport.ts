@@ -1,3 +1,4 @@
+import { subtreeIds } from './transforms'
 import {
   calculateZoomFit,
   DEFAULT_CANVAS_PADDING,
@@ -29,22 +30,7 @@ export function zoomFit(
     return
   }
 
-  const ids = selected ? new Set(selected) : undefined
-
-  if (ids) {
-    // Core owns container capability and child traversal; only selected subtrees
-    // participate, using the same retained world/render geometry as whole-board fit.
-    for (const id of ids) {
-      for (const child of session.core.getElementChildren(
-        id,
-        0,
-        Number.MAX_SAFE_INTEGER
-      ).elementIds) {
-        ids.add(child)
-      }
-    }
-  }
-
+  const ids = selected ? subtreeIds(session.core, selected) : undefined
   const nodes = ids
     ? [...ids].flatMap((id) => {
         const node = session.projection.worldNodes.get(id)

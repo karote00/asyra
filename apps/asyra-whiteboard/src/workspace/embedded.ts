@@ -1,5 +1,7 @@
+import { readInspectorValue, observeInspectorValue } from './inspector'
+import type { InspectorField } from '../init/inspector-properties'
 import { saveStatusMessage } from '../persistence/save-state'
-import { mountWorkspace } from '../workspace'
+import { mountWorkspace, type MountSurface } from '../workspace'
 import {
   createAssets,
   openAssets,
@@ -18,7 +20,7 @@ import type { NodeDefinition } from '../domain/extensions'
 import type { BoardValues, NodeFields, NodeKind } from '../domain/model'
 import type { SharedPublication } from '@asyra/core'
 import type { Tool } from '../controllers/board'
-import type { WorkspaceViewOptions } from '../app/workspace-view'
+import type { WorkspaceViewOptions } from '../app/presentation'
 
 export interface EmbeddedOptions {
   onError?(error: Error): void
@@ -35,7 +37,8 @@ export interface EmbeddedOptions {
 /** The document-session owns all providers and their actual asynchronous work. */
 export async function mountEmbedded(
   container: HTMLElement,
-  options: EmbeddedOptions = {}
+  options: EmbeddedOptions = {},
+  mountSurface?: MountSurface
 ) {
   if (options.storage && options.storageKey !== undefined) {
     throw new Error('Choose storageKey or a host storage provider, not both')
@@ -102,6 +105,7 @@ export async function mountEmbedded(
   }
 
   const workspace = await mountWorkspace(container, {
+    mountSurface,
     signal: options.signal,
     presentation: { ...options.ui, embedded: true },
 
@@ -311,8 +315,22 @@ export async function mountEmbedded(
 
     updateUI(ui: EmbeddedOptions['ui']) {
       admit()
-      options = { ...options, ui }
       workspace.updatePresentation({ ...ui, embedded: true })
+      options = { ...options, ui }
+    },
+
+    getInspectorValue<K extends InspectorField>(field: K) {
+      admit()
+
+      return readInspectorValue(session.core, field)
+    },
+
+    observeInspectorValue(field: InspectorField, listener: () => void) {
+      return subscribe(() =>
+        observeInspectorValue(session.core, field, () =>
+          notify(listener, undefined)
+        )
+      )
     },
 
     getNode(id: string) {

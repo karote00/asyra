@@ -5,6 +5,7 @@ export const BOARD_FRAME = 'board-frame'
 export const BOARD_PROPERTY = 'board-data'
 export const BOARD_FEATURE = 'board-commands'
 export const DOCUMENT_VERSION = 1
+export const MAX_BORDER_WIDTH = 100
 export const MAX_ROUTE_WAYPOINTS = 256
 export const NODE_KINDS = [
   'rectangle',
@@ -25,6 +26,7 @@ export interface Point extends Record<string, unknown> {
 }
 export interface RouteWaypoint extends Point {
   tangent?: number
+  manual?: true | 'corner'
 }
 export interface Anchor extends Record<string, unknown> {
   targetId: string
@@ -167,7 +169,7 @@ export const VALIDATORS: Record<
   fillVisible: (value) => typeof value === 'boolean',
 
   border: color,
-  borderWidth: numberIn(0, 100),
+  borderWidth: numberIn(0, MAX_BORDER_WIDTH),
   borderStyle: enumValue(['solid', 'dashed', 'dotted', 'none']),
   opacity: numberIn(0, 1),
   radius: numberIn(0, 1e4),
@@ -189,10 +191,17 @@ export const VALIDATORS: Record<
     Array.isArray(v) &&
     v.length <= MAX_ROUTE_WAYPOINTS &&
     v.every(
-      (p) =>
+      (p, i) =>
         p &&
         numberIn(-1e7, 1e7)(p.x) &&
         numberIn(-1e7, 1e7)(p.y) &&
+        (p.manual === undefined ||
+          (p.manual === 'corner' && p.tangent === undefined) ||
+          (p.manual === true && p.tangent !== undefined)) &&
+        p.manual === v[0]?.manual &&
+        (p.manual !== true ||
+          !i ||
+          Math.abs(Math.cos(p.tangent - v[i - 1].tangent)) < 1e-7) &&
         (p.tangent === undefined || numberIn(-Math.PI, Math.PI)(p.tangent))
     ),
 

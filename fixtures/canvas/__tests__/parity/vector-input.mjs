@@ -73,7 +73,7 @@ export async function mirroredIncomingHandle(page) {
 
 export async function nativePenHandle(page) {
   const host = frame(page)
-  const origin = await page.locator('main iframe').boundingBox()
+  const origin = await page.locator('main [data-workspace-host]').boundingBox()
 
   const pos = (x, y) => ({ x: x + origin.x, y: y + origin.y })
 
@@ -120,7 +120,7 @@ export async function nativePenHandle(page) {
 
 export async function penSegmentAndInspector(page) {
   const host = frame(page)
-  const origin = await page.locator('main iframe').boundingBox()
+  const origin = await page.locator('main [data-workspace-host]').boundingBox()
 
   const click = (x, y) => page.mouse.click(origin.x + x, origin.y + y)
 

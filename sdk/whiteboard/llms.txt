@@ -1,6 +1,6 @@
 # @asyra/whiteboard 0.1.0
 
-Public entries: @asyra/whiteboard (createBoard and types), @asyra/whiteboard/react (Board).
+Public entries: @asyra/whiteboard (createBoard and types), @asyra/whiteboard/react (Board, BoardEditorProvider, useBoardEditor).
 Read README.md and dist/index.d.ts, dist/types.d.ts, dist/runtime.d.ts before coding.
 The internal/workspace-assets export is for the package loader, never product code.
 
@@ -13,6 +13,9 @@ before host removal. Handle errors with visible, actionable UI.
 Use const node definitions with scalar fields. createNode(type, properties, fields)
 returns an id. updateFields(type, ids, patch) validates the registered field types.
 getNode(id, type) narrows its metadata. observeNode(id, callback) returns cleanup.
+Use ui.tools and ui.inspectorSections to order native controls.
+Read getInspectorValue(field) and subscribe with observeInspectorValue(field, listener).
+Handle value, mixed and unavailable. Await setReadOnly and destroy.
 Use public geometry/appearance properties; do not import private framework owners.
 
 Read examples/AI_BRIEF.md for the ticket exercise. For a selection inspector, read

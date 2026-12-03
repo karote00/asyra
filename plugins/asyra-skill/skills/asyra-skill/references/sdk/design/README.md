@@ -96,7 +96,7 @@ and DevTools inspection.
 **If the sidebar is empty**, select one rectangle, open the sidebar, then inspect
 the host page's `aside` in DevTools. Look for `[data-inspector-row="positionRow"]`
 and expand its open shadow root to see X and Y. If the row is still inside the
-board's iframe, check that the board and sidebar share one `DesignEditorProvider`.
+board's shadow root, check that the board and sidebar share one `DesignEditorProvider`.
 See [Debug a moved row](UI.md#debug-a-moved-row).
 
 ## Build an editor for your product
@@ -250,10 +250,10 @@ collaboration service, which owns persistence for all participants.
 
 ### JavaScript
 
-Place a container in your page.
+Place a sized container in your page. The SDK mounts into an open shadow root in the host document. Each workspace owns its own runtime and history. Composed events reach the host, so scope global shortcuts to avoid handling editor input twice.
 
 ```html
-<main id="board"></main>
+<main id="board" style="height:70vh"></main>
 ```
 
 In your browser module, mount the workspace and keep its promise for later.
@@ -313,10 +313,9 @@ export class App {}
 ```
 
 The browser element starts a Design editor at its position and releases the
-session on removal. Each instance has its own document and history.
+session on removal. Each instance owns a design document and its own history.
 To move a live editor between containers with its selection and undo history,
-use the browser's `parent.moveBefore(editorElement, null)`. Ordinary DOM
-reparenting recreates the embedded browsing context and reopens the document.
+use the browser's `parent.moveBefore(editorElement, null)`. The workspace stays in the host document. Await teardown before reusing a detached host.
 
 Inside a sized panel the editor fills its content area and follows resizes
 automatically. Without a definite parent height it uses the visible

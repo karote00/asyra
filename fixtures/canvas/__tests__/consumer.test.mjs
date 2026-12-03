@@ -248,7 +248,7 @@ test('opt-in design tools edit isolated documents in the packed browser consumer
       await page.evaluate(() =>
         Promise.all(globalThis.editors.map((editor) => editor.destroy()))
       )
-      assert.equal(await page.locator('iframe').count(), 0)
+      assert.equal(await page.locator('[data-workspace-host]').count(), 0)
       assert.equal(await page.locator('canvas').count(), 2)
     }
   )
@@ -373,7 +373,7 @@ test('opt-in design owns the canvas inside a supplied container', async () => {
     'container.js',
     async (page) => {
       const host = page.locator('#design-host')
-      const workspace = host.frameLocator('iframe')
+      const workspace = host.locator('[data-workspace-host]')
       const canvas = workspace.locator('canvas')
 
       await page.evaluate(() => globalThis.ready)
@@ -382,8 +382,8 @@ test('opt-in design owns the canvas inside a supplied container', async () => {
       await page.waitForFunction(
         () =>
           globalThis.host
-            .querySelector('iframe')
-            .contentDocument.querySelector('canvas').width === 360
+            .querySelector('[data-workspace-host]')
+            .shadowRoot.querySelector('canvas').width === 360
       )
       await host.evaluate((el) => {
         el.style.width = '480px'
@@ -391,8 +391,8 @@ test('opt-in design owns the canvas inside a supplied container', async () => {
       await page.waitForFunction(
         () =>
           globalThis.host
-            .querySelector('iframe')
-            .contentDocument.querySelector('canvas').width === 480
+            .querySelector('[data-workspace-host]')
+            .shadowRoot.querySelector('canvas').width === 480
       )
       const bounds = await canvas.boundingBox()
 
@@ -438,11 +438,11 @@ test('opt-in design owns the canvas inside a supplied container', async () => {
         await editor.destroy()
         const remounted =
           !!host
-            .querySelector('iframe')
-            .contentDocument.querySelector('canvas') &&
+            .querySelector('[data-workspace-host]')
+            .shadowRoot.querySelector('canvas') &&
           !host
-            .querySelector('iframe')
-            .contentDocument.querySelector('[data-testid=toolbar]')
+            .querySelector('[data-workspace-host]')
+            .shadowRoot.querySelector('[data-testid=toolbar]')
 
         await next.destroy()
 
@@ -481,7 +481,7 @@ test('opt-in design React component mounts and releases a packed editor', async 
     async (page) => {
       const host = page.locator('main > asyra-design')
 
-      const workspace = host.frameLocator('iframe')
+      const workspace = host.locator('[data-workspace-host]')
 
       await workspace.getByTestId('tool-rectangle').click()
       assert.equal(
@@ -523,7 +523,10 @@ test('opt-in design React component mounts and releases a packed editor', async 
         globalThis.unmount()
       })
       await page.waitForFunction(
-        () => !globalThis.formerHost.shadowRoot.querySelector('iframe')
+        () =>
+          !globalThis.formerHost.shadowRoot.querySelector(
+            '[data-workspace-host]'
+          )
       )
     }
   )
@@ -536,7 +539,7 @@ test('opt-in design element preserves a moved editor and serializes reconnects',
     async (page) => {
       const board = page.locator('asyra-design')
 
-      const workspace = board.frameLocator('iframe')
+      const workspace = board.locator('[data-workspace-host]')
 
       const count = () =>
         board.evaluate(
@@ -602,8 +605,9 @@ test('opt-in design element preserves a moved editor and serializes reconnects',
       const released = () =>
         page.waitForFunction(
           () =>
-            !globalThis.board.shadowRoot.querySelector('iframe') &&
-            !globalThis.board.editor
+            !globalThis.board.shadowRoot.querySelector(
+              '[data-workspace-host]'
+            ) && !globalThis.board.editor
         )
 
       await released()
@@ -612,7 +616,7 @@ test('opt-in design element preserves a moved editor and serializes reconnects',
 
         document.body.append(board)
         await Promise.resolve()
-        if (!board.shadowRoot.querySelector('iframe')) {
+        if (!board.shadowRoot.querySelector('[data-workspace-host]')) {
           throw new Error('Expected pending startup')
         }
 
@@ -631,15 +635,18 @@ test('opt-in design fits the parent panel and defaults to the viewport', async (
       const panel = page.locator('main')
       const editor = panel.locator('asyra-design')
 
-      await editor.frameLocator('iframe').getByTestId('tool-select').waitFor()
+      await editor
+        .locator('[data-workspace-host]')
+        .getByTestId('tool-select')
+        .waitFor()
 
       async function fits(width, height) {
         await page.waitForFunction(
           ([width, height]) => {
             const editor = globalThis.document.querySelector('asyra-design')
             const canvas = editor.shadowRoot
-              .querySelector('iframe')
-              .contentDocument.querySelector('canvas')
+              .querySelector('[data-workspace-host]')
+              .shadowRoot.querySelector('canvas')
 
             return (
               editor.clientWidth === width &&
@@ -722,7 +729,7 @@ test('packed Design workspace edits with the Design app tools, panels and docume
     ['sdk/canvas', 'sdk/design'],
     'workspace.js',
     async (page) => {
-      const workspace = page.frameLocator('main iframe')
+      const workspace = page.locator('main [data-workspace-host]')
 
       await page.evaluate(() => globalThis.ready)
 
@@ -750,7 +757,9 @@ test('packed Design workspace edits with the Design app tools, panels and docume
         await workspace.getByTestId('ai-agent-toolbar-button').count(),
         0
       )
-      const frame = await page.locator('main iframe').boundingBox()
+      const frame = await page
+        .locator('main [data-workspace-host]')
+        .boundingBox()
 
       const click = (x, y) => page.mouse.click(frame.x + x, frame.y + y)
 
@@ -820,7 +829,7 @@ test('packed Design workspace edits with the Design app tools, panels and docume
       })
 
       assert.match(JSON.stringify(restored), /Embedded workspace/)
-      await page.locator('main iframe').screenshot({
+      await page.locator('main [data-workspace-host]').screenshot({
         path: path.join(root, 'tmp/canvas/packed-design-workspace.png')
       })
       assert.ok((await types()).includes('vector'))
@@ -935,29 +944,24 @@ async function verifyCollaboration(development) {
               )
               .toBe('oval')
             // Simulate a local storage quota failure at the browser storage boundary.
-            await page
-              .frameLocator('main iframe')
-              .locator('body')
-              .evaluate(() => {
-                const put = globalThis.IDBObjectStore.prototype.put
+            await page.evaluate(() => {
+              const put = globalThis.IDBObjectStore.prototype.put
 
-                globalThis.IDBObjectStore.prototype.put = function (...args) {
-                  if (
-                    this.transaction.db.name === 'collaboration-publications'
-                  ) {
-                    throw new globalThis.DOMException(
-                      'Storage quota exhausted',
-                      'QuotaExceededError'
-                    )
-                  }
-
-                  return put.apply(this, args)
+              globalThis.IDBObjectStore.prototype.put = function (...args) {
+                if (this.transaction.db.name === 'collaboration-publications') {
+                  throw new globalThis.DOMException(
+                    'Storage quota exhausted',
+                    'QuotaExceededError'
+                  )
                 }
 
-                globalThis.restoreStorage = () => {
-                  globalThis.IDBObjectStore.prototype.put = put
-                }
-              })
+                return put.apply(this, args)
+              }
+
+              globalThis.restoreStorage = () => {
+                globalThis.IDBObjectStore.prototype.put = put
+              }
+            })
             const unsaved = await page.evaluate(() => {
               globalThis.editor.observe('collaboration', (state) => {
                 globalThis.syncState = state
@@ -991,10 +995,7 @@ async function verifyCollaboration(development) {
               page.evaluate(() => globalThis.editor.retrySaving()),
               /persist|stor/i
             )
-            await page
-              .frameLocator('main iframe')
-              .locator('body')
-              .evaluate(() => globalThis.restoreStorage())
+            await page.evaluate(() => globalThis.restoreStorage())
             await page.evaluate(() => globalThis.editor.retrySaving())
             await expect
               .poll(() => hasShapeForId(peer, unsaved), { timeout: 12000 })
@@ -1069,7 +1070,7 @@ test('packed Design actions edit and group through the app with isolated histori
           ]
         })
       })
-      const custom = page.frameLocator('section iframe')
+      const custom = page.locator('section [data-workspace-host]')
 
       await custom.getByRole('button', { name: 'Insert badge' }).click()
       assert.equal(await custom.getByTestId('contents-panel').count(), 0)
@@ -1144,7 +1145,7 @@ test('packed Design toolbar actions use the app selection, viewport, history and
 
         return [a, b]
       }, commands)
-      const frame = page.frameLocator('main iframe')
+      const frame = page.locator('main [data-workspace-host]')
 
       const button = (name) => frame.getByRole('button', { name, exact: true })
 
@@ -1228,7 +1229,7 @@ test('packed Design disabled features guard gestures, shortcuts and API while sa
     'workspace.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
-      const frame = page.frameLocator('main iframe')
+      const frame = page.locator('main [data-workspace-host]')
       const canvas = frame.locator('canvas').first()
 
       const click = (x, y) => canvas.click({ position: { x, y } })
@@ -1728,7 +1729,7 @@ test('packed Design command availability is isolated per workspace and direction
         10
       )
       assert.ok(result.independent && result.enabledOval)
-      const frame = page.frameLocator('aside iframe')
+      const frame = page.locator('aside [data-workspace-host]')
 
       for (const id of ['tool-select', 'tool-rectangle', 'reset-button']) {
         assert.equal(await frame.getByTestId(id).count(), 0)
@@ -1779,7 +1780,7 @@ test('packed Design headless editing uses only host controls and the public tool
     async (page) => {
       await page.evaluate(() => globalThis.ready)
       await expect(
-        page.frameLocator('iframe').getByTestId('toolbar')
+        page.locator('[data-workspace-host]').getByTestId('toolbar')
       ).toHaveCount(0)
       await page.getByRole('button', { name: 'Insert label' }).click()
       const text = await page.locator('output').textContent()
@@ -2198,7 +2199,7 @@ test('headless playground edits through the host UI and preserves artwork across
       await run('Apply features')
       assert.deepEqual(await drawing(), before)
       await expect(
-        page.frameLocator('iframe').getByTestId('toolbar')
+        page.locator('[data-workspace-host]').getByTestId('toolbar')
       ).toHaveCount(0)
       for (const action of [
         'Draw line',
@@ -2601,7 +2602,7 @@ test('packed Design keeps editing and Undo when the host drags its toolbar over 
         .getByLabel('Position row placement')
         .selectOption('properties.top')
       const panel = page
-        .frameLocator('main iframe')
+        .locator('main [data-workspace-host]')
         .getByTestId('properties-panel')
 
       await expect(panel.getByTestId('prop-x')).toBeEnabled()
@@ -2802,7 +2803,7 @@ test('packed Design mounts tool groups in declaration order and toggles actual k
         globalThis.mountCounts = counts
       })
       const groups = page
-        .frameLocator('iframe')
+        .locator('[data-workspace-host]')
         .locator('[data-ui-slot="toolbar.top"] >[data-extension-group]')
 
       const order = () =>
@@ -2818,7 +2819,7 @@ test('packed Design mounts tool groups in declaration order and toggles actual k
         two: 1,
         three: 1
       })
-      const frame = page.frameLocator('iframe')
+      const frame = page.locator('[data-workspace-host]')
       const canvas = frame.locator('canvas').first()
 
       await canvas.click({ position: { x: 410, y: 260 } })

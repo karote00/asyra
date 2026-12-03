@@ -3,7 +3,7 @@
 Build the SDK, then run its complete independent-consumer suite:
 
 ```sh
-yarn workspace @asyra/whiteboard build:whiteboard
+yarn turbo run build:whiteboard --filter=@asyra/whiteboard --concurrency=1
 PLAYWRIGHT_CHANNEL=chrome yarn workspace @asyra/whiteboard test:ci
 ```
 
@@ -39,3 +39,16 @@ contracts are executable from installed artifacts; usability research is separat
 The library's App unit/E2E suite remains required for geometry, collaboration and
 mixed 100/1,000/10,000-object budgets. This suite verifies the packaging and host
 boundaries without replacing those canonical owner tests.
+
+## Shared host keyboard acceptance
+
+After building both App SDKs, exercise Design, Whiteboard and a native input
+in one document. This separate installed-consumer check requires both archives.
+
+```sh
+yarn turbo run build:whiteboard build:design --filter=@asyra/whiteboard --filter=@asyra/design --concurrency=1
+PLAYWRIGHT_CHANNEL=chrome node --test fixtures/canvas/__tests__/mixed-workspaces.test.mjs
+```
+
+Verify tool keys, changing focus while Shift is down, independent Undo,
+native typing, teardown of one workspace and continued input in its peer.

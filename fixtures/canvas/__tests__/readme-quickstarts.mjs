@@ -9,10 +9,29 @@ test('packed Design plays the JavaScript quickstart shipped in its README', asyn
     ['sdk/canvas', 'sdk/design'],
     '@asyra/design/README.md',
     async (page) => {
-      const frame = page.frameLocator('#board iframe')
+      await expect(page.locator('#board canvas')).toHaveCount(1)
+      await expect(page.locator('iframe')).toHaveCount(0)
+      await expect(page.locator('html')).not.toHaveClass(/dark/)
+      assert.equal(
+        await page.evaluate(() => globalThis.localStorage.getItem('theme')),
+        null
+      )
+      const frame = page.locator('#board [data-workspace-host]')
 
+      await page.locator('#board').evaluate((host) => {
+        host.style.marginTop = '76px'
+        host.addEventListener('pointerdown', () => {
+          host.dataset.interacted = 'yes'
+        })
+      })
       await frame.getByTestId('tool-rectangle').click()
-      const box = await page.locator('#board iframe').boundingBox()
+      await expect(page.locator('#board')).toHaveAttribute(
+        'data-interacted',
+        'yes'
+      )
+      const box = await page
+        .locator('#board [data-workspace-host]')
+        .boundingBox()
       const x = box.x + box.width / 2
       const y = box.y + box.height / 2
 

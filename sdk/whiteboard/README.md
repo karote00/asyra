@@ -3,7 +3,9 @@
 Embed the Whiteboard App in a browser product. Version **0.1.0**, MIT.
 It includes drawing tools, text, sticky notes, arrows, frames, images, selection,
 Figma-style transform handles, appearance controls, Undo/Redo and local autosave.
-The runtime and CSS are included; React is optional.
+The workspace bundles the Asyra Canvas SDK, runtime and CSS. React is optional.
+Pass an attached, sized HTML container to `createBoard`. The editor mounts its
+own canvas in the host document. No separate Canvas installation is needed.
 
 Desktop Chrome is qualified for v0.1.0. Safari, Firefox, touch and stylus are not
 yet qualified. Ordered collaboration requires a host service; general CRDT merging
@@ -114,12 +116,35 @@ export function App() {
 `Board` mounts after hydration, handles Strict Mode and awaits asynchronous cleanup.
 Options are initial configuration for a mount. Change documents with
 `editor.replaceDocument`, or use a new React `key` to create a new mount.
-Use `setReadOnly` and `updateUI` for live policy/presentation changes. Keep a real
+Await `editor.setReadOnly(true)` to cancel edits and return to selection.
+Use `editor.updateUI(ui)` for live presentation changes. Keep a real
 height on the host. `onReady` receives the public editor only after startup.
 Mount errors appear in an accessible alert and are sent to `onError`.
 An initial `options.signal` cancels pending startup or disposes a ready board;
 React unmount also cancels startup and awaits owned cleanup. A cancelled startup
 never calls `onReady`. Use a fresh signal when mounting again.
+
+### Share the editor with React controls
+
+Use one `BoardEditorProvider` per board. The hook returns `null` until the board
+is ready and when it closes. Use `onReady` for the exact custom node types.
+
+```tsx
+import { Board, BoardEditorProvider, useBoardEditor } from '@asyra/whiteboard/react'
+
+function SelectAll() {
+  const editor = useBoardEditor()
+  return <button disabled={!editor}
+    onClick={() => editor?.select(editor.getIds())}>Select all</button>
+}
+
+export function Workspace() {
+  return <BoardEditorProvider>
+    <SelectAll />
+    <Board style={{ height: 640 }} />
+  </BoardEditorProvider>
+}
+```
 
 ## Typed domain nodes
 
@@ -162,8 +187,10 @@ and mixed-type batches reject before writes. A node's type cannot be changed.
 
 ## Editing and observations
 
-Drag a marquee around entire objects to select them. The selection updates as
-you drag. Hold Shift to add to the starting selection without moving it. You
+Drag from empty canvas to select visible, unlocked objects as soon as the
+marquee touches a fill, stroke or text box. Empty corners of overlapping
+bounds do not count. Hold Shift to toggle each hit relative to the
+selection at drag start. Moving back out restores its original state. You
 can select objects on a read-only board. Use `getSelection()` for the current
 IDs and `observeSelection` to refresh a host control when selection changes.
 Create, paste, duplicate and group each select their result in the same edit.
@@ -205,16 +232,19 @@ Custom node style defaults may also set `fillVisible`.
 
 ### Connection routing
 
-Bound arrows use one obstacle-aware route for display, picking, labels and export.
-Dragging a segment saves its midpoint and direction, while other bends remain
-automatic. Earlier manual preferences on other segments are retained. The router
-solves the ordered path together and treats object stroke bounds as obstacles.
+Automatic connections avoid object bodies. Dragging a bound orthogonal segment
+switches to manual routing. Only the adjacent legs stretch. Dragging a terminal
+leg leaves a short stub at the port. You can pull a line across a shape, including
+its own target. Display, picking, labels and export use the same path.
+Manual routes store one local midpoint per interior segment with `manual: true`
+and alternating perpendicular tangents. Paths with diagonal leads store local
+vertices marked `manual: "corner"` without tangents. Keep each list together on copy.
 Endpoints stay on the target borders when objects move. The contextual
 Reset route button clears manual adjustments; the public equivalent is
 `editor.update([arrowId], { waypoints: [] })`.
 
 `waypoints` accepts up to 256 local-space points. Each may include `tangent`, a
-finite local-space angle in radians from `-Math.PI` to `Math.PI`; the prepared
+finite local-space angle in radians from `-Math.PI` to `Math.PI`. In automatic mode the prepared
 route passes the point with an incident segment on the nearest world cardinal
 axis. Rotation transforms the angle; uniform group scaling preserves it. Plain
 points constrain position only. Covered preferences project to the nearest free
@@ -229,14 +259,50 @@ layout are outside this single-connection router's contract.
 `ui: { hideUI: true }` hides default chrome while preserving the interactive canvas.
 The built-in toolbar and inspector expose named controls. For browser tests,
 locate a field by its accessible name, such as **Edit text**, and scope it to
-the board iframe. The compact inspector omits redundant visible section titles.
+the board region. The compact inspector omits redundant visible section titles.
 After switching away and back, canvas shortcuts use the current modifier state.
 Trackpad pinch keeps the point under the pointer in place. Rounded shapes retain
 smooth fill and stroke in both the canvas and PNG.
 
 Individual `toolbar`, `inspector` and `documentActions` flags can be false.
-`label` names the iframe for assistive technology. Builtin icon buttons have labels,
-keyboard shortcuts and focus treatment. Host shortcuts/CSS do not enter the frame.
+Set `ui.tools` and `ui.inspectorSections` to order and limit the native controls.
+Supply nonempty arrays of unique IDs. Omit either list to restore its default.
+These options control presentation only. They leave keyboard shortcuts and
+command permissions unchanged. Each `updateUI` replaces the entire presentation.
+
+```js
+editor.updateUI({
+  tools: ['select', 'hand', 'rectangle', 'arrow', 'note'],
+  inspectorSections: ['stroke', 'position', 'text']
+})
+```
+
+Tool IDs are `select`, `hand`, `rectangle`, `ellipse`, `note`, `text`, `draw`, `arrow`
+and `frame`. Sections are `position`, `fill`, `stroke` and `text`. Selection rules
+still apply. For example, a selection containing an arrow omits fill controls.
+
+For a custom inspector, read the same computed field as the App. Values are in
+document units. Opacity uses 0 to 1 and rotation uses radians. A field can be
+`mixed`, `unavailable` or a shared `value`. Subscribe once and release on unmount.
+
+```js
+function showWidth(output, editor) {
+  const refresh = () => {
+    const field = editor.getInspectorValue('width')
+    output.textContent = field.state === 'value' ? String(field.value) : field.state
+  }
+  refresh()
+  return editor.observeInspectorValue('width', refresh)
+}
+```
+
+Use `editor.update(editor.getSelection(), { width: 240 })` to commit through
+normal validation and Undo. The editor's `signal` aborts when closing starts.
+Await `destroy()` for completion. Replacement preserves the editor, active
+observations and UI settings, including policy changes made during loading.
+
+`label` names the workspace region for assistive technology. Builtin icon buttons have labels,
+keyboard shortcuts and focus treatment. Scope host shortcuts to avoid handling editor events twice.
 
 `slots: { header, footer, sidebar }` accepts functions `(container, editor)` which
 mount host controls and optionally return cleanup functions. These are separate
@@ -319,13 +385,15 @@ edits. Saved data at the previous destination is never silently replaced.
 
 ## Runtime and deployment
 
-Each board uses a same-origin iframe to isolate framework module state, input,
-CSS and history. Serve the emitted JavaScript/CSS assets on the same origin.
-The host CSP must permit these script/style URLs and canvas inline styles; a
-sandboxed/cross-origin iframe is outside this API. Keep the mounted host attached;
-destroy before moving it to another document. Root and React imports are SSR-safe;
-only mounting needs a browser. The runtime is bundled once in the distribution and
-evaluated once per instance. `dist/THIRD_PARTY_NOTICES.txt` contains bundled licenses.
+Each board mounts directly in the host document with its own open shadow root.
+Each instance owns independent Core state, input and history. Composed events
+reach the host. Use the editor API for commands and observations. Shadow DOM
+scopes styles but does not provide a security boundary. Serve the emitted
+JavaScript modules and CSS on the same origin and permit them in the host CSP
+along with inline canvas styles. Keep the mounted host attached and destroy it
+before moving it to another document. The browser shares the runtime module
+and creates one session per mount. Root and React imports are SSR-safe;
+only mounting needs a browser. `dist/THIRD_PARTY_NOTICES.txt` contains bundled licenses.
 
 ## Help an AI assistant integrate it
 

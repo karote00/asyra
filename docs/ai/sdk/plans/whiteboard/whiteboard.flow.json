@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard-sdk",
   "flowId": "whiteboard",
-  "revision": 77,
+  "revision": 121,
   "definition": {
     "title": "Whiteboard SDK v0.1.0",
     "purpose": "Embed the canonical App with typed extensions and verified five-role developer journeys.",
@@ -286,7 +286,8 @@
           ],
           "conditions": [
             "Use the reviewed public contract; reject invalid input before mutation",
-            "Bind callbacks and owned resources to the current mount lifetime"
+            "Bind callbacks and owned resources to the current mount lifetime",
+            "The App starts Core on the injected canvas, retains one resize observer and renders native toolbar and inspector sections from validated presentation. Standalone mounts retain their own surface."
           ],
           "bypasses": [
             "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
@@ -370,7 +371,8 @@
           ],
           "conditions": [
             "Use the reviewed public contract; reject invalid input before mutation",
-            "Bind callbacks and owned resources to the current mount lifetime"
+            "Bind callbacks and owned resources to the current mount lifetime",
+            "Expose inspector values and scoped invalidation through Core UI Context. Apply read-only changes through the controller and await gesture cancellation."
           ],
           "bypasses": [
             "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
@@ -416,13 +418,14 @@
           ],
           "conditions": [
             "Use the reviewed public contract; reject invalid input before mutation",
-            "Bind callbacks and owned resources to the current mount lifetime"
+            "Bind callbacks and owned resources to the current mount lifetime",
+            "Bind the actual same-realm canvas through @asyra/canvas per editor. Route keyboard input only inside the owning shadow root. Never create an iframe or publish runtime globals. Await mount and destroy, including replacement and failed startup. Forward App policy completion and retain accepted presentation across replacement. A React provider exposes one live editor to its own subtree and releases it when the board closes."
           ],
           "bypasses": [
             "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
           ],
           "allowedContributors": [
-            "Same-origin iframe, public workspace and optional React peer"
+            "Same-document shadow root, independent runtime factory, public workspace and optional React peer"
           ],
           "forbiddenContributors": [
             "Private App imports",
@@ -456,7 +459,8 @@
           ],
           "conditions": [
             "Use the reviewed public contract; reject invalid input before mutation",
-            "Bind callbacks and owned resources to the current mount lifetime"
+            "Bind callbacks and owned resources to the current mount lifetime",
+            "Compile workspace inputs and bundle the Canvas SDK from its declared build dependency. Validate isolated declarations and loader budgets before replacing output."
           ],
           "bypasses": [
             "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
@@ -504,7 +508,8 @@
           ],
           "conditions": [
             "Use the reviewed public contract; reject invalid input before mutation",
-            "Bind callbacks and owned resources to the current mount lifetime"
+            "Bind callbacks and owned resources to the current mount lifetime",
+            "Exercise a clean installed editor with ordered native tools, inspector sections, scoped values, permission changes, resize and replacement. Verify the five public consumer roles."
           ],
           "bypasses": [
             "Invalid configuration or failed prerequisite rejects readiness; no fallback document"
@@ -534,7 +539,7 @@
           "from": "bindings",
           "to": "workspace",
           "kind": "handoff",
-          "predicate": "Validated host and loaded frame assets",
+          "predicate": "Validated host and loaded workspace assets",
           "producedArtifacts": [
             "artifact:mount"
           ]
@@ -608,7 +613,7 @@
           "consumerStepIds": [
             "workspace"
           ],
-          "description": "Validated host and loaded frame assets"
+          "description": "Validated host and loaded workspace assets"
         },
         {
           "id": "artifact:schema",
@@ -777,281 +782,239 @@
         "nodeId": "workspace",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "bd37607bd6c6094c384212d7ff2da7930b9f44e85df84133f0bc2c0cd47eb618",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "binding": "ae831b57d78574d820125fa2cd6f95fa706946c208f30ee8ded7d21c04eba326",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "workspace: Standalone and embedded modes use mountWorkspace with one App session and one resize observer. The injected Canvas owner is awaited once.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.220Z"
+        "at": "2026-12-03T09:12:01.530Z"
       },
       {
         "nodeId": "extensions",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "0dbb011d61325edfa742d6b2e6a3f0f8f1a310769c9bf2c7bf5c3a05f71bf972",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "binding": "6d1e0449069185d736e71285161ccd57e25af7a1f120e48181bae12529190f0e",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "extensions: The SDK retains App registration and validation for custom metadata. The installed advanced host exercises typed metadata and Undo.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.224Z"
+        "at": "2026-12-03T09:12:01.535Z"
       },
       {
         "nodeId": "adapters",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "baaf0a002d658e1b681e413381908193a85f16713872ec0f7e866018db0e9056",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "binding": "f61b61d745790e023622903943dc4927ddf6739b35ab6abec78a2be29f85c5c4",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "adapters: Inspector subscriptions use Core UI Context and field availability. Live permissions and UI are reconciled before replacing the active App.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.228Z"
+        "at": "2026-12-03T09:12:01.542Z"
       },
       {
         "nodeId": "bindings",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "9f4ca03658aa0d3730fdc001365a51760f7473c4b4a9a4f153a759ec0dacc9a4",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "binding": "5ec172806f7ecf0c833058a0cba8bb251d835fa3007971daa1316358e03199bb",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "bindings: The same-document workspace owns a shadow root. The shared runtime factory creates isolated module state and binds the canvas through the Canvas SDK. React provider controls follow the lifetime signal and stay isolated from siblings.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.232Z"
+        "at": "2026-12-03T09:12:01.547Z"
       },
       {
         "nodeId": "package",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "b17d9f59457f7b5e31ce401b46d8c9ce57049bb3e39febf525afa4f713c182eb",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "binding": "2661e704f5fcb21202b9dbd0e94a5daa8beadc48c7d8f73681255b8913326fc8",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "package: The staged build checks workspace types, Canvas inclusion, standalone declarations and loader sizes. Runtime gzip size was 649630 bytes.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.236Z"
+        "at": "2026-12-03T09:12:01.553Z"
       },
       {
         "nodeId": "journeys",
         "criterionId": "review",
         "kind": "manual",
-        "binding": "cc9d95bf6233a6d881333a48fb990a847407f706d62e384a5b39ddf77aec7df3",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "binding": "ec0b5eced6dce975568c9b148b5c65cdeb8aaa49e18a18458216a354766fc276",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "journeys: Installed examples cover non-programmer actions, JavaScript and React beginners, advanced metadata, expert publication and AI brief tasks. These are scripted scenarios.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.240Z"
+        "at": "2026-12-03T09:12:01.558Z"
       },
       {
         "nodeId": "workspace",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "563431aeea9e7c52e3c44c846050d4358f5212e5f2c115ac4e546e9d61e04343",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "binding": "fe745aaf80de49e04c5e6abc3ad26c38c5db7dbded7689482a9f8af36df90b3c",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "workspace: Standalone and embedded modes use mountWorkspace with one App session and one resize observer. The injected Canvas owner is awaited once.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.218Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-03T09:12:01.526Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-sdk-workspace"
       },
       {
         "nodeId": "extensions",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "310d4eeabf92163689757f096ed5d9912ff1f9ebf14c11042693e9b6930300d1",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "binding": "89aebfbf6df14099b8c3f331b14d7af36c7878ec5a21c40f7419b9ac50196444",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "extensions: The SDK retains App registration and validation for custom metadata. The installed advanced host exercises typed metadata and Undo.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.222Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-03T09:12:01.532Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-sdk-extensions"
       },
       {
         "nodeId": "adapters",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "4789b49ca8685edff513441093fd2a373c56fb5f79a070e4af73a6e81b7eab13",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "binding": "3ff31bf8f97a20a7378c46535488bcc68fdd57dd6423a7f3056dbfef56c7d45e",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "adapters: Inspector subscriptions use Core UI Context and field availability. Live permissions and UI are reconciled before replacing the active App.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.226Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-03T09:12:01.538Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-sdk-adapters"
       },
       {
         "nodeId": "bindings",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "4f60c06dda9604644dcf8c30ae4de61d41795968ed86cb81c1884d4136962180",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "binding": "de0966fd065bbf75883f76e0659e0e0e4fbe6d18e37981747d40f436a1f72224",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "bindings: The same-document workspace owns a shadow root. The shared runtime factory creates isolated module state and binds the canvas through the Canvas SDK. React provider controls follow the lifetime signal and stay isolated from siblings.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.230Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-03T09:12:01.545Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-sdk-bindings"
       },
       {
         "nodeId": "package",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "502f388b35d8f81a5d18ecc3bdd5a35af0f02c63ec796805b7ba92f9c2622d31",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "binding": "41f92109092624b6b96ab88d0120c5ab3d1a2b6444c5ca3718a1d507b8de06e2",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "package: The staged build checks workspace types, Canvas inclusion, standalone declarations and loader sizes. Runtime gzip size was 649630 bytes.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.234Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-03T09:12:01.550Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-sdk-package"
       },
       {
         "nodeId": "journeys",
         "criterionId": "proof",
         "kind": "automated",
-        "binding": "157b08b2faf6d09558e707a9ec0e4b96256d58bbbe88df5d0e5c83ef29336995",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "binding": "bc896d2a485cdc4ea60edbc3af882bd8703e1441d77dffb800cf52d8bc7a5c12",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "journeys: Installed examples cover non-programmer actions, JavaScript and React beginners, advanced metadata, expert publication and AI brief tasks. These are scripted scenarios.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.238Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-03T09:12:01.556Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-sdk-journeys"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
-        "binding": "cce6dab7be1b0152b9179c4b9395182fb993087b75d5d6fec76148818b96887b",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "passed",
-        "summary": "Current free v0.1.0 source passes 93 App tests, 39 Chrome cases, 18 installed SDK cases, and 54 direct shared-owner regressions. App/SDK builds and declarations pass.",
+        "binding": "c6deeef30268147789481a2cfc1f93da5cd21ff34c77c2c52e104e018e8d55e6",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "integration: Reviewed the connected App and SDK paths and installed consumer screenshots for scoped controls and native composition.",
         "details": [
-          "tmp/free-completion/unit.log",
-          "tmp/free-completion/browser.log",
-          "tmp/free-completion/consumer.log",
-          "tmp/free-completion/build.log",
-          "tmp/free-completion/sdk-build.log",
-          "tmp/free-completion/design-green.log",
-          "tmp/free-completion/preset.log",
-          "tmp/free-completion/render.log",
-          "tmp/free-completion/source.json"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.242Z",
-        "executionId": "whiteboard-free-qualification-20261201",
+        "at": "2026-12-03T09:12:01.561Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-sdk-integration"
       },
       {
         "nodeId": "integration",
         "criterionId": "product",
         "kind": "manual",
-        "binding": "e775603bf1e4ee3b71eb742131d2ec1098b1e0dca02c0623e17eee66405f0d4c",
-        "actor": "Codex - delegated Whiteboard task owner",
         "status": "accepted",
-        "summary": "Reviewed unchanged owner boundaries, routes, failure/lifetime semantics and five-role acceptance. Inspected live App screenshots at 320-1440px, property/style and transform details, save/share overlays, and the installed example and AI ticket before teardown. Desktop Chrome only; no human-study or independent-model claim.",
+        "binding": "f96d78d414a7dbfd98e3f9351063f6dda728c6a377e350940607153613d7d743",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "integration: Reviewed the connected App and SDK paths and installed consumer screenshots for scoped controls and native composition.",
         "details": [
-          "docs/ai/apps/asyra-whiteboard/PRODUCT.md",
-          "docs/ai/sdk/whiteboard.md",
-          "tmp/free-completion/browser",
-          "tmp/whiteboard/consumers/results.json",
-          "tmp/whiteboard/consumers/consumer-vNGIFP/ai-ticket.png"
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-01T11:08:11.244Z"
+        "at": "2026-12-03T09:12:01.565Z"
       }
     ],
     "notes": [],
@@ -1059,27 +1022,31 @@
     "sources": [
       {
         "nodeId": "workspace",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "extensions",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "adapters",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "bindings",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "package",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "journeys",
-        "revision": "d1fed3046521f400d30046e8ec11e05e9e552fb60429630f302027bbc24d1db7"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
+      },
+      {
+        "nodeId": "integration",
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       }
     ],
     "warnings": []

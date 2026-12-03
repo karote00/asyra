@@ -8,7 +8,7 @@ const design = ['sdk/canvas', 'sdk/design']
 test('packed Design JavaScript places and composes live controls by name', async () => {
   await withConsumer(design, 'workspace.js', async (page) => {
     await page.evaluate(() => globalThis.ready)
-    const frame = page.frameLocator('iframe').first()
+    const frame = page.locator('[data-workspace-host]').first()
     const ids = await page.evaluate(() => {
       const { editor } = globalThis
       const target = globalThis.document.body.appendChild(
@@ -174,7 +174,9 @@ test('packed Design React places an editor component in JSX with hidden chrome',
         'pen'
       )
       await expect(
-        page.frameLocator('iframe').locator('[data-editor-panel="toolbar"]')
+        page
+          .locator('[data-workspace-host]')
+          .locator('[data-editor-panel="toolbar"]')
       ).toHaveCount(0)
       await page.getByRole('button', { name: 'Hide pen' }).click()
       await expect(pen).toHaveCount(0)
@@ -191,7 +193,7 @@ test('packed Design transfers a live component between section templates', async
 
       globalThis.restore = view.insertAt(0, e.getUI('penToolIcon'))
     })
-    const board = page.frameLocator('iframe')
+    const board = page.locator('[data-workspace-host]')
     const pen = board.locator(
       '[data-toolbar-section="view"] [data-toolbar-action="pen"]'
     )
@@ -242,7 +244,7 @@ test('packed Design keeps a moved inspector connected to selection, paint and do
       editor.getUI('properties').mount(side)
     })
     const side = page.locator('#inspector')
-    const board = page.frameLocator('iframe')
+    const board = page.locator('[data-workspace-host]')
 
     await expect(board.locator('[data-editor-panel="properties"]')).toHaveCount(
       0

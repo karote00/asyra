@@ -43,7 +43,8 @@ export function pointerCombinations(
     }
 
     if (start) {
-      const target = scope.ownerDocument
+      const root = scope.getRootNode() as Document | ShadowRoot
+      const target = root
         .elementFromPoint(raw.pointer.clientX, raw.pointer.clientY)
         ?.closest<HTMLElement>('[data-board-pointer]')
 

@@ -27,7 +27,7 @@ node fixtures/canvas/release/cold-start/check.mjs "$RUN/tickets"
 | Product requirement | Observable acceptance |
 | --- | --- |
 | Autosaving board | Draw through the real toolbar, undo, redo, wait for a save, then reload and find the same rectangle ID and geometry. |
-| Custom sidebar | Open and close the sidebar three times. Find exactly one Position row, change X, and undo each edit on the original editor and iframe. |
+| Custom sidebar | Open and close the sidebar three times. Find exactly one Position row, change X, and undo each edit on the original editor and workspace host. |
 | Ticket editor | Use the host toolbar with native tools hidden. Add a selected ticket with status `open`, reload and read that field on the same ticket, then add and undo a second ticket. |
 
 The checker builds the submitted app and drives its production page in a fresh browser context. Retain source, compiler output, browser results and model-initiated reads per attempt, outside the app. If infrastructure fails, first reproduce it with the blank host or an unchanged submission. Record the correction and rerun the same bytes.

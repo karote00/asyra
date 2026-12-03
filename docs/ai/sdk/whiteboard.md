@@ -13,10 +13,25 @@ Registry publication, website updates and commercial research are separate work.
 
 ## Product and developer contract
 
+The [Asyra integration follow-up](plans/whiteboard/preset-integration.md)
+covers the following workspace and host responsibilities.
+
+- The SDK uses the public `@asyra/canvas` binding on the actual workspace canvas.
+  The App starts Core on the supplied target and owns the single resize observer.
+  The binding awaits App disposal. Startup failure releases the binding and the
+  workspace retires incomplete sessions. The build checks the public Canvas
+  entry in the emitted runtime before replacing the previous output.
+- Native tool and inspector section lists select ordered App controls. Invalid
+  configuration fails before presentation changes. Field reads and subscriptions
+  project Core UI Context values, including mixed and unavailable selections.
+  React controls resolve one editor per provider and release it on abort.
+  Await permission changes. Reconcile the active App policy and UI before
+  retiring the previous document during a staged replacement.
+
 - `createBoard(container, options)` returns an awaited editor; invalid detached
-  or occupied containers fail explicitly. Each instance owns a same-origin iframe
-  realm, as Design does, isolating framework singletons, CSS, focus and history.
-  No cross-origin frame or sandbox escape contract is offered. Host CSP must allow
+  or occupied containers fail explicitly. Each instance mounts into an open shadow root in the host document.
+  A shared module factory creates separate framework state and history. Input
+  follows the watched root. Composed events remain visible to the host. Host CSP must allow
   the emitted same-origin script/style assets and the documented canvas styles.
 - React `Board` mounts only in an effect and awaits cleanup before reuse. SSR import,
   hydration, Strict Mode, early unmount and repeated destroy must be safe. Host
@@ -29,8 +44,10 @@ Registry publication, website updates and commercial research are separate work.
 - Public editing calls use the App Feature/common API. Synchronous content
   commands reject an active pointer gesture; tool, permission and history changes
   cancel transient previews before taking effect. Core owns selection and
-  viewport observations. Marquee selects fully contained objects while dragging,
-  including additive selection with Shift and selection in read-only mode.
+  viewport observations. Marquee selects visible, unlocked objects when their
+  fills, strokes or text boxes touch the drag area, including in read-only mode.
+  Indexed bounds only identify candidates. Shift toggles
+  hits against the initial selection during dragging and on release.
   Result selection for create, paste, duplicate and group shares the original
   edit and its history. Detached Feature tasks drain before providers close.
   Selection, tool, title,
@@ -103,9 +120,10 @@ setup and verification. Version 0.1.0 and MIT remain unchanged.
 ### Connection routing
 
 The public `NodeProperties.waypoints` inherits App schema admission: at most 256
-local points with optional finite local tangent radians in [-pi, pi]. Segment
-drags save one midpoint/tangent preference and retain unrelated authored intent;
-derived bends are never saved. The same canonical route supplies border ports,
+local points with optional finite local tangent radians in [-pi, pi]. Dragging a bound
+orthogonal segment saves alternating interior axes with `manual: true` and
+perpendicular tangents. Diagonal leads use explicit vertices with `manual: "corner"`. Other corners stay fixed. Manual lines can cross bodies.
+Reset restores automatic obstacle avoidance. The same canonical route supplies border ports,
 contours, selection controls, hit testing, label gaps and export. Physically open
 narrow gaps remain usable; enclosed ports report blocked. The contextual Reset
 route action and `update([id], { waypoints: [] })` share the canonical edit path.

@@ -1,9 +1,19 @@
+import { INSPECTOR_SECTIONS, type InspectorSection } from './presentation'
 import { useState, type ReactNode } from 'react'
 import type { createSession } from '../init/session'
 import type { BoardController } from '../controllers/board'
-import { isFillVisible, validatePatch, type BoardValues } from '../domain/model'
-import { useNodes, useView } from './hooks'
-import { DraftField, ColorField } from './property-field'
+import { useProperty, useView, useNode } from './hooks'
+import {
+  InspectorField,
+  InspectorChoice,
+  FillVisibility
+} from './inspector-field'
+import {
+  INSPECTOR_SELECTION,
+  supportsInspectorField,
+  type InspectorSelection,
+  type InspectorField as FieldKey
+} from '../init/inspector-properties'
 import { IconButton } from './icons'
 type Session = ReturnType<typeof createSession>
 
@@ -18,161 +28,127 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-function Fields({
+function RouteReset({
   session,
   controller,
-  ids
+  id
 }: {
   session: Session
   controller: BoardController
+  id: string
+}) {
+  const node = useNode(session.projection, id)
+
+  return node && (node.start || node.end) && node.waypoints.length > 0 ? (
+    <IconButton
+      label="Reset route"
+      icon="reset"
+      onClick={() => controller.style({ waypoints: [] })}
+    />
+  ) : null
+}
+
+function Fields({
+  session,
+  controller,
+  ids,
+  sections = INSPECTOR_SECTIONS
+}: {
+  session: Session
+  controller: BoardController
+  sections?: readonly InspectorSection[]
   ids: readonly string[]
 }) {
-  const nodes = useNodes(session.projection, ids)
-  const node = nodes[0]
+  const kind = useProperty<InspectorSelection>(
+    session.core,
+    INSPECTOR_SELECTION
+  )
+  const first = ids[0]
 
-  if (!node) {
+  if (!first || !kind) {
     return null
   }
 
-  const visibleFills = nodes.filter(isFillVisible).length
-  const allFillsVisible = visibleFills === nodes.length
-  const mixedFillVisibility = visibleFills > 0 && !allFillsVisible
-
-  function common(key: keyof BoardValues) {
-    const first = nodes[0]?.[key]
-
-    return nodes.every((item) => item[key] === first) ? first : undefined
-  }
-
-  function change(key: keyof BoardValues, value: unknown, label: string) {
-    try {
-      validatePatch({ [key]: value })
-    } catch {
-      throw new Error(`${label}: enter a valid value`)
-    }
-
-    if (!controller.style({ [key]: value })) {
-      throw new Error(controller.get('status'))
-    }
-  }
+  const props = { core: session.core, controller }
 
   function field(
-    key: keyof BoardValues,
+    name: FieldKey,
     label: string,
-    type = 'number',
+    type: 'color' | 'number' = 'number',
     factor = 1,
     suffix = ''
   ) {
-    const current = common(key)
-
-    if (type === 'color') {
-      return (
-        <ColorField
-          label={label}
-          value={current === undefined ? undefined : String(current)}
-          onCommit={(value) => change(key, value.trim(), label)}
-        />
-      )
-    }
-
     return (
-      <DraftField
+      <InspectorField
+        {...props}
+        name={name}
         label={label}
-        numeric
+        type={type}
+        factor={factor}
         suffix={suffix}
-        value={
-          current === undefined
-            ? undefined
-            : String(Math.round(Number(current) * factor * 100) / 100)
-        }
-        onCommit={(text) => {
-          if (!text.trim() || !Number.isFinite(Number(text))) {
-            throw new Error(`${label}: enter a number`)
-          }
-
-          change(key, Number(text) / factor, label)
-        }}
       />
     )
   }
 
   function choice(
-    key: 'borderStyle' | 'textAlign' | 'verticalAlign',
+    name: 'borderStyle' | 'textAlign' | 'verticalAlign',
     label: string,
     values: readonly string[]
   ) {
     return (
-      <label className="grid gap-1.5 text-[10px] text-slate-500">
-        {label}
-        <select
-          aria-label={label}
-          value={String(common(key) ?? '')}
-          onChange={(e) => controller.style({ [key]: e.target.value })}
-          className="h-8 min-w-0 rounded-md border-0 bg-slate-100/80 px-2 text-[12px] capitalize text-slate-800"
-        >
-          {common(key) === undefined && (
-            <option value="" disabled>
-              Mixed
-            </option>
-          )}
-          {values.map((value) => (
-            <option key={value} value={value}>
-              {value}
-            </option>
-          ))}
-        </select>
-      </label>
+      <InspectorChoice {...props} name={name} label={label} values={values} />
     )
   }
 
-  return (
-    <>
-      <Section title="Position">
-        <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-          {field('x', 'X')}
-          {field('y', 'Y')}
-          {field('width', 'Width')}
-          {field('height', 'Height')}
-          {field('rotation', 'Rotation', 'number', 180 / Math.PI, '°')}
-          {node.kind !== 'group' && field('radius', 'Corner radius')}
-        </div>
-      </Section>
-      {node.kind !== 'group' && (
-        <>
-          <Section title="Appearance">
+  function renderSection(section: InspectorSection) {
+    if (kind === 'group' && section !== 'position') {
+      return null
+    }
+
+    if (section === 'fill' && !supportsInspectorField(kind, 'fill')) {
+      return null
+    }
+
+    switch (section) {
+      case 'position':
+        return (
+          <Section key={section} title="Position">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+              {field('x', 'X')}
+              {field('y', 'Y')}
+              {field('width', 'Width')}
+              {field('height', 'Height')}
+              {field('rotation', 'Rotation', 'number', 180 / Math.PI, '°')}
+              {kind !== 'group' && field('radius', 'Corner radius')}
+            </div>
+          </Section>
+        )
+      case 'fill':
+        return (
+          <Section key={section} title="Appearance">
             <div className="grid grid-cols-[1fr_auto] items-end gap-2">
               {field('fill', 'Fill', 'color')}
-              <IconButton
-                label={allFillsVisible ? 'Hide fill' : 'Show fill'}
-                icon={allFillsVisible ? 'eye' : 'eyeClosed'}
-                tooltipLabel={
-                  mixedFillVisibility
-                    ? 'Show fill - mixed visibility'
-                    : undefined
-                }
-                aria-pressed={mixedFillVisibility ? 'mixed' : allFillsVisible}
-                onClick={() => controller.setFillVisibility(!allFillsVisible)}
-              />
+              <FillVisibility {...props} />
             </div>
             <div className="grid grid-cols-2 gap-3">
               {field('opacity', 'Opacity', 'number', 100, '%')}
               {field('fillOpacity', 'Fill opacity', 'number', 100, '%')}
             </div>
           </Section>
-          <Section title="Stroke">
+        )
+      case 'stroke':
+        return (
+          <Section key={section} title="Stroke">
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2 grid grid-cols-[1fr_auto] items-end gap-2">
                 {field('border', 'Border', 'color')}
-                {nodes.length === 1 &&
-                  node.kind === 'arrow' &&
-                  (node.start || node.end) &&
-                  node.waypoints.length > 0 && (
-                    <IconButton
-                      label="Reset route"
-                      icon="reset"
-                      onClick={() => controller.style({ waypoints: [] })}
-                    />
-                  )}
+                {ids.length === 1 && kind === 'arrow' && (
+                  <RouteReset
+                    session={session}
+                    controller={controller}
+                    id={first}
+                  />
+                )}
               </div>
               {field('borderWidth', 'Border width')}
               {choice('borderStyle', 'Border style', [
@@ -181,9 +157,14 @@ function Fields({
                 'dotted',
                 'none'
               ])}
+              {(kind === 'arrow' || !sections.includes('fill')) &&
+                field('opacity', 'Opacity', 'number', 100, '%')}
             </div>
           </Section>
-          <Section title="Text">
+        )
+      case 'text':
+        return (
+          <Section key={section} title="Text">
             <div className="grid grid-cols-[1fr_auto] items-end gap-2">
               {field('fontSize', 'Font size')}
               <IconButton
@@ -208,8 +189,13 @@ function Fields({
               ])}
             </div>
           </Section>
-        </>
-      )}
+        )
+    }
+  }
+
+  return (
+    <>
+      {sections.map(renderSection)}
       <div className="sticky bottom-0 z-10 flex items-center justify-between border-t border-slate-100 bg-white px-3 py-2">
         <div className="flex">
           <IconButton
@@ -226,7 +212,7 @@ function Fields({
             icon="back"
             onClick={() => controller.order('back')}
           />
-          {node.kind === 'group' && (
+          {kind === 'group' && ids.length === 1 && (
             <IconButton
               label="Ungroup"
               shortcut="⌘/Ctrl ⇧ G"
@@ -259,8 +245,10 @@ function Fields({
 
 export function Inspector({
   session,
-  controller
+  controller,
+  sections
 }: {
+  sections?: readonly InspectorSection[]
   session: Session
   controller: BoardController
 }) {
@@ -312,6 +300,7 @@ export function Inspector({
         {selected.length ? (
           <fieldset disabled={session.readOnly}>
             <Fields
+              sections={sections}
               session={session}
               controller={controller}
               key={selected.join(':')}

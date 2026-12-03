@@ -10,10 +10,8 @@ const app = resolve(root, 'apps/asyra-design')
 const runNative = (executable) => {
   const env = { ...process.env }
 
-  delete env.NATIVE_DELIVERY_CODEX
-  if (executable !== undefined) {
-    env.NATIVE_DELIVERY_CODEX = executable
-  }
+  // Vite loads unset values from the developer's .env during startup.
+  env.NATIVE_DELIVERY_CODEX = executable ?? ''
 
   return spawnSync(
     process.execPath,

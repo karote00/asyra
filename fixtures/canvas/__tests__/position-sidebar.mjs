@@ -16,12 +16,16 @@ export async function verifyPositionSidebar(page) {
 
     editor.select([id])
 
-    return { editor, frame: el.shadowRoot.querySelector('iframe'), id }
+    return {
+      editor,
+      frame: el.shadowRoot.querySelector('[data-workspace-host]'),
+      id
+    }
   })
 
   assert.ok(await initial.evaluate(({ frame }) => Boolean(frame)))
   const row = '[data-inspector-row="positionRow"]'
-  const frame = host.frameLocator('iframe')
+  const frame = host.locator('[data-workspace-host]')
   const inspector = frame.locator(row)
   const external = page.getByRole('complementary').locator(row)
   const field = '[data-inspector-field="x"]'
@@ -35,7 +39,7 @@ export async function verifyPositionSidebar(page) {
     host.evaluate(
       (el, original) =>
         el.editor === original.editor &&
-        el.shadowRoot.querySelector('iframe') === original.frame,
+        el.shadowRoot.querySelector('[data-workspace-host]') === original.frame,
       initial
     )
 

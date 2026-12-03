@@ -66,7 +66,7 @@ assistive technology; this alone does not provide screen-reader canvas parity.
 - An arrow endpoint is either a free document-space point or an explicit binding
   to a target ID and normalized anchor. The binding owner projects that anchor
   to the actual rotated rectangle, rounded rectangle or ellipse perimeter;
-  render, hit testing and export consume the same derived geometry. Bound arrows route around object bodies with orthogonal segments and outward
+  render, hit testing and export consume the same derived geometry. Automatic bound arrows route around object bodies with orthogonal segments and outward
   endpoint leads; free arrows retain their authored line. Routing uses conservative
   world bounds for rotated and curved objects, with clearance around the stroke.
   Connection labels default to the path midpoint with a transparent background.
@@ -99,16 +99,21 @@ assistive technology; this alone does not provide screen-reader canvas parity.
   with an independent empty array as the default. A waypoint may also carry a
   finite local-space `tangent` angle in [-pi, pi]; it requires an incident segment
   on the nearest world cardinal axis after rotation. Plain points remain
-  positional preferences. Bound-segment edits save one moved midpoint/tangent,
-  replacing preferences on the edited segment and retaining other authored
-  preferences; automatic turns are never saved as new preferences. Returning to
+  positional preferences. Dragging a bound orthogonal segment captures the
+  visible path as alternating interior axes (each local midpoint has `manual: true`
+  and a tangent). Only the selected axis moves. Adjacent legs stretch and remote
+  corners stay fixed. Terminal edits preserve a stub up to 16 world units.
+  Manual paths may cross bodies and approach ports from either direction.
+  Paths with diagonal leads store explicit local vertices marked `manual: "corner"`.
+  Self-crossing and alignment preserve segment order. The arrowhead follows
+  the last nonzero leg. Returning to
   the starting pointer position restores the original property. The contextual
   Reset route command clears manual preferences in one Undo entry. At the
   256-point limit a new segment preference is rejected without partial writes.
   Moving a target reconnects to
   the authored preferences; arrow/parent transforms and group scaling transform
   them. Copy, load, publication and replay preserve the same property.
-  Bound routing resolves a covered preference to the nearest clear boundary of
+  Automatic routing resolves a covered preference to the nearest clear boundary of
   the hard-obstacle union, then solves the complete ordered route with incoming
   direction carried between preferences. One graph and its lazily prepared
   obstacle intervals are shared across every preference and endpoint candidate
@@ -361,9 +366,11 @@ previous/next dialog. Users select directly on the canvas and navigate with pan
 and zoom. The object count remains announced to assistive technology without
 visible controls or selected-node subscriptions. Toolbar zoom centers on the
 actual canvas viewport. Tool shortcuts are visible in hover/focus hints and share
-the toolbar action registry. Selected-row
-subscriptions retain stable snapshots, share work across consumers and release
-subscriptions when the selection view is no longer used.
+the toolbar action registry. Inspector fields subscribe individually to Core UI
+properties. Preset geometry and board-specific scalar aggregates share the
+framework mixed sentinel. Effective fill visibility follows the board fill
+policy. Selection, previews, edits and history update derived values without
+a second editable model. Drafts stay local and unmount releases subscriptions.
 
 Shift+1 and Cmd/Ctrl+1 center the rendered-content bounds on the entire canvas. Symmetric
 insets account for visible floating tools and properties when choosing the scale;
@@ -462,6 +469,34 @@ border emphasis without an external outline, ring or shadow.
 
 ### Framework interaction ownership
 
+Whiteboard installs the Input, Viewport, Selection, Containers, Basic Shapes
+and UI Context presets. Each active board uses the mounted Core runtime. The App and
+embedded SDK read the same controller snapshots.
+
+| Surface | Framework owner | Whiteboard responsibility |
+| --- | --- | --- |
+| Tools and navigation | Input System, Features and primary tool and viewport properties | Bind the canvas and keyboard, define shortcuts and fit policy |
+| Selection and inspector | Selection and UI Context | Project stable selected IDs, register style aggregates and effective fill visibility, restrict group edits to transforms |
+| Drawing and text | Render layers, system properties and UI Context | Provide contours, routes, preview geometry and transient inline drafts |
+| Commands and history | Core transactions and scene tree | Validate edits and record surviving selection before deleting subtrees |
+| Storage and collaboration | Shared publications and collaboration sessions | Supply local storage, asset providers, transport and room policy |
+
+Use Preset operations first and Core public APIs for remaining shared behavior.
+Ordering and frame membership use Preset hierarchy moves. Whiteboard decides
+which objects a frame captures and converts their poses to frame coordinates.
+Copy, delete, group scaling, preview restoration and fit-to-selection share
+one traversal over Core metadata and child pages.
+
+React subscribes to individual field values. During a Feature gesture the
+committed batch has not yet reached preset observers. The board projection
+passes changed geometry keys and retained selection rows to the same UI
+Context aggregates for preview and cancellation. A group anywhere in the selection
+limits the panel to transforms regardless of selection order. In style-editable
+selections containing an arrow, hide fill color, visibility and fill opacity.
+Keep overall opacity with stroke controls. This affects only the panel. Text drafts,
+pan mode and command feedback are transient. They never create history entries
+or shared document writes.
+
 Canvas/handle mouse input, wheel and physical shortcuts enter Core Input System
 and registered Features. The interactive DOM surface binds Core input during
 layout, before its first paint can expose controls to the user. Feature sessions
@@ -472,8 +507,16 @@ Synchronous embedded mutations during an active gesture reject with a busy error
 Selection and camera views observe Core, including external commands and history.
 Create, paste, duplicate and group-result selection share their edit transaction,
 so Undo/Redo restore the prior/result selection without a separate history entry.
-Marquee uses indexed full containment, updates during dragging, and Shift adds
-to the initial selection without moving it. Read-only boards allow selection.
+Canvas marquee uses the Core spatial index only for candidate discovery.
+Allow for the outer stroke in the query. Test the original area against
+projected contours, visible fills, freehand paths, arrow shafts, heads and
+text layout boxes. Styling gaps in dashed and dotted strokes belong to the
+same logical stroke. Empty overlaps and group gaps do not select objects.
+Whiteboard keeps the interior of a hollow shape clickable for text editing.
+Click to select on release, then double-click to edit inline without enabling
+the fill. A drag from the empty interior can start a marquee. A hit member selects its containing group once. Ignore hidden and locked
+items. Preview and release use the same replace or Shift-toggle rule against
+the selection at drag start. Read-only boards allow selection.
 Drawing/marquee previews use a registered overlay layer with retained geometry;
 preview state is a transient Core system property so updates and cancellation
 request Render frames even when selection is unchanged. Unchanged frames do no

@@ -1,3 +1,7 @@
+import {
+  validatePresentation,
+  type WorkspaceViewOptions
+} from './app/presentation'
 import { createSelectionContourLayer } from './render-layers/selection-contours'
 import { createRoot, type Root } from 'react-dom/client'
 import { createDrawingPreviewLayer } from './render-layers/drawing-preview'
@@ -9,12 +13,7 @@ import { registerBoardNavigation } from './features/navigation'
 import { registerBoardShortcuts } from './features/shortcuts'
 import { fitViewport } from './app/viewport'
 import type { RoomSession } from './collaboration/provider'
-import {
-  WorkspaceView,
-  validatePresentation,
-  type WorkspaceRuntime,
-  type WorkspaceViewOptions
-} from './app/workspace-view'
+import { WorkspaceView, type WorkspaceRuntime } from './app/workspace-view'
 
 const occupied = new WeakSet<HTMLElement>()
 let runtimeOccupied = false
@@ -25,7 +24,14 @@ export interface OpenedWorkspace {
   cancel(): Promise<void>
 }
 
+export type MountSurface = (
+  host: HTMLElement,
+  start: (canvas: HTMLCanvasElement) => Promise<void>,
+  dispose: () => Promise<void>
+) => Promise<() => Promise<void>>
+
 export interface WorkspaceMountOptions {
+  mountSurface?: MountSurface
   open(): Promise<OpenedWorkspace>
   signal?: AbortSignal
   presentation?: WorkspaceViewOptions
@@ -54,6 +60,7 @@ export async function mountWorkspace(
   let opened: OpenedWorkspace | undefined
   let session: ReturnType<typeof createSession> | undefined
   let runtime: WorkspaceRuntime | undefined
+  let releaseSurface: (() => Promise<void>) | undefined
   let resize: ResizeObserver | undefined
   let root: Root | undefined
   let closing: Promise<void> | undefined
@@ -84,7 +91,9 @@ export async function mountWorkspace(
       } finally {
         try {
           // Core owns collaboration quiescence and drains it with Features.
-          if (session) {
+          if (releaseSurface) {
+            await releaseSurface()
+          } else if (session) {
             await session.dispose()
           } else {
             await opened?.cancel()
@@ -137,7 +146,18 @@ export async function mountWorkspace(
       runtime.controller,
       frame
     )
-    await session.start(surface)
+    const active = session
+
+    if (options.mountSurface) {
+      releaseSurface = await options.mountSurface(
+        surface,
+        active.start,
+        active.dispose
+      )
+    } else {
+      await active.start(surface)
+    }
+
     options.signal?.throwIfAborted()
     runtime.room = opened.activate(session)
     if (runtime.room) {
@@ -152,8 +172,6 @@ export async function mountWorkspace(
         dispose: () => room.dispose()
       })
     }
-
-    const active = session
 
     const updateSize = () => {
       if (container.clientWidth > 0 && container.clientHeight > 0) {

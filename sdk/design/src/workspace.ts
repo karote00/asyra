@@ -1,12 +1,13 @@
+import { createWorkspaceHost } from './workspace-host.js'
 import { createWorkspaceLayout } from './workspace-layout.js'
 import { createInspectorTemplates } from './inspector-templates.js'
 import { openLocalDocument } from './local-document.js'
 import { resolveWorkspaceOptions } from './workspace-options.js'
 import {
-  startWorkspaceFrame,
+  startWorkspace,
   type Session,
   type Commands
-} from './workspace-frame.js'
+} from './workspace-session.js'
 import { createToolGroups } from './tool-groups.js'
 import type {
   DesignEditor,
@@ -81,7 +82,7 @@ export async function mountWorkspace(
   const stop = () => lifetime.abort()
 
   signal?.throwIfAborted()
-  let frame: HTMLIFrameElement
+  let element: HTMLElement
   let observeKeys: readonly (keyof WorkspaceObservations)[]
   let session: Session | undefined
   let closing: Promise<void> | undefined
@@ -93,7 +94,7 @@ export async function mountWorkspace(
     detach?: () => void
   }>()
   const availabilityListeners = new Set<Observer>()
-  // Feature changes and frame replacements must see each other's completed session.
+  // Feature changes and session replacements must see each other's completed session.
   let operations = Promise.resolve()
 
   function enqueue(operation: () => Promise<void>) {
@@ -137,7 +138,7 @@ export async function mountWorkspace(
     host.ownerDocument,
     templates,
     actions.map((action) => action.id),
-    () => frame.contentDocument,
+    () => element.shadowRoot,
     extensions.flatMap(
       (extension) =>
         extension.ui
@@ -196,7 +197,7 @@ export async function mountWorkspace(
         return pending
       }
 
-      // Without a session, retry the frame load for the previously admitted reset.
+      // Without a session, retry the workspace load for the previously admitted reset.
       return session ? session.reset() : reopen()
     },
 
@@ -344,7 +345,7 @@ export async function mountWorkspace(
           }
         } finally {
           session = undefined
-          frame?.remove()
+          element?.remove()
           occupied.delete(host)
         }
       })()
@@ -370,36 +371,30 @@ export async function mountWorkspace(
   signal?.addEventListener('abort', stop, { once: true })
 
   async function start(documentData: unknown) {
-    frame = host.ownerDocument.createElement('iframe')
-    frame.title = 'Design editor'
-    frame.style.cssText = 'display:block;border:0;width:100%;height:100%;'
-    host.append(frame)
+    const workspace = createWorkspaceHost(host, 'Design editor')
+
+    element = workspace.host
     const initialPresentation = appearance
 
-    session = await startWorkspaceFrame(
-      frame,
-      lifetime,
-      {
-        document: documentData,
-        nodes: Array.from(nodes, ([id, node]) => ({ id, node })),
-        collaboration,
-        slots: groups.refs,
-        inspectorRefs: groups.inspectorRefs,
-        layout: components.layout,
-        availableActions: actions.map(({ id, label }) => ({
-          id,
-          label,
+    session = await startWorkspace(workspace.content, lifetime, {
+      document: documentData,
+      nodes: Array.from(nodes, ([id, node]) => ({ id, node })),
+      collaboration,
+      slots: groups.refs,
+      inspectorRefs: groups.inspectorRefs,
+      layout: components.layout,
+      availableActions: actions.map(({ id, label }) => ({
+        id,
+        label,
 
-          run: () => base.runAction(id)
-        })),
-        inspectorTemplates: templates.sources,
-        ...appearance,
-        disabledFeatures: runtimePolicy(disabled),
+        run: () => base.runAction(id)
+      })),
+      inspectorTemplates: templates.sources,
+      ...appearance,
+      disabledFeatures: runtimePolicy(disabled),
 
-        reopen: () => reopen()
-      },
-      reopen
-    )
+      reopen: () => reopen()
+    })
     if (initialPresentation !== appearance) {
       session.updatePresentation(appearance)
     }
@@ -433,7 +428,7 @@ export async function mountWorkspace(
 
       lifetime.abort()
       await previous?.destroy()
-      frame.remove()
+      element.remove()
       if (active) {
         lifetime = new globalThis.AbortController()
         try {
@@ -441,11 +436,11 @@ export async function mountWorkspace(
         } catch (error) {
           lifetime.abort()
           session = undefined
-          frame.remove()
+          element.remove()
           throw error
         }
 
-        // The frame is ready even if deleting the previous snapshot fails.
+        // The workspace is ready even if deleting the previous snapshot fails.
         // Queue deletion before any resubscribed host can commit another edit.
         try {
           if (documentToRestore === undefined) {

@@ -50,12 +50,15 @@ it('keeps sequential segment previews, commits and target moves coherent across 
       bounds: { x: 418, y: 238, width: 184, height: 264 },
       margin: { x: 402, y: 222, width: 216, height: 296 }
     }
+
+    expect(() => independentRouteCost(initial, [obstacle])).not.toThrow()
+
     let committed = 0
 
     const validate = (points: readonly Point[]) => {
       expect(points[0]).toEqual({ x: 220, y: 370 })
       expect(points.at(-1)).toEqual({ x: 850, y: 390 })
-      expect(() => independentRouteCost(points, [obstacle])).not.toThrow()
+
       for (let i = 1; i < points.length; i++) {
         const a = required(points[i - 1]),
           b = required(points[i])
@@ -90,6 +93,8 @@ it('keeps sequential segment previews, commits and target moves coherent across 
       }
       const horizontal = Math.abs(segment.a.y - segment.b.y) < 1e-7
 
+      const graphBuilds = session.projection.routingWork.graphBuilds
+
       await view.beginSegment(segment.index, origin)
       let moved = origin
 
@@ -99,7 +104,19 @@ it('keeps sequential segment previews, commits and target moves coherent across 
           y: origin.y + (horizontal ? distance : 0)
         }
         await view.move(moved)
-        validate(required(session.projection.routes.get(id)).points)
+        const live = required(session.projection.routes.get(id)).points
+
+        validate(live)
+        expect(live).toEqual(
+          route.map((p, i) => {
+            if (i !== segment.index && i !== segment.index + 1) {
+              return p
+            }
+
+            return horizontal ? { ...p, y: moved.y } : { ...p, x: moved.x }
+          })
+        )
+        expect(session.projection.routingWork.graphBuilds).toBe(graphBuilds)
         const work = { ...session.projection.routingWork }
 
         await view.move(moved)
@@ -123,7 +140,7 @@ it('keeps sequential segment previews, commits and target moves coherent across 
 
       expect(
         required(session.projection.get(id)).waypoints.length
-      ).toBeLessThanOrEqual(committed)
+      ).toBeLessThanOrEqual(initial.length - 3)
       expect(session.core.getUndoHistoryDepth()).toBe(depth + committed)
     }
 

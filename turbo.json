@@ -374,7 +374,8 @@
         "dist/**"
       ],
       "dependsOn": [
-        "@asyra/asyra-whiteboard#react:build"
+        "@asyra/asyra-whiteboard#react:build",
+        "@asyra/canvas#build:canvas"
       ]
     }
   }

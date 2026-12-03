@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 745,
+  "revision": 1016,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -415,11 +415,13 @@
           ],
           "conditions": [
             "Only after registration and awaited prior teardown",
+            "Install Input and UI Context defaults and register board properties through Core before startup. Session reset retires App registrations.",
             "App-relative APP_URL configuration is shared by Vite and Playwright; invalid settings fail with actionable setup instructions",
             "Standalone and embedded consumers share mountWorkspace; validate presentation before opening providers",
             "Register shortcut Features before Core startup; unregister input before teardown and let Core drain retired Feature execution",
             "Register canvas navigation Feature/input before startup and retire input before controller teardown; Core watches the actual interaction surface through its public API.",
-            "One active mount per default runtime; reject overlapping mounts before opening providers. Register interaction Features, tasks and preview layer before start."
+            "One active mount per default runtime; reject overlapping mounts before opening providers. Register interaction Features, tasks and preview layer before start.",
+            "The App starts Core on the injected canvas, retains one resize observer and renders native toolbar and inspector sections from validated presentation. Standalone mounts retain their own surface."
           ],
           "bypasses": [
             "Invalid configuration rejects startup"
@@ -467,7 +469,7 @@
             "Physical keyboard shortcuts enter through Core Input System registration and Feature execution, independent of the active text layout; held releases/repeats, editable/modal targets, IME composition and foreign hosts are admitted explicitly",
             "Direct connections start from a selected bindable object side, use its normalized source anchor, and create one arrow on drag completion. Click, drop on source, cancellation and tool interruption create no edit. Endpoint drags preview the existing arrow, restore on cancellation and commit one update; no separate drawing overlay represents an edited arrow.",
             "Core normalized non-passive wheel input zooms around the pointer for Ctrl/Meta pinch and pans otherwise. Camera changes remain local and available read-only; panels retain native scrolling. Hit testing consumes the projected polyline.",
-            "Core Input System admits canvas/handle mouse input. Feature session state owns drag lifecycle; exceptions, Escape, tool/permission/history interruption restore previews and roll back. Sync external writes reject active gestures. Indexed full-containment marquee updates live and Shift unions the initial selection. Detached Feature tasks own clipboard/image I/O outside transactions and check abort before accepted-result writes.",
+            "Core Input System admits canvas/handle mouse input. Feature session state owns drag lifecycle; exceptions, Escape, tool/permission/history interruption restore previews and roll back. Sync external writes reject active gestures. Canvas marquee uses Core indexed bounds only for candidates. Test visible, unlocked content against projected contours, fills, ink, routed shafts, heads and label boxes in world space, including in read-only mode. Only hit members select a group. Preview and release toggle hits against the initial selection with Shift and replace it otherwise. Detached Feature tasks own clipboard/image I/O outside transactions and check abort before accepted-result writes.",
             "Physical Shift+Digit1 fits all rendered content using the shared zoom-fit utility and retained world/route/label data. One explicit command aggregates bounds once and changes only local Core camera properties; selection, tool, document, history and persistence stay unchanged. Read-only is allowed; empty or unavailable viewport is a no-op. Enlargement caps at 800%; manual zoom accepts finite positive scales and finite resulting camera positions so zoom-out remains outward after sub-percent fits.",
             "Trackpad pinch inverts the browser logarithmic scale encoding with exp(-deltaY / 100); calculateZoomToCenter preserves the supplied local pointer anchor. Fit centers the rendered-content bounds on the full canvas; symmetric visible-control insets constrain scale only.",
             "InputSystem clears ordinary and held keyboard state and timers on host blur, focus recovery, hidden document and detach. Native modifier flags reconcile missed releases before keyboard or pointer dispatch; browser Command interception cannot leave ordinary chords latched. Wheel pinch modifiers remain event-local.",
@@ -497,6 +499,8 @@
             "apps/asyra-whiteboard/src/config/shortcuts.ts",
             "apps/asyra-whiteboard/src/config/navigation.ts",
             "apps/asyra-whiteboard/src/common-apis/interaction.ts",
+            "apps/asyra-whiteboard/src/domain/marquee.ts",
+            "apps/asyra-whiteboard/src/domain/model.ts",
             "apps/asyra-whiteboard/src/config/pointer.ts",
             "packages/utils/src/constants/pointer.ts",
             "packages/input-system/src/__tests__/middle-pointer.test.ts",
@@ -531,15 +535,16 @@
           "conditions": [
             "One intended command or gesture transaction",
             "Preset ungroup composes removed parent rotation into each child pose",
+            "Use Preset hierarchy moves for ordering and frame membership. Core metadata and child pages supply hierarchy reads. Whiteboard owns containment and frame-local poses.",
             "Workspace rename uses canonical name; completed center-preserving transforms commit once",
             "Custom node fields are validated against the session registry before one canonical transaction",
             "Endpoint previews validate points and binding targets through the existing common API, update local computed data only, and restore from canonical properties before a single completed edit.",
             "Edit-result selection shares the edit transaction; ordinary selection is immediate and non-undoable. Undo/Redo consumes Core history without UI repair.",
-            "Fill visibility is a validated App property independent of color and opacity. One multi-object toggle creates one Undo entry, preserving individual colors/opacity. Explicitly showing a none color initializes the node kind default; ordinary load/replay uses the existing schema default.",
+            "Delete records selection of surviving IDs before subtree removal in the same transaction for Undo. Fill visibility is a validated App property independent of color and opacity. One multi-object toggle creates one Undo entry, preserving individual colors/opacity. Explicitly showing a none color initializes the node kind default; ordinary load/replay uses the existing schema default.",
             "Arrow labelPosition is a finite normalized route arc-length value in [0,1], defaulting to 0.5 through the App property schema. Preview is transient; completion commits one property update and ordinary persistence/publication/replay retain it.",
             "Text drafts make no canonical writes or open transactions. Finish checks unchanged target text and current permission, commits changed text through the existing command Feature once, and produces one Undo entry. Cancel/no-op produce none; retired runtimes cannot finish.",
             "Arrow waypoints are at most 256 finite local-coordinate points within the existing point bounds, defaulting to an independent empty array. Each may carry a finite local tangent angle in [-pi, pi]; rotations transform it and uniform scaling preserves it. Commands, group scaling, copy, load, publication and history preserve this one property; preview is local computed data and accepted completion is one update.",
-            "A bound-segment edit saves one moved midpoint/tangent and retains only other authored preferences in route order. It replaces preferences represented by the selected segment; automatic turns are never persisted. Return-to-origin, no-op and cancel retain the original property; completion creates one history entry. The 256-preference limit rejects a new edit before preview. Reset route clears manual waypoints through the existing mutation path. Free polylines retain their existing editing contract."
+            "A bound drag translates both ends of the selected segment from the admission snapshot. Preserve remote corners, adding a short fixed stub at bound terminals. Save alternating interior axes (manual true with tangent) or explicit vertices (manual corner without tangent) for diagonal leads. Reject mixed or malformed lists. Return-to-origin, no-op and cancel retain the original property; completion creates one history entry. The 256-preference limit rejects a new edit before preview. Reset route clears manual waypoints through the existing mutation path. Free polylines retain their existing editing contract."
           ],
           "bypasses": [
             "No-op and rollback create no saved edit"
@@ -583,16 +588,16 @@
           "conditions": [
             "Changed semantic dependency only",
             "Workspace title observes only canonical name publications; unrelated board changes do not notify title consumers or rebuild geometry",
-            "Selected-row views share stable snapshots and subscriptions; unrelated rows and draft keystrokes cause no selected-row reads",
+            "Core UI properties aggregate selected computed fields with MIXED_STRING. Effective fill visibility uses the App fill policy. Selection, edits, previews and replay refresh derived values. While a Feature transaction is open, project changed geometry through UI Context aggregates using refreshed selection rows, including cancellation. Unrelated edits and drafts must not notify unchanged fields or read selected projection rows.",
             "Resolve bound-arrow routes with outward endpoint leads and orthogonal obstacle avoidance. Projected world obstacle and route influence bounds invalidate only affected arrows during pose previews, completion, cancel, undo and replay. Free arrows remain authored lines; enclosed bound ports produce an explicit blocked route. Containers do not obstruct their contents. New connection previews query the same routing producer without creating canonical nodes. Prepared arrow labels use measured fitted width; movement reuses that layout without measuring text again.",
-            "Controller snapshots observe Core selection/publication channels and viewport observables; external writes and history update views without a second writable selection/camera owner.",
+            "Controller snapshots observe Core element selection, primary tool, pan, preview and viewport properties. UI Context exposes transient draft and command feedback. Release subscriptions on teardown; external writes and history update views without a second writable selection/camera owner.",
             "Prepare native shape curves and sampled hit/pattern geometry once per kind/width/height/radius revision using Core curve sampling. Sample error is bounded at the supported maximum camera scale; camera, position and style changes do not rebuild local geometry.",
             "A detached endpoint outside an obstacle body can escape its routing-clearance envelope without being classified as blocked. Escape segments avoid actual bodies and route search retains hard stroke clearance and penalizes preferred-spacing exposure elsewhere; truly enclosed bound ports still return an explicit blocked route. The local spatial query remains the only obstacle source.",
             "Bound anchors resolve onto the actual target shape perimeter in local coordinates, including rounded rectangles, ellipses and rotations. Route leads use the resolved side. Arrow presentation derives label placement and stroke subpaths outside its padded rectangle once per route/layout/position revision. Dragging labels does not remeasure text or rebuild obstacle routes. The same producer prepares the arrowhead and clips it around labels near either endpoint; render/export do not construct an unclipped second arrowhead.",
             "The App projection owns transient text layout and arrow gap preparation separately from canonical node text. A changed draft measures its label once without scene reads, shape preparation or obstacle routing; unchanged drafts and camera updates reuse it. Canonical typography/pose updates refresh presentation, and clear/disposal removes transient editing state.",
             "Bound route leg composition removes duplicate vertices and collinear retraced excursions with a linear stack pass after whole-route search and before midpoint and consumer geometry. Only already-traversed segments are shortened; border endpoints, obstacle clearance and meaningful bends remain. Authored waypoint data is unchanged; free authored polylines bypass this normalization.",
-            "Transform authored local waypoint positions and optional tangent angles into world space. Solve all ordered preferences and endpoint candidates in one directional search with one prepared rectilinear graph per obstacle-admission pass. Hard obstacles are indexed object stroke bounds expanded by half the connector width; 16 additional world units are preferred spacing. Minimize length plus 16 per right-angle bend plus four times preferred-margin union exposure; equal primary cost prefers centered bends then deterministic coordinate/direction order. Preserve exact border endpoints and outward leads, shortening leads only to physically available space. Enclosed ports are explicitly blocked; no crossing fallback output.",
-            "An optional tangent preference requires an incident segment on its nearest world cardinal axis. Covered preferences resolve to a deterministic nearest exposed hard-obstacle union boundary without rewriting authored values. Free arrows retain authored polylines. Shared route consumers retain labels, contours, picking, fit and export. No derived automatic turn becomes a canonical waypoint.",
+            "Transform authored local waypoint positions and optional tangent angles into world space. Manual segments intersect adjacent axes or use explicit diagonal-route corners, bypassing obstacle queries and graph search even at self-crossings. The head follows the last visible leg. For automatic routing solve all ordered preferences and endpoint candidates in one directional search with one prepared rectilinear graph per obstacle-admission pass. Hard obstacles are indexed object stroke bounds expanded by half the connector width; 16 additional world units are preferred spacing. Minimize length plus 16 per right-angle bend plus four times preferred-margin union exposure; equal primary cost prefers centered bends then deterministic coordinate/direction order. Preserve exact border endpoints and outward leads, shortening leads only to physically available space. Enclosed ports are explicitly blocked; no crossing fallback output.",
+            "An optional tangent preference requires an incident segment on its nearest world cardinal axis. Covered preferences resolve to a deterministic nearest exposed hard-obstacle union boundary without rewriting authored values. Free arrows retain authored polylines. Shared route consumers retain labels, contours, picking, fit and export. Explicit dragging captures the visible path. Reset restores automatic search.",
             "Prepare obstacle intervals lazily once per graph row or column and reuse edge results within that admission pass. The projection retains completed routes by semantic dependencies; repeated input, camera, color and text cause no graph build. Relevant obstacle, binding, waypoint or transform changes invalidate only affected routes. Permanent normal-caller tests count preparation and search work alongside output correctness."
           ],
           "bypasses": [
@@ -618,6 +623,7 @@
             "apps/asyra-whiteboard/src/init/session.ts",
             "apps/asyra-whiteboard/src/domain/connections.ts",
             "apps/asyra-whiteboard/src/domain/routing.ts",
+            "apps/asyra-whiteboard/src/domain/manual-route.ts",
             "apps/asyra-whiteboard/src/domain/bounds-index.ts",
             "apps/asyra-whiteboard/src/domain/text-layout.ts",
             "apps/asyra-whiteboard/src/controllers/board.ts",
@@ -656,6 +662,7 @@
             "artifact:present-result"
           ],
           "conditions": [
+            "Inspector fields subscribe independently to Core UI properties. Selections containing arrows omit fill controls while retaining overall opacity and stroke controls where styles are editable. Mixed is a presentation placeholder. Field edits use existing validated controller commands and leave unrelated values intact.",
             "Ready renderer and supported export capabilities",
             "Icon controls retain accessible names and in-viewport tooltips; bottom controls share responsive layout and properties collapse below 768px; resize markers remain constant screen size",
             "Single-line title; bounded share/error popovers and in-place native text editor; draft fields commit once and expose invalid/None/mixed states; background shortcuts are excluded from dialogs",
@@ -678,7 +685,8 @@
             "Compact bottom controls occupy one row with tools left and zoom right. The tool strip scrolls without shrinking button targets; keyboard-selected tools stay visible. Zoom controls and tooltips remain reachable without overlap at 320px and across the 768px desktop breakpoint.",
             "Shapes and arrows edit through a transparent native textarea at the retained affine label transform, without a popup or duplicated engine text. Shape fill/stroke and routed arrow gaps remain visible. Native focus, composition, multiline and outside-pointer completion follow Design text-canvas semantics; transform/connector handles hide while editing.",
             "Each sole-selected arrow segment exposes a constant-screen-size drag target with a small midpoint marker. Targets consume the retained world route and add no second arrow paint or focus ring. Endpoint and label controls take priority; read-only and text editing hide segment controls. Segment gestures capture on the stable canvas so rerouted segment membership cannot cancel pointer capture. Native segment-button focus is suppressed and active pan retains focus, preserving Core held-key state.",
-            "Segment controls and Reset route observe the existing projected/canonical state. They never compute a competing route; selection, picking, labels, fit and PNG export consume the same prepared geometry."
+            "Segment controls and Reset route observe the existing projected/canonical state. They never compute a competing route; selection, picking, labels, fit and PNG export consume the same prepared geometry.",
+            "Validate tool and section identifiers before publishing presentation. Host controls consume Core UI Context through the embedded API."
           ],
           "bypasses": [
             "Missing asset or export capability reports failure"
@@ -1336,20 +1344,17 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "8bf1451f36fcbbdaba10f7dffebe3a63a06e7ca0ca6e86f5c1cf1c5b3304ccf7",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified compose contract and accepted existing behavior on the complete routing source.",
+        "binding": "e9211627ae5de5b004e771c0724f90358e872f3196938318ec65de76d81c6675",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "compose: The shared mount validates presentation, starts Core against the selected target and preserves the original standalone path.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.953Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.350Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-compose-cases"
       },
       {
@@ -1357,39 +1362,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "77395904265e7b0e90e2cbd7a7221cc3bd66d80078fb9fd794690ae7a69f080c",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified compose contract and accepted existing behavior on the complete routing source.",
+        "binding": "f6dbce49c51aa18105872f85a4cdd473642c66d39b920b8ae73f65a2143de95f",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "compose: The shared mount validates presentation, starts Core against the selected target and preserves the original standalone path.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.957Z"
+        "at": "2026-12-03T09:12:01.355Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "3af2499b9f59ccc48fc64c5747c55bf6de8ac9c152d1b3c1f5aeb3686fdc6842",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified intent contract and accepted existing behavior on the complete routing source.",
+        "binding": "d1ec4c17c8bbd3247b165fcb14e6111a9c0d85c4bfc4c860117c9b657a5fc887",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "intent: Native tool ordering filters the shared tool registry. The App completes its transition to selection before read-only completion.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.962Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.360Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-intent-cases"
       },
       {
@@ -1397,39 +1396,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "4c537a463a828ddb78dc1b6b08578de0a4076f0d13c67b2a4775649ea7d809f0",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified intent contract and accepted existing behavior on the complete routing source.",
+        "binding": "285e5c6b899ef2afa504c619f64489a07828ed5194b74e4396340c34acec0434",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "intent: Native tool ordering filters the shared tool registry. The App completes its transition to selection before read-only completion.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.966Z"
+        "at": "2026-12-03T09:12:01.364Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "8b64f1c531d84335946e70f141f0861b11315a077a5936eb04d926f96bf196fb",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified write contract and accepted existing behavior on the complete routing source.",
+        "binding": "8a5532d8e47a466930116f152c515dd19bf99d7e4604d8601896ed9b589bf452",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "write: App commands continue through existing common APIs. Installed consumers exercise edits, Undo and history isolation.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.970Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.369Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-write-cases"
       },
       {
@@ -1437,39 +1430,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "f32860dec3344108d21b7b9364305fcf3d01fe04e3f2c875f95bffd60547a14c",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified write contract and accepted existing behavior on the complete routing source.",
+        "binding": "1892feed2be931f278411e444dccc1c2ef989bdc644826c237fd3d2847e02b3c",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "write: App commands continue through existing common APIs. Installed consumers exercise edits, Undo and history isolation.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.974Z"
+        "at": "2026-12-03T09:12:01.372Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "8fe1c9c996825045ff1a84da2130dc756c863138e312289fa94d38f16874cfc5",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified project contract and accepted existing behavior on the complete routing source.",
+        "binding": "632077d7a553f87a68e9353527f039380c26c13069882db354039540fe15d73e",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "project: Preview and inspector geometry share the same field definitions. Inspector observations read Core UI Context without a separate row scan.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.979Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.378Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-project-cases"
       },
       {
@@ -1477,39 +1464,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "b39f3182f25553bd1d066ab36a305a205cd6f66bdcede3bf8546d6536e9773ae",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified project contract and accepted existing behavior on the complete routing source.",
+        "binding": "8172b48e3303c23fbb33140a891ff9855b76496949a21954e0870709e6534f09",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "project: Preview and inspector geometry share the same field definitions. Inspector observations read Core UI Context without a separate row scan.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.983Z"
+        "at": "2026-12-03T09:12:01.382Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "286fb8f97f5f3cbf22b9801a691e69752b527d504c39344b4ac00b2586a18512",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified present contract and accepted existing behavior on the complete routing source.",
+        "binding": "b985ed85e6c5c0d19a4ecbe5b9b59f3b6461be9f197427b49adf5313d52b1d0a",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "present: Reviewed native mixed fields, arrow stroke controls and ordered sections. The SDK uses the same App components.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.987Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.387Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-present-cases"
       },
       {
@@ -1517,39 +1498,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "4ea140d8600b59fe66535abe760a2840126900c9b7ab55f22bc5a92097012d9c",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified present contract and accepted existing behavior on the complete routing source.",
+        "binding": "9d5cb03bd75ba6c4cc9be3ccf3e013efbee3ffd3a2ad1440f0a5caa9d8320bf3",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "present: Reviewed native mixed fields, arrow stroke controls and ordered sections. The SDK uses the same App components.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.991Z"
+        "at": "2026-12-03T09:12:01.391Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "494e84ec72dcc9a5b16fd5271bbab0e577eaa8f68ae80c41cd7547d5f0eed0af",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified persist contract and accepted existing behavior on the complete routing source.",
+        "binding": "4f05496cf7abfceb49f6d9d4d45146b56086fd6ceef94cc94b191ce079d377ab",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "persist: Local reload and portable import retain data. Delayed replacement retains current permissions and presentation.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.995Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.395Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-persist-cases"
       },
       {
@@ -1557,39 +1532,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "153a9189083f0e262464386758f0b6055fe0d9b581cd5170d10ef3fe7be88ebb",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified persist contract and accepted existing behavior on the complete routing source.",
+        "binding": "fc4eb4fa16ac4f9814b5b2e4ac337f8a8cff5c633ba56f19b1ba2e450ae5d53f",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "persist: Local reload and portable import retain data. Delayed replacement retains current permissions and presentation.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:39.999Z"
+        "at": "2026-12-03T09:12:01.400Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "cd8651a0ab27736debbd3ad7db020231669c50675aa3e79eb5338dd2ce42f8b5",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified sync contract and accepted existing behavior on the complete routing source.",
+        "binding": "9cb84291730b02c2c041215cd2d6421f8a6ac05ca11650641fe364dcb77338bb",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "sync: The two-client browser case covers disconnected edits, recovery and view-only operation. The installed host verifies ordered publications without echo.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.003Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.404Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-sync-cases"
       },
       {
@@ -1597,39 +1566,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "1c2280a0ca5f29010d05842459288971bc4369faa9ed84f050c1a56902521e2c",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified sync contract and accepted existing behavior on the complete routing source.",
+        "binding": "e26e45202f033b81f7ba6c976a8fead8ee3814e23e7cd5cee48e90c60d327ee0",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "sync: The two-client browser case covers disconnected edits, recovery and view-only operation. The installed host verifies ordered publications without echo.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.007Z"
+        "at": "2026-12-03T09:12:01.408Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "e10b3a9d1ca5f624d28d09b213a9806218881bd8387dcbbd893d30b71e64b10b",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified apply contract and accepted existing behavior on the complete routing source.",
+        "binding": "1e0fe7a886dad8983bfe3292cd126931ddfbdd43b3893155c5776a0a55f284b1",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "apply: App admission remains responsible for documents. The installed host exercises invalid input and replacement failure paths.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.011Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.412Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-apply-cases"
       },
       {
@@ -1637,39 +1600,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "81d80681699b49a7b44aef70b59c4b7b23b1e7c576d8de1b5dd1966ae8f838a8",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified apply contract and accepted existing behavior on the complete routing source.",
+        "binding": "c50bad8818af7b0674d1ee79f4cf409a85f09434e179b842c738ca3e6b3b12b7",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "apply: App admission remains responsible for documents. The installed host exercises invalid input and replacement failure paths.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.015Z"
+        "at": "2026-12-03T09:12:01.416Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "b5d2d95a35b1536f750d273e0aece28b3731e48278a1289d5ada0e8dd90cdf1a",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified dispose contract and accepted existing behavior on the complete routing source.",
+        "binding": "bbcc847198765aeabbaf09e61afa7a2d254df355efc4d8e55849b67c52a8c1ee",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "dispose: Mount tests cover failed canvas ownership and concurrent awaited teardown. React sibling controls remain live when the first editor closes.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.019Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.420Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-dispose-cases"
       },
       {
@@ -1677,39 +1634,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "3b22d3b4d4cc98afddf4e7f769ef78635ed179be0fbc71414aa0306c7dee38c8",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified dispose contract and accepted existing behavior on the complete routing source.",
+        "binding": "2c5cbbdc7188aa2bd7d39d43e1a2a4b47dc8d4b2211e0408f70613ca3ab52f10",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "dispose: Mount tests cover failed canvas ownership and concurrent awaited teardown. React sibling controls remain live when the first editor closes.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.023Z"
+        "at": "2026-12-03T09:12:01.424Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "629156a9ea0afde56463abbe3f752bd944dc9206fa8404a2483769627679a580",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified assets contract and accepted existing behavior on the complete routing source.",
+        "binding": "042dc84e012e9eca870224c409b00cdd3ff87026c567e69a7a6c8e4431384102",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "assets: The browser image case covers reload, portable transfer and PNG export through the existing asset lifecycle.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.027Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.428Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-assets-cases"
       },
       {
@@ -1717,39 +1668,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "b656b518c52048ab4048f9096a8630c8217abbfe8a5a23f4699ebe839ebeea5d",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified assets contract and accepted existing behavior on the complete routing source.",
+        "binding": "fe87047d6d8e2adbc949ff26001119f7005c13400189d12fd6a25cc8b78943a9",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "assets: The browser image case covers reload, portable transfer and PNG export through the existing asset lifecycle.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.031Z"
+        "at": "2026-12-03T09:12:01.433Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "fc82fb784cad19fded19e49f9dea4b270d11be77ee138c50ac2b78dcd1bef3c7",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified integration contract and accepted existing behavior on the complete routing source.",
+        "binding": "2e0f1792814d90d020e8cc32a7254c6456ff1a8e8a1f6cf4b7d1269604ef33bd",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "integration: Reviewed the connected App and SDK paths and installed consumer screenshots for scoped controls and native composition.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.035Z",
-        "executionId": "complete-routing-57a9d5d7f4d0",
+        "at": "2026-12-03T09:12:01.437Z",
+        "executionId": "direct-a70262571431",
         "caseId": "whiteboard-integrated-release"
       },
       {
@@ -1757,19 +1702,16 @@
         "criterionId": "product",
         "kind": "manual",
         "status": "accepted",
-        "binding": "c21a4b7033a1d47108a18140c470196b5df7a9a93cd916a8b28791d0491c768c",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified integration contract and accepted existing behavior on the complete routing source.",
+        "binding": "2396182aef3a08e0d1c6f48ebf45f14f9302cc451bd1434934f1246c2b0f7218",
+        "actor": "Codex - Whiteboard SDK integration review",
+        "summary": "integration: Reviewed the connected App and SDK paths and installed consumer screenshots for scoped controls and native composition.",
         "details": [
-          "Source SHA-256 57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3; 308-file runtime/spec/test inventory: tmp/whiteboard-routing-complete/source.json; qualified implementation commit 870c109fd97d8f2c048c75554ddb41370244f930. Historical decision/plan records are not runtime inputs.",
-          "Plan and architecture reviewed before implementation in c39ce7da2. Formal red cases detect invalid/lost tangent values, avoidable bends, off-center routes, false narrow-gap blocking, repeated obstacle reads and derived-bend persistence. Permanent independent oracles now prove whole-route cost, physical clearance and endpoint/tangent admission.",
-          "Passed 312 App units, 90 native App browser cases, 20 installed SDK consumers, App/SDK builds, types/lint/naming, documentation freshness and security audit (existing transitive findings, no direct findings). Evidence: tmp/whiteboard-routing-complete/final-*.log. All six selected local validation groups pass; two unchanged-source groups are retained from 76bdf8ea-5d60-49f9-aa5f-53b1dec9c12b and four from routing-qualified-remaining, with verified identical input fingerprints. Site browser preservation: 177 passed.",
-          "One graph per obstacle admission shares row/column intervals across ordered preferences and endpoint candidates. Normal-caller tests prove retained-route invalidation, unchanged-input/style/camera reuse and fresh-solve equivalence. Local 40000-object index fixture: 40 graphs, 80 obstacle reads, median 0.118 ms and p95 0.266 ms; dense 100-obstacle/five-preference fixture: 20 graphs, 2040 reads, median 2.217 ms and p95 4.636 ms on darwin-arm64 / Node 24.22.1. Timings are not whole-App FPS guarantees.",
-          "Native segment drags and 60-position controller stress preserve border bindings, exact live/release output, one history entry, return-to-origin, cancellation, target motion, replay and reload. Installed SDK verification covers invalid tangent rejection, clipboard, reset/Undo and durable recovery through public APIs.",
-          "Inspected real-App selected/unselected routes, 200 percent corner/border/transparent-label details and PNG export at APP_URL http://127.0.0.1:5198/, viewport 1440x1000, DPR 1/2. Artifacts: tmp/whiteboard-routing-complete/visual-qualified and segment-browser-reviewed; per-case metadata records actual route, board IDs, hash and emitted wheel delta. No tail, duplicate preview or body crossing remains in the qualified cases.",
-          "Bounded review preserves Core Input/Feature/transaction ownership, spatial projection and shared presentation. Stable Flow specification references use PRODUCT.md; PLANS.md owns the implementation plan lifecycle. No router dependency, parallel geometry model, failed-search fallback, global lane/crossing optimizer, publication or deployment. Exact-head remote CI remains the merge gate."
+          "Installed consumers reproduced legacy frame mounting and the missing shadow CSS defaults. The Input System regression failed on sibling key delivery. Reviewed binding, focus, composition, input origin and lifecycle ownership on the direct mount.",
+          "App 331 tests, Chrome 95 scenarios, Input System 53 tests and Whiteboard 25 installed scenarios passed in tmp/direct-{app,browser,input,wlast}.log. Design clean consumers and mixed SDK focus, independent Undo, native typing and peer disposal passed in tmp/direct-design-{a,b}.log and tmp/direct-mixfinal.log.",
+          "Reviewed the 800 by 640 embedded inspector after applying container breakpoints, local viewport units and scoped Tailwind defaults. The inspector clears zoom controls and retains borders, shadows and mixed values. Reviewed the same-document Design editor and the two-provider control scenario.",
+          "Resource timing verifies one runtime request for sibling editors of the same SDK. Repeated Design mounts leave no workspace nodes after destroy. Browser measurements cover 100, 1000 and 10000 mixed objects. No comparative speedup is inferred."
         ],
-        "at": "2026-12-02T20:44:40.040Z"
+        "at": "2026-12-03T09:12:01.443Z"
       }
     ],
     "notes": [],
@@ -1777,47 +1719,47 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "intent",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "write",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "project",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "present",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "persist",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "sync",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "apply",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "dispose",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "assets",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       },
       {
         "nodeId": "integration",
-        "revision": "57a9d5d7f4d070b26791f2d9ba438fd35fe0e64e9582c6157770cc9125066ed3"
+        "revision": "a702625714316ed66390d5b0c9b7ae82e1dadb34623b58b27525e3223eb99ba3"
       }
     ],
     "warnings": []
