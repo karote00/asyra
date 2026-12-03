@@ -162,3 +162,27 @@ test('mixed fill visibility shows all fills without flattening independent style
   await expect(color).toHaveValue('#2563eb')
   await expect(opacity).toHaveValue('80')
 })
+
+test('a hollow shape accepts an interior click and inline text editing', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await rectangle(page)
+  await page.getByRole('button', { name: 'Hide fill', exact: true }).click()
+  await page.mouse.click(720, 460)
+  await page.mouse.click(480, 320)
+  const show = page.getByRole('button', { name: 'Show fill', exact: true })
+
+  await expect(show).toBeVisible()
+  await page.mouse.dblclick(480, 320)
+  const editor = page.getByRole('textbox', { name: 'Edit text', exact: true })
+
+  await expect(editor).toBeFocused()
+  await editor.fill('Whiteboard note')
+  await editor.press('ControlOrMeta+Enter')
+  await expect(editor).toHaveCount(0)
+  await expect(show).toBeVisible()
+  await page.screenshot({ path: info.outputPath('hollow-label.png') })
+  await page.mouse.dblclick(480, 320)
+  await expect(editor).toHaveValue('Whiteboard note')
+})

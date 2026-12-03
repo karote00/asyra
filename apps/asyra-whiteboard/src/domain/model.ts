@@ -5,6 +5,7 @@ export const BOARD_FRAME = 'board-frame'
 export const BOARD_PROPERTY = 'board-data'
 export const BOARD_FEATURE = 'board-commands'
 export const DOCUMENT_VERSION = 1
+export const MAX_BORDER_WIDTH = 100
 export const MAX_ROUTE_WAYPOINTS = 256
 export const NODE_KINDS = [
   'rectangle',
@@ -168,7 +169,7 @@ export const VALIDATORS: Record<
   fillVisible: (value) => typeof value === 'boolean',
 
   border: color,
-  borderWidth: numberIn(0, 100),
+  borderWidth: numberIn(0, MAX_BORDER_WIDTH),
   borderStyle: enumValue(['solid', 'dashed', 'dotted', 'none']),
   opacity: numberIn(0, 1),
   radius: numberIn(0, 1e4),

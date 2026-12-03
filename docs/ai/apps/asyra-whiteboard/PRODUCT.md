@@ -477,8 +477,16 @@ Synchronous embedded mutations during an active gesture reject with a busy error
 Selection and camera views observe Core, including external commands and history.
 Create, paste, duplicate and group-result selection share their edit transaction,
 so Undo/Redo restore the prior/result selection without a separate history entry.
-Marquee uses indexed full containment, updates during dragging, and Shift adds
-to the initial selection without moving it. Read-only boards allow selection.
+Canvas marquee uses the Core spatial index only for candidate discovery.
+Allow for the outer stroke in the query. Test the original area against
+projected contours, visible fills, freehand paths, arrow shafts, heads and
+text layout boxes. Styling gaps in dashed and dotted strokes belong to the
+same logical stroke. Empty overlaps and group gaps do not select objects.
+Whiteboard keeps the interior of a hollow shape clickable for text editing.
+Click to select on release, then double-click to edit inline without enabling
+the fill. A drag from the empty interior can start a marquee. A hit member selects its containing group once. Ignore hidden and locked
+items. Preview and release use the same replace or Shift-toggle rule against
+the selection at drag start. Read-only boards allow selection.
 Drawing/marquee previews use a registered overlay layer with retained geometry;
 preview state is a transient Core system property so updates and cancellation
 request Render frames even when selection is unchanged. Unchanged frames do no

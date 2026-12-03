@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard",
   "flowId": "whiteboard-sdk",
-  "revision": 779,
+  "revision": 847,
   "definition": {
     "title": "Whiteboard App",
     "purpose": "Deliver the accepted whiteboard App for manual testing; the separately packaged SDK consumes the same public workspace.",
@@ -467,7 +467,7 @@
             "Physical keyboard shortcuts enter through Core Input System registration and Feature execution, independent of the active text layout; held releases/repeats, editable/modal targets, IME composition and foreign hosts are admitted explicitly",
             "Direct connections start from a selected bindable object side, use its normalized source anchor, and create one arrow on drag completion. Click, drop on source, cancellation and tool interruption create no edit. Endpoint drags preview the existing arrow, restore on cancellation and commit one update; no separate drawing overlay represents an edited arrow.",
             "Core normalized non-passive wheel input zooms around the pointer for Ctrl/Meta pinch and pans otherwise. Camera changes remain local and available read-only; panels retain native scrolling. Hit testing consumes the projected polyline.",
-            "Core Input System admits canvas/handle mouse input. Feature session state owns drag lifecycle; exceptions, Escape, tool/permission/history interruption restore previews and roll back. Sync external writes reject active gestures. Indexed full-containment marquee updates live and Shift unions the initial selection. Detached Feature tasks own clipboard/image I/O outside transactions and check abort before accepted-result writes.",
+            "Core Input System admits canvas/handle mouse input. Feature session state owns drag lifecycle; exceptions, Escape, tool/permission/history interruption restore previews and roll back. Sync external writes reject active gestures. Canvas marquee uses Core indexed bounds only for candidates. Test visible, unlocked content against projected contours, fills, ink, routed shafts, heads and label boxes in world space, including in read-only mode. Only hit members select a group. Preview and release toggle hits against the initial selection with Shift and replace it otherwise. Detached Feature tasks own clipboard/image I/O outside transactions and check abort before accepted-result writes.",
             "Physical Shift+Digit1 fits all rendered content using the shared zoom-fit utility and retained world/route/label data. One explicit command aggregates bounds once and changes only local Core camera properties; selection, tool, document, history and persistence stay unchanged. Read-only is allowed; empty or unavailable viewport is a no-op. Enlargement caps at 800%; manual zoom accepts finite positive scales and finite resulting camera positions so zoom-out remains outward after sub-percent fits.",
             "Trackpad pinch inverts the browser logarithmic scale encoding with exp(-deltaY / 100); calculateZoomToCenter preserves the supplied local pointer anchor. Fit centers the rendered-content bounds on the full canvas; symmetric visible-control insets constrain scale only.",
             "InputSystem clears ordinary and held keyboard state and timers on host blur, focus recovery, hidden document and detach. Native modifier flags reconcile missed releases before keyboard or pointer dispatch; browser Command interception cannot leave ordinary chords latched. Wheel pinch modifiers remain event-local.",
@@ -497,6 +497,8 @@
             "apps/asyra-whiteboard/src/config/shortcuts.ts",
             "apps/asyra-whiteboard/src/config/navigation.ts",
             "apps/asyra-whiteboard/src/common-apis/interaction.ts",
+            "apps/asyra-whiteboard/src/domain/marquee.ts",
+            "apps/asyra-whiteboard/src/domain/model.ts",
             "apps/asyra-whiteboard/src/config/pointer.ts",
             "packages/utils/src/constants/pointer.ts",
             "packages/input-system/src/__tests__/middle-pointer.test.ts",
@@ -1337,17 +1339,17 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "90862ea96cc8992929bede46f57982c4a696262ec508c9121b040601a750b871",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified compose contract and accepted existing behavior on the manual segment source.",
+        "binding": "38988c13087057481f2b9d4cdbc9fc93d1cc9783ba76c844dbb57ba7e858b6da",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified compose contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:11.979Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:46.974Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-compose-cases"
       },
       {
@@ -1355,33 +1357,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "f1cfc7fb0257f57f44b43c9ef3de7bf3bdd3a52c08b84a3b267e3c132d87f6d5",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified compose contract and accepted existing behavior on the manual segment source.",
+        "binding": "e5ea2bf7176217105364516261e4600b10021fc0ba2f496fa26a12c4189e1e6b",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified compose contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:11.984Z"
+        "at": "2026-12-03T06:37:46.980Z"
       },
       {
         "nodeId": "intent",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "e2c47239decf067afd37f0198efbe10f609eeb56ce2891a8549efd7fa930f5ea",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified intent contract and accepted existing behavior on the manual segment source.",
+        "binding": "d4f02de739007d3220a538ab9894606f7979948169d26c0f35c4ae6f9326d2cc",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified intent contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:11.990Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:46.984Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-intent-cases"
       },
       {
@@ -1389,33 +1391,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "698bdd4d8641f38ad6f2403b635cba6c491e87ee39a0460410ffb7e9e4041b41",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified intent contract and accepted existing behavior on the manual segment source.",
+        "binding": "f7a9b33a0e331da143804c77aef5e73bc110bf2c4000c92634e84579ea565893",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified intent contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:11.994Z"
+        "at": "2026-12-03T06:37:46.988Z"
       },
       {
         "nodeId": "write",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "04f07df076afbe877e5b3c83c2944752eea2a2c137982e5e42cd030df254036a",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified write contract and accepted existing behavior on the manual segment source.",
+        "binding": "76d37111e316c47533f82d96fd4e61755255298a70761a8a5b701e155aff3e09",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified write contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:11.998Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:46.992Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-write-cases"
       },
       {
@@ -1423,33 +1425,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "d1491cbb3c1ac998e928360a89a6a0d493f158e1bc4e3d5aa588a593302b0a06",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified write contract and accepted existing behavior on the manual segment source.",
+        "binding": "9d0b40c66ee304ca327e9039b17a0e8391895314c125e957eeee72a6bc8258a3",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified write contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.003Z"
+        "at": "2026-12-03T06:37:46.996Z"
       },
       {
         "nodeId": "project",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "b2a95a10c7b8370e61924a37ec50ae69e2d0a084b78d233831f0db60be2ba3de",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified project contract and accepted existing behavior on the manual segment source.",
+        "binding": "b4ce6040b4cd563cd458309a53c312000ad918d450b42fae176f0689352070e5",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified project contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.007Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:47.000Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-project-cases"
       },
       {
@@ -1457,33 +1459,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "ad171e463bbde941abed29669dd3b2cd09522a3eb2946672eee146195f439af5",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified project contract and accepted existing behavior on the manual segment source.",
+        "binding": "868b2e403b24e84949d57cefef64f92fd2fdf4a1986c944046ad3cbb34aa1346",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified project contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.011Z"
+        "at": "2026-12-03T06:37:47.004Z"
       },
       {
         "nodeId": "present",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "df7d4b8ff755fe0f1736db7d7c697398034ac48e3f1520d0c363f12bdde6632d",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified present contract and accepted existing behavior on the manual segment source.",
+        "binding": "b80121c104ebcd3f41e7544eb621e96de1c2729fc58cf68edadd4c37cf9802df",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified present contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.015Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:47.008Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-present-cases"
       },
       {
@@ -1491,33 +1493,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "304c3d5d574c01408d831f9be2447d726490c2e420eb0d01e212f534c3f6189a",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified present contract and accepted existing behavior on the manual segment source.",
+        "binding": "c8b6406fce457f3fc4a6ff0044cc262d773a4c8353a84eacb050e0b4a2af75ae",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified present contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.019Z"
+        "at": "2026-12-03T06:37:47.012Z"
       },
       {
         "nodeId": "persist",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "fc0685629e835a43372c7b4cd7a42bf7289543288dd95df27c22ea8aa7469ba4",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified persist contract and accepted existing behavior on the manual segment source.",
+        "binding": "2a8989c5d5c100d70f1d3029704a341cd2ac9e2cac431fb34c2a6f494f196b89",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified persist contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.023Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:47.016Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-persist-cases"
       },
       {
@@ -1525,33 +1527,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "7d9d76cbec53a4aa4e1a10bc82d95115033e20623685c7b1007d98b9b523de8b",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified persist contract and accepted existing behavior on the manual segment source.",
+        "binding": "27ddd280e7cc4023ba3154f2205b45ab28404a1f5b0e296fe8c804544870ceb4",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified persist contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.027Z"
+        "at": "2026-12-03T06:37:47.020Z"
       },
       {
         "nodeId": "sync",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "62460b7f650ca42102c43bc29fc681f94a0de9d8d0deaa43f2935d1e73358b0d",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified sync contract and accepted existing behavior on the manual segment source.",
+        "binding": "012802b6c0b57dd73e51974032433894472f7aca0d111b6ba095c2c980ffb720",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified sync contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.031Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:47.025Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-sync-cases"
       },
       {
@@ -1559,33 +1561,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "eff0c69ee3f27d981e665a34ac3da8a0aa0a1c08f9535ca159602d989059744e",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified sync contract and accepted existing behavior on the manual segment source.",
+        "binding": "ca15649c6bf931df69c446f217666dcdf90df9189dbdfa3ee9858daf4c99ef1b",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified sync contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.034Z"
+        "at": "2026-12-03T06:37:47.029Z"
       },
       {
         "nodeId": "apply",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "af2980a0ef50e79d1a8fec7b9a83ed2ef3a3e495a4119d90252ae3b9d4bab1c0",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified apply contract and accepted existing behavior on the manual segment source.",
+        "binding": "9d457d5adaceeaa247f0d19aa9a99b74f44f474e416e0252d9732250b844b781",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified apply contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.038Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:47.033Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-apply-cases"
       },
       {
@@ -1593,33 +1595,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "03a7da4eb6e8a52e9ad2ba0db5fcb8bbf8b0fd47073dabfb5892e46df7fec2c0",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified apply contract and accepted existing behavior on the manual segment source.",
+        "binding": "7af29c29a89b42764abe6b2fa96d065a5c0e2d8b13edcea32faa0245007f039b",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified apply contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.042Z"
+        "at": "2026-12-03T06:37:47.036Z"
       },
       {
         "nodeId": "dispose",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "bd71829e9768b6155ee941bdbedc343ce5514c4b7cdcbdb1a3f285674d703c36",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified dispose contract and accepted existing behavior on the manual segment source.",
+        "binding": "27d50fa25ed244966f3400ee1e8be24be181b7b5f5b8303fced0abc43c4a9fbb",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified dispose contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.046Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:47.040Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-dispose-cases"
       },
       {
@@ -1627,33 +1629,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "4ac9f494bc22c09a4bf22a2aba130e3a3453d72ffb78a09acef493be51fc4cba",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified dispose contract and accepted existing behavior on the manual segment source.",
+        "binding": "6a2a721daedd0d8e66e1b84fb82374208c756932cd9f5d5470bc6f0e22efdea8",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified dispose contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.049Z"
+        "at": "2026-12-03T06:37:47.044Z"
       },
       {
         "nodeId": "assets",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "4c87082c537f5a54802d419e1211603a9aaba8fdfb4ae5660cc463cf3112ce37",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified assets contract and accepted existing behavior on the manual segment source.",
+        "binding": "56e1d321282dae3546c751a60cedab200a0e0e45b2568fdfb702264266bc068c",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified assets contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.053Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:47.048Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-assets-cases"
       },
       {
@@ -1661,33 +1663,33 @@
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "873ef915a2085caddb72c01fe167861b51aa8e183e28accc9fc49d7183a61d45",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified assets contract and accepted existing behavior on the manual segment source.",
+        "binding": "f906a2f0a9a8e6e2ebf1db202e26d51fbd25121e1df2df406728c7fb41e9c407",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified assets contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.057Z"
+        "at": "2026-12-03T06:37:47.052Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "integration",
         "kind": "automated",
         "status": "passed",
-        "binding": "e9e12affe7f9bc52901f75951a7bc7bc9bf384936c91eb342837c56eb2524a40",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified integration contract and accepted existing behavior on the manual segment source.",
+        "binding": "832abeeae570d412af46ea6b9e8f258d2e1ad3d3d930d18f8d9db356a02e2f5f",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified integration contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.061Z",
-        "executionId": "manual-segment-366543ea0570",
+        "at": "2026-12-03T06:37:47.057Z",
+        "executionId": "precise-f07e8f2513a9",
         "caseId": "whiteboard-integrated-release"
       },
       {
@@ -1695,16 +1697,16 @@
         "criterionId": "product",
         "kind": "manual",
         "status": "accepted",
-        "binding": "325c053cc87588fd26b249584bfcb74d090f9da04370aabedbd5877c23f7fbe4",
-        "actor": "Codex - Whiteboard routing owner",
-        "summary": "Qualified integration contract and accepted existing behavior on the manual segment source.",
+        "binding": "76fb3d9f4fa1ecd4539738b3b73cc5fc2d7d194cca3d45f548dee80c47078876",
+        "actor": "Codex - Whiteboard selection review",
+        "summary": "Qualified integration contract and accepted existing behavior on the canvas selection source.",
         "details": [
-          "Whiteboard manual editing follows the supplied recording. Reviewed Feature admission, canonical waypoint writes, projection, presentation and persistence. Source inventory tmp/manual-source.json SHA-256 366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe",
-          "The native regression first observed a displaced terminal bend. Independent geometry failures exposed alignment collapse and a changed diagonal lead. The head regression exposed a zero-length terminal direction. Manual drags now preserve remote corners and allow crossing the target or the same arrow.",
-          "314 App tests, 91 native browser tests and 20 installed SDK cases passed. Evidence in tmp/manual-tests3.log, tmp/manual-final-browser.log and tmp/manual-chrome.log. App and SDK builds, lint, naming, documentation and bundle checks passed.",
-          "The 60-position controller sequence checks exact vertex positions and no new graph builds during manual movement. Native tests check history, reload, reset, zoom and bindings. Inspected actual App screenshots at 100 and 200 percent, including the return through the target, arrow direction and transparent label gap."
+          "Reviewed Design selection and the Feature to projection handoff. Indexed candidates are filtered by world-space geometry before group normalization and replace or Shift toggle. Core retains its existing selection, history and overlay ownership. Source inventory tmp/precise-source.json SHA-256 f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293",
+          "Three failing controller cases in tmp/precise-red.log exposed false hits in overlapping empty corners, rotated bounds and group gaps. The hidden-fill click regression was reproduced in tmp/precise-click-red.log before separating click and drag. The final cases cover stroke width, freehand paths, label and head hits, Shift, read-only and projection reuse. The large scene verifies no full scan.",
+          "320 App tests, 92 browser cases plus the added hollow text example in tmp/hollow-text.log and 20 installed SDK cases passed in tmp/precise-final-app.log, tmp/precise-final-browser.log and tmp/precise-sdk-final.log. App and SDK builds, naming, lint, public docs and bundle checks passed.",
+          "Inspected hollow-label.png for committed inline text with fill disabled and the live browser captures empty-overlap.png and partial-shapes.png. The shared empty area of the two ellipses and the manual elbow remains unselected. The second drag spans actual contours and highlights the selected members."
         ],
-        "at": "2026-12-03T05:19:12.066Z"
+        "at": "2026-12-03T06:37:47.061Z"
       }
     ],
     "notes": [],
@@ -1712,47 +1714,47 @@
     "sources": [
       {
         "nodeId": "compose",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "intent",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "write",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "project",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "present",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "persist",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "sync",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "apply",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "dispose",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "assets",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       },
       {
         "nodeId": "integration",
-        "revision": "366543ea057081a714fcaebbf193d94d217630b7cdede997569dceeeb6ed35fe"
+        "revision": "f07e8f2513a95d1b90ad69c09fee36c1a3d1000791733e7aefb6f64f825bf293"
       }
     ],
     "warnings": []

@@ -1,6 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import { createSession } from '../../init/session'
+import { MAX_BORDER_WIDTH } from '../../domain/model'
 import { createBoardController } from '../board'
 
 it('observes Core selection and camera writes without a second editable snapshot', async () => {
@@ -81,7 +82,7 @@ it('owns a drag in Feature session arbitration and cancels before history', asyn
   }
 })
 
-it('uses indexed live additive marquee without moving the initial selection', async () => {
+it('uses indexed live marquee hits without moving the initial selection', async () => {
   const session = createSession()
 
   await session.start(document.createElement('div'))
@@ -106,21 +107,32 @@ it('uses indexed live additive marquee without moving the initial selection', as
     const scan = vi.spyOn(session.projection.worldNodes, 'values')
 
     await controller.begin({ x: 50, y: 50 }, true)
+    await controller.move({ x: 100, y: 120 }, true)
+    expect(controller.get('selected')).toEqual([first, second])
+    await controller.move({ x: 520, y: 120 }, true)
+    expect(controller.get('selected')).toEqual([second])
+    await controller.move({ x: 530, y: 130 }, true)
+    expect(controller.get('selected')).toEqual([second])
+    await controller.move({ x: 90, y: 120 }, true)
+    expect(controller.get('selected')).toEqual([first])
     await controller.move({ x: 200, y: 200 }, true)
     expect(controller.get('selected')).toEqual([first, second])
     expect(session.projection.get(first)?.x).toBe(500)
     await controller.end({ x: 200, y: 200 }, true)
     expect(scan).not.toHaveBeenCalled()
     expect(index).toHaveBeenCalledWith({
-      x: 50,
-      y: 50,
-      width: 150,
-      height: 150
+      x: 50 - MAX_BORDER_WIDTH / 2,
+      y: 50 - MAX_BORDER_WIDTH / 2,
+      width: 150 + MAX_BORDER_WIDTH,
+      height: 150 + MAX_BORDER_WIDTH
     })
     expect(session.core.getUndoHistoryDepth()).toBe(2)
+    await controller.begin({ x: 50, y: 50 }, true)
+    await controller.end({ x: 120, y: 120 }, true)
+    expect(controller.get('selected')).toEqual([first])
     session.setReadOnly(true)
-    await controller.begin({ x: 50, y: 50 })
-    await controller.end({ x: 200, y: 200 })
+    await controller.begin({ x: 200, y: 200 })
+    await controller.end({ x: 120, y: 120 })
     expect(controller.get('selected')).toEqual([second])
   } finally {
     await controller.cancel()
@@ -279,6 +291,28 @@ it('publishes transient preview changes through Core without document history or
     expect(controller.get('preview')).toBeNull()
     expect(session.core.getUndoHistoryDepth()).toBe(0)
     expect(publication).not.toHaveBeenCalled()
+  } finally {
+    await controller.dispose()
+    await session.dispose()
+  }
+})
+
+it('excludes locked and hidden objects from a canvas marquee', async () => {
+  const session = createSession()
+
+  await session.start(document.createElement('div'))
+  const controller = createBoardController(session)
+
+  try {
+    const [locked, hidden, visible] = [100, 200, 300].map((x) =>
+      session.commands.create('rectangle', { x, y: 100, width: 40, height: 40 })
+    )
+
+    session.core.updateElementData(locked, { lock: true })
+    session.core.updateElementData(hidden, { visible: false })
+    await controller.begin({ x: 50, y: 50 })
+    await controller.end({ x: 400, y: 200 })
+    expect(controller.get('selected')).toEqual([visible])
   } finally {
     await controller.dispose()
     await session.dispose()

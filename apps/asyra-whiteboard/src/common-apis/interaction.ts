@@ -5,7 +5,6 @@ import {
   rotateAroundCenter,
   type ResizeHandle
 } from '../domain/transform'
-import { worldBounds } from '../domain/bounds'
 import { PresetSystemPropertyKeys } from '@asyra/preset'
 import type { createSession } from '../init/session'
 import {
@@ -13,6 +12,8 @@ import {
   canBindArrowTarget,
   type ConnectionSide
 } from '../domain/connections'
+import { resolveSelectionIds, touchesMarquee } from '../domain/marquee'
+import { MAX_BORDER_WIDTH, isFillVisible } from '../domain/model'
 import { hitNode, inversePoint, transformPoint } from '../domain/geometry'
 import type {
   BoardValues,
@@ -108,7 +109,34 @@ export function createInteractionOperations(
     y: (p.y - view.get('camera').y) / view.get('zoom')
   })
 
-  function hit(point: Point, exclude?: string) {
+  function selectionTarget(node: BoardNode) {
+    let target = node
+    let parent = session.projection.worldNodes.get(target.parentId)
+
+    while (parent?.kind === 'group') {
+      target = parent
+      parent = session.projection.worldNodes.get(target.parentId)
+    }
+
+    return target
+  }
+
+  function touches(
+    node: BoardNode,
+    bounds: Pick<BoardNode, 'x' | 'y' | 'width' | 'height'>
+  ) {
+    const projection = session.projection
+
+    return touchesMarquee(
+      bounds,
+      node,
+      projection.outlines.get(node.id),
+      projection.arrowPresentations.get(node.id),
+      projection.getTextLayout(node.id)
+    )
+  }
+
+  function hit(point: Point, exclude?: string, selecting = false) {
     let frame: BoardNode | undefined
 
     const candidates = session.core.getElementIdsInBounds({
@@ -121,7 +149,7 @@ export function createInteractionOperations(
     for (const id of session.projection.sortForPicking(candidates)) {
       const node = session.projection.worldNodes.get(id)
 
-      if (!node || id === exclude) {
+      if (!node || id === exclude || (selecting && node.kind === 'group')) {
         continue
       }
 
@@ -153,15 +181,7 @@ export function createInteractionOperations(
         continue
       }
 
-      let target = node
-      let parent = session.projection.worldNodes.get(target.parentId)
-
-      while (parent?.kind === 'group') {
-        target = parent
-        parent = session.projection.worldNodes.get(target.parentId)
-      }
-
-      return target
+      return selectionTarget(node)
     }
 
     return frame
@@ -244,24 +264,49 @@ export function createInteractionOperations(
       width: Math.abs(point.x - g.start.x),
       height: Math.abs(point.y - g.start.y)
     }
-    const ids = session.core.getElementIdsInBounds(bounds).filter((id) => {
+    // Core indexes shape geometry, while the outer half of a stroke can
+    // extend past it. Only widen candidate discovery, never the actual test.
+    const candidates = session.core.getElementIdsInBounds({
+      x: bounds.x - MAX_BORDER_WIDTH / 2,
+      y: bounds.y - MAX_BORDER_WIDTH / 2,
+      width: bounds.width + MAX_BORDER_WIDTH,
+      height: bounds.height + MAX_BORDER_WIDTH
+    })
+    const ids = new Set<string>()
+
+    for (const id of candidates) {
       const node = session.projection.worldNodes.get(id)
 
-      if (!node) {
-        return false
+      if (!node || node.kind === 'group') {
+        continue
       }
 
-      const box = worldBounds(node)
+      const data = session.core.getElementData(id)
 
-      return (
-        box.x >= bounds.x &&
-        box.y >= bounds.y &&
-        box.x + box.width <= bounds.x + bounds.width &&
-        box.y + box.height <= bounds.y + bounds.height
+      if (data?.lock || data?.visible === false || !touches(node, bounds)) {
+        continue
+      }
+
+      const target = selectionTarget(node)
+
+      if (target !== node) {
+        const group = session.core.getElementData(target.id)
+
+        if (group?.lock || group?.visible === false) {
+          continue
+        }
+      }
+
+      ids.add(target.id)
+    }
+
+    select(
+      resolveSelectionIds(
+        [...ids],
+        g.initialSelection,
+        g.additive ? 'toggle' : 'replace'
       )
-    })
-
-    select(g.additive ? [...new Set([...g.initialSelection, ...ids])] : ids)
+    )
   }
 
   return {
@@ -324,8 +369,8 @@ export function createInteractionOperations(
       clickCount = 1
     ) {
       const start = world(screen),
-        target = hit(start),
-        tool = pan ? 'hand' : view.get('tool')
+        tool = pan ? 'hand' : view.get('tool'),
+        target = hit(start, undefined, tool === 'select')
 
       if (clickCount < 2) {
         editTarget =
@@ -339,7 +384,21 @@ export function createInteractionOperations(
         editTarget = undefined
       }
 
-      if (tool === 'select') {
+      // Inside a hollow shape, release selects it but dragging starts an area.
+      const tolerance = 6 / view.get('zoom')
+      const interior =
+        tool === 'select' &&
+        target &&
+        session.projection.outlines.has(target.id) &&
+        (!isFillVisible(target) || target.fillOpacity === 0) &&
+        !touches(target, {
+          x: start.x - tolerance,
+          y: start.y - tolerance,
+          width: 2 * tolerance,
+          height: 2 * tolerance
+        })
+
+      if (tool === 'select' && !interior) {
         if (target) {
           let next = view.get('selected')
 
@@ -359,7 +418,7 @@ export function createInteractionOperations(
         start,
         screen,
         tool,
-        ids: target ? view.get('selected') : [],
+        ids: target && !interior ? view.get('selected') : [],
         targetId: target?.id,
         initialSelection: view.get('selected'),
         additive: shift,
@@ -633,8 +692,12 @@ export function createInteractionOperations(
           )
         } else if (!g.ids.length && Math.hypot(dx, dy) > 2) {
           marquee(g, p)
-        } else if (g.targetId && !g.additive && Math.hypot(dx, dy) <= 2) {
-          select([g.targetId])
+        } else if (g.targetId && Math.hypot(dx, dy) <= 2) {
+          if (!g.additive) {
+            select([g.targetId])
+          } else if (!g.ids.length) {
+            select([...new Set([...g.initialSelection, g.targetId])])
+          }
         }
 
         if (Math.hypot(dx, dy) > 2) {

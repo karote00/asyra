@@ -303,3 +303,64 @@ test('manual elbows follow the dragged leg across the midpoint and through the t
   await page.getByRole('button', { name: 'Redo', exact: true }).click()
   expect(await route()).toEqual(final)
 })
+
+test('canvas marquee touches a manual elbow and partially covered shapes', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await draw(page, 'Rectangle', [220, 350], [380, 500])
+  await draw(page, 'Ellipse', [600, 350], [760, 500])
+  await draw(page, 'Arrow', [300, 350], [680, 350])
+  await segments(page).nth(1).hover()
+  await page.mouse.down()
+  await page.mouse.move(490, 150)
+  await page.mouse.up()
+  await page.keyboard.press('Escape')
+  const end = page.getByRole('button', { name: 'Move arrow end', exact: true })
+
+  await expect(end).toHaveCount(0)
+  // Two ellipses share a blank corner inside the elbow's empty interior.
+  await draw(page, 'Ellipse', [400, 185], [540, 325])
+  await page.keyboard.press('Escape')
+  await draw(page, 'Ellipse', [405, 190], [545, 330])
+  await page.keyboard.press('Escape')
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('5 objects')
+  await page.getByRole('button', { name: 'Select', exact: true }).click()
+  await page.mouse.move(370, 170)
+  await page.mouse.down()
+  await page.mouse.move(414, 199, { steps: 4 })
+  const group = page.getByRole('button', {
+    name: 'Group selection',
+    exact: true
+  })
+
+  await expect(page.locator('[data-drawing-preview]')).toHaveCount(1)
+  await expect(group).toHaveCount(0)
+  await expect(end).toHaveCount(0)
+  await page.screenshot({ path: info.outputPath('empty-overlap.png') })
+  await page.mouse.up()
+  await expect(
+    page.getByText('Nothing selected', { exact: true })
+  ).toBeVisible()
+  await page.mouse.move(410, 115)
+  await page.mouse.down()
+  await page.mouse.move(510, 160, { steps: 4 })
+  await expect(end).toBeVisible()
+  await page.mouse.up()
+  await expect(end).toBeVisible()
+  await page.screenshot({ path: info.outputPath('partial-arrow.png') })
+  await page.mouse.move(180, 200)
+  await page.mouse.down()
+  await page.mouse.move(730, 370, { steps: 5 })
+  await expect(
+    page.getByRole('button', { name: 'Group selection', exact: true })
+  ).toBeVisible()
+  await page.screenshot({ path: info.outputPath('partial-shapes.png') })
+  await page.mouse.up()
+  await page.keyboard.press('Delete')
+  await expect(
+    page.getByRole('status', { name: 'Board objects' })
+  ).toContainText('0 objects')
+})

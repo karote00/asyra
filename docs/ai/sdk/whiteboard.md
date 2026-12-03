@@ -29,8 +29,10 @@ Registry publication, website updates and commercial research are separate work.
 - Public editing calls use the App Feature/common API. Synchronous content
   commands reject an active pointer gesture; tool, permission and history changes
   cancel transient previews before taking effect. Core owns selection and
-  viewport observations. Marquee selects fully contained objects while dragging,
-  including additive selection with Shift and selection in read-only mode.
+  viewport observations. Marquee selects visible, unlocked objects when their
+  fills, strokes or text boxes touch the drag area, including in read-only mode.
+  Indexed bounds only identify candidates. Shift toggles
+  hits against the initial selection during dragging and on release.
   Result selection for create, paste, duplicate and group shares the original
   edit and its history. Detached Feature tasks drain before providers close.
   Selection, tool, title,

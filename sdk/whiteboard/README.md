@@ -162,8 +162,10 @@ and mixed-type batches reject before writes. A node's type cannot be changed.
 
 ## Editing and observations
 
-Drag a marquee around entire objects to select them. The selection updates as
-you drag. Hold Shift to add to the starting selection without moving it. You
+Drag from empty canvas to select visible, unlocked objects as soon as the
+marquee touches a fill, stroke or text box. Empty corners of overlapping
+bounds do not count. Hold Shift to toggle each hit relative to the
+selection at drag start. Moving back out restores its original state. You
 can select objects on a read-only board. Use `getSelection()` for the current
 IDs and `observeSelection` to refresh a host control when selection changes.
 Create, paste, duplicate and group each select their result in the same edit.
