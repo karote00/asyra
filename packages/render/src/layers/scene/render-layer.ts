@@ -18,7 +18,7 @@ export class RenderLayer {
 
   private _elements: Map<string, SceneElement> = new Map()
 
-  constructor() {
+  constructor(private readonly strategies = renderStrategyRegistry) {
     this.currentWorkspace = new RenderContainer()
   }
 
@@ -102,7 +102,7 @@ export class RenderLayer {
         __renderDataSnapshot?: RenderElementData
       }
     ).__renderDataSnapshot = data
-    const strategy = renderStrategyRegistry.get(data.type) || defaultStrategy
+    const strategy = this.strategies.get(data.type) || defaultStrategy
 
     try {
       measureBrowserDragPhase(`render-layer:strategy:${data.type}`, () =>
@@ -359,7 +359,7 @@ export class RenderLayer {
 
     // For other properties, use strategy if available and it's a Graphics object
     const strategy = data
-      ? renderStrategyRegistry.get(data.type) || defaultStrategy
+      ? this.strategies.get(data.type) || defaultStrategy
       : null
 
     if (strategy && element instanceof RenderGraphics && data) {

@@ -185,7 +185,10 @@ Lifecycle and integration:
 Feature/runtime wiring:
 
 - `initFeatureSystem(packages: CorePackages): void`
-- `setupInputSystem(watchedElement?: HTMLElement): void`
+- `getSessionManager()` resolves the owning Feature System.
+- `invokeFeatureTask<Input, Result>(featureName: string, input: Input, options?: InvokeFeatureTaskOptions): Promise<Result>`
+- `cancelFeatureTask(featureName: string, reason?: unknown): boolean`
+- `setupInputSystem(watchedElement?: HTMLElement, keyboardTarget?: HTMLElement): void`
 - `registerEvent(event: string | EventDefinition<TPayload, TOptions>): EventRegistration<TPayload, TOptions>` (register custom event channels in `@asyra/reactive-events` and get publish/subscribe handles)
 - `unregisterEvent(event: string | EventDefinition): boolean`
 - `defineSelection(type: string, selection: Selection): void` (primary declaration API for selection channel registration)

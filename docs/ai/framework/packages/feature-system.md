@@ -30,7 +30,11 @@ Primary interaction runtime. Handles execute/session sequencing and cancellation
 - A programmatic task is a targeted, non-mutating async Feature boundary. It
   owns one Feature-created `AbortSignal`, rejects overlap for the same Feature,
   and never opens a canonical transaction around external wait time.
-- Public `SessionManager` lifecycle entry points and one-shot commands share the
+- Each `createFeatureSystem(() => factory.getTransactionOwner())` owns its
+  Feature registry, session manager, task admission and reset lifecycle.
+  Use the owning Core for session access, task invocation and cancellation.
+  Independent interactions require independent Factory transaction owners.
+- Default `SessionManager` lifecycle entry points and one-shot commands share the
   default transaction owner's interaction runtime. Multiple `SessionManager`
   instances may own separate registrations, but they participate in one active
   session runtime: starting a registered session first cancels the current

@@ -18,6 +18,7 @@ import { PointerKey } from '@asyra/utils'
 import { CLICK_THRESHOLD, CLEAR_KEY_TIME } from './constants.js'
 import { InputEventCombo } from './event-mappings.js'
 import { InputSystemRegistry } from './registry.js'
+import { attachInputScope, inputOwner } from './input-scope.js'
 import keymap, { KeyMap } from './keymap.js'
 
 type Callback = (raw: RawInputEvent) => void | Promise<void>
@@ -80,6 +81,8 @@ class InputSystem {
 
   public registry: InputSystemRegistry
 
+  private releaseScope?: () => void
+
   private runtimeGeneration = 0
 
   private browserListeners = new Map<EventListener, EventListener>()
@@ -105,6 +108,7 @@ class InputSystem {
       return
     }
 
+    this.clearScope()
     if (this.pointerTarget && this.pointerTarget !== pointerTarget) {
       this.removePointerListeners(this.pointerTarget)
       this.pointerTarget = null
@@ -126,7 +130,19 @@ class InputSystem {
     }
   }
 
+  private clearScope() {
+    if (!this.releaseScope) {
+      return
+    }
+
+    this.releaseScope()
+    this.releaseScope = undefined
+    this.cancelKeyboard()
+    this.setPointerCaptureBlock(false)
+  }
+
   detachBrowserHost(): void {
+    this.clearScope()
     if (this.pointerTarget) {
       this.removePointerListeners(this.pointerTarget)
       this.pointerTarget = null
@@ -229,10 +245,16 @@ class InputSystem {
 
     const guarded: EventListener = (event) => {
       if (event.type === 'keydown' || event.type === 'keyup') {
+        const owner = inputOwner(event)
+
+        if (owner ? owner !== this : this.releaseScope) {
+          return
+        }
+
         const target = this.pointerTarget
 
         // Composed keyboard events reach every window listener, including sibling editors.
-        if (target && 'getRootNode' in target) {
+        if (!owner && target && 'getRootNode' in target) {
           const root = target.getRootNode()
 
           if ('host' in root && !event.composedPath().includes(root)) {
@@ -286,7 +308,11 @@ class InputSystem {
     return true
   }
 
-  switchWatchedElement(watchedElement: HTMLElement): void {
+  switchWatchedElement(
+    watchedElement: HTMLElement,
+    interactionOwner?: symbol,
+    keyboardTarget?: HTMLElement
+  ): void {
     const host = watchedElement.ownerDocument.defaultView
 
     if (!host) {
@@ -295,7 +321,15 @@ class InputSystem {
       )
     }
 
+    this.clearScope()
     this.attachBrowserHost(host, watchedElement)
+    if (interactionOwner || keyboardTarget) {
+      this.releaseScope = attachInputScope(
+        this,
+        keyboardTarget ?? watchedElement,
+        interactionOwner
+      )
+    }
   }
 
   private startTimer(key: string) {
@@ -913,6 +947,7 @@ class InputSystem {
       }
     }
 
+    attempt(() => this.clearScope())
     if (this.pointerTarget) {
       this.removePointerListeners(this.pointerTarget, attempt)
     }

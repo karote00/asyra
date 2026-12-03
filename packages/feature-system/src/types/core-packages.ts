@@ -20,6 +20,7 @@ export interface SystemContextLike {
 
 /** Core packages passed to feature-system via setCorePackages */
 export interface CorePackages {
+  render?: { readonly interactionOwner?: symbol }
   inputSystem?: InputSystemLike
   systemContext?: SystemContextLike
   interactionCore?: unknown

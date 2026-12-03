@@ -87,7 +87,8 @@ const createUnregisterResult = (): UnregisterComponentResult => ({
 const ensureRegistrationPreconditions = (
   type: string,
   renderStrategy: RenderStrategy | undefined,
-  properties: PropertyDefinition[]
+  properties: PropertyDefinition[],
+  strategies: typeof renderStrategyRegistry
 ) => {
   // NOTE:
   // Base registries already reject duplicates via MapRegistry.register().
@@ -97,7 +98,7 @@ const ensureRegistrationPreconditions = (
     throw new Error(`Component "${type}" is already registered`)
   }
 
-  if (renderStrategy && renderStrategyRegistry.has(type)) {
+  if (renderStrategy && strategies.has(type)) {
     throw new Error(`Render strategy for "${type}" is already registered`)
   }
 
@@ -518,7 +519,10 @@ const addUniqueRemoved = (
  * })
  * ```
  */
-export function defineComponent(definition: ComponentDefinition): void {
+export function defineComponent(
+  definition: ComponentDefinition,
+  strategies: typeof renderStrategyRegistry = renderStrategyRegistry
+): void {
   const {
     type,
     idPrefix,
@@ -529,7 +533,7 @@ export function defineComponent(definition: ComponentDefinition): void {
   } = definition
 
   // Phase A: preflight checks before any writes.
-  ensureRegistrationPreconditions(type, renderStrategy, properties)
+  ensureRegistrationPreconditions(type, renderStrategy, properties, strategies)
 
   // 0. Register type with nameCounter for auto-numbering
   // This allows app-level components to register without modifying framework NameTypes
@@ -579,7 +583,7 @@ export function defineComponent(definition: ComponentDefinition): void {
 
   // Phase E: optional render strategy registration.
   if (renderStrategy) {
-    renderStrategyRegistry.register(type, renderStrategy)
+    strategies.register(type, renderStrategy)
   }
 }
 
@@ -613,11 +617,13 @@ export function unregisterComponent(
 ): UnregisterComponentResult
 export function unregisterComponent(
   type: string,
-  options?: UnregisterComponentOptions
+  options?: UnregisterComponentOptions,
+  strategies?: typeof renderStrategyRegistry
 ): boolean
 export function unregisterComponent(
   type: string,
-  options: UnregisterComponentOptions = {}
+  options: UnregisterComponentOptions = {},
+  strategies: typeof renderStrategyRegistry = renderStrategyRegistry
 ): boolean | UnregisterComponentResult {
   const { cascade = true, force = false, detailed = false } = options
   const result = createUnregisterResult()
@@ -638,7 +644,7 @@ export function unregisterComponent(
   }
 
   const hasComponentRegistration = componentRegistry.has(type)
-  const hasRenderRegistration = renderStrategyRegistry.has(type)
+  const hasRenderRegistration = strategies.has(type)
   const hasPropertyRegistration =
     elementPropertyRegistry.getPropertiesForComponent(type).length > 0
   const hasCounterRegistration =
@@ -751,7 +757,7 @@ export function unregisterComponent(
     })
   }
 
-  if (renderStrategyRegistry.unregister(type)) {
+  if (strategies.unregister(type)) {
     didMutate = true
     addUniqueRemoved(result, removedSet, `render:${type}`)
   } else if (hasRenderRegistration) {

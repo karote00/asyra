@@ -62,6 +62,9 @@ const deliverObserverChanges = (
 
 const createDeps = (owner = projectionOwner): PresetDependencies =>
   ({
+    uiContext,
+    renderSelectionStore,
+    renderSceneTreeStore,
     sceneTree: {
       projectionOwner: owner,
 
@@ -3430,4 +3433,40 @@ describe('Preset Selection Subscriptions', () => {
       propertyRegistry.unregister('vectorSegmentSelection')
     }
   })
+})
+
+it('loads and retires only the matching injected projection', () => {
+  const deps = createDeps()
+  const reload = vi.fn()
+  const clearProjection = vi.fn()
+  const dispose = registerDefaultDataChannelObservers(
+    {} as PresetCoreAPIs,
+    {
+      ...deps,
+      renderSceneTreeStore: {
+        reload,
+        clearProjection
+      } as unknown as typeof renderSceneTreeStore
+    },
+    undefined,
+    { renderScene: true }
+  )
+
+  reload.mockClear()
+  try {
+    publishEvent({
+      type: EventTypes.FILE_LOAD_COMPLETE,
+      projectionOwner: Symbol('foreign')
+    })
+    expect(reload).not.toHaveBeenCalled()
+    publishEvent({
+      type: EventTypes.FILE_LOAD_COMPLETE,
+      projectionOwner: deps.sceneTree.projectionOwner
+    })
+    expect(reload).toHaveBeenCalledTimes(1)
+  } finally {
+    dispose()
+  }
+
+  expect(clearProjection).toHaveBeenCalledTimes(1)
 })

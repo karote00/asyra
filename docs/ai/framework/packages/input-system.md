@@ -1,5 +1,14 @@
 # Package: @asyra/input-system
 
+## Instance ownership
+
+Core routes watched-element changes synchronously to the requested Input
+System. The request expires after dispatch. An optional keyboard target can
+cover a larger editor surface. With a scoped Render the watched element is
+the default target. Keyboard ownership follows the closest registered surface
+in the composed event path. Capture follows the Render interaction owner.
+Detaching removes these associations and restores temporary focusability.
+
 ## Responsibility
 
 Normalize raw keyboard/mouse/pointer input into framework input events.

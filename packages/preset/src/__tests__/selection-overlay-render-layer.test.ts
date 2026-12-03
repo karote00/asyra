@@ -29,6 +29,7 @@ const createOverlayProbe = ({
       registration = nextRegistration
     },
     {
+      renderSelectionStore: { elementSelection: new Set<string>() },
       render: {
         getElementById: vi.fn(() => renderElement),
         getViewportPosition: vi.fn(() => ({ x: 0, y: 0 })),
@@ -106,6 +107,7 @@ describe('selection overlay render layer', () => {
         registration = nextRegistration
       },
       {
+        renderSelectionStore: { elementSelection: new Set<string>() },
         render: {
           getElementById: vi.fn(() => renderElement),
           getViewportPosition: vi.fn(() => ({ x: 0, y: 0 })),

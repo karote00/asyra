@@ -4,6 +4,7 @@ export interface SwitchInputSystemWatchedElementEvent {
   type: EventTypes
   payload: {
     watchedElement: HTMLElement
+    request?: symbol
   }
 }
 

@@ -72,7 +72,7 @@
         "./contracts"
       ],
       "sourceDigests": {
-        "contract": "247c1a3eb94927e80954378b87a50d980776f231007d9316606c80b2b36dab50",
+        "contract": "1dbf84e7320e195262de0927d2194367003e203f9102b63235e16f2b27d9e0b5",
         "guide": "e2ddd1a4890f404a6e3717d4b7977e5925a2880c073fa60db037f13ac0b3452e",
         "manifest": "c1635664a7814d613ca110bc7ead69fdcc2bf5dd7355c7cdaca6b232a6f5fe63"
       },
@@ -138,7 +138,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "62faa8740669591ff322af61d655bd253c2a3cb094e8a88538a2a39e3a2e7eb5",
+        "contract": "061dee1cc1fcfcbc5880a2ae30f01132a3bf13c5152ccccf452f081d258cb699",
         "guide": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
         "manifest": "76fd4c68cf61ad580abed2581175466e8764f198de9ebbda3a9bfabbe8240182"
       },
@@ -160,7 +160,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "7a970efe8c4cf2cedeb9cacf74c881294b0b40599d089b549ed214aa94c34849",
+        "contract": "88bff56014a7d702f21307150c6f9f97a2a4093a466ddb48ea12527f5e687637",
         "guide": "b9e7ff8e3337a63aaba2da4164cb56d8d82503f7223ce22c93736569a878aaa5",
         "manifest": "c95c7abedbdc7df6083499afb9f6268f44a6a35753c8855993ec803f33b1199a"
       },
@@ -214,7 +214,7 @@
         "./spatial-engine"
       ],
       "sourceDigests": {
-        "contract": "7c188c27da0116ac101d00b5c98d6abf4e12ae23f62dca44e1e6746e00271cd4",
+        "contract": "c54b91b4d177c1184dbace6cbce7e2284a8492e8ed5b0061effb997db1223e58",
         "guide": "cedb22127fec0edb3b9d11ee683796d81c13c19f42d8c10e6f0d0dc66850affd",
         "manifest": "e29cd9818057f05c628f254636563a7b90a045acb5a3d32767ed91106b817d09"
       },
@@ -258,7 +258,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "577654d7ba32a3d2292be283b095d98e8d44def39da9240e98301777938a8859",
+        "contract": "da9dfbfab06587f44534471f6fbcc4b4643742a4c308ba57a6aa9fb08c3a4161",
         "guide": "534d53e7eae5e7f38ddbf2977688a63af2857553e1246ef4f77d5b9eb40df275",
         "manifest": "36f5e9b36139ee776715b3f94de429040f897c5cd0016ee93f6b714eb85d7206"
       },
@@ -285,7 +285,7 @@
         "./canvas-pipeline-debugger"
       ],
       "sourceDigests": {
-        "contract": "0b7e5531b58b97095cd180b47a75d4ad9120d9b276bd1c66897c327ed7f5ad09",
+        "contract": "6015be59e9a5a6cc28d8d9ce94d526c645b92be906e6ebf7dced1014319af1ba",
         "guide": "4365de7999d88314d240e8240083c3636217fdad4443b515ad7bab85b57c8baf",
         "manifest": "a155403e7e2e415400dcb21da0cd38fe2696a0f4860504dc7fa9d8870c5eb4d8"
       },
@@ -391,7 +391,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "5344cb5fc59a0dcadb32e6484ee259fd54e1d4387f81a14c7da0786f16a8e657",
+        "contract": "26ba1f7738f232375482ad2cfb44e821051b6acc72f147e4d4beaeba06f0244f",
         "guide": "1a44b5d648932ba135940c17f0a9b9a78e2035363b74c055d5f2b9eb1d78f2d7",
         "manifest": "2036b3b380947370e022eb8efc884d8ff4687ddbfe37d1b3c5de34a6a6d380f6"
       },
@@ -414,7 +414,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "4a9b1fe9e3abd5483c191cb96b6221cab8da07c709a9acdd8eeee1f2a2270dd7",
+        "contract": "60cc954cf10354aec1303498597b9067584fc72fba7592bc2ad4ffeefbfc2a18",
         "guide": "2e62ac7870b5879adf014cc48887da26e1530abfa611b9effd97b53e5489aaf4",
         "manifest": "e5ffdb0e67ee063f27aa7224417ee3dc690bea8f39a05ac6b5b07109f1d0ffbb"
       },

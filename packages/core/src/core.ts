@@ -32,13 +32,10 @@ import props, {
   type PropertyTypeDefinition
 } from '@asyra/props-manager'
 import type { PropertyRegistrationScope } from '@asyra/props-manager'
+import * as sharedFeatures from '@asyra/feature-system'
 import {
-  defineFeature as defineFeatureRuntime,
-  getFeature as getFeatureRuntime,
-  unregisterFeature as unregisterFeatureRuntime,
-  getFeatureRegistry,
-  disposeFeatureSystem,
-  beginFeatureSystemRuntime,
+  createFeatureSystem,
+  type FeatureSystem,
   type FeatureAPI,
   type FeatureDefinition,
   type FeatureKeyMap
@@ -53,14 +50,14 @@ import render, {
   IRenderer,
   RenderOptions,
   RenderResult,
-  renderStrategyRegistry,
+  getRenderProjection,
   resetSharedRenderRuntime,
   beginSharedRenderRuntime,
   type RenderEngineProviderCleanup,
   type RenderStrategy
 } from '@asyra/render'
 import type { RenderEngineProvider } from '@asyra/render-engine'
-import { propertyRegistry } from '@asyra/ui-context'
+import sharedUI, { UIContext } from '@asyra/ui-context'
 import {
   type DocumentLoadSource,
   type IPersistenceProvider,
@@ -71,6 +68,7 @@ import {
   type EventDefinition,
   type EventRegistration,
   eventRegistry,
+  createEventRegistry,
   fileLoadComplete,
   runInTransactionReplayMode,
   settleCooperativeRenderSlice
@@ -141,6 +139,9 @@ import {
 } from '@asyra/utils'
 
 interface CoreDeps {
+  eventRegistry?: typeof eventRegistry
+  featureSystem?: FeatureSystem
+  uiContext?: UIContext
   inputSystem: InputSystem
   factory: Factory
   dataChannelObservers?: dataChannelObserver.DataChannelObserverRegistry
@@ -357,6 +358,12 @@ class Core implements CoreAPIs {
 
   initFeatureSystem!: FeatureSystemAPIs['initFeatureSystem']
 
+  getSessionManager!: FeatureSystemAPIs['getSessionManager']
+
+  invokeFeatureTask!: FeatureSystemAPIs['invokeFeatureTask']
+
+  cancelFeatureTask!: FeatureSystemAPIs['cancelFeatureTask']
+
   defineUIProperty!: UIContextAPIs['defineUIProperty']
 
   registerUIProperty!: UIContextAPIs['registerUIProperty']
@@ -388,10 +395,21 @@ class Core implements CoreAPIs {
    * container remains temporarily available only for compatibility while
    * package integrations migrate.
    */
-  readonly deps: CoreDeps
+  readonly deps: CoreDeps & {
+    eventRegistry: typeof eventRegistry
+    featureSystem: FeatureSystem
+    uiContext: UIContext
+  }
 
   constructor(deps: CoreDeps) {
-    this.deps = deps
+    this.deps = {
+      ...deps,
+      eventRegistry: deps.eventRegistry ?? createEventRegistry(),
+      featureSystem:
+        deps.featureSystem ??
+        createFeatureSystem(() => deps.factory.getTransactionOwner()),
+      uiContext: deps.uiContext ?? new UIContext()
+    }
     this.defaultRenderer = new RenderAdapter(deps.render)
     this.renderer = this.defaultRenderer
     this.dataChannelObservers =
@@ -404,7 +422,9 @@ class Core implements CoreAPIs {
       deps.props,
       deps.factory,
       deps.inputSystem,
-      deps.systemContext
+      deps.systemContext,
+      this.deps.uiContext,
+      this.deps.featureSystem
     )
 
     Object.assign(this, apis as CoreAPIs)
@@ -433,7 +453,7 @@ class Core implements CoreAPIs {
 
       if (
         this.registrationGraph.getRegistration(source) ||
-        propertyRegistry.getAllPropertyKeys().includes(key)
+        this.deps.uiContext.registry.getAllPropertyKeys().includes(key)
       ) {
         this.registrationConflict(
           source,
@@ -452,7 +472,7 @@ class Core implements CoreAPIs {
 
       if (
         this.registrationGraph.getRegistration(source) ||
-        propertyRegistry.getAllPropertyKeys().includes(key)
+        this.deps.uiContext.registry.getAllPropertyKeys().includes(key)
       ) {
         this.registrationConflict(
           source,
@@ -545,7 +565,9 @@ class Core implements CoreAPIs {
       this.collaborationSession = null
       const quiescence = await Promise.allSettled([
         settle(() =>
-          disposeFeatureSystem(() => this.getSystemContextSnapshot())
+          this.deps.featureSystem.disposeFeatureSystem(() =>
+            this.getSystemContextSnapshot()
+          )
         ),
         settle(() => this.collaborationDestroyPromise ?? session?.dispose())
       ])
@@ -577,13 +599,13 @@ class Core implements CoreAPIs {
         this.attachedCanvas?.remove()
         this.attachedCanvas = null
       })
-      retire('shared-render', resetSharedRenderRuntime)
+      retire('shared-render', () => resetSharedRenderRuntime(this.deps.render))
       retire('factory', () => this.deps.factory.resetRuntime())
       retire('scene', () => this.deps.sceneTree.resetRuntime())
       retire('props', () => this.deps.props.resetRuntime())
       retire('selection', () => this.deps.selection.resetRuntime())
       retire('system-context', () => this.deps.systemContext.resetRuntime())
-      retire('ui-context', () => propertyRegistry.resetRuntime())
+      retire('ui-context', () => this.deps.uiContext.registry.resetRuntime())
       retire('registrations', () => this.registrationGraph.disposeRuntime())
       phase = 'composition'
       const cleanups = [...this.runtimeCleanups.values()].reverse()
@@ -619,8 +641,8 @@ class Core implements CoreAPIs {
         dataChannelObservers: this.dataChannelObservers
       })
 
-      beginFeatureSystemRuntime()
-      beginSharedRenderRuntime()
+      this.deps.featureSystem.beginFeatureSystemRuntime()
+      beginSharedRenderRuntime(this.deps.render)
       this.lifetime.state = 'retired'
       if (core === this.runtimeFacade) {
         core = successor
@@ -632,7 +654,9 @@ class Core implements CoreAPIs {
       if (phase === 'successor') {
         // A failed begin must not leave a newly opened Feature queue accepting work.
         await Promise.resolve(
-          disposeFeatureSystem(() => this.getSystemContextSnapshot())
+          this.deps.featureSystem.disposeFeatureSystem(() =>
+            this.getSystemContextSnapshot()
+          )
         ).catch(() => undefined)
       }
 
@@ -659,8 +683,8 @@ class Core implements CoreAPIs {
 
     for (const [name, registration] of events) {
       try {
-        if (eventRegistry.get(name) === registration) {
-          eventRegistry.unregister(name)
+        if (this.deps.eventRegistry.get(name) === registration) {
+          this.deps.eventRegistry.unregister(name)
         }
       } catch (error) {
         failures.push(error)
@@ -1379,6 +1403,7 @@ class Core implements CoreAPIs {
 
       // Phase 4: Initialize features.
       this.initFeatureSystem({
+        render: this.deps.render,
         inputSystem: this.deps.inputSystem,
         systemContext: this.deps.systemContext
       })
@@ -1415,7 +1440,7 @@ class Core implements CoreAPIs {
   registerEvent<TPayload = unknown, TOptions = unknown>(
     event: string | EventDefinition<TPayload, TOptions>
   ) {
-    const registration = eventRegistry.register(event)
+    const registration = this.deps.eventRegistry.register(event)
 
     this.ownedEvents.set(
       registration.eventName,
@@ -1443,7 +1468,7 @@ class Core implements CoreAPIs {
   unregisterEvent(event: string | EventDefinition): boolean {
     this.ownedEvents.delete(typeof event === 'string' ? event : event.eventName)
 
-    return eventRegistry.unregister(event)
+    return this.deps.eventRegistry.unregister(event)
   }
 
   private subscribeOwnedEvent<TPayload, TOptions>(
@@ -1467,7 +1492,7 @@ class Core implements CoreAPIs {
     handler: (payload?: TPayload, options?: TOptions) => void
   ): () => void {
     const eventName = typeof event === 'string' ? event : event.eventName
-    const registration = eventRegistry.get(event)
+    const registration = this.deps.eventRegistry.get(event)
 
     if (!registration) {
       throw new Error(
@@ -1753,7 +1778,7 @@ class Core implements CoreAPIs {
     if (
       definition.renderStrategy &&
       (this.registrationGraph.getRegistration(inlineRenderRef) ||
-        renderStrategyRegistry.has(definition.type))
+        this.deps.render.strategies.has(definition.type))
     ) {
       this.registrationConflict(
         inlineRenderRef,
@@ -1803,7 +1828,7 @@ class Core implements CoreAPIs {
       ...propertyNames
     ])
 
-    defineComponentRuntime(definition)
+    defineComponentRuntime(definition, this.deps.render.strategies)
     this.ensureComponentNode(definition.type, definition.registration)
     if (definition.renderStrategy) {
       this.ensureRenderStrategyNode(
@@ -1849,7 +1874,11 @@ class Core implements CoreAPIs {
     if (
       !this.registrationGraph.getRegistration({ kind: 'component', key: type })
     ) {
-      return unregisterComponentRuntime(type, options)
+      return unregisterComponentRuntime(
+        type,
+        options,
+        this.deps.render.strategies
+      )
     }
 
     this.registrationGraph.unregister({ kind: 'component', key: type })
@@ -1917,18 +1946,20 @@ class Core implements CoreAPIs {
 
   defineFeature<
     API extends Record<string, unknown> = Record<string, unknown>,
-    State extends Record<string, unknown> = Record<string, unknown>
+    State extends Record<string, unknown> = Record<string, unknown>,
+    TaskInput = unknown,
+    TaskResult = unknown
   >(
     name: string,
     keyConfig: FeatureKeyMap | undefined,
-    definition: FeatureDefinition<API, State>
+    definition: FeatureDefinition<API, State, TaskInput, TaskResult>
   ): { api: FeatureAPI<API>; dispose: () => boolean } {
     this.assertCompositionOpen('register-node')
     const source = { kind: 'feature', key: name }
 
     if (
       this.registrationGraph.getRegistration(source) ||
-      getFeatureRegistry().has(name)
+      this.deps.featureSystem.getFeatureRegistry().has(name)
     ) {
       this.registrationConflict(
         source,
@@ -1937,7 +1968,11 @@ class Core implements CoreAPIs {
     }
 
     this.preflightRegistrationDefinition(source, definition.registration)
-    const registration = defineFeatureRuntime(name, keyConfig, definition)
+    const registration = this.deps.featureSystem.defineFeature(
+      name,
+      keyConfig,
+      definition
+    )
 
     this.ensureFeatureNode(name, definition.registration)
     this.defineRegistrationRelations(source, definition.registration)
@@ -1951,7 +1986,9 @@ class Core implements CoreAPIs {
   }
 
   getFeature(featureName: string): FeatureAPI {
-    return this.lifetime.featureAPI(getFeatureRuntime(featureName))
+    return this.lifetime.featureAPI(
+      this.deps.featureSystem.getFeature(featureName)
+    )
   }
 
   unregisterFeature(featureName: string): boolean {
@@ -1967,7 +2004,7 @@ class Core implements CoreAPIs {
       return true
     }
 
-    return unregisterFeatureRuntime(featureName)
+    return this.deps.featureSystem.unregisterFeature(featureName)
   }
 
   registerRenderStrategy(
@@ -1980,7 +2017,7 @@ class Core implements CoreAPIs {
 
     if (
       this.registrationGraph.getRegistration(source) ||
-      renderStrategyRegistry.has(type)
+      this.deps.render.strategies.has(type)
     ) {
       this.registrationConflict(
         source,
@@ -1989,7 +2026,7 @@ class Core implements CoreAPIs {
     }
 
     this.preflightRegistrationDefinition(source, registration)
-    renderStrategyRegistry.register(type, strategy)
+    this.deps.render.strategies.register(type, strategy)
     this.ensureRenderStrategyNode(type, registration)
     this.defineRegistrationRelations(source, registration)
   }
@@ -2007,12 +2044,14 @@ class Core implements CoreAPIs {
       return true
     }
 
-    return renderStrategyRegistry.unregister(type)
+    return this.deps.render.strategies.unregister(type)
   }
 
   unregisterUIProperty(key: string): boolean {
     this.assertCompositionOpen('unregister-registration')
-    const exists = propertyRegistry.getAllPropertyKeys().includes(key)
+    const exists = this.deps.uiContext.registry
+      .getAllPropertyKeys()
+      .includes(key)
 
     if (this.registrationGraph.getRegistration({ kind: 'ui-property', key })) {
       this.registrationGraph.unregister({ kind: 'ui-property', key })
@@ -2020,7 +2059,7 @@ class Core implements CoreAPIs {
       return true
     }
 
-    propertyRegistry.unregister(key)
+    this.deps.uiContext.registry.unregister(key)
 
     return exists
   }
@@ -2061,8 +2100,15 @@ class Core implements CoreAPIs {
     return this.deps.selection.get(type)
   }
 
-  getPresetDependencies() {
+  getPresetDependencies(): ReturnType<typeof getRenderProjection> &
+    Pick<Core['deps'], 'sceneTree' | 'systemContext' | 'render' | 'uiContext'> {
     return {
+      ...getRenderProjection(
+        this.deps.render,
+        this.deps.sceneTree,
+        this.deps.selection
+      ),
+      uiContext: this.deps.uiContext,
       sceneTree: this.deps.sceneTree,
       systemContext: this.deps.systemContext,
       render: this.deps.render
@@ -2502,13 +2548,15 @@ class Core implements CoreAPIs {
     this.registrationGraph.registerNode({
       ref: { kind: 'feature', key: name },
       owner: registration?.owner,
-      handlers: { isPresent: () => getFeatureRegistry().has(name) },
+      handlers: {
+        isPresent: () => this.deps.featureSystem.getFeatureRegistry().has(name)
+      },
       resources: [
         {
           key: `feature:${name}`,
 
           dispose: () => {
-            unregisterFeatureRuntime(name)
+            this.deps.featureSystem.unregisterFeature(name)
           }
         }
       ]
@@ -2522,13 +2570,13 @@ class Core implements CoreAPIs {
     this.registrationGraph.registerNode({
       ref: { kind: 'render-strategy', key: type },
       owner: registration?.owner,
-      handlers: { isPresent: () => renderStrategyRegistry.has(type) },
+      handlers: { isPresent: () => this.deps.render.strategies.has(type) },
       resources: [
         {
           key: `render-strategy:${type}`,
 
           dispose: () => {
-            renderStrategyRegistry.unregister(type)
+            this.deps.render.strategies.unregister(type)
           }
         }
       ]
@@ -2547,13 +2595,14 @@ class Core implements CoreAPIs {
       ref: { kind: 'ui-property', key },
       owner: registration?.owner,
       handlers: {
-        isPresent: () => propertyRegistry.getAllPropertyKeys().includes(key)
+        isPresent: () =>
+          this.deps.uiContext.registry.getAllPropertyKeys().includes(key)
       },
       resources: [
         {
           key: `ui-property:${key}`,
 
-          dispose: () => propertyRegistry.unregister(key)
+          dispose: () => this.deps.uiContext.registry.unregister(key)
         }
       ]
     })
@@ -2823,7 +2872,7 @@ class Core implements CoreAPIs {
     this.deps.systemContext.applyValidatedManagedProperties(systemValidation)
 
     this.version = normalizedAfterHooks.version
-    fileLoadComplete()
+    fileLoadComplete(this.deps.sceneTree.projectionOwner)
 
     this.emitLoadDiagnostics(diagnostics, () =>
       this.composeLoadedData(
@@ -2885,6 +2934,9 @@ class Core implements CoreAPIs {
 export { Core }
 
 let core = new Core({
+  eventRegistry,
+  featureSystem: sharedFeatures,
+  uiContext: sharedUI,
   inputSystem,
   factory,
   dataChannelObservers:

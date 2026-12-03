@@ -39,6 +39,8 @@ export type {
   PropertyComponentDefinition
 } from './define-property-component.js'
 export {
+  createFeatureSystem,
+  type FeatureSystem,
   defineFeature,
   cancelFeatureTask,
   FeatureUnregisterError,
@@ -397,6 +399,9 @@ type CoreExtensionApiKeys =
   | 'selectVectorPoints'
   | 'selectVectorSegments'
   | 'initFeatureSystem'
+  | 'getSessionManager'
+  | 'invokeFeatureTask'
+  | 'cancelFeatureTask'
   | 'defineUIProperty'
   | 'registerUIProperty'
   | 'getUIProperty'

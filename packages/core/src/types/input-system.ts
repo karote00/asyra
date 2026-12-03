@@ -1,5 +1,8 @@
 export interface InputSystemRawAPIs {
-  setupInputSystem: (watchedElement?: HTMLElement) => void
+  setupInputSystem: (
+    watchedElement?: HTMLElement,
+    keyboardTarget?: HTMLElement
+  ) => void
 }
 
 export type InputSystemAPIs = InputSystemRawAPIs

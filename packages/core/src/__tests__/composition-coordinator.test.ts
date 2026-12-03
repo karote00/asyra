@@ -8,7 +8,7 @@ import {
 } from '@asyra/props-manager'
 import { renderStrategyRegistry } from '@asyra/render'
 import sceneTree, { componentRegistry, SceneTree } from '@asyra/scene-tree'
-import { propertyRegistry } from '@asyra/ui-context'
+import uiContext, { propertyRegistry } from '@asyra/ui-context'
 import {
   RegistrationGraph,
   idCounter,
@@ -30,6 +30,7 @@ const createCoreForTest = () => {
   const props = new PropsManager()
   const ownedSceneTree = new SceneTree()
   const core = new Core({
+    uiContext,
     inputSystem: {} as never,
     factory: {
       registerTransactionReplayHandler: vi.fn(() => () => undefined),
@@ -39,6 +40,8 @@ const createCoreForTest = () => {
     } as never,
     props,
     render: {
+      strategies: renderStrategyRegistry,
+
       getViewportPosition: () => ({ x: 0, y: 0 }),
 
       getViewportScale: () => 1

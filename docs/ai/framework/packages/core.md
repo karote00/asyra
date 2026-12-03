@@ -7,7 +7,14 @@ System orchestrator and lifecycle coordinator.
 ## Owns
 
 - framework startup and dependency wiring
-- System property APIs use the injected System Context. Canvas attachment calls the injected Input System directly so mounting one Core cannot retarget the default listener.
+- System properties resolve through the injected System Context. Canvas
+  attachment uses a targeted, synchronous watched-element event.
+- Construct each independent editor with distinct Factory, Props, Scene Tree,
+  Selection, System Context, Render and Input System instances. Wire Scene Tree
+  to the same Props instance. Core supplies local Feature System, UI Context,
+  custom event and data channel registries unless explicitly injected.
+  The exported Core uses shared package defaults. Sharing dependencies shares
+  their state. App module state and component schemas are separate concerns.
 - optional app-owned collaboration-session lifecycle ordering through a
   package-neutral bridge
 - renderer/read-only load-source integration entrypoints

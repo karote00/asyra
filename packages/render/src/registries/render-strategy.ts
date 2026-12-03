@@ -1,7 +1,7 @@
 import { MapRegistry } from '@asyra/utils'
 import type { RenderStrategy } from '../types/render-strategy.js'
 
-class RenderStrategyRegistry {
+export class RenderStrategyRegistry {
   private strategies = new MapRegistry<string, RenderStrategy>()
 
   register(type: string, strategy: RenderStrategy): void {

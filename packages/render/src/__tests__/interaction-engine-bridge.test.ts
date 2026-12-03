@@ -54,8 +54,14 @@ describe('engine interaction bridge', () => {
     engine.emitInteraction(createInteraction('pointerover', target))
     engine.emitInteraction(createInteraction('pointerout', target))
 
-    expect(reactiveEvents.renderPointerHover).toHaveBeenCalledWith('element-1')
-    expect(reactiveEvents.renderPointerLeave).toHaveBeenCalledWith('element-1')
+    expect(reactiveEvents.renderPointerHover).toHaveBeenCalledWith(
+      'element-1',
+      render.interactionOwner
+    )
+    expect(reactiveEvents.renderPointerLeave).toHaveBeenCalledWith(
+      'element-1',
+      render.interactionOwner
+    )
   })
 
   it('bypasses normalized events without a mapped target', async () => {

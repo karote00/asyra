@@ -1,5 +1,12 @@
 # Package: @asyra/render
 
+## Instance ownership
+
+A new Render owns its strategies, scene and selection projections, interaction
+registrations and capture identity. Register strategies on the renderer that
+consumes them. The exported singleton uses the shared registries. A sibling
+renderer must keep its handlers and projections when another editor resets.
+
 ## Responsibility
 
 Framework render adapter and orchestration boundary. It synchronizes

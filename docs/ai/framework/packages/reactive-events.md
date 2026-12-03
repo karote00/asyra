@@ -1,5 +1,13 @@
 # Package: @asyra/reactive-events
 
+## Instance ownership
+
+Use `createEventRegistry()` for an independent custom event namespace.
+Each scoped registration has a unique delivery identity, including after
+reset, so replay cannot cross generations. The default registry retains
+name-based delivery. Transaction completion follows the originating owner
+even when asynchronous work in another editor finishes first.
+
 ## Responsibility
 
 Provide typed cross-package event communication.

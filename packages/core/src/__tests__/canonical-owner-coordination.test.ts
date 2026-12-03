@@ -306,6 +306,8 @@ const createHarness = () => {
       registerTransactionReplayHandler: vi.fn()
     } as never,
     {} as never,
+    {} as never,
+    {} as never,
     {} as never
   )
 

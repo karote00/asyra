@@ -11,7 +11,6 @@ import {
   RenderAdapter,
   RenderErrorCodes
 } from '../index.js'
-import renderStrategyRegistry from '../registries/render-strategy.js'
 import { Render } from '../render.js'
 import type { RenderElementData } from '../types.js'
 
@@ -382,7 +381,7 @@ describe('Render engine adapter', () => {
     } as unknown as RenderElementData
     const finalData = { ...initialData, width: 80, height: 60 }
 
-    renderStrategyRegistry.register(strategyType, (graphic, data) => {
+    render.strategies.register(strategyType, (graphic, data) => {
       graphic.clear().rect(0, 0, data.width, data.height).fill(0x336699)
     })
 
@@ -413,7 +412,7 @@ describe('Render engine adapter', () => {
       render.flushFrame()
       expect(engine.getOperations()).toHaveLength(cleanFrameStartIndex)
     } finally {
-      renderStrategyRegistry.unregister(strategyType)
+      render.strategies.unregister(strategyType)
     }
   })
 

@@ -17,11 +17,10 @@ import {
   isRecord,
   measureBrowserDragPhase
 } from '@asyra/utils'
-import sceneTree from '@asyra/scene-tree'
+import defaultSceneTree from '@asyra/scene-tree'
 import { RenderElementData } from '../types.js'
 
 import render from '../render.js'
-import renderStrategyRegistry from '../registries/render-strategy.js'
 import type { RenderLayerRegistration } from '../types/render-layer.js'
 
 const DIRECT_RENDER_PROPERTY_KEYS = new Set(['x', 'y', 'rotation'])
@@ -230,6 +229,8 @@ const isDataEqual = (
 }
 
 class ComputedDataMirror {
+  constructor(private readonly sceneTree: typeof defaultSceneTree) {}
+
   private entries = new Map<string, ComputedDataMirrorEntry>()
 
   private childIdsBySnapshot = new WeakMap<unknown[], Set<string>>()
@@ -321,7 +322,7 @@ class ComputedDataMirror {
     elementId: string,
     reason: 'reload' | 'add' | 'resync' | 'hierarchy'
   ): ComputedDataMirrorEntry | null {
-    const element = sceneTree.getElementById(elementId)
+    const element = this.sceneTree.getElementById(elementId)
 
     if (!element) {
       this.delete(elementId)
@@ -350,7 +351,7 @@ class ComputedDataMirror {
     elementId: string,
     rawData: ElementRawData
   ): ComputedDataMirrorEntry | null {
-    const element = sceneTree.getElementById(elementId)
+    const element = this.sceneTree.getElementById(elementId)
 
     if (!element) {
       this.delete(elementId)
@@ -875,7 +876,7 @@ class ComputedDataMirror {
 }
 
 class RenderSceneTree {
-  private computedDataMirror = new ComputedDataMirror()
+  private computedDataMirror: ComputedDataMirror
 
   private projectedElementIds = new Set<string>()
 
@@ -891,8 +892,19 @@ class RenderSceneTree {
 
   private runtimeGeneration = 0
 
-  constructor() {
-    this.frameAlignedFlush = installPendingRenderLayer(this)
+  private readonly layer: ProjectionLayer
+
+  constructor(
+    private readonly renderer = render,
+    private readonly sceneTree = defaultSceneTree
+  ) {
+    this.computedDataMirror = new ComputedDataMirror(sceneTree)
+    this.layer = layerFor(renderer)
+    this.frameAlignedFlush = installPendingRenderLayer(
+      this,
+      this.renderer,
+      this.layer
+    )
   }
 
   private isDirectRenderProperty(elementId: string, key: string): boolean {
@@ -904,7 +916,7 @@ class RenderSceneTree {
 
     return (
       typeof type === 'string' &&
-      renderStrategyRegistry.supportsDirectProperty(type, key)
+      this.renderer.strategies.supportsDirectProperty(type, key)
     )
   }
 
@@ -970,15 +982,15 @@ class RenderSceneTree {
 
   reload() {
     this.clearProjection()
-    if (!sceneTree.currentWorkspace) {
+    if (!this.sceneTree.currentWorkspace) {
       return
     }
 
     const currentWorkspaceData =
-      sceneTree.currentWorkspace.save() as WorkspaceRawData
+      this.sceneTree.currentWorkspace.save() as WorkspaceRawData
 
     // Create root render node
-    render.switchWorkspace({
+    this.renderer.switchWorkspace({
       label: currentWorkspaceData.id,
       x: 0,
       y: 0
@@ -988,7 +1000,7 @@ class RenderSceneTree {
     try {
       const seededEntries = new Map<string, ComputedDataMirrorEntry>()
 
-      sceneTree.getAllElements().forEach((element) => {
+      this.sceneTree.getAllElements().forEach((element) => {
         const elementId = element.get('id')
 
         if (element.get('type') === EntityTypes.WORKSPACE) {
@@ -1033,7 +1045,7 @@ class RenderSceneTree {
 
   private releaseProjectedElement(elementId: string) {
     this.projectedElementIds.add(elementId)
-    render.removeElement(elementId)
+    this.renderer.removeElement(elementId)
     this.projectedElementIds.delete(elementId)
   }
 
@@ -1243,7 +1255,7 @@ class RenderSceneTree {
     )
 
     indexedEntriesByParent.forEach((indexedEntries, parentId) => {
-      if (!sceneTree.getElementById(parentId)) {
+      if (!this.sceneTree.getElementById(parentId)) {
         return
       }
 
@@ -1289,8 +1301,8 @@ class RenderSceneTree {
     this.projectedElementIds.add(data.id)
     const element =
       siblingIndex === undefined
-        ? render.addElement(data)
-        : render.addElement(data, siblingIndex)
+        ? this.renderer.addElement(data)
+        : this.renderer.addElement(data, siblingIndex)
 
     if (!element) {
       throw new Error(`Render failed to rebuild element ${data.id}`)
@@ -1302,7 +1314,7 @@ class RenderSceneTree {
   removeElement(data: ElementRawData, parentId?: string, index?: number) {
     this.pendingElementUpdates.delete(data.id)
     this.projectedElementIds.add(data.id)
-    render.removeElement(data.id, parentId)
+    this.renderer.removeElement(data.id, parentId)
     this.projectedElementIds.delete(data.id)
     this.computedDataMirror.delete(data.id)
     const parentOutcome = this.synchronizeParentMembership(
@@ -1413,7 +1425,7 @@ class RenderSceneTree {
     try {
       for (const entry of entries) {
         this.pendingElementUpdates.delete(entry.data.id)
-        render.removeElement(entry.data.id, entry.parentId)
+        this.renderer.removeElement(entry.data.id, entry.parentId)
         visuallyRemovedEntries.push(entry)
       }
     } catch (error) {
@@ -1484,7 +1496,7 @@ class RenderSceneTree {
     )
 
     for (const parentId of affectedParentIds) {
-      const parent = sceneTree.getElementById(parentId)
+      const parent = this.sceneTree.getElementById(parentId)
 
       if (!parent && parentId !== targetParentId) {
         continue
@@ -1511,7 +1523,7 @@ class RenderSceneTree {
         return false
       }
 
-      const source = sceneTree.getElementById(move.before.parentId)
+      const source = this.sceneTree.getElementById(move.before.parentId)
 
       return (
         source?.get('type') === EntityTypes.WORKSPACE ||
@@ -1530,7 +1542,7 @@ class RenderSceneTree {
     )
     const canonicalMatchesAfter = moves.every(
       (move) =>
-        sceneTree.getElementById(move.elementId)?.get('parentId') ===
+        this.sceneTree.getElementById(move.elementId)?.get('parentId') ===
           move.after.parentId &&
         canonicalParents.get(move.after.parentId)?.includes(move.elementId) ===
           true
@@ -1543,7 +1555,7 @@ class RenderSceneTree {
     const affectedElementIds = new Set(moves.map((move) => move.elementId))
 
     affectedParentIds.forEach((parentId) => {
-      const parent = sceneTree.getElementById(parentId)
+      const parent = this.sceneTree.getElementById(parentId)
 
       if (parent && parent.get('type') !== EntityTypes.WORKSPACE) {
         affectedElementIds.add(parentId)
@@ -1559,7 +1571,7 @@ class RenderSceneTree {
         }
       })
       canonicalParents.forEach((childIds, parentId) => {
-        render.projectHierarchy(parentId, childIds)
+        this.renderer.projectHierarchy(parentId, childIds)
       })
 
       return this.projectionOutcome(elementId, 'applied')
@@ -1595,7 +1607,7 @@ class RenderSceneTree {
         return this.projectionOutcome(change.elementId, 'failed')
       }
 
-      const externalParent = sceneTree.getElementById(rootEntry.parentId)
+      const externalParent = this.sceneTree.getElementById(rootEntry.parentId)
 
       if (
         externalParent &&
@@ -1637,7 +1649,7 @@ class RenderSceneTree {
       return null
     }
 
-    const parent = sceneTree.getElementById(parentId)
+    const parent = this.sceneTree.getElementById(parentId)
 
     if (!parent || parent.get('type') === EntityTypes.WORKSPACE) {
       return null
@@ -1680,7 +1692,7 @@ class RenderSceneTree {
     parentId: string,
     additions: readonly AddRemoveElementEntry[]
   ): RenderProjectionOutcome | null {
-    const parent = sceneTree.getElementById(parentId)
+    const parent = this.sceneTree.getElementById(parentId)
 
     if (!parent) {
       return this.projectionOutcome(parentId, 'failed')
@@ -1730,7 +1742,7 @@ class RenderSceneTree {
     parentId: string,
     removals: readonly AddRemoveElementEntry[]
   ): RenderProjectionOutcome | null {
-    const parent = sceneTree.getElementById(parentId)
+    const parent = this.sceneTree.getElementById(parentId)
 
     if (parent?.get('type') === EntityTypes.WORKSPACE) {
       return null
@@ -1818,7 +1830,7 @@ class RenderSceneTree {
     if (this.isDirectRenderProperty(elementId, key)) {
       this.recordDirtyChange(elementId, 1, this.pendingFrameFlush)
       measureBrowserDragPhase('render-scene-tree:update-direct-property', () =>
-        render.updateElement(
+        this.renderer.updateElement(
           elementId,
           key,
           effectiveChange.before,
@@ -1918,7 +1930,7 @@ class RenderSceneTree {
       ) {
         measureBrowserDragPhase(
           'render-scene-tree:update-direct-property',
-          () => render.updateElement(elementId, key, before, after)
+          () => this.renderer.updateElement(elementId, key, before, after)
         )
         this.pendingFrameFlush = true
       }
@@ -1985,7 +1997,12 @@ class RenderSceneTree {
         measureBrowserDragPhase(
           'render-scene-tree:update-direct-property',
           () =>
-            render.updateElement(elementId, key, change.before, change.after)
+            this.renderer.updateElement(
+              elementId,
+              key,
+              change.before,
+              change.after
+            )
         )
         this.pendingFrameFlush = true
       }
@@ -2033,7 +2050,7 @@ class RenderSceneTree {
     this.pendingFlush = true
     if (this.frameAlignedFlush) {
       emitDiagnosticCounter('render-scene-tree-frame-aligned-flush')
-      render.requestRender()
+      this.renderer.requestRender()
 
       return
     }
@@ -2084,7 +2101,7 @@ class RenderSceneTree {
     if (
       this.flushingPendingChanges ||
       this.projectedElementIds.size > 0 ||
-      (activeRenderSceneTree !== null && activeRenderSceneTree !== this)
+      (this.layer.active !== null && this.layer.active !== this)
     ) {
       throw new Error(
         'Shared Render reset requires idle, released projection ownership'
@@ -2094,18 +2111,22 @@ class RenderSceneTree {
     this.runtimeGeneration += 1
     this.resetProjection()
     this.frameAlignedFlush = false
-    activeRenderSceneTree = null
-    pendingRenderLayerInstalled = false
-    pendingRenderTeardownInstalled = false
-    pendingRenderRuntimeToken = Symbol('render-projection-runtime')
+    this.layer.active = null
+    this.layer.installed = false
+    this.layer.teardownInstalled = false
+    this.layer.token = Symbol('render-projection-runtime')
   }
 
   beginRuntime(): void {
-    if (activeRenderSceneTree !== null && activeRenderSceneTree !== this) {
+    if (this.layer.active !== null && this.layer.active !== this) {
       throw new Error('Another store owns shared Render projection')
     }
 
-    this.frameAlignedFlush = installPendingRenderLayer(this)
+    this.frameAlignedFlush = installPendingRenderLayer(
+      this,
+      this.renderer,
+      this.layer
+    )
   }
 
   clearProjection() {
@@ -2130,7 +2151,7 @@ class RenderSceneTree {
       }
     })
     try {
-      render.switchWorkspace({ label: '', x: 0, y: 0 })
+      this.renderer.switchWorkspace({ label: '', x: 0, y: 0 })
     } catch (error) {
       firstFailure ??= error
     }
@@ -2154,7 +2175,7 @@ class RenderSceneTree {
     const didFlush = this.applyPendingChanges()
 
     if (didFlush) {
-      render.flushFrame()
+      this.renderer.flushFrame()
     }
   }
 
@@ -2193,7 +2214,7 @@ class RenderSceneTree {
           if (data) {
             try {
               measureBrowserDragPhase('render-scene-tree:update-element', () =>
-                render.updateElement(
+                this.renderer.updateElement(
                   id,
                   'computed',
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -2221,16 +2242,41 @@ class RenderSceneTree {
   }
 }
 
-let activeRenderSceneTree: RenderSceneTree | null = null
-let pendingRenderLayerInstalled = false
-let pendingRenderTeardownInstalled = false
-let pendingRenderRuntimeToken = Symbol('render-projection-runtime')
+class ProjectionLayer {
+  active: RenderSceneTree | null = null
 
-const installPendingRenderLayer = (store: RenderSceneTree) => {
-  const token = pendingRenderRuntimeToken
+  installed = false
 
-  activeRenderSceneTree = store
-  const renderWithLayer = render as typeof render & {
+  teardownInstalled = false
+
+  token = Symbol('render-projection-runtime')
+}
+
+const layers = new WeakMap<typeof render, ProjectionLayer>()
+
+function layerFor(renderer: typeof render) {
+  const current = layers.get(renderer)
+
+  if (current) {
+    return current
+  }
+
+  const layer = new ProjectionLayer()
+
+  layers.set(renderer, layer)
+
+  return layer
+}
+
+const installPendingRenderLayer = (
+  store: RenderSceneTree,
+  renderer: typeof render,
+  layer: ProjectionLayer
+) => {
+  const token = layer.token
+
+  layer.active = store
+  const renderWithLayer = renderer as typeof render & {
     registerLayer?: (
       registration: RenderLayerRegistration,
       options?: { override?: boolean }
@@ -2241,38 +2287,37 @@ const installPendingRenderLayer = (store: RenderSceneTree) => {
     return false
   }
 
-  const renderWithLifecycle = render as typeof render & {
+  const renderWithLifecycle = renderer as typeof render & {
     registerTeardownCleanup?: (cleanup: () => void) => () => void
   }
 
   if (
-    !pendingRenderTeardownInstalled &&
+    !layer.teardownInstalled &&
     typeof renderWithLifecycle.registerTeardownCleanup === 'function'
   ) {
     renderWithLifecycle.registerTeardownCleanup(() => {
-      if (token !== pendingRenderRuntimeToken) {
+      if (token !== layer.token) {
         return
       }
 
-      activeRenderSceneTree?.clearProjection()
+      layer.active?.clearProjection()
     })
-    pendingRenderTeardownInstalled = true
+    layer.teardownInstalled = true
   }
 
-  if (!pendingRenderLayerInstalled) {
+  if (!layer.installed) {
     renderWithLayer.registerLayer({
       name: SCENE_TREE_PENDING_RENDER_LAYER,
       layer: {},
 
       shouldUpdate: () =>
-        token === pendingRenderRuntimeToken &&
-        (activeRenderSceneTree?.needsFrameFlush() ?? false),
+        token === layer.token && (layer.active?.needsFrameFlush() ?? false),
 
       update: () =>
-        token === pendingRenderRuntimeToken &&
-        (activeRenderSceneTree?.flushPendingChangesForFrame() ?? false)
+        token === layer.token &&
+        (layer.active?.flushPendingChangesForFrame() ?? false)
     })
-    pendingRenderLayerInstalled = true
+    layer.installed = true
   }
 
   return true

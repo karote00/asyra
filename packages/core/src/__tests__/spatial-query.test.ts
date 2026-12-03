@@ -1,3 +1,4 @@
+import { Factory } from '@asyra/factory'
 import { expect, it, vi } from 'vitest'
 import { Core } from '../core.js'
 it('delegates named spatial facades without converting coordinates or changing canonical state', () => {
@@ -9,7 +10,7 @@ it('delegates named spatial facades without converting coordinates or changing c
     getSpatialBounds: vi.fn(),
     pickSpatialAtClientPoint: vi.fn()
   }
-  const core = new Core({ render } as never)
+  const core = new Core({ render, factory: new Factory() } as never)
   const point = { x: 300, y: 200 },
     ray = { origin: [0, 0, 5], direction: [0, 0, -1] } as const
 

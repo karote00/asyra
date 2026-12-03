@@ -1,5 +1,11 @@
 # Package: @asyra/ui-context
 
+## Instance ownership
+
+A new `UIContext` owns its property registry unless given an existing one.
+Resolve property registration, observation and selection aggregation through
+the same context. The package singleton uses the shared registry.
+
 ## Responsibility
 
 Derived UI-property registration and aggregation runtime.

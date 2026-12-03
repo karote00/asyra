@@ -11,6 +11,8 @@
 
 // Main API
 export {
+  createFeatureSystem,
+  type FeatureSystem,
   defineFeature,
   disposeFeatureSystem,
   beginFeatureSystemRuntime,

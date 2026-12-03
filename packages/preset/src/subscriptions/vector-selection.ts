@@ -7,7 +7,6 @@ import {
   isVectorControlNode,
   sortVectorItemsById,
   subscribeToFileLoadComplete,
-  uiContext,
   type SelectedVectorPointState,
   type SelectedVectorSegmentState,
   type VectorPointNode,
@@ -28,6 +27,7 @@ export const registerVectorSelectionProjection = (
   core: PresetCoreAPIs,
   deps: PresetDependencies
 ): (() => void) => {
+  const { uiContext } = deps
   let disposed = false
   let pending = false
   const selectedElementIds = new Set<string>()
@@ -180,7 +180,14 @@ export const registerVectorSelectionProjection = (
   }
 
   let stopFrame = deps.render.subscribeToFrameComplete(onFrameComplete)
-  const loadSubscription = subscribeToFileLoadComplete(() => {
+  const loadSubscription = subscribeToFileLoadComplete((event) => {
+    if (
+      event.projectionOwner !== undefined &&
+      event.projectionOwner !== deps.sceneTree.projectionOwner
+    ) {
+      return
+    }
+
     stopFrame()
     stopFrame = deps.render.subscribeToFrameComplete(onFrameComplete)
     pending = true
