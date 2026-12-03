@@ -1,4 +1,5 @@
-import type { EditorFactory } from './workspace-host.js'
+import type { EditorFactory, EditorShortcuts } from './workspace-host.js'
+export type { EditorShortcuts, ShortcutHandler } from './workspace-host.js'
 import type {
   EmbeddedEditor,
   EmbeddedOptions,
@@ -74,34 +75,33 @@ export type BoardEditor<
 > = Omit<
   EmbeddedEditor,
   'createNode' | 'updateFields' | 'getNode' | 'create' | 'update'
-> & {
-  /** Release one physical chord to the host. Call the returned function to restore it. */
-  unregisterShortcut(shortcut: string): () => void
-  /** Aborted when this editor starts closing, including host cancellation. */
-  readonly signal: AbortSignal
-  create(
-    kind: Parameters<EmbeddedEditor['create']>[0],
-    properties?: NodeProperties
-  ): string
-  update(ids: readonly string[], properties: NodeProperties): void
-  createNode<K extends NodeType<N>>(
-    type: K,
-    properties?: NodeProperties,
-    fields?: Partial<Fields<N, K>>
-  ): string
-  updateFields<K extends NodeType<N>>(
-    type: K,
-    ids: readonly string[],
-    fields: Partial<Fields<N, K>>
-  ): void
-  getNode(id: string): BoardNode | undefined
-  getNode<K extends NodeType<N>>(
-    id: string,
-    type: K
-  ): TypedNode<N, K> | undefined
-  /** Opens a validated new document; an omitted destination means temporary state. */
-  replaceDocument(
-    document: NonNullable<EmbeddedOptions['document']>,
-    destination?: StorageOptions
-  ): Promise<void>
-}
+> &
+  EditorShortcuts & {
+    /** Aborted when this editor starts closing, including host cancellation. */
+    readonly signal: AbortSignal
+    create(
+      kind: Parameters<EmbeddedEditor['create']>[0],
+      properties?: NodeProperties
+    ): string
+    update(ids: readonly string[], properties: NodeProperties): void
+    createNode<K extends NodeType<N>>(
+      type: K,
+      properties?: NodeProperties,
+      fields?: Partial<Fields<N, K>>
+    ): string
+    updateFields<K extends NodeType<N>>(
+      type: K,
+      ids: readonly string[],
+      fields: Partial<Fields<N, K>>
+    ): void
+    getNode(id: string): BoardNode | undefined
+    getNode<K extends NodeType<N>>(
+      id: string,
+      type: K
+    ): TypedNode<N, K> | undefined
+    /** Opens a validated new document; an omitted destination means temporary state. */
+    replaceDocument(
+      document: NonNullable<EmbeddedOptions['document']>,
+      destination?: StorageOptions
+    ): Promise<void>
+  }

@@ -87,6 +87,21 @@ Normalize raw keyboard/mouse/pointer input into framework input events.
 - Core visual startup retains the typed watched-element event route. DOM-neutral
   import/construction is not a public Headless Core or Core Kernel guarantee.
 
+## Editor shortcut registrations
+
+`InputSystem.shortcuts.api` manages editor-owned physical chords above the
+App's keyboard mappings. Both SDKs expose its register, override, unregister,
+query, listener and reset operations. A host handler consumes one keydown and
+the matching release. A suppression leaves the browser action available.
+Independent removal handles can be disposed out of order. Modifier matching
+is exact. Mod expands to Ctrl and Meta. A batch validates before any write.
+
+`InputSystemRegistry.getKeyboardBindings()` returns detached App registration
+metadata without callbacks. It does not infer commands from held key lists.
+The SDK keeps the host registry for the logical editor lifetime. New document
+generations attach their own input mappings. Teardown removes their mappings
+and the final editor disposal releases all host commands and listeners.
+
 ## Extension Points
 
 - key-combination registration

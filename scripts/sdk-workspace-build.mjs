@@ -6,13 +6,13 @@ import { URL } from 'node:url'
 export const editorDefines = {
   'process.env.NODE_ENV': '"production"',
   'import.meta.editorFactory': 'editorBindings.factory',
-  'import.meta.acceptsShortcut': 'editorBindings.acceptsShortcut'
+  'import.meta.connectShortcuts': 'editorBindings.connectShortcuts'
 }
 
 export function verifyEditorBindings(code) {
   for (const binding of [
     'editorBindings.factory',
-    'editorBindings.acceptsShortcut'
+    'editorBindings.connectShortcuts'
   ]) {
     if (!code.includes(binding)) {
       throw new Error('Missing editor dependency in SDK bundle: ' + binding)
@@ -49,9 +49,30 @@ export interface EditorFactory {
   resetRuntime(): void
   stageRuntime(): { factory: EditorFactory; commit(): void }
 }
+export type ShortcutHandler = (event: KeyboardEvent) => void | Promise<void>
+export type EditorShortcuts = {
+  registerShortcut(shortcut: string, handler: ShortcutHandler): () => void
+  registerShortcuts(commands: Readonly<Record<string, ShortcutHandler>>): () => void
+  overrideShortcut(shortcut: string, handler: ShortcutHandler): () => void
+  overrideShortcuts(commands: Readonly<Record<string, ShortcutHandler>>): () => void
+  unregisterShortcut(shortcut: string): () => void
+  unregisterShortcuts(shortcuts: readonly string[]): () => void
+  onShortcut(shortcut: string, listener: ShortcutHandler): () => void
+  offShortcut(shortcut: string, listener: ShortcutHandler): boolean
+  /** Inspect the host layer. App mappings are listed by getShortcutBindings. */
+  hasShortcut(shortcut: string): boolean
+  getShortcut(shortcut: string): ShortcutHandler | undefined
+  getShortcuts(): readonly { shortcut: string; handler: ShortcutHandler | undefined }[]
+  getShortcutBindings(): readonly {
+    eventName: string; mode: 'held' | 'chord'; keys: readonly string[]; modifiers: readonly string[]
+  }[]
+  resetShortcut(shortcut: string): void
+  clearShortcuts(): void
+}
 export interface EditorBindings {
   factory?: EditorFactory
-  unregisterShortcut(shortcut: string): () => void
+  readonly shortcuts: EditorShortcuts
+  disposeShortcuts(): void
   acceptsShortcut(event: KeyboardEvent): boolean
 }
 export declare function createEditorBindings(factory?: EditorFactory): EditorBindings

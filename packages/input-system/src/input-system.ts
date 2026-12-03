@@ -1,3 +1,4 @@
+import { createShortcutRegistry } from './shortcuts.js'
 import {
   MouseData,
   MouseButton,
@@ -87,7 +88,13 @@ class InputSystem {
 
   private browserListeners = new Map<EventListener, EventListener>()
 
-  constructor() {
+  readonly shortcuts: ReturnType<typeof createShortcutRegistry>
+
+  private readonly ownsShortcuts: boolean
+
+  constructor(shortcuts?: ReturnType<typeof createShortcutRegistry>) {
+    this.ownsShortcuts = !shortcuts
+    this.shortcuts = shortcuts ?? createShortcutRegistry()
     this.browserHost = null
     this.pointerTarget = null
     this.keyMap = keymap
@@ -98,6 +105,7 @@ class InputSystem {
     this.pointerInputBlocked = false
     this.pointerCaptureId = null
     this.registry = new InputSystemRegistry()
+    this.shortcuts.attach(this.registry)
   }
 
   attachBrowserHost(
@@ -108,6 +116,7 @@ class InputSystem {
       return
     }
 
+    this.shortcuts.attach(this.registry)
     this.clearScope()
     if (this.pointerTarget && this.pointerTarget !== pointerTarget) {
       this.removePointerListeners(this.pointerTarget)
@@ -142,6 +151,7 @@ class InputSystem {
   }
 
   detachBrowserHost(): void {
+    this.shortcuts.detach(this.registry)
     this.clearScope()
     if (this.pointerTarget) {
       this.removePointerListeners(this.pointerTarget)
@@ -383,14 +393,8 @@ class InputSystem {
     return hasMeta && hasNumber
   }
 
-  private readonly acceptsShortcut = (
-    import.meta as ImportMeta & {
-      acceptsShortcut?: (event: KeyboardEvent) => boolean
-    }
-  ).acceptsShortcut
-
   private handleKeyDown = (event: KeyboardEvent) => {
-    if (this.acceptsShortcut?.(event) === false) {
+    if (!this.shortcuts.accepts(event)) {
       return
     }
 
@@ -439,7 +443,7 @@ class InputSystem {
       }
 
       this.clearTimer(key)
-      if (notifyHeld) {
+      if (notifyHeld && !this.shortcuts.released(event.code)) {
         this.heldKeyboardKeys.delete(key)
         this.dispatchHeldKeyboard(event, key, 'up')
       }
@@ -447,7 +451,7 @@ class InputSystem {
   }
 
   private handleKeyUp = (event: KeyboardEvent) => {
-    if (this.acceptsShortcut?.(event) === false) {
+    if (!this.shortcuts.accepts(event)) {
       return
     }
 
@@ -930,6 +934,10 @@ class InputSystem {
 
   private clearTransientState(): void {
     this.listeners.clear()
+    if (this.ownsShortcuts) {
+      this.shortcuts.api.clearShortcuts()
+    }
+
     this.timers.forEach((timer) => clearTimeout(timer))
     this.timers.clear()
     this.activeKeys.clear()
@@ -975,6 +983,8 @@ class InputSystem {
     this.browserListeners.clear()
     this.clearTransientState()
     this.registry.clear()
+    this.shortcuts.detach(this.registry)
+
     if (failures.length > 0) {
       throw failures[0]
     }
@@ -983,6 +993,12 @@ class InputSystem {
 
 export { InputSystem }
 
-const inputSystem = new InputSystem()
+type InputMeta = ImportMeta & {
+  connectShortcuts?: (
+    create: typeof createShortcutRegistry
+  ) => ReturnType<typeof createShortcutRegistry>
+}
+const connect = (import.meta as InputMeta).connectShortcuts
+const inputSystem = new InputSystem(connect?.(createShortcutRegistry))
 
 export default inputSystem

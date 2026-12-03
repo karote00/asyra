@@ -2,6 +2,8 @@
 
 ## 0.1.25 - Unreleased
 
+- Explain shortcut registration, observation, replacement, query and cleanup in both editor SDKs.
+
 - Cover injected transaction history, shared Factory risks and editor-specific shortcut overrides in the Design and Whiteboard guides.
 
 ## 0.1.24 - Unreleased

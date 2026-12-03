@@ -737,7 +737,11 @@ class Core implements CoreAPIs {
       try {
         await session?.dispose()
       } finally {
-        this.renderer.destroy()
+        try {
+          this.deps.inputSystem.detachBrowserHost()
+        } finally {
+          this.renderer.destroy()
+        }
       }
     })()
 

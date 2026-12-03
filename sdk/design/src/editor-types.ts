@@ -1,4 +1,5 @@
-import type { EditorFactory } from './workspace-host.js'
+import type { EditorFactory, EditorShortcuts } from './workspace-host.js'
+export type { EditorShortcuts, ShortcutHandler } from './workspace-host.js'
 import type { InspectorRowId, InspectorFields } from './inspector-registry.js'
 import type {
   DesignTool,
@@ -346,9 +347,8 @@ export type DesignEditor<
         readonly getUI: GetWorkspaceUI<ActionId, GroupId>
         readonly toolGroups: ToolGroups<ActionId, GroupId>
       }
-    : unknown) & {
-    /** Release one physical chord to the host. Call the returned function to restore it. */
-    unregisterShortcut(shortcut: string): () => void
+    : unknown) &
+  EditorShortcuts & {
     /** All feature IDs registered with this editor, including currently disabled IDs. */
     readonly features: NonNullable<DesignOptions<Id, Tool>['disabledFeatures']>
     /** Replace the entire disabled list on this editor. Pass [] to enable all registered features. */

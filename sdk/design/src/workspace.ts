@@ -150,12 +150,6 @@ export async function mountWorkspace(
   )
   let editor: Editor
   const base = {
-    unregisterShortcut(shortcut) {
-      current()
-
-      return bindings.unregisterShortcut(shortcut)
-    },
-
     createNode: (extension, bounds, fields) =>
       current().createNode(extension.id, bounds, fields),
 
@@ -338,6 +332,7 @@ export async function mountWorkspace(
       templates.dispose()
       availabilityListeners.clear()
       active = false
+      bindings.disposeShortcuts()
       detachObservers()
       observations.clear()
       signal?.removeEventListener('abort', stop)
@@ -359,7 +354,10 @@ export async function mountWorkspace(
 
       return closing
     }
-  } satisfies Omit<Editor, keyof Commands | 'toolGroups' | 'common'>
+  } satisfies Omit<
+    Editor,
+    keyof typeof bindings.shortcuts | keyof Commands | 'toolGroups' | 'common'
+  >
 
   let appearance = presentation(options, base.runAction)
 
@@ -493,6 +491,7 @@ export async function mountWorkspace(
 
     editor = Object.assign(
       base,
+      bindings.shortcuts,
       bindMethods(current().commands, () => current().commands),
       {
         toolGroups: groups.api,

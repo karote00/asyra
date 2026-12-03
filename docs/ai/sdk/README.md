@@ -21,7 +21,7 @@ Design and Whiteboard accept an optional Factory at mount. The injected
 instance owns the actual journal. The workspace binds its event bus before
 Core construction. Omitting the option creates one independent owner per
 editor. Sharing is permitted and can redirect replay or retire a sibling's
-history. Document that risk in both package guides. Shortcut exclusions
+history. Document that risk in both package guides. Shortcut handlers, overrides, exclusions and observers
 belong to the editor and persist across workspace generations. Verify these
 contracts with `fixtures/canvas/__tests__/mixed-workspaces.test.mjs` after
 building both SDKs and the Framework packages.

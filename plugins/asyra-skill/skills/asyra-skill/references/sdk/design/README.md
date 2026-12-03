@@ -397,6 +397,47 @@ The editor leaves the matching key event to the host and browser. Call
 > independent boards and call the editor's own history methods to respect its
 > permissions and active gestures.
 
+### Manage shortcuts in one editor
+
+Use the editor directly to run a command without installing a window listener.
+
+```js
+const restoreUndo = editor.overrideShortcut('Mod+KeyZ', async () => {
+  if (canEdit()) await editor.undo()
+})
+const removeSave = editor.registerShortcut('Mod+Shift+KeyS', async () => {
+  await saveDocument(editor)
+})
+
+// When the host feature closes
+removeSave()
+restoreUndo()
+```
+
+Handlers receive the native `KeyboardEvent` and run once per physical press.
+The Input System prevents the browser action and skips the App command for
+a custom handler. It ignores composition, editable fields and repeated
+keydown events. Keyboard focus selects the editor. Keep permission checks
+in host commands and use the public editor methods for edits.
+
+| Method | Effect |
+| --- | --- |
+| `registerShortcut(chord, handler)`, `registerShortcuts({ KeyQ: handler })` | Install a host command. An existing active host handler rejects the entire batch. |
+| `overrideShortcut(chord, handler)`, `overrideShortcuts({ KeyR: handler })` | Replace the active handler or App behavior until restored. |
+| `unregisterShortcut(chord)`, `unregisterShortcuts(['KeyR', 'KeyT'])` | Release those chords to the host or browser. |
+| `onShortcut(chord, listener)`, `offShortcut(chord, listener)` | Observe an eligible keydown without replacing the action. The first returns a removal function. The second returns whether it removed a listener. |
+| `getShortcut(chord)`, `hasShortcut(chord)` | Look up active host commands. A combined Mod lookup returns a handler only if Ctrl and Meta resolve to the same one. |
+| `getShortcuts()` | Inspect host settings by normalized physical chord. A released chord has an undefined handler. |
+| `getShortcutBindings()` | Read snapshots of underlying Input System keyboard mappings, including event names, keys, modifiers and modes. Held mappings group keys and let the App decide which commands to run. |
+| `resetShortcut(chord)` | Remove all host commands and releases for that chord. Listeners remain. |
+| `clearShortcuts()` | Remove all host settings and listeners and restore App defaults. |
+
+Register, override and unregister return a function that removes only that
+call's changes. Cleanup order is independent. For example, overriding
+`Ctrl+KeyZ` after `Mod+KeyZ` leaves the Meta binding intact. Prefer
+`overrideShortcut` when replacing an App command. Both registration methods
+take precedence over App mappings. No settings are written to the document.
+
 ## Customize the tools
 
 For a React button used in one place, its `onClick` can call an editor method

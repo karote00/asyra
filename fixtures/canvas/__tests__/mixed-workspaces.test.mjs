@@ -221,7 +221,15 @@ const factory = new Factory()
 const host = document.createElement('section')
 const editors = [await createDesign(host,{factory}),await createBoard(host,{factory}),
   await createDesign(document.createElement('canvas'), {factory}), await attachDesignTools(surface,{factory})]
-for (const editor of editors) editor.unregisterShortcut('Mod+KeyZ')()
+for (const editor of editors) {
+  editor.unregisterShortcut('Mod+KeyZ')()
+  const handler = async (event: KeyboardEvent) => { if (!event.repeat) await editor.undo() }
+  editor.registerShortcuts({ 'KeyQ': handler })()
+  editor.overrideShortcut('Mod+Z', handler)()
+  editor.onShortcut('Shift+1', handler)()
+  editor.getShortcutBindings().map(({eventName}) => eventName.toUpperCase())
+  editor.clearShortcuts()
+}
 `
         )
 
@@ -240,6 +248,106 @@ for (const editor of editors) editor.unregisterShortcut('Mod+KeyZ')()
           }
         })
       }
+    }
+  )
+})
+
+test('focused editor shortcuts replace only the requested chord and survive document changes', async () => {
+  await withConsumer(
+    ['sdk/canvas', 'sdk/design', 'sdk/whiteboard'],
+    'mixed-workspaces.js',
+    async (page) => {
+      const design = page.getByTestId('canvas-host')
+      const board = page.getByRole('application', { name: 'Whiteboard canvas' })
+
+      const events = () => page.evaluate(() => globalThis.calls)
+
+      await page.evaluate(async () => {
+        const [design, board] = await globalThis.ready
+        const calls = (globalThis.calls = [])
+
+        for (const [name, editor] of [
+          ['design', design],
+          ['board', board]
+        ]) {
+          if (!editor.getShortcutBindings().length) {
+            throw new Error('Missing framework mappings')
+          }
+
+          editor.registerShortcut('Shift+Q', async (event) => {
+            calls.push(name + event.code)
+          })
+          editor.overrideShortcut('KeyR', () => {
+            calls.push(name + ' override')
+          })
+        }
+
+        const listener = () => {
+          calls.push('observed')
+        }
+
+        design.onShortcut('r', listener)
+        globalThis.unlisten = () => design.offShortcut('R', listener)
+        globalThis.original = design.getTool()
+      })
+      await design.focus()
+      await page.keyboard.press('r')
+      assert.deepEqual(await events(), ['observed', 'design override'])
+      assert.equal(
+        await page.evaluate(
+          async () =>
+            (await globalThis.ready)[0].getTool() === globalThis.original
+        ),
+        true
+      )
+      assert.equal(await page.evaluate(() => globalThis.unlisten()), true)
+      await board.focus()
+      await page.keyboard.press('Shift+q')
+      await page.keyboard.press('r')
+      assert.deepEqual(await events(), [
+        'observed',
+        'design override',
+        'boardKeyQ',
+        'board override'
+      ])
+      await page.evaluate(async () => {
+        const [design, board] = await globalThis.ready
+
+        await board.replaceDocument(await board.getDocument())
+        await design.reset()
+      })
+      await board.focus()
+      await page.keyboard.press('r')
+      await design.focus()
+      await page.keyboard.press('Shift+q')
+      assert.deepEqual((await events()).slice(-2), [
+        'board override',
+        'designKeyQ'
+      ])
+      await page.evaluate(async () => {
+        const [design, board] = await globalThis.ready
+
+        design.resetShortcut('r')
+        board.clearShortcuts()
+      })
+      await page.keyboard.press('r')
+      await expect(page.getByTestId('tool-rectangle')).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
+      await board.focus()
+      await page.keyboard.press('r')
+      await expect
+        .poll(() =>
+          page.evaluate(async () => (await globalThis.ready)[1].getTool())
+        )
+        .toBe('rectangle')
+      assert.equal((await events()).length, 6)
+      await page.evaluate(async () => {
+        for (const editor of await globalThis.ready) {
+          await editor.destroy()
+        }
+      })
     }
   )
 })

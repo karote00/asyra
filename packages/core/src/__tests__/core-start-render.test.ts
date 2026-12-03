@@ -17,7 +17,7 @@ const createCoreForTest = (
   renderOverrides: Record<string, unknown> = {}
 ) => {
   const core = new Core({
-    inputSystem: {} as never,
+    inputSystem: { detachBrowserHost: vi.fn() } as never,
     factory: {
       registerTransactionReplayHandler: vi.fn(() => () => undefined),
       subscribeToCommitCapture: vi.fn(() => () => undefined),

@@ -80,78 +80,23 @@ export function createEditorBindings(factory) {
     )
   }
 
-  const exclusions = new Set()
-  const released = new Set()
+  let shortcuts
 
   return {
     factory,
 
-    unregisterShortcut(shortcut) {
-      const parts = shortcut.split('+').map((part) => part.trim().toLowerCase())
-      let code = parts.pop()
+    connectShortcuts(create) {
+      shortcuts ??= create()
 
-      if (/^[a-z]$/.test(code)) {
-        code = 'key' + code
-      }
-
-      if (/^[0-9]$/.test(code)) {
-        code = 'digit' + code
-      }
-
-      const modifiers = new Set(parts)
-
-      if (
-        !code ||
-        modifiers.size !== parts.length ||
-        parts.some(
-          (part) => !['mod', 'ctrl', 'meta', 'alt', 'shift'].includes(part)
-        ) ||
-        (modifiers.has('mod') &&
-          (modifiers.has('ctrl') || modifiers.has('meta')))
-      ) {
-        throw new TypeError(
-          'Use a physical code with optional modifiers, e.g. Mod+Shift+KeyZ'
-        )
-      }
-
-      const match = (event) =>
-        code === event.code.toLowerCase() &&
-        event.shiftKey === modifiers.has('shift') &&
-        event.altKey === modifiers.has('alt') &&
-        (modifiers.has('mod')
-          ? event.ctrlKey !== event.metaKey
-          : event.metaKey === modifiers.has('meta') &&
-            event.ctrlKey === modifiers.has('ctrl'))
-
-      exclusions.add(match)
-
-      return () => {
-        exclusions.delete(match)
-      }
+      return shortcuts
     },
 
-    acceptsShortcut(event) {
-      if (event.type === 'keyup') {
-        return !released.delete(event.code)
-      }
+    get shortcuts() {
+      return shortcuts.api
+    },
 
-      if (!event.repeat) {
-        released.delete(event.code)
-      }
+    acceptsShortcut: (event) => shortcuts.accepts(event),
 
-      if (released.has(event.code)) {
-        return false
-      }
-
-      for (const match of exclusions) {
-        if (match(event)) {
-          released.add(event.code)
-
-          return false
-        }
-      }
-
-      return true
-    }
+    disposeShortcuts: () => shortcuts?.dispose()
   }
 }

@@ -413,3 +413,28 @@ it('resolves the same render strategy key separately in each viewport', async ()
   expect(second).toHaveBeenCalledOnce()
   await b.core.resetRuntime()
 })
+
+it('detaches the keyboard host before a destroyed canvas leaves its shadow root', async () => {
+  const { core, inputSystem } = compose(new SystemContext())
+  const host = document.createElement('div')
+  const canvas = document.createElement('canvas')
+
+  host.attachShadow({ mode: 'open' }).append(canvas)
+  document.body.append(host)
+  const called = vi.fn()
+
+  inputSystem.shortcuts.api.registerShortcut('KeyR', called)
+  core.setupInputSystem(canvas)
+  try {
+    await core.destroy()
+    canvas.remove()
+    canvas.dispatchEvent(
+      new KeyboardEvent('keydown', { code: 'KeyR', bubbles: true })
+    )
+    expect(canvas.hasAttribute('tabindex')).toBe(false)
+    expect(called).not.toHaveBeenCalled()
+  } finally {
+    host.remove()
+    inputSystem.dispose()
+  }
+})

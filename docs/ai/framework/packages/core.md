@@ -220,7 +220,9 @@ complete runtime replacement.
   entry, even if renderer initialization later rejects
 - validate every declared registration relation before renderer side effects
 - `destroy()` disposes the registered collaboration session before the
-  renderer; `destroyRenderer()` remains a renderer-only compatibility surface.
+  renderer. It detaches browser input before removing the renderer so detached
+  canvases cannot consume sibling key events. `destroyRenderer()` remains a
+  renderer-only compatibility surface.
   Neither reopens composition
 
 2. Registration composition contract

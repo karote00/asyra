@@ -9,7 +9,11 @@ import {
 import { createActions } from './actions.js'
 import { createToolbar } from './toolbar.js'
 import { mountWorkspace } from './workspace.js'
-import { createEditorBindings, type EditorFactory } from './workspace-host.js'
+import {
+  createEditorBindings,
+  type EditorFactory,
+  type EditorShortcuts
+} from './workspace-host.js'
 import { createRuntime } from './runtime.js'
 import type {
   DesignTools,
@@ -36,19 +40,19 @@ export async function attachDesignTools(
   canvas: CanvasBinding,
   options: CanvasOptions = {}
 ): Promise<
-  DesignTools & {
-    unregisterShortcut(shortcut: string): () => void
-    /** All feature IDs registered with this canvas, including disabled IDs. */
-    readonly features: readonly CanvasFeature[]
-    /** Replace the entire disabled list. Pass [] to enable all registered features. */
-    setDisabledFeatures(
-      ids: NonNullable<CanvasOptions['disabledFeatures']>
-    ): Promise<void>
-    /** Whether this canvas currently allows the feature. */
-    isFeatureEnabled(
-      id: NonNullable<CanvasOptions['disabledFeatures']>[number]
-    ): boolean
-  }
+  DesignTools &
+    EditorShortcuts & {
+      /** All feature IDs registered with this canvas, including disabled IDs. */
+      readonly features: readonly CanvasFeature[]
+      /** Replace the entire disabled list. Pass [] to enable all registered features. */
+      setDisabledFeatures(
+        ids: NonNullable<CanvasOptions['disabledFeatures']>
+      ): Promise<void>
+      /** Whether this canvas currently allows the feature. */
+      isFeatureEnabled(
+        id: NonNullable<CanvasOptions['disabledFeatures']>[number]
+      ): boolean
+    }
 > {
   const policy = createActions({
     disabledFeatures: options.disabledFeatures
@@ -93,7 +97,7 @@ function mountTools(
     return {
       tools: {
         ...tools,
-        unregisterShortcut: bindings.unregisterShortcut,
+        ...bindings.shortcuts,
 
         async setDisabledFeatures(ids: readonly string[]) {
           updateAvailability(validateDisabled(ids))
@@ -106,6 +110,7 @@ function mountTools(
         try {
           await destroy()
         } finally {
+          bindings.disposeShortcuts()
           bindings.factory?.resetRuntime()
         }
       }

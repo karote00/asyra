@@ -157,6 +157,7 @@ export async function createBoard<
     }
 
     closed = true
+    bindings.disposeShortcuts()
     lifetime.abort(new Error('Board is disposed'))
     configuration.signal?.removeEventListener('abort', abort)
     closing = (async () => {
@@ -195,15 +196,7 @@ export async function createBoard<
     return closing
   }
 
-  const api: Record<string, unknown> = {
-    destroy,
-
-    unregisterShortcut(shortcut: string) {
-      current()
-
-      return bindings.unregisterShortcut(shortcut)
-    }
-  }
+  const api: Record<string, unknown> = { destroy }
 
   Object.defineProperty(api, 'signal', { value: lifetime.signal })
 
@@ -394,7 +387,6 @@ export async function createBoard<
       return pending
     }
   })
-  const editor = api as BoardEditor<N>
 
   configuration.signal?.addEventListener('abort', abort, { once: true })
   try {
@@ -409,6 +401,8 @@ export async function createBoard<
 
     queue = opening
     active = await opening
+    const editor = Object.assign(api, bindings.shortcuts) as BoardEditor<N>
+
     lifetime.signal.throwIfAborted()
     for (const [name, render] of Object.entries(options.slots ?? {}) as [
       SlotName,

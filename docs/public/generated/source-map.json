@@ -28,7 +28,7 @@
       "sources": [
         {
           "path": "sdk/design/README.md",
-          "sha256": "8762066159710eb2704d3cc259de767f5bd67df9e852d3c342b3a628f47763c6"
+          "sha256": "d32f6c49bbe4054a42184ffef1d1011febc8193a5cd60f526396055292a4d8a3"
         },
         {
           "path": "sdk/design/package.json",
@@ -36,7 +36,7 @@
         },
         {
           "path": "sdk/whiteboard/README.md",
-          "sha256": "cbf06978c62496c44963468663cf81f482b097aa0fca4b143fe7123dd53ffe88"
+          "sha256": "33c54894262c2da38e2f68e4cca85eff0946b915890fbd993cfcc026099a1eac"
         },
         {
           "path": "sdk/whiteboard/examples/AI_BRIEF.md",
@@ -76,7 +76,7 @@
         },
         {
           "path": "sdk/design/README.md",
-          "sha256": "8762066159710eb2704d3cc259de767f5bd67df9e852d3c342b3a628f47763c6"
+          "sha256": "d32f6c49bbe4054a42184ffef1d1011febc8193a5cd60f526396055292a4d8a3"
         }
       ]
     },
@@ -132,7 +132,7 @@
         },
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "1dbf84e7320e195262de0927d2194367003e203f9102b63235e16f2b27d9e0b5"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/framework/rules/app-optimization-and-maintainability.md",
@@ -162,7 +162,7 @@
         },
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "1dbf84e7320e195262de0927d2194367003e203f9102b63235e16f2b27d9e0b5"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         }
       ]
     },
@@ -250,11 +250,11 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "1dbf84e7320e195262de0927d2194367003e203f9102b63235e16f2b27d9e0b5"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "88bff56014a7d702f21307150c6f9f97a2a4093a466ddb48ea12527f5e687637"
+          "sha256": "c79f85c20fc15ad1a890ef53842f1fa20c0c14635c82c1d799fee85f54ac286a"
         },
         {
           "path": "docs/ai/framework/plans/headless-core-and-core-kernel-future-plan.md",
@@ -272,7 +272,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "1dbf84e7320e195262de0927d2194367003e203f9102b63235e16f2b27d9e0b5"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/framework/packages/props-manager.md",
@@ -322,7 +322,7 @@
         },
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "1dbf84e7320e195262de0927d2194367003e203f9102b63235e16f2b27d9e0b5"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/apps/asyra-design/features/group-interactions.md",
@@ -392,7 +392,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "1dbf84e7320e195262de0927d2194367003e203f9102b63235e16f2b27d9e0b5"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/framework/packages/props-manager.md",
@@ -506,7 +506,7 @@
         },
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "4b1b074751f2896520d36f8aafa30ec55c449e5ede1ae7266235247691d4ad0d"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/preset/src/index.ts",
@@ -552,7 +552,7 @@
         },
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "4b1b074751f2896520d36f8aafa30ec55c449e5ede1ae7266235247691d4ad0d"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/preset/src/index.ts",
@@ -582,7 +582,7 @@
       "sources": [
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "4b1b074751f2896520d36f8aafa30ec55c449e5ede1ae7266235247691d4ad0d"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/preset/src/props/components/text-component.ts",
@@ -604,7 +604,7 @@
       "sources": [
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "4b1b074751f2896520d36f8aafa30ec55c449e5ede1ae7266235247691d4ad0d"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/preset/src/props/components/text-component.ts",
@@ -626,7 +626,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "88bff56014a7d702f21307150c6f9f97a2a4093a466ddb48ea12527f5e687637"
+          "sha256": "c79f85c20fc15ad1a890ef53842f1fa20c0c14635c82c1d799fee85f54ac286a"
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
@@ -672,7 +672,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "1dbf84e7320e195262de0927d2194367003e203f9102b63235e16f2b27d9e0b5"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "packages/core/package.json",
@@ -728,7 +728,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/input-system.md",
-          "sha256": "88bff56014a7d702f21307150c6f9f97a2a4093a466ddb48ea12527f5e687637"
+          "sha256": "c79f85c20fc15ad1a890ef53842f1fa20c0c14635c82c1d799fee85f54ac286a"
         },
         {
           "path": "packages/input-system/package.json",
@@ -992,7 +992,7 @@
         },
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "4b1b074751f2896520d36f8aafa30ec55c449e5ede1ae7266235247691d4ad0d"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/utils/src/sid/idCounter.ts",
