@@ -394,3 +394,11 @@ and `data-conversation-action`. Saved tool entries use `data-library-tool` and
 `data-library-action`. The packed editor contains the non-conversation workspace.
 Canvas-drawn shapes, handles and guides are pixels on the drawing surface;
 inspect document elements through the editor APIs.
+
+## Contribute workspace controls
+
+Use [workspace customization](./README.md#customize-one-workspace) for
+ordered command buttons or a host renderer in the toolbar, properties,
+contextMenu and popup slots. These extra controls share the command registry
+with semantic shortcuts. Continue using the native component APIs above
+to move or compose existing Design controls.

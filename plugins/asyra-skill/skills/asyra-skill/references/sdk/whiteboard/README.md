@@ -153,8 +153,8 @@ export function Workspace() {
 A custom node uses a builtin rectangle, ellipse or sticky note and your scalar
 fields. Its shape, clipboard, history and persistence use the same App pipeline.
 Registration is required whenever loading its document; unknown types reject
-without erasing the saved board. This version does not support arbitrary React
-canvas renderers or custom geometry.
+without erasing the saved board. The container editor also supports interactive views and normalized
+convex outlines. See the customization example below.
 
 ```ts
 import { createBoard } from '@asyra/whiteboard'
@@ -486,3 +486,163 @@ Formal five-role fixtures cover these recipes and failure paths from installed
 release archives in development and production. They are reproducible integration
 checks, not a claim of recruited human usability studies or independent model
 success rates. See the repository's `fixtures/whiteboard` for executable criteria.
+
+## Compose a workspace with JSX
+
+Use React 19 and React DOM 19 in the host. This example adds a ticket tool
+and an Undo button. Focus the canvas, press J, then click the canvas to place a ticket.
+
+```tsx
+import {
+  BoardEditorProvider, Whiteboard, Node, Toolbar, Tool, Action, Properties, useSelection
+} from '@asyra/whiteboard/react'
+
+const ticket = { id: 'ticket', node: { name: 'Ticket', fields: { status: 'Open' } } }
+
+function SelectionCount() {
+  const ids = useSelection()
+  return <span>Selected {ids.length}</span>
+}
+
+export default function App() {
+  return (
+    <BoardEditorProvider>
+      <header>
+        <Toolbar>
+          <Tool id="select" />
+          <Tool id="place" label="Ticket" shortcut="KeyJ"
+            onPointerUp={({ editor, point }) => {
+              editor.createNode(ticket.id, { ...point, width: 200, height: 100 })
+            }}
+          />
+          <Action id="undo" />
+        </Toolbar>
+      </header>
+      <Whiteboard style={{ height: 600, display: 'block' }} options={{ ui: { hideUI: true } }}>
+        <Node id={ticket.id} {...ticket.node}
+          component={({ fields, update }) => (
+            <button onClick={() => update({ status: 'Done' })}>
+              {fields.status}
+            </button>
+          )}
+        />
+      </Whiteboard>
+      <Properties><SelectionCount /></Properties>
+    </BoardEditorProvider>
+  )
+}
+```
+
+`Toolbar` and `Properties` render as divs in JSX order. Use your own layout,
+`className` or `style` without a target ID. Wrap siblings in one `BoardEditorProvider`
+per editor. Inside `Whiteboard` the editor scope is already available. Context menus
+and popups keep their canvas positioning.
+
+Declare each `Node` directly under `Whiteboard` or in a fragment. Its ID, field
+defaults and geometry enter the native catalog once. Change the workspace
+`key` to open different initial options or schemas. To keep local Hook state
+across parent renders, pass a stable component such as `component={Ticket}`.
+Type its props with `NodeProps<{ status: string }>`. Views use portals under
+your providers, retire offscreen and are excluded from native image export.
+Save durable values through `update` so native Undo and persistence apply.
+
+Children mount after editor readiness. `useEditor()` returns the nearest
+workspace editor. `useSelection()` subscribes to its selected IDs. Place
+React children in `Toolbar`, `Properties`, `ContextMenu` and `Popup`. Call
+`editor.showPopup()` to open the popup. A Tool or Action without a handler
+references a registered command. Supply `onPointerUp` or `run` to register
+one. Render `<Shortcut command="rectangle" keys="KeyQ" />` to remap a
+command or `<Extension value={plugin} />` to install a stable native
+extension. Conditional removal releases that registration. Keep native
+controls visible by omitting the hide setting.
+
+## Customize one workspace
+
+Pass a sized HTML container. The shared customization API belongs to a full
+workspace. The borrowed Canvas binding keeps its existing minimal contract.
+
+```ts
+import { createBoard, defineNode, defineExtension } from '@asyra/whiteboard'
+
+const ticket = defineNode({
+  id: 'ticket',
+  name: 'Ticket', fields: { status: 'Open' },
+  render(host, { fields, update }) {
+    const button = host.ownerDocument.createElement('button')
+    button.style.pointerEvents = 'auto'
+    button.textContent = String(fields.status)
+    button.onclick = () => update({ status: 'Done' })
+    host.append(button)
+  }
+})
+
+const controls = defineExtension({
+  id: 'workflow',
+  actions: [{
+    id: 'details',
+    label: 'Details',
+    shortcut: 'KeyJ',
+    run(editor) { editor.showPopup() }
+  }],
+  tools: [{
+    id: 'place',
+    label: 'Place ticket',
+    onPointerUp({ editor, point }) {
+      editor.createNode('ticket', { ...point, width: 200, height: 100 })
+    }
+  }],
+  toolbar: ['select', 'place', 'details'],
+  contextMenu: ['details'],
+  popup: ['undo', 'redo']
+})
+
+const editor = await createBoard(container, {
+  nodes: [ticket],
+  customization: { shortcuts: { rectangle: 'KeyK' } }
+})
+const remove = editor.installExtension(controls)
+const restore = editor.setShortcut('rectangle', 'KeyQ')
+
+// Later, release only these contributions.
+restore()
+remove()
+await editor.destroy()
+```
+
+Use the same `customization` object for JSON lists of command IDs, shortcuts
+and startup `plugins`. The additional toolbar, properties, contextMenu and
+popup accept ordered ID lists or `slots` callbacks receiving a DOM host,
+the editor and a command button binder. Call `bindCommand(button, id)`
+and release its return value on cleanup. Return a cleanup function for subscriptions. To replace native
+chrome, hide it with `ui: { hideUI: true }` and supply the desired controls. Keep extension IDs
+unique. The ID `workspace` belongs to the mount configuration.
+
+- Use `getCommands()` and `observeCommands(listener)` for shortcut help.
+  `setShortcut` remaps the primary chord and updates native tool hints. It
+  rejects collisions with declared primary chords and registered handlers.
+  Secondary App gestures remain independent. Use the lower-level keyboard
+  API for explicit overrides. Keep the returned release functions.
+- `defineAction`, `defineTool` and `defineExtension` describe contributions.
+  `registerAction`, `registerTool` and `installExtension` install them and
+  return removers. `executeAction(id)` dispatches through the same command as
+  the UI. Activate or stop custom tools with `activateTool` and `deactivateTool`.
+  Tools receive onActivate, onPointerDown, onPointerMove, onPointerUp,
+  onCancel and onDeactivate. Pointer points are in workspace coordinates.
+- Register node schemas at startup. Use a view callback for host content,
+  with pointer events enabled only on interactive children. The native App
+  owns document edits and Undo. Register the schema again when reopening.
+  Views are transient DOM, excluded from native image exports. They retire
+  when offscreen or smaller than eight CSS pixels on either axis. A field
+  or size change remounts the view. Return a cleanup function when needed.
+- For React, import `renderWithRoot` from the same SDK and pass
+  `render: renderWithRoot(createRoot, context => <Ticket {...context} />)`
+  with your own `createRoot` from `react-dom/client`. The host controls the
+  React runtime and supplies any required providers.
+
+For a diamond, add `polygon: [[0.5,0],[1,0.5],[0.5,1],[0,0.5]]` to a
+rectangle node. The normalized polygon must be strictly convex and contain
+its center. Add `ports: { input: [0,0.5], output: [1,0.5] }` to restrict
+connections to named perimeter directions. Use
+`resize: { minWidth: 100, minHeight: 50, proportional: true }` for manual
+resize constraints. Polygon rendering, picking and marquee tests share
+the App outline.
