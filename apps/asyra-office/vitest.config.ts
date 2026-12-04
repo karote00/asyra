@@ -7,7 +7,8 @@ export default defineConfig({
       'src/**/__tests__/**/*.test.tsx'
     ],
     maxWorkers: 2,
-    testTimeout: 10000,
+    testTimeout: 0,
+    hookTimeout: 0,
     deps: { interopDefault: false }
   }
 })

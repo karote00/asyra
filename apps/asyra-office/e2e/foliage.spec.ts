@@ -4,7 +4,7 @@ test('reviews the same live foliage at overview and close range', async ({
   page
 }, info) => {
   await page.goto('/')
-  // Use the bounded case budget for readiness, not a separate startup-speed gate.
+  // Wait for the scene readiness signal before interacting.
   await page
     .getByRole('status', { name: 'Scene status' })
     .filter({ hasText: /^Demo scene ready$/ })

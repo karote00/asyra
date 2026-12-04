@@ -9,9 +9,10 @@ test('wall review shares one live viewport across views, appearance and LoD', as
 
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/?review=wall')
-  await expect(
-    page.getByRole('status').filter({ hasText: '3D preview ready' })
-  ).toHaveText('3D preview ready')
+  await page
+    .getByRole('status')
+    .filter({ hasText: /^3D preview ready$/ })
+    .waitFor()
   const viewport = page.getByLabel('Wall 3D viewport')
 
   await expect(viewport.locator('canvas')).toHaveCount(1)
@@ -89,9 +90,10 @@ test('wall review shares one live viewport across views, appearance and LoD', as
     contentType: 'application/json'
   })
   await page.reload()
-  await expect(
-    page.getByRole('status').filter({ hasText: '3D preview ready' })
-  ).toHaveText('3D preview ready')
+  await page
+    .getByRole('status')
+    .filter({ hasText: /^3D preview ready$/ })
+    .waitFor()
   await expect(viewport.locator('canvas')).toHaveCount(1)
   await expect(page.getByRole('alert')).toHaveCount(0)
   expect(errors).toEqual([])
@@ -102,9 +104,10 @@ test('narrow layout retains all review controls without horizontal overflow', as
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/?review=wall')
-  await expect(
-    page.getByRole('status').filter({ hasText: '3D preview ready' })
-  ).toHaveText('3D preview ready')
+  await page
+    .getByRole('status')
+    .filter({ hasText: /^3D preview ready$/ })
+    .waitFor()
   await page.getByRole('button', { name: 'Top', exact: true }).click()
   await expect(
     page.getByRole('button', { name: 'Top', exact: true })

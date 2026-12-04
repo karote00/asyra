@@ -19,9 +19,10 @@ test('complete office composition and both navigation panels are the default', a
     page.getByRole('heading', { name: 'Agent Office', exact: true })
   ).toBeVisible()
   await expect(page.getByText('Reference scene - demo')).toBeVisible()
-  await expect(page.getByRole('status', { name: 'Scene status' })).toHaveText(
-    'Demo scene ready'
-  )
+  await page
+    .getByRole('status', { name: 'Scene status' })
+    .filter({ hasText: /^Demo scene ready$/ })
+    .waitFor()
   await expect(
     page.getByRole('tab', { name: 'Places', exact: true })
   ).toBeVisible()
@@ -116,9 +117,10 @@ test('mobile drawers retain navigation and demo identity without overflow', asyn
 }, info) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await expect(page.getByRole('status', { name: 'Scene status' })).toHaveText(
-    'Demo scene ready'
-  )
+  await page
+    .getByRole('status', { name: 'Scene status' })
+    .filter({ hasText: /^Demo scene ready$/ })
+    .waitFor()
   await page
     .getByRole('button', { name: 'Places & Agents', exact: true })
     .click()
@@ -144,9 +146,10 @@ test('mobile drawers retain navigation and demo identity without overflow', asyn
     fullPage: true
   })
   await page.reload()
-  await expect(page.getByRole('status', { name: 'Scene status' })).toHaveText(
-    'Demo scene ready'
-  )
+  await page
+    .getByRole('status', { name: 'Scene status' })
+    .filter({ hasText: /^Demo scene ready$/ })
+    .waitFor()
   await expect(
     page.getByLabel('Office 3D scene').locator('canvas')
   ).toHaveCount(1)

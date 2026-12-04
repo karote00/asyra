@@ -24,7 +24,7 @@ async function frames(page: import('@playwright/test').Page, count: number) {
 
 test('held camera input progresses without repeat', async ({ page }, info) => {
   await page.goto('/')
-  // Readiness uses the existing whole-case budget, not a separate startup-speed gate.
+  // Wait for the scene readiness signal before interacting.
   await page
     .getByRole('status', { name: 'Scene status' })
     .filter({ hasText: /^Demo scene ready$/ })

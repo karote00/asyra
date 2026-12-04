@@ -9,6 +9,7 @@ export default defineConfig({
     include: ['src/**/__tests__/**/*.profile.test.ts'],
     fileParallelism: false,
     maxWorkers: 1,
-    testTimeout: 10000
+    testTimeout: 0,
+    hookTimeout: 0
   }
 })

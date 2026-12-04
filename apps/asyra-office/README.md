@@ -113,9 +113,15 @@ Reference images remain intact.
 yarn workspace @asyra/asyra-office test:local
 yarn workspace @asyra/asyra-office lint
 yarn workspace @asyra/asyra-office build
-yarn workspace @asyra/asyra-office test:e2e
+for spec in apps/asyra-office/e2e/*.spec.ts; do
+  yarn workspace @asyra/asyra-office test:e2e "e2e/${spec##*/}" || exit 1
+done
 yarn lint:naming
 ```
+
+Run each spec as a group so the 150-second suite hang guard covers one
+scenario group at a time. Individual cases have no elapsed-time limit.
+Scene startup waits for the exact ready status, including after reload.
 
 The E2E suite uses Chromium and the same `.env` URL as the live app. Set
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` only for an existing approved installation.

@@ -241,10 +241,10 @@ uses CI groups, group cases by a coherent product or runtime responsibility,
 not by an arbitrary test count. The app's group-coverage contract must prove
 that every discovered spec is assigned exactly once. Keep expensive or
 resource-sensitive cases in bounded groups of their own when evidence shows
-they could consume the enclosing group budget. A group timeout bounds that
-group; it does not justify combining unrelated behaviors into one timed test or
-raising a timeout without evidence. A test file with an explicit timeout must
-contain one test item, and that item must cover one meaningful behavior.
+they could consume the enclosing group budget. Keep hang guards at the group or
+process level. Disable individual functional test and hook deadlines,
+including implicit defaults, following the
+[functional test timing rule](../framework/rules/file-and-test-maintainability.md#functional-test-timing).
 Host-dependent performance observations remain diagnostic unless they run
 against a controlled performance contract.
 

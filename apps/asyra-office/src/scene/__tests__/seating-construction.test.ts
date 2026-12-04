@@ -22,8 +22,7 @@ it('constructs shared tea geometry once per composition and gives the composer t
   table.mockRestore()
 })
 
-// Exercise consecutive scene lifetimes in the same module, with a separate
-// runner deadline for each complete build.
+// Exercise consecutive scene lifetimes in the same module to detect stale reuse.
 it.each([1, 2])(
   'constructs the tabletop once for seating and decoration in scene %i',
   async () => {

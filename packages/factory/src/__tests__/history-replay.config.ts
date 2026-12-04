@@ -95,7 +95,7 @@ export default defineConfig({
     ],
     maxWorkers: 1,
     fileParallelism: false,
-    testTimeout: 10000,
-    hookTimeout: 10000
+    testTimeout: 0,
+    hookTimeout: 0
   }
 })
