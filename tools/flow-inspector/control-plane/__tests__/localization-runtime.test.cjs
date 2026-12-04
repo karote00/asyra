@@ -3,6 +3,10 @@ const assert = require('node:assert/strict')
 const test = require('node:test')
 const { main } = require('../cli.cjs')
 const { localizationFixture } = require('./localization-runtime-fixture.cjs')
+const pixiCaseIds =
+  require('../../../../packages/render-engine-pixi/navigation-flow-contracts.json')
+    .flows.flatMap((flow) => flow.cases.map((item) => item.id))
+    .sort()
 const executionCaseIds =
   require('../../../../apps/asyra-design/flow-contracts.json')
     .flows.flatMap((flow) => flow.cases.map((item) => item.id))
@@ -768,7 +772,12 @@ test(
     const baseline = await fixture.run('pixi')
 
     assert.equal(baseline.result.code, 0, baseline.result.output)
-    assert.equal(baseline.record.cases.length, 29)
+    assert.deepEqual(
+      baseline.record.cases
+        .flatMap((item) => item.locations.map((location) => location.caseId))
+        .sort(),
+      pixiCaseIds
+    )
     assert.deepEqual(baseline.record.issues, [])
     assert.ok(
       baseline.record.cases.every((item) => item.resolution === 'mapped'),
@@ -869,7 +878,7 @@ test(
     assert.equal(
       recovery.record.cases.filter((item) => item.resolution === 'mapped')
         .length,
-      29
+      pixiCaseIds.length
     )
     assert.deepEqual(fixture.reader.get(fault.record.id), fault.record)
   }

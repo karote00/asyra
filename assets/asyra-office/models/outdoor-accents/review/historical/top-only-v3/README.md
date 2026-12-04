@@ -3,8 +3,8 @@
 Status: revised bench TOP and specifications await user approval. The separate
 entry chalkboard retains its earlier approval. No model acceptance is implied.
 
-1. [Current bench sheet](01-park-bench-v3.png) - [original reference](01-park-bench-v1.png).
-2. [Entry chalkboard](02-entry-chalkboard-v1.png) - unchanged.
+1. [Current bench sheet](01-park-bench-v3.png) - [original reference](../../01-park-bench-v1.png).
+2. [Entry chalkboard](../../02-entry-chalkboard-v1.png) - unchanged.
 
 ## Current method
 
@@ -55,7 +55,7 @@ historical-file audit only. It is not a current reference or runnable generator.
 ## Lighting
 
 Earlier lighting-only revisions remain in v1; see the shared
-[lighting review](../../SHADOW-FREE-REVIEW.md). Source shading is illustrative;
+[lighting review](../../../../SHADOW-FREE-REVIEW.md). Source shading is illustrative;
 never bake it, sheet backgrounds or labels into production textures. The TOP
 renderer adds no lighting. Materials and colours remain replaceable.
 

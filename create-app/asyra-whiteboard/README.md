@@ -1,6 +1,6 @@
 # Create Asyra Whiteboard
 
-Use a new directory name. With the CLI installed, run the following commands.
+Use Node.js 24.x and a new directory name. With the CLI installed, run the following commands.
 
 ```sh
 create-asyra-whiteboard my-board --package-manager=npm

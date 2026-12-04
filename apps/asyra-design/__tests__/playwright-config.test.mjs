@@ -88,21 +88,32 @@ test('Playwright suites use the installed Google Chrome', async () => {
   })
 })
 
-test('normal startup opens a required file while owned E2E servers never open a desktop browser', async () => {
-  const viteSource = await readFile(
-    new URL('../vite.config.ts', import.meta.url),
-    'utf8'
-  )
+test('test-owned servers disable browser launch and reloads while normal startup opens the design', () => {
+  for (const ownsServer of ['1', '0']) {
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `
+      import { loadConfigFromFile } from 'vite'
+      import assert from 'node:assert/strict'
+      const { config } = await loadConfigFromFile({ command: 'serve', mode: 'development' })
+      const owned = process.env.E2E_OWN_SERVERS === '1'
+      assert.equal(config.server.open, owned ? false : '/?fileId=my-design')
+      assert.equal(config.server.hmr === false, owned)
+      assert.equal(config.server.watch === null, owned)
+    `
+      ],
+      {
+        cwd: appDirectory,
+        encoding: 'utf8',
+        env: { ...process.env, E2E_OWN_SERVERS: ownsServer }
+      }
+    )
 
-  assert.match(
-    viteSource,
-    /const opensBrowser = process\.env\.E2E_OWN_SERVERS !== '1'/
-  )
-  assert.match(
-    viteSource,
-    /const browserOpenTarget = opensBrowser \? '\/\?fileId=my-design' : false/
-  )
-  assert.match(viteSource, /server:\s*\{[\s\S]*open: browserOpenTarget/)
+    assert.equal(result.status, 0, result.stderr)
+  }
 })
 
 test('ordinary Playwright starts the backend and always-on collaboration service before the App', async () => {

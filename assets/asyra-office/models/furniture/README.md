@@ -9,7 +9,7 @@ Status: **The user approved committing drawings/documents for five items; models
 | Wooden writing desk | Laptop desk on the central office's left | 1.20 × 0.60 × 0.65 | [Desk](review/01-desk-v1.png) |
 | Work chair | Partly hidden behind the laptop worker | 0.42 × 0.46 × 0.70 | [Chair](review/02-work-chair-v1.png) |
 | Two-seat sofa | Green sofa in the lower-right office | 1.35 × 0.65 × 0.70 | [Sofa](review/03-sofa-v1.png) |
-| Lounge armchair | Orange chair beside the green sofa | 0.62 × 0.61 × 0.69 | [Armchair](review/04-armchair-v1.png) |
+| Lounge armchair | Orange chair beside the green sofa | 0.62 × 0.61 × 0.69 | [Armchair](source/side-source-reset/five-views-v3-wider.png) |
 | Round coffee table | Wooden table in front of the green sofa | 0.62 × 0.62 × 0.32 | [Table](review/05-coffee-table-v1.png) |
 
 Each has front, right, back, top, and oblique views. Legs and structural seat/back cushions belong to the furniture unit. Yellow throw pillows, laptops, mugs, rugs, and plants remain separate.

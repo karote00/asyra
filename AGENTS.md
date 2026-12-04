@@ -43,6 +43,14 @@ These rules apply to every task without requiring additional document reads:
   directory, never inside `.git/`. Follow the worktree location and collision
   rules in `docs/ai/workflows/git-commit-push-policy.md`.
 - Do not overwrite unrelated user changes in a dirty worktree.
+- Identify the current delivery stage before selecting checks or classifying
+  findings. Follow this order for a coordinated release: Framework development
+  → App development → CLI development → SDK development → Framework package
+  release → CLI release → SDK release → website update → GitHub project release.
+  A full development review covers the requested owners at the current stage.
+  Use local candidate tarballs for cross-package integration and report future
+  release prerequisites separately. Follow the stage criteria in
+  `docs/ai/framework/rules/release-update-guidance.md`.
 - Each workflow validates its own outputs: development checks source behavior;
   closeout records completed plans; publishers validate artifacts and deliveries;
   project release updates use owner `unreleased.md` streams. Follow

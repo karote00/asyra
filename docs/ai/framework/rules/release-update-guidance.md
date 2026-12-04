@@ -1,5 +1,52 @@
 # Rule: Release Update Guidance
 
+## Delivery order and validation scope
+
+Identify the current stage from the request and active plan before choosing
+checks. For a coordinated release, follow the sequence below. A scoped task
+validates the affected owners and their direct consumers within that sequence.
+A request for a full review expands coverage within the current phase. It does
+not advance the release or authorize publication, deployment or tagging.
+
+### Development
+
+1. **Framework development** — Verify source contracts, types, builds and
+   behavior, including affected consumers.
+2. **App development** — Verify standalone app behavior against the current
+   Framework and preset implementations.
+3. **CLI development** — Exercise the generator on current app sources in an
+   isolated project. Verify generated output, installation, build and startup.
+4. **SDK development** — Verify the native SDK and applicable adapters through
+   their public APIs in a clean consumer.
+
+For integration across package boundaries, pack the current local candidates
+and install those tarballs in isolated consumers. Record the tested source and
+dependency origin. A missing API in the local candidate, broken generator or
+failing required test blocks the affected development work.
+
+If only the published dependency lacks an unreleased API, record the version
+gap for release. Likewise, check synchronization of committed distribution
+templates during CLI release. Report deferred checks separately from passes
+and failures. Local success cannot establish registry readiness.
+
+### Release
+
+5. **Framework package release** — Resolve versions and dependency order,
+   validate packed artifacts and verify published packages from the registry.
+6. **CLI release** — Synchronize distribution templates, check version pins
+   and exercise the CLI in a clean project using its unchanged manifest and
+   published dependencies. Verify the published CLI.
+7. **SDK release** — Verify shared prerequisites in dependency order, then
+   validate published SDKs and adapters in clean registry consumers.
+8. **Website update** — Align public examples, install commands, versions and
+   links with verified deliveries. Validate the site and public documentation.
+9. **GitHub project release** — Summarize verified deliveries and consumer
+   guidance from owner records after the website update.
+
+Recheck deferred prerequisites at their owning stage. Preserve all required
+checks in [Package and Release Validation](../../workflows/package-release-validation.md).
+Keep source documentation and owner decision streams current during development.
+
 ## Workflow ownership
 
 Each workflow validates its own inputs and outputs:

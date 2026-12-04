@@ -63,7 +63,7 @@ import {
   getPersistedDocumentCheckpoint,
   getPersistedDocumentDigest
 } from './test-utils'
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import {
   createDesignPreparationSession,
   prepareDesignAsync
@@ -1018,6 +1018,49 @@ for (const scenario of [
         }
       }
 
+      // Both counters start at zero for this single-writer session. Wait for
+      // a new publication window before hashing the fully processed document.
+      let delivered = 0
+
+      const verifyPeer = async (
+        receiver: Page,
+        count: number,
+        digest: typeof before
+      ) => {
+        let processed = 0
+
+        await expect
+          .poll(
+            async () => {
+              const [source, target] = await Promise.all([
+                captureConstructionCollaboration(page),
+                captureConstructionCollaboration(receiver)
+              ])
+              const sent = source[1].response as {
+                localSent: number
+                failed: number
+              }
+              const received = target[1].response as {
+                remoteProcessed: number
+                failed: number
+              }
+
+              expect(sent.failed).toBe(0)
+              expect(received.failed).toBe(0)
+              processed = received.remoteProcessed
+
+              return processed === sent.localSent ? processed : 0
+            },
+            {
+              timeout: constructionPhaseTimeouts.inspect,
+              message: 'Peer processes the new construction publications'
+            }
+          )
+          .toBeGreaterThan(delivered)
+        expect(await getCoreDocumentDigest(receiver, count)).toEqual(digest)
+        delivered = processed
+      }
+
       const before = await getCoreDocumentDigest(page)
       const beforeCount = await page.evaluate(async () =>
         (
@@ -1192,14 +1235,7 @@ for (const scenario of [
             )
           ).toBe(1)
           if (peer) {
-            await expect
-              .poll(() =>
-                getCoreDocumentDigest(
-                  peer as import('@playwright/test').Page,
-                  afterCount
-                )
-              )
-              .toEqual(after)
+            await verifyPeer(peer, afterCount, after)
           }
 
           return { after, afterCount }
@@ -1228,17 +1264,7 @@ for (const scenario of [
           expect(await getCoreDocumentDigest(page)).toEqual(before)
           if (peer) {
             try {
-              await expect
-                .poll(() =>
-                  getCoreDocumentDigest(
-                    peer as import('@playwright/test').Page,
-                    beforeCount
-                  )
-                )
-                .toEqual(before)
-              expect(
-                (await captureConstructionCollaboration(peer))[1].response
-              ).toMatchObject({ failed: 0 })
+              await verifyPeer(peer, beforeCount, before)
             } catch (error) {
               try {
                 const diagnostics = await Promise.allSettled([
@@ -1314,14 +1340,7 @@ for (const scenario of [
           })
           expect(await getCoreDocumentDigest(page)).toEqual(after)
           if (peer) {
-            await expect
-              .poll(() =>
-                getCoreDocumentDigest(
-                  peer as import('@playwright/test').Page,
-                  afterCount
-                )
-              )
-              .toEqual(after)
+            await verifyPeer(peer, afterCount, after)
           }
         },
         { timeout: constructionPhaseTimeouts.redo }

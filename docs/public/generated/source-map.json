@@ -28,7 +28,7 @@
       "sources": [
         {
           "path": "sdk/design/README.md",
-          "sha256": "d1a936a540068737679b2cfca52ec857bd2c5e0d9c284ef03e5184d95a7971b5"
+          "sha256": "10b5063f87d33a87ccfc1aa10206aa664582806b121b9b38fc4d204c13031e62"
         },
         {
           "path": "sdk/design/package.json",
@@ -76,7 +76,7 @@
         },
         {
           "path": "sdk/design/README.md",
-          "sha256": "d1a936a540068737679b2cfca52ec857bd2c5e0d9c284ef03e5184d95a7971b5"
+          "sha256": "10b5063f87d33a87ccfc1aa10206aa664582806b121b9b38fc4d204c13031e62"
         }
       ]
     },
@@ -410,7 +410,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -420,7 +420,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -430,7 +430,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -454,7 +454,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -464,7 +464,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -474,7 +474,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -484,7 +484,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },

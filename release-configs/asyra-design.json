@@ -135,6 +135,7 @@
     "server/__tests__/result-delivery-handoff.test.ts",
     "server/__tests__/selected-prefix-recovery.test.ts",
     "test-data/knowledge-evaluation/__tests__/capture-browser.test.mjs",
+    "test-data/knowledge-evaluation/README.md",
     "test-data/knowledge-evaluation/capture-browser.mjs",
     "test-data/knowledge-evaluation/run-101.mjs",
     "test-data/knowledge-evaluation/run-consultation.mjs",

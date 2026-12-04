@@ -274,7 +274,7 @@ yarn-error.log*
     process.exit(1)
   }
 
-  console.log('\n🎉 ${product.title} project is ready!\n')
+  console.log(`\n🎉 ${product.title} project is ready!\n`)
   const startCommand = {
     yarn: 'yarn start',
     npm: 'npm run start',

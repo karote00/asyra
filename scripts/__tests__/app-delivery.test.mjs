@@ -21,6 +21,7 @@ for (const product of ['asyra-design', 'asyra-whiteboard']) {
       /workspace:|\.\.\/\.\.\/node_modules/
     )
     for (const name of [
+      'test-data/knowledge-evaluation/README.md',
       'sdk-build.mjs',
       'sdk.config.mjs',
       'sdk-types.mjs',
