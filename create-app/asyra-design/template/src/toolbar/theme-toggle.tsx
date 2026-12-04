@@ -1,8 +1,13 @@
+import { workspaceThemeTarget } from '../workspace/dom'
 import React, { useState, useEffect } from 'react'
 import { Button } from '@asyra/design-system'
 
 const ThemeToggle: React.FC = () => {
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
+    if (workspaceThemeTarget() !== document.documentElement) {
+      return true
+    }
+
     const theme = localStorage.getItem('theme')
 
     if (!theme) {
@@ -13,11 +18,16 @@ const ThemeToggle: React.FC = () => {
   })
 
   useEffect(() => {
+    const target = workspaceThemeTarget()
+
+    target.classList.toggle('dark', isDarkMode)
+    if (target !== document.documentElement) {
+      return
+    }
+
     if (isDarkMode) {
-      document.documentElement.classList.add('dark')
       localStorage.setItem('theme', 'dark')
     } else {
-      document.documentElement.classList.remove('dark')
       localStorage.setItem('theme', 'light')
     }
   }, [isDarkMode])

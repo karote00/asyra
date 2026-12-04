@@ -623,3 +623,47 @@ test('packed create-asyra-app restores the packable gitignore asset', () => {
     fs.rmSync(testDirectory, { recursive: true, force: true })
   }
 })
+
+for (const editor of ['asyra-design', 'asyra-whiteboard']) {
+  test(editor + ' announces the configured product after installation', (t) => {
+    const cwd = makeTempDirectory('editor-cli-')
+
+    t.after(() => fs.rmSync(cwd, { recursive: true, force: true }))
+    const { fakeBinDirectory, readLog } = createFakePackageManagers(cwd)
+    const root = path.join(repositoryRoot, 'create-app', editor)
+    const { title } = JSON.parse(
+      fs.readFileSync(path.join(root, 'package.json'), 'utf8')
+    ).editor
+    const bin = path.join(root, 'bin/index.js')
+
+    assert.equal(
+      fs.readFileSync(bin, 'utf8'),
+      fs.readFileSync(
+        path.join(repositoryRoot, 'scripts/create-editor-app.mjs'),
+        'utf8'
+      )
+    )
+    const result = spawnSync(
+      process.execPath,
+      [bin, 'example', '--package-manager=yarn'],
+      {
+        cwd,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          PATH: fakeBinDirectory + path.delimiter + process.env.PATH
+        }
+      }
+    )
+
+    assert.equal(result.status, 0, result.stderr)
+    assert.deepEqual(
+      readLog().map(({ args }) => args),
+      [['install', '--no-immutable']]
+    )
+    assert.ok(
+      result.stdout.includes(title + ' project is ready!'),
+      result.stdout
+    )
+  })
+}

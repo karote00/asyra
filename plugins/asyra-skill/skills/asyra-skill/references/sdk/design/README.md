@@ -5,6 +5,11 @@
 Embed a vector editor with drawing tools, layers, a property inspector and Undo/Redo.
 Use the built-in workspace or mount its controls in your own product. For sticky notes, arrows and frames, see the <a href="https://github.com/karote00/asyra/tree/main/sdk/whiteboard" target="_blank" rel="noopener noreferrer">Whiteboard SDK</a>.
 
+This guide follows the source in this checkout. For development, install the
+matching local SDK tarball to try features such as `unregisterShortcut` and
+`defineNode`. For an npm installation, use the README bundled with your installed
+version to check which APIs are available.
+
 ## Draw your first board in React
 
 If your React 19 app already uses Design, keep its installed version and skip to the component below. To add Design to an app for the first time:
@@ -1110,3 +1115,10 @@ unique. The ID `workspace` belongs to the mount configuration.
 Design keeps its native rectangle and oval geometry and field validation.
 Use the existing `extensions` catalog for schemas, inspector templates and
 feature policy. Named connection ports are specific to Whiteboard.
+
+## Repository integration
+
+For a complete editor, use this package's native or React entry. Its typed
+extension helpers use the same native definitions as SDK Components. Use
+the shared React canvas only when you want to supply your own tool session.
+Check the installed package version before using repository examples.

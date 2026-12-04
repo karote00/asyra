@@ -1,3 +1,4 @@
+import type { PublicKey } from './generated/api.js'
 import type { EditorFactory, EditorShortcuts } from './workspace-host.js'
 export type { EditorShortcuts, ShortcutHandler } from './workspace-host.js'
 import type {
@@ -75,8 +76,8 @@ export type BoardOptions<
 export type BoardEditor<
   N extends readonly NodeDefinition[] = readonly NodeDefinition[]
 > = Omit<
-  EmbeddedEditor,
-  'createNode' | 'updateFields' | 'getNode' | 'create' | 'update'
+  Pick<EmbeddedEditor, PublicKey | 'destroy' | 'updateUI'>,
+  'create' | 'update'
 > &
   EditorShortcuts &
   CustomEditor<BoardEditor<N>> & {

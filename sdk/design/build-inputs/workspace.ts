@@ -1,5 +1,5 @@
 import { mount as mountApp } from '@asyra/asyra-design/workspace'
-import { createCanvas } from '@asyra/canvas'
+import { createCanvas } from '@asyra/sdk-components'
 
 type Options = Parameters<typeof mountApp>[0]
 

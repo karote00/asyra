@@ -268,6 +268,22 @@ for (const width of [1440, 390]) {
     await section.screenshot({
       path: testInfo.outputPath(`entry-${width}.png`)
     })
+    await section
+      .getByRole('link', { name: 'compare CLI, SDK and React options' })
+      .click()
+    await expect(page).toHaveURL(/\/docs#choose-an-integration$/)
+    await expect(page.locator('#choose-an-integration')).toBeVisible()
+    const components = page.getByRole('link', {
+      name: 'SDK Components',
+      exact: true
+    })
+
+    await expect(components).toHaveAttribute(
+      'href',
+      'https://github.com/karote00/asyra/blob/main/sdk/sdk-components/README.md'
+    )
+    await expect(components).toHaveAttribute('target', '_blank')
+    await page.goBack()
     await section.getByRole('link', { name: 'Try the whiteboard' }).click()
     await expect(page).toHaveURL(/\/docs#embed-the-whiteboard-sdk$/)
     await expect(

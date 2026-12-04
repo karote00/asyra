@@ -86,6 +86,20 @@ const TEMPLATE_LICENSE = config.license
   ? path.resolve(config.license)
   : undefined
 
+if (config.editor) {
+  const bin = path.resolve(CONFIGURED_DEST_DIR, '../bin/index.js')
+  const cli = fs.readFileSync('scripts/create-editor-app.mjs', 'utf8')
+
+  if (CHECK) {
+    if (!fs.existsSync(bin) || fs.readFileSync(bin, 'utf8') !== cli) {
+      throw new Error('Generated CLI is stale for ' + APP_NAME)
+    }
+  } else {
+    fse.ensureDirSync(path.dirname(bin))
+    fs.writeFileSync(bin, cli, { mode: 0o755 })
+  }
+}
+
 if (CHECK) {
   process.on('exit', () => {
     fse.removeSync(CHECK_DIRECTORY)
@@ -120,6 +134,20 @@ if (VERBOSE) {
 fse.copySync(SRC_DIR, DEST_DIR, {
   filter: (src) => {
     const relPath = path.relative(SRC_DIR, src)
+
+    if (
+      config.editor &&
+      [
+        '.local',
+        'node_modules',
+        'dist',
+        '.turbo',
+        'test-results',
+        'playwright-report'
+      ].includes(relPath)
+    ) {
+      return false
+    }
 
     if (relPath === 'CHANGELOG.md') {
       return false

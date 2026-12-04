@@ -1,10 +1,11 @@
 # Tool Specification
 
-Status: Common contracts, finite composition/library and embedded Design integration are implemented. Current staged guidance and verification work remains tracked in the plan.
+Status: Common contracts, finite composition/library and embedded Design integration are implemented.
 
 This specification is owned by `@asyra/ai-agent-runtime` and applies equally to
-primitive and composed tools. The remaining implementation is tracked by the
-[Reusable Tool Composition plan](../../docs/ai/framework/plans/reusable-tool-composition-plan.md).
+primitive and composed tools. The completed
+[Reusable Tool Composition plan](../../docs/ai/framework/plans/completed/reusable-tool-composition-plan.md)
+records the implementation and verification.
 Exported types and formal tests are the authority for the implemented foundation.
 The model-acquisition section applies to the host integration. Runtime owns generic
 registered-tool contracts. Design exposes purpose discovery through

@@ -27,7 +27,8 @@ const dedicatedE2ERoots = [
   'apps/asyra-office/e2e/',
   'apps/asyra-whiteboard/e2e/',
   'apps/starter-app/e2e/',
-  'create-app/asyra-design/template/e2e/'
+  'create-app/asyra-design/template/e2e/',
+  'create-app/asyra-whiteboard/template/e2e/'
 ]
 
 const testFilePattern = /\.(?:test|spec)\.(?:[cm]?js|[cm]?ts|jsx|tsx)$/
@@ -80,6 +81,7 @@ test('placement checks exclude linked checkouts while retaining maintained sourc
     'packages/example/src/misplaced.test.ts',
     'packages/example/src/__tests__/valid.test.ts',
     'apps/starter-app/e2e/valid.spec.ts',
+    'create-app/asyra-whiteboard/template/e2e/valid.spec.ts',
     'apps/asyra-whiteboard/e2e/valid.spec.ts',
     'apps/asyra-whiteboard/src/misplaced.test.ts',
     'create-app/asyra-design/template/src/misplaced.test.ts'

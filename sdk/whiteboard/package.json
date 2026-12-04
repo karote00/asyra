@@ -36,7 +36,8 @@
   },
   "devDependencies": {
     "@asyra/asyra-whiteboard": "workspace:*",
-    "@asyra/canvas": "workspace:*",
+    "@asyra/core": "workspace:*",
+    "@asyra/sdk-components": "workspace:*",
     "@types/react": "^19.2.18",
     "typescript": "^5.7.2",
     "vite": "^6.4.4"

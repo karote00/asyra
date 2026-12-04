@@ -5,7 +5,7 @@ import { withConsumer } from './packed-consumer.mjs'
 
 test('packed Design submits later edits before navigation while an earlier save is unacknowledged', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       const open = () =>
@@ -63,7 +63,7 @@ test('packed Design submits later edits before navigation while an earlier save 
 
 test('packed Design isolates save subscriptions when a sidebar replaces or releases a listener', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       const actual = await page.evaluate(async () => {

@@ -4,7 +4,7 @@ import { expect } from '@playwright/test'
 import { withConsumer } from './packed-consumer.mjs'
 
 const packages = [
-  'sdk/canvas',
+  'sdk/sdk-components',
   'sdk/design',
   'node_modules/react',
   'node_modules/react-dom',

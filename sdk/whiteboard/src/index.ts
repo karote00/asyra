@@ -1,6 +1,8 @@
+import { bindApi, subscriptions as observations } from './generated/api.js'
 import { createEditorBindings } from './workspace-host.js'
 import { openWorkspace } from './workspace.js'
 import {
+  defineNode as node,
   defineTool as tool,
   defineAction as action,
   defineExtension as extension
@@ -26,51 +28,10 @@ import type { Tool } from './runtime.js'
 export function defineNode<
   const D extends NodeDefinition & { render?: NodeView['render'] }
 >(definition: D) {
-  return definition
+  return node(definition)
 }
 
 const occupied = new WeakSet<HTMLElement>()
-const methods = [
-  'create',
-  'update',
-  'remove',
-  'select',
-  'group',
-  'ungroup',
-  'copy',
-  'paste',
-  'rename',
-  'setTool',
-  'getToolShortcuts',
-  'getViewport',
-  'getVisibleNodes',
-  'getIds',
-  'getSelection',
-  'getInspectorValue',
-  'getTool',
-  'getTitle',
-  'getSaveStatus',
-  'getReadOnly',
-  'setReadOnly',
-  'applyPublication',
-  'getDocument',
-  'exportPng',
-  'insertImage',
-  'undo',
-  'redo',
-  'flush'
-] as const satisfies readonly (keyof EmbeddedEditor)[]
-const observations = [
-  'observeViewport',
-  'observeNode',
-  'observeIds',
-  'observeSelection',
-  'observeInspectorValue',
-  'observeTitle',
-  'observeSaveStatus',
-  'observeTool',
-  'subscribeDocument'
-] as const satisfies readonly (keyof EmbeddedEditor)[]
 
 /** Mount one isolated editor. Give the attached container a nonzero height. */
 export async function createBoard<
@@ -242,10 +203,7 @@ export async function createBoard<
 
   Object.defineProperty(api, 'signal', { value: lifetime.signal })
 
-  for (const method of methods) {
-    api[method] = (...args: unknown[]) =>
-      (current()[method] as (...values: unknown[]) => unknown)(...args)
-  }
+  Object.assign(api, bindApi(current))
 
   for (const method of observations) {
     api[method] = (...args: unknown[]) => {

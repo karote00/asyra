@@ -2,3 +2,9 @@
 /.yarn/releases/*    binary
 /.yarn/plugins/**/*  binary
 /.pnp.*              binary linguist-generated
+
+# Review the App and generator sources. The packed CLI tests verify their copies.
+/create-app/asyra-design/template/** linguist-generated
+/create-app/asyra-whiteboard/template/** linguist-generated
+/create-app/asyra-design/bin/index.js linguist-generated
+/create-app/asyra-whiteboard/bin/index.js linguist-generated

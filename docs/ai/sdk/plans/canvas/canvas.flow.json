@@ -31,7 +31,7 @@
           "sdk/design/FEATURES.md"
         ],
         "implementationRefs": [
-          "sdk/canvas/**",
+          "sdk/sdk-components/**",
           "fixtures/canvas/**",
           "packages/core/src/core.ts",
           "packages/render/src/renderer.ts",
@@ -43,11 +43,11 @@
           "packages/feature-system/src/core/feature-registry.ts",
           "packages/feature-system/src/core/feature.ts",
           "packages/persistence/src/providers/**",
-          "apps/asyra-design/sdk-types.mjs",
+          "sdk/design/build-inputs/sdk-types.mjs",
           "packages/design-system/src/components/ColorPicker/**",
           "packages/design-system/src/components/ContextMenu/ContextMenu.tsx",
           "packages/design-system/src/components/Input/Input.tsx",
-          "sdk/shared",
+          "sdk/sdk-components/src/shared",
           "scripts/sdk-workspace-build.mjs",
           "scripts/sdk-workspace-host.mjs",
           "fixtures/canvas/__tests__/customization.test.mjs",

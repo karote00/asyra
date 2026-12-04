@@ -257,8 +257,15 @@ export function HomeResources() {
                 Design App CLI
               </h3>
               <p className="pt-3 text-base leading-relaxed">
-                Create a standalone copy of Asyra Design. Edit its tools, panels
-                and workflows in your own repository.
+                Create a standalone copy of Asyra Design. Edit tools and panels
+                in your repository or{' '}
+                <a
+                  className="underline underline-offset-4"
+                  href="/docs#choose-an-integration"
+                >
+                  compare CLI, SDK and React options
+                </a>
+                .
               </p>
               <a
                 data-site-cta=""

@@ -24,19 +24,19 @@
     },
     {
       "id": "overview",
-      "pageSha256": "2c37e9b6cfe07d3447e19b5b2fdc3f3e4199fc5128b9a435dc1b8b65bbfb4f88",
+      "pageSha256": "95d20781d0bd20880a47f8123e09b1ddc32f69deb3706370e49d98223f5175f6",
       "sources": [
         {
           "path": "sdk/design/README.md",
-          "sha256": "65a28de92ae1f596d66bbd08f0d7b758a504017b911ff1269b2a8b5ab4170fdc"
+          "sha256": "10b5063f87d33a87ccfc1aa10206aa664582806b121b9b38fc4d204c13031e62"
         },
         {
           "path": "sdk/design/package.json",
-          "sha256": "f582a613b800037c464922d33c5e45885b8cf3373ba71606a32a32d9c50d7a3b"
+          "sha256": "3be9ccc73dc2545675038cf9c6067254a2044bff8b8d5661d76cffff58937ff0"
         },
         {
           "path": "sdk/whiteboard/README.md",
-          "sha256": "b3d14a09983178c5ddff0146ab885d24b8c9f735883ba971091dae0c940244c2"
+          "sha256": "80faaffde812d189ee653820983e367b2719bd963e9e31096563ff987a81bf6e"
         },
         {
           "path": "sdk/whiteboard/examples/AI_BRIEF.md",
@@ -58,7 +58,7 @@
       "sources": [
         {
           "path": "create-app/asyra-design/package.json",
-          "sha256": "ac3ceab786d6401f4ae761ccc529f2f9c0fe2c862852cbec7cfb7b4c19c3dfa5"
+          "sha256": "712dc58943993a7b076c5a4960057336e562b65b4be3c74215a74320fe9c8199"
         },
         {
           "path": "create-app/asyra-design/template/README.md",
@@ -76,7 +76,7 @@
         },
         {
           "path": "sdk/design/README.md",
-          "sha256": "65a28de92ae1f596d66bbd08f0d7b758a504017b911ff1269b2a8b5ab4170fdc"
+          "sha256": "10b5063f87d33a87ccfc1aa10206aa664582806b121b9b38fc4d204c13031e62"
         }
       ]
     },
@@ -410,7 +410,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -420,7 +420,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -430,7 +430,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -440,7 +440,7 @@
       "sources": [
         {
           "path": "create-app/asyra-design/package.json",
-          "sha256": "ac3ceab786d6401f4ae761ccc529f2f9c0fe2c862852cbec7cfb7b4c19c3dfa5"
+          "sha256": "712dc58943993a7b076c5a4960057336e562b65b4be3c74215a74320fe9c8199"
         },
         {
           "path": "create-app/asyra-design/template/README.md",
@@ -454,7 +454,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -464,7 +464,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -474,7 +474,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -484,7 +484,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/rules/release-update-guidance.md",
-          "sha256": "86928219ff6f7bf576be07f6d0a4a12944bc58587be491cf558735a401c983a7"
+          "sha256": "f5949fbc2bccf1fdfa21b3a038809f2a5545d9ea5e3128144ba6ba24005e6583"
         }
       ]
     },
@@ -926,7 +926,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "0304e5bc19b3c83eb27afaada05f4ae0fecb8ea9c374e917f2905ff8a82499a9"
+          "sha256": "ac76b3fa2d3f2cda61d13df90857e3cfa352d81f320dfc035da437cb7e634096"
         }
       ]
     },

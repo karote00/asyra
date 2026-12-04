@@ -181,6 +181,12 @@ const pluginIdentityOwners = new Set([
 ])
 
 // The public Design component is exported to applications under this name.
+const canvasComponentName = toDisplayName(repositoryBrand) + 'Canvas'
+const canvasComponentOwners = new Set([
+  'sdk/sdk-components/src/react.ts',
+  'fixtures/canvas/standalone-react.js'
+])
+
 const designComponentOwners = new Set([
   'sdk/design/src/react.ts',
   'fixtures/canvas/examples/DesignBoard.tsx'
@@ -208,6 +214,13 @@ const isAllowedPublicIdentity = (token, line, filePath) => {
     if (withoutOrigin !== line && !withoutOrigin.match(brandedTokenPattern)) {
       return true
     }
+  }
+
+  if (
+    token === canvasComponentName &&
+    canvasComponentOwners.has(relativePath)
+  ) {
+    return true
   }
 
   if (
@@ -349,6 +362,23 @@ test('the official domain is URL data only in its deployment owners', () => {
     ),
     false
   )
+})
+
+test('the public canvas identity stays with the React export and its consumer', () => {
+  for (const file of [
+    ...canvasComponentOwners,
+    'packages/core/src/core.ts',
+    'sdk/sdk-components/src/canvas.ts'
+  ]) {
+    assert.equal(
+      isAllowedPublicIdentity(
+        canvasComponentName,
+        canvasComponentName,
+        path.join(repositoryRoot, file)
+      ),
+      canvasComponentOwners.has(file)
+    )
+  }
 })
 
 test('the public Design component identity stays with its exports and consumer', () => {
@@ -605,7 +635,15 @@ test('Public-facing surfaces preserve the official project identities', () => {
     cliReadme,
     new RegExp(`\\*\\*${referenceAppDisplayName}\\*\\*`, 'u')
   )
-  assert.match(cliSource, new RegExp(referenceAppDisplayName, 'u'))
+  const cliManifest = JSON.parse(
+    fs.readFileSync(
+      path.join(repositoryRoot, 'create-app/asyra-design/package.json'),
+      'utf8'
+    )
+  )
+
+  assert.equal(cliManifest.editor.title, referenceAppDisplayName)
+  assert.match(cliSource, /product\.title/u)
   assert.match(
     templateReadme,
     new RegExp(`^# ${referenceAppDisplayName}`, 'mu')

@@ -1,54 +1,37 @@
 'use client'
+import { createReactAdapter } from './react-adapter.js'
+import { observeSelection } from './generated/api.js'
+import type { BoardEditor, NodeDefinition } from './types.js'
 
-import {
-  createContext,
-  createElement,
-  useCallback,
-  useContext,
-  useRef,
-  useState,
-  type ReactNode
-} from 'react'
-import type { BoardEditor } from './types.js'
+export const adapter = createReactAdapter<
+  BoardEditor,
+  BoardEditor,
+  Omit<NodeDefinition, 'id' | 'fields' | 'name'>
+>(
+  {
+    provider: 'BoardEditorProvider',
+    hook: 'useBoardEditor',
 
-type Bind = (editor: BoardEditor) => void
-export const Binding = createContext<Bind | null>(null)
-const Editor = createContext<BoardEditor | null | undefined>(undefined)
+    current: (editor) => editor,
 
-/** Scope sibling host controls to one mounted board. */
-export function BoardEditorProvider({ children }: { children?: ReactNode }) {
-  const active = useRef<BoardEditor | null>(null)
-  const [editor, setEditor] = useState<BoardEditor | null>(null)
-  const bind = useCallback<Bind>((next) => {
-    if (active.current) {
-      throw new Error('Mount one board per BoardEditorProvider')
+    listen(editor, _notify, release) {
+      editor.signal.throwIfAborted()
+      editor.signal.addEventListener('abort', release, { once: true })
+
+      return () => editor.signal.removeEventListener('abort', release)
     }
+  },
+  observeSelection,
+  (editor) => editor.signal
+)
+const {
+  Context: Binding,
+  Provider: BoardEditorProvider,
+  useEditor
+} = adapter.provider
 
-    active.current = next
-    setEditor(next)
-    next.signal.addEventListener(
-      'abort',
-      () => {
-        active.current = null
-        setEditor(null)
-      },
-      { once: true }
-    )
-  }, [])
-
-  return createElement(
-    Binding.Provider,
-    { value: bind },
-    createElement(Editor.Provider, { value: editor }, children)
-  )
-}
+export { Binding, BoardEditorProvider }
 
 export function useBoardEditor(): BoardEditor | null {
-  const editor = useContext(Editor)
-
-  if (editor === undefined) {
-    throw new Error('Wrap this control in a BoardEditorProvider')
-  }
-
-  return editor
+  return useEditor()
 }

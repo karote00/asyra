@@ -109,7 +109,6 @@
     ]
   },
   "exports": {
-    "./sdk-build": "./sdk-build.mjs",
     "./workspace": "./src/workspace.tsx"
   }
 }

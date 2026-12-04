@@ -180,7 +180,7 @@ __metadata:
     "@types/node": "npm:^16.18.121"
     "@types/react": "npm:^19.2.18"
     "@types/react-dom": "npm:^19.2.5"
-    next: "npm:16.4.1"
+    next: "npm:16.4.6"
     react: "npm:19.2.8"
     react-dom: "npm:19.2.8"
     shiki: "npm:^4.4.3"
@@ -218,11 +218,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@asyra/asyra-sim@workspace:apps/asyra-sim"
   dependencies:
-    "@asyra/canvas": "workspace:*"
     "@asyra/core": "workspace:*"
     "@asyra/preset": "workspace:*"
     "@asyra/render": "workspace:*"
     "@asyra/render-engine": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
     "@asyra/simulation": "workspace:*"
     "@asyra/utils": "workspace:*"
     "@playwright/test": "npm:^1.62.1"
@@ -252,6 +252,7 @@ __metadata:
     "@asyra/core": "workspace:*"
     "@asyra/preset": "workspace:*"
     "@asyra/utils": "workspace:*"
+    "@playwright/test": "npm:^1.62.1"
     "@tailwindcss/vite": "npm:^4.3.3"
     "@types/node": "npm:^24.13.3"
     "@types/react": "npm:^19.2.18"
@@ -263,14 +264,6 @@ __metadata:
     typescript: "npm:^5.7.2"
     vite: "npm:^6.4.4"
     vitest: "npm:^3.2.6"
-  languageName: unknown
-  linkType: soft
-
-"@asyra/canvas@workspace:*, @asyra/canvas@workspace:sdk/canvas":
-  version: 0.0.0-use.local
-  resolution: "@asyra/canvas@workspace:sdk/canvas"
-  dependencies:
-    typescript: "npm:^5.7.2"
   languageName: unknown
   linkType: soft
 
@@ -352,10 +345,10 @@ __metadata:
   resolution: "@asyra/design@workspace:sdk/design"
   dependencies:
     "@asyra/asyra-design": "workspace:*"
-    "@asyra/canvas": "workspace:*"
     "@asyra/core": "workspace:*"
     "@asyra/persistence": "workspace:*"
     "@asyra/preset": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
     "@types/react": "npm:^19.2.18"
     typescript: "npm:^5.7.2"
     vite: "npm:^6.4.4"
@@ -556,6 +549,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@asyra/sdk-components@workspace:*, @asyra/sdk-components@workspace:sdk/sdk-components":
+  version: 0.0.0-use.local
+  resolution: "@asyra/sdk-components@workspace:sdk/sdk-components"
+  dependencies:
+    "@types/react": "npm:^19.2.18"
+    typescript: "npm:^5.7.2"
+  peerDependencies:
+    react: ^19.0.0
+    react-dom: ^19.0.0
+  peerDependenciesMeta:
+    react:
+      optional: true
+    react-dom:
+      optional: true
+  languageName: unknown
+  linkType: soft
+
 "@asyra/selection@workspace:*, @asyra/selection@workspace:packages/selection":
   version: 0.0.0-use.local
   resolution: "@asyra/selection@workspace:packages/selection"
@@ -571,10 +581,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@asyra/simulation@workspace:sdk/simulation"
   dependencies:
-    "@asyra/canvas": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
     typescript: "npm:^5.7.2"
   peerDependencies:
-    "@asyra/canvas": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -642,7 +652,8 @@ __metadata:
   resolution: "@asyra/whiteboard@workspace:sdk/whiteboard"
   dependencies:
     "@asyra/asyra-whiteboard": "workspace:*"
-    "@asyra/canvas": "workspace:*"
+    "@asyra/core": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
     "@types/react": "npm:^19.2.18"
     typescript: "npm:^5.7.2"
     vite: "npm:^6.4.4"
@@ -2642,65 +2653,65 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@next/env@npm:16.4.1":
-  version: 16.4.1
-  resolution: "@next/env@npm:16.4.1"
-  checksum: 10c0/cfb055383e1afc530c3114543c43efee24d168f9be5b0d541e5045fe7a56dbfd76b2c288397e9bb73aacbd5023bc3847ee11aef5e5f149eb66e126480b09c62e
+"@next/env@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/env@npm:16.4.6"
+  checksum: 10c0/250195b2e55869e2dd3178e0445e8933f6a0919dd305eb4e64d68e55e426bc56b0612eb91a602d4d7bc15e8aedcc31dd93b9993d7d790bf3ad5f89f61fbebe97
   languageName: node
   linkType: hard
 
-"@next/swc-darwin-arm64@npm:16.4.1":
-  version: 16.4.1
-  resolution: "@next/swc-darwin-arm64@npm:16.4.1"
+"@next/swc-darwin-arm64@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-darwin-arm64@npm:16.4.6"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@next/swc-darwin-x64@npm:16.4.1":
-  version: 16.4.1
-  resolution: "@next/swc-darwin-x64@npm:16.4.1"
+"@next/swc-darwin-x64@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-darwin-x64@npm:16.4.6"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@next/swc-linux-arm64-gnu@npm:16.4.1":
-  version: 16.4.1
-  resolution: "@next/swc-linux-arm64-gnu@npm:16.4.1"
+"@next/swc-linux-arm64-gnu@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-arm64-gnu@npm:16.4.6"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@next/swc-linux-arm64-musl@npm:16.4.1":
-  version: 16.4.1
-  resolution: "@next/swc-linux-arm64-musl@npm:16.4.1"
+"@next/swc-linux-arm64-musl@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-arm64-musl@npm:16.4.6"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@next/swc-linux-x64-gnu@npm:16.4.1":
-  version: 16.4.1
-  resolution: "@next/swc-linux-x64-gnu@npm:16.4.1"
+"@next/swc-linux-x64-gnu@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-x64-gnu@npm:16.4.6"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@next/swc-linux-x64-musl@npm:16.4.1":
-  version: 16.4.1
-  resolution: "@next/swc-linux-x64-musl@npm:16.4.1"
+"@next/swc-linux-x64-musl@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-linux-x64-musl@npm:16.4.6"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@next/swc-win32-arm64-msvc@npm:16.4.1":
-  version: 16.4.1
-  resolution: "@next/swc-win32-arm64-msvc@npm:16.4.1"
+"@next/swc-win32-arm64-msvc@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-win32-arm64-msvc@npm:16.4.6"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@next/swc-win32-x64-msvc@npm:16.4.1":
-  version: 16.4.1
-  resolution: "@next/swc-win32-x64-msvc@npm:16.4.1"
+"@next/swc-win32-x64-msvc@npm:16.4.6":
+  version: 16.4.6
+  resolution: "@next/swc-win32-x64-msvc@npm:16.4.6"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -5622,6 +5633,16 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"create-asyra-whiteboard-app@workspace:create-app/asyra-whiteboard":
+  version: 0.0.0-use.local
+  resolution: "create-asyra-whiteboard-app@workspace:create-app/asyra-whiteboard"
+  dependencies:
+    inquirer: "npm:^14.2.0"
+  bin:
+    create-asyra-whiteboard: ./bin/index.js
+  languageName: unknown
+  linkType: soft
+
 "cross-spawn@npm:^7.0.5, cross-spawn@npm:^7.0.6":
   version: 7.0.6
   resolution: "cross-spawn@npm:7.0.6"
@@ -8289,19 +8310,19 @@ __metadata:
   languageName: node
   linkType: hard
 
-"next@npm:16.4.1":
-  version: 16.4.1
-  resolution: "next@npm:16.4.1"
+"next@npm:16.4.6":
+  version: 16.4.6
+  resolution: "next@npm:16.4.6"
   dependencies:
-    "@next/env": "npm:16.4.1"
-    "@next/swc-darwin-arm64": "npm:16.4.1"
-    "@next/swc-darwin-x64": "npm:16.4.1"
-    "@next/swc-linux-arm64-gnu": "npm:16.4.1"
-    "@next/swc-linux-arm64-musl": "npm:16.4.1"
-    "@next/swc-linux-x64-gnu": "npm:16.4.1"
-    "@next/swc-linux-x64-musl": "npm:16.4.1"
-    "@next/swc-win32-arm64-msvc": "npm:16.4.1"
-    "@next/swc-win32-x64-msvc": "npm:16.4.1"
+    "@next/env": "npm:16.4.6"
+    "@next/swc-darwin-arm64": "npm:16.4.6"
+    "@next/swc-darwin-x64": "npm:16.4.6"
+    "@next/swc-linux-arm64-gnu": "npm:16.4.6"
+    "@next/swc-linux-arm64-musl": "npm:16.4.6"
+    "@next/swc-linux-x64-gnu": "npm:16.4.6"
+    "@next/swc-linux-x64-musl": "npm:16.4.6"
+    "@next/swc-win32-arm64-msvc": "npm:16.4.6"
+    "@next/swc-win32-x64-msvc": "npm:16.4.6"
     "@swc/helpers": "npm:0.5.23"
     baseline-browser-mapping: "npm:^2.9.19"
     caniuse-lite: "npm:^1.0.30001579"
@@ -8345,7 +8366,7 @@ __metadata:
       optional: true
   bin:
     next: dist/bin/next
-  checksum: 10c0/9ad2634e8617c087296f33440b30efd4c7a62e1911bdf64d873160c97abbfd52b7540d635e6b517aaa9af153396c9ab61f2cf4425ed0a4a197dcbb566e5f1a87
+  checksum: 10c0/c387dabdbe5f796afd67fe1cafb9c29ce5e1952335c5df730b04c3b6e2ffaba0837e36ca2b075a6d33bccd6bfb39cf4dc3f35f7fd61dbdfd0b365265fab742c4
   languageName: node
   linkType: hard
 

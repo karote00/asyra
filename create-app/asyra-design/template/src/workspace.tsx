@@ -1,3 +1,5 @@
+import { toolKeys } from './toolbar/tool-button'
+import { bindWorkspaceContainer } from './workspace/dom'
 import { WorkspaceLayoutContext } from './workspace/ui-parts'
 import { InspectorTemplates } from './properties/inspector-template'
 import type { ContextType } from 'react'
@@ -68,6 +70,7 @@ function createShape(type: 'rect' | 'oval', { x, y, width, height }: Bounds) {
 }
 
 interface WorkspaceOptions {
+  container: HTMLElement
   nodes?: readonly { id: string; node: WorkspaceNode }[]
   surface: RenderSession['surface']
   document?: RenderSession['document']
@@ -106,9 +109,8 @@ export function mount(options: WorkspaceOptions) {
     }
   }
 
-  const root = createRoot(
-    document.body.appendChild(document.createElement('div'))
-  )
+  const releaseContainer = bindWorkspaceContainer(options.container)
+  const root = createRoot(options.container)
 
   const reset = async () => {
     featureEnabled('reset', 'reject')
@@ -119,7 +121,10 @@ export function mount(options: WorkspaceOptions) {
     await options.reopen()
   }
 
-  const inspector = createInspectorRows(options.inspectorRefs ?? {})
+  const inspector = createInspectorRows(
+    options.inspectorRefs ?? {},
+    options.container.getRootNode() as ShadowRoot
+  )
 
   let cancel!: (error: Error) => void
   let presentation: Pick<WorkspaceOptions, 'hideUI' | 'panels' | 'toolbar'> =
@@ -171,6 +176,28 @@ export function mount(options: WorkspaceOptions) {
   const common = createCommonSession(lifetime.signal)
 
   return {
+    toolKeys: toolKeys(),
+
+    nodePose(id: string) {
+      const metadata = core.getElementMetadata(id)
+
+      if (!metadata || metadata.visible === false) {
+        return
+      }
+
+      const origin = core.elementLocalToWorkspace(id, { x: 0, y: 0 })
+      const axis = core.elementLocalToWorkspace(id, { x: 1, y: 0 })
+
+      if (!origin || !axis) {
+        return
+      }
+
+      return {
+        ...origin,
+        rotation: Math.atan2(axis.y - origin.y, axis.x - origin.x)
+      }
+    },
+
     createNode(
       type: string,
       { x, y, width, height }: Bounds,
@@ -289,6 +316,7 @@ export function mount(options: WorkspaceOptions) {
         lifetime.abort()
         cancel(new Error('Design workspace closed during startup'))
         root.unmount()
+        releaseContainer()
         closing = options.surface.destroy()
       }
 

@@ -35,7 +35,9 @@ export async function withConsumer(
 
     if (path.dirname(dir) === path.join(root, 'sdk')) {
       const manifest = readJson(path.join(dir, 'package.json'))
-      const canvas = readJson(path.join(root, 'sdk/canvas/package.json'))
+      const canvas = readJson(
+        path.join(root, 'sdk/sdk-components/package.json')
+      )
 
       packSource = path.join(cwd, 'stage', path.basename(dir))
       stageSdkPackage(dir, packSource, {
@@ -204,7 +206,7 @@ export async function withConsumer(
   await writeFile(
     path.join(cwd, 'consumer.ts'),
     [
-      "import { createCanvas } from '@asyra/canvas'",
+      "import { createCanvas } from '@asyra/sdk-components'",
       "export const surface = createCanvas(document.createElement('canvas'))",
       ...(packages.includes('sdk/simulation')
         ? [

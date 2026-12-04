@@ -32,5 +32,9 @@
     "whiteboard",
     "typescript",
     "react"
-  ]
+  ],
+  "editor": {
+    "title": "Asyra Design",
+    "url": "http://localhost:3000/?fileId=my-design"
+  }
 }

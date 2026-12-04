@@ -135,7 +135,7 @@ test('standalone Skill offers SDK routes and ships their matching guides and ver
   assert.ok(instructions.includes('](references/sdk/README.md)'))
   const overview = read(destination, 'references/sdk/README.md')
 
-  for (const sdk of ['design', 'canvas', 'simulation', 'whiteboard']) {
+  for (const sdk of ['design', 'sdk-components', 'simulation', 'whiteboard']) {
     const guide = `sdk/${sdk}/README.md`
     const manifest = JSON.parse(read(ROOT, `sdk/${sdk}/package.json`))
 

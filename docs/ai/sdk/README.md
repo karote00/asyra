@@ -116,8 +116,55 @@ separate authorized operation; this implementation does not publish anything.
 ## Shared extension ownership
 
 Both container facades compile the same command, presentation and node-view
-sources in `sdk/shared`. The workspace provides the active Input System,
+sources in `sdk/sdk-components/src/shared`. The workspace provides the active Input System,
 schema, geometry and edit commands. Installation is scoped to an editor.
 Document replacement reattaches the view without creating a second command
 registry. Verify the guide examples and lifecycle via the
 [shared consumer tests](../../../fixtures/canvas/__tests__/customization.test.mjs).
+
+## Delivering an App
+
+Follow the [App delivery plan](plans/app-delivery/README.md) when adding a product.
+Start with the App workspace. The standalone shell and the SDK use that same
+workspace. Keep public editing policies in the App and use Framework or Preset
+owners for reusable behavior. No editor depends on a CLI project at runtime.
+
+- Source projects use the product's release config and CLI package metadata.
+  Run `node scripts/release-template.js --prod=asyra-whiteboard` or substitute
+  `asyra-design`. Check the result with the same command and `--check`. Edit the
+  shared CLI in `scripts/create-editor-app.mjs`. Regenerate both products after
+  a shared change. The editable project consumes versioned packages and excludes
+  local state. Only the App workspace export belongs in the source project.
+- Put the App Definition in the product SDK's `app.definition.mjs`. Resolve
+  the App's `./workspace` export. Supply runtime identity, entry, type inputs,
+  validation hooks and explicit public commands, queries and subscriptions.
+  Reserve handwritten names in `api.custom` to reject conflicts with generated methods.
+  The selection method and optional key drive the adapter's subscription.
+  The Design and Whiteboard definitions are working examples.
+- `scripts/sdk-editor-package.mjs` projects handwritten sources into a fresh
+  temporary build. `scripts/sdk-generate.mjs` writes only its reserved
+  `src/generated/api.ts`. Handwritten modules import `./generated/api.js`.
+  A pre-existing generated directory fails the build. Never edit dist or
+  commit generated bindings. Successful compilation and product checks
+  replace dist, including dist/generated. New App methods stay private until
+  listed. A deleted or renamed method must also leave the definition.
+- Implement mount, teardown, permissions, reset, persistence and subscription
+  renewal in the product. Generated methods resolve the current session on
+  every call. The shared native definitions live in @asyra/sdk-components.
+  Each editor package stages the compiled shared modules for local imports.
+  Whiteboard bundles its canvas binding. Design also accepts borrowed surfaces.
+- Create one `createReactAdapter` per product. Provide the host lifecycle,
+  generated selection observer and optional lifetime signal. Translate node
+  schemas into product options and connect the product mount callback.
+  The factory supplies the provider, controls, selection hook and scoped JSX.
+  Keep React dependencies on the React entry. Other adapters can consume
+  the native definitions independently.
+
+Run `yarn test:editor-delivery` for packed CLI generation, local package
+installation, type checks and production previews in Chrome. This exercises the current
+Framework without publishing. For an SDK change build the affected product,
+then run `node scripts/sdk-api-diff.mjs BASELINE_SDK CANDIDATE_SDK` on two
+built package directories. Exit code 1 requires review of changed exports or
+reachable declaration files. This compares declaration text after parsing.
+It cannot establish semantic compatibility. Run installed browser tests too.
+For shared changes verify both SDKs and mixed editors on the same page.

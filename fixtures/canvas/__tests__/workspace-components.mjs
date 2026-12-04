@@ -3,7 +3,7 @@ import test from 'node:test'
 import { expect } from '@playwright/test'
 import { withConsumer } from './packed-consumer.mjs'
 
-const design = ['sdk/canvas', 'sdk/design']
+const design = ['sdk/sdk-components', 'sdk/design']
 
 test('packed Design JavaScript places and composes live controls by name', async () => {
   await withConsumer(design, 'workspace.js', async (page) => {

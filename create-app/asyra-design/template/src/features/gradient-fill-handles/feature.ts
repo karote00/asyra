@@ -52,8 +52,7 @@ interface GradientStopDragState extends Record<string, unknown> {
   initialGradient: FillGradientData
   latestGradient: FillGradientData
   geometry: GradientHandleGeometry
-  canvasBounds: DOMRect | null
-  pendingClientPos: PositionData | null
+  pendingCanvasPos: PositionData | null
   rafId: number | null
   isDragging: boolean
   previousSelectedStop: GradientStopState | null
@@ -114,10 +113,9 @@ const getEditableGradientFillState = (snapshot: SystemContextSnapshot) => {
 
 const getHandleHitFromGeometry = (
   geometry: GradientHandleGeometry,
-  clientPos: PositionData,
+  canvasPos: PositionData,
   hitRadius = 9
 ): { handleIndex: 0 | 1 } | null => {
-  const canvasPos = fillApis.getCanvasPositionFromClient(clientPos)
   const hitRadiusSquared = hitRadius * hitRadius
 
   for (const [handleIndex, handlePos] of geometry.canvasHandles.entries()) {
@@ -136,14 +134,13 @@ const getHandleHitFromGeometry = (
 
 const getStopHitFromGeometry = (
   geometry: GradientHandleGeometry,
-  clientPos: PositionData,
+  canvasPos: PositionData,
   hitSize = 16
 ): { stopIndex: number } | null => {
   if (!geometry.fill.gradient) {
     return null
   }
 
-  const canvasPos = fillApis.getCanvasPositionFromClient(clientPos)
   const start = geometry.canvasHandles[0]
   const end = geometry.canvasHandles[1]
 
@@ -188,18 +185,13 @@ const getStopHitFromGeometry = (
 }
 
 /**
- * Compute the stop position (0..1) from a client position projected onto
+ * Compute the stop position (0..1) from a canvas position projected onto
  * the gradient line in canvas space.
  */
-const getStopPositionFromClientPos = (
+const getStopPositionFromCanvasPos = (
   geometry: GradientHandleGeometry,
-  clientPos: PositionData,
-  canvasBounds: DOMRect | null
+  canvasPos: PositionData
 ): number | null => {
-  const canvasPos = fillApis.getCanvasPositionFromClient(
-    clientPos,
-    canvasBounds
-  )
   const start = geometry.canvasHandles[0]
   const end = geometry.canvasHandles[1]
   const dx = end.x - start.x
@@ -308,13 +300,9 @@ const cancelHandleDragUpdate = (state: GradientHandleDragState) => {
 
 const applyStopDragUpdate = (
   state: GradientStopDragState,
-  clientPos: PositionData
+  canvasPos: PositionData
 ) => {
-  const position = getStopPositionFromClientPos(
-    state.geometry,
-    clientPos,
-    state.canvasBounds
-  )
+  const position = getStopPositionFromCanvasPos(state.geometry, canvasPos)
 
   if (position === null) {
     return
@@ -353,18 +341,18 @@ const applyStopDragUpdate = (
 
 const scheduleStopDragUpdate = (
   state: GradientStopDragState,
-  clientPos: PositionData
+  canvasPos: PositionData
 ) => {
-  state.pendingClientPos = clientPos
+  state.pendingCanvasPos = canvasPos
   if (state.rafId !== null) {
     return
   }
 
   state.rafId = requestAnimationFrame(() => {
     state.rafId = null
-    const pending = state.pendingClientPos
+    const pending = state.pendingCanvasPos
 
-    state.pendingClientPos = null
+    state.pendingCanvasPos = null
     if (!pending) {
       return
     }
@@ -379,13 +367,13 @@ const flushStopDragUpdate = (state: GradientStopDragState) => {
     state.rafId = null
   }
 
-  if (!state.pendingClientPos) {
+  if (!state.pendingCanvasPos) {
     return
   }
 
-  const pending = state.pendingClientPos
+  const pending = state.pendingCanvasPos
 
-  state.pendingClientPos = null
+  state.pendingCanvasPos = null
   applyStopDragUpdate(state, pending)
 }
 
@@ -395,7 +383,7 @@ const cancelStopDragUpdate = (state: GradientStopDragState) => {
     state.rafId = null
   }
 
-  state.pendingClientPos = null
+  state.pendingCanvasPos = null
   systemContextApis.setSelectedGradientStop(state.previousSelectedStop)
   systemContextApis.setHoveredGradientStop(state.previousHoveredStop)
   cursorApis.resetCanvasCursor()
@@ -690,8 +678,7 @@ export const dragGradientStopFeature = defineFeature<
         initialGradient: geometry.fill.gradient,
         latestGradient: geometry.fill.gradient,
         geometry,
-        canvasBounds: fillApis.getCanvasBounds(),
-        pendingClientPos: null,
+        pendingCanvasPos: null,
         rafId: null,
         isDragging: false,
         previousSelectedStop,

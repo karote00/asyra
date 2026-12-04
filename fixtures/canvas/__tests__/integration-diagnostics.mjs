@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import { withConsumer } from './packed-consumer.mjs'
 
-const design = ['sdk/canvas', 'sdk/design']
+const design = ['sdk/sdk-components', 'sdk/design']
 const react = [
   ...design,
   'node_modules/react',

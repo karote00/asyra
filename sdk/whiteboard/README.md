@@ -3,7 +3,7 @@
 Embed the Whiteboard App in a browser product. Version **0.1.0**, MIT.
 It includes drawing tools, text, sticky notes, arrows, frames, images, selection,
 Figma-style transform handles, appearance controls, Undo/Redo and local autosave.
-The workspace bundles the Asyra Canvas SDK, runtime and CSS. React is optional.
+The workspace bundles the native canvas binding from SDK Components, runtime and CSS. React is optional.
 Pass an attached, sized HTML container to `createBoard`. The editor mounts its
 own canvas in the host document. No separate Canvas installation is needed.
 
@@ -644,3 +644,10 @@ connections to named perimeter directions. Use
 `resize: { minWidth: 100, minHeight: 50, proportional: true }` for manual
 resize constraints. Polygon rendering, picking and marquee tests share
 the App outline.
+
+## Repository integration
+
+For a complete editor, use this package's native or React entry. Its typed
+extension helpers use the same native definitions as SDK Components. Use
+the shared React canvas only when you want to supply your own tool session.
+Check the installed package version before using repository examples.

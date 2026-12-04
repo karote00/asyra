@@ -257,6 +257,30 @@
           "implementationPaths": [
             "packages/render-engine-pixi/src/pixi-render-engine.ts"
           ]
+        },
+        {
+          "id": "preserve.stroke-join-round",
+          "stepId": "execute-render-engine",
+          "testName": "PixiRenderEngine preserves the engine-neutral round stroke join at the Pixi boundary",
+          "implementationPaths": [
+            "packages/render-engine-pixi/src/pixi-render-engine.ts"
+          ]
+        },
+        {
+          "id": "preserve.stroke-join-bevel",
+          "stepId": "execute-render-engine",
+          "testName": "PixiRenderEngine preserves the engine-neutral bevel stroke join at the Pixi boundary",
+          "implementationPaths": [
+            "packages/render-engine-pixi/src/pixi-render-engine.ts"
+          ]
+        },
+        {
+          "id": "preserve.stroke-join-miter",
+          "stepId": "execute-render-engine",
+          "testName": "PixiRenderEngine preserves the engine-neutral miter stroke join at the Pixi boundary",
+          "implementationPaths": [
+            "packages/render-engine-pixi/src/pixi-render-engine.ts"
+          ]
         }
       ],
       "handoffs": [
@@ -288,7 +312,10 @@
             "navigation.lifecycle",
             "navigation.frame-delivery",
             "preserve.spatial-query-rejection",
-            "preserve.text-resource-mask"
+            "preserve.text-resource-mask",
+            "preserve.stroke-join-round",
+            "preserve.stroke-join-bevel",
+            "preserve.stroke-join-miter"
           ]
         },
         {
@@ -319,7 +346,10 @@
             "navigation.lifecycle",
             "navigation.frame-delivery",
             "preserve.spatial-query-rejection",
-            "preserve.text-resource-mask"
+            "preserve.text-resource-mask",
+            "preserve.stroke-join-round",
+            "preserve.stroke-join-bevel",
+            "preserve.stroke-join-miter"
           ]
         },
         {

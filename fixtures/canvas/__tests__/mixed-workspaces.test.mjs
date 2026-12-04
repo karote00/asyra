@@ -8,7 +8,7 @@ import { root, withConsumer } from './packed-consumer.mjs'
 
 test('one page routes tools and Undo to the focused Design or Whiteboard workspace', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design', 'sdk/whiteboard'],
+    ['sdk/sdk-components', 'sdk/design', 'sdk/whiteboard'],
     'mixed-workspaces.js',
     async (page) => {
       await page.evaluate(async () => {
@@ -78,7 +78,7 @@ test('one page routes tools and Undo to the focused Design or Whiteboard workspa
 
 test('injected factories own history and shortcut removal is scoped and reversible', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design', 'sdk/whiteboard'],
+    ['sdk/sdk-components', 'sdk/design', 'sdk/whiteboard'],
     'injected-workspaces.js',
     async (page) => {
       const depths = () =>
@@ -254,7 +254,7 @@ for (const editor of editors) {
 
 test('focused editor shortcuts replace only the requested chord and survive document changes', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design', 'sdk/whiteboard'],
+    ['sdk/sdk-components', 'sdk/design', 'sdk/whiteboard'],
     'mixed-workspaces.js',
     async (page) => {
       const design = page.getByTestId('canvas-host')

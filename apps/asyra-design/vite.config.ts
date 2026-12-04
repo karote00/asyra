@@ -9,8 +9,8 @@ import { createVTracerMiddleware } from './vtracer-tool-server.mjs'
 import { createActionBatchMiddleware } from './server/action-batch'
 
 const appEnvironment = resolveEnvironment(loadEnvironment())
-const opensBrowser = process.env.E2E_OWN_SERVERS !== '1'
-const browserOpenTarget = opensBrowser ? '/?fileId=my-design' : false
+const ownsTestServer = process.env.E2E_OWN_SERVERS === '1'
+const browserOpenTarget = ownsTestServer ? false : '/?fileId=my-design'
 const enablesE2eDocumentDatabase = process.env.E2E_DOCUMENT_DATABASE === '1'
 
 const createVTracerPlugin = (): Plugin => ({
@@ -70,7 +70,9 @@ export default defineConfig({
   server: {
     host: appEnvironment.viteHost,
     port: appEnvironment.vitePort,
-    open: browserOpenTarget
+    open: browserOpenTarget,
+    // Keep file invalidation for Inspector source mutations without reloading active tests.
+    ...(ownsTestServer ? { hmr: false } : {})
   },
   esbuild: {
     target: 'esnext'

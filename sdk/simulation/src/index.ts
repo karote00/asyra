@@ -1,4 +1,4 @@
-import type { CanvasBinding } from '@asyra/canvas'
+import type { CanvasBinding } from '@asyra/sdk-components'
 import { PlaybackClock } from './playback-clock.js'
 
 export { PlaybackClock }

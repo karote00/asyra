@@ -6,6 +6,13 @@ import { execFileSync } from 'child_process'
 import inquirer from 'inquirer'
 import { fileURLToPath } from 'url'
 
+// Generated from the shared editor CLI source during template preparation.
+const product = JSON.parse(
+  fs.readFileSync(
+    path.join(path.dirname(fileURLToPath(import.meta.url)), '../package.json'),
+    'utf8'
+  )
+).editor
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
@@ -141,6 +148,11 @@ async function main() {
   }
 
   await copyDirRecursive(templateDir, targetDir)
+  fs.copyFileSync(
+    path.join(targetDir, '.env.example'),
+    path.join(targetDir, '.env'),
+    fs.constants.COPYFILE_EXCL
+  )
 
   // 2️⃣ Create .gitignore and .prettierrc (dotfiles are excluded from npm packages by default)
   const gitignoreContent = `# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
@@ -161,6 +173,8 @@ async function main() {
 /dist
 
 # misc
+.env
+.local/
 .DS_Store
 .env.local
 .env.development.local
@@ -211,6 +225,12 @@ yarn-error.log*
   console.log(`📝 Created empty ${lockfileName}`)
 
   // 4️⃣ Install dependencies
+  if (process.argv.includes('--no-install')) {
+    console.log('Project created. Install dependencies before starting.')
+
+    return
+  }
+
   const installArguments = {
     yarn: ['install', '--no-immutable'],
     npm: ['install'],
@@ -254,7 +274,7 @@ yarn-error.log*
     process.exit(1)
   }
 
-  console.log('\n🎉 Asyra Design project is ready!\n')
+  console.log(`\n🎉 ${product.title} project is ready!\n`)
   const startCommand = {
     yarn: 'yarn start',
     npm: 'npm run start',
@@ -264,7 +284,7 @@ yarn-error.log*
   console.log('Next steps:')
   console.log(`  cd ${targetName}`)
   console.log(`  ${startCommand}`)
-  console.log('  Open http://localhost:3000/?fileId=my-design')
+  console.log('  Open ' + product.url)
 }
 
 main()

@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "projectId": "app-delivery",
+  "flowId": "delivery",
+  "revision": 12,
+  "definition": {
+    "title": "App delivery",
+    "purpose": "Ship canonical App sources and embedded editors from one checkout",
+    "nodes": [
+      {
+        "id": "cli",
+        "title": "Generate portable App projects",
+        "objective": "Distribution and components. Classify generated file attributes as shared validation input. Verify the scope regression on the previous PR tree. Replace the local canvas package with @asyra/sdk-components. Keep the canvas binding native, export definitions without React, add a React-only entry with a canvas component. Reuse the same native sources in the two editors. Preserve the dependency-free Whiteboard archive. Migrate release groups, fixtures, Sim, Design, developer guidance and CI graph together. Test isolated install, pixel identity, duplicate mount, async destroy and both CLI archives. Existing registry releases remain untouched.",
+        "owner": "scripts/release-template.js",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "proof",
+            "title": "Generate portable App projects",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "delivery-cli"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/app-delivery/README.md"
+        ],
+        "implementationRefs": [
+          "scripts/release-template.js",
+          "sdk/sdk-components",
+          "scripts/ci-relationships.json",
+          "create-app"
+        ],
+        "actions": []
+      },
+      {
+        "id": "sdk",
+        "title": "Build isolated native packages",
+        "objective": "API generation. Each SDK declares the App workspace, commands, queries, subscriptions, custom owners and React selection source. Generate only within a fresh staging tree. Handwritten code imports generated modules. Reject conflicts, invalid names and absent methods. Resolve the active session on every call. Keep permissions, publication replay, schema checks, replacement and transactions with existing owners. Verify stable outputs, removal of obsolete members, stale host replacement and unchanged handwritten sources. Compare public declarations against the PR baseline.",
+        "owner": "scripts/sdk-editor-package.mjs",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "proof",
+            "title": "Build isolated native packages",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "delivery-sdk"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/app-delivery/README.md"
+        ],
+        "implementationRefs": [
+          "scripts/sdk-editor-package.mjs",
+          "scripts/sdk-generate.mjs",
+          "sdk/design",
+          "sdk/whiteboard"
+        ],
+        "actions": []
+      },
+      {
+        "id": "react",
+        "title": "Bind sibling controls to the nearest live editor",
+        "objective": "Adapter factory. Share provider, selection, JSX composition and initial schema handling. Keep Design custom element and Whiteboard abort lifetimes with their products. Test SSR, conditional JSX, cancellation, remount, sibling isolation, Factory injection and shortcuts in installed packages.",
+        "owner": "sdk/sdk-components/src",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "delivery",
+            "nodeId": "sdk"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "proof",
+            "title": "Bind sibling controls to the nearest live editor",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "delivery-react"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/app-delivery/README.md"
+        ],
+        "implementationRefs": [
+          "sdk/sdk-components/src",
+          "sdk/design/src",
+          "sdk/whiteboard/src"
+        ],
+        "actions": []
+      },
+      {
+        "id": "consumers",
+        "title": "Verify installed products and preserved behavior",
+        "objective": "Consumer review. Run CLI previews, packed SDK and mixed browser suites, local registry simulation, lint, dependencies, scope and script gates. Update the SDK, public docs, Skill and website entry together. Check navigable links, generated inputs, static content and website build. Fail on missing products, drift, leaked private imports or stale evidence. Only push this PR for review. No merge or public release.",
+        "owner": "fixtures",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "delivery",
+            "nodeId": "cli"
+          },
+          {
+            "flowId": "delivery",
+            "nodeId": "react"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "proof",
+            "title": "Verify installed products and preserved behavior",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "delivery-integration"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/app-delivery/README.md"
+        ],
+        "implementationRefs": [
+          "fixtures",
+          "scripts/__tests__",
+          "docs/public",
+          "apps/asyra-framework-site",
+          "plugins/asyra-skill"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": []
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "cli",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "1d9346f6b96367203e0131953dacc3f39b3425acce6f868e09968d9f0efa640e",
+        "actor": "delivery-tests",
+        "executionId": "a28ad53f08fc8fc27719d623be8445763420e5374e9abb6954c1bc69d9e0f829",
+        "caseId": "delivery-cli",
+        "summary": "Both packed CLI projects install and build without SDK build inputs.",
+        "at": "2026-12-04T07:14:50.116Z"
+      },
+      {
+        "nodeId": "sdk",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "6f145b26fb3352eb9aeb00492a8b38ad4c31e00955366e769791778e3e36329a",
+        "actor": "delivery-tests",
+        "executionId": "c32def9a1965c06903186233918855382f8cf3728766589ddb9b4485334478a4",
+        "caseId": "delivery-sdk",
+        "summary": "Product allowlists reject custom collisions. Repeated generation, owner replacement and API deletion passed. All 25 build targets succeeded with identical 126 editor artifacts after validation changes.",
+        "at": "2026-12-04T07:28:15.397Z"
+      },
+      {
+        "nodeId": "react",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "0f3a240c1ceafc03a2cd07097af222bd6476c661a718bc253c3a133d0c04798d",
+        "actor": "delivery-tests",
+        "executionId": "c0cbbd5d9402f6a0b9bee2c1f0bb19e7d7cc2055cda54b12fb66993d86bbb78b",
+        "caseId": "delivery-react",
+        "summary": "Packed native and React components, Strict Mode cleanup, provider isolation, selection and mixed-editor history passed in Chrome.",
+        "at": "2026-12-04T07:28:15.546Z"
+      },
+      {
+        "nodeId": "consumers",
+        "criterionId": "proof",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b11e6052060c80108ba52ad84e9526b4cd784f99c193941b7215557061348df3",
+        "actor": "delivery-tests",
+        "executionId": "8eed3a2c68286fdfd135b9b6a4858d917a19530a3972842271fa87c0957fef3c",
+        "caseId": "delivery-consumers",
+        "summary": "Passed 120 packed and mixed cases, 25 Whiteboard, 2 CLI, 10 site routing, local registry recovery, 673 scripts and 4 build tests. Optional real plugin installer skipped.",
+        "at": "2026-12-04T07:28:21.829Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}

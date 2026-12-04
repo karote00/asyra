@@ -2516,3 +2516,16 @@ test('Whiteboard installed consumers select the SDK package verification owner',
   assert.equal(sdk.testTask, 'test:ci')
   assert.equal(sdk.testSelection.mode, 'full')
 })
+
+test('generated file attributes are classified as repository validation inputs', () => {
+  const scope = classifyChanges(['.gitattributes'], manifests)
+
+  assert.deepEqual(scope.unknownPaths, [])
+})
+
+test('removing previous shared sources selects the new SDK component owner', () => {
+  const scope = classifyChanges(['sdk/shared/commands.ts'], manifests)
+
+  assert.deepEqual(scope.unknownPaths, [])
+  assert.ok(names(scope).includes('@asyra/sdk-components'))
+})

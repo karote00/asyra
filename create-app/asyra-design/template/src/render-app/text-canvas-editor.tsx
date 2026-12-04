@@ -89,7 +89,7 @@ const ActiveTextEditor = ({ session }: { session: TextCanvasSession }) => {
       if (
         !composing.current &&
         event.target instanceof Node &&
-        !input.current?.contains(event.target)
+        (!input.current || !event.composedPath().includes(input.current))
       ) {
         action('finish', draft.current)
       }

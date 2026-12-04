@@ -12,7 +12,7 @@ import { prepareReactExample, readExample } from './readme-example.mjs'
 import { verifyAutosavedRectangle } from './autosaved-rectangle.mjs'
 import { root, withConsumer } from './packed-consumer.mjs'
 
-const design = ['sdk/canvas', 'sdk/design']
+const design = ['sdk/sdk-components', 'sdk/design']
 const react = [
   ...design,
   'node_modules/react',

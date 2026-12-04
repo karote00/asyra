@@ -1,10 +1,8 @@
 'use client'
 
-import { composition } from './react-composition.js'
 export type { NodeProps } from './react-composition.js'
 
 import {
-  Fragment,
   type ReactNode,
   createElement,
   useContext,
@@ -13,7 +11,7 @@ import {
   useState
 } from 'react'
 import type { CSSProperties, ReactElement } from 'react'
-import { Binding, useBoardEditor } from './react-scope.js'
+import { Binding, adapter } from './react-scope.js'
 export { BoardEditorProvider, useBoardEditor } from './react-scope.js'
 import { createBoard } from './index.js'
 import type { BoardEditor, BoardOptions, NodeDefinition } from './types.js'
@@ -34,7 +32,7 @@ export interface BoardProps<
 export function Board<const N extends readonly NodeDefinition[]>(
   props: BoardProps<N>
 ): ReactElement {
-  const bind = useContext(Binding)
+  const scope = useContext(Binding)
   const host = useRef<HTMLDivElement>(null)
   const retirement = useRef<Promise<void>>(Promise.resolve())
   const callbacks = useRef(props)
@@ -68,7 +66,7 @@ export function Board<const N extends readonly NodeDefinition[]>(
       })
       lifetime.signal.throwIfAborted()
       try {
-        bind?.(editor)
+        scope?.bind(editor)
         callbacks.current.onReady?.(editor)
       } catch (error) {
         await editor.destroy()
@@ -101,7 +99,7 @@ export function Board<const N extends readonly NodeDefinition[]>(
         callbacks.current.onError?.(failure)
       })
     }
-  }, [bind])
+  }, [scope])
 
   return createElement(
     'div',
@@ -120,10 +118,6 @@ export function Board<const N extends readonly NodeDefinition[]>(
   )
 }
 
-const adapter = composition<
-  BoardEditor,
-  Omit<NodeDefinition, 'id' | 'fields' | 'name'>
->((editor, notify) => editor.observeSelection(notify), useBoardEditor)
 export const {
   Node,
   Toolbar,
@@ -145,29 +139,23 @@ export function Whiteboard({
   onReady,
   ...host
 }: BoardProps & { children?: ReactNode }) {
-  const [settings] = useState(() => ({
-    ...options,
-    nodes: [...(options?.nodes ?? []), ...adapter.schemas(children)]
-  }))
-  const [editor, setEditor] = useState<BoardEditor | null>(null)
+  const { settings, ready, render } = adapter.useWorkspace(
+    children,
+    (nodes) => ({
+      ...options,
+      nodes: [...(options?.nodes ?? []), ...nodes]
+    })
+  )
 
-  return createElement(
-    Fragment,
-    null,
+  return render(
     createElement(Board, {
       ...host,
       options: settings,
 
       onReady(active) {
         onReady?.(active)
-        setEditor(active)
-        active.signal.addEventListener(
-          'abort',
-          () => setEditor((current) => (current === active ? null : current)),
-          { once: true }
-        )
+        ready(active)
       }
-    }),
-    editor && createElement(adapter.Scope, { editor }, children)
+    })
   )
 }

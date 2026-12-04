@@ -90,6 +90,7 @@ test('validates SDK peer types and private build inputs from their packed owners
 
   for (const owner of [
     '@asyra/design',
+    '@asyra/sdk-components',
     '@asyra/simulation',
     '@asyra/whiteboard'
   ]) {

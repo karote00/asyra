@@ -1,4 +1,4 @@
-import { createCanvas } from '@asyra/canvas'
+import { createCanvas } from '@asyra/sdk-components'
 
 const target = globalThis.document.querySelector('canvas')
 const context = target.getContext('2d')

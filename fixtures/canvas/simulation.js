@@ -1,4 +1,4 @@
-import { createCanvas } from '@asyra/canvas'
+import { createCanvas } from '@asyra/sdk-components'
 import { attachSimulationTools } from '@asyra/simulation'
 
 const surface = createCanvas(globalThis.document.querySelector('canvas'))

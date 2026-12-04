@@ -147,7 +147,7 @@
         "implementationRefs": [
           "sdk/whiteboard/src",
           "sdk/whiteboard/build-inputs",
-          "sdk/shared",
+          "sdk/sdk-components/src/shared",
           "scripts/sdk-workspace-build.mjs",
           "scripts/sdk-workspace-host.mjs",
           "fixtures/canvas/__tests__/customization.test.mjs",
@@ -194,7 +194,7 @@
         ],
         "implementationRefs": [
           "apps/asyra-whiteboard/sdk-build.mjs",
-          "apps/asyra-whiteboard/sdk-types.mjs",
+          "sdk/whiteboard/build-inputs/sdk-types.mjs",
           "apps/asyra-whiteboard/package.json",
           "sdk/whiteboard",
           "release-configs/sdk/whiteboard.json",
@@ -437,7 +437,7 @@
           "conditions": [
             "Use the reviewed public contract; reject invalid input before mutation",
             "Bind callbacks and owned resources to the current mount lifetime",
-            "Bind the actual same-realm canvas through @asyra/canvas per editor. Route keyboard input only inside the owning shadow root. Never create an iframe or publish runtime globals. Await mount and destroy, including replacement and failed startup. Forward App policy completion and retain accepted presentation across replacement. A React provider exposes one live editor to its own subtree and releases it when the board closes.",
+            "Bind the actual same-realm canvas through @asyra/sdk-components per editor. Route keyboard input only inside the owning shadow root. Never create an iframe or publish runtime globals. Await mount and destroy, including replacement and failed startup. Forward App policy completion and retain accepted presentation across replacement. A React provider exposes one live editor to its own subtree and releases it when the board closes.",
             "Resolve declared shortcuts and pointer gestures through the mounted Input System. Only visible schema-backed views receive field writers. Detach views before changing sessions. Preserve command registrations until editor disposal.",
             "React composition freezes node schemas at workspace startup, scopes hooks to the ready editor, renders toolbars and properties at the JSX position under a workspace or its matching provider, and portals only menus, popups and visible views. Native button bindings retain focus and shortcut ownership. Conditional controls release their native registrations on removal. Reuse the native editor lifecycle and commands. No independent roots or global input."
           ],
@@ -456,7 +456,7 @@
           "implementationBoundary": [
             "sdk/whiteboard/src",
             "sdk/whiteboard/build-inputs",
-            "sdk/shared",
+            "sdk/sdk-components/src/shared",
             "scripts/sdk-workspace-build.mjs",
             "scripts/sdk-workspace-host.mjs",
             "fixtures/canvas/__tests__/customization.test.mjs",
@@ -511,7 +511,7 @@
           "cacheDimensions": [],
           "implementationBoundary": [
             "apps/asyra-whiteboard/sdk-build.mjs",
-            "apps/asyra-whiteboard/sdk-types.mjs",
+            "sdk/whiteboard/build-inputs/sdk-types.mjs",
             "apps/asyra-whiteboard/package.json",
             "sdk/whiteboard",
             "release-configs/sdk/whiteboard.json",

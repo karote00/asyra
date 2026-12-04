@@ -3929,6 +3929,7 @@ it('execution proof preserves issued history direction across the App feature ha
     const key = (code: string) =>
       ({
         code,
+        metaKey: true,
         target: { tagName: 'DIV', isContentEditable: false },
         preventDefault: vi.fn()
       }) as unknown as KeyboardEvent

@@ -737,7 +737,7 @@ test('Reusable composition source config runs all unchanged cases without proof 
   assert.equal(report.numFailedTests, 0)
 })
 
-test('Pixi engine admission retains 29 exact responsibility locations', () => {
+test('Pixi engine admission retains exact responsibility locations', () => {
   const root = path.resolve(__dirname, '../../../..')
   const contract = loadContract(
     root,
@@ -764,7 +764,7 @@ test('Pixi engine admission retains 29 exact responsibility locations', () => {
     assert.ok(headings.includes(reference), reference)
   }
 
-  assert.equal(contract.cases.length, 29)
+  assert.equal(contract.cases.length, 32)
   for (const item of contract.cases) {
     assert.equal(item.stepId, 'execute-render-engine')
     assert.ok(
@@ -805,7 +805,19 @@ test('Pixi engine source config runs all unchanged cases without proof environme
   assert.equal(result.status, 0, result.stdout + result.stderr)
   const report = JSON.parse(result.stdout)
 
-  assert.equal(report.numPassedTests, 29)
+  const contract = loadContract(
+    root,
+    undefined,
+    'packages/render-engine-pixi/navigation-flow-contracts.json'
+  )
+
+  assert.deepEqual(
+    report.testResults
+      .flatMap((suite) => suite.assertionResults.map((item) => item.fullName))
+      .sort(),
+    contract.cases.map((item) => item.testName).sort()
+  )
+  assert.equal(report.numPassedTests, contract.cases.length)
   assert.equal(report.numFailedTests, 0)
 })
 
