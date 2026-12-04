@@ -79,7 +79,7 @@ async function prepare(page) {
 
 test('packed Design feature parity', async (context) => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       page.setDefaultTimeout(4000)

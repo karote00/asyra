@@ -43,7 +43,6 @@
     "vitest": "^3.2.6"
   },
   "exports": {
-    "./workspace": "./src/workspace.tsx",
-    "./sdk-config": "./sdk.config.mjs"
+    "./workspace": "./src/workspace.tsx"
   }
 }

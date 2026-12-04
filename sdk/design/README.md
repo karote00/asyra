@@ -1108,3 +1108,10 @@ unique. The ID `workspace` belongs to the mount configuration.
 Design keeps its native rectangle and oval geometry and field validation.
 Use the existing `extensions` catalog for schemas, inspector templates and
 feature policy. Named connection ports are specific to Whiteboard.
+
+## Repository integration
+
+For a complete editor, use this package's native or React entry. Its typed
+extension helpers use the same native definitions as SDK Components. Use
+the shared React canvas only when you want to supply your own tool session.
+Check the installed package version before using repository examples.

@@ -9,7 +9,7 @@ import {
   type ReactNode
 } from 'react'
 
-interface Lifecycle<Host, Editor> {
+export interface Lifecycle<Host, Editor> {
   provider: string
   hook: string
   current(host: Host): Editor | null

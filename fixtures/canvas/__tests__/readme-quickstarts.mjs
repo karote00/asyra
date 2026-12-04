@@ -6,7 +6,7 @@ import { withConsumer } from './packed-consumer.mjs'
 
 test('packed Design plays the JavaScript quickstart shipped in its README', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     '@asyra/design/README.md',
     async (page) => {
       await expect(page.locator('#board canvas')).toHaveCount(1)
@@ -48,7 +48,7 @@ test('packed Design plays the JavaScript quickstart shipped in its README', asyn
 
 test('simulation plays the example shipped in its README', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/simulation'],
+    ['sdk/sdk-components', 'sdk/simulation'],
     '@asyra/simulation/README.md',
     async (page) => {
       await expect
@@ -72,7 +72,7 @@ test('simulation plays the example shipped in its README', async () => {
 test('packed Design README ticket editor creates, inspects and undoes a ticket using host controls', async () => {
   await withConsumer(
     [
-      'sdk/canvas',
+      'sdk/sdk-components',
       'sdk/design',
       'node_modules/react',
       'node_modules/react-dom',

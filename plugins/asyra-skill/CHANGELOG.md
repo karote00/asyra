@@ -1,5 +1,9 @@
 # Asyra Skill releases
 
+## 0.1.26 - Unreleased
+
+- Document the SDK Components candidate, React canvas lifecycle and editor integration choices.
+
 ## 0.1.25 - Unreleased
 
 - Include the shared command and extension APIs and React composition examples for inline tools, properties and node views.

@@ -3,6 +3,6 @@
     "@asyra/simulation": "0.1.0"
   },
   "requires": {
-    "@asyra/canvas": "0.1.0"
+    "@asyra/sdk-components": "0.1.0"
   }
 }

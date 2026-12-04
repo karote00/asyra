@@ -5,7 +5,7 @@ import { withConsumer } from './packed-consumer.mjs'
 
 test('packed Design retains readable extension panels and moves registered controls', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(async () => {
@@ -100,7 +100,7 @@ test('packed Design retains readable extension panels and moves registered contr
 
 test('packed Design edits relocated text and boolean fields and recovers local writes', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(async () => {
@@ -207,7 +207,7 @@ test('packed Design edits relocated text and boolean fields and recovers local w
 
 test('packed Design retries a failed local reset without losing the live editor', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       const result = await page.evaluate(async () => {

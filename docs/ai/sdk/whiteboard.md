@@ -16,7 +16,7 @@ Registry publication, website updates and commercial research are separate work.
 The [Asyra integration follow-up](plans/whiteboard/preset-integration.md)
 covers the following workspace and host responsibilities.
 
-- The SDK uses the public `@asyra/canvas` binding on the actual workspace canvas.
+- The SDK uses the public `@asyra/sdk-components` binding on the actual workspace canvas.
   The App starts Core on the supplied target and owns the single resize observer.
   The binding awaits App disposal. Startup failure releases the binding and the
   workspace retires incomplete sessions. The build checks the public Canvas

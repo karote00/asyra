@@ -1,4 +1,4 @@
-import { createCanvas } from '@asyra/canvas'
+import { createCanvas } from '@asyra/sdk-components'
 import { attachDesignTools } from '@asyra/design'
 
 const targets = [...globalThis.document.querySelectorAll('canvas')]

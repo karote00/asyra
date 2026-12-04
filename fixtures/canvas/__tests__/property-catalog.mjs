@@ -9,7 +9,7 @@ import { withConsumer } from './packed-consumer.mjs'
 
 test('packed Design suggests the installed property catalog in TypeScript and reads those fields in the browser', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page, cwd) => {
       const { selected, keys, snapshotKeys } = await page.evaluate(
@@ -114,7 +114,7 @@ test('packed Design suggests the installed property catalog in TypeScript and re
 
 test('packed Design supports independently authored extensions, annotated settings and inspector record edits', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       assert.deepEqual(await page.evaluate(() => globalThis.result), [

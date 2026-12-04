@@ -1,24 +1,34 @@
 'use client'
-import { createEditorProvider } from './react-editor.js'
-import type { BoardEditor } from './types.js'
+import { createReactAdapter } from './react-adapter.js'
+import { observeSelection } from './generated/api.js'
+import type { BoardEditor, NodeDefinition } from './types.js'
 
+export const adapter = createReactAdapter<
+  BoardEditor,
+  BoardEditor,
+  Omit<NodeDefinition, 'id' | 'fields' | 'name'>
+>(
+  {
+    provider: 'BoardEditorProvider',
+    hook: 'useBoardEditor',
+
+    current: (editor) => editor,
+
+    listen(editor, _notify, release) {
+      editor.signal.throwIfAborted()
+      editor.signal.addEventListener('abort', release, { once: true })
+
+      return () => editor.signal.removeEventListener('abort', release)
+    }
+  },
+  observeSelection,
+  (editor) => editor.signal
+)
 const {
   Context: Binding,
   Provider: BoardEditorProvider,
   useEditor
-} = createEditorProvider<BoardEditor, BoardEditor>({
-  provider: 'BoardEditorProvider',
-  hook: 'useBoardEditor',
-
-  current: (editor) => editor,
-
-  listen(editor, _notify, release) {
-    editor.signal.throwIfAborted()
-    editor.signal.addEventListener('abort', release, { once: true })
-
-    return () => editor.signal.removeEventListener('abort', release)
-  }
-})
+} = adapter.provider
 
 export { Binding, BoardEditorProvider }
 

@@ -1,4 +1,5 @@
 import {
+  defineNode as node,
   defineTool as tool,
   defineAction as action,
   defineExtension as extension
@@ -10,7 +11,7 @@ export const defineExtension = extension<DesignEditor<string>>
 export { renderWithRoot } from './node-views.js'
 export type * from './customization.js'
 import type { NodeCatalog } from './element-properties.js'
-import { createCanvas, type CanvasBinding } from '@asyra/canvas'
+import { createCanvas, type CanvasBinding } from '@asyra/sdk-components'
 import {
   canvasFeatures,
   type CanvasFeature,
@@ -47,7 +48,7 @@ export function defineNode<
     render?: import('./customization.js').NodeView['render']
   }
 >(definition: D) {
-  return definition
+  return node(definition)
 }
 
 interface CanvasOptions {

@@ -15,8 +15,9 @@ test('Design and Simulation releases target their own SDK and pin the published 
     ['@asyra/design']
   )
   assert.deepEqual(design.config.requires, {
-    '@asyra/canvas': readJson(path.join(root, 'sdk/canvas/package.json'))
-      .version
+    '@asyra/sdk-components': readJson(
+      path.join(root, 'sdk/sdk-components/package.json')
+    ).version
   })
   assert.equal(
     design.config.packages['@asyra/design'],
@@ -28,7 +29,7 @@ test('Design and Simulation releases target their own SDK and pin the published 
     simulation.ordered.map((pkg) => pkg.name),
     ['@asyra/simulation']
   )
-  assert.ok(simulation.config.requires['@asyra/canvas'])
+  assert.ok(simulation.config.requires['@asyra/sdk-components'])
   assert.throws(() => releaseSdk(root, ['design']), /Usage:/)
   assert.throws(
     () => releaseSdk(root, ['design', '--plan', '--publish']),
@@ -55,14 +56,17 @@ test('publication assigns each requested version before packing and preserves de
     name: '@asyra/design',
     version: '0.0.1',
     files: ['index.js'],
-    dependencies: { '@asyra/canvas': 'workspace:*' },
+    dependencies: { '@asyra/sdk-components': 'workspace:*' },
     devDependencies: { '@asyra/private': 'workspace:*' },
     peerDependencies: { react: '^19.0.0' }
   }
 
   fs.writeFileSync(path.join(source, 'package.json'), JSON.stringify(manifest))
   const stage = path.join(temp, 'stage')
-  const versions = { '@asyra/design': '2.0.0', '@asyra/canvas': '1.2.3' }
+  const versions = {
+    '@asyra/design': '2.0.0',
+    '@asyra/sdk-components': '1.2.3'
+  }
 
   assert.throws(
     () => stageSdkPackage(source, stage, { '@asyra/design': '2.0.0' }),
@@ -72,7 +76,7 @@ test('publication assigns each requested version before packing and preserves de
   const packed = readJson(path.join(stage, 'package.json'))
 
   assert.equal(packed.version, '2.0.0')
-  assert.deepEqual(packed.dependencies, { '@asyra/canvas': '1.2.3' })
+  assert.deepEqual(packed.dependencies, { '@asyra/sdk-components': '1.2.3' })
   assert.deepEqual(packed.peerDependencies, manifest.peerDependencies)
   assert.equal(packed.devDependencies, undefined)
   assert.deepEqual(readJson(path.join(source, 'package.json')), manifest)

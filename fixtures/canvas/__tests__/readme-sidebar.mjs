@@ -7,7 +7,7 @@ import { prepareReactExample } from './readme-example.mjs'
 test('packed Design README sidebar moves one Position row and preserves the editor and Undo', async (t) => {
   await withConsumer(
     [
-      'sdk/canvas',
+      'sdk/sdk-components',
       'sdk/design',
       'node_modules/react',
       'node_modules/react-dom',

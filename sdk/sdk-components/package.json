@@ -1,0 +1,46 @@
+{
+  "name": "@asyra/sdk-components",
+  "version": "0.1.0",
+  "description": "Native canvas bindings, extension definitions and optional React adapters for Asyra SDKs",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./canvas": {
+      "types": "./dist/canvas.d.ts",
+      "default": "./dist/canvas.js"
+    }
+  },
+  "scripts": {
+    "build:sdk-components": "tsc -p tsconfig.json",
+    "test:ci": "node --test --test-name-pattern=\"standalone\" ../../fixtures/canvas/__tests__/consumer.test.mjs"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.18",
+    "typescript": "^5.7.2"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  }
+}

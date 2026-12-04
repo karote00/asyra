@@ -4,7 +4,7 @@ import {
   editorDefines,
   verifyEditorBindings
 } from '../../scripts/sdk-workspace-build.mjs'
-import { workspace } from '@asyra/asyra-design/sdk-config'
+import { workspace } from './app.definition.mjs'
 import { cp, writeFile } from 'node:fs/promises'
 import { build } from 'vite'
 await buildEditorPackage(import.meta.url, {

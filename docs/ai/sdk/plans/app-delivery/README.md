@@ -1,7 +1,7 @@
 # App delivery
 
 Base 1aca13369. The delivery owner implements this plan through review in one PR.
-No registry, deployment, framework mutation, document format or editor behavior changes.
+No public publishing, deployment, framework mutation, document format or editor behavior changes.
 
 ## Implement and verify delivery
 
@@ -17,8 +17,8 @@ typed policies beside their owners. Use the existing release configs, public
 package versions, Turbo graph, API Extractor, preset and shared editor host.
 
 1. Source distribution. Generate both self-contained CLI executables and templates
-   from one CLI source plus product metadata. Remove SDK build inputs, private
-   files and workspace dependency protocols. Preserve standalone tests and
+   from one CLI source plus product metadata. Keep SDK build inputs outside Apps. Strip
+   private files and workspace dependency protocols. Preserve standalone tests and
    product servers. Fail on drift, unresolved public dependencies or invalid
    targets. Compare generated output to source, exercise installed bins, and
    compile both generated projects with built public dependencies and open the
@@ -48,7 +48,42 @@ Review the final diff against these contracts and leave the PR open.
 
 The SDK step reads a per-App configuration. Validate target package, entry,
 declaration inputs and runtime name before compilation. Emit only in staging.
-Do not synthesize editing APIs. Compare built public exports and declaration
+Generate forwarding methods only for explicitly declared APIs. Compare built public exports and declaration
 changes with a selected built baseline. Review every changed signature including
 React providers. Verify the comparison rejects a removed export. Shared build
 changes require both products. Single-product config edits require that product.
+
+## Generate editor APIs and adapters
+
+Continue PR 414 from 86556d4e6. The first pass coupled CLI cleanup to two SDK-only
+files and a package export. Neither belongs to standalone execution. Keep the
+mountable App workspace and public workspace export. Move definition, type
+extraction, build policy and API choices to each SDK. No CLI SDK blacklist.
+
+1. Distribution and components. Classify generated file attributes as shared
+   validation input. Verify the scope regression on the previous PR tree.
+   Replace the local canvas package with @asyra/sdk-components. Keep the
+   canvas binding native, export definitions without React, add a React-only
+   entry with a canvas component. Reuse the same native sources in the two
+   editors. Preserve the dependency-free Whiteboard archive. Migrate release
+   groups, fixtures, Sim, Design, developer guidance and CI graph together.
+   Test isolated install, pixel identity, duplicate mount, async destroy and
+   both CLI archives. Existing registry releases remain untouched.
+2. API generation. Each SDK declares the App workspace, commands, queries,
+   subscriptions, custom owners and React selection source. Generate only
+   within a fresh staging tree. Handwritten code imports generated modules.
+   Reject conflicts, invalid names and absent methods. Resolve the active
+   session on every call. Keep permissions, publication replay, schema
+   checks, replacement and transactions with existing owners. Verify stable
+   outputs, removal of obsolete members, stale host replacement and unchanged
+   handwritten sources. Compare public declarations against the PR baseline.
+3. Adapter factory. Share provider, selection, JSX composition and initial
+   schema handling. Keep Design custom element and Whiteboard abort lifetimes
+   with their products. Test SSR, conditional JSX, cancellation, remount,
+   sibling isolation, Factory injection and shortcuts in installed packages.
+4. Consumer review. Run CLI previews, packed SDK and mixed browser suites,
+   local registry simulation, lint, dependencies, scope and script gates.
+   Update the SDK, public docs, Skill and website entry together. Check
+   navigable links, generated inputs, static content and website build.
+   Fail on missing products, drift, leaked private imports or stale evidence.
+   Only push this PR for review. No merge or public release.

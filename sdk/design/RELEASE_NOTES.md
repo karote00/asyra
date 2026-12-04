@@ -54,14 +54,14 @@ Use a browser bundler that can serve the workspace assets. The packed quickstart
 is exercised with React 19 in Vite development and production preview. Plain
 JavaScript consumers use the root package entry. The published package format
 includes JavaScript and TypeScript declarations. Design depends on
-`@asyra/canvas`; an application using the registry installs only
+`@asyra/sdk-components`; an application using the registry installs only
 `@asyra/design`.
 
-To evaluate the release plan's Design archive in a React project, let npm resolve
-Canvas from the registry:
+For this repository candidate, install both matching archives together before
+the shared package is available on the registry:
 
 ```sh
-npm install ./asyra-design-0.2.0.tgz
+npm install ./asyra-sdk-components-0.1.0.tgz ./asyra-design-0.2.0.tgz
 ```
 
 ### Verify an integration

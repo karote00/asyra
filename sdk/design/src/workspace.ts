@@ -1,3 +1,4 @@
+import { bindApi } from './generated/api.js'
 import { createWorkspaceHost, createEditorBindings } from './workspace-host.js'
 import { createWorkspaceLayout } from './workspace-layout.js'
 import { createInspectorTemplates } from './inspector-templates.js'
@@ -174,19 +175,7 @@ export async function mountWorkspace(
       appearance = next
     },
 
-    getTool: () => current().getTool(),
-
-    setTool: (tool) => current().setTool(tool),
-
-    drawRectangle: (rect) => current().drawRectangle(rect),
-
-    drawOval: (rect) => current().drawOval(rect),
-
-    select: (ids) => current().select(ids),
-
-    deleteSelectedElement: () => current().deleteSelectedElement(),
-
-    zoomFit: () => current().zoomFit(),
+    ...bindApi(current),
 
     async reset() {
       if (!active) {
@@ -204,20 +193,6 @@ export async function mountWorkspace(
       // Without a session, retry the workspace load for the previously admitted reset.
       return session ? session.reset() : reopen()
     },
-
-    group: () => current().group(),
-
-    ungroup: () => current().ungroup(),
-
-    updateElement: (edit) => current().updateElement(edit),
-
-    getSelection: () => current().getSelection(),
-
-    undo: () => current().undo(),
-
-    redo: () => current().redo(),
-
-    save: () => current().save(),
 
     get observeKeys() {
       current()

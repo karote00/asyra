@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { expect } from '@playwright/test'
 import { withConsumer } from './packed-consumer.mjs'
 
-const packages = ['sdk/canvas', 'sdk/design', 'sdk/whiteboard']
+const packages = ['sdk/sdk-components', 'sdk/design', 'sdk/whiteboard']
 
 test('workspace commands own tool hints, keys and reversible extension lifetime', async () => {
   await withConsumer(packages, 'mixed-workspaces.js', async (page) => {

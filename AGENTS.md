@@ -166,6 +166,14 @@ These rules apply to every task without requiring additional document reads:
   `docs/ai/framework/rules/file-and-test-maintainability.md` across all owners.
 - Follow the Critical Rules section in this file.
 
+### Module extensions
+
+Prefer TypeScript for Framework, Apps and SDK source, TSX for JSX, .mjs
+for Node automation and build scripts, .cjs for explicit CommonJS and .js
+for distributed JavaScript and CLI entry points. Developers and AI agents
+may choose another extension when the runtime, package type, build tools or
+local conventions warrant it. These are defaults, not lint requirements.
+
 ### Triage Levels
 
 #### Level 0: Read-only or direct answer

@@ -1,7 +1,9 @@
+import { generateApi } from './sdk-generate.mjs'
 import { bundleWorkspace } from './sdk-workspace-bundle.mjs'
 import { emitWorkspaceTypes } from './sdk-workspace-types.mjs'
 import { execFileSync } from 'node:child_process'
 import {
+  cp,
   readFile,
   mkdir,
   mkdtemp,
@@ -49,7 +51,7 @@ export async function buildEditorPackage(
 
   validateWorkspace(workspace, manifest.name)
   const inputs = path.join(root, 'build-inputs')
-  const src = path.join(root, 'src')
+
   const tsc = createRequire(url).resolve('typescript/bin/tsc')
   const scratch = path.resolve(root, '../../tmp/sdk-build')
   const dist = path.join(root, 'dist')
@@ -66,6 +68,16 @@ export async function buildEditorPackage(
   const output = path.join(staging, 'dist')
 
   try {
+    const src = path.join(staging, 'src')
+
+    await cp(path.join(root, 'src'), src, { recursive: true })
+    await generateApi(src, workspace.api)
+    const projectedInputs = path.join(staging, 'build-inputs')
+
+    if (includeInputs) {
+      await cp(inputs, projectedInputs, { recursive: true })
+    }
+
     const entry = path.join(inputs, workspace.entry)
     const workspaceProject = path.join(staging, 'workspace.json')
 
@@ -83,11 +95,11 @@ export async function buildEditorPackage(
       })
     )
     compile(workspaceProject)
-    execFileSync(
-      process.execPath,
-      [tsc, '-p', path.resolve(root, '../shared'), '--outDir', output],
-      { stdio: 'inherit' }
+    const components = path.dirname(
+      createRequire(url).resolve('@asyra/sdk-components')
     )
+
+    await cp(path.join(components, 'shared'), output, { recursive: true })
 
     await emitWorkspaceTypes({
       ...workspace.types,
@@ -114,9 +126,13 @@ export async function buildEditorPackage(
       JSON.stringify({
         extends: path.join(root, 'tsconfig.json'),
         compilerOptions: {
-          rootDirs: includeInputs ? [src, inputs, output] : [src, output],
+          rootDir: includeInputs ? staging : src,
+          rootDirs: includeInputs
+            ? [src, projectedInputs, output]
+            : [src, output],
           outDir: compiled
-        }
+        },
+        include: [path.join(src, '**/*.ts')]
       })
     )
     compile(project)

@@ -109,11 +109,11 @@
         "dist/**"
       ],
       "dependsOn": [
-        "@asyra/canvas#build:canvas",
         "@asyra/core#build:core",
         "@asyra/preset#build:preset",
         "@asyra/render#build:render",
         "@asyra/render-engine#build:render-engine",
+        "@asyra/sdk-components#build:sdk-components",
         "@asyra/simulation#build:simulation",
         "@asyra/utils#build:utils"
       ]
@@ -129,13 +129,6 @@
         "@asyra/preset#build:preset",
         "@asyra/utils#build:utils"
       ]
-    },
-    "@asyra/canvas#build:canvas": {
-      "cache": false,
-      "outputs": [
-        "dist/**"
-      ],
-      "dependsOn": []
     },
     "@asyra/collaboration#build:collaboration": {
       "cache": false,
@@ -174,7 +167,7 @@
         "dist/**"
       ],
       "dependsOn": [
-        "@asyra/canvas#build:canvas",
+        "@asyra/sdk-components#build:sdk-components",
         "@asyra/asyra-design#react:build",
         "@asyra/core#build:core",
         "@asyra/persistence#build:persistence",
@@ -318,6 +311,13 @@
         "@asyra/utils#build:utils"
       ]
     },
+    "@asyra/sdk-components#build:sdk-components": {
+      "cache": false,
+      "outputs": [
+        "dist/**"
+      ],
+      "dependsOn": []
+    },
     "@asyra/selection#build:selection": {
       "cache": false,
       "outputs": [
@@ -333,7 +333,7 @@
         "dist/**"
       ],
       "dependsOn": [
-        "@asyra/canvas#build:canvas"
+        "@asyra/sdk-components#build:sdk-components"
       ]
     },
     "@asyra/starter-app#react:build": {
@@ -381,7 +381,8 @@
       ],
       "dependsOn": [
         "@asyra/asyra-whiteboard#react:build",
-        "@asyra/canvas#build:canvas"
+        "@asyra/core#build:core",
+        "@asyra/sdk-components#build:sdk-components"
       ]
     }
   }

@@ -9,6 +9,20 @@ Choose the starting point that fits your project.
 - **An AI coding agent** - [install Asyra Skill](start/install-skill.md) in the product you are working on. Ask it to add an autosaving board.
 - **A new design application** - [use the Design App CLI](start/create-design-app.md) to get the full editable application, including its tools and panels.
 
+### Choose an integration
+
+Use the **CLI** to own the source and change the whole application.
+Use a **native SDK** to mount an editor in your product, register tools and
+observe selection. Choose the **React adapter** when your toolbar and panels
+belong in JSX. A toolbar can live beside the canvas inside the same editor
+provider. Each editor has independent history by default.
+
+The repository preview includes the Whiteboard source generator and
+[SDK Components](../../sdk/sdk-components/README.md) for custom canvas tools.
+Its native definitions work without React. With React, use `AsyraCanvas`
+for a canvas with your own tools. Check the installed version before adopting
+preview APIs. Existing Canvas 0.1.0 projects can keep their current imports.
+
 ### Embed the Design SDK
 
 If your React 19 app already uses Design, use its installed version. For a first installation:

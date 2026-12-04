@@ -218,11 +218,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@asyra/asyra-sim@workspace:apps/asyra-sim"
   dependencies:
-    "@asyra/canvas": "workspace:*"
     "@asyra/core": "workspace:*"
     "@asyra/preset": "workspace:*"
     "@asyra/render": "workspace:*"
     "@asyra/render-engine": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
     "@asyra/simulation": "workspace:*"
     "@asyra/utils": "workspace:*"
     "@playwright/test": "npm:^1.62.1"
@@ -264,14 +264,6 @@ __metadata:
     typescript: "npm:^5.7.2"
     vite: "npm:^6.4.4"
     vitest: "npm:^3.2.6"
-  languageName: unknown
-  linkType: soft
-
-"@asyra/canvas@workspace:*, @asyra/canvas@workspace:sdk/canvas":
-  version: 0.0.0-use.local
-  resolution: "@asyra/canvas@workspace:sdk/canvas"
-  dependencies:
-    typescript: "npm:^5.7.2"
   languageName: unknown
   linkType: soft
 
@@ -353,10 +345,10 @@ __metadata:
   resolution: "@asyra/design@workspace:sdk/design"
   dependencies:
     "@asyra/asyra-design": "workspace:*"
-    "@asyra/canvas": "workspace:*"
     "@asyra/core": "workspace:*"
     "@asyra/persistence": "workspace:*"
     "@asyra/preset": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
     "@types/react": "npm:^19.2.18"
     typescript: "npm:^5.7.2"
     vite: "npm:^6.4.4"
@@ -557,6 +549,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@asyra/sdk-components@workspace:*, @asyra/sdk-components@workspace:sdk/sdk-components":
+  version: 0.0.0-use.local
+  resolution: "@asyra/sdk-components@workspace:sdk/sdk-components"
+  dependencies:
+    "@types/react": "npm:^19.2.18"
+    typescript: "npm:^5.7.2"
+  peerDependencies:
+    react: ^19.0.0
+    react-dom: ^19.0.0
+  peerDependenciesMeta:
+    react:
+      optional: true
+    react-dom:
+      optional: true
+  languageName: unknown
+  linkType: soft
+
 "@asyra/selection@workspace:*, @asyra/selection@workspace:packages/selection":
   version: 0.0.0-use.local
   resolution: "@asyra/selection@workspace:packages/selection"
@@ -572,10 +581,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@asyra/simulation@workspace:sdk/simulation"
   dependencies:
-    "@asyra/canvas": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
     typescript: "npm:^5.7.2"
   peerDependencies:
-    "@asyra/canvas": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
   languageName: unknown
   linkType: soft
 
@@ -643,7 +652,8 @@ __metadata:
   resolution: "@asyra/whiteboard@workspace:sdk/whiteboard"
   dependencies:
     "@asyra/asyra-whiteboard": "workspace:*"
-    "@asyra/canvas": "workspace:*"
+    "@asyra/core": "workspace:*"
+    "@asyra/sdk-components": "workspace:*"
     "@types/react": "npm:^19.2.18"
     typescript: "npm:^5.7.2"
     vite: "npm:^6.4.4"

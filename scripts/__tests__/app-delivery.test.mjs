@@ -10,6 +10,11 @@ for (const product of ['asyra-design', 'asyra-whiteboard']) {
       readFileSync(join(root, 'package.json'), 'utf8')
     )
 
+    const app = JSON.parse(
+      readFileSync(join('apps', product, 'package.json'), 'utf8')
+    )
+
+    assert.deepEqual(app.exports, manifest.exports)
     assert.deepEqual(manifest.exports, { './workspace': './src/workspace.tsx' })
     assert.doesNotMatch(
       JSON.stringify(manifest),
@@ -40,7 +45,8 @@ for (const product of ['asyra-design', 'asyra-whiteboard']) {
 }
 
 test('provider cleanups belong to their registration even when a host is reused', async () => {
-  const { createEditorStore } = await import('../../sdk/shared/react-editor.ts')
+  const { createEditorStore } =
+    await import('../../sdk/sdk-components/src/shared/react-editor.ts')
   const events = []
   let detached = 0
   const store = createEditorStore({
@@ -145,4 +151,87 @@ test('API comparison detects removed re-exports and changed signatures', async (
     { key: '. Tool', change: 'removed' },
     { key: 'dist/model.d.ts', change: 'changed' }
   ])
+})
+
+test('API generation keeps handwritten sources intact and binds only current public methods', async () => {
+  const { generateApi, defineApp } = await import('../sdk-generate.mjs')
+  const { mkdtemp, mkdir, rm, writeFile } = await import('node:fs/promises')
+  const api = {
+    custom: ['reopen'],
+    commands: ['edit'],
+    queries: ['read'],
+    subscriptions: ['listen'],
+    selection: { method: 'listen' }
+  }
+
+  for (const change of [
+    { commands: ['read'] },
+    { queries: ['__proto__'] },
+    { commands: ['destroy'] },
+    { commands: ['reopen'] },
+    { queries: [null] },
+    { selection: { method: 'edit' } },
+    { subscriptions: undefined }
+  ]) {
+    assert.throws(() => defineApp({ api: { ...api, ...change } }), /Invalid/)
+  }
+
+  await mkdir('tmp', { recursive: true })
+  const dir = await mkdtemp('tmp/api-')
+
+  try {
+    const source = join(dir, 'manual.ts')
+
+    await writeFile(source, 'manual')
+
+    const build = async (name, config) => {
+      const stage = join(dir, name)
+
+      await mkdir(stage)
+      await generateApi(stage, config)
+
+      return join(stage, 'generated/api.ts')
+    }
+
+    const file = await build('first', api)
+    const identical = await build('repeat', api)
+
+    assert.equal(readFileSync(file, 'utf8'), readFileSync(identical, 'utf8'))
+
+    await assert.rejects(generateApi(join(dir, 'first'), api), /EEXIST/)
+    const { bindApi } = await import('node:url').then(
+      ({ pathToFileURL }) => import(pathToFileURL(file))
+    )
+    let owner = {
+      value: 2,
+
+      edit(n) {
+        this.value += n
+      },
+
+      read() {
+        return this.value
+      },
+
+      listen() {
+        return () => undefined
+      },
+
+      internal() {
+        throw Error('private')
+      }
+    }
+    const bound = bindApi(() => owner)
+
+    assert.deepEqual(Object.keys(bound).sort(), ['edit', 'read'])
+    owner = { ...owner, value: 10 }
+    bound.edit(2)
+    assert.equal(bound.read(), 12)
+    const next = await build('next', { ...api, commands: [] })
+
+    assert.doesNotMatch(readFileSync(next, 'utf8'), /"edit"/)
+    assert.equal(readFileSync(source, 'utf8'), 'manual')
+  } finally {
+    await rm(dir, { recursive: true, force: true })
+  }
 })

@@ -1,5 +1,11 @@
 # Coding Standards (Framework)
 
+## Module extensions
+
+Follow the flexible defaults in [Agent Protocol](../../../AGENTS.md#module-extensions).
+Choose the extension for the runtime that loads the file. A .js file inherits
+the nearest package type. Use .mjs or .cjs to make the module format explicit.
+
 ## Readability spacing
 
 The root ESLint configuration enforces blank lines before returns (except the

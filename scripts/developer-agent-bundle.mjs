@@ -11,7 +11,7 @@ const MANIFEST = '.codex-plugin/plugin.json'
 const CLAUDE_MANIFEST = '.claude-plugin/plugin.json'
 const INVENTORY = 'docs/public/generated/package-reference.json'
 const SDK_MANIFESTS = [
-  'sdk/canvas/package.json',
+  'sdk/sdk-components/package.json',
   'sdk/design/package.json',
   'sdk/simulation/package.json',
   'sdk/whiteboard/package.json'

@@ -1,7 +1,7 @@
 import { buildEditorPackage } from '../../scripts/sdk-editor-package.mjs'
 import path from 'node:path'
 import { transformWithEsbuild } from 'vite'
-import { workspace } from '@asyra/asyra-whiteboard/sdk-config'
+import { workspace } from './app.definition.mjs'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 
 await buildEditorPackage(import.meta.url, {
@@ -10,6 +10,7 @@ await buildEditorPackage(import.meta.url, {
   async finish({ output }) {
     const loader = [
       'index.js',
+      'generated/api.js',
       'workspace.js',
       'workspace-host.js',
       'commands.js',
@@ -35,6 +36,7 @@ await buildEditorPackage(import.meta.url, {
         'react.js',
         'react-scope.js',
         'react-editor.js',
+        'react-adapter.js',
         'react-composition.js',
         'react-controls.js'
       ]

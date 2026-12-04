@@ -463,3 +463,7 @@ export function customize<E extends Keyboard>(
     }
   }
 }
+
+export function defineNode<const D extends { id: string }>(definition: D): D {
+  return definition
+}

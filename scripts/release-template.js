@@ -138,8 +138,6 @@ fse.copySync(SRC_DIR, DEST_DIR, {
     if (
       config.editor &&
       [
-        'sdk.config.mjs',
-        'sdk-types.mjs',
         '.local',
         'node_modules',
         'dist',
@@ -255,10 +253,6 @@ if (!fs.existsSync(pkgPath)) {
   )
 } else {
   const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'))
-
-  if (config.editor && pkg.exports) {
-    delete pkg.exports['./sdk-config']
-  }
 
   function updateDeps(deps) {
     if (!deps) {

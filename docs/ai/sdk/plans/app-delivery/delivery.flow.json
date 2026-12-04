@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "app-delivery",
   "flowId": "delivery",
-  "revision": 6,
+  "revision": 12,
   "definition": {
     "title": "App delivery",
     "purpose": "Ship canonical App sources and embedded editors from one checkout",
@@ -10,7 +10,7 @@
       {
         "id": "cli",
         "title": "Generate portable App projects",
-        "objective": "Source distribution. Generate both self-contained CLI executables and templates from one CLI source plus product metadata. Remove SDK build inputs, private files and workspace dependency protocols. Preserve standalone tests and product servers. Fail on drift, unresolved public dependencies or invalid targets. Compare generated output to source, exercise installed bins, and compile both generated projects with built public dependencies.",
+        "objective": "Distribution and components. Classify generated file attributes as shared validation input. Verify the scope regression on the previous PR tree. Replace the local canvas package with @asyra/sdk-components. Keep the canvas binding native, export definitions without React, add a React-only entry with a canvas component. Reuse the same native sources in the two editors. Preserve the dependency-free Whiteboard archive. Migrate release groups, fixtures, Sim, Design, developer guidance and CI graph together. Test isolated install, pixel identity, duplicate mount, async destroy and both CLI archives. Existing registry releases remain untouched.",
         "owner": "scripts/release-template.js",
         "required": true,
         "applicable": true,
@@ -31,16 +31,17 @@
         ],
         "implementationRefs": [
           "scripts/release-template.js",
-          "create-app",
-          "release-configs"
+          "sdk/sdk-components",
+          "scripts/ci-relationships.json",
+          "create-app"
         ],
         "actions": []
       },
       {
         "id": "sdk",
         "title": "Build isolated native packages",
-        "objective": "SDK distribution. Stage type checks, shared modules, Vite workspace chunks, URL modules and declarations once per build. Validate product policies before replacing dist. Keep Design borrowed canvas and document store, Whiteboard canvas dependency, notices and size limits. Fail on absent entry or CSS, forbidden modules, missing bindings or leaking workspace declarations. Validate App configuration against the SDK package. Review public surface differences against a built baseline.",
-        "owner": "scripts/sdk-workspace-build.mjs",
+        "objective": "API generation. Each SDK declares the App workspace, commands, queries, subscriptions, custom owners and React selection source. Generate only within a fresh staging tree. Handwritten code imports generated modules. Reject conflicts, invalid names and absent methods. Resolve the active session on every call. Keep permissions, publication replay, schema checks, replacement and transactions with existing owners. Verify stable outputs, removal of obsolete members, stale host replacement and unchanged handwritten sources. Compare public declarations against the PR baseline.",
+        "owner": "scripts/sdk-editor-package.mjs",
         "required": true,
         "applicable": true,
         "dependsOn": [],
@@ -60,18 +61,17 @@
         ],
         "implementationRefs": [
           "scripts/sdk-editor-package.mjs",
-          "scripts/sdk-workspace-bundle.mjs",
-          "apps/asyra-design/sdk.config.mjs",
-          "apps/asyra-whiteboard/sdk.config.mjs",
-          "sdk"
+          "scripts/sdk-generate.mjs",
+          "sdk/design",
+          "sdk/whiteboard"
         ],
         "actions": []
       },
       {
         "id": "react",
         "title": "Bind sibling controls to the nearest live editor",
-        "objective": "React. Share one provider store implementation, one registration per mounted provider, live snapshots, release and definition checks. Design supplies ready/release events, Whiteboard supplies abort. No global mutable editor. Reject duplicate binding, ignore stale cleanup, support remount and SSR.",
-        "owner": "sdk/shared",
+        "objective": "Adapter factory. Share provider, selection, JSX composition and initial schema handling. Keep Design custom element and Whiteboard abort lifetimes with their products. Test SSR, conditional JSX, cancellation, remount, sibling isolation, Factory injection and shortcuts in installed packages.",
+        "owner": "sdk/sdk-components/src",
         "required": true,
         "applicable": true,
         "dependsOn": [
@@ -95,7 +95,7 @@
           "docs/ai/sdk/plans/app-delivery/README.md"
         ],
         "implementationRefs": [
-          "sdk/shared",
+          "sdk/sdk-components/src",
           "sdk/design/src",
           "sdk/whiteboard/src"
         ],
@@ -104,8 +104,8 @@
       {
         "id": "consumers",
         "title": "Verify installed products and preserved behavior",
-        "objective": "Integration. Compile current Apps and SDKs. Run installed consumer suites for native and React, custom controls, independent and injected history, key ownership, lifecycle, dev and production. Run script tests, graph, lint, naming and dependency audit. Fail on unexpected skips or stale generated files. Use negative cases for malformed products and duplicate registrations.",
-        "owner": "fixtures/canvas",
+        "objective": "Consumer review. Run CLI previews, packed SDK and mixed browser suites, local registry simulation, lint, dependencies, scope and script gates. Update the SDK, public docs, Skill and website entry together. Check navigable links, generated inputs, static content and website build. Fail on missing products, drift, leaked private imports or stale evidence. Only push this PR for review. No merge or public release.",
+        "owner": "fixtures",
         "required": true,
         "applicable": true,
         "dependsOn": [
@@ -133,9 +133,11 @@
           "docs/ai/sdk/plans/app-delivery/README.md"
         ],
         "implementationRefs": [
-          "fixtures/canvas",
-          "fixtures/whiteboard",
-          "scripts/__tests__"
+          "fixtures",
+          "scripts/__tests__",
+          "docs/public",
+          "apps/asyra-framework-site",
+          "plugins/asyra-skill"
         ],
         "actions": []
       }
@@ -149,48 +151,48 @@
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "9376b3ed966e6a7dd092f6ca03d45e368c9a4815ff8210028446034f57406391",
+        "binding": "1d9346f6b96367203e0131953dacc3f39b3425acce6f868e09968d9f0efa640e",
         "actor": "delivery-tests",
-        "executionId": "363f5158f434daff32d0f4c77bfdd959a01f8f5618e1feb1fe88a7c7255ccf89",
+        "executionId": "a28ad53f08fc8fc27719d623be8445763420e5374e9abb6954c1bc69d9e0f829",
         "caseId": "delivery-cli",
-        "summary": "Both packaged CLIs reject invalid targets and build editable projects against local archives. Chrome found visible canvases covering the input surface center.",
-        "at": "2026-12-03T19:09:03.740Z"
+        "summary": "Both packed CLI projects install and build without SDK build inputs.",
+        "at": "2026-12-04T07:14:50.116Z"
       },
       {
         "nodeId": "sdk",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "a7e99b8e0537711c99d47592bc214138b76c3b3346cce6350c4c3b75ee1a2363",
+        "binding": "6f145b26fb3352eb9aeb00492a8b38ad4c31e00955366e769791778e3e36329a",
         "actor": "delivery-tests",
-        "executionId": "132c16ececfd2b59a09bcb3fdc65f9ff1c021c1568d187933ba5980cd0ca09c1",
+        "executionId": "c32def9a1965c06903186233918855382f8cf3728766589ddb9b4485334478a4",
         "caseId": "delivery-sdk",
-        "summary": "App-configured build with both workspaces and all 25 build tasks passed. API comparison identified only the two reviewed provider declarations and their containing modules.",
-        "at": "2026-12-03T19:00:35.120Z"
+        "summary": "Product allowlists reject custom collisions. Repeated generation, owner replacement and API deletion passed. All 25 build targets succeeded with identical 126 editor artifacts after validation changes.",
+        "at": "2026-12-04T07:28:15.397Z"
       },
       {
         "nodeId": "react",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "bd323a6606f7d9d6a13260c2470e5a5bccd9d182e5b2b6bd16b8b1ab718e2341",
+        "binding": "0f3a240c1ceafc03a2cd07097af222bd6476c661a718bc253c3a133d0c04798d",
         "actor": "delivery-tests",
-        "executionId": "bb76288df5b473e40f10a8f9f4569bce8601c467f69d06a452dd4621fecaf03a",
+        "executionId": "c0cbbd5d9402f6a0b9bee2c1f0bb19e7d7cc2055cda54b12fb66993d86bbb78b",
         "caseId": "delivery-react",
-        "summary": "Store test verifies duplicate rejection, identity on reused host, rollback after failed subscription and cleanup counts.",
-        "at": "2026-12-03T19:00:35.294Z"
+        "summary": "Packed native and React components, Strict Mode cleanup, provider isolation, selection and mixed-editor history passed in Chrome.",
+        "at": "2026-12-04T07:28:15.546Z"
       },
       {
         "nodeId": "consumers",
         "criterionId": "proof",
         "kind": "automated",
         "status": "passed",
-        "binding": "dc2b55662548b70ec5c33e2a49a5db94ba98b28bd961fa77a623794e6a5c176c",
+        "binding": "b11e6052060c80108ba52ad84e9526b4cd784f99c193941b7215557061348df3",
         "actor": "delivery-tests",
-        "executionId": "abd57131714eb20c5ee67dbcb1a1a3a2f700c8b1b0cd00527502b00ae0c8673b",
+        "executionId": "8eed3a2c68286fdfd135b9b6a4858d917a19530a3972842271fa87c0957fef3c",
         "caseId": "delivery-consumers",
-        "summary": "119 installed canvas, Design and mixed cases, 25 Whiteboard, 2 CLI previews, 669 script and 4 build tests passed. Optional real Skill installer skipped.",
-        "at": "2026-12-03T19:09:11.791Z"
+        "summary": "Passed 120 packed and mixed cases, 25 Whiteboard, 2 CLI, 10 site routing, local registry recovery, 673 scripts and 4 build tests. Optional real plugin installer skipped.",
+        "at": "2026-12-04T07:28:21.829Z"
       }
     ],
     "notes": [],

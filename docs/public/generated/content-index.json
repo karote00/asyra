@@ -28,7 +28,7 @@
       "wordCount": 313
     },
     {
-      "contentSha256": "2c37e9b6cfe07d3447e19b5b2fdc3f3e4199fc5128b9a435dc1b8b65bbfb4f88",
+      "contentSha256": "95d20781d0bd20880a47f8123e09b1ddc32f69deb3706370e49d98223f5175f6",
       "description": "Build domain-owned information products whose visual, collaborative, persistent, and AI-facing capabilities remain composable.",
       "headings": [
         {
@@ -38,6 +38,10 @@
         {
           "depth": 2,
           "title": "Start with Asyra Design"
+        },
+        {
+          "depth": 3,
+          "title": "Choose an integration"
         },
         {
           "depth": 3,
@@ -121,7 +125,7 @@
       "path": "index.md",
       "section": "Overview",
       "title": "Asyra Framework",
-      "wordCount": 1361
+      "wordCount": 1473
     },
     {
       "contentSha256": "5878962452e90bc3af724247ab2ad24462fd8d2c4344a61d7f669c156ea9ae17",

@@ -103,7 +103,9 @@ supply package names or an architecture design you can establish yourself.
      console, save state and rendered controls before changing integration paths.
    - For time-based playback of a host model, use the
      [Simulation SDK](references/sdk/simulation/README.md). For a host-owned
-     canvas and custom tool lifetime, use the [Canvas SDK](references/sdk/canvas/README.md).
+     canvas and custom tool lifetime, use the [SDK Components guide](references/sdk/sdk-components/README.md).
+     Verify the installed package first. Retain existing Canvas 0.1.0 imports
+     for published versions. Use the React subpath for a host-owned JSX canvas.
    - When an SDK integration breaks or the user asks which workarounds can
      be removed, follow [Maintain an SDK integration](references/sdk/README.md#maintain-an-sdk-integration).
      Run the original public operation against the installed package separately

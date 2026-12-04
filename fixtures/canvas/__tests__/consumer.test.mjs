@@ -22,7 +22,7 @@ import './feature-parity.mjs'
 import './property-catalog.mjs'
 
 test('a standalone canvas binding preserves host pixels and owns only mount and disposal', async () => {
-  await withConsumer(['sdk/canvas'], 'bare.js', async (page) => {
+  await withConsumer(['sdk/sdk-components'], 'bare.js', async (page) => {
     await page.waitForFunction(() => Boolean(globalThis.fixture))
     const canvas = page.locator('#first')
 
@@ -105,7 +105,7 @@ test('a standalone canvas binding preserves host pixels and owns only mount and 
 
 test('simulation plays and cancels samples with only canvas and simulation installed', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/simulation'],
+    ['sdk/sdk-components', 'sdk/simulation'],
     'simulation.js',
     async (page) => {
       await page.waitForFunction(() => Boolean(globalThis.fixture))
@@ -139,7 +139,7 @@ test('simulation plays and cancels samples with only canvas and simulation insta
 
 test('opt-in design tools edit isolated documents in the packed browser consumer', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'main.js',
     async (page, cwd) => {
       await page.waitForFunction(
@@ -256,7 +256,7 @@ test('opt-in design tools edit isolated documents in the packed browser consumer
 
 test('opt-in design entry mounts default controls, custom actions or a host UI', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'design.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -369,7 +369,7 @@ test('opt-in design entry mounts default controls, custom actions or a host UI',
 
 test('opt-in design owns the canvas inside a supplied container', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'container.js',
     async (page) => {
       const host = page.locator('#design-host')
@@ -469,7 +469,7 @@ test('opt-in design owns the canvas inside a supplied container', async () => {
 test('opt-in design React component mounts and releases a packed editor', async () => {
   await withConsumer(
     [
-      'sdk/canvas',
+      'sdk/sdk-components',
       'sdk/design',
       'node_modules/react',
       'node_modules/react-dom',
@@ -534,7 +534,7 @@ test('opt-in design React component mounts and releases a packed editor', async 
 
 test('opt-in design element preserves a moved editor and serializes reconnects', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'element.js',
     async (page) => {
       const board = page.locator('asyra-design')
@@ -629,7 +629,7 @@ test('opt-in design element preserves a moved editor and serializes reconnects',
 
 test('opt-in design fits the parent panel and defaults to the viewport', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'sizing.js',
     async (page) => {
       const panel = page.locator('main')
@@ -726,7 +726,7 @@ test('opt-in design fits the parent panel and defaults to the viewport', async (
 
 test('packed Design workspace edits with the Design app tools, panels and document history', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       const workspace = page.locator('main [data-workspace-host]')
@@ -839,7 +839,7 @@ test('packed Design workspace edits with the Design app tools, panels and docume
 
 async function verifyCollaboration(development) {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page, directory) => {
       const origin = new URL(page.url()).origin
@@ -1030,7 +1030,7 @@ test('packed Design development server loads the collaboration worker and restor
 
 test('packed Design actions edit and group through the app with isolated histories', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(async () => {
@@ -1120,7 +1120,7 @@ test('packed Design actions edit and group through the app with isolated histori
 
 test('packed Design toolbar actions use the app selection, viewport, history and reset', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       const commands = [
@@ -1225,7 +1225,7 @@ test('packed Design toolbar actions use the app selection, viewport, history and
 
 test('packed Design disabled features guard gestures, shortcuts and API while saved content renders', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -1480,7 +1480,7 @@ test('packed Design disabled features guard gestures, shortcuts and API while sa
 
 test('packed Design lists the exact features accepted by each editor', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -1563,7 +1563,7 @@ test('packed Design lists the exact features accepted by each editor', async () 
 
 test('packed Design borrowed canvas guards its own pointer, history and action paths', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'design.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -1646,7 +1646,7 @@ test('packed Design borrowed canvas guards its own pointer, history and action p
 
 test('packed Design command availability is isolated per workspace and direction', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -1775,7 +1775,7 @@ test('packed Design command availability is isolated per workspace and direction
 
 test('packed Design headless editing uses only host controls and the public tools', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'headless.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -2102,7 +2102,7 @@ test('packed Design headless editing uses only host controls and the public tool
 
 test('headless playground edits through the host UI and preserves artwork across feature switches', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'headless.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -2240,7 +2240,7 @@ test('packed Design exposes every common API on two isolated editor sessions', a
   const inventory = commonInventory(root)
 
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'common.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -2423,7 +2423,7 @@ test('packed Design exposes every common API on two isolated editor sessions', a
 
 test('packed Position row updates selected coordinates with one Undo and releases its observers', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'common.js',
     async (page) => {
       await page.evaluate(async () => {
@@ -2544,7 +2544,7 @@ test('packed Position row updates selected coordinates with one Undo and release
 
 test('packed Design keeps editing and Undo when the host drags its toolbar over the canvas', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'tool-layout.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -2626,7 +2626,7 @@ test('packed Design keeps editing and Undo when the host drags its toolbar over 
 
 test('packed Design changes feature admission in place and releases manual extension mounts per editor', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -2778,7 +2778,7 @@ test('packed Design changes feature admission in place and releases manual exten
 
 test('packed Design mounts tool groups in declaration order and toggles actual keyboard tools', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -2845,5 +2845,39 @@ test('packed Design mounts tool groups in declaration order and toggles actual k
         .poll(() => page.evaluate(() => globalThis.editor.getTool()))
         .toBe('rectangle')
     }
+  )
+})
+
+test('a standalone React canvas retires pending tools before reuse and suppresses stale readiness', async () => {
+  await withConsumer(
+    [
+      'sdk/sdk-components',
+      'node_modules/react',
+      'node_modules/react-dom',
+      'node_modules/scheduler',
+      'node_modules/@types/react',
+      'node_modules/csstype'
+    ],
+    'standalone-react.js',
+    async (page) => {
+      await page.waitForFunction(() => globalThis.fixture?.events.length === 1)
+      await page.evaluate(() => globalThis.fixture.replace())
+      await page.waitForFunction(() => globalThis.fixture.committed)
+      await page.evaluate(() => globalThis.fixture.finish())
+      await page.waitForFunction(() =>
+        globalThis.fixture.events.includes('next')
+      )
+      await page.evaluate(() => globalThis.fixture.unmount())
+      await page.waitForFunction(() =>
+        globalThis.fixture.events.includes('closed')
+      )
+      assert.deepEqual(await page.evaluate(() => globalThis.fixture.events), [
+        'canvas',
+        'destroy',
+        'next',
+        'closed'
+      ])
+    },
+    { development: true }
   )
 })

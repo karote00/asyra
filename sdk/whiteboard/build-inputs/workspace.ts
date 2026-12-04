@@ -2,7 +2,7 @@ import {
   mountEmbedded,
   type EmbeddedOptions
 } from '@asyra/asyra-whiteboard/workspace'
-import { createCanvas } from '@asyra/canvas'
+import { createCanvas } from '@asyra/sdk-components/canvas'
 
 // Run in the workspace realm so the binding and renderer share the same canvas.
 export function mount(container: HTMLElement, options: EmbeddedOptions) {

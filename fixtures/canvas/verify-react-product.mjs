@@ -29,7 +29,7 @@ assert.deepEqual(
   'The trial product should depend directly on Design'
 )
 for (const [name, archive] of [
-  ['@asyra/canvas', canvasArchive],
+  ['@asyra/sdk-components', canvasArchive],
   ['@asyra/design', designArchive]
 ]) {
   const digest = createHash('sha512')

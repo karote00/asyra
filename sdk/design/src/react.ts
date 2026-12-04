@@ -1,11 +1,8 @@
 'use client'
 
-import { composition } from './react-composition.js'
 export type { NodeProps } from './react-composition.js'
 
 import {
-  Fragment,
-  useState,
   type ReactNode,
   createElement,
   useCallback,
@@ -16,16 +13,11 @@ import {
   type ReactElement,
   type HTMLAttributes
 } from 'react'
-import type {
-  WorkspaceNode,
-  DesignEditor,
-  WorkspaceOptions,
-  WorkspaceTool
-} from './index.js'
+import type { DesignEditor, WorkspaceOptions, WorkspaceTool } from './index.js'
 import type { NodeCatalog } from './element-properties.js'
 import { designTag, type DesignElement } from './element.js'
 
-import { EditorScope, useScopedEditor } from './react-editor-scope.js'
+import { adapter, EditorScope, useScopedEditor } from './react-editor-scope.js'
 export { DesignEditorProvider, useDesignEditor } from './react-editor-scope.js'
 
 type HostProps = DetailedHTMLProps<HTMLAttributes<DesignElement>, DesignElement>
@@ -255,13 +247,6 @@ export function createDesignBoard<
 
 export { DesignUI, UI } from './react-components.js'
 
-const adapter = composition<
-  DesignEditor<string>,
-  Omit<WorkspaceNode, 'name' | 'fields'>
->(
-  (editor, notify) => editor.observe('elementSelection', notify),
-  useScopedEditor
-)
 export const {
   Node,
   Toolbar,
@@ -285,28 +270,25 @@ export function Design({
 }: BoardProps<string, string, string, string, NodeCatalog> & {
   children?: ReactNode
 }) {
-  const [settings] = useState(() => ({
-    ...options,
-    extensions: [
-      ...(options?.extensions ?? []),
-      ...adapter.schemas(children).map(({ id, ...node }) => ({ id, node }))
-    ]
-  }))
-  const [editor, setEditor] = useState<DesignEditor<string> | null>(null)
+  const { settings, ready, render } = adapter.useWorkspace(
+    children,
+    (nodes) => ({
+      ...options,
+      extensions: [
+        ...(options?.extensions ?? []),
+        ...nodes.map(({ id, ...node }) => ({ id, node }))
+      ]
+    })
+  )
   const board = useBoard<string, string, string, string, NodeCatalog>({
     ...host,
     options: settings,
 
     onMount(active) {
       onMount?.(active)
-      setEditor(active)
+      ready(active)
     }
   })
 
-  return createElement(
-    Fragment,
-    null,
-    board,
-    editor && createElement(adapter.Scope, { editor }, children)
-  )
+  return render(board)
 }

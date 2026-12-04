@@ -5,7 +5,7 @@ import { withConsumer } from './packed-consumer.mjs'
 
 test('packed Design inspector composes native and custom fields on an ordinary editor', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -147,7 +147,7 @@ test('packed Design inspector composes native and custom fields on an ordinary e
 
 test('packed Design inspector keeps independent row subscriptions and restores templates after reset', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(() => globalThis.ready)
@@ -222,7 +222,7 @@ test('packed Design inspector keeps independent row subscriptions and restores t
 
 test('packed Design JS composes a registered number at a row index and edits its document', async () => {
   await withConsumer(
-    ['sdk/canvas', 'sdk/design'],
+    ['sdk/sdk-components', 'sdk/design'],
     'workspace.js',
     async (page) => {
       await page.evaluate(async () => {

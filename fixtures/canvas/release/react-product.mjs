@@ -13,7 +13,7 @@ export async function verifyReactProduct({
   designVersion
 }) {
   const design = '@asyra/design'
-  const canvas = '@asyra/canvas'
+  const canvas = '@asyra/sdk-components'
   const versions = Object.fromEntries(
     ['react', 'react-dom', 'vite'].map((name) => [
       name,
@@ -64,7 +64,7 @@ export async function verifyReactProduct({
     product,
     { npm_config_cache: path.join(product, '.npm-cache') }
   )
-  assert.deepEqual([...new Set(registry.downloads)].sort(), [canvas, design])
+  assert.deepEqual([...new Set(registry.downloads)].sort(), [design, canvas])
   await fs.copyFile(
     path.join(root, 'fixtures/canvas/first-board.html'),
     path.join(product, 'index.html')

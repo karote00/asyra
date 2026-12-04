@@ -1,13 +1,71 @@
+import { defineApp } from '../../scripts/sdk-generate.mjs'
 import path from 'node:path'
-import { URL, fileURLToPath } from 'node:url'
+import { createRequire } from 'node:module'
 import process from 'node:process'
 import { writeFile, readFile, readdir, stat } from 'node:fs/promises'
 import { gzipSync } from 'node:zlib'
-import { prepare } from './sdk-types.mjs'
+import { prepare } from './build-inputs/sdk-types.mjs'
 
-const root = fileURLToPath(new URL('.', import.meta.url))
+const root = path.dirname(
+  path.dirname(
+    createRequire(import.meta.url).resolve('@asyra/asyra-whiteboard/workspace')
+  )
+)
 
-export const workspace = {
+export const workspace = defineApp({
+  api: {
+    custom: [
+      'replaceDocument',
+      'updateUI',
+      'createNode',
+      'updateFields',
+      'getNode'
+    ],
+    commands: [
+      'create',
+      'update',
+      'remove',
+      'select',
+      'group',
+      'ungroup',
+      'copy',
+      'paste',
+      'rename',
+      'setTool',
+      'setReadOnly',
+      'applyPublication',
+      'exportPng',
+      'insertImage',
+      'undo',
+      'redo',
+      'flush'
+    ],
+    queries: [
+      'getToolShortcuts',
+      'getViewport',
+      'getVisibleNodes',
+      'getIds',
+      'getSelection',
+      'getInspectorValue',
+      'getTool',
+      'getTitle',
+      'getSaveStatus',
+      'getReadOnly',
+      'getDocument'
+    ],
+    subscriptions: [
+      'observeViewport',
+      'observeNode',
+      'observeIds',
+      'observeSelection',
+      'observeInspectorValue',
+      'observeTitle',
+      'observeSaveStatus',
+      'observeTool',
+      'subscribeDocument'
+    ],
+    selection: { method: 'observeSelection' }
+  },
   root,
   packageName: '@asyra/whiteboard',
   entry: 'workspace.ts',
@@ -20,7 +78,7 @@ export const workspace = {
   },
 
   async validate(script, assets, { outDir, entry, resolve }) {
-    const canvasEntry = resolve('@asyra/canvas')
+    const canvasEntry = resolve('@asyra/sdk-components/canvas')
     const runtimeGzipBytes = gzipSync(script.code).length
 
     if (runtimeGzipBytes > 8 * 1024 * 1024) {
@@ -30,7 +88,9 @@ export const workspace = {
     if (
       !script.modules[canvasEntry.split(path.sep).join('/')]?.renderedLength
     ) {
-      throw new Error('The embedded workspace must use @asyra/canvas')
+      throw new Error(
+        'The embedded workspace must use @asyra/sdk-components/canvas'
+      )
     }
 
     for (const [id, module] of Object.entries(script.modules)) {
@@ -122,4 +182,4 @@ export const workspace = {
       JSON.stringify({ runtimeGzipBytes, assets: assets.length }) + '\n'
     )
   }
-}
+})

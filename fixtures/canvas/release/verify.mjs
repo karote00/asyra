@@ -39,7 +39,7 @@ const run = async (command, args, cwd = root, overrides = {}) => {
 const release = (mode, group = 'design') =>
   run('yarn', ['release:sdk', group, mode, '--registry', registry.url])
 
-const sources = ['canvas', 'design', 'simulation'].map((name) =>
+const sources = ['sdk-components', 'design', 'simulation'].map((name) =>
   path.join(root, 'sdk', name, 'package.json')
 )
 const developmentManifests = await Promise.all(
@@ -58,7 +58,7 @@ const joint = (mode) =>
   ])
 
 const design = '@asyra/design'
-const canvas = '@asyra/canvas'
+const canvas = '@asyra/sdk-components'
 
 try {
   await fs.writeFile(
@@ -76,7 +76,7 @@ try {
   await assert.rejects(release('--plan'), /Missing registry prerequisite/)
   const plan = await joint('--plan')
 
-  assert.match(plan, /Pending @asyra\/canvas/)
+  assert.match(plan, /Pending @asyra\/sdk-components/)
   assert.match(plan, /Pending @asyra\/design/)
   assert.deepEqual(registry.writes, [])
   const directory = plan.match(/^Artifacts (.+)$/m)[1]
@@ -102,7 +102,7 @@ try {
   live.integrity = integrity
   const resumed = await joint('--publish')
 
-  assert.match(resumed, /Verified @asyra\/canvas/)
+  assert.match(resumed, /Verified @asyra\/sdk-components/)
   assert.match(resumed, /Published and verified @asyra\/design/)
   // Reuse the same Canvas in a Design-only release. Removing the simulated
   // Design entry leaves the registry in its state just before Design shipped.
@@ -110,7 +110,7 @@ try {
   const single = await release('--plan')
 
   assert.match(single, /Pending @asyra\/design/)
-  assert.doesNotMatch(single, /Pending @asyra\/canvas/)
+  assert.doesNotMatch(single, /Pending @asyra\/sdk-components/)
   const singleDirectory = single.match(/^Artifacts (.+)$/m)[1]
   const singleReceipt = readJson(path.join(singleDirectory, 'release.json'))
 
