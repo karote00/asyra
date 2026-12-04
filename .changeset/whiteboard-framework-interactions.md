@@ -1,6 +1,4 @@
 ---
-'@asyra/utils': patch
-'@asyra/input-system': patch
 '@asyra/whiteboard': patch
 ---
 
