@@ -57,7 +57,7 @@
     "sdk/whiteboard/examples/AI_BRIEF.md": "3d86c079e15015a9465dd49c007ea01fec8488eb4fc994d874e60a0d71c61b88"
   },
   "referenceVersions": {
-    "@asyra/ai-agent-runtime": "0.6.0",
+    "@asyra/ai-agent-runtime": "0.6.1",
     "@asyra/collaboration": "0.6.1",
     "@asyra/core": "0.6.1",
     "@asyra/design": "0.2.0",
@@ -143,5 +143,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "fa1aaab98a9e78e56b368f41697da0fbc70bee3cae6f77b613b2072fe47b123f"
+  "contentDigest": "60e5c51436511ec94c351d82e3ac4f9a0db450f10e69524f630ee75e15895744"
 }

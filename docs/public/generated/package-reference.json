@@ -17,9 +17,9 @@
       "sourceDigests": {
         "contract": "a1bdd0bec0a6e5b86584009adfe5222e9d9ca4d2ae7261399c825f3ecca939c0",
         "guide": "d3055c70289126e85af568ed4ed8e21d895f5a6d95c6b0e6ca986948554dc995",
-        "manifest": "f0472a3a9d10ca96af73c9edad6eb6e45aa25895d45b408939986c9e336ff0d5"
+        "manifest": "74456f7c48563d2a7f3e7de184e3df9e72eeefb90d0afe1e295d738eb2be48c0"
       },
-      "version": "0.6.0"
+      "version": "0.6.1"
     },
     {
       "contractPath": "docs/ai/framework/packages/collaboration.md",

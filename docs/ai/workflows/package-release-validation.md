@@ -299,8 +299,9 @@ dependencies. `release:records` reports manifest-owned candidate versions and
 Changesets configuration. It does not require documentation phrases, completed
 plans, release notes or historical readiness declarations.
 
-The version PR commits Framework package versions computed from scoped
-Changesets, including dependency propagation. Changelog generation is disabled;
+The version PR commits one exact version across the Framework allowlist.
+Scoped Changesets advance the entire fixed group, including unchanged
+packages. `yarn release:records` rejects any patch drift. Changelog generation is disabled;
 owner decision streams supply project release updates. After
 that PR merges, the separately authorized Framework stage uses the fixed
 `packages/*` allowlist and each manifest's exact version as its release set. It
@@ -451,7 +452,7 @@ require no Changeset. An early merge can be followed by a separate closeout;
 CI does not enforce the order of those administrative steps.
 
 Root `asyra` is the `a.b.0` main release identity. Framework packages iterate
-within that family as `a.b.n`. Changing `a` or `b` requires explicit user
+together within that family at one shared version `a.b.n`. Changing `a` or `b` requires explicit user
 authorization and runs in the fixed order: public Framework packages and
 registry proof, then the manually versioned create-app CLI, then root `asyra`.
 The complete authority is

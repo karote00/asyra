@@ -51,6 +51,9 @@ These rules apply to every task without requiring additional document reads:
   Use local candidate tarballs for cross-package integration and report future
   release prerequisites separately. Follow the stage criteria in
   `docs/ai/framework/rules/release-update-guidance.md`.
+- Release all packages on the Framework allowlist together at one exact
+  version, including unchanged packages. Keep CLI, SDK, app, tool and root
+  versions independent. Follow `docs/ai/framework/rules/release-version-topology.md`.
 - Each workflow validates its own outputs: development checks source behavior;
   closeout records completed plans; publishers validate artifacts and deliveries;
   project release updates use owner `unreleased.md` streams. Follow

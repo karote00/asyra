@@ -152,7 +152,7 @@ test('exceptional generator rejects a pending Changeset before planning', async 
   )
 })
 
-test('version preparation updates manifests without creating a parallel changelog', (t) => {
+test('one patch versions the entire Framework without changing other packages or writing changelogs', (t) => {
   const parent = path.join(repositoryRoot, 'tmp')
 
   fs.mkdirSync(parent, { recursive: true })
@@ -160,7 +160,11 @@ test('version preparation updates manifests without creating a parallel changelo
 
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
   fs.mkdirSync(path.join(root, '.changeset'))
-  fs.mkdirSync(path.join(root, 'packages/core'), { recursive: true })
+  const independent = '@example/independent'
+  const names = [...FRAMEWORK_RELEASE_PACKAGE_NAMES, independent]
+
+  const directory = (name) => path.join(root, 'packages', name.split('/')[1])
+
   fs.writeFileSync(
     path.join(root, 'package.json'),
     JSON.stringify({
@@ -169,13 +173,14 @@ test('version preparation updates manifests without creating a parallel changelo
       workspaces: ['packages/*']
     })
   )
-  fs.writeFileSync(
-    path.join(root, 'packages/core/package.json'),
-    JSON.stringify({
-      name: '@asyra/core',
-      version: '1.0.0'
-    })
-  )
+  for (const name of names) {
+    fs.mkdirSync(directory(name), { recursive: true })
+    fs.writeFileSync(
+      path.join(directory(name), 'package.json'),
+      JSON.stringify({ name, version: '1.0.0' })
+    )
+  }
+
   fs.writeFileSync(
     path.join(root, '.changeset/config.json'),
     JSON.stringify(changesetConfig)
@@ -194,15 +199,21 @@ test('version preparation updates manifests without creating a parallel changelo
     { cwd: root, stdio: 'pipe', timeout: 30000 }
   )
 
-  assert.equal(
-    JSON.parse(
-      fs.readFileSync(path.join(root, 'packages/core/package.json'), 'utf8')
-    ).version,
-    '1.0.1'
-  )
-  assert.equal(
-    fs.existsSync(path.join(root, 'packages/core/CHANGELOG.md')),
-    false
-  )
+  for (const name of names) {
+    const manifest = JSON.parse(
+      fs.readFileSync(path.join(directory(name), 'package.json'), 'utf8')
+    )
+
+    assert.equal(
+      manifest.version,
+      name === independent ? '1.0.0' : '1.0.1',
+      name
+    )
+    assert.equal(
+      fs.existsSync(path.join(directory(name), 'CHANGELOG.md')),
+      false
+    )
+  }
+
   assert.equal(fs.existsSync(path.join(root, '.changeset/version.md')), false)
 })

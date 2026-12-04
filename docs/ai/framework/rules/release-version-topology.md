@@ -36,15 +36,25 @@ project release-note source; generated package changelogs are disabled.
 
 ## Framework Iteration Contract
 
-For a root release family `a.b.0`, Framework packages develop within the same
-`a.b` family as `a.b.n`. The patch component `n` records each package's scoped
-post-baseline iterations and may differ between packages according to which
-packages changed.
+Every Framework release uses one exact semantic version for every package in
+`FRAMEWORK_RELEASE_PACKAGE_NAMES` in `scripts/framework-release-packages.js`.
+Advance the whole set together, including unchanged packages and packages
+without internal dependencies. Within root family `a.b.0`, each Framework
+iteration advances the shared patch number in `a.b.n`. The root stays at
+`a.b.0`. CLI, SDK, app, tool and knowledge versions follow their own owners.
 
-Framework release preparation uses scoped Changesets. A Changeset must
-not contain root `asyra`, a private app, any `create-app/*` CLI package, a
-generated template, or any unrelated workspace. The independently versioned
-Flow Inspector tool may have its own scoped entry outside the Framework allowlist.
+While using Changesets, keep the Framework fixed group in
+`.changeset/config.json` synchronized with the allowlist. A scoped entry for
+one member advances the entire group. Prepare the version change with only
+Framework inputs and preserve unrelated release intentions, including the
+non-Framework parts of mixed entries. Never include unrelated workspaces in
+the group.
+
+Before publishing, run `yarn release:records` to reject mixed versions and
+verify packed internal dependencies resolve to the shared version. Publish
+in dependency order. A partial publication retries the same verified release
+and skips only artifacts already verified at that version. Complete registry
+verification for the whole set before advancing to the CLI stage.
 
 ## Major or Minor Family Change
 

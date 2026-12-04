@@ -18,7 +18,7 @@ const versionFamilyOf = (version) => version.split('.').slice(0, 2).join('.')
 
 const identityOf = ({ name, version }) => ({ name, version })
 
-test('release inventory does not require documentation or completed plans', (t) => {
+const inventoryFixture = (t) => {
   const parent = path.join(repositoryRoot, 'tmp')
 
   fs.mkdirSync(parent, { recursive: true })
@@ -42,26 +42,33 @@ test('release inventory does not require documentation or completed plans', (t) 
     fs.copyFileSync(path.join(repositoryRoot, file), path.join(fixture, file))
   }
 
+  return fixture
+}
+
+test('release inventory does not require documentation or completed plans', (t) => {
+  const fixture = inventoryFixture(t)
+
   assert.equal(
     validateFrameworkReleaseRecords({ repositoryRoot: fixture }).status,
     'PASS'
   )
 })
 
-const compareVersions = (left, right) => {
-  const leftParts = left.split('.').map(Number)
-  const rightParts = right.split('.').map(Number)
+test('release inventory rejects patch drift even for an independent Framework package', (t) => {
+  const fixture = inventoryFixture(t)
+  const file = path.join(fixture, 'packages/ai-agent-runtime/package.json')
+  const manifest = JSON.parse(fs.readFileSync(file, 'utf8'))
+  const [major, minor, patch] = readManifest(
+    'packages/core/package.json'
+  ).version.split('.')
 
-  for (let index = 0; index < leftParts.length; index += 1) {
-    const difference = leftParts[index] - rightParts[index]
-
-    if (difference !== 0) {
-      return difference
-    }
-  }
-
-  return 0
-}
+  manifest.version = [major, minor, Number(patch) + 1].join('.')
+  fs.writeFileSync(file, JSON.stringify(manifest))
+  assert.throws(
+    () => validateFrameworkReleaseRecords({ repositoryRoot: fixture }),
+    /Framework packages must share one exact version/
+  )
+})
 
 test('release records derive Framework and excluded-owner versions from manifests', () => {
   const result = validateFrameworkReleaseRecords({ repositoryRoot })
@@ -87,10 +94,7 @@ test('release records derive Framework and excluded-owner versions from manifest
     new Set(result.packages.map((record) => versionFamilyOf(record.version))),
     new Set([result.releaseFamily])
   )
-  assert.deepEqual(
-    result.releaseVersions,
-    [...new Set(Object.values(result.packageVersions))].sort(compareVersions)
-  )
+  assert.deepEqual(result.releaseVersions, [result.packages[0].version])
   assert.deepEqual(result.excludedVersions, {
     root: identityOf(readManifest('package.json')),
     privateApp: identityOf(readManifest('apps/asyra-design/package.json')),

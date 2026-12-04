@@ -35,21 +35,6 @@ const parseStableVersion = (name, version) => {
   }
 }
 
-const compareVersions = (left, right) => {
-  const leftParts = left.split('.').map(Number)
-  const rightParts = right.split('.').map(Number)
-
-  for (let index = 0; index < leftParts.length; index += 1) {
-    const difference = leftParts[index] - rightParts[index]
-
-    if (difference !== 0) {
-      return difference
-    }
-  }
-
-  return 0
-}
-
 const readPendingChangesets = (repositoryRoot) =>
   fs
     .readdirSync(path.join(repositoryRoot, '.changeset'))
@@ -94,26 +79,18 @@ export const validateFrameworkReleaseRecords = ({ repositoryRoot }) => {
     }
   })
 
-  const releaseFamilies = new Set(
-    packages.map(({ releaseFamily }) => releaseFamily)
-  )
-
-  if (releaseFamilies.size !== 1) {
-    throw new Error(
-      `Framework packages must remain in one release family, found ${[
-        ...releaseFamilies
-      ].join(', ')}`
-    )
-  }
-
-  const [releaseFamily] = releaseFamilies
   const packageVersions = Object.fromEntries(
     packages.map(({ name, version }) => [name, version])
   )
-  const releaseVersions = [...new Set(Object.values(packageVersions))].sort(
-    compareVersions
-  )
+  const releaseVersions = [...new Set(Object.values(packageVersions))]
 
+  if (releaseVersions.length !== 1) {
+    throw new Error(
+      `Framework packages must share one exact version, found ${releaseVersions.join(', ')}`
+    )
+  }
+
+  const { releaseFamily } = packages[0]
   const changesetConfig = readJson(
     path.join(resolvedRoot, '.changeset', 'config.json')
   )
