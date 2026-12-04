@@ -71,7 +71,8 @@ export default defineConfig({
     host: appEnvironment.viteHost,
     port: appEnvironment.vitePort,
     open: browserOpenTarget,
-    ...(ownsTestServer ? { hmr: false, watch: null } : {})
+    // Keep file invalidation for Inspector source mutations without reloading active tests.
+    ...(ownsTestServer ? { hmr: false } : {})
   },
   esbuild: {
     target: 'esnext'

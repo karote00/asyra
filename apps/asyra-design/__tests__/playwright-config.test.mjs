@@ -102,7 +102,7 @@ test('test-owned servers disable browser launch and reloads while normal startup
       const owned = process.env.E2E_OWN_SERVERS === '1'
       assert.equal(config.server.open, owned ? false : '/?fileId=my-design')
       assert.equal(config.server.hmr === false, owned)
-      assert.equal(config.server.watch === null, owned)
+      assert.notEqual(config.server.watch, null)
     `
       ],
       {
