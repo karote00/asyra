@@ -48,7 +48,7 @@
     "docs/public/start/preset-2d.md": "e582dd2cd484cf36947110632b64120d58051a657ce940acd5a052dab890631c",
     "sdk/README.md": "ee1ee159355c66aab7e9fb477fbf12f97d3832696aff5b02c195f9006378d3d8",
     "sdk/design/FEATURES.md": "f5f442e2f7cb84bad4a796b5da96b133076f8c1ccf0c5524cd28384b533115b9",
-    "sdk/design/README.md": "d1a936a540068737679b2cfca52ec857bd2c5e0d9c284ef03e5184d95a7971b5",
+    "sdk/design/README.md": "10b5063f87d33a87ccfc1aa10206aa664582806b121b9b38fc4d204c13031e62",
     "sdk/design/RELEASE_NOTES.md": "98ec238112018560ae1d8413c11c22af3145519448a4029fc5220c0761afdac5",
     "sdk/design/UI.md": "a6d9daeacd864f85a98ea6d9732accdb2ca11ed44b55018b029cb33f4133d1dd",
     "sdk/sdk-components/README.md": "ef76c982dcb423d9467108e95f7c9be6c516c71ce3a0e06cba4c8b71cc8f3a00",
@@ -135,7 +135,7 @@
     "skills/asyra-skill/references/docs/public/start/preset-2d.md": "2fa2701ad59b387de89ffa6d26451cce25f51ab86741101040e8b8f831b9496d",
     "skills/asyra-skill/references/sdk/README.md": "9157f5d28910f6bc417b52446e5c56184df2ae7a8188a2f8d1066a7fac1dcb34",
     "skills/asyra-skill/references/sdk/design/FEATURES.md": "723f7ced75d0bde2c3ddd7cee3be4eec29dd6d47438b55d50d335d57672e54a1",
-    "skills/asyra-skill/references/sdk/design/README.md": "58537e05d13359e393ef220c0a4e67372fb461120c3f4814169bb2acc454a928",
+    "skills/asyra-skill/references/sdk/design/README.md": "4657be05cabf387323f3e3a599c2114a6215ba77750d606f695fb2fc639ad301",
     "skills/asyra-skill/references/sdk/design/RELEASE_NOTES.md": "1344b2ccbe9ae18f62d3745781458d54f93e71c04ceb62c9bab9dca0a666fc48",
     "skills/asyra-skill/references/sdk/design/UI.md": "ad7b6acf54c086e5a29c1c2ccede04a4b6bd99e574859e2ded091c3e95f0fcc9",
     "skills/asyra-skill/references/sdk/sdk-components/README.md": "baf6356b91eee98ebe891b3c22ac351f80cf6fcb95b50849b8c30df0b939053c",
@@ -143,5 +143,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "c93c52a619c013f597bd58616b5bf85809fa5c5d4ccf28d4e8cf400df2a55291"
+  "contentDigest": "6852fd394a2384da1df7c3c49feaa278cea25b5155476caca86570afcbce2b41"
 }
