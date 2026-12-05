@@ -334,3 +334,56 @@ the verifier and previous conversations outside the product.
    remain isolated, and the customer's reason validation must still hold.
    Record host/model, actual Skill and file reads, probe results and any hints.
    A rerun of the packaging tests cannot establish a successful handoff.
+
+
+## Editor change propagation and interaction completeness
+
+This exposed development scenario comes from BIM implementation failures: a keyed
+model notification submitted the whole scene, selection drew every member and
+Scene Tree allocated every row. Existing ownership instructions were present;
+these observations do not establish whether stronger routing improves a model.
+Use this case for fresh baseline/candidate trials under the setup protocol, not
+as an independent holdout or a claim that this informed conversation passed it.
+
+Product prompt:
+
+```text
+Build an editable 3D building and bridge workspace with Asyra. Use the maintained
+Design editor as a reference for interaction and performance. Include a scene tree,
+hover and selection feedback, multi-selection, camera navigation, Undo/Redo and
+autosave/reopen. Keep small edits and navigation responsive with 40,000 simple
+members. Preserve geometry accuracy and use the project's UI conventions.
+```
+
+Reviewer exercises and independent evidence:
+
+- Change one member and trace the applied canonical change detail through projection
+  and rendering. Assert unchanged members are not readmitted or rebuilt; repeated
+  camera/point queries must not repeat scene synchronization. Validate changed
+  geometry, visibility, ordering, deletion and replay rather than counts alone.
+- Hover/select through tree and canvas; repeat Meta/Ctrl toggles and Shift ranges,
+  select blank space, drag an area, type in a field, cancel a gesture, resize and
+  fit the camera. Verify focus, feedback coordinates, no phantom saved edits and
+  one intended Undo entry per completed document action.
+- At the requested scale, inspect mounted row counts, group feedback work,
+  geometry/resource reuse, GPU uploads, draw calls, frame times and storage bytes.
+  Scroll selection out of view and back. Separate construction from interaction;
+  retain hardware/browser/DPR evidence and actual capacity failures.
+- Edit twice while storage is pending; Undo, Redo and reopen. Verify identities,
+  latest acknowledged content, failure visibility and recovery. Reject a passing
+  small-document demonstration as evidence of large-document durability.
+- Inspect actual narrow/wide layouts, tool icons, panels and close-up geometry.
+  Reject unreviewed screenshot files as visual acceptance. No new dependency or
+  host installation is implied by this trial.
+
+Status: scenario retained; independent baseline/candidate execution and review
+have not been performed. Bundle/link tests establish delivery, not decision quality.
+
+
+Candidate 0.1.27 local delivery evidence: bundle comparison with retained 0.1.26
+passes; 28 packaging tests pass and one real-installer trial is skipped. That
+trial requires a reviewed public-main baseline and the absent project-local
+OpenSkills 1.5.0 test tool. No installer tool or host cache was installed/modified.
+Public validation covers 60 pages, 19 package guides, 409 local links and 160 API
+references; Skill structure and naming validation pass. These are delivery checks,
+not independent agent-behavior results or a published/installed release.

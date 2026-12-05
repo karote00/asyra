@@ -86,6 +86,23 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@asyra/asyra-bim@workspace:apps/asyra-bim":
+  version: 0.0.0-use.local
+  resolution: "@asyra/asyra-bim@workspace:apps/asyra-bim"
+  dependencies:
+    "@asyra/core": "workspace:*"
+    "@asyra/preset": "workspace:*"
+    "@asyra/utils": "workspace:*"
+    "@playwright/test": "npm:^1.62.1"
+    "@tailwindcss/vite": "npm:^4.3.3"
+    "@types/node": "npm:^24.13.3"
+    tailwindcss: "npm:^4.3.3"
+    typescript: "npm:^5.7.2"
+    vite: "npm:^6.4.4"
+    vitest: "npm:^3.2.6"
+  languageName: unknown
+  linkType: soft
+
 "@asyra/asyra-design@workspace:*, @asyra/asyra-design@workspace:apps/asyra-design":
   version: 0.0.0-use.local
   resolution: "@asyra/asyra-design@workspace:apps/asyra-design"

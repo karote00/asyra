@@ -1,5 +1,15 @@
 # Asyra Skill releases
 
+## 0.1.27 - Unreleased
+
+- Restore Asyra Design as the App best-practice reference and explain Starter's flexible entry-point role.
+- Adapt best-practice handoffs to user needs instead of prescribing Design's entire product.
+- Separate applied state/detail-driven rendering from committed publication delivery; identify synthetic redraw counters as an alignment gap.
+
+- Trace editor change detail through projection, retained rendering and frame scheduling before implementation.
+- Define interaction completeness and representative work-count, visual and durability acceptance.
+- Retain the BIM-derived acceptance scenario without claiming measured agent improvement.
+
 ## 0.1.26 - Unreleased
 
 - Document the SDK Components candidate, React canvas lifecycle and editor integration choices.

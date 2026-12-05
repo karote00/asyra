@@ -2,6 +2,135 @@
 
 Asyra architecture is designed around deterministic execution over declarative information models.
 
+## Architecture baseline and product completeness
+
+Asyra Design is Asyra's best practice: it implements the original architecture
+as a complete product and is the accepted App architecture baseline. The
+Framework supplies mechanisms; a complete App also supplies domain meaning,
+interaction policy, projections, UI, durability and lifecycle composition.
+Read the [Design implementation walkthrough](../apps/asyra-design/ARCHITECTURE.md#complete-app-architecture-walkthrough)
+together with the [portable composition guide](../../public/start/custom-composition.md).
+They explain why these owners exist and how their handoffs form a complete App.
+
+Starter is an accessible starting point for users choosing the complete,
+maximally flexible Framework. It is not an alternative best practice or proof
+that all App concerns are covered. Sim, FieldScope and BIM are applications to
+compare against Design, not authorities that can redefine the architecture.
+Their existence or passing scoped tests does not establish architectural parity.
+Use Design's ownership and behavior, not a copy of its product features or folders.
+Best practice guides decisions; it is not a requirement to reproduce the entire
+product. Select capabilities from the user's needs, explain the relevant problem
+and tradeoff, and preserve each selected capability's complete handoff. A small
+App may legitimately have fewer owners and simpler delivery than Design. Optional
+collaboration, AI, desktop editing and large-document workloads remain optional.
+
+## Complete data-driven contract
+
+```mermaid
+flowchart LR
+  input[Input or command] --> feature[Feature and session]
+  feature --> api[Common API]
+  api --> state[Canonical state and transaction]
+  restore[Validated load, replay or remote apply] --> state
+  state --> detail[Applied state changes and local computed detail]
+  detail --> projection[Owner-scoped read projections]
+  projection --> render[Render stores and registered layers]
+  projection --> ui[UI properties and consuming views]
+  render --> scheduler[Render-owned frame scheduling]
+  scheduler --> engine[Engine-neutral commands and concrete engine]
+  state --> publication[Completed document publication]
+  publication --> durability[App delivery and acknowledgement]
+  transient[Selection, hover, viewport and tool state] --> projection
+```
+
+The arrows are ownership handoffs, not instructions for one orchestrator to call
+every subsystem. Commands change authoritative state. Observers consume the
+actual state changes; Render knows what presentation changed, not which user
+operation happened or what product action should run next. Load, Undo/Redo and
+remote apply converge on the same projections without replaying product intent.
+
+| Concern | Authoritative owner | What the boundary preserves |
+| --- | --- | --- |
+| IDs, parentage and order | Scene Tree | Canonical identity and hierarchy across edit, replay and load. |
+| Editable values and relations | Props Manager and registered schemas | Domain admission and changed property ownership. |
+| Action execution | Input System, Feature System and App APIs | Priority, sessions, cancellation and one intended transaction. |
+| Change recording | Factory and state owners | Ordered applied changes, replay/inversion and publication identity. |
+| Local derived values | Registered computation/projection owner | Affected IDs/fields, dependency invalidation and immutable result reuse. |
+| Render projection | Preset bindings and Render stores/layers | Retained objects, direct-property updates, dirty geometry and hierarchy. |
+| Frame scheduling | Render | Coalesced demand, ordered layer updates and engine handoff. |
+| Transient interaction | Selection/System Context and App interaction policy | Selected IDs, hover target, tool and viewport state; no document write. |
+| UI | UI Context and consuming providers/views | Narrow subscriptions, stable snapshots, drafts and focus. |
+| Durability | App document session using Framework publication/load contracts | Ordered writes, exact acknowledgement, failures and restart recovery. |
+| Lifetime | Core orchestration and each registered owner | Ready ordering, cancellation, release and retired-callback rejection. |
+
+### Preserve detail across every handoff
+
+A property change must retain its owner, affected identity and field/record detail
+through local computation and projection. Semantic dependency expansion is valid;
+throwing away that detail and submitting every object is not. Full load/replacement
+is a different operation with its own admission and complete projection boundary.
+A notification that says only "something changed" can schedule a dirty frame,
+but must not replace the detailed invalidation already owned upstream.
+
+Design's Preset subscriptions distinguish applied local scene/computed events
+from document publications. Render consumes applied projection changes; document
+delivery consumes committed publications. Do not use storage completion as a
+render barrier or make presentation depend on transport success. UI projections
+may observe the same state with different field dependencies and notification
+boundaries; they do not own another editable document.
+
+Render stores classify changes according to the existing semantic capability:
+transform/material-only changes update retained presentation; geometry-affecting
+changes dirty the relevant geometry; membership/order changes update hierarchy.
+Render schedules pending work and the engine implements it. A camera/viewport
+change does not recreate canonical geometry or save a document. The same boundary
+applies to 2D and 3D; dimensions change the projection math, not ownership.
+
+### State-driven interaction and feedback
+
+A Feature interprets pointer/modifier/tool intent and updates the owning state.
+Selection channels own IDs; hover policy resolves a target from render queries,
+visibility, locks and hierarchy. Feedback layers derive from those states and
+geometry. Render may publish geometry-aware pointer information or generic frame
+completion evidence; it does not decide selection policy or invoke App commands.
+Dependent interaction reevaluation belongs to its controller/Feature owner and
+must use the supported state/query handoff, not a second App render loop.
+
+Do not invent a frame/revision property whose only purpose is to wake Render.
+A real document revision, viewport value or source version has semantic meaning;
+a redraw counter does not. Where a custom composition lacks a supported binding,
+record the exact missing owner capability and resolve it before implementation.
+Do not present a proposed subscription API as an installed Framework contract.
+
+### Work, durability and lifecycle are separate boundaries
+
+Coalescing presentation does not merge user actions, discard required deltas or
+acknowledge persistence. An interactive session uses the declared transaction and
+cancellation policy. Undo/Redo changes canonical state through replay, and its
+projections and required document delivery follow normally. Storage acknowledgements
+refer to the exact completed work, not the newest revision when an older write ends.
+
+Retained geometry, indexes, bounds and GPU resources need explicit semantic inputs,
+validity, memory ownership and release. Sharing a helper or using one transaction
+does not establish shared computation. Verify normal callers, unchanged work,
+real invalidation and disposal together. Startup owns registration, provider/load
+admission and ready publication; teardown settles owned work before replacement.
+
+### Architectural acceptance
+
+For the capabilities and workflows the product actually adopts, use the same
+operation through ordinary UI, direct supported APIs, replay and load where applicable. Prove the canonical effect and downstream work: affected reads,
+notifications, geometry builds, buffer uploads, draw calls and stored bytes. Verify
+selection/modifier/focus/cancel behavior, responsive UI, history and reopen. Separate
+cold setup from steady interaction and record actual workload and environment.
+Design's accepted performance is a reference to reproduce under declared conditions,
+not a portable FPS guarantee or permission to weaken fidelity.
+
+Current documented deviations are tracked in the
+[Design walkthrough](../apps/asyra-design/ARCHITECTURE.md#observed-reference-deviations).
+Do not use those deviations as examples for a new App. Existing package contracts
+remain the authority for available APIs; this architecture does not introduce one.
+
 ## Layer Model
 
 1. Framework Core Layer
