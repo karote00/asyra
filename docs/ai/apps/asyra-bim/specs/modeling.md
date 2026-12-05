@@ -251,3 +251,19 @@ step, and Danjiang's mast and cable/deck detail. They use the real App, include 
 view hints, and require source-space geometry checks plus manual image review.
 The regression threshold is 150 differing pixels per viewport capture; this is
 not a replacement for geometry tolerances or a universal zero-aliasing claim.
+
+## Workspace and navigation refinement
+
+Task 8 in the active plan owns responsive scene/model/properties layout, compact
+scene rows, two top-tool demo buttons, consistent controls and on-demand help.
+There is no persistent bottom status bar. Transient success feedback and durable
+error feedback do not recapture the document. FieldScope/Sim inform navigation
+and Design informs scene-row presentation; canonical ownership is unchanged.
+
+The App input controller uses Core.registerInputKeyCombinations with owned
+cleanup and routes camera actions through the existing registered Feature.
+Pan uses panSpatialCamera; orbit/dolly retain public Preset helpers. View-direction
+changes are perspective cameras and preserve the target/distance. Gestures have
+a four-pixel threshold and explicit pointer identity; cancellation/blur/hidden
+document/teardown release capture. Shortcuts skip editable controls and composition.
+The exact bindings, five review widths and preservation cases are in Task 8.
