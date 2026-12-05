@@ -267,3 +267,9 @@ changes are perspective cameras and preserve the target/distance. Gestures have
 a four-pixel threshold and explicit pointer identity; cancellation/blur/hidden
 document/teardown release capture. Shortcuts skip editable controls and composition.
 The exact bindings, five review widths and preservation cases are in Task 8.
+
+Automatic persistence supersedes the Task 7 explicit-save UI: each completed
+document publication immediately captures its Core snapshot and revision, then
+writes in order. The storage owner retains the queue and acknowledgement, not UI.
+No debounce, no camera/selection writes, no Save button. Startup restores the last
+successful local document; errors remain visible and retry uses the same owner.

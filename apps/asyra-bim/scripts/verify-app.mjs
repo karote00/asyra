@@ -35,16 +35,24 @@ const scopes = {
     'selection updates',
     '1000-member',
     'camera work budget',
-    'viewport picking'
+    'viewport picking',
+    'navigation'
   ],
   storage: [
     'normal member editing',
     'invalid files',
     'captured saves',
+    'autosave',
     'camera work budget'
   ],
   demos: ['camera work budget'],
-  visual: ['camera work budget', 'render resolution', 'viewport picking']
+  visual: [
+    'camera work budget',
+    'render resolution',
+    'viewport picking',
+    'responsive workspace',
+    'responsive property errors'
+  ]
 }
 
 const fingerprint = () => {
@@ -230,7 +238,7 @@ const cases =
 const unitPassed =
   unit.status === 0 &&
   unitReport?.success === true &&
-  cases.length >= 40 &&
+  cases.length >= 43 &&
   unitReport.numTotalTests === cases.length &&
   cases.every((c) => c.status === 'passed')
 const specs = []

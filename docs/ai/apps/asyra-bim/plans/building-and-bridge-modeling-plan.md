@@ -451,7 +451,8 @@ typologies and IFC; none is implied by this delivery.
 
 Authorized UI/UX continuation of PR 417. Scope: BIM UI, input controller, runtime
 camera actions, permanent tests, build styling integration and the owning App
-documents/Flow. No Framework, geometry, persistence-format or other App mutations.
+documents/Flow. No Framework, geometry, persistence-format or other App mutations. Persistence
+behavior is in scope following the user's immediate-autosave requirement.
 Reference FieldScope and Sim navigation/lifecycle and Design's compact scene rows;
 reuse public Framework contracts, not another App's code or editable store.
 Tailwind 4.3.3 and its Vite integration were explicitly approved by the user.
@@ -468,7 +469,7 @@ Navigation uses registered Feature APIs and public Preset camera helpers: left
 drag orbit, Shift-left or middle drag pan, Shift-middle orbit, wheel zoom,
 Space-left pan; V/H/O choose select/pan/orbit. F frames selection, Home/Mod+1
 frames all, 1/3/7/0 select front/right/top/perspective directions (perspective
-projection retained). Mod+Z/Shift+Z, Ctrl+Y, Mod+S, Mod+D, Delete and Escape use
+projection retained). Mod+Z/Shift+Z, Ctrl+Y, Mod+D, Delete and Escape use
 the same commands as buttons. Editable fields, IME, repeats and lost capture
 must not leak commands. Help is on demand. Camera work never reads canonical
 members or builds meshes except explicit fit, and never writes document/history.
@@ -485,3 +486,38 @@ reviewed landmarks, desktop/narrow screenshots, work counts, build/lint/naming,
 Flow current evidence, generated config and dependency audit. Stop only after
 these pass and the scoped diff is reviewed; preserve all Task 7 editing/storage
 behavior. No new geometry or whole-roadmap completion is implied.
+
+Task 8 refinement: user requires immediate automatic persistence after completed
+canonical actions (including history), with no Save button. Storage captures each
+publication's snapshot/revision immediately and serializes writes in that order,
+without debounce. Selection/camera/drafts do not save. Failed writes retain dirty
+feedback and the last good stored value; retry is explicit. Startup restores the
+saved document when present; invalid saved input shows an error without replacing
+a valid current model. Icons replace recognizable action text, with accessible
+names, focus and tooltips; the two requested demo names remain short text buttons.
+
+Task 8 bounded iteration review: normal-caller tests exposed held-Space loss on
+focus transfer and a stale direction selector after keyboard orientation. Retain
+gesture intent before focus, and derive the selector from a registered Core UI
+property updated by camera actions. A narrow-properties regression also proves
+that command errors need a workspace-level transient layer, outside hidden model
+panels. The affected owners remain input, runtime UI projection and shell only.
+A 768 px run was interrupted by Vite reloading a README edit; final browser
+verification must run with all watched source and documentation frozen. Re-run
+these focused cases, then current full source-bound gates and visual review; no
+new architecture or geometry work is admitted by this iteration.
+
+#### Task 8 delivery result - 2026-12-05
+
+Completed the responsive icon-based workspace, compact Scene Tree, top demo
+buttons, registered navigation shortcuts and immediate ordered autosave. Removed
+the Save button and permanent model/count footer. Startup restore, import failure
+feedback, retry and Undo/Redo use the existing canonical document owner.
+
+Validation passed: 43 App unit cases, 23 browser cases and 404 Framework cases;
+App build, scoped lint, naming and generated configuration checks passed. The
+dependency audit passed with recorded transitive findings. Reviewed five widths
+(390, 473, 768, 1024 and 1440 px), light/dark layouts, all six landmark baselines
+and the live Taipei 101 preview. Flow integration accepts this bounded slice.
+The persisted format and geometry contracts remain unchanged; later roadmap
+stages and cross-device visual guarantees are not implied.

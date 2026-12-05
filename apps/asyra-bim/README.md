@@ -3,13 +3,13 @@
 An editable perspective modeler built on Asyra Core and the official 3D Preset.
 Create columns, beams, slabs, pierced walls and round piers; select in the viewport
 or member browser, edit dimensions/pose/colour, cancel a draft, duplicate, delete,
-and replay one action with Undo/Redo. Save explicitly to this browser, reopen after
-a refresh, or download/open a versioned JSON document. Local `.env` is never saved
+and replay one action with Undo/Redo. Completed actions save automatically to this browser and restore on refresh;
+you can also download/open a versioned JSON document. Local `.env` is never saved
 to Git. No cloud account or external model assets are required.
 
 Taipei 101 and Danjiang Bridge are editable procedural exterior reconstructions.
 Their documented overall dimensions and estimated profiles are distinguished in
-the source panel and [modeling contract](../../docs/ai/apps/asyra-bim/specs/modeling.md).
+Navigation help and the [modeling contract](../../docs/ai/apps/asyra-bim/specs/modeling.md).
 They are not as-built engineering models. Orthographic drawings, general CAD
 Booleans, hosted relationship editing and IFC remain later roadmap work.
 
@@ -24,11 +24,27 @@ yarn turbo run build:preset --filter=@asyra/preset
 yarn workspace @asyra/asyra-bim dev
 ```
 
-Open the `APP_URL` shown by Vite. The example uses port 5186. Drag to orbit, scroll
-to zoom, and click geometry to select. Fit model frames the document; Focus
-selection inspects a member. Apply changes commits the draft; Cancel discards it.
-Loading a demo replaces the current members in one undoable action. Save before
-leaving the page if those changes should persist. Failed writes remain unsaved.
+Open the `APP_URL` shown by Vite. The example uses port 5186. Top tools contain
+compact icon actions and two demo buttons. Scene rows support search and keyboard
+navigation. At widths below 1024 px, Scene/Model/Properties tabs preserve a full
+unobstructed panel; the desktop layout shows all three. There is no bottom status
+bar. Errors remain visible; ordinary command feedback disappears automatically.
+
+Left drag orbits, middle/Shift-left/Space-left drag pans, Shift-middle drag orbits,
+and the wheel zooms. V/H/O select the pointer/pan/orbit tool. F frames selection;
+Home or Mod+1 frames the model. 1/3/7/0 select front/right/top/perspective camera
+directions, all still perspective projection. Mod+Z/Mod+Shift+Z and Ctrl+Y replay
+history; Mod+D duplicates, Delete removes, Escape clears selection, and ? opens
+help. Keyboard commands preserve editing and IME inside controls. Mod means
+Command on Mac or Control on Windows. Each camera action uses the registered
+Feature and public Asyra Preset camera helper, with no document writes.
+
+The check icon applies a field draft in one transaction; the cross discards it.
+Each completed edit, Undo/Redo or demo load captures a snapshot immediately and
+writes in order, with no debounce or Save button. The top status dot reflects
+acknowledged local saving. Failed writes retain the last good document and expose
+an error with retry. Reopen explicitly restores the last successful local save.
+Loading a demo replaces the current members in one undoable action.
 
 ## Verification
 
@@ -61,7 +77,7 @@ update baselines to conceal a failed geometry or rendering contract.
 - `derived-state/` reads affected Core IDs, retains stable member rows and uses
   the public property-owner index. It is never an editable document.
 - `persistence/` admits the whole saved graph and geometry before Core load;
-  acknowledged saves are bound to the captured revision.
+  ordered automatic writes acknowledge only the captured revision.
 - `ui/` holds only incomplete field drafts; selection is a registered channel,
   status/readiness/save feedback are Core UI properties, and old/new rows alone
   update on selection. Teardown releases App observers and awaits Core reset.

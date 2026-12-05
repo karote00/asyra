@@ -1,0 +1,350 @@
+import { keyMap } from '@asyra/core'
+import { InputType, type RawInputEvent } from '@asyra/utils'
+import type { ModelRuntime } from '../init/runtime.js'
+
+export type NavigationMode = 'select' | 'pan' | 'orbit'
+
+/** Host gestures route to registered Feature APIs; no document or camera copy. */
+export function bindNavigation(
+  host: HTMLElement,
+  runtime: ModelRuntime,
+  commands: {
+    invoke: (id: string) => void
+    mode: (value: NavigationMode) => void
+  }
+) {
+  const releases: (() => void)[] = []
+  let mode: NavigationMode = 'orbit',
+    space = false
+  let drag:
+    | {
+        id: number
+        x: number
+        y: number
+        lastX: number
+        lastY: number
+        moved: boolean
+        kind: NavigationMode
+        select: boolean
+      }
+    | undefined
+
+  const listen = (
+    target: EventTarget,
+    name: string,
+    fn: EventListener,
+    options?: AddEventListenerOptions
+  ) => {
+    target.addEventListener(name, fn, options)
+    releases.push(() => target.removeEventListener(name, fn, options))
+  }
+
+  const cancel = () => {
+    const id = drag?.id
+
+    drag = undefined
+    if (id !== undefined && host.hasPointerCapture(id)) {
+      host.releasePointerCapture(id)
+    }
+  }
+
+  const setMode = (value: NavigationMode) => {
+    cancel()
+    mode = value
+    host.dataset.mode = value
+    commands.mode(value)
+  }
+
+  const pick = (x: number, y: number) => {
+    const hit = runtime.core.pickSpatialAtClientPoint({ x, y })
+
+    runtime.actions.select(
+      hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
+    )
+  }
+
+  listen(host, 'pointerdown', (event) => {
+    const e = event as PointerEvent
+
+    if (
+      drag ||
+      ![0, 1, 2].includes(e.button) ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey
+    ) {
+      return
+    }
+
+    if (e.button !== 0) {
+      e.preventDefault()
+    }
+
+    // Focus transfer cancels held keyboard state; retain this gesture's intent first.
+    const heldPan = space
+
+    host.focus({ preventScroll: true })
+    let kind = mode
+
+    if (e.button === 1) {
+      kind = e.shiftKey ? 'orbit' : 'pan'
+    } else if (e.button === 2 || e.shiftKey || heldPan) {
+      kind = 'pan'
+    }
+
+    drag = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      moved: false,
+      kind,
+      select: e.button === 0 && !e.shiftKey && !space && mode !== 'pan'
+    }
+    host.setPointerCapture(e.pointerId)
+  })
+  listen(host, 'pointermove', (event) => {
+    const e = event as PointerEvent
+
+    if (!drag || e.pointerId !== drag.id) {
+      return
+    }
+
+    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) {
+      return
+    }
+
+    drag.moved = true
+    const dx = e.clientX - drag.lastX,
+      dy = e.clientY - drag.lastY
+
+    if (drag.kind === 'pan') {
+      runtime.actions.pan(dx, dy)
+    } else if (drag.kind === 'orbit') {
+      runtime.actions.orbit(-dx * 0.006, dy * 0.006)
+    }
+
+    drag.lastX = e.clientX
+    drag.lastY = e.clientY
+  })
+  listen(host, 'pointerup', (event) => {
+    const e = event as PointerEvent
+
+    if (!drag || e.pointerId !== drag.id) {
+      return
+    }
+
+    if (!drag.moved && drag.select) {
+      pick(e.clientX, e.clientY)
+    }
+
+    cancel()
+  })
+  for (const name of ['pointercancel', 'lostpointercapture']) {
+    listen(host, name, (event) => {
+      if ((event as PointerEvent).pointerId === drag?.id) {
+        cancel()
+      }
+    })
+  }
+
+  listen(host, 'contextmenu', (e) => e.preventDefault())
+  listen(window, 'blur', () => {
+    space = false
+    cancel()
+  })
+  listen(document, 'visibilitychange', () => {
+    if (document.hidden) {
+      space = false
+      cancel()
+    }
+  })
+  listen(
+    host,
+    'wheel',
+    (event) => {
+      const e = event as WheelEvent
+
+      if (e.altKey || e.metaKey) {
+        return
+      }
+
+      e.preventDefault()
+      if (drag) {
+        return
+      }
+
+      let unit = 1
+
+      if (e.deltaMode === 1) {
+        unit = 16
+      }
+
+      if (e.deltaMode === 2) {
+        unit = host.clientHeight
+      }
+
+      const delta = e.deltaY * unit
+
+      runtime.actions.zoom(
+        Math.exp(Math.max(-100, Math.min(100, delta)) * 0.002)
+      )
+    },
+    { passive: false, capture: true }
+  )
+
+  const codes = [
+    'Space',
+    'KeyV',
+    'KeyH',
+    'KeyO',
+    'KeyF',
+    'Home',
+    'Digit0',
+    'Digit1',
+    'Digit3',
+    'Digit7',
+    'KeyZ',
+    'KeyY',
+    'KeyD',
+    'KeyS',
+    'Delete',
+    'Backspace',
+    'Escape',
+    'Slash'
+  ] as const
+
+  const mapped = (code: (typeof codes)[number]) => keyMap.keys[code]
+
+  releases.push(
+    runtime.core.registerInputKeyCombinations({
+      'model.navigation.keys': [
+        {
+          type: InputType.KEYBOARD,
+          keyboardMode: 'held',
+          keys: codes.map(mapped),
+
+          callback: (raw: RawInputEvent) => {
+            const k = raw.keyboard
+
+            if (!k) {
+              return false
+            }
+
+            if (k.phase === 'cancel') {
+              space = false
+              cancel()
+
+              return false
+            }
+
+            const target = k.target
+
+            if (
+              k.isComposing ||
+              (target instanceof HTMLElement &&
+                target.closest(
+                  'input,textarea,select,[contenteditable="true"],dialog[open]'
+                ))
+            ) {
+              return false
+            }
+
+            const code = codes.find((c) => mapped(c) === k.changedKey)
+
+            if (code === 'Space') {
+              space = k.phase !== 'up'
+
+              return true
+            }
+
+            if (k.phase !== 'down' || k.repeat || !code) {
+              return false
+            }
+
+            const m = raw.modifiers,
+              primary = m.ctrl !== m.meta
+
+            if (m.alt || (m.ctrl && m.meta)) {
+              return false
+            }
+
+            if (primary) {
+              if (code === 'KeyZ') {
+                commands.invoke(m.shift ? 'redo' : 'undo')
+              } else if (code === 'KeyY' && m.ctrl && !m.shift) {
+                commands.invoke('redo')
+              } else if (code === 'KeyD' && !m.shift) {
+                commands.invoke('duplicate')
+              } else if (code === 'Digit1' && !m.shift) {
+                cancel()
+                commands.invoke('fit')
+              } else if (code === 'KeyS' && !m.shift) {
+                commands.invoke('retry-save')
+              } else {
+                return false
+              }
+
+              return true
+            }
+
+            if (m.shift && code !== 'Slash') {
+              return false
+            }
+
+            if (code === 'KeyV') {
+              setMode('select')
+            } else if (code === 'KeyH') {
+              setMode('pan')
+            } else if (code === 'KeyO') {
+              setMode('orbit')
+            } else if (code === 'KeyF') {
+              cancel()
+              commands.invoke('focus')
+            } else if (code === 'Home') {
+              cancel()
+              commands.invoke('fit')
+            } else if (code === 'Escape') {
+              cancel()
+              commands.invoke('cancel-selection')
+            } else if (code === 'Delete' || code === 'Backspace') {
+              commands.invoke('delete')
+            } else if (code === 'Slash') {
+              commands.invoke('help')
+            } else if (
+              code === 'Digit0' ||
+              code === 'Digit1' ||
+              code === 'Digit3' ||
+              code === 'Digit7'
+            ) {
+              cancel()
+              const views = {
+                Digit0: 'perspective',
+                Digit1: 'front',
+                Digit3: 'right',
+                Digit7: 'top'
+              } as const
+
+              runtime.actions.view(views[code])
+            } else {
+              return false
+            }
+
+            return true
+          }
+        }
+      ]
+    })
+  )
+  setMode(mode)
+
+  return {
+    setMode,
+
+    dispose: () => {
+      cancel()
+      releases.reverse().forEach((fn) => fn())
+    }
+  }
+}

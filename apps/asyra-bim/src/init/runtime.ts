@@ -12,6 +12,7 @@ import {
   readSpatialCamera,
   fitSpatialCameraBounds,
   orbitSpatialCamera,
+  panSpatialCamera,
   dollySpatialCamera,
   spatialCameraDistance,
   type SpatialCamera
@@ -33,7 +34,9 @@ export const ViewKeys = Object.freeze({
   status: 'model.status',
   dirty: 'model.dirty',
   saved: 'model.saved',
+  saveError: 'model.save-error',
   frame: 'model.frame',
+  direction: 'model.view-direction',
   selection: 'model-members'
 })
 let owner = initialCore,
@@ -86,6 +89,23 @@ export async function startModel(
     }
   })
   let starting: Promise<void> | undefined
+  let documents: ReturnType<typeof createDocumentStorage> | undefined
+  let loading = false
+
+  const autosave = () => {
+    if (loading || !documents) {
+      return
+    }
+
+    void documents.save().catch((error) => {
+      if (!disposed) {
+        core.setUIProperty(
+          ViewKeys.saveError,
+          `Could not save - ${String(error)}`
+        )
+      }
+    })
+  }
 
   const dispose = () => {
     if (cleanup) {
@@ -103,6 +123,7 @@ export async function startModel(
       .forEach((fn) => fn())
     cleanup = (async () => {
       await starting?.catch(() => undefined)
+      await documents?.settled()
       core.unregisterRenderLayer(layer.registration.name)
       layer.dispose()
       bounds.dispose()
@@ -142,6 +163,8 @@ export async function startModel(
     core.defineUIProperty(ViewKeys.status, { defaultValue: 'Starting model…' })
     core.defineUIProperty(ViewKeys.dirty, { defaultValue: false })
     core.defineUIProperty(ViewKeys.saved, { defaultValue: false })
+    core.defineUIProperty(ViewKeys.saveError, { defaultValue: '' })
+    core.defineUIProperty(ViewKeys.direction, { defaultValue: 'perspective' })
     core.defineSystemProperty(ViewKeys.frame, 0, {
       runtime: true,
       silent: true
@@ -211,6 +234,7 @@ export async function startModel(
         core.setUIProperty(ViewKeys.dirty, revision !== savedRevision)
         pending.push(publication)
         timer ??= setTimeout(flush, 0)
+        autosave()
       })
     )
 
@@ -230,7 +254,7 @@ export async function startModel(
       layer.submitCamera(camera)
     }
 
-    const documents = createDocumentStorage(
+    documents = createDocumentStorage(
       core,
       model,
       storage,
@@ -238,6 +262,7 @@ export async function startModel(
       () => revision,
       (value) => {
         savedRevision = value
+        core.setUIProperty(ViewKeys.saveError, '')
         core.setUIProperty(ViewKeys.saved, true)
         core.setUIProperty(ViewKeys.dirty, revision !== savedRevision)
       },
@@ -247,6 +272,7 @@ export async function startModel(
         fit()
       }
     )
+    const documentStorage = documents
     const commands = createMemberCommands(core, model)
     const feature = core.defineFeature(MemberKeys.feature, undefined, {
       priority: 10,
@@ -286,11 +312,60 @@ export async function startModel(
           flush()
         },
 
-        save: () => documents.save(),
+        save: () => documentStorage.save(),
 
-        reopen: () => documents.reopen(),
+        async reopen() {
+          await documentStorage.settled()
+          loading = true
+          try {
+            documentStorage.reopen()
+          } finally {
+            loading = false
+          }
+        },
 
-        load: (value: string) => documents.load(value),
+        load(value: string) {
+          loading = true
+          try {
+            documentStorage.load(value)
+          } finally {
+            loading = false
+          }
+
+          // Import creates a new unsaved revision, even when Core load has no publication.
+          revision++
+          core.setUIProperty(ViewKeys.dirty, true)
+          autosave()
+        },
+
+        pan(dx: number, dy: number) {
+          camera = panSpatialCamera(camera, dx, dy, size().height, {
+            distance: spatialCameraDistance(camera),
+            fov: camera.fov
+          })
+          layer.submitCamera(camera)
+        },
+
+        view(direction: 'front' | 'right' | 'top' | 'perspective') {
+          const axes = {
+            front: [0, 0, 1],
+            right: [1, 0, 0],
+            top: [0, 1, 0.00001],
+            perspective: [1, 0.65, 1]
+          }
+          const axis = axes[direction],
+            length = Math.hypot(...axis),
+            distance = spatialCameraDistance(camera)
+
+          camera = readSpatialCamera({
+            ...camera,
+            position: axis.map(
+              (v, i) => camera.target[i] + (v / length) * distance
+            )
+          })
+          layer.submitCamera(camera)
+          core.setUIProperty(ViewKeys.direction, direction)
+        },
 
         orbit(dx: number, dy: number) {
           camera = orbitSpatialCamera(camera, dx, dy, {
@@ -298,6 +373,7 @@ export async function startModel(
             maxPolar: 3.05
           })
           layer.submitCamera(camera)
+          core.setUIProperty(ViewKeys.direction, 'perspective')
         },
 
         zoom(factor: number) {
@@ -329,6 +405,17 @@ export async function startModel(
     model.refresh()
     core.setUIProperty(ViewKeys.ready, true)
     core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
+    if (storage.getItem(MemberKeys.storage)) {
+      try {
+        await feature.api.reopen()
+      } catch (error) {
+        core.setUIProperty(
+          ViewKeys.saveError,
+          `Could not restore - ${String(error)}`
+        )
+      }
+    }
+
     const observer = new ResizeObserver(() => {
       if (!disposed) {
         const next = size()
