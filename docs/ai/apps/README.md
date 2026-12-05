@@ -17,6 +17,11 @@ Current apps:
   experiments. The development workbench is implemented and hosted; independent
   R0 release gates remain open. See its app-scoped closeout and release contracts.
 
+Planned apps:
+
+- [Asyra BIM](asyra-bim/README.md) - building and bridge modeling roadmap;
+  production implementation has not started.
+
 Each app folder documents:
 
 - app-specific architecture and workflows

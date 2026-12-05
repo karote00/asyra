@@ -1,0 +1,326 @@
+# Building and Bridge Modeling Plan
+
+Status: proposed product roadmap; production implementation has not started.
+Date: 2026-12-05.
+Planning base: `origin/main` at `baa04fde032b5c2fb3330e3a0e61d3173689874f`.
+Plan coordinator and closeout owner: the coordinating agent in the Asyra BIM
+planning chat, with product acceptance by Asa.
+
+## Task 0 - Establish the product roadmap
+
+The user requests BIM authoring for buildings and bridges, strict Framework
+composition, and Asyra Design as an architecture/performance reference. The
+confirmed priority is equal building and bridge coverage, starting with basic
+modeling. This task creates this plan and its discovery indexes only.
+
+Discovery inspected current App/Framework Markdown, the maintained Starter,
+Preset spatial exports and camera controls, recent Codex history, and the chat
+`01a169d1-6cb5-7be3-9a5b-1d917dc601f2` (Preset 3D planning). No dedicated BIM plan was found in that bounded search.
+This is not a claim that every archived conversation was searched. The existing
+[Preset 3D plan](../../../framework/plans/completed/preset-3d-foundation-plan.md)
+is a reusable foundation, not a BIM authoring specification.
+
+Checks for this documentation task: review the changed documents against the
+referenced owners, verify relative links, format the edited Markdown, and run
+`git diff --check`. No runtime, dependency, existing Flow, or release changes.
+The roadmap is complete when those checks pass; implementation readiness and
+product completion remain separate future outcomes.
+
+## Product outcome and release boundaries
+
+Build a dedicated Asyra App, provisionally Asyra BIM, from the maintained
+Starter composition. A user creates and edits semantic building and bridge
+components with dimensions, materials, relationships and stable identities.
+A mesh is a generated presentation of a component, not the editable BIM model.
+
+| Milestone                      | Required user outcome                                                                                                                                                                      |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| M1 - Basic modeling            | Create, select, numerically edit, move, duplicate and delete both a small multistory building and a straight multispan girder bridge; save, reopen, Undo and Redo.                         |
+| M2 - Coordinated documentation | Derive accurate plans, elevations, sections, dimensions and quantity schedules from the same model; edit supported parameters through those views.                                         |
+| M3 - Broader typologies        | Add curved building forms, richer roofs/stairs, curved and graded bridge alignments, variable sections, arches, trusses, cable-stayed and suspension forms with declared parameter limits. |
+| M4 - Exchange and coordination | Import/export a declared IFC subset with explicit loss reporting; add reviewed model coordination and collaboration capabilities.                                                          |
+
+M1 requires both disciplines. A building-only demonstration does not close M1.
+"Various buildings and bridges" is delivered through reusable components and
+explicit typology coverage, not an unlimited promise of arbitrary geometry.
+MEP routing, reinforcement detailing, structural analysis, code compliance,
+construction certification, terrain authoring, fabrication and time/cost
+simulation are outside these milestones unless separately scoped. Modeling an
+arch or cable system does not prove structural adequacy.
+
+### M1 authoring coverage
+
+- Shared: project units, site/local origin, axes, workplanes, component types and
+  instances, material references, naming, visibility, selection, numeric input,
+  axis/grid/endpoint snapping, placement previews and explicit cancel.
+- Buildings: levels, straight walls, hosted rectangular openings, doors/windows,
+  columns, beams, polygonal slabs, foundations and a simple pitched/flat roof.
+  Include rooms/spaces as a later M2 semantic feature rather than silently
+  equating a floor slab with usable room area.
+- Bridges: straight horizontal alignment with stationing, spans, abutments,
+  piers, caps, bearings, constant-section girders, deck and parapets. Repeated
+  members retain individually addressable identities. Curvature, grade and
+  superelevation belong to M3 and must reject rather than be flattened in M1.
+- Editing: type-level versus instance-level changes are explicit. Level height,
+  opening host and bridge span changes update their declared dependent members.
+  Deleting a referenced host must show the affected set and use a defined atomic
+  cascade or rejection policy; orphan components are not an accidental outcome.
+- Model browser, properties panel and 3D viewport share one selected entity
+  identity. A selected visual subpart resolves to its owning component.
+
+## Framework ownership and composition
+
+Follow [custom composition](../../../../public/start/custom-composition.md),
+[Starter architecture](../../../../../apps/starter-app/docs/ARCHITECTURE.md),
+[Asyra Design architecture](../../asyra-design/ARCHITECTURE.md), and the
+[spatial contract](../../../framework/specs/preset-3d-foundation.md).
+
+| Concern                               | Authoritative owner and boundary                                                                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Product intent                        | Registered Features, including UI, keyboard and future automation; no direct mutation from React or renderer callbacks.   |
+| BIM commands                          | App common APIs validate complete requested edits and call public Core operations inside the intended transaction.        |
+| Persistent identities and containment | Scene Tree through Core; App defines site/building/level and bridge/span membership semantics.                            |
+| Parameters and relationships          | Schema-backed Props through Core; App owns types, hosts, materials, levels, alignment and dependency rules.               |
+| History and rollback                  | Factory through supported Core/Feature APIs; one intended completed edit owns one Undo entry.                             |
+| Geometry and quantities               | App-owned deterministic derivation from admitted semantic inputs; shared read-only outputs for downstream consumers.      |
+| Rendering and picking                 | Core/Render plus optional Preset spatial projection; engine resources and GPU instance slots never own BIM identities.    |
+| UI                                    | Registered UI properties and keyed immutable projections; unfinished form input and interaction previews are transient.   |
+| Saving                                | One App document session consumes committed publications, owns ordered storage and acknowledges the exact saved revision. |
+| Lifetime                              | App composition registers before Core startup and awaits complete teardown before replacement.                            |
+
+Use official `3D` composition with explicit empty defaults or supported `INPUT`
+selection. Do not install 2D selection/vector/viewport defaults into 3D. Reuse
+`@asyra/preset/spatial-contract`, `@asyra/preset/spatial` and public Core queries.
+Use `spatial-assets` only for its declared restricted asset contract. App code
+must not acquire raw Three.js objects or bypass Render with a second scene.
+Any required shared extension belongs to its reviewed neutral owner; BIM-specific
+wall joins, levels, openings, alignments and family rules remain App-owned.
+
+Persist semantic parameters, relationships, units and versioned identities.
+Keep generated triangles, spatial indexes, derived quantities and renderer
+handles out of the editable document. Imported reference assets have explicit
+immutable source identity and storage ownership. Avoid an editable React store
+or parallel BIM database competing with Scene Tree and Props.
+
+Proposed model convention: meters and right-handed Y-up at the spatial boundary,
+consistent with Preset; display millimeters/meters independently. Complete world
+poses are computed once by the App, with no second parent-transform accumulation
+in the renderer. A surveyed origin is separate from local modeling coordinates;
+large-coordinate precision and external axis/unit conversion need explicit tests.
+Persisted schema keys and migration policy are decided during Task 1, not by this
+roadmap. No renderer index or display name becomes a durable ID.
+
+## End-to-end flow to admit before production work
+
+1. Input owner normalizes pointer/keyboard or command input. Feature owner admits
+   a specific modeling operation and its priority, exclusivity and cancel policy.
+2. App command owner resolves workplane, units, type/host references and affected
+   dependencies. Invalid or unsupported input returns a structured rejection.
+3. Detached preparation, when needed, produces validated geometry/domain evidence
+   bound to its source revision. Before apply, revalidate that revision. Stale,
+   failed or cancelled preparation cannot write into a newer document.
+4. The command applies all admitted semantic changes through Core in one intended
+   transaction. Factory owns rollback, final validation, history and publication.
+   Failed commands cannot leave a partially created span or opening.
+5. App projection consumes affected canonical IDs and resolves the dependency
+   closure. Geometry, quantities, tree rows and property views share their
+   appropriate producer outputs; each consumer does not rebuild the whole model.
+6. Render consumes admitted geometry and complete poses, preserving component
+   identity through picking. UI observes only relevant property/entity changes.
+7. The App storage owner receives committed publications in order, reports pending,
+   saved or failed status for the matching revision, and performs recoverable
+   checkpoint/journal handling. A runtime commit alone is never reported saved.
+8. Reopen validates the App envelope and migrates supported versions before Core
+   load. Undo/Redo and future accepted remote changes use canonical apply/replay,
+   not a second execution of modeling Features. All update the same projections.
+
+No independent flow bypass may hide a modeling failure with approximate boxes,
+patched meshes, stale quantities or a full-scene replacement. Empty models are
+valid. Invalid domain files are rejected before replacing the current model;
+Framework property fallback semantics are preserved inside their proper owner.
+Document replacement retires every worker, subscription and pending result.
+
+This is the proposed route, not an admitted Inspector contract. Task 1 must bind
+steps to exact code boundaries, allowed/forbidden contributors, failure owners,
+conditions, bypasses, product cases and current evidence using the supported
+[task-context workflow](../../../workflows/task-context.md). Do not fabricate
+Inspector IDs, mark structural admission as runtime proof, or implement before
+the whole-flow design and feasibility review pass.
+
+## Capability gaps and design decisions
+
+- Current camera controls require perspective. Orthographic world cameras,
+  precise cut/section output and multi-view composition need a reviewed neutral
+  capability design. A distant perspective camera is not a precision plan view.
+- Triangle rendering is not a CAD geometry kernel. Task 1 must prove robust
+  polygon extrusion, hosted openings and connected members within explicit
+  tolerances, or select a separately approved dependency. Complex booleans,
+  lofts and curved sweeps cannot be promised from existing mesh support alone.
+- Spatial transforms reject shear and nonpositive scale. Mirror modeling must
+  have an explicit domain geometry operation or a reviewed shared capability;
+  negative render scale is not an undocumented workaround.
+- Existing restricted GLB handling does not supply IFC semantics. IFC edition,
+  supported entities, units, placements, georeferencing, property sets and
+  round-trip limitations must be researched against official specifications and
+  fixed in Task 6 before choosing an adapter. No IFC dependency is selected here.
+- Current single-surface assumptions do not establish concurrent independent
+  runtimes. M2 must prove a supported shared-model view arrangement and preserve
+  startup/disposal contracts before promising simultaneous viewports.
+- Reuse Asyra Design's publication, update and lifetime concepts. Its socket
+  topology, 7076 fixture, AI tools and 2D geometry are not BIM defaults.
+
+## Tasks and acceptance gates
+
+### Task 1 - Resolve feasibility and admit the architecture
+
+Prerequisite: this roadmap is available in the chosen feature-branch base.
+Scope: BIM specification, exact Flow Inspector contract, retained feasibility
+fixtures/tests, and bounded prototype proofs for the identified gaps. No
+production BIM implementation or unapproved dependency installation.
+
+Prove a wall with hosted opening and a two-span bridge member set through the
+actual public spatial contracts. Decide numeric tolerances, invalid geometry
+handling, family/instance semantics, host deletion, dependency propagation,
+local storage and M2 view composition. Inspect current source/public exports
+rather than assuming the Skill's SDK version matches the workspace.
+Review each handoff, failure/cancel route, and whole-flow feasibility. Bind
+permanent product cases and baseline-preservation gates to exact owners.
+Exit: reviewed specification and admitted flow, no hidden feasibility blocker
+for M1, and a separately bounded path for M2-M4. Unresolved gaps stay blocking.
+
+### Task 2 - Deliver the shared modeling foundation
+
+Prerequisite: Task 1 passes; production naming gate passes before identifiers
+spread. Scope: the new App's composition, schemas, Features, common APIs,
+selection, projections, storage and relevant permanent tests.
+
+Deliver numeric placement and editing of one semantic component, snapping,
+preview/cancel, duplicate/delete, browser/properties synchronization, Undo/Redo,
+save/reopen and runtime replacement. Validate publication order, failed writes,
+invalid imports and late async completion. Exit: a complete author-edit-save-load
+path with no second state/history owner, including a visible saved-revision state.
+
+### Task 3 - Deliver building and bridge authoring together
+
+Prerequisite: Task 2 passes. Scope: App domain schemas, registered modeling
+Features, geometry/relationship producers and consuming views. Implement one
+reviewed Inspector owner segment at a time; building and bridge slices share
+the foundation but keep separate domain rules.
+
+Building case: two levels, structural frame, slabs, roof, walls and hosted
+openings. Changing a level and moving/resizing an opening updates affected
+geometry and quantities consistently; undo restores every relationship.
+Bridge case: two spans with deck, girders, piers, bearings and abutments.
+Changing span length/pier station updates dependent placements and lengths.
+Reject zero spans, invalid profiles and unsupported curvature without partial
+writes. Reopen both models and continue editing. Exit: both M1 product cases
+pass through the real UI, canonical assertions and focused visual inspection.
+
+### Task 4 - Deliver coordinated drawings and quantities
+
+Prerequisite: M1 passes and Task 1's precision-view gaps are resolved in separately
+reviewed shared-owner slices. Scope: those explicit capabilities plus BIM views,
+section derivation, annotation references, room/space semantics and schedules.
+
+Edit a supported parameter in plan/properties and observe the same component in
+3D and section; view changes never duplicate the model. Dimensions reference
+stable model geometry and refresh after edits/Undo. Quantity definitions specify
+net/gross treatment, openings, units and unavailable results. Drawing exports
+use the same accepted geometry and tolerance contract as the visible views.
+Exit: M2 building and bridge view/export cases agree numerically, with orphaned
+annotations and invalid sections explicitly reported.
+
+### Task 5 - Expand architectural and bridge typologies
+
+Prerequisite: M2 and the corresponding geometry feasibility proofs. Scope:
+registered App component families and reviewed curve/sweep capabilities only.
+
+Deliver bounded families for curved walls/facades, roofs/stairs, graded and
+curved bridge alignments, variable sections, arches, trusses and cable systems.
+Each family declares parameters, supported limits, invalid cases, edit/Undo/load
+behavior and at least one permanent nontrivial fixture. Alignment updates must
+propagate to supports/deck consistently. Exit: each advertised typology has
+editable semantic data and source-space geometric assertions; no static mesh
+is advertised as a fully parametric family.
+
+### Task 6 - Add interoperable exchange and coordination
+
+Prerequisite: stable semantic schema and Task 1 feasibility findings. Scope:
+App-owned import/export adapters and, if separately selected, document-session
+collaboration. No general server or Framework redesign is implied.
+
+First freeze the IFC subset and supported exchange cases using official sources
+and representative retained files. Import validates into detached admitted input
+before canonical apply. Export/reimport preserves declared IDs, relationships,
+placements, units and properties. Report unsupported entities and lossy changes;
+never silently claim full IFC support. Exchange completion does not require
+collaboration; collaboration has its own ordering/conflict/recovery acceptance.
+Exit: agreed round-trip cases, large-file bounds and explicit capability report.
+
+### Task 7 - Verify each milestone and close only delivered scope
+
+Runs at the completion of each milestone, not only at the end. Use current-source
+owner tests, integration, App build/type/lint, named browser/visual cases and
+resource-bounded performance checks. Shared-owner changes also verify their
+direct existing consumers: Design for 2D and the applicable Sim/FieldScope/Office
+3D routes. Do not reuse an older green run as evidence for a changed contract.
+
+Final plan closeout requires all advertised milestones and current required
+Inspector criteria to pass. M1 acceptance leaves M2-M4 explicitly open. Remote
+push, release and deployment remain separate authorized operations.
+
+## Performance acceptance strategy
+
+Carry architecture and measurement lessons from
+[App optimization](../../../framework/rules/app-optimization-and-maintainability.md)
+and [computation ownership](../../../framework/rules/computation-ownership-and-reuse.md).
+
+Permanent fixtures should include a small correctness model, 1,000 and 10,000
+semantic components with measured geometry complexity, and a later 100,000-member
+stress case. Counts alone do not specify GPU/mesh cost. Record hardware, browser,
+DPR, triangle counts, visible subset and cold/warm state with timing evidence.
+The 100,000 case is a later stress target, not an M1 support claim.
+
+Deterministic gates from M1:
+
+- Camera-only updates cause zero canonical writes, geometry rebuilds or schedule
+  recomputations; unrelated panels receive no document-change notifications.
+- A single independent parameter edit rebuilds only its entity and declared
+  dependency closure. An opening edit affects its host; a level/alignment edit
+  may legitimately affect many dependents. Assert that exact affected set.
+- Same-shape instances reuse valid shape output. Pose/material edits do not
+  regenerate topology. Picking always returns stable entity identity.
+- Bulk creation validates and prepares through supported batch boundaries; one
+  transaction around repeated singular full scans does not establish efficiency.
+- Undo, Redo, dependency changes and reload match a fresh derivation. Cancel,
+  disposal, failed preparation and replacement cannot deliver stale outputs.
+- Repeated open/close releases subscriptions, workers and graphics resources;
+  measured retained memory must not grow monotonically across fixed cycles.
+
+Task 1 fixes a reproducible timing budget before implementation. Proposed initial
+benchmarks are p95 input-to-preview within 100 ms and p95 navigation frame time
+within 33 ms for the declared 10,000-component fixture on a recorded reference
+machine. These are planning targets, not measured guarantees. Cold load, save,
+reopen, dependency-heavy edits and memory receive their own measured budgets.
+
+Profile before selecting caches, workers, LOD, culling or instancing. Any retained
+artifact declares semantic dependencies, bounds, invalidation and disposal.
+LOD may change display detail only; exact picking, quantities and export retain
+their specified accuracy. Do not use React.memo or broad document comparisons
+to hide repeated work. Preserve existing resource guards and run expensive gates
+at the completed milestone after focused correctness/work-count tests pass.
+
+## Remaining decisions and current result
+
+Confirmed: buildings and bridges have equal priority; basic editable modeling
+comes first. Proposed defaults: desktop web App, local single-user persistence
+for M1, metric display, shared semantic model and later exchange/collaboration.
+These defaults guide planning and are not claims of already implemented behavior.
+
+Open design work: geometry approach and tolerances, exact precision-view API,
+family/dependency schema, durable local storage protocol, reference performance
+hardware and later IFC subset. Resolve them in Task 1 or their explicitly
+blocked later task; do not fill gaps with unreviewed production code.
+
+Current delivery is this roadmap and navigation indexes. No BIM runtime, Flow
+admission, geometry proof, performance result or product acceptance is claimed.
