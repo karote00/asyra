@@ -345,3 +345,17 @@ workspace exposes a geometry build and a source-bound Flow test producer.
 This is an independently reviewable geometry checkpoint, not completion of
 Task 1's whole-flow readiness or M1. Canonical editing, UI, persistence,
 landmark documents and visual/performance acceptance remain unexecuted.
+
+### Semantic admission checkpoint
+
+Task 1 now includes the independently reviewable semantic admission checkpoint
+specified in the modeling contract. Its boundary is the member domain, shared
+opening admission, public Core schema registration and permanent tests. Names
+belong to Scene Tree; semantic member data belongs to Props. Sparse values and
+unknown geometry fields reject rather than disappear during normalization.
+
+Checkpoint gates: all App tests, App build and lint, naming, generated workspace
+configuration, Flow document admission, current geometry evidence and dependency
+audit. Stop condition: these bounded gates pass and the diff contains only this
+checkpoint. This does not complete canonical transaction, projection, persistence,
+demo or visual acceptance, and does not admit a production runtime.

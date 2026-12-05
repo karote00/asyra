@@ -90,7 +90,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@asyra/asyra-bim@workspace:apps/asyra-bim"
   dependencies:
+    "@asyra/core": "workspace:*"
     "@asyra/preset": "workspace:*"
+    "@asyra/utils": "workspace:*"
     "@types/node": "npm:^24.13.3"
     typescript: "npm:^5.7.2"
     vitest: "npm:^3.2.6"

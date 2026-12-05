@@ -132,3 +132,27 @@ Run `node apps/asyra-bim/scripts/verify-geometry.mjs` from the repository root.
 The producer fingerprints its geometry, tests, configuration, specification and
 public admission inputs; it accepts only a complete successful runner report
 and updates the geometry criterion. It does not accept the remaining App flow.
+
+## Command admission checkpoint
+
+The next bounded checkpoint owns semantic validation and public Core schema
+registration in `apps/asyra-bim/src/init/schema.ts`.
+A member has one Scene Tree name; Props owns role, geometry, position, rotation
+and RGB color in a single validated `data` field. Names are never duplicated in
+Props. The neutral persisted component and property identities are `model-member`
+and `model-member-data`; the slot is `memberData`. No previous BIM document format
+has shipped, so this is a new contract without migration or compatibility paths.
+
+The command route admits detached immutable input before entering a transaction.
+Malformed tuples, sparse arrays, extra geometry fields, invalid quaternions,
+unsupported geometry kinds and exhausted tessellation budgets reject. Schema
+validation uses the same admission owner and returns false for invalid values;
+Framework invalid-load fallback semantics remain unchanged. App file admission
+must reject invalid documents before invoking Core load.
+
+This checkpoint does not register Features or start a production runtime. Its
+DoD is strict runtime/load-value validation, shared geometry admission without
+mesh generation, formal regression tests, TypeScript build, lint and naming.
+Actual canonical transactions, revision-bound preparation, projection reuse and
+save/reopen remain subsequent integration checkpoints. Passing this checkpoint
+cannot satisfy the entire command owner or whole-flow readiness.

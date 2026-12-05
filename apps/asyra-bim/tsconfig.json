@@ -10,6 +10,6 @@
     "outDir": "dist",
     "types": []
   },
-  "include": ["src/geometry/**/*.ts"],
+  "include": ["src/geometry/**/*.ts", "src/domain/**/*.ts", "src/init/**/*.ts"],
   "exclude": ["src/**/__tests__/**"]
 }

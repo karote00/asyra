@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 7,
+  "revision": 11,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -262,7 +262,8 @@
           "implementationBoundary": [
             "apps/asyra-bim/src/common-apis/",
             "apps/asyra-bim/src/domain/",
-            "apps/asyra-bim/src/features/"
+            "apps/asyra-bim/src/features/",
+            "apps/asyra-bim/src/init/schema.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md"
@@ -579,12 +580,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "4041e36a6fcf757c1fa1351cf7c302a3ce0ba43c90d0d2ccaae8914ff17246d1",
+        "binding": "86b94421a63c943204f0aaae5d5ae246ba93aa3a88c5230c649a3520bad3e566",
         "actor": "geometry-verifier",
-        "executionId": "geometry-34526-1796454269603",
+        "executionId": "geometry-60902-1796455087926",
         "caseId": "geometry",
         "summary": "14 geometry assertions; process exit 0",
-        "at": "2026-12-05T07:04:29.603Z",
+        "at": "2026-12-05T07:18:07.926Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
         ]
@@ -595,7 +596,7 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "cb0961c79456c22f120839ace7bb20b16612b2d0524743cf35c0b0b10ecd95f9"
+        "revision": "aa34f12c33794764d27dff9b582d84d14707e965334ec2e60ce2575b6d64b9e4"
       }
     ],
     "warnings": []
