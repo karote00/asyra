@@ -383,3 +383,100 @@ test('view cube keyboard focus owns Home and Space without viewport framing', as
     )
   ).toBe('right')
 })
+
+test('view cube axes share the cube projection origin and scale', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  for (const view of ['front', 'perspective', 'right'] as const) {
+    await page.evaluate((value) => window.modelStudio.actions.view(value), view)
+    await page.waitForFunction(
+      (value) =>
+        window.modelStudio.core.getUIProperty('model.view-direction') === value,
+      view
+    )
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+        )
+    )
+    const error = await page.evaluate(() => {
+      const r = window.modelStudio,
+        c = r.getCamera()
+      const radius =
+        Math.hypot(...c.position.map((v, i) => v - c.target[i])) * 0.05
+
+      const project = (offset: number[]) =>
+        r.core.projectSpatialPoint(
+          c.target.map((v, i) => v + radius * offset[i]) as [
+            number,
+            number,
+            number
+          ]
+        ).point
+
+      const center = project([0, 0, 0])
+      const corner = project([-0.7, -0.7, 0.7])
+      const next = project([0.7, -0.7, 0.7])
+
+      if (!center || !corner || !next) {
+        throw new Error('Missing projection')
+      }
+
+      const polygon = document.querySelector<SVGPolygonElement>(
+        '[data-face="front"]'
+      )
+
+      if (!polygon) {
+        throw new Error('Missing cube face')
+      }
+
+      const points = polygon.points
+      const scale =
+        Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y) /
+        Math.hypot(next.x - corner.x, next.y - corner.y)
+      const origin = {
+        x: points[0].x + (center.x - corner.x) * scale,
+        y: points[0].y + (center.y - corner.y) * scale
+      }
+
+      return [
+        ...document.querySelectorAll<SVGLineElement>('[data-axis] line')
+      ].flatMap((line, index) => {
+        const endpoint = project(
+          [0, 1, 2].map((axis) => (axis === index ? 1.7 : 0))
+        )
+
+        if (!endpoint) {
+          throw new Error('Missing axis projection')
+        }
+
+        return [
+          Math.hypot(
+            line.x1.baseVal.value - origin.x,
+            line.y1.baseVal.value - origin.y
+          ),
+          Math.hypot(
+            line.x2.baseVal.value -
+              (origin.x + (endpoint.x - center.x) * scale),
+            line.y2.baseVal.value - (origin.y + (endpoint.y - center.y) * scale)
+          )
+        ]
+      })
+    })
+
+    expect(Math.max(...error)).toBeLessThan(0.01)
+  }
+
+  await page.evaluate(() => window.modelStudio.actions.view('perspective'))
+  await page.screenshot({ path: info.outputPath('integrated-cube.png') })
+  await page.setViewportSize({ width: 390, height: 900 })
+  await page.click('#theme')
+  await page.screenshot({
+    path: info.outputPath('integrated-cube-narrow-dark.png')
+  })
+})

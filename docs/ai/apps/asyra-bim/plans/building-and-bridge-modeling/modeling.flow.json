@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 185,
+  "revision": 199,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -365,7 +365,8 @@
             "Task 8 navigation uses registered camera actions and Core keyboard registration; pan/orbit/zoom are document-neutral and lifetime-owned",
             "Task 9 Core selection channel owns the ordered multi-selection; registered overlay consumes transient hover, selection and marquee with public spatial projection. Camera-only feedback reuses member bounds and never rebuilds geometry or saves.",
             "Task 10 keyed model changes feed SpatialLayer incremental upserts/removals; unchanged records are not readmitted or scanned. Full submit remains explicit replacement for existing callers. Camera updates remain separate. Selection feedback retains aggregate world bounds until selection/model changes; camera, resize and hover refresh only screen feedback. Multi-selection uses one group box and unselected hover remains separate. Scene Tree mounts a bounded visible-row window; filtered canonical identity order owns keyboard/range selection independently of mounted DOM. Canvas hover is repicked after requested camera/model/viewport frames for a stationary pointer; drag, leave, blur and disposal suppress or retire the owned callback.",
-            "Task 8 follow-up: a lifetime-owned camera UI subscription dirties the view cube, and the applied frame projects a constant-size cube/axes through Core. Tool state drives icons/cursor. Face and drag inputs use camera Features without document work."
+            "Task 8 follow-up: a lifetime-owned camera UI subscription dirties the view cube, and the applied frame projects a constant-size cube/axes through Core. Tool state drives icons/cursor. Face and drag inputs use camera Features without document work.",
+            "The view cube and axis endpoints share one projection origin and scale; cube faces occlude axis stems. No independent axis inset."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -703,12 +704,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "847ab84f1b86e04f3a0eea20e4b7ec7e597685047597e6a89e62519d8ffc8ac0",
+        "binding": "4507dded6e97c02043efd56068e50bd0e2ef8d819e680f1f88221468b77b96d0",
         "actor": "geometry-verifier",
-        "executionId": "geometry-47526-1796493400871",
+        "executionId": "geometry-74191-1796494235341",
         "caseId": "geometry",
         "summary": "19 geometry assertions; process exit 0",
-        "at": "2026-12-05T17:56:40.871Z",
+        "at": "2026-12-05T18:10:35.341Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
         ]
@@ -718,12 +719,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "f43cc9e8cce8f5a9f133572ff49e9d5f68c8e4c5966cd8ab188828a346106f15",
+        "binding": "f3c33fcfe922400f43bfac0eb1befe89da7169fd8c9494881a20d26c61e701d7",
         "actor": "app-verifier",
-        "executionId": "app-43194-1796493364247",
+        "executionId": "app-70862-1796494231324",
         "caseId": "renderer",
         "summary": "52 unit cases; 0 selected browser cases; source current",
-        "at": "2026-12-05T17:56:04.247Z",
+        "at": "2026-12-05T18:10:31.324Z",
         "details": [
           "core: 15 cases - passed",
           "render: 302 cases - passed",
@@ -736,12 +737,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "4590e2b26056c04753c3c3fdaa2a11b8d30cc247b93f3efe53c53733aca384f8",
+        "binding": "1a74c8c01c34697bd0ebe899e84722c4ba930e13e0f190e6a42708b1e2f1d434",
         "actor": "app-verifier",
-        "executionId": "app-43194-1796493364251",
+        "executionId": "app-70862-1796494231329",
         "caseId": "commands",
         "summary": "52 unit cases; 11 selected browser cases; source current",
-        "at": "2026-12-05T17:56:04.251Z",
+        "at": "2026-12-05T18:10:31.329Z",
         "details": [
           "passed: editor selection bulk commands preserve one undo and automatic storage",
           "passed: normal member editing, atomic history, invalid draft and saved reopen",
@@ -761,12 +762,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "98bcd9ea1a332929381bc6ffadc177af69d6719123f49fb722dc088401b87fd5",
+        "binding": "2462a4068a55cab89b5dd32ac4e608ba7dbcee5e8d7fdda5c046f5100b6654f4",
         "actor": "app-verifier",
-        "executionId": "app-43194-1796493364254",
+        "executionId": "app-70862-1796494231331",
         "caseId": "projection",
-        "summary": "52 unit cases; 30 selected browser cases; source current",
-        "at": "2026-12-05T17:56:04.254Z",
+        "summary": "52 unit cases; 31 selected browser cases; source current",
+        "at": "2026-12-05T18:10:31.331Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: editor selection supports repeated modifiers and hover feedback",
@@ -795,6 +796,7 @@
           "passed: view cube drag, six faces and viewport orbit share one camera without model work",
           "passed: view cube reuses projection on unchanged camera frames",
           "passed: view cube keyboard focus owns Home and Space without viewport framing",
+          "passed: view cube axes share the cube projection origin and scale",
           "passed: navigation pan translates eye and target without document work",
           "passed: navigation shortcuts share commands and protect field editing",
           "passed: navigation space pan, wheel modes and cancellation do not persist camera changes"
@@ -805,12 +807,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "154a4479c459f206929d314f81d88ab50d87ddf8665fa2b989670f58762cc74b",
+        "binding": "9617a9ce731244526d07435d9f4d36f5e34b4b8d9b8e5450b3e47f4f66b63531",
         "actor": "app-verifier",
-        "executionId": "app-43194-1796493364256",
+        "executionId": "app-70862-1796494231334",
         "caseId": "storage",
         "summary": "52 unit cases; 15 selected browser cases; source current",
-        "at": "2026-12-05T17:56:04.256Z",
+        "at": "2026-12-05T18:10:31.334Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: normal member editing, atomic history, invalid draft and saved reopen",
@@ -834,12 +836,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "cec8b0761e354245bf7c37b94a9165f80fa98f9a69b76e64269d45c85260b63f",
+        "binding": "71014473a38908045ba1dfcd78000a21fbf09c7e8ca70e154851e3a6a780e270",
         "actor": "app-verifier",
-        "executionId": "app-43194-1796493364258",
+        "executionId": "app-70862-1796494231336",
         "caseId": "demos",
         "summary": "52 unit cases; 2 selected browser cases; source current",
-        "at": "2026-12-05T17:56:04.258Z",
+        "at": "2026-12-05T18:10:31.336Z",
         "details": [
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget"
@@ -850,12 +852,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "aa847a57246895159c1b899567ff51ee9e54f61a74099f34998d6abad6197e01",
+        "binding": "5f6f1b9bbcd85429600d9894d1c125487da8ecd0d1da85ac0fbf4cf812d986d0",
         "actor": "app-verifier",
-        "executionId": "app-43194-1796493364261",
+        "executionId": "app-70862-1796494231339",
         "caseId": "visual",
-        "summary": "52 unit cases; 32 selected browser cases; source current",
-        "at": "2026-12-05T17:56:04.261Z",
+        "summary": "52 unit cases; 33 selected browser cases; source current",
+        "at": "2026-12-05T18:10:31.339Z",
         "details": [
           "passed: editor selection supports repeated modifiers and hover feedback",
           "passed: editor selection renders a registered feedback overlay",
@@ -882,6 +884,7 @@
           "passed: view cube drag, six faces and viewport orbit share one camera without model work",
           "passed: view cube reuses projection on unchanged camera frames",
           "passed: view cube keyboard focus owns Home and Space without viewport framing",
+          "passed: view cube axes share the cube projection origin and scale",
           "passed: responsive workspace does not overlay the viewport or keep a bottom bar",
           "passed: responsive workspace 390px keeps controls reachable",
           "passed: responsive workspace 473px keeps controls reachable",
@@ -913,31 +916,31 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "3cc30bb7f6c3c0a2365c87f9a9569a9977e8a176554be5c876888c3c5e1658a9"
+        "revision": "1142fe78238a6dd39a139c052c970a3a3e56daf267af5e8bbdd1b9b7d99723c2"
       },
       {
         "nodeId": "renderer",
-        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
+        "revision": "a5d67b1dbfba71a9dddec34470047620c28bf727a7b4acdae20a0b4b731a2156"
       },
       {
         "nodeId": "commands",
-        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
+        "revision": "a5d67b1dbfba71a9dddec34470047620c28bf727a7b4acdae20a0b4b731a2156"
       },
       {
         "nodeId": "projection",
-        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
+        "revision": "a5d67b1dbfba71a9dddec34470047620c28bf727a7b4acdae20a0b4b731a2156"
       },
       {
         "nodeId": "storage",
-        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
+        "revision": "a5d67b1dbfba71a9dddec34470047620c28bf727a7b4acdae20a0b4b731a2156"
       },
       {
         "nodeId": "demos",
-        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
+        "revision": "a5d67b1dbfba71a9dddec34470047620c28bf727a7b4acdae20a0b4b731a2156"
       },
       {
         "nodeId": "visual",
-        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
+        "revision": "a5d67b1dbfba71a9dddec34470047620c28bf727a7b4acdae20a0b4b731a2156"
       }
     ],
     "warnings": []
