@@ -296,3 +296,27 @@ it('notifies Render from changed projection state and releases its observers', (
   expect(changed).not.toHaveBeenCalled()
   layer.dispose()
 })
+
+it('publishes orientation-only camera state once without changing scene objects', () => {
+  const layer = new SpatialLayer()
+  const changed = vi.fn()
+
+  if (!layer.registration.subscribe || !layer.registration.update) {
+    throw new Error('Missing registration')
+  }
+
+  const release = layer.registration.subscribe(changed)
+
+  layer.submit(frame)
+  layer.registration.update()
+  changed.mockClear()
+  const inverted = { ...frame.camera, up: [0, -1, 0] as const }
+
+  layer.submitCamera(inverted)
+  expect(changed).toHaveBeenCalledTimes(1)
+  layer.registration.update()
+  layer.submitCamera(inverted)
+  expect(changed).toHaveBeenCalledTimes(1)
+  release()
+  layer.dispose()
+})

@@ -101,11 +101,11 @@ export function bindNavigation(
   listen(host, 'pointerdown', (event) => {
     const e = event as PointerEvent
 
-    if (drag || ![0, 1, 2].includes(e.button) || e.altKey) {
+    if (drag || ![0, 1, 2].includes(e.button)) {
       return
     }
 
-    if (e.button !== 0) {
+    if (e.button !== 0 || e.altKey) {
       e.preventDefault()
     }
 
@@ -116,7 +116,7 @@ export function bindNavigation(
     runtime.actions.hover(null)
     let kind = mode
 
-    if (e.button === 1) {
+    if (e.button === 1 || (e.button === 0 && e.altKey)) {
       kind = e.shiftKey ? 'pan' : 'orbit'
     } else if (e.button === 2 || heldPan) {
       kind = 'pan'
@@ -133,7 +133,11 @@ export function bindNavigation(
       moved: false,
       kind,
       select:
-        e.button === 0 && !heldPan && mode !== 'pan' && !creationTool(mode),
+        e.button === 0 &&
+        !e.altKey &&
+        !heldPan &&
+        mode !== 'pan' &&
+        !creationTool(mode),
       toggle: e.ctrlKey || e.metaKey || e.shiftKey,
       additive: e.ctrlKey || e.metaKey || e.shiftKey
     }
@@ -166,7 +170,7 @@ export function bindNavigation(
     } else if (drag.kind === 'pan') {
       runtime.actions.pan(dx, dy)
     } else if (drag.kind === 'orbit') {
-      runtime.actions.orbit(-dx * 0.006, dy * 0.006)
+      runtime.actions.orbit(-dx * 0.006, -dy * 0.006)
     }
 
     drag.lastX = e.clientX

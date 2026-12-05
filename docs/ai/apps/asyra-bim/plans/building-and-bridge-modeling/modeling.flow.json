@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 227,
+  "revision": 253,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -536,7 +536,8 @@
           "conditions": [
             "Explicit resolution is finite and positive; omitted resolution preserves engine defaults",
             "Task 9 Preset Three engine consumes targeted object/camera/hierarchy changes once. Unchanged queries do not rebuild or reparent the scene; camera-only queries do not update unaffected mesh matrices. Existing query APIs are retained.",
-            "Screen paths are consumed after paint as in 2D; immediate fill/stroke pairing is preserved without repeatedly drawing prior selection edges. Task 10 Render subscribes to registered projection-state change notifications and owns frame scheduling; no action dispatch or synthetic App frame counter. Subscriptions bind once and retire on unregister/reset/dispose. Task 10 immutable admitted shape identity shares one live engine geometry with reference-counted release; per-object materials, transforms, instances and identities remain independent. No unreferenced GPU geometry is retained. The spatial engine owns dirty root matrices; driver and transmission capture respect that ownership. Eligible opaque meshes share retained instance batches in partitions of at most 128 logical records. Camera changes reuse matrices and buffers; member changes reconcile only affected partitions, while structural changes rebuild partition membership. Logical objects retain picking/bounds identity. Batch retirement releases instance buffers only; borrowed materials and geometry remain object-owned."
+            "Screen paths are consumed after paint as in 2D; immediate fill/stroke pairing is preserved without repeatedly drawing prior selection edges. Task 10 Render subscribes to registered projection-state change notifications and owns frame scheduling; no action dispatch or synthetic App frame counter. Subscriptions bind once and retire on unregister/reset/dispose. Task 10 immutable admitted shape identity shares one live engine geometry with reference-counted release; per-object materials, transforms, instances and identities remain independent. No unreferenced GPU geometry is retained. The spatial engine owns dirty root matrices; driver and transmission capture respect that ownership. Eligible opaque meshes share retained instance batches in partitions of at most 128 logical records. Camera changes reuse matrices and buffers; member changes reconcile only affected partitions, while structural changes rebuild partition membership. Logical objects retain picking/bounds identity. Batch retirement releases instance buffers only; borrowed materials and geometry remain object-owned.",
+            "Free orbit carries a unit camera up vector through public admission, camera-only state comparison and driver projection. Pan and fitting consume that same frame. World-Y yaw remains unchanged; local-right pitch crosses both poles without clamping. No mesh work or document history is introduced."
           ],
           "bypasses": [
             "Invalid resolution rejects before engine initialization"
@@ -560,7 +561,13 @@
             "packages/preset/src/__tests__/spatial-query.test.ts",
             "packages/preset/src/spatial/graphics.ts",
             "packages/preset/src/__tests__/spatial-graphics.test.ts",
-            "packages/preset/src/spatial/transmission-capture.ts"
+            "packages/preset/src/spatial/transmission-capture.ts",
+            "packages/render-engine/src/spatial.ts",
+            "packages/preset/src/spatial/spatial-contract.ts",
+            "packages/preset/src/spatial/camera-controls.ts",
+            "packages/preset/src/spatial/spatial-layer.ts",
+            "packages/preset/src/__tests__/spatial-camera.test.ts",
+            "packages/preset/src/__tests__/spatial-layer.test.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md",
@@ -709,12 +716,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "2c8c590ff969d4d7ab594cc1ae51543febea90ae45f94fa32491d2d44e8a22bb",
+        "binding": "3386d10e1e11ef7a711872ac761949a236cd2f4a312dbd797d32485046ac4ae5",
         "actor": "geometry-verifier",
-        "executionId": "geometry-25410-1796495776117",
+        "executionId": "geometry-94564-1796497967776",
         "caseId": "geometry",
         "summary": "19 geometry assertions; process exit 0",
-        "at": "2026-12-05T18:36:16.117Z",
+        "at": "2026-12-05T19:12:47.776Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
         ]
@@ -724,16 +731,16 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "03c09cd4278c2796929a93a883a85a7e94ca70737a7e1931254a038ddbf010e2",
+        "binding": "a461ee820ac11ce9c3cfcae8aa20d74420ec320902833375f9c4f6b155444ed8",
         "actor": "app-verifier",
-        "executionId": "app-21739-1796495771666",
+        "executionId": "app-89443-1796497928525",
         "caseId": "renderer",
         "summary": "69 unit cases; 0 selected browser cases; source current",
-        "at": "2026-12-05T18:36:11.666Z",
+        "at": "2026-12-05T19:12:08.525Z",
         "details": [
           "core: 15 cases - passed",
           "render: 302 cases - passed",
-          "spatial: 62 cases - passed",
+          "spatial: 64 cases - passed",
           "pixi: 63 cases - passed"
         ]
       },
@@ -742,12 +749,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "f1a52e365c3eb3d81e0685d8aacb80dbc9c4b5efffed8178a87717d9329f0344",
+        "binding": "e702ab05a04f1c5235dac8a2dc3a083d7d3dcc33033e804671be00dbb1a61b50",
         "actor": "app-verifier",
-        "executionId": "app-21739-1796495771671",
+        "executionId": "app-89443-1796497928529",
         "caseId": "commands",
         "summary": "69 unit cases; 16 selected browser cases; source current",
-        "at": "2026-12-05T18:36:11.671Z",
+        "at": "2026-12-05T19:12:08.529Z",
         "details": [
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
@@ -772,12 +779,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "4a45b226be5b832860c6d5798044d59fa45cc755c60becbe4d15f394c090e5b8",
+        "binding": "80ead5229baa5f31e986399f131638c9526508d7f240600266dfd4c622a2d7a6",
         "actor": "app-verifier",
-        "executionId": "app-21739-1796495771673",
+        "executionId": "app-89443-1796497928531",
         "caseId": "projection",
-        "summary": "69 unit cases; 36 selected browser cases; source current",
-        "at": "2026-12-05T18:36:11.673Z",
+        "summary": "69 unit cases; 38 selected browser cases; source current",
+        "at": "2026-12-05T19:12:08.531Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
@@ -814,7 +821,9 @@
           "passed: view cube axes share the cube projection origin and scale",
           "passed: navigation pan translates eye and target without document work",
           "passed: navigation shortcuts share commands and protect field editing",
-          "passed: navigation space pan, wheel modes and cancellation do not persist camera changes"
+          "passed: navigation space pan, wheel modes and cancellation do not persist camera changes",
+          "passed: navigation middle orbit remains available while left drag selects an area",
+          "passed: navigation touchpad orbit remains available while left drag selects an area"
         ]
       },
       {
@@ -822,12 +831,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "e1bd7d2bbd7519c334715d5239d4019945efa2d26c43a3e0f03b03b20394c5e0",
+        "binding": "0e9ea2eeb72d485ff1506168c09403a32f433b87e964c75f3e8b80b54d038654",
         "actor": "app-verifier",
-        "executionId": "app-21739-1796495771675",
+        "executionId": "app-89443-1796497928534",
         "caseId": "storage",
         "summary": "69 unit cases; 20 selected browser cases; source current",
-        "at": "2026-12-05T18:36:11.675Z",
+        "at": "2026-12-05T19:12:08.534Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
@@ -856,12 +865,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "80d3c7853b80a3f166dd8907cd2ed9a70e65276a597f7bd915b58bbff1e45830",
+        "binding": "818cf5fab1f434f7f949fedefe30bf8f80da98786211d2d895a8482b7d378125",
         "actor": "app-verifier",
-        "executionId": "app-21739-1796495771677",
+        "executionId": "app-89443-1796497928537",
         "caseId": "demos",
         "summary": "69 unit cases; 2 selected browser cases; source current",
-        "at": "2026-12-05T18:36:11.677Z",
+        "at": "2026-12-05T19:12:08.537Z",
         "details": [
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget"
@@ -872,12 +881,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "ef7deb709f1bb163bf262869f75236b74185599c5c0c625068fded2e98706067",
+        "binding": "b42e5e94dc6129bf02d9f48f141b231e8117ececae31ddc67b4e1267efe74578",
         "actor": "app-verifier",
-        "executionId": "app-21739-1796495771680",
+        "executionId": "app-89443-1796497928540",
         "caseId": "visual",
         "summary": "69 unit cases; 38 selected browser cases; source current",
-        "at": "2026-12-05T18:36:11.680Z",
+        "at": "2026-12-05T19:12:08.540Z",
         "details": [
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
@@ -941,31 +950,31 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "ffc2b81012172b7892c9039e82da70ed18bb158dfa6aa1b56b67b74b9883dbd5"
+        "revision": "6f266841a695dcebcc49d19d82a118e3b0bb4e0bab7d3b5026c385ac46e55544"
       },
       {
         "nodeId": "renderer",
-        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
+        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
       },
       {
         "nodeId": "commands",
-        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
+        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
       },
       {
         "nodeId": "projection",
-        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
+        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
       },
       {
         "nodeId": "storage",
-        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
+        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
       },
       {
         "nodeId": "demos",
-        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
+        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
       },
       {
         "nodeId": "visual",
-        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
+        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
       }
     ],
     "warnings": []

@@ -310,7 +310,10 @@ export class SpatialLayer {
       camera.near === previous.near &&
       camera.far === previous.far &&
       camera.position.every((n, i) => n === previous.position[i]) &&
-      camera.target.every((n, i) => n === previous.target[i])
+      camera.target.every((n, i) => n === previous.target[i]) &&
+      (camera.up ?? [0, 1, 0]).every(
+        (n, i) => n === (previous.up ?? [0, 1, 0])[i]
+      )
     )
   }
 

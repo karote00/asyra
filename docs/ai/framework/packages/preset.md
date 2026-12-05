@@ -562,3 +562,13 @@ paths. Camera changes reuse instance buffers; member changes reconcile affected
 partitions. Structural changes rebuild partition membership. Logical objects keep
 full-resolution bounds and picking identity. Batch retirement releases only owned
 instance buffers, not borrowed object geometry or materials.
+
+### Free camera orientation
+
+Camera descriptors accept an optional finite unit `up` vector (world Y by default).
+Admission rejects coincident position/target and a direction parallel to `up`.
+`orbitSpatialCamera(camera, yaw, polar)` rotates an orthonormal local frame without
+polar limits, retaining target and radius through both world poles. Supplying
+explicit polar limits retains upright spherical orbit. Pan, dolly, bounds fitting,
+projection and the spatial renderer consume the same admitted orientation.
+Orientation-only publications invalidate camera state, never scene geometry.

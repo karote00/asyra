@@ -274,3 +274,40 @@ it('leaves target-distance limits to the App instead of deriving them from clipp
   expect(spatialCameraDistance(next)).toBeCloseTo(0.05)
   expect(next.near).toBe(camera.near)
 })
+
+it('orbits freely through both poles while retaining an orthonormal camera frame', () => {
+  const initial: SpatialCamera = {
+    ...camera,
+    position: [0, 0, 10],
+    up: [0, 1, 0]
+  }
+  let current = initial
+
+  for (let i = 1; i <= 360; i++) {
+    current = orbitSpatialCamera(current, 0, Math.PI / 180)
+    expect(current.position[1]).toBeCloseTo(
+      -10 * Math.sin((i * Math.PI) / 180),
+      8
+    )
+    expect(current.position[2]).toBeCloseTo(
+      10 * Math.cos((i * Math.PI) / 180),
+      8
+    )
+    expect(spatialCameraDistance(current)).toBeCloseTo(10, 9)
+    if (!current.up) {
+      throw new Error('Missing camera orientation')
+    }
+
+    expect(Math.hypot(...current.up)).toBeCloseTo(1, 10)
+    expect(
+      current.up.reduce((sum, v, axis) => sum + v * current.position[axis], 0)
+    ).toBeCloseTo(0, 9)
+    expect(current.target).toEqual(initial.target)
+  }
+
+  const inverted = orbitSpatialCamera(initial, 0, Math.PI)
+  const moved = moveSpatialCamera(inverted, 0, 2, 0)
+
+  expect(moved.target[1]).toBeCloseTo(-2)
+  expect(() => orbitSpatialCamera(initial, NaN, 0)).toThrow()
+})
