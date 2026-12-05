@@ -1,8 +1,11 @@
 # Asyra BIM
 
-Planning-stage App for semantic building and bridge authoring. Both disciplines
-have equal priority, beginning with basic editable modeling.
+An Asyra perspective modeling App for editable building and bridge members, with
+Taipei 101 and Danjiang Bridge exterior reconstruction demos. Both disciplines
+share canonical Core commands, history, geometry preparation and document storage.
 
-See [active plans](PLANS.md) for scope, Framework ownership, phased delivery,
-capability gaps and acceptance criteria. The initial analytic geometry slice is implemented and tested; the interactive
-BIM runtime and landmark demos are not yet delivered.
+See the [App guide](../../../../apps/asyra-bim/README.md) for startup and verification,
+the [modeling contract](specs/modeling.md) for precision/provenance and owner routes,
+and [active plans](PLANS.md) for later typologies, coordinated drawings and IFC.
+The perspective slice does not claim completion of the full BIM roadmap or
+engineering accuracy for dimensions marked as reconstruction estimates.

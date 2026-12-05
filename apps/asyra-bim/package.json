@@ -12,9 +12,12 @@
     "test:local": "vitest run --no-file-parallelism",
     "test:ci": "vitest run --no-file-parallelism",
     "verify:geometry": "node scripts/verify-geometry.mjs",
-    "lint": "node ../../node_modules/eslint/bin/eslint.js src scripts vitest.config.ts",
-    "build:asyra-bim": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src e2e scripts *.ts",
+    "build:asyra-bim": "tsc --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "vite",
+    "test:e2e": "playwright test",
+    "verify:app": "node scripts/verify-app.mjs"
   },
   "dependencies": {
     "@asyra/core": "workspace:*",
@@ -22,8 +25,10 @@
     "@asyra/utils": "workspace:*"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
     "@types/node": "^24.13.3",
     "typescript": "^5.7.2",
+    "vite": "^6.4.4",
     "vitest": "^3.2.6"
   }
 }

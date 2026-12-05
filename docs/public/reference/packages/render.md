@@ -109,3 +109,13 @@ zero-sized/outside surfaces return null. `SpatialPick` distinguishes screen
 overlays (which take precedence) from spatial hits. Legacy
 `getElementIdAtClientPos` continues to accept surface coordinates. Apps retain
 selection, capture and cancellation policy through existing Features.
+
+### Rendering resolution
+
+Set `resolution` in `Core.start(host, options)` to request a finite positive render
+resolution. The Core-owned adapter forwards it to the selected engine; omitting
+it preserves that engine's default. Direct Render consumers may pass it as the
+fifth argument of `Render.init(width, height, backgroundColor, host, resolution)`.
+Invalid explicit values reject before engine initialization. Resource caps remain
+engine-owned: the official 3D provider caps resolution at 2. This controls raster
+sampling, not canonical geometry precision or survey accuracy.

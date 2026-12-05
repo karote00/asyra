@@ -1,0 +1,178 @@
+import type { Core } from '@asyra/core'
+import type { CoreRawData } from '@asyra/utils'
+import { MemberKeys, admitMember } from '../domain/member.js'
+import {
+  assertModelBudget,
+  ModelLimits,
+  type PreparedMember
+} from '../geometry/prepare.js'
+import type { ModelProjection } from '../derived-state/model.js'
+
+const record = (v: unknown): v is Record<string, unknown> =>
+  !!v && typeof v === 'object' && !Array.isArray(v)
+
+export function admitDocument(
+  serialized: string,
+  model: ModelProjection
+): {
+  core: CoreRawData
+  prepared: Map<string, PreparedMember>
+} {
+  if (serialized.length > ModelLimits.documentCharacters) {
+    throw new Error('Document exceeds 20 MB')
+  }
+
+  const envelope: unknown = JSON.parse(serialized)
+
+  if (
+    !record(envelope) ||
+    envelope.version !== MemberKeys.version ||
+    !record(envelope.core)
+  ) {
+    throw new Error('Unsupported model document')
+  }
+
+  const raw = envelope.core
+
+  if (
+    !record(raw.sceneTree) ||
+    !record(raw.sceneTree.elements) ||
+    !record(raw.props) ||
+    !Array.isArray(raw.sceneTree.workspaceList)
+  ) {
+    throw new Error('Invalid model graph')
+  }
+
+  if (
+    raw.sceneTree.workspaceList.length !== 1 ||
+    raw.sceneTree.workspaceList[0] !== raw.sceneTree.workspace
+  ) {
+    throw new Error('A model document requires exactly one active workspace')
+  }
+
+  const properties = raw.props
+  const entries = Object.entries(raw.sceneTree.elements)
+
+  if (entries.length > ModelLimits.members + 1) {
+    throw new Error('Model exceeds 10000 members')
+  }
+
+  const workspaces = new Set(raw.sceneTree.workspaceList)
+  const prepared = new Map<string, PreparedMember>(),
+    used = new Set<string>()
+
+  assertModelBudget(
+    (function* () {
+      for (const [id, element] of entries) {
+        if (!record(element) || element.id !== id) {
+          throw new Error('Invalid member identity')
+        }
+
+        if (workspaces.has(id)) {
+          continue
+        }
+
+        if (
+          element.type !== MemberKeys.component ||
+          !record(element.props) ||
+          Object.keys(element.props).length !== 1 ||
+          !workspaces.has(element.parentId)
+        ) {
+          throw new Error('Unsupported member graph')
+        }
+
+        const propertyId = element.props[MemberKeys.slot]
+
+        if (typeof propertyId !== 'string' || used.has(propertyId)) {
+          throw new Error('Invalid member property relation')
+        }
+
+        const property = properties[propertyId]
+
+        if (
+          !record(property) ||
+          property.type !== MemberKeys.property ||
+          property.id !== propertyId
+        ) {
+          throw new Error('Missing member data')
+        }
+
+        const member = admitMember({
+          ...(property.data as object),
+          name: element.name
+        })
+
+        used.add(propertyId)
+        const receipt = model.preparation.prepare(member)
+
+        prepared.set(id, receipt)
+        yield receipt
+      }
+    })()
+  )
+
+  for (const id of Object.keys(properties)) {
+    if (!used.has(id)) {
+      throw new Error('Orphan or unsupported model property')
+    }
+  }
+
+  return { core: raw as unknown as CoreRawData, prepared }
+}
+
+export function createDocumentStorage(
+  core: Core,
+  model: ModelProjection,
+  storage: Pick<Storage, 'getItem' | 'setItem'>,
+  alive: () => boolean,
+  revision: () => number,
+  acknowledge: (revision: number) => void,
+  afterLoad: () => void
+) {
+  return {
+    async save(): Promise<void> {
+      const captured = revision()
+      const document = await core.save()
+
+      if (!alive()) {
+        throw new Error('Document session is closed')
+      }
+
+      storage.setItem(
+        MemberKeys.storage,
+        JSON.stringify({ version: MemberKeys.version, core: document })
+      )
+      acknowledge(captured)
+    },
+
+    reopen(): void {
+      const serialized = storage.getItem(MemberKeys.storage)
+
+      if (!serialized) {
+        throw new Error('No saved model on this browser')
+      }
+
+      this.load(serialized)
+    },
+
+    load(serialized: string): void {
+      if (!alive()) {
+        throw new Error('Document session is closed')
+      }
+
+      const admitted = admitDocument(serialized, model)
+      const diagnostics = core.preflightLoad(admitted.core)
+
+      if (diagnostics.length) {
+        throw new Error(diagnostics.map((d) => d.message).join('; '))
+      }
+
+      core.load(admitted.core)
+      model.prepared.clear()
+      admitted.prepared.forEach((value, id) => model.prepared.set(id, value))
+      model.refresh()
+      afterLoad()
+      acknowledge(revision())
+    }
+  }
+}

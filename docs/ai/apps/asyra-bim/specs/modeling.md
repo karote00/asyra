@@ -92,7 +92,7 @@ compare to independent analytic formulas, not snapshots of generated arrays.
 No reusable Framework geometry capability is replaced by this App domain
 producer. Public spatial admission is a separate integration gate. Production
 runtime wiring cannot begin until that integration and whole-flow review pass.
-New persisted identifiers remain undecided until the schema owner step.
+Persisted identifiers were subsequently fixed by the schema owner checkpoint below.
 
 ## Performance and verification
 
@@ -181,8 +181,9 @@ Names live only in Scene Tree. Selection lives in a registered selection channel
 selected-member feedback, status and readiness live in UI properties. Field
 inputs are temporary drafts; Apply is one transaction and Cancel restores the
 current canonical projection. Read-only entity rows retain identity; only changed
-rows and the selected inspector update. Property publications resolve affected
-IDs with Core.getPropertyOwnerElementIds, never an App reverse-index copy.
+rows and the selected inspector update. Property publications extract property IDs from their typed payloads (delivery
+orderedIds may instead identify canonical targets), then resolve affected IDs
+with Core.getPropertyOwnerElementIds, never an App reverse-index copy.
 
 Storage wraps a Core snapshot in a versioned envelope. Strict file admission
 validates all member references and parameters and prepares all meshes before
@@ -218,3 +219,35 @@ Only the App and its plan/spec/Flow, workspace manifests and generated build tas
 are mutation owners. Framework implementation, unrelated apps and their fixtures
 are excluded. All required checks and inspected browser evidence must pass before
 push; any failed check blocks delivery, not independent in-scope investigation.
+
+### Authorized Render initialization correction
+
+The user approved the precise Framework extension on 2026-12-05. The Render
+adapter and runtime must forward an explicit finite positive `resolution` to the
+engine initialization contract. Omission preserves the engine's own default and
+the existing four-argument direct Render call. The App requests resolution 2;
+the 3D engine retains its existing cap of 2. No cable dimensions, browser DPR,
+engine internals or screenshot-only settings may substitute for this handoff.
+
+The first failing normal-caller case observes 898 physical pixels instead of the
+requested 1796 at an 898-CSS-pixel canvas. Add a RenderAdapter-to-recording-engine
+regression before the owner correction; verify omitted and explicit settings,
+invalid input rejection, existing adapter lifecycle, 2D behavior and spatial query
+contracts. Then rerun the actual App canvas-resolution case and visual captures.
+
+### Final projection and visual contract
+
+Preparation retains the branded shape returned by public spatial admission, not
+its pre-admission input. Downstream pose/material projections reuse that receipt
+without rereading coordinate arrays. The permanent test instruments actual source
+coordinate reads; shape identity alone is insufficient evidence. Geometry identity
+ignores object field order and includes all semantic values. Full document refresh
+uses Core's child-ID enumeration once, not a full computed snapshot followed by
+another per-member read. Public commands settle pending canonical publications
+before the next command consumes a projection.
+
+The six permanent visual baselines cover both overviews, Taipei's spire and facade
+step, and Danjiang's mast and cable/deck detail. They use the real App, include its
+view hints, and require source-space geometry checks plus manual image review.
+The regression threshold is 150 differing pixels per viewport capture; this is
+not a replacement for geometry tolerances or a universal zero-aliasing claim.

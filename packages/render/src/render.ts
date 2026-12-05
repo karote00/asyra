@@ -560,11 +560,18 @@ class Render {
     width: number,
     height: number,
     backgroundColor: number,
-    host: unknown = {}
+    host: unknown = {},
+    resolution?: number
   ): Promise<RenderApplication> {
     this.pendingInitializations += 1
     try {
-      return await this.initializeRuntime(width, height, backgroundColor, host)
+      return await this.initializeRuntime(
+        width,
+        height,
+        backgroundColor,
+        host,
+        resolution
+      )
     } finally {
       this.pendingInitializations -= 1
     }
@@ -574,7 +581,8 @@ class Render {
     width: number,
     height: number,
     backgroundColor: number,
-    host: unknown
+    host: unknown,
+    resolution?: number
   ): Promise<RenderApplication> {
     if (this.app) {
       throw new Error('Render adapter is already initialized')
@@ -583,6 +591,13 @@ class Render {
     const engine = this.resolveEngine()
 
     try {
+      if (
+        resolution !== undefined &&
+        (!Number.isFinite(resolution) || resolution <= 0)
+      ) {
+        throw new Error('Render resolution must be a finite positive number')
+      }
+
       assertRenderEngineCapabilities(engine, [
         RenderEngineCapabilities.OBJECTS,
         RenderEngineCapabilities.GRAPHICS,
@@ -594,7 +609,8 @@ class Render {
         host,
         width,
         height,
-        backgroundColor
+        backgroundColor,
+        ...(resolution === undefined ? {} : { resolution })
       })
 
       this.engine = engine

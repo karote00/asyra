@@ -128,8 +128,17 @@ export function admitGeometry(value: unknown): Geometry {
 }
 
 function freeze<T>(value: T): T {
-  if (value && typeof value === 'object') {
-    Object.values(value).forEach(freeze)
+  if (typeof value === 'number' && Object.is(value, -0)) {
+    return 0 as T
+  }
+
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    for (const key of Object.keys(value)) {
+      const record = value as Record<string, unknown>
+
+      record[key] = freeze(record[key])
+    }
+
     Object.freeze(value)
   }
 
