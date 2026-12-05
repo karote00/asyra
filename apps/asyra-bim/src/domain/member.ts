@@ -1,3 +1,4 @@
+import { admitFill, solidFill, type SolidFill } from './fill.js'
 import {
   admitWallOpenings,
   assertDimension,
@@ -11,7 +12,7 @@ export const MemberKeys = Object.freeze({
   property: 'model-member-data',
   slot: 'memberData',
   feature: 'model-member-commands',
-  version: '1.0.0',
+  version: '2.0.0',
   storage: 'building-model.document.v1'
 })
 
@@ -44,7 +45,7 @@ export interface MemberData {
   readonly geometry: Geometry
   readonly position: readonly [number, number, number]
   readonly rotation: readonly [number, number, number, number]
-  readonly color: number
+  readonly fill: SolidFill
 }
 
 export interface Member extends MemberData {
@@ -150,7 +151,7 @@ export function admitMember(value: unknown): Member {
     throw new Error('Expected a model member')
   }
 
-  fields(value, ['name', 'role', 'geometry', 'position', 'rotation', 'color'])
+  fields(value, ['name', 'role', 'geometry', 'position', 'rotation', 'fill'])
   if (
     typeof value.name !== 'string' ||
     !value.name.trim() ||
@@ -183,17 +184,15 @@ export function admitMember(value: unknown): Member {
     throw new Error('Member rotation must be a unit quaternion')
   }
 
-  if (
-    !Number.isInteger(value.color) ||
-    (value.color as number) < 0 ||
-    (value.color as number) > 0xffffff
-  ) {
-    throw new Error('Member color must be a 24-bit RGB value')
-  }
+  const fill = admitFill(value.fill)
 
   const geometry = admitGeometry(value.geometry)
 
-  return freeze({ ...structuredClone(value), geometry }) as unknown as Member
+  return freeze({
+    ...structuredClone(value),
+    geometry,
+    fill
+  }) as unknown as Member
 }
 
 export const defaultMember: Member = admitMember({
@@ -209,7 +208,7 @@ export const defaultMember: Member = admitMember({
   },
   position: [0, 0, 0],
   rotation: [0, 0, 0, 1],
-  color: 0xaab5bc
+  fill: solidFill(0xaab5bc)
 })
 
 /** Schema and file admission share the same semantic owner. */
@@ -218,7 +217,7 @@ export function admitMemberData(value: unknown): MemberData {
     throw new Error('Expected member data')
   }
 
-  fields(value, ['role', 'geometry', 'position', 'rotation', 'color'])
+  fields(value, ['role', 'geometry', 'position', 'rotation', 'fill'])
   const { name: _name, ...data } = admitMember({ ...value, name: 'Member' })
 
   return Object.freeze(data)

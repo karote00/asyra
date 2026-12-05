@@ -4,9 +4,9 @@ import { admitMember } from '../member.js'
 
 describe('model creation tools', () => {
   it('admits each existing default-sized member with unique tool and shortcut identities', () => {
-    expect(CreationTools.map((tool) => tool.member.color)).toEqual([
-      0xaab5bc, 0x9caab0, 0xb1bbb9, 0x7f9caa, 0x7f9caa
-    ])
+    expect(
+      CreationTools.map((tool) => parseInt(tool.member.fill.color.slice(1), 16))
+    ).toEqual([0xaab5bc, 0x9caab0, 0xb1bbb9, 0x7f9caa, 0x7f9caa])
     expect(new Set(CreationTools.map((tool) => tool.id)).size).toBe(5)
     expect(new Set(CreationTools.map((tool) => tool.key)).size).toBe(5)
     CreationTools.forEach((tool) =>

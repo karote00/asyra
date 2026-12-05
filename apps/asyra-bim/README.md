@@ -39,7 +39,9 @@ help. Keyboard commands preserve editing and IME inside controls. Mod means
 Command on Mac or Control on Windows. Each camera action uses the registered
 Feature and public Asyra Preset camera helper, with no document writes.
 
-The check icon applies a field draft in one transaction; the cross discards it.
+Enter or blur applies one valid field in one transaction; Escape discards its
+unfinished draft. Fill provides a color swatch, hex value and opacity. Duplicate
+and delete use Mod+D and Delete, without redundant property-panel buttons.
 Each completed edit, Undo/Redo or demo load captures a snapshot immediately and
 writes in order, with no debounce or Save button. The top status dot reflects
 acknowledged local saving. Failed writes retain the last good document and expose

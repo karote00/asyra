@@ -10,7 +10,7 @@ describe('geometry preparation lifetime', () => {
       {
         ...defaultMember,
         position: [10, 20, 30],
-        color: 0xff0000,
+        fill: { kind: 'solid', color: '#ff0000', opacity: 0.5 },
         name: 'Moved'
       },
       initial

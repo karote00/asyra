@@ -1,3 +1,4 @@
+import { solidFill } from '../domain/fill.js'
 import type { Core } from '@asyra/core'
 import type { CoreRawData } from '@asyra/utils'
 import { MemberKeys, admitMember } from '../domain/member.js'
@@ -26,7 +27,7 @@ export function admitDocument(
 
   if (
     !record(envelope) ||
-    envelope.version !== MemberKeys.version ||
+    (envelope.version !== MemberKeys.version && envelope.version !== '1.0.0') ||
     !record(envelope.core)
   ) {
     throw new Error('Unsupported model document')
@@ -95,6 +96,12 @@ export function admitDocument(
           property.id !== propertyId
         ) {
           throw new Error('Missing member data')
+        }
+
+        if (envelope.version === '1.0.0' && record(property.data)) {
+          const { color, ...data } = property.data
+
+          property.data = { ...data, fill: solidFill(color as number) }
         }
 
         const member = admitMember({

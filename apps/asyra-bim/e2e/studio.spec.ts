@@ -87,7 +87,7 @@ test('normal member editing, atomic history, invalid draft and saved reopen', as
   await createColumn(page)
   await expect(page.locator('#count')).toHaveText('1')
   await page.locator('[name="geometry-height"]').fill('6.125')
-  await page.getByRole('button', { name: 'Apply changes' }).click()
+  await page.keyboard.press('Enter')
   await expect(page.locator('#status')).toHaveText('Member updated')
   expect((await state(page)).members[0].geometry.height).toBe(6.125)
   await page.click('#undo')
@@ -97,15 +97,17 @@ test('normal member editing, atomic history, invalid draft and saved reopen', as
   const before = await state(page)
 
   await page.locator('[name="geometry-height"]').fill('-1')
-  await page.getByRole('button', { name: 'Apply changes' }).click()
+  await page.keyboard.press('Enter')
   await expect(page.locator('#status')).toContainText('Not applied')
   expect((await state(page)).members).toEqual(before.members)
-  await page.click('#cancel')
+  await page.keyboard.press('Escape')
   await expect(page.locator('[name="geometry-height"]')).toHaveValue('6.125')
   await expect(page.locator('#saved')).toHaveText('Saved')
-  await page.click('#duplicate')
+  await page.locator('#viewport').focus()
+  await page.keyboard.press('Control+d')
   await expect(page.locator('#count')).toHaveText('2')
-  await page.click('#delete')
+  await page.locator('#viewport').focus()
+  await page.keyboard.press('Delete')
   await expect(page.locator('#count')).toHaveText('1')
   await expect(page.locator('#saved')).toHaveText('Saved')
   await page.reload()
@@ -205,8 +207,10 @@ test('selection updates only old and new rows and a pose edit reuses geometry', 
 }) => {
   await ready(page)
   await createColumn(page)
-  await page.click('#duplicate')
-  await page.click('#duplicate')
+  await page.locator('#viewport').focus()
+  await page.keyboard.press('Control+d')
+  await page.locator('#viewport').focus()
+  await page.keyboard.press('Control+d')
   await expect(page.locator('#count')).toHaveText('3')
   await page.evaluate(() => {
     const changed = new Set<Element>()
@@ -229,7 +233,7 @@ test('selection updates only old and new rows and a pose edit reuses geometry', 
   const before = await state(page)
 
   await page.locator('[name="position-0"]').fill('12.123456')
-  await page.getByRole('button', { name: 'Apply changes' }).click()
+  await page.keyboard.press('Enter')
   await expect(page.locator('#status')).toHaveText('Member updated')
   const after = await state(page)
 
@@ -268,7 +272,7 @@ test('invalid files and quota errors preserve the live and saved documents', asy
 
     property.data.geometry.height = -10
 
-    return JSON.stringify({ version: '1.0.0', core })
+    return JSON.stringify({ version: '2.0.0', core })
   })
 
   await page.locator('#import').setInputFiles({
@@ -285,7 +289,7 @@ test('invalid files and quota errors preserve the live and saved documents', asy
     }
   })
   await page.locator('[name="geometry-height"]').fill('7')
-  await page.getByRole('button', { name: 'Apply changes' }).click()
+  await page.keyboard.press('Enter')
   await expect(page.locator('#save-error')).toContainText('Quota exceeded')
   await expect(page.locator('#saved')).toHaveText('Unsaved changes')
   await page.evaluate(() => {
@@ -317,7 +321,7 @@ test('captured saves cannot acknowledge newer edits and edits invalidate redo', 
   expect(result).toBe(true)
   await page.click('#undo')
   await page.locator('[name="position-0"]').fill('4')
-  await page.getByRole('button', { name: 'Apply changes' }).click()
+  await page.keyboard.press('Enter')
   const before = await state(page)
 
   await page.click('#redo')
@@ -476,7 +480,7 @@ test('viewport picking selects the canonical member and close-up geometry remain
   }
 
   await page.mouse.click(viewport.x + point.x, viewport.y + point.y)
-  await expect(page.locator('[name="name"]')).toHaveValue('Column')
+  await expect(page.locator('[name="role"]')).toHaveValue('column')
   await expect(page.locator('.member.selected')).toHaveCount(1)
   await capture(page, info, 'picked-column.png')
 })

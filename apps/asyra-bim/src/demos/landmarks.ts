@@ -1,3 +1,4 @@
+import { solidFill } from '../domain/fill.js'
 import { admitMember, type Geometry, type Member } from '../domain/member.js'
 import type { Point } from '../geometry/solids.js'
 
@@ -33,7 +34,7 @@ export function member(
     geometry,
     position,
     rotation: identity,
-    color
+    fill: solidFill(color)
   })
 }
 

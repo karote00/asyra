@@ -78,7 +78,8 @@ test('editor selection bulk commands preserve one undo and automatic storage', a
   await expect(page.locator('#selection-summary')).toHaveText(
     '2 members selected'
   )
-  await page.click('#duplicate')
+  await page.locator('#viewport').focus()
+  await page.keyboard.press('Control+d')
   await expect(page.locator('#members button')).toHaveCount(5)
   await expect.poll(() => selectedCount(page)).toBe(2)
   await page.click('#undo')

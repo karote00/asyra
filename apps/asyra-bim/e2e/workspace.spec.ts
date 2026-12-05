@@ -100,7 +100,7 @@ test('autosave restores a completed edit without a save button', async ({
   )
   await createColumn(page)
   await page.locator('[name="geometry-height"]').fill('9.25')
-  await page.getByRole('button', { name: 'Apply changes', exact: true }).click()
+  await page.keyboard.press('Enter')
   await expect
     .poll(() =>
       page.evaluate(() => window.modelStudio.core.getUIProperty('model.dirty'))
@@ -154,11 +154,9 @@ for (const width of [390, 473, 768, 1024, 1440]) {
       await page.click('#pane-properties')
     }
 
-    await expect(page.locator('[name="name"]')).toBeVisible()
-    await page.locator('[name="name"]').fill('Reviewed podium')
-    await page
-      .getByRole('button', { name: 'Apply changes', exact: true })
-      .click()
+    await expect(page.locator('[name="role"]')).toBeVisible()
+    await page.locator('[name="role"]').fill('Reviewed podium')
+    await page.keyboard.press('Enter')
     await expect(page.locator('#saved')).toHaveText('Saved')
     await page.screenshot({
       path: info.outputPath(`workspace-${width}-properties.png`)
@@ -201,10 +199,10 @@ test('navigation shortcuts share commands and protect field editing', async ({
     'Ready - dimensions in metres'
   )
   await createColumn(page)
-  await page.locator('[name="name"]').fill('Keep this draft')
+  await page.locator('[name="role"]').fill('Keep this draft')
   await page.keyboard.press('Backspace')
   expect(await page.evaluate(() => window.modelStudio.model.rows.size)).toBe(1)
-  await page.click('#cancel')
+  await page.keyboard.press('Escape')
   await page.locator('#viewport').focus()
   await page.keyboard.press('Control+d')
   await expect(page.locator('#count')).toHaveText('2')
@@ -337,7 +335,7 @@ test('responsive property errors remain visible while the model panel is hidden'
   )
   await createColumn(page)
   await page.locator('[name="geometry-height"]').fill('-2')
-  await page.click('#apply')
+  await page.keyboard.press('Enter')
   await expect(page.locator('#status')).toContainText('Not applied')
   await expect(page.locator('#status')).toBeVisible()
 })
@@ -363,7 +361,7 @@ test('autosave imported documents cannot acknowledge a failed local write', asyn
       throw new DOMException('Quota exceeded', 'QuotaExceededError')
     }
 
-    return JSON.stringify({ version: '1.0.0', core: raw })
+    return JSON.stringify({ version: '2.0.0', core: raw })
   })
 
   await page.locator('#import').setInputFiles({
