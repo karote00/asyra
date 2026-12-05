@@ -47,6 +47,7 @@
       ],
       "dependsOn": [
         "@asyra/core#build:core",
+        "@asyra/design-system#build:design-system",
         "@asyra/preset#build:preset",
         "@asyra/utils#build:utils"
       ]
