@@ -1,4 +1,11 @@
 import {
+  CameraViews,
+  creationTool,
+  placementPoint,
+  type CameraView,
+  type ModelTool
+} from '../domain/tools.js'
+import {
   nextSelection,
   type SelectionIntent
 } from '../common-apis/selection.js'
@@ -38,6 +45,8 @@ import { createDocumentStorage } from '../persistence/document.js'
 
 export const ViewKeys = Object.freeze({
   ready: 'model.ready',
+  tool: 'model.active-tool',
+  camera: 'model.camera',
   selected: 'model.selected',
   selectedIds: 'model.selected-ids',
   hovered: 'model.hovered',
@@ -103,6 +112,7 @@ export async function startModel(
 
   const submitCamera = () => {
     layer.submitCamera(camera)
+    core.setUIProperty(ViewKeys.camera, camera)
   }
 
   let starting: Promise<void> | undefined
@@ -173,6 +183,8 @@ export async function startModel(
       })
     )
     core.defineUIProperty(ViewKeys.ready, { defaultValue: false })
+    core.defineUIProperty(ViewKeys.tool, { defaultValue: 'orbit' })
+    core.defineUIProperty(ViewKeys.camera, { defaultValue: camera })
     core.defineUIProperty(ViewKeys.selected, { defaultValue: null })
     core.defineUIProperty(ViewKeys.selectedIds, { defaultValue: [] })
     core.defineUIProperty(ViewKeys.hovered, { defaultValue: null })
@@ -328,6 +340,7 @@ export async function startModel(
         core.setUIProperty(ViewKeys.dirty, revision !== savedRevision)
       },
       () => {
+        core.setUIProperty(ViewKeys.tool, 'select')
         select(null)
         hover(null)
         feedback.marquee(null)
@@ -336,10 +349,56 @@ export async function startModel(
     )
     const documentStorage = documents
     const commands = createMemberCommands(core, model)
+
+    const setTool = (tool: ModelTool) => {
+      if (!['select', 'pan', 'orbit'].includes(tool) && !creationTool(tool)) {
+        throw new Error('Unknown modeling tool')
+      }
+
+      core.setUIProperty(ViewKeys.tool, tool)
+      hover(null)
+      feedback.marquee(null)
+    }
+
     const feature = core.defineFeature(MemberKeys.feature, undefined, {
       priority: 10,
       exclusive: true,
       api: {
+        setTool,
+
+        place(point: { x: number; y: number }) {
+          const tool = creationTool(
+            core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select'
+          )
+
+          if (!tool) {
+            return null
+          }
+
+          const position = placementPoint(
+            core.getSpatialRayAtClientPoint(point),
+            core.getUIProperty<CameraView>(ViewKeys.direction) ?? 'perspective',
+            camera.target
+          )
+
+          if (!position) {
+            core.setUIProperty(
+              ViewKeys.status,
+              'Choose a point on the work plane'
+            )
+
+            return null
+          }
+
+          const [id] = commands.add([{ ...tool.member, position }])
+
+          select(id)
+          setTool('select')
+          core.setUIProperty(ViewKeys.status, 'Member created')
+
+          return id
+        },
+
         add(...args: Parameters<typeof commands.add>) {
           const result = commands.add(...args)
 
@@ -411,13 +470,8 @@ export async function startModel(
           submitCamera()
         },
 
-        view(direction: 'front' | 'right' | 'top' | 'perspective') {
-          const axes = {
-            front: [0, 0, 1],
-            right: [1, 0, 0],
-            top: [0, 1, 0.00001],
-            perspective: [1, 0.65, 1]
-          }
+        view(direction: CameraView) {
+          const axes = CameraViews
           const axis = axes[direction],
             length = Math.hypot(...axis),
             distance = spatialCameraDistance(camera)

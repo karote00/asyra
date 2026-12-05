@@ -27,12 +27,15 @@ const store = require(
 const scopes = {
   renderer: [],
   commands: [
+    'one-shot creation',
     'normal member editing',
     'consecutive public commands',
     'awaited teardown',
     'editor selection bulk'
   ],
   projection: [
+    'view cube',
+    'one-shot creation',
     'selection updates',
     '1000-member',
     'camera work budget',
@@ -42,6 +45,7 @@ const scopes = {
     'declared model capacity'
   ],
   storage: [
+    'one-shot creation',
     'normal member editing',
     'invalid files',
     'captured saves',
@@ -51,6 +55,8 @@ const scopes = {
   ],
   demos: ['camera work budget'],
   visual: [
+    'view cube',
+    'one-shot creation',
     'camera work budget',
     'render resolution',
     'viewport picking',

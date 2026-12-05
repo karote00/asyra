@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 147,
+  "revision": 185,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -277,7 +277,8 @@
           ],
           "conditions": [
             "Complete input and mesh preparation passes before one canonical transaction; maximum 10000 members and 2000000 triangles",
-            "Task 9 duplicate/delete operate on the full selected set in one transaction; modifier selection is document-neutral and single-member properties never edit an arbitrary multi-selected member."
+            "Task 9 duplicate/delete operate on the full selected set in one transaction; modifier selection is document-neutral and single-member properties never edit an arbitrary multi-selected member.",
+            "Task 8 follow-up: registered transient tool state arms one-shot default-member placement through public spatial rays and work-plane admission; complete one transaction then return to Select. Cancelled/incomplete gestures write nothing."
           ],
           "bypasses": [
             "Failure rolls back the entire intended action"
@@ -363,7 +364,8 @@
             "Applied Scene Tree changes reach the instance-owned Core observer before another command; registered Props batches resolve property owners and project local computed values. Publications drive durability only.",
             "Task 8 navigation uses registered camera actions and Core keyboard registration; pan/orbit/zoom are document-neutral and lifetime-owned",
             "Task 9 Core selection channel owns the ordered multi-selection; registered overlay consumes transient hover, selection and marquee with public spatial projection. Camera-only feedback reuses member bounds and never rebuilds geometry or saves.",
-            "Task 10 keyed model changes feed SpatialLayer incremental upserts/removals; unchanged records are not readmitted or scanned. Full submit remains explicit replacement for existing callers. Camera updates remain separate. Selection feedback retains aggregate world bounds until selection/model changes; camera, resize and hover refresh only screen feedback. Multi-selection uses one group box and unselected hover remains separate. Scene Tree mounts a bounded visible-row window; filtered canonical identity order owns keyboard/range selection independently of mounted DOM. Canvas hover is repicked after requested camera/model/viewport frames for a stationary pointer; drag, leave, blur and disposal suppress or retire the owned callback."
+            "Task 10 keyed model changes feed SpatialLayer incremental upserts/removals; unchanged records are not readmitted or scanned. Full submit remains explicit replacement for existing callers. Camera updates remain separate. Selection feedback retains aggregate world bounds until selection/model changes; camera, resize and hover refresh only screen feedback. Multi-selection uses one group box and unselected hover remains separate. Scene Tree mounts a bounded visible-row window; filtered canonical identity order owns keyboard/range selection independently of mounted DOM. Canvas hover is repicked after requested camera/model/viewport frames for a stationary pointer; drag, leave, blur and disposal suppress or retire the owned callback.",
+            "Task 8 follow-up: a lifetime-owned camera UI subscription dirties the view cube, and the applied frame projects a constant-size cube/axes through Core. Tool state drives icons/cursor. Face and drag inputs use camera Features without document work."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -486,7 +488,8 @@
           "conditions": [
             "Declared current source and normal modeling route",
             "Task 8 responsive UI at 390/473/768/1024/1440 px: compact scene rows, top demo buttons, no bottom bar or panel/canvas overlap; keyboard and gesture regressions pass",
-            "Task 9 hover and selected bounding boxes visibly follow model/camera/resize, do not intercept picking, and clear on cancellation or removed members. Tree/canvas modifiers and marquee have permanent interaction cases."
+            "Task 9 hover and selected bounding boxes visibly follow model/camera/resize, do not intercept picking, and clear on cancellation or removed members. Tree/canvas modifiers and marquee have permanent interaction cases.",
+            "Task 8 follow-up: icon and shortcut creation, cancellation, Undo/autosave, cube face/drag/orientation and responsive light/dark captures pass."
           ],
           "bypasses": [
             "Unverified output cannot satisfy acceptance"
@@ -700,12 +703,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "0ff349966f84a382ef72f3410681d7aaee3b7a4c2e09d2fbe7d7241e8415a205",
+        "binding": "847ab84f1b86e04f3a0eea20e4b7ec7e597685047597e6a89e62519d8ffc8ac0",
         "actor": "geometry-verifier",
-        "executionId": "geometry-76617-1796491181062",
+        "executionId": "geometry-47526-1796493400871",
         "caseId": "geometry",
         "summary": "19 geometry assertions; process exit 0",
-        "at": "2026-12-05T17:19:41.062Z",
+        "at": "2026-12-05T17:56:40.871Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
         ]
@@ -715,12 +718,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "8bd8562dee9bebd33471668267bbc30b534315b58735678173b7922c581d3eef",
+        "binding": "f43cc9e8cce8f5a9f133572ff49e9d5f68c8e4c5966cd8ab188828a346106f15",
         "actor": "app-verifier",
-        "executionId": "app-77346-1796491282595",
+        "executionId": "app-43194-1796493364247",
         "caseId": "renderer",
-        "summary": "49 unit cases; 0 selected browser cases; source current",
-        "at": "2026-12-05T17:21:22.595Z",
+        "summary": "52 unit cases; 0 selected browser cases; source current",
+        "at": "2026-12-05T17:56:04.247Z",
         "details": [
           "core: 15 cases - passed",
           "render: 302 cases - passed",
@@ -733,17 +736,24 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "3dd3e47bbde13afa411a9ccae9b49c544da255497c781d08541a59513707d653",
+        "binding": "4590e2b26056c04753c3c3fdaa2a11b8d30cc247b93f3efe53c53733aca384f8",
         "actor": "app-verifier",
-        "executionId": "app-77346-1796491282598",
+        "executionId": "app-43194-1796493364251",
         "caseId": "commands",
-        "summary": "49 unit cases; 4 selected browser cases; source current",
-        "at": "2026-12-05T17:21:22.598Z",
+        "summary": "52 unit cases; 11 selected browser cases; source current",
+        "at": "2026-12-05T17:56:04.251Z",
         "details": [
           "passed: editor selection bulk commands preserve one undo and automatic storage",
           "passed: normal member editing, atomic history, invalid draft and saved reopen",
           "passed: awaited teardown retires APIs and repeated mounts retain one canvas",
-          "passed: consecutive public commands consume current canonical publications"
+          "passed: consecutive public commands consume current canonical publications",
+          "passed: one-shot creation tools arm without writes and return to selection",
+          "passed: one-shot creation shortcut c creates column once",
+          "passed: one-shot creation shortcut b creates beam once",
+          "passed: one-shot creation shortcut s creates slab once",
+          "passed: one-shot creation shortcut w creates wall once",
+          "passed: one-shot creation shortcut p creates pier once",
+          "passed: one-shot creation cancels interrupted gestures and protects text input"
         ]
       },
       {
@@ -751,12 +761,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "4ccd8f38e9ff38bd276f66adfe942c8723155f49aae73efce6255d3681deda09",
+        "binding": "98bcd9ea1a332929381bc6ffadc177af69d6719123f49fb722dc088401b87fd5",
         "actor": "app-verifier",
-        "executionId": "app-77346-1796491282600",
+        "executionId": "app-43194-1796493364254",
         "caseId": "projection",
-        "summary": "49 unit cases; 19 selected browser cases; source current",
-        "at": "2026-12-05T17:21:22.600Z",
+        "summary": "52 unit cases; 30 selected browser cases; source current",
+        "at": "2026-12-05T17:56:04.254Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: editor selection supports repeated modifiers and hover feedback",
@@ -774,6 +784,17 @@
           "passed: selection updates only old and new rows and a pose edit reuses geometry",
           "passed: 1000-member normal command workload preserves affected-entity work bounds",
           "passed: viewport picking selects the canonical member and close-up geometry remains editable",
+          "passed: one-shot creation tools arm without writes and return to selection",
+          "passed: view cube follows camera and face actions preserve document state",
+          "passed: one-shot creation shortcut c creates column once",
+          "passed: one-shot creation shortcut b creates beam once",
+          "passed: one-shot creation shortcut s creates slab once",
+          "passed: one-shot creation shortcut w creates wall once",
+          "passed: one-shot creation shortcut p creates pier once",
+          "passed: one-shot creation cancels interrupted gestures and protects text input",
+          "passed: view cube drag, six faces and viewport orbit share one camera without model work",
+          "passed: view cube reuses projection on unchanged camera frames",
+          "passed: view cube keyboard focus owns Home and Space without viewport framing",
           "passed: navigation pan translates eye and target without document work",
           "passed: navigation shortcuts share commands and protect field editing",
           "passed: navigation space pan, wheel modes and cancellation do not persist camera changes"
@@ -784,12 +805,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "a2010d084c21b52b8da369a265b5bb1064fa2853593001a617b18f0d1568844e",
+        "binding": "154a4479c459f206929d314f81d88ab50d87ddf8665fa2b989670f58762cc74b",
         "actor": "app-verifier",
-        "executionId": "app-77346-1796491282602",
+        "executionId": "app-43194-1796493364256",
         "caseId": "storage",
-        "summary": "49 unit cases; 8 selected browser cases; source current",
-        "at": "2026-12-05T17:21:22.602Z",
+        "summary": "52 unit cases; 15 selected browser cases; source current",
+        "at": "2026-12-05T17:56:04.256Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: normal member editing, atomic history, invalid draft and saved reopen",
@@ -797,6 +818,13 @@
           "passed: bridge editable reconstruction, precision and camera work budget",
           "passed: invalid files and quota errors preserve the live and saved documents",
           "passed: captured saves cannot acknowledge newer edits and edits invalidate redo",
+          "passed: one-shot creation tools arm without writes and return to selection",
+          "passed: one-shot creation shortcut c creates column once",
+          "passed: one-shot creation shortcut b creates beam once",
+          "passed: one-shot creation shortcut s creates slab once",
+          "passed: one-shot creation shortcut w creates wall once",
+          "passed: one-shot creation shortcut p creates pier once",
+          "passed: one-shot creation cancels interrupted gestures and protects text input",
           "passed: autosave restores a completed edit without a save button",
           "passed: autosave imported documents cannot acknowledge a failed local write"
         ]
@@ -806,12 +834,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "f22cf784b7de4c94192f94765988be608b9d01655ad82ac8d58986aa1dda133a",
+        "binding": "cec8b0761e354245bf7c37b94a9165f80fa98f9a69b76e64269d45c85260b63f",
         "actor": "app-verifier",
-        "executionId": "app-77346-1796491282604",
+        "executionId": "app-43194-1796493364258",
         "caseId": "demos",
-        "summary": "49 unit cases; 2 selected browser cases; source current",
-        "at": "2026-12-05T17:21:22.604Z",
+        "summary": "52 unit cases; 2 selected browser cases; source current",
+        "at": "2026-12-05T17:56:04.258Z",
         "details": [
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget"
@@ -822,12 +850,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "60754a8989c98c08a5a4b461d1718ef64c72b6394e74da7edad269660fd17767",
+        "binding": "aa847a57246895159c1b899567ff51ee9e54f61a74099f34998d6abad6197e01",
         "actor": "app-verifier",
-        "executionId": "app-77346-1796491282606",
+        "executionId": "app-43194-1796493364261",
         "caseId": "visual",
-        "summary": "49 unit cases; 21 selected browser cases; source current",
-        "at": "2026-12-05T17:21:22.606Z",
+        "summary": "52 unit cases; 32 selected browser cases; source current",
+        "at": "2026-12-05T17:56:04.261Z",
         "details": [
           "passed: editor selection supports repeated modifiers and hover feedback",
           "passed: editor selection renders a registered feedback overlay",
@@ -843,6 +871,17 @@
           "passed: bridge editable reconstruction, precision and camera work budget",
           "passed: requested render resolution reaches the live canvas",
           "passed: viewport picking selects the canonical member and close-up geometry remains editable",
+          "passed: one-shot creation tools arm without writes and return to selection",
+          "passed: view cube follows camera and face actions preserve document state",
+          "passed: one-shot creation shortcut c creates column once",
+          "passed: one-shot creation shortcut b creates beam once",
+          "passed: one-shot creation shortcut s creates slab once",
+          "passed: one-shot creation shortcut w creates wall once",
+          "passed: one-shot creation shortcut p creates pier once",
+          "passed: one-shot creation cancels interrupted gestures and protects text input",
+          "passed: view cube drag, six faces and viewport orbit share one camera without model work",
+          "passed: view cube reuses projection on unchanged camera frames",
+          "passed: view cube keyboard focus owns Home and Space without viewport framing",
           "passed: responsive workspace does not overlay the viewport or keep a bottom bar",
           "passed: responsive workspace 390px keeps controls reachable",
           "passed: responsive workspace 473px keeps controls reachable",
@@ -874,31 +913,31 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "89499acc8f7f01b35244072b0fa2dda5cf3b0e2fc8269ea5e0452c0d144eeb07"
+        "revision": "3cc30bb7f6c3c0a2365c87f9a9569a9977e8a176554be5c876888c3c5e1658a9"
       },
       {
         "nodeId": "renderer",
-        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
+        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
       },
       {
         "nodeId": "commands",
-        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
+        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
       },
       {
         "nodeId": "projection",
-        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
+        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
       },
       {
         "nodeId": "storage",
-        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
+        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
       },
       {
         "nodeId": "demos",
-        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
+        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
       },
       {
         "nodeId": "visual",
-        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
+        "revision": "603b99131de276a6bb9b07503f502c91dea383c381fbafedddf24073a117892c"
       }
     ],
     "warnings": []

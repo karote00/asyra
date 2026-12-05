@@ -1,8 +1,9 @@
+import { CreationTools, creationTool, type ModelTool } from '../domain/tools.js'
 import { keyMap } from '@asyra/core'
 import { InputType, type RawInputEvent } from '@asyra/utils'
-import { type ModelRuntime } from '../init/runtime.js'
+import { ViewKeys, type ModelRuntime } from '../init/runtime.js'
 
-export type NavigationMode = 'select' | 'pan' | 'orbit'
+export type NavigationMode = ModelTool
 
 /** Host gestures route to registered Feature APIs; no document or camera copy. */
 export function bindNavigation(
@@ -14,7 +15,7 @@ export function bindNavigation(
   }
 ) {
   const releases: (() => void)[] = []
-  let mode: NavigationMode = 'orbit',
+  let mode = runtime.core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'orbit',
     space = false
   let pointer: { x: number; y: number } | null = null
   let hoverFrame: number | undefined
@@ -56,10 +57,7 @@ export function bindNavigation(
   }
 
   const setMode = (value: NavigationMode) => {
-    cancel()
-    mode = value
-    host.dataset.mode = value
-    commands.mode(value)
+    runtime.actions.setTool(value)
   }
 
   const area = (x: number, y: number) => {
@@ -136,7 +134,8 @@ export function bindNavigation(
       lastY: e.clientY,
       moved: false,
       kind,
-      select: e.button === 0 && !heldPan && mode !== 'pan',
+      select:
+        e.button === 0 && !heldPan && mode !== 'pan' && !creationTool(mode),
       toggle: e.ctrlKey || e.metaKey || e.shiftKey,
       additive: e.ctrlKey || e.metaKey
     }
@@ -182,6 +181,20 @@ export function bindNavigation(
       return
     }
 
+    if (!drag.moved && creationTool(drag.kind)) {
+      try {
+        runtime.actions.place({ x: e.clientX, y: e.clientY })
+      } catch (error) {
+        runtime.status(
+          `Not applied - ${error instanceof Error ? error.message : String(error)}`
+        )
+      }
+    }
+
+    if (!drag) {
+      return
+    }
+
     if (!drag.moved && drag.select) {
       runtime.actions.select(pickId(e.clientX, e.clientY), {
         toggle: drag.toggle
@@ -204,6 +217,9 @@ export function bindNavigation(
         pointer = null
         runtime.actions.hover(null)
         cancel()
+        if (creationTool(mode)) {
+          setMode('select')
+        }
       }
     })
   }
@@ -214,6 +230,9 @@ export function bindNavigation(
     space = false
     runtime.actions.hover(null)
     cancel()
+    if (creationTool(mode)) {
+      setMode('select')
+    }
   })
   listen(document, 'visibilitychange', () => {
     if (document.hidden) {
@@ -221,6 +240,9 @@ export function bindNavigation(
       runtime.actions.hover(null)
       space = false
       cancel()
+      if (creationTool(mode)) {
+        setMode('select')
+      }
     }
   })
   listen(
@@ -258,6 +280,7 @@ export function bindNavigation(
   )
 
   const codes = [
+    ...CreationTools.map(({ key }) => key),
     'Space',
     'KeyV',
     'KeyH',
@@ -271,7 +294,6 @@ export function bindNavigation(
     'KeyZ',
     'KeyY',
     'KeyD',
-    'KeyS',
     'KeyA',
     'Delete',
     'Backspace',
@@ -279,7 +301,7 @@ export function bindNavigation(
     'Slash'
   ] as const
 
-  const mapped = (code: (typeof codes)[number]) => keyMap.keys[code]
+  const mapped = (code: (typeof codes)[number]) => keyMap.mapKey(code)
 
   releases.push(
     runtime.core.registerInputKeyCombinations({
@@ -307,9 +329,9 @@ export function bindNavigation(
 
             if (
               k.isComposing ||
-              (target instanceof HTMLElement &&
+              (target instanceof Element &&
                 target.closest(
-                  'input,textarea,select,[contenteditable="true"],dialog[open]'
+                  'input,textarea,select,[contenteditable="true"],dialog[open],#view-cube'
                 ))
             ) {
               return false
@@ -359,7 +381,11 @@ export function bindNavigation(
               return false
             }
 
-            if (code === 'KeyV') {
+            const create = CreationTools.find((tool) => tool.key === code)
+
+            if (create) {
+              setMode(create.id)
+            } else if (code === 'KeyV') {
               setMode('select')
             } else if (code === 'KeyH') {
               setMode('pan')
@@ -373,6 +399,10 @@ export function bindNavigation(
               commands.invoke('fit')
             } else if (code === 'Escape') {
               cancel()
+              if (creationTool(mode)) {
+                setMode('select')
+              }
+
               commands.invoke('cancel-selection')
             } else if (code === 'Delete' || code === 'Backspace') {
               commands.invoke('delete')
@@ -403,7 +433,18 @@ export function bindNavigation(
       ]
     })
   )
-  setMode(mode)
+
+  const projectMode = (value: ModelTool) => {
+    cancel()
+    mode = value
+    host.dataset.mode = creationTool(value) ? 'create' : value
+    commands.mode(value)
+  }
+
+  releases.push(
+    runtime.core.onUIPropertyChange<ModelTool>(ViewKeys.tool, projectMode)
+  )
+  projectMode(mode)
 
   return {
     setMode,

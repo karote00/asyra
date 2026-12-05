@@ -1,3 +1,4 @@
+import { createColumn } from './member-input.js'
 import { test, expect } from '@playwright/test'
 import { MemberKeys } from '../src/domain/member'
 
@@ -68,7 +69,7 @@ test('declared model capacity preserves automatic storage and reopening', async 
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   const metrics = await page.evaluate(() => {
     const r = window.modelStudio
     const source = [...r.model.rows.values()][0].member
