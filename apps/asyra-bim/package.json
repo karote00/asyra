@@ -21,13 +21,18 @@
   },
   "dependencies": {
     "@asyra/core": "workspace:*",
+    "@asyra/design-system": "workspace:*",
     "@asyra/preset": "workspace:*",
-    "@asyra/utils": "workspace:*"
+    "@asyra/utils": "workspace:*",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.7.2",
     "vite": "^6.4.4",

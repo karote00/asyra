@@ -331,7 +331,7 @@ export function bindNavigation(
               k.isComposing ||
               (target instanceof Element &&
                 target.closest(
-                  'input,textarea,select,[contenteditable="true"],dialog[open],#view-cube'
+                  'input,textarea,select,[contenteditable="true"],dialog[open],[data-editor-input],[data-color-picker],#view-cube'
                 ))
             ) {
               return false
