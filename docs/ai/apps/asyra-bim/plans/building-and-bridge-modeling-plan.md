@@ -521,3 +521,43 @@ dependency audit passed with recorded transitive findings. Reviewed five widths
 and the live Taipei 101 preview. Flow integration accepts this bounded slice.
 The persisted format and geometry contracts remain unchanged; later roadmap
 stages and cross-device visual guarantees are not implied.
+
+### Task 9 - Complete editor selection and feedback
+
+Continue PR 417 from Task 8. Audit the existing BIM tree, viewport, inspector,
+commands and input lifecycle against Design selection and public Framework
+contracts. Candidate classes are hover feedback, repeated/modifier selection,
+marquee, select all, focus, bulk duplicate/delete, property safety and cancellation.
+Repair these within BIM source/tests and owning docs/Flow; other apps and Framework
+are read-only references. No geometry, saved format, dependencies or CAD gizmos.
+
+Core selection channel owns the ordered set. UI properties project selected IDs
+and single active ID; hover and range anchor are transient. Plain click replaces;
+Meta/Ctrl toggles; tree Shift adds the visible anchored range and advances anchor
+(as Design); canvas Shift click toggles, Shift drag still pans. Modified blank
+click preserves selection; plain blank/Escape clears. Select-tool drag uses a
+projected-bounds intersecting marquee, including occluded members, with additive
+Shift or Meta/Ctrl selection. Mod+A selects visible tree rows when tree-focused,
+otherwise all members; editable fields keep native shortcuts. Repeated actions
+must not duplicate IDs or create document/history writes.
+
+Step card - projection: Core channel and admitted model descriptors feed an
+App-owned registered overlay using public spatial projection. Hover and selection
+show distinct 3D bounding boxes; selected takes precedence, group fit includes all
+selected members. Bounds preparation lives with descriptors and invalidates on
+model updates, never camera-only movement. Hover clears on leave/cancel/removal;
+feedback follows camera/resize/history and does not intercept picking. No DOM
+canvas replacement or concrete engine access. Prove projection coordinates and
+work counts, then inspect actual overlay screenshots.
+
+Step card - commands/UI: consume the selection set, not one arbitrary member.
+Bulk duplicate/delete each commit once. Multi-selection disables single-member
+property editing and exposes bulk actions. Clear/prune stale IDs on delete/load;
+keep rejected property drafts and existing autosave semantics. Existing navigation,
+history, save/reopen and five responsive widths must remain functional.
+
+Before production changes, permanent browser regressions must fail for missing
+hover/selection and modifier behavior. Add unit cases for range/toggle semantics
+and overlay edges, then run App units/E2E, precision and Framework preservation
+checks, build/lint/naming, source-bound Flow and visual review. Stop when this
+bounded editor contract passes; do not claim all possible editor capabilities.
