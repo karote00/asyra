@@ -26,6 +26,24 @@ export type Geometry =
       readonly topDepth: number
     }
   | {
+      readonly kind: 'skew-prism'
+      readonly width: number
+      readonly depth: number
+      readonly height: number
+      readonly topWidth: number
+      readonly topDepth: number
+      readonly offsetX: number
+      readonly offsetZ: number
+      readonly sectionInset: number
+    }
+  | {
+      readonly kind: 'ring'
+      readonly radius: number
+      readonly innerRadius: number
+      readonly height: number
+      readonly tolerance: number
+    }
+  | {
       readonly kind: 'round'
       readonly radius: number
       readonly height: number
@@ -74,14 +92,39 @@ export function admitGeometry(value: unknown): Geometry {
 
   switch (value.kind) {
     case 'prism':
+    case 'skew-prism':
       fields(value, [
         'kind',
         'width',
         'depth',
         'height',
         'topWidth',
-        'topDepth'
+        'topDepth',
+        ...(value.kind === 'skew-prism'
+          ? ['offsetX', 'offsetZ', 'sectionInset']
+          : [])
       ])
+      if (
+        value.kind === 'skew-prism' &&
+        ![value.offsetX, value.offsetZ].every(
+          (v) =>
+            typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 10000
+        )
+      ) {
+        throw new Error('Invalid section offset')
+      }
+
+      if (
+        value.kind === 'skew-prism' &&
+        (typeof value.sectionInset !== 'number' ||
+          !Number.isFinite(value.sectionInset) ||
+          value.sectionInset < 0 ||
+          value.sectionInset * 2 >=
+            Math.min(value.depth as number, value.topDepth as number))
+      ) {
+        throw new Error('Invalid section inset')
+      }
+
       ;[
         value.width,
         value.depth,
@@ -89,6 +132,17 @@ export function admitGeometry(value: unknown): Geometry {
         value.topWidth,
         value.topDepth
       ].forEach((dimension) => assertDimension(dimension as number))
+      break
+    case 'ring':
+      fields(value, ['kind', 'radius', 'innerRadius', 'height', 'tolerance'])
+      ;[value.radius, value.innerRadius, value.height].forEach((v) =>
+        assertDimension(v as number)
+      )
+      if ((value.innerRadius as number) >= (value.radius as number)) {
+        throw new Error('Invalid ring radii')
+      }
+
+      circularSegments(value.radius as number, value.tolerance as number)
       break
     case 'round':
       fields(value, ['kind', 'radius', 'height', 'topRadius', 'tolerance'])

@@ -370,3 +370,29 @@ Free orbit retains an orthonormal camera up vector through the public Preset
 camera API. No polar clamp applies to viewport or cube gestures. Named views
 reset the up vector to world Y; camera-only publications include orientation
 without rebuilding scene geometry or changing document history.
+
+## Engineering-source landmark refinement
+
+The current reconstruction replaces the earlier approximate tower stations,
+symmetric stay distribution and single solid bridge mast. Detailed measurement
+provenance, estimate boundaries and curve approximation are maintained in
+`apps/asyra-bim/src/demos/landmark-sources.md`. Taipei has the sourced 101-floor
+level chain, eight 33.6 m modules and 508 m summit, with authored facade grids,
+ornaments and podium details. Danjiang uses the six published spans, 94 stays
+in 27/20 pairs, longitudinal tower branches closing at EL 72 and reaching EL 200,
+a separated carriageway, Y piers, bearings, anchor sleeves, paths and railings.
+All are ordinary editable members inside the unchanged resource limits.
+
+A `skew-prism` retains the same positive base/top section dimensions as a prism
+and adds finite end-centre offsets within 10 km. Its analytic vertices share
+exact longitudinal section planes; canonical offsets encode grade/plan changes
+without rotating adjoining end planes apart. Strict member admission and the
+existing immutable geometry preparation own validation and shared output.
+
+Skew-prism section inset is finite and nonnegative, less than half both end
+depths; it models sloped girder soffits without extra covering solids. A ring is
+a closed annular extrusion with outer/inner radii, height and chord tolerance.
+Strictly smaller positive inner radius leaves the centre genuinely open. Its
+sides use analytic normals and its rims remain flat; the periodic seam reuses
+the first angular station exactly. Coin ornaments use rings instead of joined
+short cylinders, removing visible facet seams and redundant editable segments.

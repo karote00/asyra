@@ -162,7 +162,7 @@ for (const demo of ['taipei', 'bridge']) {
     )
     await page
       .locator('#search')
-      .fill(demo === 'taipei' ? 'Spire' : 'Sculpted mast')
+      .fill(demo === 'taipei' ? 'Spire - section 4' : 'Sculpted mast')
     await page.locator('.member:visible').first().click()
     await page.click('#focus')
     await page.waitForTimeout(600)
@@ -173,9 +173,7 @@ for (const demo of ['taipei', 'bridge']) {
     )
     await page
       .locator('#search')
-      .fill(
-        demo === 'taipei' ? 'Tier 4 - estimated' : 'Stay 1 12 1 - estimated'
-      )
+      .fill(demo === 'taipei' ? 'Tier 4 - estimated' : 'Bali - stay 12 side 1')
     await page.locator('.member:visible').first().click()
     await page.click('#focus')
     await expect(page.locator('#viewport')).toHaveScreenshot(
@@ -484,3 +482,47 @@ test('viewport picking selects the canonical member and close-up geometry remain
   await expect(page.locator('.member.selected')).toHaveCount(1)
   await capture(page, info, 'picked-column.png')
 })
+
+for (const demo of ['taipei', 'bridge'] as const) {
+  test(`${demo} engineering reconstruction detail review`, async ({
+    page
+  }, info) => {
+    await ready(page)
+    await page.click(`#${demo}`)
+    await expect(page.locator('#status')).toContainText(
+      'public-source reconstruction'
+    )
+    await page.evaluate(() => window.modelStudio.actions.view('front'))
+    await page.click('#fit')
+    await page.waitForTimeout(300)
+    await capture(page, info, `${demo}-front-elevation.png`)
+    await page.evaluate(() => window.modelStudio.actions.view('perspective'))
+    for (const [label, query] of demo === 'taipei'
+      ? [
+          ['podium', 'Mall podium'],
+          ['facade', 'Tier 4 - estimated'],
+          ['coin', 'Coin 1'],
+          ['crown', 'Upper crown']
+        ]
+      : [
+          ['pylon', 'Sculpted mast'],
+          ['deck', 'Deck 1 - station 0'],
+          ['anchor', 'Bali - anchor sleeve 12'],
+          ['pier', 'Pier -450 - Y arm']
+        ]) {
+      await page.locator('#search').fill(query)
+      await page.evaluate((query) => {
+        const r = window.modelStudio
+
+        r.actions.selectMany(
+          [...r.model.rows.values()]
+            .filter((row) => row.member.name.includes(query))
+            .map((row) => row.id)
+        )
+      }, query)
+      await page.click('#focus')
+      await page.waitForTimeout(300)
+      await capture(page, info, `${demo}-${label}-review.png`)
+    }
+  })
+}

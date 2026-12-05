@@ -1,3 +1,4 @@
+import { annularMember } from './ring.js'
 import { readSpatialDescriptor } from '@asyra/preset/spatial-contract'
 import { ellipticLoft } from './loft.js'
 import {
@@ -131,6 +132,19 @@ export class GeometryPreparation {
     switch (g.kind) {
       case 'prism':
         return taperedPrism(g.width, g.depth, g.height, g.topWidth, g.topDepth)
+      case 'skew-prism':
+        return taperedPrism(
+          g.width,
+          g.depth,
+          g.height,
+          g.topWidth,
+          g.topDepth,
+          g.offsetX,
+          g.offsetZ,
+          g.sectionInset
+        )
+      case 'ring':
+        return annularMember(g.radius, g.innerRadius, g.height, g.tolerance)
       case 'round':
         return roundMember(g.radius, g.height, g.tolerance, g.topRadius)
       case 'wall':
