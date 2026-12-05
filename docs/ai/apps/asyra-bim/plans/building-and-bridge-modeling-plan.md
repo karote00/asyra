@@ -537,7 +537,7 @@ Meta/Ctrl toggles; tree Shift adds the visible anchored range and advances ancho
 (as Design); canvas Shift click toggles, Shift drag still pans. Modified blank
 click preserves selection; plain blank/Escape clears. Select-tool drag uses a
 projected-bounds intersecting marquee, including occluded members, with additive
-Shift or Meta/Ctrl selection. Mod+A selects visible tree rows when tree-focused,
+Meta/Ctrl selection. Mod+A selects visible tree rows when tree-focused,
 otherwise all members; editable fields keep native shortcuts. Repeated actions
 must not duplicate IDs or create document/history writes.
 
@@ -561,3 +561,61 @@ hover/selection and modifier behavior. Add unit cases for range/toggle semantics
 and overlay edges, then run App units/E2E, precision and Framework preservation
 checks, build/lint/naming, source-bound Flow and visual review. Stop when this
 bounded editor contract passes; do not claim all possible editor capabilities.
+
+Task 9 owner correction: user directed comparison with Preset's 2D detail-change
+path. Render already emits targeted object/hierarchy commands. The Three adapter
+reconstructs its entire projection on every query. Extend this task to its scene
+synchronization owner and formal Preset tests; retain existing query APIs. Track
+pending hierarchy/visibility changes separately from updated object matrices and
+camera descriptors. Repeated unchanged queries must perform no detach/reparent or
+world-matrix work; camera-only changes must not traverse unaffected meshes. Clear
+pending work on disposal and preserve visibility, active-camera validation, order,
+reparent, detach, content replacement, resize, picking and transform correctness.
+No new batching API or alternate App projection mathematics is required.
+
+The same 2D/3D comparison exposed a direct feedback-rendering defect: the Three
+screen bridge restroked all previous paths for each new selection edge (quadratic
+work). Include its graphics path-consumption owner and formal regression. Match
+2D's consumed-path semantics while preserving immediate fill/stroke pairing; do
+not hide it in App-specific geometry or reduce selection feedback fidelity.
+
+### Task 10 - Reconcile editor architecture with Design's large-document path
+
+User requested a deeper review after Task 9 and directed reference to Design's
+40,000-element interactive workload. Do not push Task 9 as a completed performance
+solution. Preserve its selection/history/autosave behavior while correcting the
+underlying architecture. Review roots: Design input Features/controllers, contents
+virtualization/providers, Preset default subscriptions and selection overlay,
+Render change application/scheduling, Pixi batching, and Design's maintained large
+navigation workload/probe. Exclude AI/backend/2D geometry algorithms and historical
+reports as behavior authority. BIM and Preset spatial owners plus their direct
+contracts/tests are the repair scope; Design itself remains read-only.
+
+The discovery found: BIM allocates a DOM row per member; its model observer submits
+all meshes for each changed ID; multi-selection paints every member rather than
+Design's aggregate selection bounds; identical member geometry is prepared and
+uploaded separately; per-action whole-document serialization and localStorage
+capacity need measurement before claiming large-document durability. The raw
+pointer bridge must preserve Design's cancellation, modifier, post-mutation hover
+refresh and one-action history semantics. Public Framework composition and spatial
+queries remain authoritative. Do not copy Design's React tree, networking or 2D
+coordinate assumptions.
+
+Review and correct one owner at a time: incremental spatial projection; retained
+aggregate interaction feedback; visible-row UI; measured geometry/GPU resource
+reuse; durable action publication. Use existing formal source/correctness gates,
+add failing normal-caller work-count regressions before each correction, and keep
+cold setup separate from steady interaction. Parameterized large-member fixtures
+must obey explicit geometry, memory, storage and process budgets. Record browser,
+renderer/GPU, DPR, viewport, element/triangle counts, frame samples, uploads, draw
+calls, allocations and canonical work. Compare identical input/operation sequences;
+never infer 80 FPS from a software renderer or a display with a lower refresh rate.
+A 1,000-member latency gate alone cannot close this task. The larger supported
+capacity and operating envelope must be proven rather than increased by assertion.
+
+Task 9's current integration run has one unresolved hover/picking case after a
+programmatic camera fit; preserve that failure and diagnose its frame/refresh
+handoff in this review. No visual evidence or passing isolated unit case overrides
+that failure. Close only after the reviewed behavior and current source-bound
+performance, correctness, responsive and visual gates pass. No new dependencies,
+engine-private App access, fidelity reduction or whole-roadmap completion.
