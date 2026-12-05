@@ -1,10 +1,11 @@
+import { bindProperties } from './properties.js'
 import { CreationTools, creationTool } from '../domain/tools.js'
 import { bindViewCube } from './view-cube.js'
 import { studioShell } from './shell.js'
 import { rowClasses, icon } from './controls.js'
 import { bindNavigation } from './navigation.js'
 import { startModel, ViewKeys, type ModelRuntime } from '../init/runtime.js'
-import { admitMember, type Member } from '../domain/member.js'
+import { MemberKeys, type Member } from '../domain/member.js'
 import { taipei101, danjiangBridge } from '../demos/landmarks.js'
 
 export async function mountStudio(root: HTMLElement) {
@@ -232,31 +233,12 @@ export async function mountStudio(root: HTMLElement) {
   treeResize.observe(memberList)
   releases.push(() => treeResize.disconnect())
 
-  const field = (
-    label: string,
-    name: string,
-    value: string | number,
-    numeric = false,
-    parent: HTMLElement = element('fields')
-  ) => {
-    const wrapper = document.createElement('label')
+  const inspector = bindProperties(
+    element<HTMLFormElement>('properties'),
+    runtime
+  )
 
-    wrapper.className = `flex min-w-0 flex-col gap-1.5 text-[11px] text-muted ${!numeric ? 'col-span-2' : ''}`
-    wrapper.textContent = label
-    const input = document.createElement('input')
-
-    input.className = 'h-8 w-full text-xs text-ink tabular-nums'
-    input.name = name
-    input.value = String(value)
-    input.required = true
-    input.type = numeric ? 'number' : 'text'
-    if (numeric) {
-      input.step = 'any'
-    }
-
-    wrapper.append(input)
-    parent.append(wrapper)
-  }
+  releases.push(inspector.dispose)
 
   const renderInspector = () => {
     const row = model.rows.get(selected() ?? '')
@@ -266,63 +248,9 @@ export async function mountStudio(root: HTMLElement) {
     element('selection-summary').textContent =
       count > 1 ? `${count} members selected` : ''
     element('selection-summary').hidden = count < 2
-    element('selection-actions').hidden = count === 0
     element('properties').hidden = !row
     element('empty').hidden = count > 0
-    element('fields').replaceChildren()
-    if (!row) {
-      return
-    }
-
-    const m = row.member
-
-    field('Name', 'name', m.name)
-
-    ;['X', 'Y', 'Z'].forEach((axis, i) =>
-      field(`${axis} position (m)`, `position-${i}`, m.position[i], true)
-    )
-    field('Colour (hex)', 'color', m.color.toString(16).padStart(6, '0'))
-    const sub = document.createElement('h3')
-
-    sub.className =
-      'col-span-2 mt-1 border-t border-line pt-4 text-xs font-semibold capitalize'
-    sub.textContent = 'Dimensions'
-    element('fields').append(sub)
-    for (const [key, value] of Object.entries(m.geometry)) {
-      if (key === 'kind') {
-        continue
-      }
-
-      field(
-        key === 'openings'
-          ? 'Openings (JSON, metres)'
-          : `${key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())} (m)`,
-        `geometry-${key}`,
-        typeof value === 'number' ? value : JSON.stringify(value),
-        typeof value === 'number'
-      )
-    }
-
-    const advanced = document.createElement('details')
-
-    advanced.className = 'col-span-2 border-t border-line pt-3'
-    const summary = document.createElement('summary')
-
-    summary.className = 'cursor-pointer text-xs text-muted'
-    summary.textContent = 'Advanced properties'
-    const content = document.createElement('div')
-
-    content.className = 'mt-3 grid grid-cols-2 gap-3'
-    advanced.append(summary, content)
-    element('fields').append(advanced)
-    field('Category', 'role', m.role, false, content)
-    field(
-      'Rotation quaternion (JSON)',
-      'rotation',
-      JSON.stringify(m.rotation),
-      false,
-      content
-    )
+    inspector.render(row?.id)
   }
 
   const updateSelection = () => {
@@ -473,7 +401,6 @@ export async function mountStudio(root: HTMLElement) {
     () => element<HTMLInputElement>('import').click(),
     'Choose a model file'
   )
-  element<HTMLButtonElement>('apply').type = 'submit'
 
   const showSaveError = () => {
     const error = core.getUIProperty<string>(ViewKeys.saveError)
@@ -531,45 +458,14 @@ export async function mountStudio(root: HTMLElement) {
     },
     'Selection fitted'
   )
-  listen(element('properties'), 'submit', (event) => {
-    event.preventDefault()
-    void perform(() => {
-      const id = selected(),
-        row = id && model.rows.get(id)
+  const memberCommands = new Map<string, () => void>()
 
-      if (!id || !row) {
-        return
-      }
+  const command = (id: string, work: () => unknown, success: string) =>
+    memberCommands.set(id, () => {
+      void perform(work, success)
+    })
 
-      const values = new FormData(element<HTMLFormElement>('properties'))
-      const geometry: Record<string, unknown> = {
-        kind: row.member.geometry.kind
-      }
-
-      for (const [key, value] of Object.entries(row.member.geometry)) {
-        if (key !== 'kind') {
-          geometry[key] =
-            typeof value === 'number'
-              ? Number(values.get(`geometry-${key}`))
-              : JSON.parse(String(values.get(`geometry-${key}`)))
-        }
-      }
-
-      actions.edit(
-        id,
-        admitMember({
-          name: String(values.get('name')),
-          role: String(values.get('role')),
-          position: [0, 1, 2].map((i) => Number(values.get(`position-${i}`))),
-          rotation: JSON.parse(String(values.get('rotation'))),
-          color: parseInt(String(values.get('color')), 16),
-          geometry
-        })
-      )
-    }, 'Member updated')
-  })
-  click('cancel', renderInspector, 'Draft cancelled')
-  click(
+  command(
     'delete',
     () => {
       const ids = selectedIds()
@@ -580,7 +476,7 @@ export async function mountStudio(root: HTMLElement) {
     },
     'Member deleted'
   )
-  click(
+  command(
     'duplicate',
     () => {
       const members = selectedIds()
@@ -623,9 +519,12 @@ export async function mountStudio(root: HTMLElement) {
     async () => {
       const document = await core.save(),
         url = URL.createObjectURL(
-          new Blob([JSON.stringify({ version: '1.0.0', core: document })], {
-            type: 'application/json'
-          })
+          new Blob(
+            [JSON.stringify({ version: MemberKeys.version, core: document })],
+            {
+              type: 'application/json'
+            }
+          )
         )
       const link = window.document.createElement('a')
 
@@ -653,6 +552,8 @@ export async function mountStudio(root: HTMLElement) {
 
       if (id === 'cancel-selection') {
         actions.select(null)
+      } else if (memberCommands.has(id)) {
+        memberCommands.get(id)?.()
       } else {
         root.querySelector<HTMLButtonElement>(`#${id}`)?.click()
       }

@@ -138,10 +138,9 @@ and updates the geometry criterion. It does not accept the remaining App flow.
 The next bounded checkpoint owns semantic validation and public Core schema
 registration in `apps/asyra-bim/src/init/schema.ts`.
 A member has one Scene Tree name; Props owns role, geometry, position, rotation
-and RGB color in a single validated `data` field. Names are never duplicated in
+and solid Fill in a single validated `data` field. Names are never duplicated in
 Props. The neutral persisted component and property identities are `model-member`
-and `model-member-data`; the slot is `memberData`. No previous BIM document format
-has shipped, so this is a new contract without migration or compatibility paths.
+and `model-member-data`; the slot is `memberData`. Document v2 migrates the prior local v1 numeric RGB format only at admission.
 
 The command route admits detached immutable input before entering a transaction.
 Malformed tuples, sparse arrays, extra geometry fields, invalid quaternions,
@@ -179,8 +178,8 @@ ordinary edits. Save is the explicit serialization boundary.
 
 Names live only in Scene Tree. Selection lives in a registered selection channel;
 selected-member feedback, status and readiness live in UI properties. Field
-inputs are temporary drafts; Apply is one transaction and Cancel restores the
-current canonical projection. Read-only entity rows retain identity; only changed
+inputs are temporary drafts; Enter or blur commits one field in one transaction
+and Escape restores the current canonical value. Read-only entity rows retain identity; only changed
 rows and the selected inspector update. Property publications extract property IDs from their typed payloads (delivery
 orderedIds may instead identify canonical targets), then resolve affected IDs
 with Core.getPropertyOwnerElementIds, never an App reverse-index copy.
@@ -332,3 +331,15 @@ the spatial layer is applied. Teardown retires every subscription and gesture.
 The orientation cube and its axes form one spatial control: both use the same
 projected origin and scale. Axis stems start at the cube center and are occluded
 by cube faces; there is no separate axis inset.
+
+## Direct property editing and solid Fill
+
+The parameter panel has no duplicate title/name field, collapsed advanced fields,
+Apply/Cancel footer or duplicate/delete buttons. Enter or blur commits one valid
+field through the registered edit Feature; Escape restores its canonical value.
+Invalid drafts remain visible and never write. Other fields use their latest
+canonical values. Keyboard duplicate/delete are independent of DOM buttons.
+Solid Fill uses shared FillAttrs kind/color/opacity semantics (hex RGB plus
+unit opacity); a swatch opens the styled picker. Appearance edits retain geometry.
+Document v2 replaces numeric color with solid Fill. Document admission alone
+migrates v1 colors without changing identities; malformed legacy values reject.

@@ -944,3 +944,31 @@ tests, 46 browser cases, 19 geometry tests, selected Framework regressions,
 App build/type checks, naming and lint (one existing test-console warning).
 Desktop and narrow dark captures plus six landmark baselines were inspected.
 Dependency audit passed with recorded transitive findings.
+
+Task 8 property-panel refinement (user-authorized schema extension): remove the
+redundant heading, name field, advanced disclosure, form action footer and member
+action icons. Field completion (Enter or blur) patches only that field against
+current canonical state; Escape discards incomplete input. Keyboard duplicate
+and delete invoke commands without DOM buttons. Solid Fill adopts the shared
+FillAttrs color/opacity/kind semantics, a swatch/picker and percentage control.
+Scope: BIM domain, UI, direct material projection, document migration, tests and
+owning docs/flow. No Framework/Design mutation, dependencies or new geometry.
+Migrate saved v1 RGB at the document admission owner to v2 solid Fill; retain
+storage identity. Reject invalid data before writes. Appearance preserves mesh
+preparation. Gates: regression-first panel cases, schema/migration/history,
+all App E2E/unit/geometry, work counts, visual desktop/narrow/theme, build/lint,
+naming, dependency audit and current flow evidence. Gradient materials remain
+outside the supported spatial contract.
+Step execution: commands own validated field edits and shortcut actions;
+projection owns current selection/appearance; storage alone owns v1 migration.
+Review each against existing flow, then prove its focused cases before advancing.
+
+Property-panel checkpoint: 63 App unit tests, 48 browser tests, 19 geometry tests,
+selected Framework regressions, build/type, lint and naming pass on this source.
+Desktop and 390 px dark property captures were inspected; responsive cases cover
+390/473/768/1024/1440 px. Migration/appearance history retains geometry and rejects
+invalid legacy values atomically. Audit passed with transitive findings. Current
+picker is the dependency-free solid RGB control. Direct reuse of Design System's
+complete ColorPicker is pending explicit approval for existing React/React DOM
+and Design System manifest dependencies; no dependency was added. This checkpoint
+does not close the requested complete Fill UI integration.

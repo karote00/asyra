@@ -105,8 +105,8 @@ export class ModelProjection {
         shape: receipt.shape,
         position: member.position,
         rotation: member.rotation,
-        color: member.color,
-        opacity: 1,
+        color: parseInt(member.fill.color.slice(1), 16),
+        opacity: member.fill.opacity,
         wireframe: false,
         selectable: true
       }) as SpatialMesh

@@ -45,17 +45,11 @@ export function studioShell() {
         <div id="viewport" aria-label="3D model viewport" tabindex="0" class="min-h-0 flex-1 touch-none outline-none data-[mode=pan]:cursor-grab data-[mode=orbit]:cursor-grab data-[mode=select]:cursor-default data-[mode=create]:cursor-crosshair"></div>
       </main>
       <aside class="inspector hidden min-h-0 min-w-0 flex-col overflow-y-auto border-l border-line bg-surface group-data-[pane=properties]:flex lg:flex" aria-label="Member properties">
-        <div class="flex h-11 shrink-0 items-center border-b border-line px-4 text-xs font-semibold">Properties<span class="ml-auto font-normal text-muted">m</span></div>
         <div id="empty" class="flex flex-col items-center gap-3 px-6 py-16 text-center text-xs leading-5 text-muted">${icon('select')}Select a member to edit its properties.</div>
         <div id="selection-summary" hidden class="px-4 py-5 text-sm font-medium"></div>
         <form id="properties" hidden class="flex min-w-0 flex-col">
           <div id="fields" class="grid grid-cols-2 gap-x-3 gap-y-4 px-4 py-4"></div>
-          <div class="sticky bottom-0 flex items-center gap-1 border-t border-line bg-surface px-3 py-2">
-            ${tool('apply', 'Apply changes', 'check', '', 'bg-accent! text-white!')}${tool('cancel', 'Cancel draft', 'close')}
-            </div>
         </form>
-        <div id="selection-actions" hidden class="flex items-center justify-end gap-1 border-t border-line px-3 py-2">${tool('duplicate', 'Duplicate member', 'copy', 'Mod+D')}${tool('delete', 'Delete member', 'trash', 'Delete', 'text-danger')}
-        </div>
       </aside>
     </div>
     <div id="save-error" role="alert" hidden class="flex shrink-0 items-center gap-2 border-t border-danger bg-surface px-3 py-2 text-xs text-danger"><span id="save-error-text" class="min-w-0 flex-1"></span>${tool('retry-save', 'Retry saving', 'retry')}</div>

@@ -1,3 +1,4 @@
+import { solidFill } from './fill.js'
 import { admitMember, defaultMember } from './member.js'
 
 /** App tool identities are transient; persisted member schemas stay unchanged. */
@@ -20,7 +21,7 @@ export const CreationTools = [
       ...defaultMember,
       name: 'Beam',
       role: 'beam',
-      color: 0x9caab0,
+      fill: solidFill(0x9caab0),
       geometry: {
         kind: 'prism',
         width: 6,
@@ -41,7 +42,7 @@ export const CreationTools = [
       ...defaultMember,
       name: 'Slab',
       role: 'slab',
-      color: 0xb1bbb9,
+      fill: solidFill(0xb1bbb9),
       geometry: {
         kind: 'prism',
         width: 8,
@@ -62,7 +63,7 @@ export const CreationTools = [
       ...defaultMember,
       name: 'Wall with opening',
       role: 'wall',
-      color: 0x7f9caa,
+      fill: solidFill(0x7f9caa),
       geometry: {
         kind: 'wall',
         width: 8,
@@ -82,7 +83,7 @@ export const CreationTools = [
       ...defaultMember,
       name: 'Round pier',
       role: 'pier',
-      color: 0x7f9caa,
+      fill: solidFill(0x7f9caa),
       geometry: {
         kind: 'round',
         radius: 0.6,
