@@ -1,3 +1,4 @@
+import { bindFillPicker } from './fill-picker.js'
 import { admitMember, type Member } from '../domain/member.js'
 import type { ModelRuntime } from '../init/runtime.js'
 
@@ -20,9 +21,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   let memberId: string | undefined
   let kind: string | undefined
   let committing = false
-  let swatch: HTMLButtonElement | undefined
-  let picker: HTMLElement | undefined
-  const channels: HTMLInputElement[] = []
+  let picker: ReturnType<typeof bindFillPicker> | undefined
   const listeners: (() => void)[] = []
 
   const listen = (
@@ -37,14 +36,6 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   const current = () =>
     memberId ? runtime.model.rows.get(memberId)?.member : undefined
 
-  const closePicker = () => {
-    if (picker) {
-      picker.hidden = true
-    }
-
-    swatch?.setAttribute('aria-expanded', 'false')
-  }
-
   const sync = (member: Member) => {
     for (const { input, read } of controls.values()) {
       if (committing && document.activeElement === input) {
@@ -55,15 +46,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       input.removeAttribute('aria-invalid')
     }
 
-    if (swatch) {
-      swatch.style.backgroundColor = member.fill.color
-    }
-
-    channels.forEach((input, i) => {
-      input.value = String(
-        parseInt(member.fill.color.slice(1 + i * 2, 3 + i * 2), 16)
-      )
-    })
+    picker?.update(member.fill)
   }
 
   const commit = (input: HTMLInputElement) => {
@@ -153,7 +136,8 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       kind = undefined
       fields.replaceChildren()
       controls.clear()
-      closePicker()
+      picker?.dispose()
+      picker = undefined
 
       return
     }
@@ -164,11 +148,12 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       return
     }
 
+    picker?.dispose()
+    picker = undefined
     memberId = id
     kind = member.geometry.kind
     fields.replaceChildren()
     controls.clear()
-    channels.length = 0
     ;['X', 'Y', 'Z'].forEach((axis, i) =>
       field(
         `${axis} position (m)`,
@@ -188,13 +173,13 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     row.className =
       'col-span-2 relative grid grid-cols-[32px_minmax(0,1fr)_72px] items-end gap-2'
-    swatch = document.createElement('button')
-    swatch.type = 'button'
-    swatch.setAttribute('aria-label', 'Fill color picker')
-    swatch.setAttribute('aria-expanded', 'false')
-    swatch.dataset.fillPicker = 'toggle'
-    swatch.className = 'size-8 rounded-md border border-line shadow-inner'
-    row.append(swatch)
+    const pickerHost = document.createElement('div')
+
+    row.append(pickerHost)
+    if (id) {
+      picker = bindFillPicker(pickerHost, runtime, id)
+    }
+
     const colorParent = document.createElement('div')
     const opacityParent = document.createElement('div')
 
@@ -224,35 +209,6 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     opacity.min = '0'
     opacity.max = '100'
-    picker = document.createElement('div')
-    picker.hidden = true
-    picker.setAttribute('role', 'dialog')
-    picker.setAttribute('aria-label', 'Fill color')
-    picker.className =
-      'absolute left-0 right-0 top-full z-20 mt-2 rounded-lg border border-line bg-surface p-3 shadow-xl'
-    const title = document.createElement('p')
-
-    title.textContent = 'RGB'
-    title.className = 'mb-3 text-xs font-semibold'
-    picker.append(title)
-    ;['Red', 'Green', 'Blue'].forEach((label, index) => {
-      const wrapper = document.createElement('label')
-
-      wrapper.className = 'mb-2 flex items-center gap-3 text-xs text-muted'
-      wrapper.textContent = label
-      const slider = document.createElement('input')
-
-      slider.type = 'range'
-      slider.min = '0'
-      slider.max = '255'
-      slider.step = '1'
-      slider.dataset.fillChannel = String(index)
-      slider.className = 'min-w-0 flex-1 accent-accent'
-      wrapper.append(slider)
-      picker?.append(wrapper)
-      channels.push(slider)
-    })
-    row.append(picker)
     fields.append(row)
     section('Dimensions')
     for (const [key, value] of Object.entries(member.geometry)) {
@@ -305,22 +261,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       return
     }
 
-    if (input.dataset.fillChannel !== undefined) {
-      const color = controls.get('fill-color')?.input
-
-      if (color) {
-        color.value = `#${channels.map((c) => Number(c.value).toString(16).padStart(2, '0')).join('')}`
-        commit(color)
-      }
-    } else {
-      commit(input)
-    }
-  })
-  listen(form, 'click', (event) => {
-    if (event.target === swatch && picker) {
-      picker.hidden = !picker.hidden
-      swatch?.setAttribute('aria-expanded', String(!picker.hidden))
-    }
+    commit(input)
   })
   listen(form, 'keydown', (event) => {
     const key = event as KeyboardEvent
@@ -334,7 +275,6 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     if (key.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
-      closePicker()
       const member = current()
 
       if (member) {
@@ -347,19 +287,13 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       commit(input)
     }
   })
-  listen(document, 'pointerdown', (event) => {
-    if (
-      event.target instanceof Node &&
-      !picker?.contains(event.target) &&
-      event.target !== swatch
-    ) {
-      closePicker()
-    }
-  })
 
   return {
     render,
 
-    dispose: () => listeners.forEach((release) => release())
+    dispose: () => {
+      picker?.dispose()
+      listeners.forEach((release) => release())
+    }
   }
 }

@@ -350,6 +350,8 @@ export async function startModel(
     const documentStorage = documents
     const commands = createMemberCommands(core, model)
 
+    releases.push(commands.endEdit)
+
     const setTool = (tool: ModelTool) => {
       if (!['select', 'pan', 'orbit'].includes(tool) && !creationTool(tool)) {
         throw new Error('Unknown modeling tool')
@@ -404,6 +406,9 @@ export async function startModel(
 
           return result
         },
+
+        beginEdit: commands.beginEdit,
+        endEdit: commands.endEdit,
 
         edit(...args: Parameters<typeof commands.edit>) {
           commands.edit(...args)

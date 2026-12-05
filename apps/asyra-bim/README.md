@@ -40,7 +40,8 @@ Command on Mac or Control on Windows. Each camera action uses the registered
 Feature and public Asyra Preset camera helper, with no document writes.
 
 Enter or blur applies one valid field in one transaction; Escape discards its
-unfinished draft. Fill provides a color swatch, hex value and opacity. Duplicate
+unfinished draft. Fill uses the shared Design System ColorPicker with a color plane, hue, opacity
+and HEX/RGB/HSL formats. A continuous drag is one Undo action. Duplicate
 and delete use Mod+D and Delete, without redundant property-panel buttons.
 Each completed edit, Undo/Redo or demo load captures a snapshot immediately and
 writes in order, with no debounce or Save button. The top status dot reflects

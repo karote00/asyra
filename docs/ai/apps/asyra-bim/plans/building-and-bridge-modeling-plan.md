@@ -972,3 +972,30 @@ picker is the dependency-free solid RGB control. Direct reuse of Design System's
 complete ColorPicker is pending explicit approval for existing React/React DOM
 and Design System manifest dependencies; no dependency was added. This checkpoint
 does not close the requested complete Fill UI integration.
+
+The user approved matching Design dependencies on 2026-12-06. Continue Task 8
+with the shared ColorPicker, React/React DOM and existing type packages at the
+Design manifest versions. Remove the temporary RGB picker. The existing command
+owner brackets continuous picker gestures; edits remain live and one gesture
+produces one undo commit. Selection change/disposal retires the picker/session.
+Scope adds only the BIM manifest/lockfile, picker adapter, command lifecycle,
+and direct tests to the frozen property-panel scope.
+
+Picker integration review: keep Design's immediate delivery and replace-latest
+history options inside the command-owned transaction. A stale test selector and
+missing post-reload readiness wait were corrected in the direct tests. Formal
+normal-caller cases reproduce model-wide budget scans on appearance edits and
+Delete leaking through an open picker. Limit correction to the same command
+owner (geometry-key invalidation) and picker/navigation focus boundary; preserve
+geometry admission and all existing selection/camera behavior.
+
+Shared ColorPicker delivery: the approved Design dependencies and lockfile
+relations are installed without version upgrades. The temporary RGB picker is
+removed. Final source-bound evidence passes 69 App unit, 51 browser, 19 geometry,
+selected Framework and 2 shared ColorPicker tests, build/type, naming and lint
+(one existing console warning). Desktop light and narrow dark picker captures
+were inspected. Formal tests cover live drag/single Undo, restart persistence,
+Escape, focus protection, interrupted selection and zero aggregate budget scans
+for unchanged geometry. Dependency audit passes with transitive findings. The
+prior dependency approval blocker is resolved; this closes the property-panel
+refinement without claiming completion of the entire BIM roadmap.

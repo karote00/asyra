@@ -42,10 +42,12 @@ test('direct properties omit redundant controls and commit fields with atomic hi
       () => [...window.modelStudio.model.rows.values()][0].member.fill
     )
   ).toEqual({ kind: 'solid', color: '#336699', opacity: 0.45 })
-  await page
-    .getByRole('button', { name: 'Fill color picker', exact: true })
-    .click()
-  await expect(page.getByRole('dialog', { name: 'Fill color' })).toBeVisible()
+  await page.getByTestId('member-fill-trigger').click()
+  await expect(page.getByTestId('member-fill-panel')).toBeVisible()
+  await expect(page.getByTestId('member-fill-hex')).toHaveValue('336699')
+  await page.locator('[data-color-control="format"]').selectOption('rgb')
+  await expect(page.locator('[data-color-channel="0"]')).toHaveValue('51')
+  await page.locator('[data-color-control="format"]').selectOption('hex')
   await page.screenshot({
     path: info.outputPath('properties-fill-desktop.png')
   })
@@ -67,9 +69,7 @@ test('direct properties omit redundant controls and commit fields with atomic hi
   await page.setViewportSize({ width: 390, height: 900 })
   await page.click('#pane-properties')
   await page.click('#theme')
-  await page
-    .getByRole('button', { name: 'Fill color picker', exact: true })
-    .click()
+  await page.getByTestId('member-fill-trigger').click()
   await page.screenshot({
     path: info.outputPath('properties-fill-narrow-dark.png')
   })
@@ -159,4 +159,127 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
   expect(result.redo).toEqual({ kind: 'solid', color: '#abcdef', opacity: 0.4 })
   expect(result.rejected).toBe(true)
   expect(result.final).toEqual(result.redo)
+})
+
+test('direct properties shared picker previews a continuous gesture as one undo action', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  await createColumn(page)
+
+  const read = () =>
+    page.evaluate(() => ({
+      fill: [...window.modelStudio.model.rows.values()][0].member.fill,
+      depth: window.modelStudio.core.getUndoHistoryDepth(),
+      builds: window.modelStudio.model.preparation.builds
+    }))
+
+  const before = await read()
+
+  await page.getByTestId('member-fill-trigger').click()
+  const square = await page.getByTestId('member-fill-saturation').boundingBox()
+
+  if (!square) {
+    throw new Error('Missing shared saturation surface')
+  }
+
+  await page.mouse.move(
+    square.x + square.width * 0.2,
+    square.y + square.height * 0.2
+  )
+  await page.mouse.down()
+  await page.mouse.move(
+    square.x + square.width * 0.75,
+    square.y + square.height * 0.65,
+    { steps: 8 }
+  )
+  expect((await read()).fill).not.toEqual(before.fill)
+  await page.mouse.up()
+  const after = await read()
+
+  expect(after.depth).toBe(before.depth + 1)
+  expect(after.builds).toBe(before.builds)
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('member-fill-panel')).toHaveCount(0)
+  await page.click('#undo')
+  expect((await read()).fill).toEqual(before.fill)
+  await page.click('#redo')
+  expect((await read()).fill).toEqual(after.fill)
+  await expect(page.locator('#saved')).toHaveText('Saved')
+  await page.reload()
+  await expect(page.locator('#count')).toHaveText('1')
+  expect((await read()).fill).toEqual(after.fill)
+})
+
+test('direct properties Fill updates avoid model-wide budget scans', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  await createColumn(page)
+  const scans = await page.evaluate(() => {
+    const r = window.modelStudio
+    const [row] = r.model.rows.values()
+    const values = r.model.rows.values.bind(r.model.rows)
+    let count = 0
+
+    r.model.rows.values = () => {
+      count++
+
+      return values()
+    }
+
+    try {
+      r.actions.edit(row.id, {
+        ...row.member,
+        fill: { ...row.member.fill, color: '#123456' }
+      })
+    } finally {
+      r.model.rows.values = values
+    }
+
+    return count
+  })
+
+  expect(scans).toBe(0)
+})
+
+test('direct properties picker owns keyboard focus and retires an interrupted drag', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  await createColumn(page)
+  await page.getByTestId('member-fill-trigger').click()
+  await page.keyboard.press('Delete')
+  await expect(page.locator('#count')).toHaveText('1')
+  const square = await page.getByTestId('member-fill-saturation').boundingBox()
+
+  if (!square) {
+    throw new Error('Missing saturation surface')
+  }
+
+  await page.mouse.move(square.x + 50, square.y + 50)
+  await page.mouse.down()
+  await page.mouse.move(square.x + 120, square.y + 90)
+  await page.evaluate(() => window.modelStudio.actions.select(null))
+  await page.mouse.up()
+  await expect(page.getByTestId('member-fill-panel')).toHaveCount(0)
+  expect(
+    await page.evaluate(() =>
+      window.modelStudio.core.isTransactionBoundaryIdle()
+    )
+  ).toBe(true)
+  await page.locator('.member').first().click()
+  await page.locator('[name="geometry-height"]').fill('7')
+  await page.locator('[name="geometry-height"]').press('Enter')
+  await page.click('#undo')
+  await expect(page.locator('[name="geometry-height"]')).toHaveValue('3')
 })

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 213,
+  "revision": 227,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -279,7 +279,8 @@
             "Complete input and mesh preparation passes before one canonical transaction; maximum 10000 members and 2000000 triangles",
             "Task 9 duplicate/delete operate on the full selected set in one transaction; modifier selection is document-neutral and single-member properties never edit an arbitrary multi-selected member.",
             "Task 8 follow-up: registered transient tool state arms one-shot default-member placement through public spatial rays and work-plane admission; complete one transaction then return to Select. Cancelled/incomplete gestures write nothing.",
-            "Property completion patches one field against the latest member through the edit Feature; one completed field is one undo action. Duplicate/delete shortcuts invoke commands independently of DOM buttons."
+            "Property completion patches one field against the latest member through the edit Feature; one completed field is one undo action. Duplicate/delete shortcuts invoke commands independently of DOM buttons.",
+            "The shared ColorPicker brackets continuous live Fill writes in one command-owned transaction; selection replacement or disposal settles and retires that interaction."
           ],
           "bypasses": [
             "Failure rolls back the entire intended action"
@@ -707,12 +708,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "82153e3394fcffd9ce9077d2f993f8b0fb52215438887a3b7ef52cdc8d7e29cb",
+        "binding": "2c8c590ff969d4d7ab594cc1ae51543febea90ae45f94fa32491d2d44e8a22bb",
         "actor": "geometry-verifier",
-        "executionId": "geometry-96703-1796494902033",
+        "executionId": "geometry-25410-1796495776117",
         "caseId": "geometry",
         "summary": "19 geometry assertions; process exit 0",
-        "at": "2026-12-05T18:21:42.033Z",
+        "at": "2026-12-05T18:36:16.117Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
         ]
@@ -722,12 +723,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "5ff1869cee13db8e236d6eb2d32cd19782a77651a9b1d00aa7f3cd71f82adea4",
+        "binding": "03c09cd4278c2796929a93a883a85a7e94ca70737a7e1931254a038ddbf010e2",
         "actor": "app-verifier",
-        "executionId": "app-93310-1796494897677",
+        "executionId": "app-21739-1796495771666",
         "caseId": "renderer",
-        "summary": "63 unit cases; 0 selected browser cases; source current",
-        "at": "2026-12-05T18:21:37.677Z",
+        "summary": "69 unit cases; 0 selected browser cases; source current",
+        "at": "2026-12-05T18:36:11.666Z",
         "details": [
           "core: 15 cases - passed",
           "render: 302 cases - passed",
@@ -740,15 +741,18 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "a88950d6fec0954dc60d3db1fa2499d5f728ca2f911b7f6600fda492923490d4",
+        "binding": "f1a52e365c3eb3d81e0685d8aacb80dbc9c4b5efffed8178a87717d9329f0344",
         "actor": "app-verifier",
-        "executionId": "app-93310-1796494897680",
+        "executionId": "app-21739-1796495771671",
         "caseId": "commands",
-        "summary": "63 unit cases; 13 selected browser cases; source current",
-        "at": "2026-12-05T18:21:37.680Z",
+        "summary": "69 unit cases; 16 selected browser cases; source current",
+        "at": "2026-12-05T18:36:11.671Z",
         "details": [
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
+          "passed: direct properties shared picker previews a continuous gesture as one undo action",
+          "passed: direct properties Fill updates avoid model-wide budget scans",
+          "passed: direct properties picker owns keyboard focus and retires an interrupted drag",
           "passed: editor selection bulk commands preserve one undo and automatic storage",
           "passed: normal member editing, atomic history, invalid draft and saved reopen",
           "passed: awaited teardown retires APIs and repeated mounts retain one canvas",
@@ -767,16 +771,19 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "969bd71b34ed7e440c5a52b494006fa59d7ec0f1045b845dea95e1551c9909da",
+        "binding": "4a45b226be5b832860c6d5798044d59fa45cc755c60becbe4d15f394c090e5b8",
         "actor": "app-verifier",
-        "executionId": "app-93310-1796494897682",
+        "executionId": "app-21739-1796495771673",
         "caseId": "projection",
-        "summary": "63 unit cases; 33 selected browser cases; source current",
-        "at": "2026-12-05T18:21:37.682Z",
+        "summary": "69 unit cases; 36 selected browser cases; source current",
+        "at": "2026-12-05T18:36:11.673Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
+          "passed: direct properties shared picker previews a continuous gesture as one undo action",
+          "passed: direct properties Fill updates avoid model-wide budget scans",
+          "passed: direct properties picker owns keyboard focus and retires an interrupted drag",
           "passed: editor selection supports repeated modifiers and hover feedback",
           "passed: editor selection renders a registered feedback overlay",
           "passed: editor selection bulk commands preserve one undo and automatic storage",
@@ -814,16 +821,19 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "4878a500bb3e47dfde5d111a73add9b6e7fc601030c5ca2b8f03058fdc91a112",
+        "binding": "e1bd7d2bbd7519c334715d5239d4019945efa2d26c43a3e0f03b03b20394c5e0",
         "actor": "app-verifier",
-        "executionId": "app-93310-1796494897684",
+        "executionId": "app-21739-1796495771675",
         "caseId": "storage",
-        "summary": "63 unit cases; 17 selected browser cases; source current",
-        "at": "2026-12-05T18:21:37.684Z",
+        "summary": "69 unit cases; 20 selected browser cases; source current",
+        "at": "2026-12-05T18:36:11.675Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
+          "passed: direct properties shared picker previews a continuous gesture as one undo action",
+          "passed: direct properties Fill updates avoid model-wide budget scans",
+          "passed: direct properties picker owns keyboard focus and retires an interrupted drag",
           "passed: normal member editing, atomic history, invalid draft and saved reopen",
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget",
@@ -845,12 +855,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "9e3b8d331e512177bcb08fcca79092475235fb721ca9debb89517ca98d4d6c64",
+        "binding": "80d3c7853b80a3f166dd8907cd2ed9a70e65276a597f7bd915b58bbff1e45830",
         "actor": "app-verifier",
-        "executionId": "app-93310-1796494897688",
+        "executionId": "app-21739-1796495771677",
         "caseId": "demos",
-        "summary": "63 unit cases; 2 selected browser cases; source current",
-        "at": "2026-12-05T18:21:37.688Z",
+        "summary": "69 unit cases; 2 selected browser cases; source current",
+        "at": "2026-12-05T18:36:11.677Z",
         "details": [
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget"
@@ -861,15 +871,18 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "49e9fe11da69b340ef3eaf6a13f703f2d16e72f181c8bbdaa67e079e5d300692",
+        "binding": "ef7deb709f1bb163bf262869f75236b74185599c5c0c625068fded2e98706067",
         "actor": "app-verifier",
-        "executionId": "app-93310-1796494897690",
+        "executionId": "app-21739-1796495771680",
         "caseId": "visual",
-        "summary": "63 unit cases; 35 selected browser cases; source current",
-        "at": "2026-12-05T18:21:37.690Z",
+        "summary": "69 unit cases; 38 selected browser cases; source current",
+        "at": "2026-12-05T18:36:11.680Z",
         "details": [
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
+          "passed: direct properties shared picker previews a continuous gesture as one undo action",
+          "passed: direct properties Fill updates avoid model-wide budget scans",
+          "passed: direct properties picker owns keyboard focus and retires an interrupted drag",
           "passed: editor selection supports repeated modifiers and hover feedback",
           "passed: editor selection renders a registered feedback overlay",
           "passed: editor selection bulk commands preserve one undo and automatic storage",
@@ -927,31 +940,31 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "3b7a99298b2112781a4c1a6ec6bc9982b7fbc3d0452a1d9e8c555b2acdc2e8e0"
+        "revision": "ffc2b81012172b7892c9039e82da70ed18bb158dfa6aa1b56b67b74b9883dbd5"
       },
       {
         "nodeId": "renderer",
-        "revision": "be4c876b2ae3984081b1d87eab72311b3cfc2f72c0ac3cd7278245b2b8f9965c"
+        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
       },
       {
         "nodeId": "commands",
-        "revision": "be4c876b2ae3984081b1d87eab72311b3cfc2f72c0ac3cd7278245b2b8f9965c"
+        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
       },
       {
         "nodeId": "projection",
-        "revision": "be4c876b2ae3984081b1d87eab72311b3cfc2f72c0ac3cd7278245b2b8f9965c"
+        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
       },
       {
         "nodeId": "storage",
-        "revision": "be4c876b2ae3984081b1d87eab72311b3cfc2f72c0ac3cd7278245b2b8f9965c"
+        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
       },
       {
         "nodeId": "demos",
-        "revision": "be4c876b2ae3984081b1d87eab72311b3cfc2f72c0ac3cd7278245b2b8f9965c"
+        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
       },
       {
         "nodeId": "visual",
-        "revision": "be4c876b2ae3984081b1d87eab72311b3cfc2f72c0ac3cd7278245b2b8f9965c"
+        "revision": "d4eb518cc3d40ed32d177fa8ad4bd0cba10d9956cf935d3ace997f30cf6ea1e3"
       }
     ],
     "warnings": []

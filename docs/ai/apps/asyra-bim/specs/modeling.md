@@ -343,3 +343,10 @@ Solid Fill uses shared FillAttrs kind/color/opacity semantics (hex RGB plus
 unit opacity); a swatch opens the styled picker. Appearance edits retain geometry.
 Document v2 replaces numeric color with solid Fill. Document admission alone
 migrates v1 colors without changing identities; malformed legacy values reject.
+
+The Fill swatch mounts the same public Design System ColorPicker as Design.
+BIM supplies HEX/RGB/HSL profiles through public conversion helpers. Pointer
+gestures use command-owned transactions with immediate state delivery and
+replace-latest history; Escape/outside close and selection/disposal retire the
+interaction. Popup focus protects scene shortcuts. Appearance edits skip the
+unchanged aggregate geometry budget; changed geometry retains full admission.

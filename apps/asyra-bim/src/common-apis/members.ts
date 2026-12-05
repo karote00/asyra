@@ -1,4 +1,10 @@
-import { runTransaction, EventTypes, type Core } from '@asyra/core'
+import {
+  startTransaction,
+  endTransaction,
+  runTransaction,
+  EventTypes,
+  type Core
+} from '@asyra/core'
 import {
   id,
   IDTypes,
@@ -18,7 +24,32 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
   const transaction = <T>(work: () => T) =>
     runTransaction(work, { failureKind: 'handler-error' })
 
+  let editing = false
+
   return {
+    beginEdit() {
+      if (editing) {
+        return
+      }
+
+      startTransaction()
+      core.configureSharedDeliverySequence({
+        mode: 'atomic',
+        batchPublications: false,
+        slices: []
+      })
+      editing = true
+    },
+
+    endEdit() {
+      if (!editing) {
+        return
+      }
+
+      editing = false
+      endTransaction()
+    },
+
     add(inputs: readonly Member[], replace = false): readonly string[] {
       if (
         !Array.isArray(inputs) ||
@@ -92,11 +123,14 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
 
       const prepared = model.preparation.prepare(member, previous)
 
-      assertModelBudget(
-        [...model.rows.values()].map((row) =>
-          row.id === elementId ? prepared : row
+      if (prepared.geometryKey !== previous.geometryKey) {
+        assertModelBudget(
+          [...model.rows.values()].map((row) =>
+            row.id === elementId ? prepared : row
+          )
         )
-      )
+      }
+
       const { name, ...data } = member
 
       transaction(() => {
@@ -113,9 +147,18 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
           ])
         }
 
-        const result = core.updateElementProperties([
-          { elementId, values: { data } }
-        ])
+        const result = core.updateElementProperties(
+          [{ elementId, values: { data } }],
+          editing
+            ? {
+                sharedDelivery: 'immediate',
+                history: {
+                  mode: 'replace-latest',
+                  key: 'model.fill-picker:value'
+                }
+              }
+            : undefined
+        )
 
         if (!result.acceptedIds.includes(elementId)) {
           throw new Error('Member edit rejected')
