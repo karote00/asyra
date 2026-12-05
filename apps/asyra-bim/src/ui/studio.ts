@@ -1,9 +1,11 @@
+import { CreationTools, creationTool } from '../domain/tools.js'
+import { bindViewCube } from './view-cube.js'
 import { studioShell } from './shell.js'
 import { rowClasses, icon } from './controls.js'
 import { bindNavigation } from './navigation.js'
 import { startModel, ViewKeys, type ModelRuntime } from '../init/runtime.js'
-import { defaultMember, admitMember, type Member } from '../domain/member.js'
-import { taipei101, danjiangBridge, member, block } from '../demos/landmarks.js'
+import { admitMember, type Member } from '../domain/member.js'
+import { taipei101, danjiangBridge } from '../demos/landmarks.js'
 
 export async function mountStudio(root: HTMLElement) {
   root.innerHTML = studioShell()
@@ -368,11 +370,6 @@ export async function mountStudio(root: HTMLElement) {
     })
   )
   releases.push(
-    core.onUIPropertyChange<string>(ViewKeys.direction, (value) => {
-      element<HTMLSelectElement>('view-direction').value = value
-    })
-  )
-  releases.push(
     core.onUIPropertyChange<string>(ViewKeys.status, (text) => {
       element('status').textContent = text
       element('status').hidden = false
@@ -521,12 +518,6 @@ export async function mountStudio(root: HTMLElement) {
     },
     'Colour theme changed'
   )
-  listen(element('view-direction'), 'change', () =>
-    actions.view(
-      element<HTMLSelectElement>('view-direction').value as
-        'front' | 'right' | 'top' | 'perspective'
-    )
-  )
   click('reopen', actions.reopen, 'Saved model reopened')
   click('fit', () => actions.fit(), 'Model fitted')
   click(
@@ -539,37 +530,6 @@ export async function mountStudio(root: HTMLElement) {
       }
     },
     'Selection fitted'
-  )
-  click(
-    'add',
-    () => {
-      const kind = element<HTMLSelectElement>('kind').value
-      const templates: Record<string, Member> = {
-        column: defaultMember,
-        beam: block('Beam', 6, 0.4, 0.3, [0, 3, 0], 0x9caab0, 'beam'),
-        slab: block('Slab', 8, 0.25, 6, [0, 0, 0], 0xb1bbb9, 'slab'),
-        wall: member('Wall with opening', 'wall', {
-          kind: 'wall',
-          width: 8,
-          height: 3,
-          thickness: 0.25,
-          openings: [{ x: 2, y: 0.8, width: 2, height: 1.4 }]
-        }),
-        round: member('Round pier', 'pier', {
-          kind: 'round',
-          radius: 0.6,
-          topRadius: 0.6,
-          height: 5,
-          tolerance: 0.001
-        })
-      }
-      const [id] = actions.add([templates[kind]])
-
-      actions.select(id)
-      actions.fit(id)
-      element('workbench').dataset.pane = 'properties'
-    },
-    'Member added'
   )
   listen(element('properties'), 'submit', (event) => {
     event.preventDefault()
@@ -699,6 +659,14 @@ export async function mountStudio(root: HTMLElement) {
     },
 
     mode: (value) => {
+      if (creationTool(value)) {
+        setPane('model')
+      }
+
+      for (const tool of CreationTools) {
+        element(tool.id).setAttribute('aria-pressed', String(tool.id === value))
+      }
+
       for (const mode of ['select', 'pan', 'orbit']) {
         element(`mode-${mode}`).setAttribute(
           'aria-pressed',
@@ -709,6 +677,11 @@ export async function mountStudio(root: HTMLElement) {
   })
 
   releases.push(navigation.dispose)
+  releases.push(bindViewCube(element('view-cube'), runtime))
+  for (const tool of CreationTools) {
+    listen(element(tool.id), 'click', () => navigation.setMode(tool.id))
+  }
+
   for (const mode of ['select', 'pan', 'orbit'] as const) {
     listen(element(`mode-${mode}`), 'click', () => navigation.setMode(mode))
   }

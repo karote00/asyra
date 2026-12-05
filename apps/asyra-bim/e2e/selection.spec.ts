@@ -1,3 +1,4 @@
+import { createColumn } from './member-input.js'
 import { test, expect } from '@playwright/test'
 
 test('editor selection supports repeated modifiers and hover feedback', async ({
@@ -8,7 +9,7 @@ test('editor selection supports repeated modifiers and hover feedback', async ({
     'Ready - dimensions in metres'
   )
   for (let i = 0; i < 3; i++) {
-    await page.click('#add')
+    await createColumn(page)
   }
 
   const rows = page.locator('#members button')
@@ -43,7 +44,7 @@ test('editor selection renders a registered feedback overlay', async ({
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   await expect
     .poll(() => page.evaluate(() => window.modelStudio.getSelectionFeedback()))
     .toMatchObject({ selected: 1, edges: 12 })
@@ -64,7 +65,7 @@ test('editor selection bulk commands preserve one undo and automatic storage', a
     'Ready - dimensions in metres'
   )
   for (let i = 0; i < 3; i++) {
-    await page.click('#add')
+    await createColumn(page)
   }
 
   await page.locator('#members button').first().click()
@@ -109,7 +110,7 @@ test('editor selection canvas modifiers marquee and hover remain document-neutra
     'Ready - dimensions in metres'
   )
   for (let i = 0; i < 2; i++) {
-    await page.click('#add')
+    await createColumn(page)
   }
 
   await page.evaluate(() => {
@@ -219,7 +220,7 @@ test('editor selection keeps filtered ranges, keyboard modifiers and hover lifec
     'Ready - dimensions in metres'
   )
   for (let i = 0; i < 4; i++) {
-    await page.click('#add')
+    await createColumn(page)
   }
 
   await page.evaluate(() => {
@@ -271,7 +272,7 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   const before = await page.evaluate(() => {
     const r = window.modelStudio,
       row = [...r.model.rows.values()][0]
@@ -347,7 +348,7 @@ test('editor selection feedback follows camera resize and removal', async ({
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   await expect
     .poll(() =>
       page.evaluate(() => window.modelStudio.getSelectionFeedback().edges)
@@ -359,7 +360,10 @@ test('editor selection feedback follows camera resize and removal', async ({
     builds: window.modelStudio.model.preparation.builds
   }))
 
-  await page.selectOption('#view-direction', 'front')
+  await page
+    .locator('#view-cube')
+    .getByRole('button', { name: 'Front view', exact: true })
+    .click()
   await expect
     .poll(() =>
       page.evaluate(() => window.modelStudio.getSelectionFeedback().draws)
@@ -404,7 +408,7 @@ test('editor selection refreshes stationary pointer hover after camera changes',
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   const point = await page.evaluate(async () => {
     const r = window.modelStudio
 
@@ -448,7 +452,7 @@ test('editor selection observes canonical channel writes without an action refre
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   await page.evaluate(() =>
     window.modelStudio.core.selectByChannel('model-members', [], {
       undoable: false
@@ -471,7 +475,7 @@ test('editor selection projects direct canonical edits before another command re
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   const observed = await page.evaluate(() => {
     const r = window.modelStudio
     const row = [...r.model.rows.values()][0]

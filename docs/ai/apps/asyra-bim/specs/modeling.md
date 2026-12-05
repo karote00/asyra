@@ -309,3 +309,22 @@ frame counter is stored in System Context. Selection-channel and hover-state
 observers update feedback independently of the originating action. The input
 controller uses Core frame completion to repick a stationary pointer, with no
 second render loop and no persistence dependency.
+
+## One-shot tools and orientation control
+
+Column, beam, slab, wall-opening and round-pier icons arm placement with C/B/S/W/P.
+They do not mutate the model until a primary viewport click completes. Placement
+uses the public spatial ray and the active view's work plane (ground XZ for
+perspective/top/bottom, target XY for front/back, target YZ for left/right).
+Existing default dimensions are editable afterward. Successful placement selects
+the member and returns to Select; Escape, pointer cancellation, blur or changing
+tools discards the incomplete action. Text fields and modifier shortcuts never
+arm creation. Each placement has one Undo entry and ordinary automatic storage.
+
+A view cube replaces the direction dropdown. Its visible faces and X/Y/Z axes
+follow camera state through Core's projection facade. Dragging or arrow keys
+orbit; clicking a face selects front/back/left/right/top/bottom, and Home returns
+to the initial perspective direction. Face directions remain perspective views.
+Target and distance are preserved; cube interactions never mutate the document,
+rebuild geometry or save. Camera updates trigger bounded cube work only after
+the spatial layer is applied. Teardown retires every subscription and gesture.

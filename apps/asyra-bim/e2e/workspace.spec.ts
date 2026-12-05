@@ -1,3 +1,4 @@
+import { createColumn } from './member-input.js'
 import { test, expect } from '@playwright/test'
 import type { ModelRuntime } from '../src/init/runtime'
 
@@ -97,7 +98,7 @@ test('autosave restores a completed edit without a save button', async ({
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   await page.locator('[name="geometry-height"]').fill('9.25')
   await page.getByRole('button', { name: 'Apply changes', exact: true }).click()
   await expect
@@ -199,7 +200,7 @@ test('navigation shortcuts share commands and protect field editing', async ({
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   await page.locator('[name="name"]').fill('Keep this draft')
   await page.keyboard.press('Backspace')
   expect(await page.evaluate(() => window.modelStudio.model.rows.size)).toBe(1)
@@ -233,7 +234,11 @@ test('navigation shortcuts share commands and protect field editing', async ({
   }))
 
   await page.keyboard.press('1')
-  await expect(page.locator('#view-direction')).toHaveValue('front')
+  expect(
+    await page.evaluate(() =>
+      window.modelStudio.core.getUIProperty('model.view-direction')
+    )
+  ).toBe('front')
   const camera = await page.evaluate(() => window.modelStudio.getCamera())
 
   expect(camera.position[0]).toBe(camera.target[0])
@@ -266,7 +271,7 @@ test('navigation space pan, wheel modes and cancellation do not persist camera c
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   await expect(page.locator('#saved')).toHaveText('Saved')
   await page.evaluate(() => {
     const original = Storage.prototype.setItem
@@ -330,7 +335,7 @@ test('responsive property errors remain visible while the model panel is hidden'
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   await page.locator('[name="geometry-height"]').fill('-2')
   await page.click('#apply')
   await expect(page.locator('#status')).toContainText('Not applied')
@@ -344,7 +349,7 @@ test('autosave imported documents cannot acknowledge a failed local write', asyn
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#add')
+  await createColumn(page)
   await expect(page.locator('#saved')).toHaveText('Saved')
   const serialized = await page.evaluate(async () => {
     const raw = await window.modelStudio.core.save()

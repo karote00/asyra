@@ -1,3 +1,4 @@
+import { createColumn } from './member-input.js'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import type { ModelRuntime } from '../src/init/runtime'
 
@@ -83,7 +84,7 @@ test('normal member editing, atomic history, invalid draft and saved reopen', as
 
   page.on('pageerror', (error) => errors.push(error.message))
   await ready(page)
-  await page.click('#add')
+  await createColumn(page)
   await expect(page.locator('#count')).toHaveText('1')
   await page.locator('[name="geometry-height"]').fill('6.125')
   await page.getByRole('button', { name: 'Apply changes' }).click()
@@ -203,7 +204,7 @@ test('selection updates only old and new rows and a pose edit reuses geometry', 
   page
 }) => {
   await ready(page)
-  await page.click('#add')
+  await createColumn(page)
   await page.click('#duplicate')
   await page.click('#duplicate')
   await expect(page.locator('#count')).toHaveText('3')
@@ -242,7 +243,7 @@ test('invalid files and quota errors preserve the live and saved documents', asy
   page
 }) => {
   await ready(page)
-  await page.click('#add')
+  await createColumn(page)
   await expect(page.locator('#saved')).toHaveText('Saved')
   const before = await state(page)
 
@@ -301,7 +302,7 @@ test('captured saves cannot acknowledge newer edits and edits invalidate redo', 
   page
 }) => {
   await ready(page)
-  await page.click('#add')
+  await createColumn(page)
   const result = await page.evaluate(async () => {
     const r = window.modelStudio,
       row = [...r.model.rows.values()][0]
@@ -357,7 +358,7 @@ test('awaited teardown retires APIs and repeated mounts retain one canvas', asyn
   })
 
   expect(result).toEqual({ retired: true, canvases: 1 })
-  await page.click('#add')
+  await createColumn(page)
   await expect(page.locator('#count')).toHaveText('1')
 })
 
@@ -365,7 +366,7 @@ test('consecutive public commands consume current canonical publications', async
   page
 }) => {
   await ready(page)
-  await page.click('#add')
+  await createColumn(page)
   const result = await page.evaluate(() => {
     const r = window.modelStudio,
       source = [...r.model.rows.values()][0].member
@@ -410,7 +411,7 @@ test('1000-member normal command workload preserves affected-entity work bounds'
   page
 }, info) => {
   await ready(page)
-  await page.click('#add')
+  await createColumn(page)
   const metrics = await page.evaluate(() => {
     const r = window.modelStudio,
       source = [...r.model.rows.values()][0].member
@@ -458,7 +459,7 @@ test('viewport picking selects the canonical member and close-up geometry remain
   page
 }, info) => {
   await ready(page)
-  await page.click('#add')
+  await createColumn(page)
   await page.waitForTimeout(200)
   const point = await page.evaluate(
     () => window.modelStudio.core.projectSpatialPoint([0, 1.5, 0]).point

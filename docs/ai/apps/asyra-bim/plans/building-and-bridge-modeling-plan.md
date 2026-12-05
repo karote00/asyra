@@ -876,3 +876,55 @@ reads, geometry builds or document revisions. The supported capacity remains
 10,000 members subject to existing triangle/storage limits; no 40,000-member or
 80 FPS certification is made. This closes the bounded editor correction, not the
 whole BIM roadmap, other Apps' adoption, or independent Skill efficacy evaluation.
+
+Task 8 follow-up - one-shot creation tools and camera orientation control.
+User requests replace the member dropdown/add button with five icon tools and
+shortcuts, and replace the direction dropdown with a rotating draggable view
+cube and axes. Scope: BIM domain tool registry, common APIs, registered Feature
+composition, UI/navigation, direct tests, spec/flow and README. Design creation
+and tool-switch Features are read-only references; no Framework changes, new
+dependencies, persistence schema change or geometry algorithm change.
+
+Commands step: tool selection is transient registered Core UI state, changed
+through the existing Feature. C/B/S/W/P arm column/beam/slab/wall/pier tools. A
+primary viewport click places the existing default-sized member at the public
+spatial ray's work-plane intersection, then selects it and returns to Select.
+The ground plane serves perspective/top/bottom; front/back use the target XY
+plane and left/right the target YZ plane. Reject parallel/behind-camera rays.
+Cancellation, interrupted gestures and mode changes create no document/history
+entry. A completed placement owns one existing add transaction and autosave.
+
+Projection step: one camera UI-state subscription owns the cube's constant-size
+projection through Core spatial queries. No document reads, scene scans, private
+engine access or independent camera authority. Six face targets preserve camera
+target/distance; drag and arrow keys route through existing orbit Features.
+Frame-complete handoff defers projection until the camera layer is applied;
+unchanged model frames do no cube work. Retire listeners/capture on disposal.
+
+Visual step: permanent normal-input tests prove icon/shortcut arming, placement,
+cancellation, field-focus protection, one Undo, autosave/reopen, cube orientation
+sync/face actions/drag and document neutrality. Inspect desktop and narrow
+light/dark captures. Gates: App unit/type/lint/build, naming, source-bound App
+verification and direct UI baselines. Preserve the existing 10,000-member test.
+Stop at this bounded tool flow; do not expand into drag-sized geometry or
+orthographic projection.
+
+The keyboard review found that App key-table indexing does not resolve Home;
+Core's exported KeyMap.mapKey is the existing authoritative physical-code
+resolver. A strengthened cube Home case failed with the camera still at Bottom,
+then passed after both touched keyboard adapters used mapKey. SVG face focus
+is included in the viewport exclusion. No Framework mapping/API changes were
+needed. Thin cube faces suppress labels that cannot fit, preserving face hit
+targets and accessible names.
+
+Task 8 follow-up delivery: 52 App unit cases, 45 browser cases and 19 geometry
+cases pass on the final source, with all source-bound flow owners passing.
+Build/typecheck, scoped lint (no errors), naming and public-doc checks pass.
+Dependency audit passes with retained transitive findings. Current desktop and
+390 px light/dark captures were inspected, and all five responsive widths retain
+reachable controls. The 10,000-member Metal run reports 933 ms creation, successful
+reopening of 4,291,538 stored characters, 15.2-18.4 ms steady camera frames and
+80 draws/frame; uploads, canonical reads, geometry builds and revisions stay zero
+during navigation. No 40,000-member or 80 FPS claim is introduced. Creation icons
+and one-shot completion, six-face/axis navigation, dragging, keyboard focus,
+cancellation, Undo and autosave are complete within this follow-up contract.

@@ -106,3 +106,15 @@ uses SwiftShader. Run `MODEL_HARDWARE_RENDER=1 yarn workspace
 @asyra/asyra-bim test:e2e e2e/capacity.spec.ts` to use the browser's default graphics
 backend; inspect the attached renderer string before interpreting GPU timings.
 This opt-in does not itself guarantee hardware acceleration.
+
+The top toolbar provides one-shot creation icons: **C** column, **B** beam,
+**S** slab, **W** wall opening and **P** round pier. Activate a tool, then click
+the viewport work plane to place its default-sized member. The new member is
+selected and the tool returns to Select. Escape cancels; dimensions remain
+editable in Properties.
+
+The upper-right view cube follows the camera. Drag it to orbit, click a face or
+axis to orient the view, or focus it and use arrow keys; Home restores the
+perspective direction. Front/back/left/right/top/bottom remain perspective
+cameras. These controls preserve the target and distance without saving model
+changes.
