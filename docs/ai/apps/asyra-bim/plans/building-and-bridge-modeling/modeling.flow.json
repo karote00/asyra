@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 253,
+  "revision": 273,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -323,7 +323,8 @@
             "solid"
           ],
           "conditions": [
-            "Finite parameters and resource budget pass"
+            "Finite parameters and resource budget pass",
+            "Skew-prism end offsets preserve coincident section planes and a bounded nonnegative soffit inset; annular solids preserve an open centre, exact periodic seam, smooth side normals and flat rims. Both use strict App member admission and the shared immutable preparation owner."
           ],
           "bypasses": [
             "Unchanged shape inputs retain existing output; invalid input rejects"
@@ -716,12 +717,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "3386d10e1e11ef7a711872ac761949a236cd2f4a312dbd797d32485046ac4ae5",
+        "binding": "ed703e051a7de3652f09ee6d1371c61e1e7ffc4a5d6dbf4f4f625f4cc8222ef4",
         "actor": "geometry-verifier",
-        "executionId": "geometry-94564-1796497967776",
+        "executionId": "geometry-67237-1796500297618",
         "caseId": "geometry",
-        "summary": "19 geometry assertions; process exit 0",
-        "at": "2026-12-05T19:12:47.776Z",
+        "summary": "22 geometry assertions; process exit 0",
+        "at": "2026-12-05T19:51:37.618Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
         ]
@@ -731,12 +732,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "a461ee820ac11ce9c3cfcae8aa20d74420ec320902833375f9c4f6b155444ed8",
+        "binding": "eb701844b43924e3af4714e43d29b3b176c5bb0f5c3533a02da4a03316bdd8c6",
         "actor": "app-verifier",
-        "executionId": "app-89443-1796497928525",
+        "executionId": "app-61504-1796500276107",
         "caseId": "renderer",
-        "summary": "69 unit cases; 0 selected browser cases; source current",
-        "at": "2026-12-05T19:12:08.525Z",
+        "summary": "74 unit cases; 0 selected browser cases; source current",
+        "at": "2026-12-05T19:51:16.107Z",
         "details": [
           "core: 15 cases - passed",
           "render: 302 cases - passed",
@@ -749,12 +750,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "e702ab05a04f1c5235dac8a2dc3a083d7d3dcc33033e804671be00dbb1a61b50",
+        "binding": "554e4c0f30f353cd083562a09e996f7f469b6bbf975a7657417692584b1ed74f",
         "actor": "app-verifier",
-        "executionId": "app-89443-1796497928529",
+        "executionId": "app-61504-1796500276111",
         "caseId": "commands",
-        "summary": "69 unit cases; 16 selected browser cases; source current",
-        "at": "2026-12-05T19:12:08.529Z",
+        "summary": "74 unit cases; 16 selected browser cases; source current",
+        "at": "2026-12-05T19:51:16.111Z",
         "details": [
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
@@ -779,14 +780,16 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "80ead5229baa5f31e986399f131638c9526508d7f240600266dfd4c622a2d7a6",
+        "binding": "14ae460e3d727a482b70c40cc1e9eaeea078c92012af6d09cd2fb05452643aca",
         "actor": "app-verifier",
-        "executionId": "app-89443-1796497928531",
+        "executionId": "app-61504-1796500276113",
         "caseId": "projection",
-        "summary": "69 unit cases; 38 selected browser cases; source current",
-        "at": "2026-12-05T19:12:08.531Z",
+        "summary": "74 unit cases; 40 selected browser cases; source current",
+        "at": "2026-12-05T19:51:16.113Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
+          "passed: taipei detailed model navigation retains geometry and bounded frame work",
+          "passed: bridge detailed model navigation retains geometry and bounded frame work",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
           "passed: direct properties shared picker previews a continuous gesture as one undo action",
@@ -831,12 +834,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "0e9ea2eeb72d485ff1506168c09403a32f433b87e964c75f3e8b80b54d038654",
+        "binding": "3ef04551f8682273012e5ace69ba457542d3ef15cf72a43af38b0446d9bf89da",
         "actor": "app-verifier",
-        "executionId": "app-89443-1796497928534",
+        "executionId": "app-61504-1796500276115",
         "caseId": "storage",
-        "summary": "69 unit cases; 20 selected browser cases; source current",
-        "at": "2026-12-05T19:12:08.534Z",
+        "summary": "74 unit cases; 20 selected browser cases; source current",
+        "at": "2026-12-05T19:51:16.115Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
@@ -865,12 +868,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "818cf5fab1f434f7f949fedefe30bf8f80da98786211d2d895a8482b7d378125",
+        "binding": "63c47fd9a81d3b7d3d66ca5c5804c99513701f800c827bcbb9ff8ec643bc5785",
         "actor": "app-verifier",
-        "executionId": "app-89443-1796497928537",
+        "executionId": "app-61504-1796500276118",
         "caseId": "demos",
-        "summary": "69 unit cases; 2 selected browser cases; source current",
-        "at": "2026-12-05T19:12:08.537Z",
+        "summary": "74 unit cases; 2 selected browser cases; source current",
+        "at": "2026-12-05T19:51:16.118Z",
         "details": [
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget"
@@ -881,12 +884,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "b42e5e94dc6129bf02d9f48f141b231e8117ececae31ddc67b4e1267efe74578",
+        "binding": "234661a83dd7e94e9afdc37ca904768f2c7c3292103a231d8fe8281ef946f080",
         "actor": "app-verifier",
-        "executionId": "app-89443-1796497928540",
+        "executionId": "app-61504-1796500276120",
         "caseId": "visual",
-        "summary": "69 unit cases; 38 selected browser cases; source current",
-        "at": "2026-12-05T19:12:08.540Z",
+        "summary": "74 unit cases; 38 selected browser cases; source current",
+        "at": "2026-12-05T19:51:16.120Z",
         "details": [
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
@@ -950,31 +953,31 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "6f266841a695dcebcc49d19d82a118e3b0bb4e0bab7d3b5026c385ac46e55544"
+        "revision": "034ffeaa7287c3e0996b41a54602ac917de351df950b0ef001e66f5a1766286f"
       },
       {
         "nodeId": "renderer",
-        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
+        "revision": "ca824b0d5ff35590ecbdb80f91ec33dcf91bdea057f98d76f5db9bf37fa17de3"
       },
       {
         "nodeId": "commands",
-        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
+        "revision": "ca824b0d5ff35590ecbdb80f91ec33dcf91bdea057f98d76f5db9bf37fa17de3"
       },
       {
         "nodeId": "projection",
-        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
+        "revision": "ca824b0d5ff35590ecbdb80f91ec33dcf91bdea057f98d76f5db9bf37fa17de3"
       },
       {
         "nodeId": "storage",
-        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
+        "revision": "ca824b0d5ff35590ecbdb80f91ec33dcf91bdea057f98d76f5db9bf37fa17de3"
       },
       {
         "nodeId": "demos",
-        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
+        "revision": "ca824b0d5ff35590ecbdb80f91ec33dcf91bdea057f98d76f5db9bf37fa17de3"
       },
       {
         "nodeId": "visual",
-        "revision": "81753640ec62619a4b24e0f86509f9aef779d2da9e95659627ebfed93568c28d"
+        "revision": "ca824b0d5ff35590ecbdb80f91ec33dcf91bdea057f98d76f5db9bf37fa17de3"
       }
     ],
     "warnings": []

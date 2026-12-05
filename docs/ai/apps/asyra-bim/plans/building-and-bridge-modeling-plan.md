@@ -1046,3 +1046,23 @@ picking follow the same admitted camera. Test full revolutions, inverted pan,
 orientation-only invalidation and renderer projection/reset. UI/UX delivery is
 a separate first push; detailed landmark data follows in a second push. After
 both, clear the worktree and resolve PR CI to all passing without merging.
+
+Task 7 geometry iteration: detail screenshots show gaps from perpendicular-ended
+rotated deck sections. The required canonical correction is an App-owned
+skew-prism semantic variant with admitted finite end-section offsets. Adjacent
+segments share exact X station planes; no overlap/cover geometry masks gaps.
+Scope expands only to member admission, analytic prism production/preparation,
+direct schema/solid/endpoint tests and current spec/flow. Existing upright prisms,
+persistence and Framework mesh submission are unchanged. Verify closed topology,
+analytic volume, matching section endpoints and invalid offset rejection before
+repeating landmark visual review.
+
+Task 7 model precision/performance iteration: smooth annular coin geometry removes
+short-cylinder seam artifacts. Skew-prism section inset models the sloped box-girder
+soffit. The initial detailed data produced 3187/3685 draws per frame; exact authored
+precision and a deterministic construction-family schedule allow existing opaque
+batching to reduce these to 303/1737 without Renderer changes. M3 Max / Metal,
+1440x960, DPR 1, 24 measured frames after six warmups: p95 17.0/17.3 ms, zero
+uploads, geometry builds, model reads or document revisions. Permanent hardware
+and deterministic work-count gates retain the improvement. These measurements
+are source-specific and do not claim 80 FPS on every device.

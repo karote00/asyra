@@ -77,18 +77,43 @@ export function taperedPrism(
   depth: number,
   height: number,
   topWidth = width,
-  topDepth = depth
+  topDepth = depth,
+  offsetX = 0,
+  offsetZ = 0,
+  sectionInset = 0
 ): SolidMesh {
   ;[width, depth, height, topWidth, topDepth].forEach(assertDimension)
+  if (
+    ![offsetX, offsetZ].every((v) => Number.isFinite(v) && Math.abs(v) <= LIMIT)
+  ) {
+    throw new Error('Invalid section offset')
+  }
+
+  if (
+    !Number.isFinite(sectionInset) ||
+    sectionInset < 0 ||
+    2 * sectionInset >= Math.min(depth, topDepth)
+  ) {
+    throw new Error('Invalid section inset')
+  }
+
   const mesh = new SolidBuilder()
   const a: Point = [-width / 2, 0, -depth / 2]
-  const b: Point = [width / 2, 0, -depth / 2]
-  const c: Point = [width / 2, 0, depth / 2]
+  const b: Point = [width / 2, 0, -depth / 2 + sectionInset]
+  const c: Point = [width / 2, 0, depth / 2 - sectionInset]
   const d: Point = [-width / 2, 0, depth / 2]
-  const e: Point = [-topWidth / 2, height, -topDepth / 2]
-  const f: Point = [topWidth / 2, height, -topDepth / 2]
-  const g: Point = [topWidth / 2, height, topDepth / 2]
-  const h: Point = [-topWidth / 2, height, topDepth / 2]
+  const e: Point = [-topWidth / 2 + offsetX, height, -topDepth / 2 + offsetZ]
+  const f: Point = [
+    topWidth / 2 + offsetX,
+    height,
+    -topDepth / 2 + offsetZ + sectionInset
+  ]
+  const g: Point = [
+    topWidth / 2 + offsetX,
+    height,
+    topDepth / 2 + offsetZ - sectionInset
+  ]
+  const h: Point = [-topWidth / 2 + offsetX, height, topDepth / 2 + offsetZ]
 
   mesh.quad(a, b, c, d)
   mesh.quad(e, h, g, f)
