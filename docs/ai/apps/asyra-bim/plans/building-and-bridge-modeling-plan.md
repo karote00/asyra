@@ -446,3 +446,42 @@ The six visual cases cover the reviewed views, not every possible zoom or displa
 Reproduce evidence with the App verification commands in its README. The complete
 BIM roadmap remains active for orthographic views, hosted relationships, broader
 typologies and IFC; none is implied by this delivery.
+
+### Task 8 - Refine the modeling workspace and 3D navigation
+
+Authorized UI/UX continuation of PR 417. Scope: BIM UI, input controller, runtime
+camera actions, permanent tests, build styling integration and the owning App
+documents/Flow. No Framework, geometry, persistence-format or other App mutations.
+Reference FieldScope and Sim navigation/lifecycle and Design's compact scene rows;
+reuse public Framework contracts, not another App's code or editable store.
+Tailwind 4.3.3 and its Vite integration were explicitly approved by the user.
+
+Remove the bottom name/member status bar and large demo cards. Put two simple
+demo buttons in top tools. Keep the left Scene Tree compact, searchable and
+keyboard reachable; actual members remain flat because the saved graph is flat.
+Unify controls, spacing, typography and focus. At narrow widths use explicit
+Scene/Model/Properties tabs in normal layout, never a panel over the canvas.
+Support 390, 473, 768, 1024 and 1440 px widths with no horizontal overflow.
+Keep errors accessible; success messages are transient, not persistent chrome.
+
+Navigation uses registered Feature APIs and public Preset camera helpers: left
+drag orbit, Shift-left or middle drag pan, Shift-middle orbit, wheel zoom,
+Space-left pan; V/H/O choose select/pan/orbit. F frames selection, Home/Mod+1
+frames all, 1/3/7/0 select front/right/top/perspective directions (perspective
+projection retained). Mod+Z/Shift+Z, Ctrl+Y, Mod+S, Mod+D, Delete and Escape use
+the same commands as buttons. Editable fields, IME, repeats and lost capture
+must not leak commands. Help is on demand. Camera work never reads canonical
+members or builds meshes except explicit fit, and never writes document/history.
+
+Step execution: navigation owner takes host gestures/Framework keyboard events
+to registered transient camera actions; layout owner composes keyed UI rows and
+field drafts only. Runtime owns the camera and teardown, Core owns canonical
+selection/history. New identifiers are internal neutral DOM/controller names;
+persisted identities do not change. Tests first reproduce missing pan and narrow
+canvas overlap. Review both routes against the existing seven Flow owners before
+production changes; broaden projection and visual acceptance to the cases above.
+Gates: focused navigation/layout regressions, all App units/E2E and six updated
+reviewed landmarks, desktop/narrow screenshots, work counts, build/lint/naming,
+Flow current evidence, generated config and dependency audit. Stop only after
+these pass and the scoped diff is reviewed; preserve all Task 7 editing/storage
+behavior. No new geometry or whole-roadmap completion is implied.

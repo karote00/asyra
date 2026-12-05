@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 52,
+  "revision": 53,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -359,7 +359,8 @@
             "views"
           ],
           "conditions": [
-            "Core shared publication identifies affected IDs; public property-owner lookup resolves Props IDs"
+            "Core shared publication identifies affected IDs; public property-owner lookup resolves Props IDs",
+            "Task 8 navigation uses registered camera actions and Core keyboard registration; pan/orbit/zoom are document-neutral and lifetime-owned"
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -473,7 +474,8 @@
             "evidence"
           ],
           "conditions": [
-            "Declared current source and normal modeling route"
+            "Declared current source and normal modeling route",
+            "Task 8 responsive UI at 390/473/768/1024/1440 px: compact scene rows, top demo buttons, no bottom bar or panel/canvas overlap; keyboard and gesture regressions pass"
           ],
           "bypasses": [
             "Unverified output cannot satisfy acceptance"
