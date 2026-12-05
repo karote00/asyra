@@ -328,3 +328,7 @@ to the initial perspective direction. Face directions remain perspective views.
 Target and distance are preserved; cube interactions never mutate the document,
 rebuild geometry or save. Camera updates trigger bounded cube work only after
 the spatial layer is applied. Teardown retires every subscription and gesture.
+
+The orientation cube and its axes form one spatial control: both use the same
+projected origin and scale. Axis stems start at the cube center and are occluded
+by cube faces; there is no separate axis inset.

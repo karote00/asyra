@@ -928,3 +928,19 @@ reopening of 4,291,538 stored characters, 15.2-18.4 ms steady camera frames and
 during navigation. No 40,000-member or 80 FPS claim is introduced. Creation icons
 and one-shot completion, six-face/axis navigation, dragging, keyboard focus,
 cancellation, Undo and autosave are complete within this follow-up contract.
+
+Task 8 visual correction - integrate cube and axes. The user rejects the
+independent axis inset. Projection owns one shared origin and scale for the
+cube and axis endpoints; cube surfaces occlude the center portions of axes.
+Scope is view-cube.ts, direct browser evidence/baselines and current spec/flow.
+Keep camera actions, tool creation, persistence and Framework unchanged. Prove
+shared projection coordinates before implementation; preserve face/axis picking,
+dragging, keyboard and narrow light/dark layout through the existing App gates.
+
+Task 8 cube/axis correction validated: the formal shared-projection regression
+failed before implementation and now checks both origins and endpoint scale
+in front, perspective and right views. The final source passes 52 App unit
+tests, 46 browser cases, 19 geometry tests, selected Framework regressions,
+App build/type checks, naming and lint (one existing test-console warning).
+Desktop and narrow dark captures plus six landmark baselines were inspected.
+Dependency audit passed with recorded transitive findings.
