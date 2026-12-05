@@ -999,3 +999,13 @@ Escape, focus protection, interrupted selection and zero aggregate budget scans
 for unchanged geometry. Dependency audit passes with transitive findings. The
 prior dependency approval blocker is resolved; this closes the property-panel
 refinement without claiming completion of the entire BIM roadmap.
+
+Navigation adjustment: user requests Blender-style mouse separation and defers
+verification until the current UI adjustment round is complete (CI need not be
+green during this round). Scope is input gesture resolution, default Select,
+help/docs and retained regressions only. Middle drag orbits regardless of active
+tool; Shift-middle pans. Default Select uses left drag for box selection; Shift,
+Ctrl or Meta adds. Explicit Pan/Orbit tools and Space-pan remain available.
+No Framework, geometry or Fill changes. Write/update regression cases now, but
+do not run full or focused gates in this adjustment round. Completion reporting
+must distinguish implemented behavior from verification deferred by the user.

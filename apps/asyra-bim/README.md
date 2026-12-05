@@ -30,8 +30,9 @@ navigation. At widths below 1024 px, Scene/Model/Properties tabs preserve a full
 unobstructed panel; the desktop layout shows all three. There is no bottom status
 bar. Errors remain visible; ordinary command feedback disappears automatically.
 
-Left drag orbits, middle/Shift-left/Space-left drag pans, Shift-middle drag orbits,
-and the wheel zooms. V/H/O select the pointer/pan/orbit tool. F frames selection;
+Middle drag orbits, Shift-middle drag pans, and the wheel zooms. The default
+Select tool uses left drag for box selection; Shift/Mod adds to selection.
+Space-left drag temporarily pans. V/H/O select the pointer/pan/orbit tool. F frames selection;
 Home or Mod+1 frames the model. 1/3/7/0 select front/right/top/perspective camera
 directions, all still perspective projection. Mod+Z/Mod+Shift+Z and Ctrl+Y replay
 history; Mod+D duplicates, Delete removes, Escape clears selection, and ? opens
@@ -96,7 +97,7 @@ claim about untested hardware or arbitrarily large projects.
 Editor selection uses the Core channel across Scene Tree and canvas. Meta/Ctrl
 click toggles, Shift tree click extends the visible range, V then drag selects
 intersecting projected bounds (including occluded members), and Mod+A selects all.
-Shift canvas click toggles while Shift drag pans. Blue bounds identify selection;
+Shift canvas click toggles while Shift-left drag adds a selection box. Blue bounds identify selection;
 amber bounds identify hover. F frames the whole selection. Duplicate/Delete apply
 to the selection in one undoable transaction. Multi-selection exposes bulk actions
 without editing an arbitrary member's properties. These transient interactions do

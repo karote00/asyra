@@ -183,7 +183,7 @@ export async function startModel(
       })
     )
     core.defineUIProperty(ViewKeys.ready, { defaultValue: false })
-    core.defineUIProperty(ViewKeys.tool, { defaultValue: 'orbit' })
+    core.defineUIProperty(ViewKeys.tool, { defaultValue: 'select' })
     core.defineUIProperty(ViewKeys.camera, { defaultValue: camera })
     core.defineUIProperty(ViewKeys.selected, { defaultValue: null })
     core.defineUIProperty(ViewKeys.selectedIds, { defaultValue: [] })
