@@ -449,7 +449,7 @@
       "wordCount": 556
     },
     {
-      "contentSha256": "f4ce89565753159ea215384e6c27cce5594e2adf7853d3f53f78de1fc699d47b",
+      "contentSha256": "a0c85c6e7ad42288fabfabf600a09726ab8a03560214a3a8a1c012dfceb1a5e5",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -471,6 +471,14 @@
         {
           "depth": 2,
           "title": "Scope updates before they reach React"
+        },
+        {
+          "depth": 2,
+          "title": "Understand the two change routes"
+        },
+        {
+          "depth": 2,
+          "title": "Carry change detail through the complete editor path"
         },
         {
           "depth": 2,
@@ -526,7 +534,7 @@
         },
         {
           "depth": 2,
-          "title": "Use Starter as the complete App reference"
+          "title": "Use Design's best practice and adapt the starting point"
         }
       ],
       "id": "start/custom-composition",
@@ -537,7 +545,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 2785
+      "wordCount": 3827
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -2707,7 +2715,7 @@
       "wordCount": 381
     },
     {
-      "contentSha256": "4365de7999d88314d240e8240083c3636217fdad4443b515ad7bab85b57c8baf",
+      "contentSha256": "e4807f6fa74a3d2c30baecf2371ab34ccea22a40671ca1a0757777ae1afb4fa8",
       "description": "Projection, render-layer registration, interaction bridges, and renderer orchestration.",
       "headings": [
         {
@@ -2761,6 +2769,10 @@
         {
           "depth": 2,
           "title": "Spatial queries"
+        },
+        {
+          "depth": 3,
+          "title": "Rendering resolution"
         }
       ],
       "id": "reference/packages/render",
@@ -2771,7 +2783,7 @@
       "path": "reference/packages/render.md",
       "section": "Reference",
       "title": "@asyra/render",
-      "wordCount": 609
+      "wordCount": 687
     },
     {
       "contentSha256": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",

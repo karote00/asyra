@@ -619,3 +619,166 @@ handoff in this review. No visual evidence or passing isolated unit case overrid
 that failure. Close only after the reviewed behavior and current source-bound
 performance, correctness, responsive and visual gates pass. No new dependencies,
 engine-private App access, fidelity reduction or whole-roadmap completion.
+
+
+### Task 11 - Strengthen Skill guidance from the editor implementation failures
+
+User explicitly requested this related Skill correction while Task 10 continues.
+The observed failures include full model submission for a keyed change, per-member
+selection drawing, unbounded tree DOM and incomplete interaction acceptance.
+Existing Skill/composition guidance already requires scoped updates and durable
+publications; failure to follow it is an execution failure, not evidence that all
+ownership guidance was absent. The proposed improvement makes the editor-specific
+handoffs and acceptance criteria concrete before implementation.
+
+Editable scope: Skill entrypoint, canonical custom-composition guide, existing
+Skill acceptance scenarios, bundle identity/changelog and generated consumers.
+Retain the current bundle identity as the comparison baseline. Discovery is limited
+to those owners, the Task 10 findings and their directly linked contracts. No host
+cache writes, installation, release, new dependencies or evaluator infrastructure.
+Developer Agent adoption remains exempt from Flow Inspector; BIM runtime does not.
+Gates: naming, public documentation generation/checks, bundle regeneration/check
+and version baseline comparison, formal bundle tests, Skill validation and bounded
+diff review. Retain realistic acceptance cases; independent behavioral improvement
+remains unverified without fresh authorized trials. Do not substitute packaging
+success or this solution-informed conversation for independent model evidence.
+
+
+Task 10 step card - aggregate feedback: projection owns the union of selected
+member world bounds. Inputs are channel IDs and retained row bounds; camera,
+hover and resize invalidate screen output only. Selection and model changes
+invalidate the union. Output is one group box plus an independent unselected
+hover box. Use Core projection and the registered overlay; no engine access or
+canonical writes. Prove 40,000 selected bounds produce eight point queries and
+twelve edges, camera-only refresh performs zero row-bound reads, and membership,
+geometry and removal invalidation preserve exact extrema. This isolated work
+proof does not establish 40,000-member rendering or persistence capacity.
+
+
+Task 10 step card - visible scene rows: the App UI projection retains filtered
+identity order independently of mounted buttons. Fixed-height visible rows plus
+bounded overscan own DOM lifetime; the Core channel owns selection. Scroll and
+resize change only the mounted window. Membership/search rebuild identity order;
+changed names update the relevant row and filter membership. Keyboard Home/End,
+range selection and select-all operate on filtered identities, not mounted DOM.
+Preserve focused-row identity across remount and unregister scroll/resize observers
+on disposal. Prove bounded mounted rows and offscreen range/keyboard behavior in
+the existing browser regression before changing the UI owner.
+
+
+Task 10 visible-row iteration review: the initial extraction failed compilation
+and was corrected before acceptance. The complete browser gate then detected
+three changed rows where the preserved contract permits only old/new selection
+rows. The owner is the UI selection subscriber, which assigns aria state to every
+mounted row even when unchanged. Retain virtualization and filtered identity order;
+compare each mounted row's existing state before writing. The existing normal-UI
+MutationObserver regression is the failing oracle. Re-run that case and the seven
+selection cases, then the full browser gate only after the bounded correction
+passes. Do not relax row-mutation counts or expand discovery beyond this owner.
+
+
+Task 10 geometry discovery: the normal 1,000-member command fixture currently
+prepares one identical solid per member. Before choosing retained shape reuse,
+measure preparation count/time through the existing owner and preserve an exact
+shape-equivalence assertion. No change to tessellation, tolerances or model limits
+is authorized by a favorable isolated preparation result. Any retained pool needs
+an explicit byte bound and document disposal, plus invalidation/eviction tests.
+
+
+Task 10 step card - shared admitted solids: the retained normal-size preparation
+probe measured 1,000 identical builds in 18.50 ms with equivalent shapes. Geometry
+Preparation owns reuse by complete semantic geometry (including tolerance and
+openings), not member ID, pose or material. Retain admitted immutable shapes within
+32 MiB of numeric payload plus UTF-16 keys; evict least-recently-used entries and
+compute misses normally. This is a retention budget, never a fidelity limit.
+Dispose the pool with ModelProjection. Prove sharing, dimension/tolerance misses,
+semantic key ordering, bounded eviction and retired-owner rejection. Existing
+solid precision gates remain authoritative; GPU reuse and large-document storage
+remain separate outstanding owners.
+
+
+Task 10 step card - live GPU geometry: the normal Three create/flush test proves
+1,000 meshes with one admitted immutable shape allocate 1,000 BufferGeometries.
+The engine owns one geometry per admitted shape identity while live mesh references
+exist; material, transform, picking identity and instance buffers remain per object.
+Release on the last reference, isolate engine lifetimes, and detach record visuals
+before whole-engine traversal so nested records cannot be released twice. No GPU
+resource remains cached without a live owner. Allow the existing engine and graphics
+disposal helper plus spatial-engine regression; preserve all engine contracts.
+This reduces topology buffers, not draw calls; batching remains separately measured.
+
+
+Task 10 step card - stationary-pointer hover: navigation retains only the current
+pointer coordinates while inside the canvas, never a second selected/hovered entity
+store. After a requested frame changes camera, geometry or viewport, repick through
+Core after the scheduled frame, coalescing refreshes. Suppress repicking during drag;
+clear pointer state on leave/blur/cancel and cancel owned callbacks on disposal.
+Tree row retirement clears its hover feedback. The permanent browser oracle keeps
+the pointer stationary while panning the object away and requires hover to clear.
+This is separate from fixture coordinate settlement and must fail before correction.
+
+
+Task 10 data-driven replan - user direction supersedes the frame-counter route.
+The review found Core already exposes subscribeToFrameComplete, while the App used
+a silent synthetic system property to force rendering and attempted to observe it
+for hover. That route is rejected. Render consumes change notifications from its
+registered layer state and owns scheduling/coalescing; layer projection owners
+subscribe to model/camera/selection/hover state. Actions change their owning state
+only. Render never invokes product commands or classifies user actions. Input-owned
+hover may observe completed rendered state through the existing Core facade; no
+App animation loop or artificial frame/revision property coordinates behavior.
+
+Bounded correction: RenderLayerRegistration gains a generic source subscription;
+Render binds it once and retires callbacks on unregister/reset/dispose. Spatial and
+feedback layers publish state invalidation through that contract. Preserve existing
+SpatialLayer observer callbacks as supported state notifications, not a second
+scheduler. BIM removes the synthetic frame counter and action-owned feedback
+refresh calls, subscribes projections at initialization and keeps pointer refresh
+in the input owner. Formal gates prove state-only changes request rendering,
+unchanged state does not, retired sources cannot schedule work, direct canonical
+selection updates feedback, and stationary-pointer hover follows rendered state.
+Update public owner docs and Skill guidance; no command semantics enter Render.
+
+
+### Task 12 - Record the Design architecture and correct misleading adoption guidance
+
+The user explicitly identifies Asyra Design as the original architecture and the
+only currently accepted implementation baseline. Sim, FieldScope, BIM and Starter
+are comparison subjects, not alternative authorities. Pause the speculative Render
+source-subscription API and local runtime iterations while this review establishes
+the complete existing architecture. Preserve unfinished code/tests as pending work;
+do not claim they implement the reviewed standard or push a failing product slice.
+
+Discovery roots: Design initialization, Input/Features/common APIs, canonical and
+local-computed change consumers, Preset subscriptions, Render stores/layers/runtime,
+UI providers and tree virtualization, publication persistence and lifecycle, plus
+their existing formal tests. Compare only the corresponding Sim/FieldScope/BIM and
+Starter paths. Review authority wording in framework architecture/essentials/index,
+app optimization and computation rules, public composition, Starter architecture,
+Skill routing and developer-agent maintenance/acceptance docs. Historical plans
+remain historical evidence, not current behavior authority.
+
+Editable scope for this review: those existing architecture/routing documents,
+necessary direct links, Skill bundle/config/changelog and generated consumers; this
+plan and the affected modeling flow only to mark the revised contract accurately.
+No production runtime changes, new scheduling API, App migrations, dependency,
+installer or release work in this documentation slice. Write one authoritative
+framework contract and a source-linked Design walkthrough, with the portable App
+composition explaining the same handoffs. Mark observed deviations and missing
+public capabilities honestly rather than documenting a proposal as implemented.
+
+Completion requires a reviewed full flow covering startup, intent, state, detail
+changes, projections, rendering, interactions, UI, history, durability and disposal;
+concrete misleading statements corrected at their existing owners; verified source
+references; public documentation, bundle baseline, structure and naming checks.
+No independent agent-quality improvement or 40,000-element FPS claim follows from
+these documentation checks. Runtime regression failures remain open under Task 10.
+
+
+Task 12 authority clarification: the user distinguishes an accessible Framework
+starting point from best-practice App composition. Design guides why/when/how to
+adopt the relevant architecture; it is not a mandatory feature set, folder layout,
+server topology or performance fixture for every product. The documentation slice
+preserves this adaptation principle. Existing runtime differences remain open and
+the speculative Render subscription test remains unimplemented evidence, not an
+approved capability. No runtime mutation follows merely from writing this review.

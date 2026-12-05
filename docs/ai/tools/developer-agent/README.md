@@ -15,6 +15,19 @@ exception. Framework/App runtime work, including `@asyra/ai-agent-runtime`,
 retains the ordinary rules. This exception does not grant remote publication,
 dependency upgrades or writes outside the project.
 
+## App guidance authority
+
+Asyra Design is the best-practice reference for the Framework combined with a
+complete App. Starter targets users seeking the complete, flexible Framework with
+an accessible starting point; it does not cover every App concern or define the
+architecture standard. Guide decisions from Design's actual owner handoffs, then
+adapt capabilities, product behavior and scale to the user's needs.
+
+The Skill routes to the canonical public composition guide. That guide carries
+portable decisions and links to Design's current source walkthrough. Starter docs
+explain the example and its known alignment gaps. Do not turn a failed App case
+into a universal requirement to copy Design's tools, backend or workload.
+
 ## Source and packaging owners
 
 - `.agents/plugins/marketplace.json` registers the local plugin with Codex.
@@ -135,10 +148,11 @@ identity, not a public release claim. Compare a candidate with:
 node scripts/developer-agent-bundle.mjs --check --baseline docs/ai/tools/developer-agent/baselines/0.1.1.bundle.json
 ```
 
-For the approved standard and current evidence, see Tasks 2 and 3 in
-`docs/ai/framework/plans/asyra-developer-agent-plan.md`. Required sources include
-`apps/starter-app/docs/ARCHITECTURE.md` and `ONBOARDING.md`; update those canonical
-owners first when App behavior changes, then regenerate the plugin. Never edit
+Tasks 2 and 3 in `docs/ai/framework/plans/asyra-developer-agent-plan.md` retain
+historical Starter adoption evidence; they do not override the current Design
+best-practice authority. Required bundled sources include the public composition
+guide and Starter's `ARCHITECTURE.md` and `ONBOARDING.md`. Correct the owning
+source first when guidance changes, then regenerate the plugin. Never edit
 bundled copies or the installed cache to conceal source drift.
 
 ## Public discovery identity

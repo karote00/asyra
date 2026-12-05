@@ -1,5 +1,202 @@
 # App Architecture
 
+## Best practice, not a mandatory product template
+
+Asyra Design is the best-practice implementation of Asyra's original architecture.
+Use it to understand both what a complete App must coordinate and why the Framework
+has these boundaries. Framework APIs alone do not supply a complete product; App
+policy and Framework mechanics must form one working flow.
+
+Adapt this reference to the user's product. A small editor may need local storage
+without a server; a simulation adds analysis lifetimes; a BIM app supplies accurate
+solids and spatial interaction. These differences do not require Design's tools,
+backend or folder tree. For each chosen capability, retain its state authority,
+change propagation, failure handling and lifetime. Starter is an accessible starting
+point for users seeking the complete, flexible Framework, not another architecture
+standard or an exhaustive guide to App completeness.
+
+## Complete App architecture walkthrough
+
+This walkthrough explains the current Design implementation. The
+[Framework architecture](../../framework/ARCHITECTURE.md#complete-data-driven-contract)
+owns shared boundaries; the [composition guide](../../../public/start/custom-composition.md)
+translates them into consumer decisions. Paths beginning with `src/` or `e2e/` below are relative to
+`apps/asyra-design/`; other source paths are repository-relative. Follow the actual caller chain and its formal tests rather than
+inferring behavior from folder names.
+
+### 1. Compose capabilities and own startup
+
+`apps/asyra-design/src/init/init-design.ts` calls `applyPreset(core)` and installs
+capabilities, derived-state continuation and input registration. The Preset default
+closure provides the supported 2D projection/selection/viewport wiring.
+`src/init/init-app.ts` composes Design's Features and other product controllers.
+`src/render-app/index.tsx` owns the mounted document session and Core startup.
+Registration, runtime startup and product ready are distinct boundaries.
+
+For another App, select the needed defaults and App capabilities before startup.
+Disabling defaults also removes their subscriptions and derived wiring: replacing
+an engine or painting an object does not recreate them. Verify that load and
+renderer admission finish before reporting ready; unmount during startup must
+retire the pending work rather than activate a successor accidentally.
+
+### 2. Interpret intent, then write authoritative state
+
+Input normalization and Feature resolution own priority, exclusivity and sessions.
+App common APIs express domain operations using Core. Scene Tree owns identities,
+parentage and order; Props owns values/relations and their schemas; Factory owns
+the transaction, inversion and replay. UI, rendering and saved output are readers.
+
+`src/features/move-elements/feature.ts` illustrates the distinction: the session
+retains initial and latest positions to interpret a drag, and uses the intended
+history/delivery policy. It does not rewrite vector topology to emulate a transform.
+Keep genuine unfinished drafts local and preserve rejected input; accepted document
+values return to canonical owners. Cancellation is an explicit session outcome,
+not a persistence timer or a UI inference from a message string.
+
+A new product may use different commands and simpler interactions. It still needs
+to identify which operation is one intended edit and which state is merely preview,
+selection, camera or progress. The transaction contract is not a requirement that
+every intermediate presentation frame create a saved document action.
+
+### 3. Separate local projection from durable publication
+
+`packages/preset/src/subscriptions/data-channel.ts` contains two distinct routes:
+
+- property-channel changes resolve owning elements and project local computed data;
+- applied scene/computed event batches feed the Render scene store, preserving
+  element identities and raw/computed field or record-patch detail.
+
+UI projection separately matches relevant properties and batches its notifications.
+It is not an independent editable document. The code checks the projection owner
+for owner-scoped scene changes and distinguishes local computed events from ordinary
+scene events to avoid applying the same projection twice.
+
+Document `SharedPublication` delivery has a different purpose: committed changes
+for persistence or transport. Do not make local geometry/UI depend on a write ACK,
+and do not assume a save completion means the renderer has applied its frame.
+Load/replay/remote apply reach the same state-derived readers without rerunning
+product commands. `src/init/__tests__/local-computed-derived-state.test.ts` and
+`vector-selection-projection.integration.test.ts` cover relevant integration seams.
+
+### 4. Preserve detail in retained Render state
+
+`packages/render/src/stores/scene-tree.ts` consumes per-element changes and patches.
+Its computed-data mirror applies the meaningful field changes; direct render
+properties update retained presentation, while geometry-dependent changes mark the
+relevant element for recomputation. Pending work coalesces at the owning flush.
+A full load has an explicit reload path; it is not the routine answer to one edit.
+
+`packages/render/src/layers/scene/render-layer.ts` retains render objects and their
+hierarchy. `packages/render/src/types/render-object.ts` sends targeted engine-neutral
+object commands and batches dirty graphics. `packages/render/src/render.ts` owns
+demand-driven scheduling, ordered layer updates, draw flush and engine handoff.
+The engine implements those commands; it does not decide product behavior.
+
+Thus "data-driven" does not mean blindly rebuilding all output after any event.
+It means the Render side observes the state it presents and retains change detail
+until the responsible owner decides what work is required. The state-observer
+binding may request a frame; click/drag/Undo handlers do not orchestrate a second
+render pipeline or increment an unrelated property solely to force a frame.
+`packages/render/src/__tests__/scene-tree-store.test.ts` and
+`selection-invalidation.test.ts` are examples of owner-level work/correctness gates.
+
+### 5. Treat viewport and geometry as different dependencies
+
+`src/common-apis/viewport.ts` changes actual zoom/position state.
+`packages/preset/src/subscriptions/render-system.ts` observes those properties and
+updates the Render viewport. Camera movement changes presentation; it does not
+rebuild the document, local shape or persistence payload.
+
+`packages/render-engine-pixi/src/pixi-batch-partitions.ts` bounds retained batch
+invalidation while preserving logical object identity. This is a useful ownership
+and work-boundary example for spatial rendering, not permission to copy Pixi types
+into a 3D App. Different engines may require different batching algorithms. The
+same requirement remains: prove work at the actual update/upload boundary, preserve
+identity and precision, and release resources at their real lifetime.
+
+### 6. Keep interaction policy outside Render
+
+`src/features/selection/feature.ts` owns selection intent and session behavior.
+`src/contents/layer-selection.ts` handles the tree's range policy.
+`src/controllers/hover-target.ts` shares hover target resolution across pointer
+input and post-mutation reevaluation, including hierarchy, lock and visibility.
+`src/features/hover-element/index.ts` consumes pointer/render feedback through
+Features and suppresses inappropriate hover work during dragging.
+
+The Selection owner holds IDs. System Context holds relevant transient interaction
+state. Render selection state is a read projection in
+`packages/render/src/stores/selection.ts`. The selection overlay derives its shape
+from selection and geometry; multi-selection uses aggregate bounds. Render supplies
+hit information and paints feedback, while App policy decides what that information
+means. A new editor must explicitly choose its modifier, range, empty-space, area,
+focus and cancellation behavior; a non-editor need not implement this tool set.
+
+### 7. Subscribe UI at the consuming boundary
+
+`src/providers/properties.ts`, `src/providers/element-selection.ts` and
+`src/hooks/useProperty.ts` demonstrate semantic property consumption. Inspect their
+actual notification/lifetime assumptions before adapting them. Design's module-level
+signal adapter is not a reason to introduce a process-global subscription registry
+into an independently mountable consumer. Use the supported facade and lifetime
+appropriate to that product; preserve narrow updates and stable snapshots.
+
+`src/contents/contents-panel.tsx` keeps filtered/hierarchical identity order separate
+from visible DOM rows and uses virtualization with stable keys. Selection/range
+meaning survives scrolling. Inspector fields subscribe to the values they consume;
+a broad document subscription hidden behind memoized components is not equivalent.
+Central UI/theme/action conventions and responsive focus/overflow behavior are
+product integration work, not automatically supplied by using Framework APIs.
+
+### 8. Preserve history and durability without second owners
+
+`src/common-apis/history.ts` invokes the supported Undo/Redo route. Factory owns
+history; views do not mirror depths or derive success from display text.
+
+For configured collaboration, `src/collaboration/document-publication.ts` and
+`publication-processor.ts` validate/translate accepted publications and apply them
+through Core's canonical state-application boundary. The document-session lifecycle
+owns ordered delivery and acknowledgement; its recovery outbox retains unaccepted
+publications. It is not another editable/materialized document. Local-only products
+can use an appropriate storage adapter without adopting this server topology, but
+must still prove ordering, failed writes, acknowledgement and reopen at their
+supported scale. Full checkpoints and incremental delivery have different costs.
+
+### 9. Prove the whole flow and retire it correctly
+
+The normal user operation is the integration test entry, not a helper that bypasses
+expensive setup or another consumer. Prove unchanged work and real invalidation,
+replay/load equivalence, rejected changes, startup failure, pending-write behavior,
+and teardown/replacement. Do not let one independently passing owner test stand in
+for a connected product flow.
+
+`e2e/large-document-navigation.spec.ts` and `e2e/navigation-work-probe.ts` measure
+normal navigation and downstream work; `transaction-history-groups.spec.ts`,
+`hierarchy-projection-updates.spec.ts` and `selection.spec.ts` cover other seams.
+Record dataset, browser/GPU, viewport/DPR, frame samples, canonical reads, geometry
+work, uploads and persistence work for a performance claim. The user identifies
+Design's large-scene behavior as accepted; this document does not manufacture a
+new 40,000-element or 80-FPS measurement. Scale tests to the requested product.
+
+## Observed reference deviations
+
+These findings explain misleading guidance; they are not new implementation
+examples or completed migrations.
+
+| Finding | Evidence | Consequence for guidance |
+| --- | --- | --- |
+| Starter was called the complete App standard and Design only its lineage. | Starter architecture introduction, public composition's Starter section and Skill routing. | Restore Design as best practice; explain Starter's entry-point role and capability-dependent adaptation. |
+| Examples use artificial render counters. | `apps/starter-app/src/render-layers/items.ts`, Sim `src/init/custom-renderer.ts`, FieldScope `src/runtime/bootstrap.ts`, BIM `src/init/runtime.ts`. | Their presence does not establish the Design state-observer pattern; do not teach them as a standard rendering contract. Runtime reconciliation remains open. |
+| An App subscribed to committed publications but manually rebuilt/submitted all meshes. | BIM model listener and Task 10 failing work-count regressions. | Trace applied detail through actual consumers; naming an observer is not proof of bounded work. |
+| Sparse helper/UI tests were treated as product completeness. | BIM lacked feedback/modifier/stationary-pointer cases and had an unbounded Scene Tree. | Choose complete interaction/scale cases for the product and verify normal caller work, not just API usage. |
+| New composition guidance existed but was not followed. | Existing custom-composition ownership, publication and work-count requirements predate the BIM fixes. | Correct execution as well as routing; do not attribute every failure to missing documentation. |
+
+The proposed generic Render source-subscription test in the current BIM worktree
+is an unimplemented design experiment, not a public API or a conclusion of this
+review. Resolve the existing Design binding and the exact spatial gap before
+adopting a new contract. Other Apps and Starter have not been declared compliant
+by this documentation change. Independent model-behavior improvement also remains
+unmeasured; document/link tests only prove delivery consistency.
+
 ## Runtime Layers
 
 1. App UI Layer

@@ -22,6 +22,11 @@ use the same entry point.
 For consumer-facing embedding contracts and SDK plans, start with the
 [SDK guide](../sdk/README.md).
 
+For App implementation, use [Design's complete walkthrough](../apps/asyra-design/ARCHITECTURE.md#complete-app-architecture-walkthrough)
+and the [portable composition guide](../../public/start/custom-composition.md).
+Design is the best-practice reference; adapt its relevant owners to the user's
+needs. Starter provides a flexible starting point, not a substitute App standard.
+
 ## Read Order
 
 1. `GETTING_STARTED.md` (orientation; not an additional contract layer)
