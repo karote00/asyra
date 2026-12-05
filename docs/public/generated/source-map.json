@@ -44,11 +44,11 @@
         },
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "af9d878f0ef50a3deeea42fac3bf9b25e40e557e9af46288011b052dddd2643f"
+          "sha256": "56f1be33e5a32cbdc322ccba82d5c5364fa819550ff0b1ff84cb9f01995b7503"
         },
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
-          "sha256": "94083e3717fb3278d0e7738f1214e799ee2bb04f762d7573e9e71fe62e831db5"
+          "sha256": "52132532ebf9dbd4e3c35bce6d1a136adb895e0f2db1972a70d2c548392658c3"
         }
       ]
     },
@@ -124,11 +124,11 @@
     },
     {
       "id": "start/custom-composition",
-      "pageSha256": "f4ce89565753159ea215384e6c27cce5594e2adf7853d3f53f78de1fc699d47b",
+      "pageSha256": "a0c85c6e7ad42288fabfabf600a09726ab8a03560214a3a8a1c012dfceb1a5e5",
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
-          "sha256": "94083e3717fb3278d0e7738f1214e799ee2bb04f762d7573e9e71fe62e831db5"
+          "sha256": "52132532ebf9dbd4e3c35bce6d1a136adb895e0f2db1972a70d2c548392658c3"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -136,7 +136,7 @@
         },
         {
           "path": "docs/ai/framework/rules/app-optimization-and-maintainability.md",
-          "sha256": "52ada63027c8cc8d6ba8e29a3107dc2cf0429db28c6a4903eb1bc17fa4bb86c7"
+          "sha256": "b15f6732e07cfaf24ec28a0aafabcef4a48794c6d030eccfc5bb897c110201df"
         },
         {
           "path": "docs/ai/framework/rules/computation-ownership-and-reuse.md",
@@ -158,7 +158,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "af9d878f0ef50a3deeea42fac3bf9b25e40e557e9af46288011b052dddd2643f"
+          "sha256": "56f1be33e5a32cbdc322ccba82d5c5364fa819550ff0b1ff84cb9f01995b7503"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -186,7 +186,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
-          "sha256": "94083e3717fb3278d0e7738f1214e799ee2bb04f762d7573e9e71fe62e831db5"
+          "sha256": "52132532ebf9dbd4e3c35bce6d1a136adb895e0f2db1972a70d2c548392658c3"
         },
         {
           "path": "docs/ai/framework/packages/system-context.md",
@@ -232,7 +232,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "6015be59e9a5a6cc28d8d9ce94d526c645b92be906e6ebf7dced1014319af1ba"
+          "sha256": "e9348276448a441d1e4516709c854b8383a5ee66473fce715c3aa316b4e1ec8a"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -304,7 +304,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "6015be59e9a5a6cc28d8d9ce94d526c645b92be906e6ebf7dced1014319af1ba"
+          "sha256": "e9348276448a441d1e4516709c854b8383a5ee66473fce715c3aa316b4e1ec8a"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -794,11 +794,11 @@
     },
     {
       "id": "reference/packages/render",
-      "pageSha256": "4365de7999d88314d240e8240083c3636217fdad4443b515ad7bab85b57c8baf",
+      "pageSha256": "e4807f6fa74a3d2c30baecf2371ab34ccea22a40671ca1a0757777ae1afb4fa8",
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "6015be59e9a5a6cc28d8d9ce94d526c645b92be906e6ebf7dced1014319af1ba"
+          "sha256": "e9348276448a441d1e4516709c854b8383a5ee66473fce715c3aa316b4e1ec8a"
         },
         {
           "path": "packages/render/package.json",
@@ -940,7 +940,7 @@
         },
         {
           "path": "docs/ai/apps/asyra-design/ARCHITECTURE.md",
-          "sha256": "21818a703802b7daee079d0e58a4a4a3b2b03d49698fc4230faec364143c8b54"
+          "sha256": "fe7f6f563d352c36f67722bcbaed08478652390c05e516705147fc5777fe3ae0"
         },
         {
           "path": "docs/ai/apps/asyra-design/modules/init-and-startup.md",

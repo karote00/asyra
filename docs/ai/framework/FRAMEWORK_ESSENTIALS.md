@@ -11,6 +11,11 @@ Any implementation decision must preserve:
 - Predictable state flow.
 - Explicit extension points.
 
+Asyra Design is the best-practice reference for combining Framework mechanics
+with a complete App. Starter is an accessible Framework starting point, not the
+architecture standard. Adapt the reference to the user's capabilities and scope;
+see the [complete data-driven contract](ARCHITECTURE.md#complete-data-driven-contract).
+
 ## Core Tenets
 
 1. Framework Core vs App Domain
@@ -26,8 +31,9 @@ Any implementation decision must preserve:
   external command source enters through a feature.
 - Features call framework APIs.
 - State changes are transaction-bounded.
-- Render/UI and other projections consume authoritative state as derived
-  output.
+- Render/UI consume applied state and local computed detail as derived output;
+  committed document publications separately drive durability. Render owns frame
+  scheduling and does not interpret product actions.
 - Load, undo/redo replay, and future remote synchronization are state-apply
   paths, not new product intents; they use migration/validation/apply contracts
   instead of inventing parallel feature decisions.
@@ -40,7 +46,9 @@ Any implementation decision must preserve:
 4. Safe by Default
 
 - Runtime updates: valid -> write; invalid -> reject.
-- Load path: valid -> write; invalid -> fallback.
+- Property-load validation follows the Props owner's declared fallback/diagnostic
+  contract; this is not permission to replace an invalid App document, geometry or
+  failed product path with fabricated output. App admission may reject the candidate.
 - Migration is app-owned; validation safety is framework-owned.
 
 ## Extensible Runtime Guarantees

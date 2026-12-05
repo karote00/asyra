@@ -12,10 +12,19 @@ domain products. The Framework supplies owner boundaries and coordination; it
 does not know the domain rules that make your product correct.
 
 Use this guide as the App implementation baseline, including when Preset
-supplies your initial composition. It extracts the reusable methods demonstrated
-by Asyra Design; you do not need to reverse-engineer that app to discover how
-editing, synchronization, UI updates, and lifecycle fit together. Its socket
-protocol, 2D tools, and backend topology are product choices, not requirements.
+supplies your initial composition. Asyra Design is the best-practice reference for composing these capabilities into
+a complete App. This guide explains its reusable decisions; the
+<a href="https://github.com/karote00/asyra/blob/main/docs/ai/apps/asyra-design/ARCHITECTURE.md#complete-app-architecture-walkthrough" target="_blank" rel="noopener noreferrer">Design walkthrough</a>
+connects them to current source and tests. Follow the relevant actual paths when
+working in the contributor checkout. Consumer projects can use this portable guide
+and installed public APIs without importing Design's private implementation.
+
+Best practice is guidance to adapt, not a fixed product template. Start with the
+user's workflows and choose only the capabilities they need. For each one, explain
+its problem, owner, handoff, tradeoff and proof. Design's socket protocol, drawing
+tools and server topology are product choices; a small local-only App need not
+adopt them. Starter offers an accessible starting point for the complete, flexible
+Framework, not an exhaustive account of App architecture or quality.
 
 For feasibility, existing-project adoption or optimization, start with the
 [problem-to-capability guide](assess-an-existing-product.md#find-capabilities-from-a-product-problem)
@@ -170,6 +179,100 @@ Asyra Design's field-specific providers demonstrate the subscription concept.
 Reuse the concept through your runtime's approved facades; do not copy a
 module-global signal map or dependency singleton without proving its ownership
 and teardown under your document lifecycle.
+
+## Understand the two change routes
+
+The complete flow has both local presentation and durable delivery. In Design,
+canonical Props changes feed owning elements and local computed projections.
+Preset's applied scene/computed event subscribers preserve IDs, owners, changed
+fields and record patches into Render stores. UI subscribers use their own
+relevant fields. Committed document publications feed persistence/transport.
+These routes share authoritative state; they are not interchangeable events.
+
+Render observes presentation state, applies meaningful deltas to retained objects,
+marks the affected work dirty and owns frame scheduling. It does not need to know
+whether a click, AI command, Undo or load produced that state. A state-observer
+adapter can request a frame; an App action should not manually call a sequence of
+geometry, tree, overlay and drawing refreshes. Preserve detail for deciding work,
+even if the scheduler itself only needs to know that pending work exists.
+
+For viewport changes, Design writes actual zoom/position state and Preset observes
+it. For selection/hover, interaction owners change transient state and feedback
+reads it. Do not add an artificial frame/revision property just to force rendering.
+A real revision used for durability or a semantic source version is different.
+Where the chosen custom profile lacks a binding, identify the missing capability
+at the owning package before implementing it; do not invent an installed API or
+copy a workaround from another App merely because it renders.
+
+Distinguish dimensions of change before choosing an update boundary:
+
+| Change | Work that normally follows | Work that needs a separate reason |
+| --- | --- | --- |
+| Name or Inspector field | Affected UI/property projection | Rebuilding all geometry or all rows. |
+| Pose/viewport | Retained transform/camera and dependent bounds/feedback | Recreating local topology or saving camera-only changes. |
+| Shape/tolerance | Affected admitted geometry and its downstream consumers | Rebuilding unrelated members. |
+| Selection/hover | Owning channel/runtime state and derived feedback | Document persistence or mirrored editable selection. |
+| Membership/order | Relevant hierarchy/index/visible-row projection | Replacing unrelated retained resources. |
+| Load/replacement | Full admitted state projection at a lifetime boundary | Treating the load as new user intent. |
+
+This table guides dependency analysis; the domain can have additional real
+relationships. Verify those relationships rather than applying a mechanical list
+of concrete types. Rendering and storage have separate completion boundaries.
+The existing Core frame-completion observation can support consumers that need
+rendered-state evidence; it is not a product-action dispatcher or a second loop.
+
+## Carry change detail through the complete editor path
+
+For an interactive editor, trace a representative edit through the actual callers:
+input -> Feature/session -> canonical write -> changed IDs and fields -> derived
+projection -> retained render objects -> engine update -> scheduled frame. Trace
+hover, selection and camera changes separately: they are transient routes, not
+reasons to republish or serialize the document. The same ownership principle
+applies to 2D and 3D; different geometry does not justify discarding change detail.
+
+Before implementing the slice, identify where each route narrows its work and
+which dependency changes invalidate retained results. A keyed observer followed
+by full-array reconstruction or full-scene submission loses that boundary.
+Likewise, a projection/picking helper that resynchronizes the whole scene for each
+point repeats work even when its caller looks small. Use the installed public
+incremental contract where available. If it is missing, identify the owning
+Framework limitation; do not compensate with engine-private App mutations.
+
+When using Design as the best-practice reference, inspect the matching
+input controller, Feature, projection subscription, render owner and formal test.
+State which concept transfers and which product semantics differ. Reading its
+component layout or copying its folders does not establish equivalent behavior.
+Consumer projects use these public contracts and installed API declarations;
+they do not need access to the contributor checkout.
+
+Keep large scene lists bounded to visible rows, with stable entity identity,
+selection, range anchors, keyboard focus and scrolling preserved when rows unmount.
+Retain interaction feedback in registered render layers. Choose single-member,
+aggregate multi-selection and hover feedback deliberately; avoid creating one
+expensive overlay per selected item when the product needs a group bounds box.
+Use the shared selection channel rather than a separate tree selection store.
+Re-evaluate feedback after camera, resize, geometry, removal and replay changes.
+A queued camera update must be applied before a query or feedback frame claims
+coordinates for that camera. Define the scheduler handoff instead of adding sleeps.
+
+For a desktop editor, specify and test the supported interaction set before calling
+it usable: pan/orbit/zoom/fit; hover and selection feedback in both tree and canvas;
+plain selection, repeated modifier toggles, range selection, empty-space and area
+selection; focus and native text editing; cancellation/pointer loss; and the
+history and persistence effects of edits. Product-specific choices are legitimate,
+but omissions must be explicit. Use the target's design system and icon/action
+conventions, and inspect narrow, wide and resized layouts with actual content.
+
+Validate cold setup separately from steady operations at representative document
+sizes, including the user's requested scale when feasible. Count changed-record
+admission, geometry preparation, scene synchronization, mounted rows, overlay work,
+GPU uploads/draw calls and serialized/written bytes as applicable. One changed
+member must not rebuild unrelated members; camera/selection must not save the
+document. Pair these counts with correctness, invalidation, Undo/Redo and teardown.
+Record browser/GPU, viewport, DPR, scene complexity and frame-time distributions;
+FPS alone is not evidence of reusable computation. Do not generalize a small test
+or software-rendered frame rate into a large-document performance claim. Check
+storage capacity, failed writes and reopen at the same supported scale.
 
 ## Reuse admitted results at their real lifetime
 
@@ -381,13 +484,20 @@ Prove the exact composition you claim:
 - [Learn information models](../learn/information-models.md)
 - [Build a custom schema](../build/custom-schema.md)
 
-## Use Starter as the complete App reference
+## Use Design's best practice and adapt the starting point
 
-Starter is the maintained executable reference for new Apps. Its architecture
-follows the established ownership boundaries in Asyra Design: Core context,
-explicit initialization, registered Features, common APIs, controllers, semantic
-property providers, composed UI and render layers. The distributed Starter
-includes `docs/ARCHITECTURE.md`, explaining why every part exists and connects.
+Design combines Framework architecture with App implementation into a complete
+product. It is the reference for explaining why contexts, initialization,
+Features, common APIs, controllers, projections, UI and render layers exist and
+how they cooperate. Adopt the relevant responsibilities, not an identical folder
+tree or all of Design's capabilities.
+
+Starter is an accessible starting point for users who want the complete,
+maximally flexible Framework. Its distributed architecture guide explains its Item
+example, but does not certify every concern needed by a production App. In
+particular, its current artificial render-frame counter is a known alignment gap,
+not a recommended state-driven pattern. Sim, FieldScope and BIM also remain
+subjects of comparison with Design rather than alternative best-practice sources.
 
 This includes UI observation and lifecycle, not only API calls. Register fixed
 UI properties before Core starts; read them through `getUIProperty` and
@@ -399,8 +509,9 @@ rows stable and test reads/notifications as well as renders.
 Factory owns Undo/Redo stacks. Call one operation per user action; never derive
 history from translated messages or maintain a UI redo counter. Controllers own
 structured feedback and pending state; the document owner keeps canonical data.
-Starter's permanent tests cover localization-independent state, per-Item update
-boundaries, lifetime cleanup, saved-data admission and the field extension path.
+Starter's scoped tests cover localization-independent state, per-Item updates,
+lifetime cleanup, saved-data admission and field extension. Those tests do not
+prove complete Design-equivalent architecture or large-document performance.
 
 Editors retain rejected drafts. Starter registers the active editor's synchronous
 commit participant with the controller; Save, navigation and other product
