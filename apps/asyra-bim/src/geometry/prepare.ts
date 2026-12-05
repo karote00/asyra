@@ -24,7 +24,36 @@ export interface PreparedMember {
 export class GeometryPreparation {
   builds = 0
 
+  private readonly shapes = new Map<
+    string,
+    { shape: SolidMesh; bytes: number }
+  >()
+
+  private bytes = 0
+
+  private disposed = false
+
+  constructor(private readonly maxRetainedBytes = 32 * 1024 * 1024) {
+    if (!Number.isSafeInteger(maxRetainedBytes) || maxRetainedBytes < 0) {
+      throw new Error('Invalid geometry retention budget')
+    }
+  }
+
+  get retainedBytes(): number {
+    return this.bytes
+  }
+
+  dispose(): void {
+    this.disposed = true
+    this.shapes.clear()
+    this.bytes = 0
+  }
+
   prepare(member: Member, previous?: PreparedMember): PreparedMember {
+    if (this.disposed) {
+      throw new Error('Geometry preparation is disposed')
+    }
+
     const geometryKey = JSON.stringify(member.geometry, (_key, value) =>
       value && typeof value === 'object' && !Array.isArray(value)
         ? Object.fromEntries(
@@ -37,6 +66,15 @@ export class GeometryPreparation {
 
     if (previous?.geometryKey === geometryKey) {
       return Object.freeze({ member, geometryKey, shape: previous.shape })
+    }
+
+    const retained = this.shapes.get(geometryKey)
+
+    if (retained) {
+      this.shapes.delete(geometryKey)
+      this.shapes.set(geometryKey, retained)
+
+      return Object.freeze({ member, geometryKey, shape: retained.shape })
     }
 
     const shape = this.build(member.geometry)
@@ -62,11 +100,31 @@ export class GeometryPreparation {
       throw new Error('Expected an admitted solid with normals')
     }
 
-    return Object.freeze({
-      member,
-      geometryKey,
-      shape: descriptor.shape as SolidMesh
-    })
+    const admitted = descriptor.shape as SolidMesh
+    const bytes =
+      (admitted.positions.length +
+        admitted.normals.length +
+        admitted.indices.length) *
+        8 +
+      geometryKey.length * 2
+
+    if (bytes <= this.maxRetainedBytes) {
+      while (this.bytes + bytes > this.maxRetainedBytes) {
+        const oldest = this.shapes.entries().next().value
+
+        if (!oldest) {
+          break
+        }
+
+        this.shapes.delete(oldest[0])
+        this.bytes -= oldest[1].bytes
+      }
+
+      this.shapes.set(geometryKey, { shape: admitted, bytes })
+      this.bytes += bytes
+    }
+
+    return Object.freeze({ member, geometryKey, shape: admitted })
   }
 
   private build(g: Geometry): SolidMesh {

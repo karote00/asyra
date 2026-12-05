@@ -190,10 +190,11 @@ examples or completed migrations.
 | Sparse helper/UI tests were treated as product completeness. | BIM lacked feedback/modifier/stationary-pointer cases and had an unbounded Scene Tree. | Choose complete interaction/scale cases for the product and verify normal caller work, not just API usage. |
 | New composition guidance existed but was not followed. | Existing custom-composition ownership, publication and work-count requirements predate the BIM fixes. | Correct execution as well as routing; do not attribute every failure to missing documentation. |
 
-The proposed generic Render source-subscription test in the current BIM worktree
-is an unimplemented design experiment, not a public API or a conclusion of this
-review. Resolve the existing Design binding and the exact spatial gap before
-adopting a new contract. Other Apps and Starter have not been declared compliant
+The original architecture review identified a missing custom-layer state binding.
+Task 10 subsequently implements that binding at Render registration and an
+instance-scoped applied Scene Tree observation facade at Core. Their package
+contracts and formal tests own availability; installed consumers must check their
+version before using them. Other Apps and Starter have not been declared compliant
 by this documentation change. Independent model-behavior improvement also remains
 unmeasured; document/link tests only prove delivery consistency.
 

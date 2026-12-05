@@ -479,3 +479,15 @@ use `Render.init(width, height, backgroundColor, host, resolution)`. Omission ke
 the engine's own resolution default; Render does not infer or replace it. Invalid
 explicit values reject before engine initialization. Engine-specific resource caps
 remain with the engine (the official 3D provider caps resolution at 2).
+
+
+## State-driven custom layers
+
+`RenderLayerRegistration.subscribe(changed)` optionally binds a presentation
+source to Render's demand scheduler and returns its unsubscribe function. Render
+binds it once per registration and retires it on unregister, reset or disposal;
+a late notification cannot schedule a retired source. Duplicate registration does
+not rebind the source. Subscription/setup failure rolls back the registration.
+The source reports meaningful state changes; Render owns coalescing and layer
+order. No user-command semantics or synthetic frame property belongs here.
+`SpatialLayer.registration` supplies this binding for admitted mesh/camera deltas.

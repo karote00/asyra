@@ -308,7 +308,6 @@ test('captured saves cannot acknowledge newer edits and edits invalidate redo', 
     const saving = r.actions.save()
 
     r.actions.edit(row.id, { ...row.member, position: [2, 0, 0] })
-    r.flush()
     await saving
 
     return r.core.getUIProperty('model.dirty')

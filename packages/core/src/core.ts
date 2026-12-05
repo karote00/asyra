@@ -1,5 +1,6 @@
 import type {
   SceneTreeRawData,
+  SceneTreeChange,
   CoreRawData,
   PropertySchema,
   PositionData
@@ -71,7 +72,10 @@ import {
   createEventRegistry,
   fileLoadComplete,
   runInTransactionReplayMode,
-  settleCooperativeRenderSlice
+  settleCooperativeRenderSlice,
+  subscribeToAppliedEventBatches,
+  EventTypes,
+  type SceneTreeChangedEvent
 } from '@asyra/reactive-events'
 import type { Subscription } from 'rxjs'
 import {
@@ -1103,6 +1107,35 @@ class Core implements CoreAPIs {
         }
       })
     )
+  }
+
+  /** Observe applied canonical detail, independently of committed publications. */
+  subscribeToAppliedSceneChanges(
+    subscriber: (changes: readonly SceneTreeChange[]) => void
+  ): () => void {
+    const subscription = subscribeToAppliedEventBatches((events) => {
+      if (!this.lifetime.isUsable()) {
+        return
+      }
+
+      for (const event of events) {
+        if (event.type !== EventTypes.SCENE_TREE_CHANGED) {
+          continue
+        }
+
+        const { projectionOwner, changes } = (event as SceneTreeChangedEvent)
+          .payload
+
+        if (projectionOwner === this.deps.sceneTree.projectionOwner) {
+          subscriber(changes)
+        }
+      }
+    })
+
+    this.ownedEventSubscriptions.add(subscription)
+    subscription.add(() => this.ownedEventSubscriptions.delete(subscription))
+
+    return this.lifetime.cleanup(() => subscription.unsubscribe())
   }
 
   isInUndoRedo(): boolean {

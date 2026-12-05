@@ -1,9 +1,17 @@
+import {
+  nextSelection,
+  type SelectionIntent
+} from '../common-apis/selection.js'
+import {
+  createSelectionFeedback,
+  type Marquee
+} from '../render-layers/selection-feedback.js'
 import initialCore, {
   BaseSelection,
   EventTypes,
+  subscribeToSelectElements,
   undoWithRenderPolicy,
-  redoWithRenderPolicy,
-  type SharedPublication
+  redoWithRenderPolicy
 } from '@asyra/core'
 import { applyPreset, PresetProfiles } from '@asyra/preset'
 import {
@@ -31,11 +39,12 @@ import { createDocumentStorage } from '../persistence/document.js'
 export const ViewKeys = Object.freeze({
   ready: 'model.ready',
   selected: 'model.selected',
+  selectedIds: 'model.selected-ids',
+  hovered: 'model.hovered',
   status: 'model.status',
   dirty: 'model.dirty',
   saved: 'model.saved',
   saveError: 'model.save-error',
-  frame: 'model.frame',
   direction: 'model.view-direction',
   selection: 'model-members'
 })
@@ -61,11 +70,8 @@ export async function startModel(
   const core = owner
   let disposed = false,
     revision = 0,
-    savedRevision = 0,
-    frame = 0
-  let timer: ReturnType<typeof setTimeout> | undefined,
-    cleanup: Promise<void> | undefined
-  const pending: SharedPublication[] = []
+    savedRevision = 0
+  let cleanup: Promise<void> | undefined
   const releases: (() => void)[] = []
 
   const size = () => ({
@@ -83,11 +89,22 @@ export async function startModel(
     near: 0.05,
     far: 10000
   })
-  const layer = new SpatialLayer(() => {
-    if (!disposed) {
-      core.setSystemProperty(ViewKeys.frame, ++frame)
-    }
-  })
+  const layer = new SpatialLayer(() => feedback.refresh(false))
+
+  const selectionIds = () => [
+    ...(core.getSelection(ViewKeys.selection)?.getSelectedIds() ?? [])
+  ]
+
+  const feedback = createSelectionFeedback(core, model, () => ({
+    ids: selectionIds(),
+    hover: core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
+  }))
+  let anchor: string | null = null
+
+  const submitCamera = () => {
+    layer.submitCamera(camera)
+  }
+
   let starting: Promise<void> | undefined
   let documents: ReturnType<typeof createDocumentStorage> | undefined
   let loading = false
@@ -113,10 +130,6 @@ export async function startModel(
     }
 
     disposed = true
-    if (timer !== undefined) {
-      clearTimeout(timer)
-    }
-
     releases
       .splice(0)
       .reverse()
@@ -125,6 +138,7 @@ export async function startModel(
       await starting?.catch(() => undefined)
       await documents?.settled()
       core.unregisterRenderLayer(layer.registration.name)
+      feedback.dispose()
       layer.dispose()
       bounds.dispose()
       model.dispose()
@@ -160,17 +174,17 @@ export async function startModel(
     )
     core.defineUIProperty(ViewKeys.ready, { defaultValue: false })
     core.defineUIProperty(ViewKeys.selected, { defaultValue: null })
+    core.defineUIProperty(ViewKeys.selectedIds, { defaultValue: [] })
+    core.defineUIProperty(ViewKeys.hovered, { defaultValue: null })
     core.defineUIProperty(ViewKeys.status, { defaultValue: 'Starting model…' })
     core.defineUIProperty(ViewKeys.dirty, { defaultValue: false })
     core.defineUIProperty(ViewKeys.saved, { defaultValue: false })
     core.defineUIProperty(ViewKeys.saveError, { defaultValue: '' })
     core.defineUIProperty(ViewKeys.direction, { defaultValue: 'perspective' })
-    core.defineSystemProperty(ViewKeys.frame, 0, {
-      runtime: true,
-      silent: true
-    })
     applyPreset(core, { profile: PresetProfiles['3D'], defaults: [] })
+    model.connect()
     core.registerRenderLayer(layer.registration)
+    core.registerRenderLayer(feedback.registration)
 
     const submit = () =>
       layer.submit({
@@ -183,34 +197,82 @@ export async function startModel(
         }))
       })
 
-    const select = (id: string | null) => {
-      const accepted = id && model.rows.has(id) ? id : null
+    const selectMany = (ids: readonly string[]) => {
+      const accepted = [...new Set(ids)].filter((id) => model.rows.has(id))
+      const previous = selectionIds()
 
-      core.selectByChannel(ViewKeys.selection, accepted ? [accepted] : [], {
-        undoable: false
-      })
-      core.setUIProperty(ViewKeys.selected, accepted)
+      if (
+        accepted.length === previous.length &&
+        accepted.every((id, i) => id === previous[i])
+      ) {
+        return
+      }
+
+      core.selectByChannel(ViewKeys.selection, accepted, { undoable: false })
     }
 
-    model.listeners.add(() => {
-      submit()
-      const selected = core.getUIProperty<string | null>(ViewKeys.selected)
+    const syncSelection = () => {
+      const ids = selectionIds()
+      const previous = core.getUIProperty<string[]>(ViewKeys.selectedIds) ?? []
 
-      if (selected && !model.rows.has(selected)) {
-        select(null)
+      if (
+        ids.length === previous.length &&
+        ids.every((id, i) => id === previous[i])
+      ) {
+        return
       }
+
+      core.setUIProperty(ViewKeys.selected, ids.length === 1 ? ids[0] : null)
+      core.setUIProperty(ViewKeys.selectedIds, ids)
+      feedback.refresh()
+    }
+
+    core.registerDataChannelObserver({
+      name: 'model.selection',
+      channel: SharedDataChannelNames.SELECTION,
+      onBatch: syncSelection
     })
+    const selectionReplay = subscribeToSelectElements(syncSelection)
 
-    const flush = () => {
-      if (timer !== undefined) {
-        clearTimeout(timer)
-      }
+    releases.push(() => selectionReplay.unsubscribe())
+    releases.push(
+      core.onUIPropertyChange(ViewKeys.hovered, () => feedback.refresh(false))
+    )
 
-      timer = undefined
-      if (!disposed) {
-        model.publish(pending.splice(0))
-      }
+    const select = (id: string | null, intent: SelectionIntent = {}) => {
+      selectMany(nextSelection(selectionIds(), id, intent, anchor))
+      anchor = id && model.rows.has(id) ? id : null
     }
+
+    const hover = (id: string | null) => {
+      const next = id && model.rows.has(id) ? id : null
+
+      if (core.getUIProperty(ViewKeys.hovered) === next) {
+        return
+      }
+
+      core.setUIProperty(ViewKeys.hovered, next)
+    }
+
+    model.listeners.add((ids, membership) => {
+      layer.updateMeshes(
+        ids.flatMap((id) => {
+          const row = model.rows.get(id)
+
+          return row
+            ? [{ id, elementId: id, descriptor: row.descriptor, visible: true }]
+            : []
+        }),
+        ids.filter((id) => !model.rows.has(id))
+      )
+      if (membership) {
+        selectMany(selectionIds())
+        syncSelection()
+      }
+
+      hover(core.getUIProperty<string | null>(ViewKeys.hovered) ?? null)
+      feedback.refresh()
+    })
 
     releases.push(
       core.subscribeToSharedPublication((publication) => {
@@ -232,15 +294,14 @@ export async function startModel(
 
         revision++
         core.setUIProperty(ViewKeys.dirty, revision !== savedRevision)
-        pending.push(publication)
-        timer ??= setTimeout(flush, 0)
         autosave()
       })
     )
 
-    const fit = (id?: string) => {
-      const rows = id
-        ? [model.rows.get(id)].filter((row) => !!row)
+    const fit = (id?: string | readonly string[]) => {
+      const ids = typeof id === 'string' ? [id] : id
+      const rows = ids
+        ? ids.map((value) => model.rows.get(value)).filter((row) => !!row)
         : [...model.rows.values()]
       const { width, height } = size()
 
@@ -251,7 +312,7 @@ export async function startModel(
         height,
         { padding: 42, verticalFov: 40 }
       )
-      layer.submitCamera(camera)
+      submitCamera()
     }
 
     documents = createDocumentStorage(
@@ -267,8 +328,9 @@ export async function startModel(
         core.setUIProperty(ViewKeys.dirty, revision !== savedRevision)
       },
       () => {
-        pending.length = 0
         select(null)
+        hover(null)
+        feedback.marquee(null)
         fit()
       }
     )
@@ -279,37 +341,40 @@ export async function startModel(
       exclusive: true,
       api: {
         add(...args: Parameters<typeof commands.add>) {
-          flush()
           const result = commands.add(...args)
-
-          flush()
 
           return result
         },
 
         edit(...args: Parameters<typeof commands.edit>) {
-          flush()
           commands.edit(...args)
-          flush()
         },
 
         remove(...args: Parameters<typeof commands.remove>) {
-          flush()
           commands.remove(...args)
-          flush()
         },
 
         select,
+        selectMany,
+        hover,
+
+        marquee: (value: Marquee | null) => feedback.marquee(value),
+
+        selectArea(value: Marquee, additive = false) {
+          selectMany([
+            ...(additive ? selectionIds() : []),
+            ...feedback.intersect(value)
+          ])
+        },
+
         fit,
 
         async undo() {
           await undoWithRenderPolicy({ mode: 'atomic' })
-          flush()
         },
 
         async redo() {
           await redoWithRenderPolicy({ mode: 'atomic' })
-          flush()
         },
 
         save: () => documentStorage.save(),
@@ -343,7 +408,7 @@ export async function startModel(
             distance: spatialCameraDistance(camera),
             fov: camera.fov
           })
-          layer.submitCamera(camera)
+          submitCamera()
         },
 
         view(direction: 'front' | 'right' | 'top' | 'perspective') {
@@ -363,7 +428,7 @@ export async function startModel(
               (v, i) => camera.target[i] + (v / length) * distance
             )
           })
-          layer.submitCamera(camera)
+          submitCamera()
           core.setUIProperty(ViewKeys.direction, direction)
         },
 
@@ -372,7 +437,7 @@ export async function startModel(
             minPolar: 0.05,
             maxPolar: 3.05
           })
-          layer.submitCamera(camera)
+          submitCamera()
           core.setUIProperty(ViewKeys.direction, 'perspective')
         },
 
@@ -384,7 +449,7 @@ export async function startModel(
               Math.min(20000, spatialCameraDistance(camera) * factor)
             )
           )
-          layer.submitCamera(camera)
+          submitCamera()
         }
       }
     })
@@ -421,6 +486,7 @@ export async function startModel(
         const next = size()
 
         core.resizeRenderer(next.width, next.height)
+        feedback.refresh(false)
       }
     })
 
@@ -431,10 +497,11 @@ export async function startModel(
       core,
       model,
       actions: feature.api,
-      flush,
       dispose,
 
       getCamera: () => camera,
+
+      getSelectionFeedback: feedback.snapshot,
 
       getRevision: () => revision,
 
