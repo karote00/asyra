@@ -53,3 +53,13 @@ describe('semantic member admission', () => {
     expect(() => admitMember({ ...defaultMember, ...patch })).toThrow()
   })
 })
+
+it('normalizes signed zero at the canonical admission boundary for lossless JSON reopen', () => {
+  const value = admitMember({
+    ...defaultMember,
+    position: [-0, 0, 0],
+    rotation: [-0, 0, 0, 1]
+  })
+
+  expect(value).toEqual(JSON.parse(JSON.stringify(value)))
+})

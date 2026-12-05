@@ -1,0 +1,22 @@
+import { expect, it, vi } from 'vitest'
+import type { Core } from '@asyra/core'
+import { ModelProjection } from '../../derived-state/model.js'
+import { createMemberCommands } from '../members.js'
+import { defaultMember } from '../../domain/member.js'
+
+it('rejects member count before geometry work or canonical mutation', () => {
+  const core = {} as Core,
+    model = new ModelProjection(core)
+
+  model.preparation.prepare = vi.fn(() => ({
+    member: defaultMember,
+    geometryKey: 'test',
+    shape: { kind: 'triangles', positions: [], normals: [], indices: [] }
+  }))
+  const commands = createMemberCommands(core, model)
+
+  expect(() =>
+    commands.add(Array.from({ length: 10001 }, () => defaultMember))
+  ).toThrow(/10000/)
+  expect(model.preparation.prepare).not.toHaveBeenCalled()
+})

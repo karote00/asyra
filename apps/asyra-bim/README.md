@@ -1,32 +1,75 @@
-# Asyra BIM
+# Asyra BIM - Model Studio
 
-The first implementation slice provides tested, App-owned analytic geometry
-for the planned building and bridge editor, strict semantic input admission,
-and public Core property schema registration. It is not yet an interactive App.
-Taipei 101 and Danjiang Bridge reconstruction demos remain in development scope;
-this slice does not claim that either demo is delivered.
+An editable perspective modeler built on Asyra Core and the official 3D Preset.
+Create columns, beams, slabs, pierced walls and round piers; select in the viewport
+or member browser, edit dimensions/pose/colour, cancel a draft, duplicate, delete,
+and replay one action with Undo/Redo. Save explicitly to this browser, reopen after
+a refresh, or download/open a versioned JSON document. Local `.env` is never saved
+to Git. No cloud account or external model assets are required.
 
-## Geometry verification
+Taipei 101 and Danjiang Bridge are editable procedural exterior reconstructions.
+Their documented overall dimensions and estimated profiles are distinguished in
+the source panel and [modeling contract](../../docs/ai/apps/asyra-bim/specs/modeling.md).
+They are not as-built engineering models. Orthographic drawings, general CAD
+Booleans, hosted relationship editing and IFC remain later roadmap work.
 
-From the repository root:
+## Run
+
+Use the repository's declared Node/Yarn versions and installed lockfile. If the
+App `.env` is missing, create it from `.env.example`; preserve an existing file.
+`APP_URL` is the single server and browser-verification origin.
+
+```sh
+yarn turbo run build:preset --filter=@asyra/preset
+yarn workspace @asyra/asyra-bim dev
+```
+
+Open the `APP_URL` shown by Vite. The example uses port 5186. Drag to orbit, scroll
+to zoom, and click geometry to select. Fit model frames the document; Focus
+selection inspects a member. Apply changes commits the draft; Cancel discards it.
+Loading a demo replaces the current members in one undoable action. Save before
+leaving the page if those changes should persist. Failed writes remain unsaved.
+
+## Verification
 
 ```sh
 yarn workspace @asyra/asyra-bim build:asyra-bim
 yarn workspace @asyra/asyra-bim lint
 yarn workspace @asyra/asyra-bim test:local
 node apps/asyra-bim/scripts/verify-geometry.mjs
+node apps/asyra-bim/scripts/verify-app.mjs
 ```
 
-The verifier runs the permanent geometry tests and updates only their current
-Flow criterion. It records runner evidence under the main checkout's
-`tmp/bim-implementation/`. Failed, skipped or incomplete test reports cannot
-satisfy the criterion. Other runtime, persistence and visual work stays open.
+Start the live App at `APP_URL` before browser verification. The App verifier runs
+permanent unit, Render/Pixi/spatial and browser cases, fingerprints current source
+and visual baselines, and publishes current automated Flow results. Manual image
+review is a separate criterion; test success alone cannot accept it. Reports and
+performance attachments are under the main repository's `tmp/bim-implementation/`;
+browser captures are in this App's ignored `test-results/`. Reviewed regression
+baselines are permanent files in `e2e/snapshots/`. Browser tests use Chrome with
+software WebGL, viewport 1440 x 960, DPR 1, and actual render resolution 2. Do not
+update baselines to conceal a failed geometry or rendering contract.
 
-Supported solids: rectangular/tapered prisms, rectangular walls with strictly
-contained disjoint openings, round tapered members, and monotone-height cubic
-elliptic lofts. They emit immutable local triangle meshes with outward winding,
-unit normals and explicit finite resource limits. Round/loft refinement has an
-analytic error budget. These functions are not a general CAD Boolean kernel.
+## Ownership
 
-See the [modeling contract](../../docs/ai/apps/asyra-bim/specs/modeling.md) and
-[plan](../../docs/ai/apps/asyra-bim/plans/building-and-bridge-modeling-plan.md).
+- `domain/` validates semantic input; `init/schema.ts` registers through Core.
+- `common-apis/` prepares input before one canonical transaction. Registered
+  Features in `init/runtime.ts` expose the supported actions and flush current
+  publications before a following command.
+- `geometry/` produces immutable solids with explicit error/resource limits and
+  retains the public spatial admission receipt. Pose/camera edits reuse geometry.
+- `derived-state/` reads affected Core IDs, retains stable member rows and uses
+  the public property-owner index. It is never an editable document.
+- `persistence/` admits the whole saved graph and geometry before Core load;
+  acknowledged saves are bound to the captured revision.
+- `ui/` holds only incomplete field drafts; selection is a registered channel,
+  status/readiness/save feedback are Core UI properties, and old/new rows alone
+  update on selection. Teardown releases App observers and awaits Core reset.
+
+The model uses finite double-precision metres. Round shapes use chord-error
+control, lofts use a conservative interpolation bound, and the renderer retains
+its antialiasing and resolution cap. Maximum admission is 10000 members and
+2000000 triangles; these limits reject excessive input, not lower fidelity.
+The performance proof uses a 1000-member normal-command workload, affected-ID and
+coordinate-read counts, and zero geometry work on camera updates. It is not a
+claim about untested hardware or arbitrarily large projects.

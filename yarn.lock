@@ -93,8 +93,10 @@ __metadata:
     "@asyra/core": "workspace:*"
     "@asyra/preset": "workspace:*"
     "@asyra/utils": "workspace:*"
+    "@playwright/test": "npm:^1.62.1"
     "@types/node": "npm:^24.13.3"
     typescript: "npm:^5.7.2"
+    vite: "npm:^6.4.4"
     vitest: "npm:^3.2.6"
   languageName: unknown
   linkType: soft

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 11,
+  "revision": 52,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -67,6 +67,34 @@
         "actions": []
       },
       {
+        "id": "renderer",
+        "title": "Forward requested rendering resolution",
+        "objective": "Preserve requested resolution through Render initialization",
+        "owner": "@asyra/render",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Initialization and existing rendering contracts pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "renderer"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "packages/render/src/renderer.ts",
+          "packages/render/src/render.ts"
+        ],
+        "actions": []
+      },
+      {
         "id": "projection",
         "title": "Project affected entities and render",
         "objective": "Project affected entities and render",
@@ -77,6 +105,10 @@
           {
             "flowId": "modeling",
             "nodeId": "commands"
+          },
+          {
+            "flowId": "modeling",
+            "nodeId": "renderer"
           }
         ],
         "criteria": [
@@ -320,7 +352,8 @@
           "order": 3,
           "inputs": [
             "Canonical changes and immutable local solids",
-            "solid"
+            "solid",
+            "render-initialization"
           ],
           "outputs": [
             "views"
@@ -463,6 +496,45 @@
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md"
           ]
+        },
+        {
+          "id": "renderer",
+          "laneId": "owners",
+          "title": "Engine-neutral Render initialization",
+          "ownerPackage": "@asyra/render",
+          "purpose": "Carry requested resolution from Core adapter to configured engine",
+          "failureOwnerStepId": "renderer",
+          "order": 2,
+          "inputs": [
+            "Core RenderOptions and target host"
+          ],
+          "outputs": [
+            "render-initialization"
+          ],
+          "conditions": [
+            "Explicit resolution is finite and positive; omitted resolution preserves engine defaults"
+          ],
+          "bypasses": [
+            "Invalid resolution rejects before engine initialization"
+          ],
+          "allowedContributors": [
+            "Core renderer facade",
+            "configured render engine"
+          ],
+          "forbiddenContributors": [
+            "App engine internals",
+            "fixture-specific geometry inflation"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "packages/render/src/renderer.ts",
+            "packages/render/src/render.ts",
+            "packages/render/src/__tests__/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/framework/packages/render.md"
+          ]
         }
       ],
       "routes": [
@@ -504,6 +576,16 @@
           "predicate": "Committed nonempty action",
           "producedArtifacts": [
             "parameters"
+          ]
+        },
+        {
+          "id": "renderer-projection",
+          "from": "renderer",
+          "to": "projection",
+          "kind": "call",
+          "predicate": "Admitted rendering settings",
+          "producedArtifacts": [
+            "render-initialization"
           ]
         }
       ],
@@ -555,6 +637,14 @@
           "channel": "verification",
           "consumerStepIds": [],
           "terminal": true
+        },
+        {
+          "id": "render-initialization",
+          "ownerStepId": "renderer",
+          "channel": "initialization",
+          "consumerStepIds": [
+            "projection"
+          ]
         }
       ],
       "invariants": [
@@ -588,14 +678,136 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "86b94421a63c943204f0aaae5d5ae246ba93aa3a88c5230c649a3520bad3e566",
+        "binding": "1e532d18df693edc86a6bcab52d573f22d9b41a81172d9b2a25c83aa8ad48763",
         "actor": "geometry-verifier",
-        "executionId": "geometry-60902-1796455087926",
+        "executionId": "geometry-95112-1796459393655",
         "caseId": "geometry",
-        "summary": "14 geometry assertions; process exit 0",
-        "at": "2026-12-05T07:18:07.926Z",
+        "summary": "17 geometry assertions; process exit 0",
+        "at": "2026-12-05T08:29:53.655Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
+        ]
+      },
+      {
+        "nodeId": "renderer",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "6def6a41e5a0643b331f35aab442a526d158cf444ad3857c7f9be365cbd189b2",
+        "actor": "app-verifier",
+        "executionId": "app-96067-1796459434853",
+        "caseId": "renderer",
+        "summary": "42 unit cases; 0 selected browser cases; source current",
+        "at": "2026-12-05T08:30:34.853Z",
+        "details": [
+          "render: 298 cases - passed",
+          "spatial: 43 cases - passed",
+          "pixi: 63 cases - passed"
+        ]
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f0c4bd8bafe5ce40bd3d844c8f8fe5e810535ef05801ddebfe892fc755a84c9d",
+        "actor": "app-verifier",
+        "executionId": "app-96067-1796459434856",
+        "caseId": "commands",
+        "summary": "42 unit cases; 3 selected browser cases; source current",
+        "at": "2026-12-05T08:30:34.856Z",
+        "details": [
+          "passed: normal member editing, atomic history, invalid draft and saved reopen",
+          "passed: awaited teardown retires APIs and repeated mounts retain one canvas",
+          "passed: consecutive public commands consume current canonical publications"
+        ]
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "da64ce0f8c6604f0e4330cd55ade82c6d58ee7a83893dba2b1fb634112fa236e",
+        "actor": "app-verifier",
+        "executionId": "app-96067-1796459434858",
+        "caseId": "projection",
+        "summary": "42 unit cases; 5 selected browser cases; source current",
+        "at": "2026-12-05T08:30:34.858Z",
+        "details": [
+          "passed: taipei editable reconstruction, precision and camera work budget",
+          "passed: bridge editable reconstruction, precision and camera work budget",
+          "passed: selection updates only old and new rows and a pose edit reuses geometry",
+          "passed: 1000-member normal command workload preserves affected-entity work bounds",
+          "passed: viewport picking selects the canonical member and close-up geometry remains editable"
+        ]
+      },
+      {
+        "nodeId": "storage",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "2a89082b535283704c2b0433fd8a7b77d916a4d0196f11d229ab422f054a3b26",
+        "actor": "app-verifier",
+        "executionId": "app-96067-1796459434860",
+        "caseId": "storage",
+        "summary": "42 unit cases; 5 selected browser cases; source current",
+        "at": "2026-12-05T08:30:34.860Z",
+        "details": [
+          "passed: normal member editing, atomic history, invalid draft and saved reopen",
+          "passed: taipei editable reconstruction, precision and camera work budget",
+          "passed: bridge editable reconstruction, precision and camera work budget",
+          "passed: invalid files and quota errors preserve the live and saved documents",
+          "passed: captured saves cannot acknowledge newer edits and edits invalidate redo"
+        ]
+      },
+      {
+        "nodeId": "demos",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "729ee54cd05be11fb7cc24e85f9242a0b0f25d26d382687994699f0e43a215a9",
+        "actor": "app-verifier",
+        "executionId": "app-96067-1796459434862",
+        "caseId": "demos",
+        "summary": "42 unit cases; 2 selected browser cases; source current",
+        "at": "2026-12-05T08:30:34.862Z",
+        "details": [
+          "passed: taipei editable reconstruction, precision and camera work budget",
+          "passed: bridge editable reconstruction, precision and camera work budget"
+        ]
+      },
+      {
+        "nodeId": "visual",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "015eb071c6e16a7ecc04d4d33a12cc00805ac4b81a9d982b9e6cd4966cd3b0d6",
+        "actor": "app-verifier",
+        "executionId": "app-96067-1796459434864",
+        "caseId": "visual",
+        "summary": "42 unit cases; 4 selected browser cases; source current",
+        "at": "2026-12-05T08:30:34.864Z",
+        "details": [
+          "passed: taipei editable reconstruction, precision and camera work budget",
+          "passed: bridge editable reconstruction, precision and camera work budget",
+          "passed: requested render resolution reaches the live canvas",
+          "passed: viewport picking selects the canonical member and close-up geometry remains editable"
+        ]
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "integrated",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "3918d97e04579544e8fb4af10f51c752504cd746098b700eff7a023b5a09e701",
+        "actor": "Codex visual reviewer",
+        "summary": "Accepted the complete interactive perspective slice after current precision, interaction, persistence, performance and six-view visual verification.",
+        "at": "2026-12-05T08:30:53.937Z",
+        "details": [
+          "Current source bc3c4c2b2605341953f87ff5566a2e2c9dc7f424bcc6757454515c3bf303cc7f: 42 App unit, 11 browser and 404 Framework cases passed.",
+          "Individually reviewed Taipei overview, spire and facade plus bridge overview, mast and stay/deck captures. The subsequent config-format-only run passed all six unchanged visual baselines without updates.",
+          "Actual render resolution 2; finite analytic/chord/loft source-space tests and affected-entity work-count tests passed. Public-source dimensions and estimated reconstruction profiles remain explicitly distinguished.",
+          "Task 7 accepted; later BIM roadmap stages remain open. Not an as-built or universal alias-free certification."
         ]
       }
     ],
@@ -604,7 +816,31 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "aa34f12c33794764d27dff9b582d84d14707e965334ec2e60ce2575b6d64b9e4"
+        "revision": "5b53a6291cc3efd12cf3b505863addce7c20a02abd70ea911949c27288374da8"
+      },
+      {
+        "nodeId": "renderer",
+        "revision": "bc3c4c2b2605341953f87ff5566a2e2c9dc7f424bcc6757454515c3bf303cc7f"
+      },
+      {
+        "nodeId": "commands",
+        "revision": "bc3c4c2b2605341953f87ff5566a2e2c9dc7f424bcc6757454515c3bf303cc7f"
+      },
+      {
+        "nodeId": "projection",
+        "revision": "bc3c4c2b2605341953f87ff5566a2e2c9dc7f424bcc6757454515c3bf303cc7f"
+      },
+      {
+        "nodeId": "storage",
+        "revision": "bc3c4c2b2605341953f87ff5566a2e2c9dc7f424bcc6757454515c3bf303cc7f"
+      },
+      {
+        "nodeId": "demos",
+        "revision": "bc3c4c2b2605341953f87ff5566a2e2c9dc7f424bcc6757454515c3bf303cc7f"
+      },
+      {
+        "nodeId": "visual",
+        "revision": "bc3c4c2b2605341953f87ff5566a2e2c9dc7f424bcc6757454515c3bf303cc7f"
       }
     ],
     "warnings": []

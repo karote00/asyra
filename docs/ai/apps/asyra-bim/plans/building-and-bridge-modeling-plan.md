@@ -1,6 +1,7 @@
 # Building and Bridge Modeling Plan
 
-Status: proposed product roadmap; production implementation has not started.
+Status: active roadmap; Task 7 interactive perspective delivery is complete.
+Later M1 typologies and M2-M4 remain open.
 Date: 2026-12-05.
 Planning base: `origin/main` at `baa04fde032b5c2fb3330e3a0e61d3173689874f`.
 Plan coordinator and closeout owner: the coordinating agent in the Asyra BIM
@@ -322,8 +323,9 @@ family/dependency schema, durable local storage protocol, reference performance
 hardware and later IFC subset. Resolve them in Task 1 or their explicitly
 blocked later task; do not fill gaps with unreviewed production code.
 
-Current delivery is this roadmap and navigation indexes. No BIM runtime, Flow
-admission, geometry proof, performance result or product acceptance is claimed.
+The original planning delivery contained only the roadmap and navigation indexes.
+The authorized implementation checkpoints and Task 7 below supersede that initial
+delivery state without closing the remaining roadmap.
 
 ## Authorized implementation extension - 2026-12-05
 
@@ -379,3 +381,68 @@ No Framework changes, new third-party packages, releases or deployments. Complet
 all App tests/build/lint, naming, Flow admission/evidence, security audit, generated
 configuration, source-space demo tests and synchronized E2E/visual review before
 push. Do not close this task or push an incomplete interactive slice.
+
+#### Task 7 iteration review - normal-caller evidence
+
+The browser cases disproved assumptions at three boundaries: publication target
+IDs are not always property IDs, a sealed Core composition cannot unregister an
+individual Feature during teardown, and RenderAdapter discards `resolution`.
+The publication regression now passes using payload property IDs and the public
+owner lookup. Atomic edit/history/reopen, invalid-file preservation, captured-save
+revision and quota-failure tests pass. The next bounded iteration replaces the
+initial teardown approach with App subscription cleanup followed by Core-owned
+reset; `awaited teardown retires APIs` is its focused normal-caller gate.
+
+The storage owner now prepares under an incremental model budget; keep narrowing
+of admitted records across that generator and prove count rejection before shape
+work. Projection refresh uses paged child IDs rather than a full computed snapshot
+followed by duplicate reads. The corresponding permanent work-count tests are
+required before broader browser reruns. Scope remains these App owners and tests.
+
+Visual acceptance is explicitly blocked on the Render initialization handoff.
+A Framework scope extension was requested; no Framework edit is authorized by
+this replan itself. Independently complete App cases and source-space proofs.
+After that decision, run the exact rendering regression and inspect fresh overview,
+facade, mast, stay and spire captures. Do not accept stale screenshots or inflate
+cable geometry to conceal undersampling. The reviewed owner boundaries, revised
+sequence and frozen gates agree; this replaces the earlier teardown/resolution
+assumptions without expanding the unrelated discovery scope.
+
+#### Task 7 approved scope extension - renderer initialization
+
+The user explicitly approved fixing Framework initialization parameter forwarding
+and its formal regressions. Add only `packages/render/src/renderer.ts`,
+`packages/render/src/render.ts`, their adapter tests, and directly relevant Render
+contract documentation to the mutation scope. The matching Flow owner is
+`renderer`. Gates are test-first reproduction, Render tests, existing Preset
+spatial engine/query tests, relevant package builds/lint, and the App's live-canvas
+resolution plus visual cases. The rest of the prior Framework exclusion remains.
+
+#### Task 7 delivery result - 2026-12-05
+
+Completed interactive authoring, atomic Undo/Redo, strict local save/reopen and
+file exchange, lifecycle retirement, and both editable exterior reconstructions.
+The Render resolution handoff now reaches the engine and rejects invalid values.
+All seven Flow owner checks pass on the same source; six fresh overview/detail
+captures and their regression baselines were individually inspected. The manual
+integration observation records this bounded acceptance, not whole-roadmap closure.
+
+Validation: 42 App unit cases (including 17 geometry cases), 11 Chrome browser
+cases, 298 Render cases, 43 spatial cases and 63 ordinary Pixi cases passed.
+The separate retained-hierarchy/shared-program GPU experiments are outside this
+initialization change and are not selected by the delivery producer. App/Render
+builds, naming, generated configuration and scoped lint passed (two existing
+Render console warnings). The dependency audit passed with recorded transitive
+findings and no direct-dependency blockers.
+
+The 1000-member normal-command measurement created members in 96.3 ms and applied
+one pose edit in 2.4 ms, reading one affected member and rebuilding no geometry.
+These are local Chrome software-WebGL measurements, not cross-device guarantees.
+Both camera cases performed 100 updates without geometry builds or document
+writes. Precision is bounded by the admitted analytic/chord/loft contracts;
+reconstruction dimensions retain their explicit public-source/estimate labels.
+The six visual cases cover the reviewed views, not every possible zoom or display.
+
+Reproduce evidence with the App verification commands in its README. The complete
+BIM roadmap remains active for orthographic views, hosted relationships, broader
+typologies and IFC; none is implied by this delivery.

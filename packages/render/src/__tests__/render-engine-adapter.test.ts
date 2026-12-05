@@ -468,3 +468,60 @@ it('resolves registered projection identity independently of display labels', as
   expect(render.getElementIdAtClientPos({ x: 1, y: 1 })).toBe('visual-b')
   render.dispose()
 })
+
+describe('requested render resolution handoff', () => {
+  it.each([undefined, 1, 2])(
+    'forwards %s through the normal adapter to its engine',
+    async (resolution) => {
+      const engine = new RecordingRenderEngine({ name: 'resolution-recording' })
+      const initialize = engine.initialize.bind(engine)
+
+      engine.initialize = vi.fn(initialize)
+      const runtime = new Render({ engine })
+      const adapter = new RenderAdapter(runtime)
+      const host = document.createElement('div')
+
+      try {
+        await adapter.init(host, {
+          width: 200,
+          height: 100,
+          backgroundColor: 0,
+          ...(resolution === undefined ? {} : { resolution })
+        })
+        expect(engine.initialize).toHaveBeenCalledWith({
+          host,
+          width: 200,
+          height: 100,
+          backgroundColor: 0,
+          ...(resolution === undefined ? {} : { resolution })
+        })
+      } finally {
+        adapter.destroy()
+      }
+    }
+  )
+
+  it.each([0, -1, NaN, Infinity])(
+    'rejects invalid resolution %s before engine initialization',
+    async (resolution) => {
+      const engine = new RecordingRenderEngine({ name: 'resolution-recording' })
+
+      engine.initialize = vi.fn(engine.initialize.bind(engine))
+      const runtime = new Render({ engine }),
+        adapter = new RenderAdapter(runtime)
+
+      try {
+        await expect(
+          adapter.init(document.createElement('div'), {
+            width: 200,
+            height: 100,
+            resolution
+          })
+        ).rejects.toThrow(/resolution/i)
+        expect(engine.initialize).not.toHaveBeenCalled()
+      } finally {
+        adapter.destroy()
+      }
+    }
+  )
+})

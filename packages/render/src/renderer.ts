@@ -28,11 +28,14 @@ export class RenderAdapter implements IRenderer {
     this.initializationPending = true
 
     try {
+      const resolutionArgument: [] | [number] =
+        options.resolution === undefined ? [] : [options.resolution]
       const app = await this.runtime.init(
         options.width,
         options.height,
         options.backgroundColor || 0x000000,
-        container
+        container,
+        ...resolutionArgument
       )
 
       if (this.destroyRequested) {

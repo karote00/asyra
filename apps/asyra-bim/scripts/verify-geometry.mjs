@@ -43,6 +43,7 @@ for (const name of paths) {
 
 for (const name of [
   'apps/asyra-bim/vitest.config.ts',
+  'apps/asyra-bim/src/domain/member.ts',
   'apps/asyra-bim/scripts/verify-geometry.mjs',
   'docs/ai/apps/asyra-bim/specs/modeling.md',
   'packages/preset/src/spatial/spatial-contract.ts',
