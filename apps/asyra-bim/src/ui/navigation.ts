@@ -1,6 +1,6 @@
 import { keyMap } from '@asyra/core'
 import { InputType, type RawInputEvent } from '@asyra/utils'
-import type { ModelRuntime } from '../init/runtime.js'
+import { type ModelRuntime } from '../init/runtime.js'
 
 export type NavigationMode = 'select' | 'pan' | 'orbit'
 
@@ -16,6 +16,8 @@ export function bindNavigation(
   const releases: (() => void)[] = []
   let mode: NavigationMode = 'orbit',
     space = false
+  let pointer: { x: number; y: number } | null = null
+  let hoverFrame: number | undefined
   let drag:
     | {
         id: number
@@ -26,6 +28,8 @@ export function bindNavigation(
         moved: boolean
         kind: NavigationMode
         select: boolean
+        toggle: boolean
+        additive: boolean
       }
     | undefined
 
@@ -43,9 +47,12 @@ export function bindNavigation(
     const id = drag?.id
 
     drag = undefined
+    runtime.actions.marquee(null)
     if (id !== undefined && host.hasPointerCapture(id)) {
       host.releasePointerCapture(id)
     }
+
+    refreshHover()
   }
 
   const setMode = (value: NavigationMode) => {
@@ -55,24 +62,48 @@ export function bindNavigation(
     commands.mode(value)
   }
 
-  const pick = (x: number, y: number) => {
+  const area = (x: number, y: number) => {
+    const rect = host.getBoundingClientRect()
+
+    return {
+      start: { x: (drag?.x ?? x) - rect.left, y: (drag?.y ?? y) - rect.top },
+      end: { x: x - rect.left, y: y - rect.top }
+    }
+  }
+
+  const pickId = (x: number, y: number) => {
     const hit = runtime.core.pickSpatialAtClientPoint({ x, y })
 
-    runtime.actions.select(
-      hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
-    )
+    return hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
   }
+
+  const refreshHover = () => {
+    if (!pointer || drag || hoverFrame !== undefined) {
+      return
+    }
+
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = undefined
+      if (pointer && !drag) {
+        runtime.actions.hover(pickId(pointer.x, pointer.y))
+      }
+    })
+  }
+
+  releases.push(runtime.core.subscribeToFrameComplete(refreshHover))
+  releases.push(() => {
+    pointer = null
+    if (hoverFrame !== undefined) {
+      cancelAnimationFrame(hoverFrame)
+    }
+
+    hoverFrame = undefined
+  })
 
   listen(host, 'pointerdown', (event) => {
     const e = event as PointerEvent
 
-    if (
-      drag ||
-      ![0, 1, 2].includes(e.button) ||
-      e.ctrlKey ||
-      e.metaKey ||
-      e.altKey
-    ) {
+    if (drag || ![0, 1, 2].includes(e.button) || e.altKey) {
       return
     }
 
@@ -84,7 +115,12 @@ export function bindNavigation(
     const heldPan = space
 
     host.focus({ preventScroll: true })
+    runtime.actions.hover(null)
     let kind = mode
+
+    if (e.ctrlKey || e.metaKey) {
+      kind = 'select'
+    }
 
     if (e.button === 1) {
       kind = e.shiftKey ? 'orbit' : 'pan'
@@ -100,14 +136,23 @@ export function bindNavigation(
       lastY: e.clientY,
       moved: false,
       kind,
-      select: e.button === 0 && !e.shiftKey && !space && mode !== 'pan'
+      select: e.button === 0 && !heldPan && mode !== 'pan',
+      toggle: e.ctrlKey || e.metaKey || e.shiftKey,
+      additive: e.ctrlKey || e.metaKey
     }
     host.setPointerCapture(e.pointerId)
   })
   listen(host, 'pointermove', (event) => {
     const e = event as PointerEvent
 
-    if (!drag || e.pointerId !== drag.id) {
+    pointer = { x: e.clientX, y: e.clientY }
+    if (!drag) {
+      refreshHover()
+
+      return
+    }
+
+    if (e.pointerId !== drag.id) {
       return
     }
 
@@ -119,7 +164,9 @@ export function bindNavigation(
     const dx = e.clientX - drag.lastX,
       dy = e.clientY - drag.lastY
 
-    if (drag.kind === 'pan') {
+    if (drag.kind === 'select') {
+      runtime.actions.marquee(area(e.clientX, e.clientY))
+    } else if (drag.kind === 'pan') {
       runtime.actions.pan(dx, dy)
     } else if (drag.kind === 'orbit') {
       runtime.actions.orbit(-dx * 0.006, dy * 0.006)
@@ -136,14 +183,26 @@ export function bindNavigation(
     }
 
     if (!drag.moved && drag.select) {
-      pick(e.clientX, e.clientY)
+      runtime.actions.select(pickId(e.clientX, e.clientY), {
+        toggle: drag.toggle
+      })
+    }
+
+    if (drag.moved && drag.kind === 'select') {
+      runtime.actions.selectArea(area(e.clientX, e.clientY), drag.additive)
     }
 
     cancel()
   })
+  listen(host, 'pointerleave', () => {
+    pointer = null
+    runtime.actions.hover(null)
+  })
   for (const name of ['pointercancel', 'lostpointercapture']) {
     listen(host, name, (event) => {
       if ((event as PointerEvent).pointerId === drag?.id) {
+        pointer = null
+        runtime.actions.hover(null)
         cancel()
       }
     })
@@ -151,11 +210,15 @@ export function bindNavigation(
 
   listen(host, 'contextmenu', (e) => e.preventDefault())
   listen(window, 'blur', () => {
+    pointer = null
     space = false
+    runtime.actions.hover(null)
     cancel()
   })
   listen(document, 'visibilitychange', () => {
     if (document.hidden) {
+      pointer = null
+      runtime.actions.hover(null)
       space = false
       cancel()
     }
@@ -209,6 +272,7 @@ export function bindNavigation(
     'KeyY',
     'KeyD',
     'KeyS',
+    'KeyA',
     'Delete',
     'Backspace',
     'Escape',
@@ -271,7 +335,9 @@ export function bindNavigation(
             }
 
             if (primary) {
-              if (code === 'KeyZ') {
+              if (code === 'KeyA' && !m.shift) {
+                commands.invoke('select-all')
+              } else if (code === 'KeyZ') {
                 commands.invoke(m.shift ? 'redo' : 'undo')
               } else if (code === 'KeyY' && m.ctrl && !m.shift) {
                 commands.invoke('redo')

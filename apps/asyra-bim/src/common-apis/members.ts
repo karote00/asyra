@@ -73,9 +73,6 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
           workspace
         )
       })
-      prepared.forEach((receipt, i) =>
-        model.prepared.set(identities[i].element, receipt)
-      )
 
       return Object.freeze(identities.map((value) => value.element))
     },
@@ -124,15 +121,16 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
           throw new Error('Member edit rejected')
         }
       })
-      model.prepared.set(elementId, prepared)
     },
 
-    remove(elementId: string): void {
-      if (!model.rows.has(elementId)) {
+    remove(input: string | readonly string[]): void {
+      const ids = [...new Set(typeof input === 'string' ? [input] : input)]
+
+      if (ids.some((id) => !model.rows.has(id))) {
         throw new Error('Member is no longer available')
       }
 
-      transaction(() => core.removeSubtrees([elementId]))
+      transaction(() => core.removeSubtrees(ids))
     }
   }
 }

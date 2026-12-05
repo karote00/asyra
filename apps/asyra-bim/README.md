@@ -89,3 +89,20 @@ its antialiasing and resolution cap. Maximum admission is 10000 members and
 The performance proof uses a 1000-member normal-command workload, affected-ID and
 coordinate-read counts, and zero geometry work on camera updates. It is not a
 claim about untested hardware or arbitrarily large projects.
+
+Editor selection uses the Core channel across Scene Tree and canvas. Meta/Ctrl
+click toggles, Shift tree click extends the visible range, V then drag selects
+intersecting projected bounds (including occluded members), and Mod+A selects all.
+Shift canvas click toggles while Shift drag pans. Blue bounds identify selection;
+amber bounds identify hover. F frames the whole selection. Duplicate/Delete apply
+to the selection in one undoable transaction. Multi-selection exposes bulk actions
+without editing an arbitrary member's properties. These transient interactions do
+not trigger autosave. Permanent selection tests include a 1000-member feedback
+latency budget in local Chrome software WebGL, not a cross-device FPS guarantee.
+
+The declared-capacity browser test covers 10,000 members, automatic persistence,
+reopening, and actual draw/upload counts during camera frames. The default browser
+uses SwiftShader. Run `MODEL_HARDWARE_RENDER=1 yarn workspace
+@asyra/asyra-bim test:e2e e2e/capacity.spec.ts` to use the browser's default graphics
+backend; inspect the attached renderer string before interpreting GPU timings.
+This opt-in does not itself guarantee hardware acceleration.

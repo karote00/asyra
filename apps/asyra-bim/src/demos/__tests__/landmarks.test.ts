@@ -46,7 +46,8 @@ describe('attributed editable landmark reconstruction', () => {
     (_, generate) => {
       const started = performance.now(),
         owner = new GeometryPreparation()
-      const prepared = generate().map((m) => owner.prepare(m))
+      const members = generate()
+      const prepared = members.map((m) => owner.prepare(m))
 
       assertModelBudget(prepared)
       expect(performance.now() - started).toBeLessThan(10000)
@@ -54,7 +55,15 @@ describe('attributed editable landmark reconstruction', () => {
         expect(p.shape.positions.every(Number.isFinite)).toBe(true)
       }
 
-      expect(owner.builds).toBe(prepared.length)
+      const uniqueGeometry = new Set(
+        members.map((member) => JSON.stringify(member.geometry))
+      )
+
+      expect(owner.builds).toBe(uniqueGeometry.size)
+      expect(new Set(prepared.map((receipt) => receipt.shape)).size).toBe(
+        uniqueGeometry.size
+      )
+      expect(owner.retainedBytes).toBeLessThanOrEqual(32 * 1024 * 1024)
     }
   )
   it('aligns a round member to either direction without an invalid quaternion', () => {

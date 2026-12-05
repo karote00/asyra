@@ -22,7 +22,7 @@
     "docs/public/learn/validation-load-migration.md": "0260803844ed85dce2a9219ce025b10fde12c0fca2ad4753a31081871f97d67f",
     "docs/public/reference/packages/ai-agent-runtime.md": "d3055c70289126e85af568ed4ed8e21d895f5a6d95c6b0e6ca986948554dc995",
     "docs/public/reference/packages/collaboration.md": "d89bff16e1372b77541c570df2d78a8ec84f4159d0e20f3919e77bc44b621cd5",
-    "docs/public/reference/packages/core.md": "e2ddd1a4890f404a6e3717d4b7977e5925a2880c073fa60db037f13ac0b3452e",
+    "docs/public/reference/packages/core.md": "2978f9cb2ef73879b099688f11a2068f353cba916ddf31e3412050f96e06e03a",
     "docs/public/reference/packages/design-system.md": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
     "docs/public/reference/packages/factory.md": "f3135c07050bec8d0c4949166149dff46755e6c4daf7254480044ed3ac6d77a2",
     "docs/public/reference/packages/feature-system.md": "e98668c82c70f2b02bff074d5ee05ab5c97c058fe439e7debb967b18ecc09e1a",
@@ -33,7 +33,7 @@
     "docs/public/reference/packages/reactive-events.md": "534d53e7eae5e7f38ddbf2977688a63af2857553e1246ef4f77d5b9eb40df275",
     "docs/public/reference/packages/render-engine-pixi.md": "bda603adab842985f9e6e646ac357c9b582ab61bb480eb773b3980e77ed74c4d",
     "docs/public/reference/packages/render-engine.md": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",
-    "docs/public/reference/packages/render.md": "e4807f6fa74a3d2c30baecf2371ab34ccea22a40671ca1a0757777ae1afb4fa8",
+    "docs/public/reference/packages/render.md": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
     "docs/public/reference/packages/scene-tree.md": "4f8bc35fd5435934068a2ed81aa578f788edb6d866b2495cf83ba852deb74231",
     "docs/public/reference/packages/selection.md": "16deb78d1dcc80cae96cc3bb423c893eac7249d3fc833d1b1b41371622b42916",
     "docs/public/reference/packages/system-context.md": "1a44b5d648932ba135940c17f0a9b9a78e2035363b74c055d5f2b9eb1d78f2d7",
@@ -109,7 +109,7 @@
     "skills/asyra-skill/references/docs/public/learn/validation-load-migration.md": "cc65486ba6f67b868e784b3b0a9a87778c5bb754b42340ce444d18218d8c2171",
     "skills/asyra-skill/references/docs/public/reference/packages/ai-agent-runtime.md": "9af348bdfe39aac9cb2912c6640337bc45a357088d12737860c1f011d5b05d3b",
     "skills/asyra-skill/references/docs/public/reference/packages/collaboration.md": "08bcc096ab95430580ae3a7ec71821e783c683c0fb932921e3a3264a8a1bc69c",
-    "skills/asyra-skill/references/docs/public/reference/packages/core.md": "0de613a427ad8f354df7be555fe1fb5d83d4087e519351ea49480ca095a725dd",
+    "skills/asyra-skill/references/docs/public/reference/packages/core.md": "b6cd73d0c81a4501ca5d6427f66da21894f7c85f124244ea2f47e5a9b5953e98",
     "skills/asyra-skill/references/docs/public/reference/packages/design-system.md": "8236956cee21acbb0badf98c5de08f39b59fd3a5eff5f402a09746bed39d60d5",
     "skills/asyra-skill/references/docs/public/reference/packages/factory.md": "63c740c104a81b80c9c6f5945023320166ab5ba5bdb3dc887a57d7eaf562cac5",
     "skills/asyra-skill/references/docs/public/reference/packages/feature-system.md": "6cd2b462375e64959bd8946a3bd270282fb0363e93fbec7f4bf82af84a1fdfa5",
@@ -120,7 +120,7 @@
     "skills/asyra-skill/references/docs/public/reference/packages/reactive-events.md": "5cbacb6835f61b99d2a6af251ec8fbe781e3f42df23a9d6b8a004c5f528e7735",
     "skills/asyra-skill/references/docs/public/reference/packages/render-engine-pixi.md": "97fb00b0a5d33997f6df173b2f4e91de6cbfa6b0d9087e1c0fe64413b91e3e18",
     "skills/asyra-skill/references/docs/public/reference/packages/render-engine.md": "6e1018dbe4abc512cd28b7c36281d54e00b57a232dcbf9f0c5d3ce3369b931f2",
-    "skills/asyra-skill/references/docs/public/reference/packages/render.md": "0d40858d8893923d7832535abd2f8bbc266063a9737f60a65eb1e8602fc6ce06",
+    "skills/asyra-skill/references/docs/public/reference/packages/render.md": "fbd097187ba61abb7a00485af6f544090f7efb8473b2fd78c90c8aba445b985a",
     "skills/asyra-skill/references/docs/public/reference/packages/scene-tree.md": "959aab4971bebddd262f45018b3ca58fc4c8a73c1030999ff2d08ef4c46a4e5e",
     "skills/asyra-skill/references/docs/public/reference/packages/selection.md": "0e4e4239e34c42456d455a557aff74d62996de9dce2240f2c971f0ebb85759fb",
     "skills/asyra-skill/references/docs/public/reference/packages/system-context.md": "d9cce671c226daf2df6a1bb6c7b4b763492e5dd5ac259b2f94f9ae9e24d12db9",
@@ -143,5 +143,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "03ab817b6d60f4304b47f4cad1e904073979958b09295ec082eebf8ee2355a3e"
+  "contentDigest": "2c7f52f554bf81ffdcd71b55afe657ecdd8d4e1bb10c6ec7579bc8606e835efe"
 }

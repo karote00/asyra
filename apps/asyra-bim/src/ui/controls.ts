@@ -34,8 +34,8 @@ export function tool(
   shortcut = '',
   extra = ''
 ) {
-  return `<button type="button" id="${id}" aria-label="${label}" title="${label}${shortcut ? ` (${shortcut})` : ''}" class="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-transparent p-0 hover:bg-hover aria-pressed:bg-selected aria-pressed:text-accent ${extra}">${icon(name)}</button>`
+  return `<button type="button" id="${id}" aria-label="${label}" title="${label}${shortcut ? ` (${shortcut})` : ''}" class="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-transparent p-0 hover:bg-hover data-[hovered=true]:bg-hover aria-pressed:bg-selected aria-pressed:text-accent ${extra}">${icon(name)}</button>`
 }
 
 export const rowClasses =
-  'member flex w-full min-w-0 items-center gap-2 rounded-none border-0 px-3 py-2 text-left text-[12px] hover:bg-hover aria-pressed:bg-selected aria-pressed:text-accent focus-visible:-outline-offset-2'
+  'member flex w-full min-w-0 items-center gap-2 rounded-none border-0 px-3 py-2 text-left text-[12px] hover:bg-hover data-[hovered=true]:bg-hover aria-pressed:bg-selected aria-pressed:text-accent focus-visible:-outline-offset-2'

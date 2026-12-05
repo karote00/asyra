@@ -782,3 +782,97 @@ server topology or performance fixture for every product. The documentation slic
 preserves this adaptation principle. Existing runtime differences remain open and
 the speculative Render subscription test remains unimplemented evidence, not an
 approved capability. No runtime mutation follows merely from writing this review.
+
+Task 10 resumed after Task 12 delivery (`0e791b358`). Renderer step execution:
+Design's state-observer bindings schedule Render directly; Core's custom layer
+facade has no equivalent source subscription. Add an optional layer-owned
+`subscribe(changed)` binding at the existing Render registration boundary. It
+returns cleanup, binds once, and can only request a frame while registered.
+Retire it before unregister/reset/disposal and preserve existing layer ordering,
+demand coalescing and failure reporting. The existing two permanent regression
+cases fail before implementation (missing subscription and reset cleanup).
+Validate lifecycle, rollback and unchanged scheduling in Render's formal suite.
+This is the previously scoped renderer step, not a product-command dispatcher.
+Then bind BIM projection state to it and use Core's existing frame-completion
+observer for input-owned hover reevaluation; do not add a second render clock.
+
+Task 10 projection step revision: shared-channel observation alone does not supply
+Design's immediate applied scene handoff. The retained direct canonical rename
+case still reads the old projection before the next command; do not patch command
+callers with flushes. Expose the existing applied Scene Tree stream through Core,
+filtered by its Scene Tree projection owner and guarded by Core lifetime. This
+facade is the only additional implementation boundary (`packages/core/src/core.ts`
+and its app-runtime facade tests). Properties keep the existing registered batch
+observer and canonical local-computed projection. Selection uses its existing
+channel observer; Render observes projection notifications. Validate direct writes,
+foreign-owner isolation, release, ordinary commands, replay, load and work counts.
+
+Task 10 state-driven slice evidence: Core 305, Render 302, Preset 439, App 49
+unit tests and the complete 33-case browser run pass; 19 precision cases pass.
+The scoped source-bound flow reports all current criteria passed. This closes
+this handoff correction, not the larger-capacity requirement. A 1,000-member
+ordinary create/edit sequence measured 114 ms / 9.5 ms, one affected read and zero
+geometry builds for a pose change. Next storage/capacity owner step exercises the
+existing advertised 10,000-member limit through ordinary creation, autosave and
+reopen. Retain failure and actual bytes/latency before changing storage or limits;
+no 40,000-member or hardware FPS acceptance is inferred.
+
+Task 10 actual-driver correction: the declared 10,000-member fixture reopens a
+4,291,498-character document, but camera frames take 97-151 ms in SwiftShader.
+The installed Three WebGLRenderer calls scene.updateMatrixWorld whenever the root
+allows automatic updates. A permanent normal-driver-handoff regression measures
+2,000 mesh updates for 1,000 unchanged meshes on a camera-only frame. The spatial
+engine already owns explicit dirty hierarchy/matrix synchronization; give it sole
+root-matrix ownership and preserve screen viewport transforms. Scope remains the
+renderer step's Three engine/query tests. Prove ordinary/changed world transforms,
+queries, screen viewport, lighting and actual browser frames before advancement.
+
+The same retained driver regression identified a second whole-scene traversal in
+TransmissionCapture before checking whether a transmission pass exists. Include
+that direct renderer consumer in the same correction: respect the root's declared
+matrix-update ownership, preserving standalone auto-updated capture behavior.
+The first correction reduced 2,000 unchanged mesh updates to 1,000; this handoff
+must reach zero before another large-scene timing run.
+
+Task 10 opaque rendering step: actual-driver matrix reuse now passes all 440
+Preset tests, but 10,000-member camera frames still take 119-145 ms in SwiftShader.
+The next retained regression finds 1,000 independently submitted opaque meshes
+for 1,000 identical admitted solids. Transfer Design's bounded-partition concept
+inside the existing Three renderer, without changing canonical/App identities.
+Partition eligible opaque ordinary meshes in blocks of at most 128; preserve
+material ordering and borrow geometry/material only within live object ownership.
+Leave explicit instancing/LoD, transparency, optical/surface/environment effects,
+non-default render ordering and reflected transforms on their existing paths.
+Camera frames must not rewrite instance matrices; one member change touches only
+its partition. Bounds/picking use original logical objects and full geometry.
+Dispose only owned instance buffers, never borrowed geometry/material. Prove
+normal submissions, matrix counts, pose/material/visibility/removal invalidation,
+logical hit identity, resource release and unchanged visual cases before measuring
+browser frames. This is retained renderer state, not a new App batching API.
+
+Task 10 retained-batch evidence: all 442 Preset tests pass. At the declared
+10,000-member capacity, the actual Apple M3 Max Metal backend creates the document
+in 940 ms and reopens 4,291,498 stored characters. Twelve camera frames report
+960 draw calls, zero buffer uploads, canonical reads, geometry builds or document
+revisions; steady samples are 14-18 ms at 1440 by 960, DPR 1. SwiftShader remains
+slower despite the reduced work. These results do not establish 40,000-member
+capacity or 80 FPS. Final same-source interaction and visual regression remains
+required before closing this slice.
+
+Task 10 validated delivery: the stationary-pointer hover and replay selection
+projection failures are resolved. Final source-bound verification passes all six
+flow owners: 49 App unit, 34 browser, 15 Core facade/reset, 302 Render, 62 spatial
+and 63 Pixi handoff cases. Full Core (305) and Preset (442) suites also pass;
+geometry verification passes 19 cases. Build, typecheck, naming (18), scoped lint
+(no errors), public documentation and Skill bundle checks pass. The bundle suite
+passes 28 cases with its existing installer case skipped. Dependency audit passes
+with recorded transitive findings and no direct blockers.
+
+Reviewed current captures for hover, aggregate selection, both landmark details
+and surfaces, responsive panels and light/dark layouts. The final hardware
+capacity rerun creates 10,000 members in 894 ms; steady camera samples are
+12.4-18.4 ms, with 80 draws/frame and zero geometry buffer uploads, canonical
+reads, geometry builds or document revisions. The supported capacity remains
+10,000 members subject to existing triangle/storage limits; no 40,000-member or
+80 FPS certification is made. This closes the bounded editor correction, not the
+whole BIM roadmap, other Apps' adoption, or independent Skill efficacy evaluation.

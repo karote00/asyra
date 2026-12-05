@@ -243,8 +243,9 @@ without rereading coordinate arrays. The permanent test instruments actual sourc
 coordinate reads; shape identity alone is insufficient evidence. Geometry identity
 ignores object field order and includes all semantic values. Full document refresh
 uses Core's child-ID enumeration once, not a full computed snapshot followed by
-another per-member read. Public commands settle pending canonical publications
-before the next command consumes a projection.
+another per-member read. Applied scene changes update the projection before the next command consumes it;
+registered property observers resolve owners and project computed values. Public
+commands do not flush presentation, and publications drive automatic storage only.
 
 The six permanent visual baselines cover both overviews, Taipei's spire and facade
 step, and Danjiang's mast and cable/deck detail. They use the real App, include its
@@ -273,3 +274,38 @@ document publication immediately captures its Core snapshot and revision, then
 writes in order. The storage owner retains the queue and acknowledgement, not UI.
 No debounce, no camera/selection writes, no Save button. Startup restores the last
 successful local document; errors remain visible and retry uses the same owner.
+
+## Editor selection and feedback
+
+Core's registered model selection channel owns an ordered set. The UI projects
+that set and exposes single-member fields only when exactly one member is selected.
+Plain clicks replace, Meta/Ctrl clicks toggle, and Shift tree clicks add the visible
+anchored range using Design's advancing-anchor convention. Canvas Shift clicks
+toggle; Shift dragging still pans. Select-tool dragging intersects projected member
+bounds, including occluded members; Meta/Ctrl makes the marquee additive. Mod+A
+selects visible tree rows when tree-focused, otherwise all members. Editable fields
+retain native shortcuts. Escape and plain blank clicks clear selection.
+
+A registered Core overlay projects world bounding boxes through the public spatial
+facade. Blue indicates selected members, amber indicates hover; selection takes
+precedence. The overlay never intercepts picking. Hover, selection and marquee are
+transient and do not save or enter history. Camera/resize update the feedback;
+member geometry/pose changes update its derived bounds. Bulk duplicate and delete
+consume the complete set and each create one Undo operation. Focus frames the set.
+
+
+Multi-selection feedback uses one aggregate world-bounds box. Selection or member
+changes invalidate its retained union; camera, hover and viewport resize only
+reproject it. Tree rows mount within a bounded visible window plus overscan; the
+filtered identity order, including unmounted rows, owns range and keyboard
+selection. Spatial projection queries read the rendered scene. Browser fixtures
+must settle the scheduled frame after programmatic camera changes before using
+projected coordinates as pointer targets; storage acknowledgement is independent.
+
+
+Render binds SpatialLayer and feedback source subscriptions. These observers mark
+pending presentation work and request Render-owned scheduling; no artificial
+frame counter is stored in System Context. Selection-channel and hover-state
+observers update feedback independently of the originating action. The input
+controller uses Core frame completion to repick a stationary pointer, with no
+second render loop and no persistence dependency.

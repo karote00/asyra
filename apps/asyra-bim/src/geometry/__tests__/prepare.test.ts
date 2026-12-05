@@ -98,3 +98,53 @@ it('retains admitted shape receipts so downstream pose projections do not reread
   expect(coordinateReads).toBe(0)
   expect(descriptor.kind === 'mesh' && descriptor.shape).toBe(receipt.shape)
 })
+
+it('prepares identical members once while preserving exact geometry', () => {
+  const owner = new GeometryPreparation()
+  const started = performance.now()
+  const receipts = Array.from({ length: 1000 }, (_, i) =>
+    owner.prepare({
+      ...defaultMember,
+      position: [i, 0, 0],
+      name: `Member ${i}`
+    })
+  )
+  const elapsedMs = performance.now() - started
+
+  console.info(
+    JSON.stringify({
+      workload: 'identical-member-preparation',
+      members: 1000,
+      builds: owner.builds,
+      elapsedMs
+    })
+  )
+  expect(
+    receipts.every(
+      (receipt) =>
+        JSON.stringify(receipt.shape) === JSON.stringify(receipts[0].shape)
+    )
+  ).toBe(true)
+  expect(owner.builds).toBe(1)
+  expect(new Set(receipts.map((receipt) => receipt.shape)).size).toBe(1)
+})
+
+it('bounds retained shape payloads and rejects reuse after disposal', () => {
+  const owner = new GeometryPreparation(2500)
+  const first = owner.prepare(defaultMember)
+  const changed = {
+    ...defaultMember,
+    geometry: { ...defaultMember.geometry, height: 8 }
+  }
+
+  owner.prepare(changed)
+  expect(owner.retainedBytes).toBeLessThanOrEqual(2500)
+  const rebuilt = owner.prepare(defaultMember)
+
+  expect(rebuilt.shape).toEqual(first.shape)
+  expect(rebuilt.shape).not.toBe(first.shape)
+  expect(owner.builds).toBe(3)
+  owner.dispose()
+  expect(owner.retainedBytes).toBe(0)
+  expect(() => owner.prepare(defaultMember)).toThrow('disposed')
+})

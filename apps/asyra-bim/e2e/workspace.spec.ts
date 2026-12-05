@@ -209,6 +209,16 @@ test('navigation shortcuts share commands and protect field editing', async ({
   await expect(page.locator('#count')).toHaveText('2')
   await page.keyboard.press('Control+z')
   await expect(page.locator('#count')).toHaveText('1')
+  expect(
+    await page.evaluate(() => ({
+      canonical: [
+        ...(window.modelStudio.core
+          .getSelection('model-members')
+          ?.getSelectedIds() ?? [])
+      ],
+      projected: window.modelStudio.core.getUIProperty('model.selected-ids')
+    }))
+  ).toEqual({ canonical: [], projected: [] })
   await page.keyboard.press('Control+Shift+z')
   await expect(page.locator('#count')).toHaveText('2')
   await page.keyboard.press('h')

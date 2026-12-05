@@ -18,7 +18,10 @@ export default defineConfig({
     channel: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ? undefined : 'chrome',
     launchOptions: {
       executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-      args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+      args:
+        process.env.MODEL_HARDWARE_RENDER === '1'
+          ? []
+          : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
     },
     screenshot: 'only-on-failure'
   }

@@ -29,21 +29,25 @@ const scopes = {
   commands: [
     'normal member editing',
     'consecutive public commands',
-    'awaited teardown'
+    'awaited teardown',
+    'editor selection bulk'
   ],
   projection: [
     'selection updates',
     '1000-member',
     'camera work budget',
     'viewport picking',
-    'navigation'
+    'navigation',
+    'editor selection',
+    'declared model capacity'
   ],
   storage: [
     'normal member editing',
     'invalid files',
     'captured saves',
     'autosave',
-    'camera work budget'
+    'camera work budget',
+    'declared model capacity'
   ],
   demos: ['camera work budget'],
   visual: [
@@ -51,7 +55,8 @@ const scopes = {
     'render resolution',
     'viewport picking',
     'responsive workspace',
-    'responsive property errors'
+    'responsive property errors',
+    'editor selection'
   ]
 }
 
@@ -84,9 +89,21 @@ const fingerprint = () => {
   for (const file of [
     'docs/ai/apps/asyra-bim/specs/modeling.md',
     'packages/render/src/render.ts',
+    'packages/render/src/types/render-layer.ts',
+    'packages/render/src/__tests__/state-driven-layers.test.ts',
+    'packages/core/src/core.ts',
+    'packages/core/src/__tests__/app-runtime-facade.test.ts',
+    'packages/core/src/__tests__/core-runtime-reset.integration.test.ts',
     'packages/render/src/renderer.ts',
     'packages/render/src/__tests__/render-engine-adapter.test.ts',
-    'packages/preset/src/spatial/three-engine.ts'
+    'packages/preset/src/spatial/three-engine.ts',
+    'packages/preset/src/spatial/transmission-capture.ts',
+    'packages/preset/src/__tests__/spatial-engine.test.ts',
+    'packages/preset/src/__tests__/spatial-query.test.ts',
+    'packages/preset/src/spatial/spatial-layer.ts',
+    'packages/preset/src/__tests__/spatial-layer.test.ts',
+    'packages/preset/src/spatial/graphics.ts',
+    'packages/preset/src/__tests__/spatial-graphics.test.ts'
   ]) {
     hash.update(file).update(fs.readFileSync(path.join(root, file)))
   }
@@ -128,16 +145,27 @@ fs.writeFileSync(
   (unit.stdout ?? '') + (unit.stderr ?? '')
 )
 const frameworkChecks = [
-  { name: 'render', directory: 'packages/render', files: [], minimum: 298 },
+  {
+    name: 'core',
+    directory: 'packages/core',
+    files: [
+      'src/__tests__/app-runtime-facade.test.ts',
+      'src/__tests__/core-runtime-reset.integration.test.ts'
+    ],
+    minimum: 15
+  },
+  { name: 'render', directory: 'packages/render', files: [], minimum: 302 },
   {
     name: 'spatial',
     directory: 'packages/preset',
     files: [
       'src/__tests__/spatial-engine.test.ts',
       'src/__tests__/spatial-query.test.ts',
+      'src/__tests__/spatial-graphics.test.ts',
+      'src/__tests__/spatial-layer.test.ts',
       'src/__tests__/spatial-entries.test.ts'
     ],
-    minimum: 43
+    minimum: 62
   },
   {
     name: 'pixi',
@@ -238,7 +266,7 @@ const cases =
 const unitPassed =
   unit.status === 0 &&
   unitReport?.success === true &&
-  cases.length >= 43 &&
+  cases.length >= 49 &&
   unitReport.numTotalTests === cases.length &&
   cases.every((c) => c.status === 'passed')
 const specs = []

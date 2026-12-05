@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 82,
+  "revision": 147,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -276,7 +276,8 @@
             "parameters"
           ],
           "conditions": [
-            "Complete input and mesh preparation passes before one canonical transaction; maximum 10000 members and 2000000 triangles"
+            "Complete input and mesh preparation passes before one canonical transaction; maximum 10000 members and 2000000 triangles",
+            "Task 9 duplicate/delete operate on the full selected set in one transaction; modifier selection is document-neutral and single-member properties never edit an arbitrary multi-selected member."
           ],
           "bypasses": [
             "Failure rolls back the entire intended action"
@@ -333,7 +334,7 @@
             "Fixture-specific fallback geometry"
           ],
           "cacheDimensions": [
-            "Admitted semantic geometry per member; lifetime-bound receipt, replaced only after accepted changes"
+            "Complete admitted semantic geometry including tolerance/openings, independent of member identity/pose/material; document-owned immutable shape pool bounded to 32 MiB of numeric payload plus keys, LRU eviction, ordinary recomputation on misses and disposal with ModelProjection. Profile: 1000 identical builds took 18.50 ms before reuse."
           ],
           "implementationBoundary": [
             "apps/asyra-bim/src/geometry/"
@@ -359,8 +360,10 @@
             "views"
           ],
           "conditions": [
-            "Core shared publication identifies affected IDs; public property-owner lookup resolves Props IDs",
-            "Task 8 navigation uses registered camera actions and Core keyboard registration; pan/orbit/zoom are document-neutral and lifetime-owned"
+            "Applied Scene Tree changes reach the instance-owned Core observer before another command; registered Props batches resolve property owners and project local computed values. Publications drive durability only.",
+            "Task 8 navigation uses registered camera actions and Core keyboard registration; pan/orbit/zoom are document-neutral and lifetime-owned",
+            "Task 9 Core selection channel owns the ordered multi-selection; registered overlay consumes transient hover, selection and marquee with public spatial projection. Camera-only feedback reuses member bounds and never rebuilds geometry or saves.",
+            "Task 10 keyed model changes feed SpatialLayer incremental upserts/removals; unchanged records are not readmitted or scanned. Full submit remains explicit replacement for existing callers. Camera updates remain separate. Selection feedback retains aggregate world bounds until selection/model changes; camera, resize and hover refresh only screen feedback. Multi-selection uses one group box and unselected hover remains separate. Scene Tree mounts a bounded visible-row window; filtered canonical identity order owns keyboard/range selection independently of mounted DOM. Canvas hover is repicked after requested camera/model/viewport frames for a stationary pointer; drag, leave, blur and disposal suppress or retire the owned callback."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -378,7 +381,13 @@
           "implementationBoundary": [
             "apps/asyra-bim/src/derived-state/",
             "apps/asyra-bim/src/render-layers/",
-            "apps/asyra-bim/src/ui/"
+            "apps/asyra-bim/src/ui/",
+            "apps/asyra-bim/src/init/runtime.ts",
+            "packages/preset/src/spatial/spatial-layer.ts",
+            "packages/preset/src/__tests__/spatial-layer.test.ts",
+            "packages/core/src/core.ts",
+            "packages/core/src/__tests__/app-runtime-facade.test.ts",
+            "packages/core/src/__tests__/core-runtime-reset.integration.test.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md"
@@ -476,7 +485,8 @@
           ],
           "conditions": [
             "Declared current source and normal modeling route",
-            "Task 8 responsive UI at 390/473/768/1024/1440 px: compact scene rows, top demo buttons, no bottom bar or panel/canvas overlap; keyboard and gesture regressions pass"
+            "Task 8 responsive UI at 390/473/768/1024/1440 px: compact scene rows, top demo buttons, no bottom bar or panel/canvas overlap; keyboard and gesture regressions pass",
+            "Task 9 hover and selected bounding boxes visibly follow model/camera/resize, do not intercept picking, and clear on cancellation or removed members. Tree/canvas modifiers and marquee have permanent interaction cases."
           ],
           "bypasses": [
             "Unverified output cannot satisfy acceptance"
@@ -515,7 +525,9 @@
             "render-initialization"
           ],
           "conditions": [
-            "Explicit resolution is finite and positive; omitted resolution preserves engine defaults"
+            "Explicit resolution is finite and positive; omitted resolution preserves engine defaults",
+            "Task 9 Preset Three engine consumes targeted object/camera/hierarchy changes once. Unchanged queries do not rebuild or reparent the scene; camera-only queries do not update unaffected mesh matrices. Existing query APIs are retained.",
+            "Screen paths are consumed after paint as in 2D; immediate fill/stroke pairing is preserved without repeatedly drawing prior selection edges. Task 10 Render subscribes to registered projection-state change notifications and owns frame scheduling; no action dispatch or synthetic App frame counter. Subscriptions bind once and retire on unregister/reset/dispose. Task 10 immutable admitted shape identity shares one live engine geometry with reference-counted release; per-object materials, transforms, instances and identities remain independent. No unreferenced GPU geometry is retained. The spatial engine owns dirty root matrices; driver and transmission capture respect that ownership. Eligible opaque meshes share retained instance batches in partitions of at most 128 logical records. Camera changes reuse matrices and buffers; member changes reconcile only affected partitions, while structural changes rebuild partition membership. Logical objects retain picking/bounds identity. Batch retirement releases instance buffers only; borrowed materials and geometry remain object-owned."
           ],
           "bypasses": [
             "Invalid resolution rejects before engine initialization"
@@ -532,7 +544,14 @@
           "implementationBoundary": [
             "packages/render/src/renderer.ts",
             "packages/render/src/render.ts",
-            "packages/render/src/__tests__/"
+            "packages/render/src/types/render-layer.ts",
+            "packages/render/src/__tests__/",
+            "packages/preset/src/spatial/three-engine.ts",
+            "packages/preset/src/__tests__/spatial-engine.test.ts",
+            "packages/preset/src/__tests__/spatial-query.test.ts",
+            "packages/preset/src/spatial/graphics.ts",
+            "packages/preset/src/__tests__/spatial-graphics.test.ts",
+            "packages/preset/src/spatial/transmission-capture.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md",
@@ -681,12 +700,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "c3df27a1c96ea4a0f696302c199ad01d9bb8a4d2b173c0210aaaef6aa39da682",
+        "binding": "0ff349966f84a382ef72f3410681d7aaee3b7a4c2e09d2fbe7d7241e8415a205",
         "actor": "geometry-verifier",
-        "executionId": "geometry-30460-1796483470445",
+        "executionId": "geometry-76617-1796491181062",
         "caseId": "geometry",
-        "summary": "17 geometry assertions; process exit 0",
-        "at": "2026-12-05T15:11:10.445Z",
+        "summary": "19 geometry assertions; process exit 0",
+        "at": "2026-12-05T17:19:41.062Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
         ]
@@ -696,15 +715,16 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "9a85cde3d3ff7ba2e77bb1a8de96690247e3fa1c1213b0d7748662a72a0d7c44",
+        "binding": "8bd8562dee9bebd33471668267bbc30b534315b58735678173b7922c581d3eef",
         "actor": "app-verifier",
-        "executionId": "app-31452-1796483564878",
+        "executionId": "app-77346-1796491282595",
         "caseId": "renderer",
-        "summary": "43 unit cases; 0 selected browser cases; source current",
-        "at": "2026-12-05T15:12:44.878Z",
+        "summary": "49 unit cases; 0 selected browser cases; source current",
+        "at": "2026-12-05T17:21:22.595Z",
         "details": [
-          "render: 298 cases - passed",
-          "spatial: 43 cases - passed",
+          "core: 15 cases - passed",
+          "render: 302 cases - passed",
+          "spatial: 62 cases - passed",
           "pixi: 63 cases - passed"
         ]
       },
@@ -713,13 +733,14 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "22f228351a8842fea7d4530e75cfe3e842726177ec3b485017a5d19a8fc21bff",
+        "binding": "3dd3e47bbde13afa411a9ccae9b49c544da255497c781d08541a59513707d653",
         "actor": "app-verifier",
-        "executionId": "app-31452-1796483564883",
+        "executionId": "app-77346-1796491282598",
         "caseId": "commands",
-        "summary": "43 unit cases; 3 selected browser cases; source current",
-        "at": "2026-12-05T15:12:44.883Z",
+        "summary": "49 unit cases; 4 selected browser cases; source current",
+        "at": "2026-12-05T17:21:22.598Z",
         "details": [
+          "passed: editor selection bulk commands preserve one undo and automatic storage",
           "passed: normal member editing, atomic history, invalid draft and saved reopen",
           "passed: awaited teardown retires APIs and repeated mounts retain one canvas",
           "passed: consecutive public commands consume current canonical publications"
@@ -730,13 +751,24 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "ebaced1e0bca6e021621298d118933210e14581b04064dbb83b4d7a710a30713",
+        "binding": "4ccd8f38e9ff38bd276f66adfe942c8723155f49aae73efce6255d3681deda09",
         "actor": "app-verifier",
-        "executionId": "app-31452-1796483564885",
+        "executionId": "app-77346-1796491282600",
         "caseId": "projection",
-        "summary": "43 unit cases; 8 selected browser cases; source current",
-        "at": "2026-12-05T15:12:44.885Z",
+        "summary": "49 unit cases; 19 selected browser cases; source current",
+        "at": "2026-12-05T17:21:22.600Z",
         "details": [
+          "passed: declared model capacity preserves automatic storage and reopening",
+          "passed: editor selection supports repeated modifiers and hover feedback",
+          "passed: editor selection renders a registered feedback overlay",
+          "passed: editor selection bulk commands preserve one undo and automatic storage",
+          "passed: editor selection canvas modifiers marquee and hover remain document-neutral",
+          "passed: editor selection keeps filtered ranges, keyboard modifiers and hover lifecycle coherent",
+          "passed: editor selection 1000-member feedback preserves geometry and bounded latency",
+          "passed: editor selection feedback follows camera resize and removal",
+          "passed: editor selection refreshes stationary pointer hover after camera changes",
+          "passed: editor selection observes canonical channel writes without an action refresh",
+          "passed: editor selection projects direct canonical edits before another command reads them",
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget",
           "passed: selection updates only old and new rows and a pose edit reuses geometry",
@@ -752,13 +784,14 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "79563758e2d3b0cc803a78963c2ee715a3a5963b149944cc634bf2d0151f44dc",
+        "binding": "a2010d084c21b52b8da369a265b5bb1064fa2853593001a617b18f0d1568844e",
         "actor": "app-verifier",
-        "executionId": "app-31452-1796483564888",
+        "executionId": "app-77346-1796491282602",
         "caseId": "storage",
-        "summary": "43 unit cases; 7 selected browser cases; source current",
-        "at": "2026-12-05T15:12:44.888Z",
+        "summary": "49 unit cases; 8 selected browser cases; source current",
+        "at": "2026-12-05T17:21:22.602Z",
         "details": [
+          "passed: declared model capacity preserves automatic storage and reopening",
           "passed: normal member editing, atomic history, invalid draft and saved reopen",
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget",
@@ -773,12 +806,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "bda2145489e56d2b7c60ff0d3c662a65d02df67e00a1c81b637e8eaabda77877",
+        "binding": "f22cf784b7de4c94192f94765988be608b9d01655ad82ac8d58986aa1dda133a",
         "actor": "app-verifier",
-        "executionId": "app-31452-1796483564890",
+        "executionId": "app-77346-1796491282604",
         "caseId": "demos",
-        "summary": "43 unit cases; 2 selected browser cases; source current",
-        "at": "2026-12-05T15:12:44.890Z",
+        "summary": "49 unit cases; 2 selected browser cases; source current",
+        "at": "2026-12-05T17:21:22.604Z",
         "details": [
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget"
@@ -789,13 +822,23 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "76f5f10a3fe78d616d21b584fa662a614a25af00292f0a8d814bdf2e25632e16",
+        "binding": "60754a8989c98c08a5a4b461d1718ef64c72b6394e74da7edad269660fd17767",
         "actor": "app-verifier",
-        "executionId": "app-31452-1796483564892",
+        "executionId": "app-77346-1796491282606",
         "caseId": "visual",
-        "summary": "43 unit cases; 11 selected browser cases; source current",
-        "at": "2026-12-05T15:12:44.892Z",
+        "summary": "49 unit cases; 21 selected browser cases; source current",
+        "at": "2026-12-05T17:21:22.606Z",
         "details": [
+          "passed: editor selection supports repeated modifiers and hover feedback",
+          "passed: editor selection renders a registered feedback overlay",
+          "passed: editor selection bulk commands preserve one undo and automatic storage",
+          "passed: editor selection canvas modifiers marquee and hover remain document-neutral",
+          "passed: editor selection keeps filtered ranges, keyboard modifiers and hover lifecycle coherent",
+          "passed: editor selection 1000-member feedback preserves geometry and bounded latency",
+          "passed: editor selection feedback follows camera resize and removal",
+          "passed: editor selection refreshes stationary pointer hover after camera changes",
+          "passed: editor selection observes canonical channel writes without an action refresh",
+          "passed: editor selection projects direct canonical edits before another command reads them",
           "passed: taipei editable reconstruction, precision and camera work budget",
           "passed: bridge editable reconstruction, precision and camera work budget",
           "passed: requested render resolution reaches the live canvas",
@@ -831,31 +874,31 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "f070868902a2c40b95b9b9e02595b4f15ca8b2c36ddf775de961b834ed0c8255"
+        "revision": "89499acc8f7f01b35244072b0fa2dda5cf3b0e2fc8269ea5e0452c0d144eeb07"
       },
       {
         "nodeId": "renderer",
-        "revision": "96aeb152e48cf262ed25a2663f5a6abea4d57997e497be559f2001c63b772d98"
+        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
       },
       {
         "nodeId": "commands",
-        "revision": "96aeb152e48cf262ed25a2663f5a6abea4d57997e497be559f2001c63b772d98"
+        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
       },
       {
         "nodeId": "projection",
-        "revision": "96aeb152e48cf262ed25a2663f5a6abea4d57997e497be559f2001c63b772d98"
+        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
       },
       {
         "nodeId": "storage",
-        "revision": "96aeb152e48cf262ed25a2663f5a6abea4d57997e497be559f2001c63b772d98"
+        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
       },
       {
         "nodeId": "demos",
-        "revision": "96aeb152e48cf262ed25a2663f5a6abea4d57997e497be559f2001c63b772d98"
+        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
       },
       {
         "nodeId": "visual",
-        "revision": "96aeb152e48cf262ed25a2663f5a6abea4d57997e497be559f2001c63b772d98"
+        "revision": "1d1b235cfcb763a7d6983f71c56eda6e9b18c1ad795f8549cfbd3ddbef5c3e6d"
       }
     ],
     "warnings": []

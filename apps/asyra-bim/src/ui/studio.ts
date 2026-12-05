@@ -35,13 +35,15 @@ export async function mountStudio(root: HTMLElement) {
     releases.push(() => target.removeEventListener(name, fn, options))
   }
 
+  const selectedIds = () =>
+    core.getUIProperty<string[]>(ViewKeys.selectedIds) ?? []
+
   const selected = () =>
     core.getUIProperty<string | null>(ViewKeys.selected) ?? null
 
   const perform = async (work: () => unknown, success: string) => {
     try {
       await work()
-      runtime.flush()
       runtime.status(success)
     } catch (error) {
       runtime.status(
@@ -57,54 +59,176 @@ export async function mountStudio(root: HTMLElement) {
 
   const rows = new Map<string, HTMLButtonElement>()
 
-  const filter = () => {
-    const query = element<HTMLInputElement>('search').value.toLowerCase()
+  const rowHeight = 34
+  const rowOverscan = 5
+  const memberList = element('members')
+  const rowSurface = document.createElement('div')
 
-    rows.forEach((button) => {
-      button.hidden = !button.textContent?.toLowerCase().includes(query)
+  rowSurface.style.position = 'relative'
+  memberList.append(rowSurface)
+  let visibleIds: string[] = []
+  let visibleIndex = new Map<string, number>()
+
+  const updateRow = (id: string) => {
+    const row = model.rows.get(id)
+
+    if (!row) {
+      return
+    }
+
+    let button = rows.get(id)
+
+    if (!button) {
+      button = document.createElement('button')
+      button.className = rowClasses
+      button.dataset.id = id
+      button.onpointerdown = (event) => {
+        if (event.button === 0 && event.ctrlKey) {
+          event.preventDefault()
+          actions.select(id, { toggle: true })
+        }
+      }
+
+      button.oncontextmenu = (event) => {
+        if (event.ctrlKey) {
+          event.preventDefault()
+        }
+      }
+
+      button.onclick = (event) => {
+        if (event.ctrlKey) {
+          return
+        }
+
+        actions.select(id, {
+          toggle: event.metaKey,
+          range: event.shiftKey ? visibleIds : undefined
+        })
+      }
+
+      button.onpointerenter = () => actions.hover(id)
+      button.onpointerleave = () => actions.hover(null)
+      button.ondblclick = () => actions.fit(id)
+      rows.set(id, button)
+      rowSurface.append(button)
+    }
+
+    button.replaceChildren()
+    const glyph = document.createElement('span')
+
+    glyph.className = 'shrink-0 text-muted [&_svg]:size-3.5'
+    glyph.innerHTML = icon('cube')
+    const name = document.createElement('span')
+
+    name.className = 'min-w-0 truncate'
+    name.textContent = row.member.name
+    button.append(glyph, name)
+    button.title = `${row.member.role} - ${row.member.geometry.kind}`
+    button.style.position = 'absolute'
+    button.style.height = `${rowHeight}px`
+    button.style.top = `${(visibleIndex.get(id) ?? 0) * rowHeight}px`
+    button.setAttribute(
+      'aria-posinset',
+      String((visibleIndex.get(id) ?? 0) + 1)
+    )
+    button.setAttribute('aria-setsize', String(visibleIds.length))
+    const pressed = selectedIds().includes(id)
+
+    button.classList.toggle('selected', pressed)
+    button.setAttribute('aria-pressed', String(pressed))
+    button.toggleAttribute(
+      'data-hovered',
+      core.getUIProperty(ViewKeys.hovered) === id
+    )
+    if (core.getUIProperty(ViewKeys.hovered) === id) {
+      button.dataset.hovered = 'true'
+    }
+  }
+
+  const renderWindow = (changed: ReadonlySet<string> = new Set()) => {
+    const first = Math.max(
+      0,
+      Math.floor(memberList.scrollTop / rowHeight) - rowOverscan
+    )
+    const end = Math.min(
+      visibleIds.length,
+      Math.ceil((memberList.scrollTop + memberList.clientHeight) / rowHeight) +
+        rowOverscan
+    )
+    const wanted = new Set(visibleIds.slice(first, end))
+    const focused =
+      document.activeElement instanceof HTMLButtonElement
+        ? document.activeElement.dataset.id
+        : undefined
+
+    if (
+      focused &&
+      visibleIndex.has(focused) &&
+      memberList.contains(document.activeElement)
+    ) {
+      wanted.add(focused)
+    }
+
+    for (const [id, button] of rows) {
+      if (!wanted.has(id)) {
+        if (core.getUIProperty(ViewKeys.hovered) === id) {
+          actions.hover(null)
+        }
+
+        button.remove()
+        rows.delete(id)
+      }
+    }
+
+    for (const id of wanted) {
+      if (!rows.has(id) || changed.has(id)) {
+        updateRow(id)
+      }
+    }
+
+    // Preserve DOM reading order independently of the order in which rows mount.
+    const ordered = [...rows].sort(
+      ([a], [b]) => (visibleIndex.get(a) ?? 0) - (visibleIndex.get(b) ?? 0)
+    )
+
+    ordered.forEach(([, button], index) => {
+      if (rowSurface.children[index] !== button) {
+        rowSurface.insertBefore(button, rowSurface.children[index] ?? null)
+      }
     })
   }
 
-  const renderMembers = (ids: readonly string[]) => {
-    for (const id of ids) {
-      const row = model.rows.get(id)
+  const filter = () => {
+    const query = element<HTMLInputElement>('search').value.toLowerCase()
 
-      if (!row) {
-        rows.get(id)?.remove()
-        rows.delete(id)
-        continue
-      }
+    visibleIds = [...model.rows]
+      .filter(([, row]) => row.member.name.toLowerCase().includes(query))
+      .map(([id]) => id)
+    visibleIndex = new Map(visibleIds.map((id, index) => [id, index]))
+    rowSurface.style.height = `${visibleIds.length * rowHeight}px`
+    memberList.scrollTop = Math.min(
+      memberList.scrollTop,
+      Math.max(0, visibleIds.length * rowHeight - memberList.clientHeight)
+    )
+    renderWindow(new Set(rows.keys()))
+  }
 
-      let button = rows.get(id)
-
-      if (!button) {
-        button = document.createElement('button')
-        button.className = rowClasses
-        button.dataset.id = id
-        button.onclick = () => actions.select(id)
-        rows.set(id, button)
-        element('members').append(button)
-      }
-
-      button.replaceChildren()
-      const glyph = document.createElement('span')
-
-      glyph.className = 'shrink-0 text-muted [&_svg]:size-3.5'
-      glyph.innerHTML = icon('cube')
-      const name = document.createElement('span')
-
-      name.className = 'min-w-0 truncate'
-      name.textContent = row.member.name
-      button.append(glyph, name)
-      button.title = `${row.member.role} - ${row.member.geometry.kind}`
-      button.hidden = !row.member.name
-        .toLowerCase()
-        .includes(element<HTMLInputElement>('search').value.toLowerCase())
+  const renderMembers = (ids: readonly string[], membership = true) => {
+    if (membership || element<HTMLInputElement>('search').value) {
+      filter()
+    } else {
+      renderWindow(new Set(ids))
     }
 
     element('count').textContent = String(model.rows.size)
     element('scene-empty').hidden = model.rows.size > 0
   }
+
+  listen(memberList, 'scroll', () => renderWindow())
+  const treeResize = new ResizeObserver(() => renderWindow())
+
+  treeResize.observe(memberList)
+  releases.push(() => treeResize.disconnect())
 
   const field = (
     label: string,
@@ -135,8 +259,14 @@ export async function mountStudio(root: HTMLElement) {
   const renderInspector = () => {
     const row = model.rows.get(selected() ?? '')
 
+    const count = selectedIds().length
+
+    element('selection-summary').textContent =
+      count > 1 ? `${count} members selected` : ''
+    element('selection-summary').hidden = count < 2
+    element('selection-actions').hidden = count === 0
     element('properties').hidden = !row
-    element('empty').hidden = !!row
+    element('empty').hidden = count > 0
     element('fields').replaceChildren()
     if (!row) {
       return
@@ -193,28 +323,27 @@ export async function mountStudio(root: HTMLElement) {
     )
   }
 
-  let previousSelection: string | null = null
-
   const updateSelection = () => {
-    const next = selected()
+    const next = selectedIds()
 
-    for (const id of [previousSelection, next]) {
-      if (!id) {
+    const selectedSet = new Set(next)
+
+    for (const [id, button] of rows) {
+      const pressed = selectedSet.has(id)
+
+      if (button.getAttribute('aria-pressed') === String(pressed)) {
         continue
       }
 
-      const button = rows.get(id)
-
-      button?.classList.toggle('selected', id === next)
-      button?.setAttribute('aria-pressed', String(id === next))
+      button.classList.toggle('selected', pressed)
+      button.setAttribute('aria-pressed', String(pressed))
     }
 
-    previousSelection = next
     renderInspector()
   }
 
-  const onChange = (ids: readonly string[]) => {
-    renderMembers(ids)
+  const onChange = (ids: readonly string[], membership: boolean) => {
+    renderMembers(ids, membership)
     if (ids.includes(selected() ?? '')) {
       renderInspector()
     }
@@ -222,7 +351,22 @@ export async function mountStudio(root: HTMLElement) {
 
   model.listeners.add(onChange)
   releases.push(() => model.listeners.delete(onChange))
-  releases.push(core.onUIPropertyChange(ViewKeys.selected, updateSelection))
+  releases.push(core.onUIPropertyChange(ViewKeys.selectedIds, updateSelection))
+  let previousHover: string | null = null
+
+  releases.push(
+    core.onUIPropertyChange<string | null>(ViewKeys.hovered, (id) => {
+      if (previousHover) {
+        rows.get(previousHover)?.removeAttribute('data-hovered')
+      }
+
+      if (id) {
+        rows.get(id)?.setAttribute('data-hovered', 'true')
+      }
+
+      previousHover = id
+    })
+  )
   releases.push(
     core.onUIPropertyChange<string>(ViewKeys.direction, (value) => {
       element<HTMLSelectElement>('view-direction').value = value
@@ -270,26 +414,45 @@ export async function mountStudio(root: HTMLElement) {
     }
 
     e.preventDefault()
-    const visible = [...rows.values()].filter((row) => !row.hidden)
-    let index = visible.indexOf(document.activeElement as HTMLButtonElement)
+    const focused = (document.activeElement as HTMLButtonElement)?.dataset.id
+    let index = focused ? (visibleIndex.get(focused) ?? -1) : -1
 
     if (e.key === 'Home') {
       index = 0
     } else if (e.key === 'End') {
-      index = visible.length - 1
+      index = visibleIds.length - 1
     } else {
       index += e.key === 'ArrowDown' ? 1 : -1
     }
 
-    const row = visible[Math.max(0, Math.min(visible.length - 1, index))]
+    index = Math.max(0, Math.min(visibleIds.length - 1, index))
+    const id = visibleIds[index]
 
-    row?.focus()
-    row?.click()
+    if (!id) {
+      return
+    }
+
+    const top = index * rowHeight
+
+    if (top < memberList.scrollTop) {
+      memberList.scrollTop = top
+    } else if (
+      top + rowHeight >
+      memberList.scrollTop + memberList.clientHeight
+    ) {
+      memberList.scrollTop = top + rowHeight - memberList.clientHeight
+    }
+
+    renderWindow()
+    rows.get(id)?.focus({ preventScroll: true })
+    actions.select(id, {
+      range: e.shiftKey ? visibleIds : undefined,
+      toggle: e.metaKey || e.ctrlKey
+    })
   })
 
   const demo = (members: readonly Member[]) => {
     actions.add(members, true)
-    runtime.flush()
     actions.select(null)
     actions.fit()
     element('workbench').dataset.pane = 'model'
@@ -369,10 +532,10 @@ export async function mountStudio(root: HTMLElement) {
   click(
     'focus',
     () => {
-      const id = selected()
+      const ids = selectedIds()
 
-      if (id) {
-        actions.fit(id)
+      if (ids.length) {
+        actions.fit(ids)
       }
     },
     'Selection fitted'
@@ -402,7 +565,6 @@ export async function mountStudio(root: HTMLElement) {
       }
       const [id] = actions.add([templates[kind]])
 
-      runtime.flush()
       actions.select(id)
       actions.fit(id)
       element('workbench').dataset.pane = 'properties'
@@ -450,10 +612,10 @@ export async function mountStudio(root: HTMLElement) {
   click(
     'delete',
     () => {
-      const id = selected()
+      const ids = selectedIds()
 
-      if (id) {
-        actions.remove(id)
+      if (ids.length) {
+        actions.remove(ids)
       }
     },
     'Member deleted'
@@ -461,14 +623,16 @@ export async function mountStudio(root: HTMLElement) {
   click(
     'duplicate',
     () => {
-      const row = model.rows.get(selected() ?? '')
+      const members = selectedIds()
+        .map((id) => model.rows.get(id))
+        .filter((row) => !!row)
 
-      if (!row) {
+      if (!members.length) {
         return
       }
 
-      const [id] = actions.add([
-        {
+      const ids = actions.add(
+        members.map((row) => ({
           ...row.member,
           name: `${row.member.name} - copy`,
           position: [
@@ -476,11 +640,10 @@ export async function mountStudio(root: HTMLElement) {
             row.member.position[1],
             row.member.position[2]
           ]
-        }
-      ])
+        }))
+      )
 
-      runtime.flush()
-      actions.select(id)
+      actions.selectMany(ids)
     },
     'Member duplicated'
   )
@@ -518,6 +681,16 @@ export async function mountStudio(root: HTMLElement) {
   viewport.tabIndex = 0
   const navigation = bindNavigation(viewport, runtime, {
     invoke: (id) => {
+      if (id === 'select-all') {
+        const inTree =
+          element('members').contains(document.activeElement) ||
+          document.activeElement === element('search')
+
+        actions.selectMany(inTree ? visibleIds : [...model.rows.keys()])
+
+        return
+      }
+
       if (id === 'cancel-selection') {
         actions.select(null)
       } else {

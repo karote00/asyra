@@ -4,14 +4,18 @@ import type {
   RenderEnginePaint
 } from '@asyra/render-engine'
 
-export function disposeObject(object: THREE.Object3D): void {
+export function disposeObject(
+  object: THREE.Object3D,
+  releaseGeometry: (geometry: THREE.BufferGeometry) => void = (geometry) =>
+    geometry.dispose()
+): void {
   object.traverse((child) => {
     if (child instanceof THREE.InstancedMesh) {
       child.dispose()
     }
 
     if (child instanceof THREE.Mesh || child instanceof THREE.Line) {
-      child.geometry.dispose()
+      releaseGeometry(child.geometry)
       const materials = Array.isArray(child.material)
         ? child.material
         : [child.material]
@@ -33,9 +37,29 @@ export function drawGraphics(
 ): THREE.Group {
   const group = new THREE.Group()
   let path = new THREE.ShapePath()
+  let painted = false
+  let lastPaint: string | null = null
 
   try {
     for (const op of operations) {
+      const painting = op.type === 'fill' || op.type === 'stroke'
+
+      if (painted && (!painting || lastPaint === op.type)) {
+        const last = path.currentPath?.currentPoint.clone()
+
+        path = new THREE.ShapePath()
+        if (last) {
+          path.moveTo(last.x, last.y)
+        }
+
+        painted = false
+      }
+
+      if (painting) {
+        painted = true
+        lastPaint = op.type
+      }
+
       switch (op.type) {
         case 'clear':
           disposeObject(group)

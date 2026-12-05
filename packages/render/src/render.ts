@@ -133,6 +133,8 @@ class Render {
 
   private readonly renderLayerRegistry = new RenderLayerRegistry()
 
+  private readonly layerSourceCleanups = new Map<string, () => void>()
+
   private readonly teardownCleanups = new Set<() => void>()
 
   private readonly frameCompleteSubscribers = new Set<() => void>()
@@ -519,10 +521,35 @@ class Render {
   ): void {
     this.renderLayerRegistry.register(registration, options)
     try {
+      if (registration.subscribe) {
+        let active = true
+        const source: { unsubscribe?: () => void } = {}
+
+        const cleanup = () => {
+          if (!active) {
+            return
+          }
+
+          active = false
+          this.layerSourceCleanups.delete(registration.name)
+          this.teardownCleanups.delete(cleanup)
+          source.unsubscribe?.()
+        }
+
+        this.layerSourceCleanups.set(registration.name, cleanup)
+        this.teardownCleanups.add(cleanup)
+        source.unsubscribe = registration.subscribe(() => {
+          if (active) {
+            this.requestRender()
+          }
+        })
+      }
+
       this.syncCustomLayers()
     } catch (error) {
       this.renderLayerRegistry.unregister(registration.name)
       try {
+        this.layerSourceCleanups.get(registration.name)?.()
         this.syncCustomLayers()
       } catch {
         // Preserve the original engine-boundary failure after rollback effort.
@@ -536,7 +563,11 @@ class Render {
     const didUnregister = this.renderLayerRegistry.unregister(name)
 
     if (didUnregister) {
-      this.syncCustomLayers()
+      try {
+        this.layerSourceCleanups.get(name)?.()
+      } finally {
+        this.syncCustomLayers()
+      }
     }
 
     return didUnregister

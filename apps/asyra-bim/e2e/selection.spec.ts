@@ -1,0 +1,485 @@
+import { test, expect } from '@playwright/test'
+
+test('editor selection supports repeated modifiers and hover feedback', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  for (let i = 0; i < 3; i++) {
+    await page.click('#add')
+  }
+
+  const rows = page.locator('#members button')
+
+  await rows.nth(0).click()
+  await rows.nth(1).click({ modifiers: ['Control'] })
+  await expect(
+    page.locator('#members button[aria-pressed="true"]')
+  ).toHaveCount(2)
+  await rows.nth(1).click({ modifiers: ['Control'] })
+  await expect(
+    page.locator('#members button[aria-pressed="true"]')
+  ).toHaveCount(1)
+  await rows.nth(2).click({ modifiers: ['Shift'] })
+  await expect(
+    page.locator('#members button[aria-pressed="true"]')
+  ).toHaveCount(3)
+  await rows.nth(1).hover()
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.modelStudio.core.getUIProperty('model.hovered')
+      )
+    )
+    .toBe(await rows.nth(1).getAttribute('data-id'))
+})
+
+test('editor selection renders a registered feedback overlay', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  await page.click('#add')
+  await expect
+    .poll(() => page.evaluate(() => window.modelStudio.getSelectionFeedback()))
+    .toMatchObject({ selected: 1, edges: 12 })
+})
+
+const selectedCount = (page: import('@playwright/test').Page) =>
+  page.evaluate(
+    () =>
+      window.modelStudio.core.getSelection('model-members')?.getSelectedIds()
+        .size ?? 0
+  )
+
+test('editor selection bulk commands preserve one undo and automatic storage', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  for (let i = 0; i < 3; i++) {
+    await page.click('#add')
+  }
+
+  await page.locator('#members button').first().click()
+  await page
+    .locator('#members button')
+    .nth(1)
+    .click({ modifiers: ['Meta'] })
+  await expect.poll(() => selectedCount(page)).toBe(2)
+  await expect(page.locator('#properties')).toBeHidden()
+  await expect(page.locator('#selection-summary')).toHaveText(
+    '2 members selected'
+  )
+  await page.click('#duplicate')
+  await expect(page.locator('#members button')).toHaveCount(5)
+  await expect.poll(() => selectedCount(page)).toBe(2)
+  await page.click('#undo')
+  await expect(page.locator('#members button')).toHaveCount(3)
+  await page.click('#redo')
+  await expect(page.locator('#members button')).toHaveCount(5)
+  await page.locator('#viewport').focus()
+  await page.keyboard.press('Control+a')
+  await expect.poll(() => selectedCount(page)).toBe(5)
+  await page.keyboard.press('Delete')
+  await expect(page.locator('#members button')).toHaveCount(0)
+  await page.click('#undo')
+  await expect(page.locator('#members button')).toHaveCount(5)
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.core.getUIProperty('model.dirty'))
+    )
+    .toBe(false)
+  await page.reload()
+  await expect(page.locator('#members button')).toHaveCount(5)
+  await expect.poll(() => selectedCount(page)).toBe(0)
+})
+
+test('editor selection canvas modifiers marquee and hover remain document-neutral', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  for (let i = 0; i < 2; i++) {
+    await page.click('#add')
+  }
+
+  await page.evaluate(() => {
+    const r = window.modelStudio
+    const rows = [...r.model.rows.values()]
+
+    rows.forEach((row, i) =>
+      r.actions.edit(row.id, { ...row.member, position: [i * 4 - 2, 0, 0] })
+    )
+    r.actions.select(null)
+    r.actions.fit()
+  })
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.core.getUIProperty('model.dirty'))
+    )
+    .toBe(false)
+  const before = await page.evaluate(() => ({
+    revision: window.modelStudio.getRevision(),
+    reads: window.modelStudio.model.reads,
+    builds: window.modelStudio.model.preparation.builds
+  }))
+  const viewport = page.locator('#viewport')
+  const box = await viewport.boundingBox()
+
+  if (!box) {
+    throw new Error('Missing viewport')
+  }
+
+  const projected = await page.evaluate(async () => {
+    const read = () =>
+      [...window.modelStudio.model.rows.values()].map((row) => {
+        const b = row.bounds
+
+        return window.modelStudio.core.projectSpatialPoint([
+          (b.min[0] + b.max[0]) / 2,
+          (b.min[1] + b.max[1]) / 2,
+          (b.min[2] + b.max[2]) / 2
+        ]).point
+      })
+
+    const beforeFrame = read()
+
+    // Projection queries observe rendered state; persistence acknowledgement is not a frame boundary.
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    )
+
+    return { beforeFrame, afterFrame: read() }
+  })
+
+  await test.info().attach('camera-frame-projection', {
+    body: JSON.stringify(projected),
+    contentType: 'application/json'
+  })
+  const centers = projected.afterFrame
+
+  if (!centers[0] || !centers[1]) {
+    throw new Error('Missing projection')
+  }
+
+  await page.mouse.move(box.x + centers[0].x, box.y + centers[0].y)
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().hovered)
+    )
+    .toBe(1)
+  await page.mouse.click(box.x + centers[0].x, box.y + centers[0].y)
+  await page.keyboard.down('Meta')
+  await page.mouse.click(box.x + centers[1].x, box.y + centers[1].y)
+  await page.keyboard.up('Meta')
+  await expect.poll(() => selectedCount(page)).toBe(2)
+  await page.keyboard.down('Shift')
+  await page.mouse.click(box.x + centers[1].x, box.y + centers[1].y)
+  await page.keyboard.up('Shift')
+  await expect.poll(() => selectedCount(page)).toBe(1)
+  await page.keyboard.press('Escape')
+  await expect.poll(() => selectedCount(page)).toBe(0)
+  await page.click('#mode-select')
+  await page.mouse.move(box.x + 2, box.y + 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height - 2, {
+    steps: 4
+  })
+  await page.mouse.up()
+  await expect.poll(() => selectedCount(page)).toBe(2)
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().edges)
+    )
+    .toBe(12)
+  await page.screenshot({ path: test.info().outputPath('selection-boxes.png') })
+  const after = await page.evaluate(() => ({
+    revision: window.modelStudio.getRevision(),
+    reads: window.modelStudio.model.reads,
+    builds: window.modelStudio.model.preparation.builds
+  }))
+
+  expect(after).toEqual(before)
+})
+
+test('editor selection keeps filtered ranges, keyboard modifiers and hover lifecycle coherent', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  for (let i = 0; i < 4; i++) {
+    await page.click('#add')
+  }
+
+  await page.evaluate(() => {
+    const r = window.modelStudio
+
+    ;[...r.model.rows.values()].forEach((row, i) =>
+      r.actions.edit(row.id, {
+        ...row.member,
+        name: i === 1 ? 'Hidden row' : `Visible ${i}`
+      })
+    )
+  })
+  await page.locator('#search').fill('Visible')
+  const visible = page.locator('#members button:visible')
+
+  await visible.nth(0).click()
+  await visible.nth(1).press('Shift+ArrowDown')
+  await expect.poll(() => selectedCount(page)).toBe(3)
+  await visible.nth(2).press('Control+a')
+  await expect.poll(() => selectedCount(page)).toBe(3)
+  await visible.nth(1).hover()
+  await page.screenshot({
+    path: test.info().outputPath('tree-selected-range.png')
+  })
+  await page.locator('#viewport').focus()
+  await page.keyboard.press('Escape')
+  await visible.nth(1).hover()
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().hovered)
+    )
+    .toBe(1)
+  await page.screenshot({ path: test.info().outputPath('tree-hover.png') })
+  await page.locator('#search').hover()
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().hovered)
+    )
+    .toBe(0)
+  await page.locator('#search').focus()
+  await page.keyboard.press('Control+a')
+  await expect.poll(() => selectedCount(page)).toBe(0)
+})
+
+test('editor selection 1000-member feedback preserves geometry and bounded latency', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  await page.click('#add')
+  const before = await page.evaluate(() => {
+    const r = window.modelStudio,
+      row = [...r.model.rows.values()][0]
+
+    r.actions.add(
+      Array.from({ length: 1000 }, (_, i) => ({
+        ...row.member,
+        position: [(i % 40) * 2, 0, Math.floor(i / 40) * 2] as [
+          number,
+          number,
+          number
+        ]
+      })),
+      true
+    )
+    r.actions.fit()
+
+    return {
+      reads: r.model.reads,
+      builds: r.model.preparation.builds,
+      revision: r.getRevision()
+    }
+  })
+  const mounted = page.locator('#members button')
+
+  await expect.poll(() => mounted.count()).toBeLessThan(80)
+  await mounted.first().focus()
+  await page.keyboard.press('End')
+  await expect
+    .poll(() =>
+      page.evaluate(() => document.activeElement?.getAttribute('aria-posinset'))
+    )
+    .toBe('1000')
+  await page.keyboard.press('Shift+Home')
+  await expect.poll(() => selectedCount(page)).toBe(1000)
+  await page.keyboard.press('Escape')
+  const started = Date.now()
+
+  await page.locator('#viewport').focus()
+  await page.keyboard.press('Control+a')
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => window.modelStudio.getSelectionFeedback().edges),
+      { timeout: 10000 }
+    )
+    .toBe(12)
+  const elapsed = Date.now() - started
+
+  expect(elapsed).toBeLessThan(2000)
+  expect(
+    await page.evaluate(() => ({
+      reads: window.modelStudio.model.reads,
+      builds: window.modelStudio.model.preparation.builds,
+      revision: window.modelStudio.getRevision()
+    }))
+  ).toEqual(before)
+  await test.info().attach('selection-performance', {
+    body: JSON.stringify({
+      members: 1000,
+      edges: 12,
+      elapsedMs: elapsed,
+      ...before
+    }),
+    contentType: 'application/json'
+  })
+})
+
+test('editor selection feedback follows camera resize and removal', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  await page.click('#add')
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().edges)
+    )
+    .toBe(12)
+  const before = await page.evaluate(() => ({
+    draws: window.modelStudio.getSelectionFeedback().draws,
+    reads: window.modelStudio.model.reads,
+    builds: window.modelStudio.model.preparation.builds
+  }))
+
+  await page.selectOption('#view-direction', 'front')
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().draws)
+    )
+    .toBeGreaterThan(before.draws)
+  await page.setViewportSize({ width: 473, height: 800 })
+  await page.click('#pane-model')
+  await page.click('#fit')
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().edges)
+    )
+    .toBe(12)
+  await page.screenshot({
+    path: test.info().outputPath('selection-narrow-front.png')
+  })
+  await page.click('#theme')
+  await page.screenshot({
+    path: test.info().outputPath('selection-narrow-dark.png')
+  })
+  expect(
+    await page.evaluate(() => ({
+      reads: window.modelStudio.model.reads,
+      builds: window.modelStudio.model.preparation.builds
+    }))
+  ).toEqual({ reads: before.reads, builds: before.builds })
+  await page.locator('#viewport').focus()
+  await page.keyboard.press('Delete')
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().edges)
+    )
+    .toBe(0)
+  await page.keyboard.press('Control+z')
+  await expect(page.locator('#members button')).toHaveCount(1)
+})
+
+test('editor selection refreshes stationary pointer hover after camera changes', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  await page.click('#add')
+  const point = await page.evaluate(async () => {
+    const r = window.modelStudio
+
+    r.actions.select(null)
+    r.actions.fit()
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+    )
+    const b = [...r.model.rows.values()][0].bounds
+
+    return r.core.projectSpatialPoint([
+      (b.min[0] + b.max[0]) / 2,
+      (b.min[1] + b.max[1]) / 2,
+      (b.min[2] + b.max[2]) / 2
+    ]).point
+  })
+  const bounds = await page.locator('#viewport').boundingBox()
+
+  if (!point || !bounds) {
+    throw new Error('Missing projected fixture')
+  }
+
+  await page.mouse.move(bounds.x + point.x, bounds.y + point.y)
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().hovered)
+    )
+    .toBe(1)
+  await page.evaluate(() => window.modelStudio.actions.pan(3000, 0))
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().hovered)
+    )
+    .toBe(0)
+})
+
+test('editor selection observes canonical channel writes without an action refresh', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  await page.click('#add')
+  await page.evaluate(() =>
+    window.modelStudio.core.selectByChannel('model-members', [], {
+      undoable: false
+    })
+  )
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.modelStudio.getSelectionFeedback().selected)
+    )
+    .toBe(0)
+  await expect(
+    page.locator('#members button[aria-pressed="true"]')
+  ).toHaveCount(0)
+})
+
+test('editor selection projects direct canonical edits before another command reads them', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
+  await page.click('#add')
+  const observed = await page.evaluate(() => {
+    const r = window.modelStudio
+    const row = [...r.model.rows.values()][0]
+
+    r.core.updateElementData(row.id, { name: 'Direct canonical edit' })
+
+    return r.model.rows.get(row.id)?.member.name
+  })
+
+  expect(observed).toBe('Direct canonical edit')
+})

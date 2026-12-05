@@ -128,3 +128,15 @@ Core delegates `projectSpatialPoint`, `getSpatialRayAtClientPoint`,
 query capability and do not change document state or history. See
 [Render spatial queries](render.md#spatial-queries) for coordinate and identity
 contracts.
+
+
+## Applied scene observation
+
+`core.subscribeToAppliedSceneChanges(subscriber)` observes readonly canonical
+Scene Tree change batches for that Core's Scene Tree owner before a subsequent
+command reads the projection. It preserves changed IDs and field/record details;
+it is distinct from committed document publications used for storage/transport.
+The returned function unsubscribes, and runtime retirement releases the source.
+Other Scene Tree owners do not notify this subscriber. Props-derived values still
+use the canonical property projection and registered property-channel observation;
+this API does not synthesize property changes or replace load/replacement admission.

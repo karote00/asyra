@@ -1,7 +1,15 @@
-import type { Core, SharedPublication } from '@asyra/core'
-import { SharedDataChannelNames, type PropsChange } from '@asyra/utils'
+import type { Core } from '@asyra/core'
+import {
+  SharedDataChannelNames,
+  type PropsChange,
+  type SceneTreeChange
+} from '@asyra/utils'
 import { readSpatialDescriptor } from '@asyra/preset/spatial-contract'
-import type { SpatialMesh } from '@asyra/preset/spatial'
+import {
+  SpatialBoundsOwner,
+  type SpatialBounds,
+  type SpatialMesh
+} from '@asyra/preset/spatial'
 import { MemberKeys, admitMember, type Member } from '../domain/member.js'
 import {
   GeometryPreparation,
@@ -12,9 +20,12 @@ import {
 export interface ModelRow extends PreparedMember {
   readonly id: string
   readonly descriptor: SpatialMesh
+  readonly bounds: SpatialBounds
 }
 export class ModelProjection {
   readonly rows = new Map<string, ModelRow>()
+
+  private readonly bounds = new SpatialBoundsOwner()
 
   readonly preparation = new GeometryPreparation()
 
@@ -27,6 +38,8 @@ export class ModelProjection {
   reads = 0
 
   notifications = 0
+
+  private releaseScene: (() => void) | undefined
 
   private disposed = false
 
@@ -98,7 +111,21 @@ export class ModelProjection {
         selectable: true
       }) as SpatialMesh
 
-      this.rows.set(id, Object.freeze({ ...receipt, id, descriptor }))
+      const bounds = this.bounds.measure([descriptor])
+
+      if (!bounds) {
+        throw new Error('Missing member bounds')
+      }
+
+      this.rows.set(
+        id,
+        Object.freeze({
+          ...receipt,
+          id,
+          descriptor,
+          bounds
+        })
+      )
       membership ||= !old
       changed.push(id)
     }
@@ -109,41 +136,66 @@ export class ModelProjection {
     }
   }
 
-  publish(publications: readonly SharedPublication[]): void {
-    const ids = new Set<string>(),
-      props = new Set<string>()
+  connect(): void {
+    this.core.registerDataChannelObserver<PropsChange>({
+      name: 'model.properties',
+      channel: SharedDataChannelNames.PROPS,
 
-    for (const publication of publications) {
-      for (const slice of publication.slices) {
-        for (const batch of slice.batches) {
-          for (const delivery of batch.deliveries) {
-            if (batch.channel === SharedDataChannelNames.SCENE_TREE) {
-              delivery.orderedIds.forEach((id) => ids.add(id))
-            } else if (batch.channel === SharedDataChannelNames.PROPS) {
-              const change = delivery.payload as PropsChange
+      onBatch: (changes) => this.applyPropertyChanges(changes)
+    })
+    this.releaseScene = this.core.subscribeToAppliedSceneChanges((changes) =>
+      this.applySceneChanges(changes)
+    )
+  }
 
-              if ('id' in change) {
-                props.add(change.id)
-              } else {
-                change.data.forEach((value) => props.add(value.id))
-                if (change.parentId) {
-                  props.add(change.parentId)
-                }
-              }
-            }
-          }
+  applyPropertyChanges(changes: readonly PropsChange[]): void {
+    const props = new Set<string>()
+
+    for (const change of changes) {
+      if ('id' in change) {
+        props.add(change.id)
+      } else {
+        change.data.forEach((value) => props.add(value.id))
+        if (change.parentId) {
+          props.add(change.parentId)
         }
       }
     }
 
-    this.core
-      .getPropertyOwnerElementIds([...props], { includeRetired: true })
-      .forEach((id) => ids.add(id))
+    const ids = this.core.getPropertyOwnerElementIds([...props], {
+      includeRetired: true
+    })
+
+    this.core.projectLocalComputedDataFromPropertyIds([...props])
+    this.refresh(ids)
+  }
+
+  applySceneChanges(changes: readonly SceneTreeChange[]): void {
+    const ids = new Set<string>()
+
+    for (const change of changes) {
+      if ('id' in change) {
+        ids.add(change.id)
+      } else if ('entries' in change) {
+        change.entries.forEach(({ data }) => ids.add(data.id))
+      } else if ('removed' in change) {
+        change.removed.forEach(({ elementId }) => ids.add(elementId))
+      } else if ('moves' in change) {
+        change.moves.forEach(({ elementId }) => ids.add(elementId))
+      } else if ('data' in change) {
+        ids.add(change.data.id)
+      }
+    }
+
     this.refresh(ids)
   }
 
   dispose(): void {
     this.disposed = true
+    this.releaseScene?.()
+    this.releaseScene = undefined
+    this.bounds.dispose()
+    this.preparation.dispose()
     this.listeners.clear()
     this.rows.clear()
     this.prepared.clear()

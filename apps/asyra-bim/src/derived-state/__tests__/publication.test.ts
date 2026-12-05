@@ -1,38 +1,20 @@
 import { it, expect, vi } from 'vitest'
-import type { Core, SharedPublication } from '@asyra/core'
-import { SharedDataChannelNames, PROPS_ACTIONS } from '@asyra/utils'
+import type { Core } from '@asyra/core'
+import { PROPS_ACTIONS, type PropsChange } from '@asyra/utils'
 import { ModelProjection } from '../model.js'
 
 it('resolves property payload identities, not canonical delivery target identities', () => {
   const lookup = vi.fn(() => ['member-1'])
   const core = {
     getPropertyOwnerElementIds: lookup,
+    projectLocalComputedDataFromPropertyIds: vi.fn(),
     getElementData: vi.fn(() => undefined)
   } as unknown as Core
   const projection = new ModelProjection(core)
 
-  projection.publish([
-    {
-      slices: [
-        {
-          batches: [
-            {
-              channel: SharedDataChannelNames.PROPS,
-              deliveries: [
-                {
-                  orderedIds: ['member-1'],
-                  payload: {
-                    action: PROPS_ACTIONS.UPDATE_PROPERTY,
-                    id: 'property-1'
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ] as unknown as SharedPublication[])
+  projection.applyPropertyChanges([
+    { action: PROPS_ACTIONS.UPDATE_PROPERTY, id: 'property-1' }
+  ] as PropsChange[])
   expect(lookup).toHaveBeenCalledWith(['property-1'], { includeRetired: true })
   expect(core.getElementData).toHaveBeenCalledWith('member-1')
 })
