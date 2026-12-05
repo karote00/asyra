@@ -156,3 +156,65 @@ mesh generation, formal regression tests, TypeScript build, lint and naming.
 Actual canonical transactions, revision-bound preparation, projection reuse and
 save/reopen remain subsequent integration checkpoints. Passing this checkpoint
 cannot satisfy the entire command owner or whole-flow readiness.
+
+## Complete perspective workflow review
+
+The 2026-12-05 continuation delivers the interactive perspective slice, without
+claiming completion of the roadmap's coordinated drawings or IFC milestones.
+Current Core facades supply schema registration, canonical create/update/remove,
+shared publications, property-owner lookup, atomic history, save, preflightLoad,
+load and awaited reset. SpatialLayer supplies immutable mesh submission and a
+separate camera path. These existing contracts resolve the workflow composition;
+no Framework mutation or new geometry backend is required.
+
+Commands admit all member inputs, prepare their local meshes before the single
+transaction, and reject a document above 10000 members or 2000000 triangles.
+Preparation has no canonical side effects. The projection owns a per-member
+shape receipt keyed by the admitted geometry parameters; preparation can reuse
+that receipt for unchanged geometry. A successful edit hands its prepared receipt
+to the projection, which reads only published affected IDs. Rejected edits do not
+install receipts. Replay regenerates only changed geometry; camera and material
+changes perform zero geometry builds. No whole-document serialization occurs on
+ordinary edits. Save is the explicit serialization boundary.
+
+Names live only in Scene Tree. Selection lives in a registered selection channel;
+selected-member feedback, status and readiness live in UI properties. Field
+inputs are temporary drafts; Apply is one transaction and Cancel restores the
+current canonical projection. Read-only entity rows retain identity; only changed
+rows and the selected inspector update. Property publications resolve affected
+IDs with Core.getPropertyOwnerElementIds, never an App reverse-index copy.
+
+Storage wraps a Core snapshot in a versioned envelope. Strict file admission
+validates all member references and parameters and prepares all meshes before
+preflightLoad/load. Invalid JSON, unknown versions, invalid fields, unsupported
+components, excessive geometry and storage exceptions preserve the live model.
+Save acknowledges the captured revision only; edits while serialization is pending
+remain unsaved. Reopen replaces the document, clears selection and refreshes all
+projections once. Initialization registers owners before startup; disposal cancels
+subscriptions and timers, awaits startup, disposes the layer and awaits Core reset.
+
+Demo generators produce the same Member inputs as manual authoring. Taipei 101
+uses eight stepped modules and a spire reaching 508 m; Danjiang uses a 920 m deck,
+450 m main span, a 200 m reconstructed mast and paired stay fans. Only documented
+dimensions are evidence-backed. Other profiles, anchors, facade divisions and
+supports are explicitly estimated. Sources are linked in the UI and documentation.
+No third-party models, imagery or engineering drawings are redistributed.
+
+Required permanent cases: normal UI add/edit/cancel/duplicate/delete; one-step
+Undo/Redo and redo invalidation; save and browser reopen; malformed-load and invalid
+edit preservation; demo source dimensions and member admission; finite watertight
+source-space solids and declared curve error; affected-ID read counts and shape
+build counts; camera-only zero canonical writes/builds; repeated teardown and
+retired API rejection. Test source, accepted payload and runtime view must match.
+Browser gates use the App's APP_URL, fixed viewport/DPR, full views and close-ups
+of facade steps, spire, curved mast, diagonal stays and deck. A test screenshot
+must be inspected before visual acceptance. Required performance budgets on the
+recorded test machine: demo preparation <10 s, a single edit <500 ms, 100 camera
+updates <1000 ms, with work counts as the primary deterministic regression oracle.
+These budgets are acceptance bounds for this slice, not universal hardware claims.
+
+Accepted existing geometry tests and Preset spatial admission remain unchanged.
+Only the App and its plan/spec/Flow, workspace manifests and generated build task
+are mutation owners. Framework implementation, unrelated apps and their fixtures
+are excluded. All required checks and inspected browser evidence must pass before
+push; any failed check blocks delivery, not independent in-scope investigation.

@@ -244,7 +244,7 @@
             "parameters"
           ],
           "conditions": [
-            "Complete domain and geometry admission passes"
+            "Complete input and mesh preparation passes before one canonical transaction; maximum 10000 members and 2000000 triangles"
           ],
           "bypasses": [
             "Failure rolls back the entire intended action"
@@ -263,7 +263,9 @@
             "apps/asyra-bim/src/common-apis/",
             "apps/asyra-bim/src/domain/",
             "apps/asyra-bim/src/features/",
-            "apps/asyra-bim/src/init/schema.ts"
+            "apps/asyra-bim/src/init/schema.ts",
+            "apps/asyra-bim/src/init/",
+            "apps/asyra-bim/src/controllers/"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md"
@@ -298,7 +300,9 @@
             "React document copy",
             "Fixture-specific fallback geometry"
           ],
-          "cacheDimensions": [],
+          "cacheDimensions": [
+            "Admitted semantic geometry per member; lifetime-bound receipt, replaced only after accepted changes"
+          ],
           "implementationBoundary": [
             "apps/asyra-bim/src/geometry/"
           ],
@@ -322,10 +326,10 @@
             "views"
           ],
           "conditions": [
-            "Affected entity or dependency changed"
+            "Core shared publication identifies affected IDs; public property-owner lookup resolves Props IDs"
           ],
           "bypasses": [
-            "Camera-only updates bypass shape derivation"
+            "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
           ],
           "allowedContributors": [
             "Core observation facade",
@@ -339,7 +343,8 @@
           "cacheDimensions": [],
           "implementationBoundary": [
             "apps/asyra-bim/src/derived-state/",
-            "apps/asyra-bim/src/render-layers/"
+            "apps/asyra-bim/src/render-layers/",
+            "apps/asyra-bim/src/ui/"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md"
@@ -361,7 +366,7 @@
             "saved"
           ],
           "conditions": [
-            "Explicit save captures one revision; load validates before apply"
+            "Strict envelope, component graph and full geometry preparation pass before Core preflight/load; save acknowledges captured revision only"
           ],
           "bypasses": [
             "Storage failure remains unsaved; invalid load preserves model"
@@ -450,7 +455,10 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-bim/e2e/"
+            "apps/asyra-bim/e2e/",
+            "apps/asyra-bim/vite.config.ts",
+            "apps/asyra-bim/playwright.config.ts",
+            "apps/asyra-bim/app-environment.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md"

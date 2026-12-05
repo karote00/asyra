@@ -359,3 +359,23 @@ configuration, Flow document admission, current geometry evidence and dependency
 audit. Stop condition: these bounded gates pass and the diff contains only this
 checkpoint. This does not complete canonical transaction, projection, persistence,
 demo or visual acceptance, and does not admit a production runtime.
+
+### Task 7 - Complete the interactive perspective slice
+
+User-authorized continuation on 2026-12-05. Prerequisite: the semantic and geometry
+checkpoints and the complete perspective workflow review in `specs/modeling.md`.
+Deliver interactive member editing, atomic Undo/Redo, saved-revision feedback,
+strict save/reopen, Taipei 101 and Danjiang Bridge reconstructions through the
+normal commands, and formal precision/performance/browser evidence. This task
+implements the bounded perspective subset of Tasks 2 and 3 and the authorized
+landmark extension; it does not close all M1 typologies or M2-M4.
+
+The complete flow has been reviewed against current Core and SpatialLayer public
+facades. The contract defines preparation, projection lifetime, publication
+handoffs, selection ownership, invalid-load preservation and reset ordering.
+Production work may now follow those owner boundaries. Inspect only the changed
+App, direct public consumers, relevant contracts and the frozen validation gates.
+No Framework changes, new third-party packages, releases or deployments. Complete
+all App tests/build/lint, naming, Flow admission/evidence, security audit, generated
+configuration, source-space demo tests and synchronized E2E/visual review before
+push. Do not close this task or push an incomplete interactive slice.
