@@ -17,7 +17,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@asyra/preset": "workspace:*"
+    "@asyra/core": "workspace:*",
+    "@asyra/preset": "workspace:*",
+    "@asyra/utils": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",

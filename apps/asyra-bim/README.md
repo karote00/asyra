@@ -1,7 +1,8 @@
 # Asyra BIM
 
 The first implementation slice provides tested, App-owned analytic geometry
-for the planned building and bridge editor. It is not yet an interactive App.
+for the planned building and bridge editor, strict semantic input admission,
+and public Core property schema registration. It is not yet an interactive App.
 Taipei 101 and Danjiang Bridge reconstruction demos remain in development scope;
 this slice does not claim that either demo is delivered.
 
@@ -12,6 +13,7 @@ From the repository root:
 ```sh
 yarn workspace @asyra/asyra-bim build:asyra-bim
 yarn workspace @asyra/asyra-bim lint
+yarn workspace @asyra/asyra-bim test:local
 node apps/asyra-bim/scripts/verify-geometry.mjs
 ```
 

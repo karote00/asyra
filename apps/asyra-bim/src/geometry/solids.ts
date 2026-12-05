@@ -16,7 +16,7 @@ const LIMIT = 10000
 const MINIMUM = 0.001
 const MAX_SEGMENTS = 4096
 
-function dimension(value: number): void {
+export function assertDimension(value: number): void {
   if (!Number.isFinite(value) || value < MINIMUM || value > LIMIT) {
     throw new Error(
       'Dimension must be finite and between 0.001 and 10000 meters'
@@ -79,7 +79,7 @@ export function taperedPrism(
   topWidth = width,
   topDepth = depth
 ): SolidMesh {
-  ;[width, depth, height, topWidth, topDepth].forEach(dimension)
+  ;[width, depth, height, topWidth, topDepth].forEach(assertDimension)
   const mesh = new SolidBuilder()
   const a: Point = [-width / 2, 0, -depth / 2]
   const b: Point = [width / 2, 0, -depth / 2]
@@ -101,7 +101,7 @@ export function taperedPrism(
 }
 
 export function circularSegments(radius: number, tolerance: number): number {
-  dimension(radius)
+  assertDimension(radius)
   if (!Number.isFinite(tolerance) || tolerance <= 0 || tolerance >= radius) {
     throw new Error('Chord tolerance must be positive and smaller than radius')
   }
@@ -124,7 +124,7 @@ export function roundMember(
   tolerance: number,
   topRadius = radius
 ): SolidMesh {
-  ;[radius, height, topRadius].forEach(dimension)
+  ;[radius, height, topRadius].forEach(assertDimension)
   const count = circularSegments(Math.max(radius, topRadius), tolerance)
   const mesh = new SolidBuilder()
   const slope = (radius - topRadius) / height
@@ -161,22 +161,29 @@ export function roundMember(
   return mesh.finish()
 }
 
-/** Exact union boundary of a rectangular wall minus disjoint rectangular openings. */
-export function wallWithOpenings(
+export function admitWallOpenings(
   width: number,
   height: number,
   thickness: number,
   openings: readonly Opening[]
-): { mesh: SolidMesh; volume: number } {
-  ;[width, height, thickness].forEach(dimension)
+): readonly Opening[] {
+  ;[width, height, thickness].forEach(assertDimension)
   if (!Array.isArray(openings) || openings.length > 64) {
     throw new Error('At most 64 openings are supported per wall')
   }
 
-  const accepted = openings.map((opening) => {
+  const accepted = Array.from(openings, (opening) => {
+    if (
+      !opening ||
+      Object.keys(opening).length !== 4 ||
+      !['x', 'y', 'width', 'height'].every((key) => Object.hasOwn(opening, key))
+    ) {
+      throw new Error('Opening requires exactly x, y, width and height')
+    }
+
     const value = { ...opening }
 
-    ;[value.width, value.height].forEach(dimension)
+    ;[value.width, value.height].forEach(assertDimension)
     if (
       ![value.x, value.y].every(Number.isFinite) ||
       value.x <= 0 ||
@@ -202,6 +209,18 @@ export function wallWithOpenings(
       }
     }
   })
+
+  return Object.freeze(accepted.map((value) => Object.freeze(value)))
+}
+
+/** Exact union boundary of a rectangular wall minus disjoint rectangular openings. */
+export function wallWithOpenings(
+  width: number,
+  height: number,
+  thickness: number,
+  openings: readonly Opening[]
+): { mesh: SolidMesh; volume: number } {
+  const accepted = admitWallOpenings(width, height, thickness, openings)
   const xs = [
     ...new Set([0, width, ...accepted.flatMap((o) => [o.x, o.x + o.width])])
   ].sort((a, b) => a - b)

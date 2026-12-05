@@ -46,7 +46,9 @@
         "dist/**"
       ],
       "dependsOn": [
-        "@asyra/preset#build:preset"
+        "@asyra/core#build:core",
+        "@asyra/preset#build:preset",
+        "@asyra/utils#build:utils"
       ]
     },
     "@asyra/asyra-design#react:build": {
