@@ -280,7 +280,7 @@ Core's registered model selection channel owns an ordered set. The UI projects
 that set and exposes single-member fields only when exactly one member is selected.
 Plain clicks replace, Meta/Ctrl clicks toggle, and Shift tree clicks add the visible
 anchored range using Design's advancing-anchor convention. Canvas Shift clicks
-toggle; Shift dragging still pans. Select-tool dragging intersects projected member
+toggle; Shift-left dragging adds to selection. Select-tool dragging intersects projected member
 bounds, including occluded members; Meta/Ctrl makes the marquee additive. Mod+A
 selects visible tree rows when tree-focused, otherwise all members. Editable fields
 retain native shortcuts. Escape and plain blank clicks clear selection.
@@ -350,3 +350,10 @@ gestures use command-owned transactions with immediate state delivery and
 replace-latest history; Escape/outside close and selection/disposal retire the
 interaction. Popup focus protects scene shortcuts. Appearance edits skip the
 unchanged aggregate geometry budget; changed geometry retains full admission.
+
+Viewport navigation follows Blender's middle-drag orbit and Shift-middle-drag
+pan bindings, independently of the active tool. Select is the initial tool;
+left drag selects an area and Shift/Ctrl/Meta extends it. Camera gestures do not
+start marquee selection or change the active tool. Explicit Pan/Orbit tools
+retain their left-drag behavior. Verification of this adjustment is deferred
+until the UI adjustment round is complete, at the user's request.

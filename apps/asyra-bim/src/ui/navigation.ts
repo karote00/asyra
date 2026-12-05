@@ -15,7 +15,7 @@ export function bindNavigation(
   }
 ) {
   const releases: (() => void)[] = []
-  let mode = runtime.core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'orbit',
+  let mode = runtime.core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
     space = false
   let pointer: { x: number; y: number } | null = null
   let hoverFrame: number | undefined
@@ -116,14 +116,12 @@ export function bindNavigation(
     runtime.actions.hover(null)
     let kind = mode
 
-    if (e.ctrlKey || e.metaKey) {
-      kind = 'select'
-    }
-
     if (e.button === 1) {
-      kind = e.shiftKey ? 'orbit' : 'pan'
-    } else if (e.button === 2 || e.shiftKey || heldPan) {
+      kind = e.shiftKey ? 'pan' : 'orbit'
+    } else if (e.button === 2 || heldPan) {
       kind = 'pan'
+    } else if (e.ctrlKey || e.metaKey || (e.shiftKey && !creationTool(mode))) {
+      kind = 'select'
     }
 
     drag = {
@@ -137,7 +135,7 @@ export function bindNavigation(
       select:
         e.button === 0 && !heldPan && mode !== 'pan' && !creationTool(mode),
       toggle: e.ctrlKey || e.metaKey || e.shiftKey,
-      additive: e.ctrlKey || e.metaKey
+      additive: e.ctrlKey || e.metaKey || e.shiftKey
     }
     host.setPointerCapture(e.pointerId)
   })
