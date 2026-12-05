@@ -51,6 +51,9 @@ These rules apply to every task without requiring additional document reads:
   Use local candidate tarballs for cross-package integration and report future
   release prerequisites separately. Follow the stage criteria in
   `docs/ai/framework/rules/release-update-guidance.md`.
+- Release all packages on the Framework allowlist together at one exact
+  version, including unchanged packages. Keep CLI, SDK, app, tool and root
+  versions independent. Follow `docs/ai/framework/rules/release-version-topology.md`.
 - Each workflow validates its own outputs: development checks source behavior;
   closeout records completed plans; publishers validate artifacts and deliveries;
   project release updates use owner `unreleased.md` streams. Follow
@@ -169,8 +172,10 @@ These rules apply to every task without requiring additional document reads:
 - For every bug fix, first verify whether existing formal tests detect the bug; if not, add or strengthen the formal regression test before implementation.
 - Split oversized files by responsibility. Before fixing a slow or timed-out
   test, assess its necessity, oracle, local/CI environment and failure owner;
-  choose the correction from evidence rather than automatically changing a
-  timeout or preserving a wrong standard. Follow
+  use observable completion and deterministic assertions. Disable per-case
+  and per-hook time limits for functional tests, including runner defaults.
+  Preserve outer job hang guards, cleanup, actual product deadlines and
+  explicitly controlled performance contracts. Follow
   `docs/ai/framework/rules/file-and-test-maintainability.md` across all owners.
 - Follow the Critical Rules section in this file.
 

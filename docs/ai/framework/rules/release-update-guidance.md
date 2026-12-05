@@ -31,8 +31,9 @@ and failures. Local success cannot establish registry readiness.
 
 ### Release
 
-5. **Framework package release** — Resolve versions and dependency order,
-   validate packed artifacts and verify published packages from the registry.
+5. **Framework package release** — Assign the [same exact version](release-version-topology.md)
+   to the entire Framework allowlist, validate packed artifacts, publish in
+   dependency order and verify every package from the registry.
 6. **CLI release** — Synchronize distribution templates, check version pins
    and exercise the CLI in a clean project using its unchanged manifest and
    published dependencies. Verify the published CLI.

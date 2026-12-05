@@ -37,6 +37,19 @@ For a slow, flaky or timed-out test, establish the following before choosing a f
   test setup/synchronization, resource contention, the assertion or the budget?
   Separate these causes using bounded evidence rather than retries alone.
 
+## Functional Test Timing
+
+Functional tests must not pass or fail based on how quickly a host runs an
+individual case or hook. Disable runner defaults explicitly. In Vitest set
+both `testTimeout` and `hookTimeout` to `0`. In Playwright set the case
+`timeout` to `0`. Check completion through events, state, results or work
+counts. Use a controlled clock to verify product deadlines where possible.
+
+Keep independent process, suite and CI job guards for hangs and cleanup.
+Diagnose guard expiry as an interrupted run before attributing a product
+failure. Only enforce elapsed-time performance budgets on a declared workload
+and controlled reference environment.
+
 ## Match the Correction to the Cause
 
 | Finding | Required response |
@@ -45,7 +58,7 @@ For a slow, flaky or timed-out test, establish the following before choosing a f
 | The oracle encodes a stale or incorrect standard | Correct the oracle against the current contract; retain the original failure and explain the corrected expectation. |
 | A test has no current purpose, duplicates equivalent coverage or tests implementation trivia | Remove, consolidate or replace it with meaningful evidence; identify the requirement and remaining coverage. |
 | Setup, synchronization, file size or scheduling causes the delay | Fix the test owner, split coherent scenarios, remove redundant preparation or isolate resource-heavy execution. Use observable completion instead of fixed sleeps. |
-| A runner deadline assumes unsuitable hardware or includes unrelated work | Calibrate the execution budget using representative local and CI evidence, or separate preparation and measurement. Keep a finite justified limit and process cleanup. |
+| A runner deadline assumes unsuitable hardware or includes unrelated work | Remove functional case and hook deadlines. Separate preparation from measurement and keep outer process guards and cleanup. |
 
 Existing tests and timeouts are not automatically correct. Equally, a slow CI
 machine does not invalidate a real product requirement. Performance claims need

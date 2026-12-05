@@ -12,7 +12,7 @@ for (const [name, button, view] of [
 
     page.on('pageerror', (e) => errors.push(e.message))
     await page.goto('/')
-    // Reuse the existing foliage-suite readiness contract and bounded case budget.
+    // Wait for the scene readiness signal before interacting.
     await page
       .getByRole('status', { name: 'Scene status' })
       .filter({ hasText: /^Demo scene ready$/ })

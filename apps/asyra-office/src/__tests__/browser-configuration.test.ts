@@ -12,7 +12,7 @@ it('uses hardware review without forcing software graphics or relaxing resource 
   const { default: config } = await import('../../playwright.config')
 
   expect(config.use?.launchOptions?.args).toEqual([])
-  expect(config.timeout).toBe(30000)
+  expect(config.timeout).toBe(0)
   expect(config.globalTimeout).toBe(150000)
   expect(config.workers).toBe(1)
   expect(config.retries).toBe(0)

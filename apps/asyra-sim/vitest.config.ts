@@ -7,6 +7,7 @@ export default defineConfig({
     deps: { interopDefault: false },
     include: ['src/**/__tests__/**/*.test.ts'],
     maxWorkers: 2,
-    testTimeout: 10000
+    testTimeout: 0,
+    hookTimeout: 0
   }
 })

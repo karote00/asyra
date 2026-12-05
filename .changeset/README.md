@@ -2,9 +2,11 @@
 
 Use Changesets when preparing a release for the allowlisted Framework packages
 under `packages/*` or the independently versioned `@asyra/flow-inspector` tool.
-Each entry declares the selected packages and version increments. Run the version
-step to apply those increments and dependency propagation, then validate the
-resulting package artifacts through the publication workflow.
+A change to any Framework member advances every package in its fixed group
+to the same exact version. Keep that group aligned with the Framework
+allowlist. Run the version step with Framework inputs isolated from other
+release owners, then check the inventory with `yarn release:records` and
+validate the packed artifacts.
 
 Root, private app, create-app CLI and generated-template versions follow their
 respective owners in

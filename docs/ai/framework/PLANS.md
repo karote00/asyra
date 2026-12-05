@@ -181,6 +181,11 @@ Preview `READY` evidence on 2026-08-05. The retained records are:
 
 ## Post-Release Roadmap
 
+**Release tooling decision (2026-12-04, migration unscheduled).** Retire
+Changesets in a future release because its versioning workflow no longer fits
+Asyra's separate delivery stages. Keep Changesets for the current Framework
+release. The replacement and migration timing remain open.
+
 1. Headless Core and Core Kernel (unscheduled)
 
 - Research a truthful non-visible runtime, optional adapter boundary, and

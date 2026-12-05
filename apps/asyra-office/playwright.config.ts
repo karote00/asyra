@@ -6,7 +6,7 @@ export default defineConfig({
   testDir: './e2e',
   workers: 1,
   retries: 0,
-  timeout: 30000,
+  timeout: 0,
   globalTimeout: 150000,
   reporter: 'line',
   use: {

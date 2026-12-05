@@ -12,7 +12,7 @@ test('tree inspection uses the live office from overview and side', async ({
   page
 }, info) => {
   await page.goto('/')
-  // Readiness uses the existing whole-case budget, not a separate startup-speed gate.
+  // Wait for the scene readiness signal before interacting.
   await page
     .getByRole('status', { name: 'Scene status' })
     .filter({ hasText: /^Demo scene ready$/ })
