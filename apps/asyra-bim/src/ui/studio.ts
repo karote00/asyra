@@ -1,21 +1,12 @@
+import { studioShell } from './shell.js'
+import { rowClasses, icon } from './controls.js'
+import { bindNavigation } from './navigation.js'
 import { startModel, ViewKeys, type ModelRuntime } from '../init/runtime.js'
 import { defaultMember, admitMember, type Member } from '../domain/member.js'
-import {
-  taipei101,
-  danjiangBridge,
-  LandmarkSources,
-  member,
-  block
-} from '../demos/landmarks.js'
+import { taipei101, danjiangBridge, member, block } from '../demos/landmarks.js'
 
 export async function mountStudio(root: HTMLElement) {
-  root.innerHTML = `<header><div class="brand"><span class="brand-mark">A</span><strong>ASYRA <span>BIM</span></strong><span class="edition">MODEL STUDIO</span></div><div class="history"><button id="undo">Undo</button><button id="redo">Redo</button></div><span id="saved">Not saved</span><button id="reopen">Reopen</button><button id="save" class="primary">Save model</button></header>
-  <div class="workspace"><aside class="browser"><div class="eyebrow">MODEL LIBRARY</div><h1>Built to explore.</h1><p class="intro">Buildings and bridges.<br>One editable model.</p>
-  <div class="demo-grid"><button id="taipei" class="demo"><span>01 / BUILDING</span><strong>Taipei 101</strong><small>508 m - reconstruction</small></button><button id="bridge" class="demo"><span>02 / INFRASTRUCTURE</span><strong>Danjiang Bridge</strong><small>920 m - reconstruction</small></button></div>
-  <div class="section-title">MEMBERS <span id="count">0</span></div><input id="search" placeholder="Find a member…" aria-label="Find a member"/><div id="members" role="list" aria-label="Model members"></div>
-  <details class="sources"><summary>Reconstruction accuracy</summary><p>Public-source exterior reconstructions. All unverified profiles, facade dimensions and anchors are estimates. Not as-built models.</p><a href="${LandmarkSources.taipei.url}" target="_blank" rel="noopener noreferrer">Taipei 101 - source</a><p>${LandmarkSources.taipei.known} ${LandmarkSources.taipei.estimated}</p><a href="${LandmarkSources.bridge.url}" target="_blank" rel="noopener noreferrer">Danjiang Bridge - architect</a><p>${LandmarkSources.bridge.known} ${LandmarkSources.bridge.estimated}</p><a href="https://www.thb.gov.tw/News_Content_table.aspx?n=12181&s=280160&sms=14672" target="_blank" rel="noopener noreferrer">Highway Bureau - span dimensions</a></details></aside>
-  <main><div class="view-bar"><span>Perspective <i> / </i> Metres</span><div><button id="fit">Fit model</button><button id="focus">Focus selection</button></div></div><div id="viewport" aria-label="3D model viewport"></div><div class="canvas-hint">Drag to orbit <span>•</span> Scroll to zoom <span>•</span> Click to select</div><div class="scale-note">Y UP / LOCAL COORDINATES</div></main>
-  <aside class="inspector"><div class="eyebrow">AUTHORING</div><h2>Member properties</h2><div class="create"><select id="kind" aria-label="New member type"><option value="column">Column</option><option value="beam">Beam</option><option value="slab">Slab</option><option value="wall">Wall with opening</option><option value="round">Round pier</option></select><button id="add" class="primary">+ Add</button></div><div id="empty">Select a member in the model or browser to edit its dimensions.</div><form id="properties" hidden><div id="fields"></div><div class="form-actions"><button type="submit" class="primary">Apply changes</button><button type="button" id="cancel">Cancel</button></div><div class="form-actions"><button type="button" id="duplicate">Duplicate</button><button type="button" id="delete" class="danger">Delete</button></div></form><div class="file-tools"><label class="file-label">Open model file<input type="file" id="import" accept=".json,application/json"/></label><button id="export">Download model</button></div></aside></div><footer><span class="status-dot"></span><span id="status" role="status">Starting…</span><span id="metrics"></span></footer>`
+  root.innerHTML = studioShell()
 
   const element = <T extends HTMLElement = HTMLElement>(id: string): T => {
     const found = root.querySelector<T>(`#${id}`)
@@ -30,6 +21,9 @@ export async function mountStudio(root: HTMLElement) {
   const runtime = await startModel(element('viewport'))
   const { core, model, actions } = runtime
   const releases: (() => void)[] = []
+  let toastTimer: ReturnType<typeof setTimeout> | undefined
+
+  releases.push(() => clearTimeout(toastTimer))
 
   const listen = (
     target: EventTarget,
@@ -85,14 +79,23 @@ export async function mountStudio(root: HTMLElement) {
 
       if (!button) {
         button = document.createElement('button')
-        button.className = 'member'
+        button.className = rowClasses
         button.dataset.id = id
         button.onclick = () => actions.select(id)
         rows.set(id, button)
         element('members').append(button)
       }
 
-      button.textContent = row.member.name
+      button.replaceChildren()
+      const glyph = document.createElement('span')
+
+      glyph.className = 'shrink-0 text-muted [&_svg]:size-3.5'
+      glyph.innerHTML = icon('cube')
+      const name = document.createElement('span')
+
+      name.className = 'min-w-0 truncate'
+      name.textContent = row.member.name
+      button.append(glyph, name)
       button.title = `${row.member.role} - ${row.member.geometry.kind}`
       button.hidden = !row.member.name
         .toLowerCase()
@@ -100,21 +103,23 @@ export async function mountStudio(root: HTMLElement) {
     }
 
     element('count').textContent = String(model.rows.size)
-    element('metrics').textContent =
-      `${model.rows.size.toLocaleString()} members`
+    element('scene-empty').hidden = model.rows.size > 0
   }
 
   const field = (
     label: string,
     name: string,
     value: string | number,
-    numeric = false
+    numeric = false,
+    parent: HTMLElement = element('fields')
   ) => {
     const wrapper = document.createElement('label')
 
+    wrapper.className = `flex min-w-0 flex-col gap-1.5 text-[11px] text-muted ${!numeric ? 'col-span-2' : ''}`
     wrapper.textContent = label
     const input = document.createElement('input')
 
+    input.className = 'h-8 w-full text-xs text-ink tabular-nums'
     input.name = name
     input.value = String(value)
     input.required = true
@@ -124,7 +129,7 @@ export async function mountStudio(root: HTMLElement) {
     }
 
     wrapper.append(input)
-    element('fields').append(wrapper)
+    parent.append(wrapper)
   }
 
   const renderInspector = () => {
@@ -140,14 +145,16 @@ export async function mountStudio(root: HTMLElement) {
     const m = row.member
 
     field('Name', 'name', m.name)
-    field('Role', 'role', m.role)
+
     ;['X', 'Y', 'Z'].forEach((axis, i) =>
       field(`${axis} position (m)`, `position-${i}`, m.position[i], true)
     )
     field('Colour (hex)', 'color', m.color.toString(16).padStart(6, '0'))
     const sub = document.createElement('h3')
 
-    sub.textContent = `${m.geometry.kind} geometry`
+    sub.className =
+      'col-span-2 mt-1 border-t border-line pt-4 text-xs font-semibold capitalize'
+    sub.textContent = 'Dimensions'
     element('fields').append(sub)
     for (const [key, value] of Object.entries(m.geometry)) {
       if (key === 'kind') {
@@ -155,14 +162,35 @@ export async function mountStudio(root: HTMLElement) {
       }
 
       field(
-        key === 'openings' ? 'Openings (JSON, metres)' : `${key} (m)`,
+        key === 'openings'
+          ? 'Openings (JSON, metres)'
+          : `${key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())} (m)`,
         `geometry-${key}`,
         typeof value === 'number' ? value : JSON.stringify(value),
         typeof value === 'number'
       )
     }
 
-    field('Rotation quaternion (JSON)', 'rotation', JSON.stringify(m.rotation))
+    const advanced = document.createElement('details')
+
+    advanced.className = 'col-span-2 border-t border-line pt-3'
+    const summary = document.createElement('summary')
+
+    summary.className = 'cursor-pointer text-xs text-muted'
+    summary.textContent = 'Advanced properties'
+    const content = document.createElement('div')
+
+    content.className = 'mt-3 grid grid-cols-2 gap-3'
+    advanced.append(summary, content)
+    element('fields').append(advanced)
+    field('Category', 'role', m.role, false, content)
+    field(
+      'Rotation quaternion (JSON)',
+      'rotation',
+      JSON.stringify(m.rotation),
+      false,
+      content
+    )
   }
 
   let previousSelection: string | null = null
@@ -196,8 +224,23 @@ export async function mountStudio(root: HTMLElement) {
   releases.push(() => model.listeners.delete(onChange))
   releases.push(core.onUIPropertyChange(ViewKeys.selected, updateSelection))
   releases.push(
+    core.onUIPropertyChange<string>(ViewKeys.direction, (value) => {
+      element<HTMLSelectElement>('view-direction').value = value
+    })
+  )
+  releases.push(
     core.onUIPropertyChange<string>(ViewKeys.status, (text) => {
       element('status').textContent = text
+      element('status').hidden = false
+      if (toastTimer) {
+        clearTimeout(toastTimer)
+      }
+
+      if (!text.startsWith('Not applied')) {
+        toastTimer = setTimeout(() => {
+          element('status').hidden = true
+        }, 3500)
+      }
     })
   )
 
@@ -211,18 +254,45 @@ export async function mountStudio(root: HTMLElement) {
     }
 
     element('saved').textContent = label
-    element('saved').classList.toggle('dirty', !!dirty)
+    element('save-indicator').title = label
+    element('save-indicator').className =
+      `mr-2 size-2 rounded-full ${dirty ? 'bg-amber-500' : 'bg-emerald-500'}`
   }
 
   releases.push(core.onUIPropertyChange(ViewKeys.dirty, renderSaveStatus))
   releases.push(core.onUIPropertyChange(ViewKeys.saved, renderSaveStatus))
   listen(element('search'), 'input', filter)
+  listen(element('members'), 'keydown', (event) => {
+    const e = event as KeyboardEvent
+
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+      return
+    }
+
+    e.preventDefault()
+    const visible = [...rows.values()].filter((row) => !row.hidden)
+    let index = visible.indexOf(document.activeElement as HTMLButtonElement)
+
+    if (e.key === 'Home') {
+      index = 0
+    } else if (e.key === 'End') {
+      index = visible.length - 1
+    } else {
+      index += e.key === 'ArrowDown' ? 1 : -1
+    }
+
+    const row = visible[Math.max(0, Math.min(visible.length - 1, index))]
+
+    row?.focus()
+    row?.click()
+  })
 
   const demo = (members: readonly Member[]) => {
     actions.add(members, true)
     runtime.flush()
     actions.select(null)
     actions.fit()
+    element('workbench').dataset.pane = 'model'
   }
 
   click(
@@ -237,7 +307,63 @@ export async function mountStudio(root: HTMLElement) {
   )
   click('undo', actions.undo, 'Undo complete')
   click('redo', actions.redo, 'Redo complete')
-  click('save', actions.save, 'Model saved on this browser')
+  click('retry-save', actions.save, 'Automatic save retried')
+  click(
+    'open-file',
+    () => element<HTMLInputElement>('import').click(),
+    'Choose a model file'
+  )
+  element<HTMLButtonElement>('apply').type = 'submit'
+
+  const showSaveError = () => {
+    const error = core.getUIProperty<string>(ViewKeys.saveError)
+
+    element('save-error').hidden = !error
+    element('save-error-text').textContent = error ?? ''
+  }
+
+  releases.push(core.onUIPropertyChange(ViewKeys.saveError, showSaveError))
+  showSaveError()
+
+  const setPane = (pane: string) => {
+    element('workbench').dataset.pane = pane
+    for (const name of ['scene', 'model', 'properties']) {
+      element(`pane-${name}`).setAttribute(
+        'aria-current',
+        String(name === pane)
+      )
+    }
+  }
+
+  for (const pane of ['scene', 'model', 'properties']) {
+    listen(element(`pane-${pane}`), 'click', () => setPane(pane))
+  }
+
+  setPane('model')
+  click(
+    'help',
+    () => element<HTMLDialogElement>('help-dialog').showModal(),
+    'Navigation help opened'
+  )
+  click(
+    'close-help',
+    () => element<HTMLDialogElement>('help-dialog').close(),
+    'Navigation help closed'
+  )
+  click(
+    'theme',
+    () => {
+      document.documentElement.dataset.theme =
+        document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    },
+    'Colour theme changed'
+  )
+  listen(element('view-direction'), 'change', () =>
+    actions.view(
+      element<HTMLSelectElement>('view-direction').value as
+        'front' | 'right' | 'top' | 'perspective'
+    )
+  )
   click('reopen', actions.reopen, 'Saved model reopened')
   click('fit', () => actions.fit(), 'Model fitted')
   click(
@@ -279,6 +405,7 @@ export async function mountStudio(root: HTMLElement) {
       runtime.flush()
       actions.select(id)
       actions.fit(id)
+      element('workbench').dataset.pane = 'properties'
     },
     'Member added'
   )
@@ -387,57 +514,34 @@ export async function mountStudio(root: HTMLElement) {
     'Model downloaded'
   )
   const viewport = element('viewport')
-  let drag: { x: number; y: number; startX: number; startY: number } | undefined
 
-  listen(viewport, 'pointerdown', (event) => {
-    const e = event as PointerEvent
-
-    drag = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY }
-    viewport.setPointerCapture(e.pointerId)
-  })
-  listen(viewport, 'pointermove', (event) => {
-    const e = event as PointerEvent
-
-    if (!drag) {
-      return
-    }
-
-    actions.orbit((drag.x - e.clientX) * 0.006, (drag.y - e.clientY) * 0.006)
-    drag.x = e.clientX
-    drag.y = e.clientY
-  })
-  listen(viewport, 'pointerup', (event) => {
-    const e = event as PointerEvent
-
-    if (
-      drag &&
-      Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 4
-    ) {
-      const pick = core.pickSpatialAtClientPoint({ x: e.clientX, y: e.clientY })
-
-      actions.select(
-        pick?.kind === 'spatial' ? (pick.hit.elementId ?? null) : null
-      )
-    }
-
-    drag = undefined
-  })
-  listen(viewport, 'pointercancel', () => {
-    drag = undefined
-  })
-  listen(
-    viewport,
-    'wheel',
-    (event) => {
-      event.preventDefault()
-      actions.zoom(
-        Math.exp(
-          Math.max(-1, Math.min(1, (event as WheelEvent).deltaY * 0.001))
-        )
-      )
+  viewport.tabIndex = 0
+  const navigation = bindNavigation(viewport, runtime, {
+    invoke: (id) => {
+      if (id === 'cancel-selection') {
+        actions.select(null)
+      } else {
+        root.querySelector<HTMLButtonElement>(`#${id}`)?.click()
+      }
     },
-    { passive: false }
-  )
+
+    mode: (value) => {
+      for (const mode of ['select', 'pan', 'orbit']) {
+        element(`mode-${mode}`).setAttribute(
+          'aria-pressed',
+          String(value === mode)
+        )
+      }
+    }
+  })
+
+  releases.push(navigation.dispose)
+  for (const mode of ['select', 'pan', 'orbit'] as const) {
+    listen(element(`mode-${mode}`), 'click', () => navigation.setMode(mode))
+  }
+
+  renderMembers([...model.rows.keys()])
+  renderSaveStatus()
   element('status').textContent = 'Ready - dimensions in metres'
   if (import.meta.env.DEV) {
     ;(window as unknown as { modelStudio: ModelRuntime }).modelStudio = runtime

@@ -129,21 +129,38 @@ export function createDocumentStorage(
   acknowledge: (revision: number) => void,
   afterLoad: () => void
 ) {
-  return {
-    async save(): Promise<void> {
-      const captured = revision()
-      const document = await core.save()
+  let queue: Promise<void> = Promise.resolve()
 
+  return {
+    save(): Promise<void> {
       if (!alive()) {
-        throw new Error('Document session is closed')
+        return Promise.reject(new Error('Document session is closed'))
       }
 
-      storage.setItem(
-        MemberKeys.storage,
-        JSON.stringify({ version: MemberKeys.version, core: document })
-      )
-      acknowledge(captured)
+      const captured = revision()
+      // Core captures synchronously in this calling turn; serialize writes, not captures.
+      const snapshot = core
+        .save()
+        .then((document) =>
+          JSON.stringify({ version: MemberKeys.version, core: document })
+        )
+
+      void snapshot.catch(() => undefined)
+      const write = queue
+        .catch(() => undefined)
+        .then(async () => {
+          storage.setItem(MemberKeys.storage, await snapshot)
+          if (alive()) {
+            acknowledge(captured)
+          }
+        })
+
+      queue = write
+
+      return write
     },
+
+    settled: () => queue.catch(() => undefined),
 
     reopen(): void {
       const serialized = storage.getItem(MemberKeys.storage)
@@ -152,10 +169,10 @@ export function createDocumentStorage(
         throw new Error('No saved model on this browser')
       }
 
-      this.load(serialized)
+      this.load(serialized, true)
     },
 
-    load(serialized: string): void {
+    load(serialized: string, alreadyStored = false): void {
       if (!alive()) {
         throw new Error('Document session is closed')
       }
@@ -172,7 +189,9 @@ export function createDocumentStorage(
       admitted.prepared.forEach((value, id) => model.prepared.set(id, value))
       model.refresh()
       afterLoad()
-      acknowledge(revision())
+      if (alreadyStored) {
+        acknowledge(revision())
+      }
     }
   }
 }

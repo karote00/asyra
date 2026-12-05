@@ -66,7 +66,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
         dpr: devicePixelRatio
       },
       buffer: { width: canvas.width, height: canvas.height },
-      overlays: 'View hints and scale note visible'
+      overlays: 'View direction and framing controls visible'
     }
   })
 
@@ -101,12 +101,12 @@ test('normal member editing, atomic history, invalid draft and saved reopen', as
   expect((await state(page)).members).toEqual(before.members)
   await page.click('#cancel')
   await expect(page.locator('[name="geometry-height"]')).toHaveValue('6.125')
-  await page.click('#save')
   await expect(page.locator('#saved')).toHaveText('Saved')
   await page.click('#duplicate')
   await expect(page.locator('#count')).toHaveText('2')
   await page.click('#delete')
   await expect(page.locator('#count')).toHaveText('1')
+  await expect(page.locator('#saved')).toHaveText('Saved')
   await page.reload()
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
@@ -181,7 +181,6 @@ for (const demo of ['taipei', 'bridge']) {
     )
     await capture(page, info, `${demo}-surface.png`)
 
-    await page.click('#save')
     await expect(page.locator('#saved')).toHaveText('Saved')
     await page.reload()
     await expect(page.locator('#status')).toHaveText(
@@ -244,7 +243,6 @@ test('invalid files and quota errors preserve the live and saved documents', asy
 }) => {
   await ready(page)
   await page.click('#add')
-  await page.click('#save')
   await expect(page.locator('#saved')).toHaveText('Saved')
   const before = await state(page)
 
@@ -279,16 +277,15 @@ test('invalid files and quota errors preserve the live and saved documents', asy
   })
   await expect(page.locator('#status')).toContainText('Not applied')
   expect((await state(page)).members).toEqual(before.members)
-  await page.locator('[name="geometry-height"]').fill('7')
-  await page.getByRole('button', { name: 'Apply changes' }).click()
   await page.evaluate(() => {
     Object.assign(window, { originalSetItem: Storage.prototype.setItem })
     Storage.prototype.setItem = () => {
       throw new DOMException('Quota exceeded', 'QuotaExceededError')
     }
   })
-  await page.click('#save')
-  await expect(page.locator('#status')).toContainText('Quota exceeded')
+  await page.locator('[name="geometry-height"]').fill('7')
+  await page.getByRole('button', { name: 'Apply changes' }).click()
+  await expect(page.locator('#save-error')).toContainText('Quota exceeded')
   await expect(page.locator('#saved')).toHaveText('Unsaved changes')
   await page.evaluate(() => {
     Storage.prototype.setItem = (
@@ -326,7 +323,8 @@ test('captured saves cannot acknowledge newer edits and edits invalidate redo', 
   await page.click('#redo')
   expect((await state(page)).members).toEqual(before.members)
   await page.click('#reopen')
-  expect((await state(page)).members[0].position[0]).toBe(0)
+  await expect(page.locator('#saved')).toHaveText('Saved')
+  expect((await state(page)).members[0].position[0]).toBe(4)
 })
 
 test('awaited teardown retires APIs and repeated mounts retain one canvas', async ({
