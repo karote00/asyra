@@ -1,0 +1,27 @@
+{
+  "name": "@asyra/asyra-bim",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "yarn@4.3.1",
+  "scripts": {
+    "test:local": "vitest run --no-file-parallelism",
+    "test:ci": "vitest run --no-file-parallelism",
+    "verify:geometry": "node scripts/verify-geometry.mjs",
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src scripts vitest.config.ts",
+    "build:asyra-bim": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@asyra/preset": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.6"
+  }
+}

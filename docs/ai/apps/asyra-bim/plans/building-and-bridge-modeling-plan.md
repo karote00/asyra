@@ -324,3 +324,24 @@ blocked later task; do not fill gaps with unreviewed production code.
 
 Current delivery is this roadmap and navigation indexes. No BIM runtime, Flow
 admission, geometry proof, performance result or product acceptance is claimed.
+
+## Authorized implementation extension - 2026-12-05
+
+The user authorized plan push, iterative implementation/testing and subsequent
+pushes of validated implementation and two editable landmark demos: Taipei 101
+and Danjiang Bridge. This brings the required tapered/curved landmark geometry
+into the current modeling slice; other M2-M4 outcomes retain their own gates.
+Commercial readiness is measured through the [modeling contract](../specs/modeling.md),
+including provenance, explicit accuracy limits and visual/resource evidence.
+The [current flow](building-and-bridge-modeling/modeling.flow.json) retains
+unexecuted work as incomplete. Plan push completed at `e586786438b019b9299691638d4260473dd8c871`.
+
+### Initial geometry checkpoint
+
+Implemented the first Task 1 feasibility segment: analytic solids, hosted wall
+openings and bounded smooth elliptic lofts, plus public spatial admission.
+Fourteen permanent tests cover source-space correctness and rejection. The
+workspace exposes a geometry build and a source-bound Flow test producer.
+This is an independently reviewable geometry checkpoint, not completion of
+Task 1's whole-flow readiness or M1. Canonical editing, UI, persistence,
+landmark documents and visual/performance acceptance remain unexecuted.

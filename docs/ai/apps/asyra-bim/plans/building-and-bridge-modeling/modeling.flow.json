@@ -1,0 +1,603 @@
+{
+  "schemaVersion": 1,
+  "projectId": "building-modeling",
+  "flowId": "modeling",
+  "revision": 7,
+  "definition": {
+    "title": "Building and bridge modeling",
+    "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
+    "nodes": [
+      {
+        "id": "geometry",
+        "title": "Admit and derive semantic geometry",
+        "objective": "Admit and derive semantic geometry",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Admit and derive semantic geometry",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "geometry"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/geometry/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "commands",
+        "title": "Apply modeling Features through Core",
+        "objective": "Apply modeling Features through Core",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "geometry"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Apply modeling Features through Core",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "commands"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/common-apis/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "projection",
+        "title": "Project affected entities and render",
+        "objective": "Project affected entities and render",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "commands"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Project affected entities and render",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "projection"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/derived-state/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "storage",
+        "title": "Persist and reload committed documents",
+        "objective": "Persist and reload committed documents",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "projection"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Persist and reload committed documents",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "storage"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/persistence/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "demos",
+        "title": "Author and verify landmark documents",
+        "objective": "Author and verify landmark documents",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "storage"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Author and verify landmark documents",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "demos"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/demos/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "visual",
+        "title": "Verify interaction and rendered precision",
+        "objective": "Verify interaction and rendered precision",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "demos"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Verify interaction and rendered precision",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "visual"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/e2e/"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": [
+      {
+        "id": "integrated",
+        "title": "Both editable demos pass current integration and visual checks",
+        "kind": "manual"
+      }
+    ],
+    "architecture": {
+      "schema": {
+        "id": "flow-inspector",
+        "version": 2
+      },
+      "target": {
+        "id": "modeling",
+        "kind": "app",
+        "title": "Semantic building modeling",
+        "subtitle": "Perspective authoring and reconstructed landmarks"
+      },
+      "authority": {
+        "specPath": "docs/ai/apps/asyra-bim/specs/modeling.md",
+        "inspectorPath": "docs/ai/apps/asyra-bim/plans/building-and-bridge-modeling/modeling.flow.json",
+        "semanticOwner": "Asyra BIM",
+        "inspectorOwner": "Asyra BIM planning coordinator"
+      },
+      "links": [],
+      "lanes": [
+        {
+          "id": "owners",
+          "title": "Canonical modeling owners",
+          "order": 0
+        }
+      ],
+      "steps": [
+        {
+          "id": "commands",
+          "laneId": "owners",
+          "title": "Asyra BIM command API",
+          "ownerPackage": "Asyra BIM command API",
+          "purpose": "Validated modeling request -> Canonical parameter changes",
+          "failureOwnerStepId": "commands",
+          "order": 1,
+          "inputs": [
+            "Validated modeling request",
+            "request"
+          ],
+          "outputs": [
+            "parameters"
+          ],
+          "conditions": [
+            "Complete domain and geometry admission passes"
+          ],
+          "bypasses": [
+            "Failure rolls back the entire intended action"
+          ],
+          "allowedContributors": [
+            "Feature executor",
+            "Core canonical facade"
+          ],
+          "forbiddenContributors": [
+            "Raw engine mutation",
+            "React document copy",
+            "Fixture-specific fallback geometry"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/common-apis/",
+            "apps/asyra-bim/src/domain/",
+            "apps/asyra-bim/src/features/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md"
+          ]
+        },
+        {
+          "id": "geometry",
+          "laneId": "owners",
+          "title": "Asyra BIM geometry",
+          "ownerPackage": "Asyra BIM geometry",
+          "purpose": "Admitted dimensions and canonical changes -> Immutable local solids",
+          "failureOwnerStepId": "geometry",
+          "order": 2,
+          "inputs": [
+            "Admitted dimensions and canonical changes",
+            "parameters"
+          ],
+          "outputs": [
+            "solid"
+          ],
+          "conditions": [
+            "Finite parameters and resource budget pass"
+          ],
+          "bypasses": [
+            "Unchanged shape inputs retain existing output; invalid input rejects"
+          ],
+          "allowedContributors": [
+            "App parameter projection"
+          ],
+          "forbiddenContributors": [
+            "Raw engine mutation",
+            "React document copy",
+            "Fixture-specific fallback geometry"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/geometry/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md"
+          ]
+        },
+        {
+          "id": "projection",
+          "laneId": "owners",
+          "title": "Asyra BIM projections",
+          "ownerPackage": "Asyra BIM projections",
+          "purpose": "Canonical changes and immutable local solids -> Spatial descriptors and keyed UI snapshots",
+          "failureOwnerStepId": "projection",
+          "order": 3,
+          "inputs": [
+            "Canonical changes and immutable local solids",
+            "solid"
+          ],
+          "outputs": [
+            "views"
+          ],
+          "conditions": [
+            "Affected entity or dependency changed"
+          ],
+          "bypasses": [
+            "Camera-only updates bypass shape derivation"
+          ],
+          "allowedContributors": [
+            "Core observation facade",
+            "SpatialLayer"
+          ],
+          "forbiddenContributors": [
+            "Raw engine mutation",
+            "React document copy",
+            "Fixture-specific fallback geometry"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/derived-state/",
+            "apps/asyra-bim/src/render-layers/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md"
+          ]
+        },
+        {
+          "id": "storage",
+          "laneId": "owners",
+          "title": "Asyra BIM document session",
+          "ownerPackage": "Asyra BIM document session",
+          "purpose": "Committed publication or explicit save/load request -> Acknowledged revision or admitted load",
+          "failureOwnerStepId": "storage",
+          "order": 4,
+          "inputs": [
+            "Committed publication or explicit save/load request",
+            "parameters"
+          ],
+          "outputs": [
+            "saved"
+          ],
+          "conditions": [
+            "Explicit save captures one revision; load validates before apply"
+          ],
+          "bypasses": [
+            "Storage failure remains unsaved; invalid load preserves model"
+          ],
+          "allowedContributors": [
+            "Core publication and explicit serialization facade"
+          ],
+          "forbiddenContributors": [
+            "Raw engine mutation",
+            "React document copy",
+            "Fixture-specific fallback geometry"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/persistence/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md"
+          ]
+        },
+        {
+          "id": "demos",
+          "laneId": "owners",
+          "title": "Asyra BIM demo authoring",
+          "ownerPackage": "Asyra BIM",
+          "purpose": "Asyra BIM demo authoring",
+          "failureOwnerStepId": "demos",
+          "order": 4,
+          "inputs": [
+            "Attributed source dimensions and declared estimates"
+          ],
+          "outputs": [
+            "request"
+          ],
+          "conditions": [
+            "Declared current source and normal modeling route"
+          ],
+          "bypasses": [
+            "Unverified output cannot satisfy acceptance"
+          ],
+          "allowedContributors": [
+            "Public modeling Features",
+            "Source-space assertions"
+          ],
+          "forbiddenContributors": [
+            "Raw engine writes",
+            "Fixture-specific repair"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/demos/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md"
+          ]
+        },
+        {
+          "id": "visual",
+          "laneId": "owners",
+          "title": "Asyra BIM visual verification",
+          "ownerPackage": "Asyra BIM",
+          "purpose": "Asyra BIM visual verification",
+          "failureOwnerStepId": "visual",
+          "order": 5,
+          "inputs": [
+            "Rendered model and normal UI actions",
+            "views",
+            "saved"
+          ],
+          "outputs": [
+            "evidence"
+          ],
+          "conditions": [
+            "Declared current source and normal modeling route"
+          ],
+          "bypasses": [
+            "Unverified output cannot satisfy acceptance"
+          ],
+          "allowedContributors": [
+            "Public modeling Features",
+            "Source-space assertions"
+          ],
+          "forbiddenContributors": [
+            "Raw engine writes",
+            "Fixture-specific repair"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/e2e/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md"
+          ]
+        }
+      ],
+      "routes": [
+        {
+          "id": "demo-command",
+          "from": "demos",
+          "to": "commands",
+          "kind": "call",
+          "predicate": "Admitted input",
+          "producedArtifacts": [
+            "request"
+          ]
+        },
+        {
+          "id": "command-geometry",
+          "from": "commands",
+          "to": "geometry",
+          "kind": "derive",
+          "predicate": "Validated shape inputs",
+          "producedArtifacts": [
+            "parameters"
+          ]
+        },
+        {
+          "id": "geometry-projection",
+          "from": "geometry",
+          "to": "projection",
+          "kind": "project",
+          "predicate": "Current immutable solid",
+          "producedArtifacts": [
+            "solid"
+          ]
+        },
+        {
+          "id": "command-storage",
+          "from": "commands",
+          "to": "storage",
+          "kind": "publish",
+          "predicate": "Committed nonempty action",
+          "producedArtifacts": [
+            "parameters"
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "request",
+          "ownerStepId": "demos",
+          "channel": "intent",
+          "consumerStepIds": [
+            "commands"
+          ]
+        },
+        {
+          "id": "parameters",
+          "ownerStepId": "commands",
+          "channel": "canonical",
+          "consumerStepIds": [
+            "geometry",
+            "storage"
+          ]
+        },
+        {
+          "id": "solid",
+          "ownerStepId": "geometry",
+          "channel": "derived",
+          "consumerStepIds": [
+            "projection"
+          ]
+        },
+        {
+          "id": "views",
+          "ownerStepId": "projection",
+          "channel": "derived",
+          "consumerStepIds": [
+            "visual"
+          ]
+        },
+        {
+          "id": "saved",
+          "ownerStepId": "storage",
+          "channel": "durability",
+          "consumerStepIds": [
+            "visual"
+          ]
+        },
+        {
+          "id": "evidence",
+          "ownerStepId": "visual",
+          "channel": "verification",
+          "consumerStepIds": [],
+          "terminal": true
+        }
+      ],
+      "invariants": [
+        {
+          "id": "canonical",
+          "statement": "Core Scene Tree and Props are the sole editable model; render and storage consume supported public boundaries",
+          "stepIds": [
+            "commands",
+            "geometry",
+            "projection",
+            "storage",
+            "demos",
+            "visual"
+          ],
+          "artifactIds": [
+            "parameters",
+            "solid"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md"
+          ]
+        }
+      ],
+      "acceptanceContracts": []
+    }
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "geometry",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "4041e36a6fcf757c1fa1351cf7c302a3ce0ba43c90d0d2ccaae8914ff17246d1",
+        "actor": "geometry-verifier",
+        "executionId": "geometry-34526-1796454269603",
+        "caseId": "geometry",
+        "summary": "14 geometry assertions; process exit 0",
+        "at": "2026-12-05T07:04:29.603Z",
+        "details": [
+          "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
+        ]
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [
+      {
+        "nodeId": "geometry",
+        "revision": "cb0961c79456c22f120839ace7bb20b16612b2d0524743cf35c0b0b10ecd95f9"
+      }
+    ],
+    "warnings": []
+  }
+}
