@@ -269,7 +269,7 @@ export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
     drag.moved = true
     runtime.actions.orbit(
       -(event.clientX - drag.x) * 0.012,
-      (event.clientY - drag.y) * 0.012
+      -(event.clientY - drag.y) * 0.012
     )
     drag.x = event.clientX
     drag.y = event.clientY
@@ -347,9 +347,9 @@ export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
             } else if (key === 'ArrowRight') {
               runtime.actions.orbit(-0.15, 0)
             } else if (key === 'ArrowUp') {
-              runtime.actions.orbit(0, -0.15)
-            } else if (key === 'ArrowDown') {
               runtime.actions.orbit(0, 0.15)
+            } else if (key === 'ArrowDown') {
+              runtime.actions.orbit(0, -0.15)
             } else if (key === 'Escape') {
               cancel()
             } else {

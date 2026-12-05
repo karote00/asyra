@@ -30,7 +30,8 @@ navigation. At widths below 1024 px, Scene/Model/Properties tabs preserve a full
 unobstructed panel; the desktop layout shows all three. There is no bottom status
 bar. Errors remain visible; ordinary command feedback disappears automatically.
 
-Middle drag orbits, Shift-middle drag pans, and the wheel zooms. The default
+Option/Alt-left drag orbits and Option/Alt-Shift-left drag pans on a touchpad.
+Middle drag and Shift-middle drag provide the same mouse gestures; scrolling zooms. The default
 Select tool uses left drag for box selection; Shift/Mod adds to selection.
 Space-left drag temporarily pans. V/H/O select the pointer/pan/orbit tool. F frames selection;
 Home or Mod+1 frames the model. 1/3/7/0 select front/right/top/perspective camera

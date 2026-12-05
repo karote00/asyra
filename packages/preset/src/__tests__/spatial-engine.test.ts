@@ -404,6 +404,36 @@ describe('CUSTOM Three engine', () => {
     engine.destroy()
   })
 
+  it('applies camera up changes and restores upright orientation when omitted', () => {
+    const { engine, add } = setup()
+    const view = add(camera)
+    const object = add({ ...box, position: [0, 1, 0] })
+    const first = engine.query({ type: 'get-bounds', object })
+
+    engine.execute({
+      type: 'update-object',
+      object: view,
+      properties: { [SPATIAL_PROPERTY]: { ...camera, up: [0, -1, 0] } }
+    })
+    const inverted = engine.query({ type: 'get-bounds', object })
+
+    if (first.type !== 'bounds' || inverted.type !== 'bounds') {
+      throw new Error('Missing bounds')
+    }
+
+    expect(inverted.bounds.y).toBeCloseTo(
+      480 - first.bounds.y - first.bounds.height,
+      8
+    )
+    engine.execute({
+      type: 'update-object',
+      object: view,
+      properties: { [SPATIAL_PROPERTY]: camera }
+    })
+    expect(engine.query({ type: 'get-bounds', object })).toEqual(first)
+    engine.destroy()
+  })
+
   it('projects camera changes and resize without changing geometry', () => {
     const { engine, add } = setup()
     const view = add(camera)

@@ -1590,6 +1590,7 @@ export class ThreeEngine implements RenderEngine {
 
       if (camera?.kind === 'camera') {
         this.camera.position.fromArray(camera.position)
+        this.camera.up.fromArray(camera.up ?? [0, 1, 0])
         this.camera.lookAt(...camera.target)
         this.camera.fov = camera.fov
         this.camera.near = camera.near

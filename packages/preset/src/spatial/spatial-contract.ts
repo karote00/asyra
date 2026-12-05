@@ -315,7 +315,7 @@ export function readSpatialDescriptor(value: unknown): SpatialDescriptor {
   if (record(value)) {
     const snapshot = { ...value }
 
-    for (const key of ['position', 'target', 'rotation', 'scale']) {
+    for (const key of ['position', 'target', 'up', 'rotation', 'scale']) {
       if (Array.isArray(snapshot[key])) {
         snapshot[key] = [...snapshot[key]]
       }
@@ -348,8 +348,21 @@ export function readSpatialDescriptor(value: unknown): SpatialDescriptor {
       (v, i) => v - (value.position as number[])[i]
     )
 
-    if (Math.hypot(direction[0], direction[2]) < 1e-10) {
-      throw new Error('Camera direction cannot be parallel to the Y-up axis')
+    const up = value.up === undefined ? [0, 1, 0] : value.up
+
+    if (!finiteTuple(up, 3) || Math.abs(Math.hypot(...up) - 1) > 1e-8) {
+      throw new Error('Camera up must be a finite unit vector')
+    }
+
+    const length = Math.hypot(...direction)
+    const crossLength = Math.hypot(
+      direction[1] * up[2] - direction[2] * up[1],
+      direction[2] * up[0] - direction[0] * up[2],
+      direction[0] * up[1] - direction[1] * up[0]
+    )
+
+    if (length < 1e-10 || crossLength / length < 1e-10) {
+      throw new Error('Camera direction cannot be parallel to the up axis')
     }
   } else if (value.kind === 'mesh') {
     if (
@@ -498,6 +511,9 @@ export function readSpatialDescriptor(value: unknown): SpatialDescriptor {
           kind: 'camera',
           position,
           target: Object.freeze([...(value.target as number[])]),
+          ...(value.up === undefined
+            ? {}
+            : { up: Object.freeze([...(value.up as number[])]) }),
           fov: value.fov,
           near: value.near,
           far: value.far

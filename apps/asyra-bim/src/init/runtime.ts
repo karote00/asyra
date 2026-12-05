@@ -483,6 +483,7 @@ export async function startModel(
 
           camera = readSpatialCamera({
             ...camera,
+            up: [0, 1, 0],
             position: axis.map(
               (v, i) => camera.target[i] + (v / length) * distance
             )
@@ -492,10 +493,7 @@ export async function startModel(
         },
 
         orbit(dx: number, dy: number) {
-          camera = orbitSpatialCamera(camera, dx, dy, {
-            minPolar: 0.05,
-            maxPolar: 3.05
-          })
+          camera = orbitSpatialCamera(camera, dx, dy)
           submitCamera()
           core.setUIProperty(ViewKeys.direction, 'perspective')
         },

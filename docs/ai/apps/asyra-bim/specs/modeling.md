@@ -352,8 +352,21 @@ interaction. Popup focus protects scene shortcuts. Appearance edits skip the
 unchanged aggregate geometry budget; changed geometry retains full admission.
 
 Viewport navigation follows Blender's middle-drag orbit and Shift-middle-drag
-pan bindings, independently of the active tool. Select is the initial tool;
+pan bindings, independently of the active tool. Touchpad users can use
+Option/Alt-left drag to orbit and Option/Alt-Shift-left drag to pan. These
+modifiers take precedence over selection and creation and leave both unchanged.
+Select is the initial tool;
 left drag selects an area and Shift/Ctrl/Meta extends it. Camera gestures do not
 start marquee selection or change the active tool. Explicit Pan/Orbit tools
 retain their left-drag behavior. Verification of this adjustment is deferred
 until the UI adjustment round is complete, at the user's request.
+
+Pointer orbit negates both screen deltas before calling the public yaw/polar
+API. A downward drag reduces polar angle (raises the camera); upward drag
+increases it. Viewport tools, middle-button gestures, touchpad modifiers and
+view-cube drag share that direction. Cube arrow keys follow the same mapping.
+
+Free orbit retains an orthonormal camera up vector through the public Preset
+camera API. No polar clamp applies to viewport or cube gestures. Named views
+reset the up vector to world Y; camera-only publications include orientation
+without rebuilding scene geometry or changing document history.

@@ -1009,3 +1009,40 @@ Ctrl or Meta adds. Explicit Pan/Orbit tools and Space-pan remain available.
 No Framework, geometry or Fill changes. Write/update regression cases now, but
 do not run full or focused gates in this adjustment round. Completion reporting
 must distinguish implemented behavior from verification deferred by the user.
+
+Task 8 touchpad follow-up: the user has no middle mouse button. Navigation
+accepts Option/Alt-left drag for orbit and Option/Alt-Shift-left drag for pan,
+before selection/creation routing. Preserve default left box selection, active
+tool, document, selection and existing mouse gestures. Scope is navigation,
+help text and the existing normal-input regression. Full validation remains
+deferred until the adjustment round, as requested by the user.
+
+Task 7 landmark refinement - 2026-12-06. The user requests engineering-source
+reconstruction at or above the supplied detailed Taipei facade reference. The
+demos owner accepts documented elevation/section dimensions, emits admitted
+editable members through the unchanged command route, and owns incorrect source
+interpretation. Scope: demo generators/helpers, their permanent source-space
+tests, direct browser baselines and current spec/source documentation. Exclude
+lighting, Framework changes, new dependencies, invented as-built precision and
+third-party assets in the distributed app. Preserve geometry/document limits.
+
+Step card - demos: replace the incorrect Taipei tier stations and symmetric
+bridge stay/deck assumptions with referenced stations, asymmetric spans and
+longitudinal bifurcated pylon. Existing prism/round/loft parameters remain the
+canonical data; facade/road details are individual editable members. Geometry
+preparation continues to own immutable shared output, and cameras do no geometry
+work. Verify source dimensions, floor count, independent endpoint alignment,
+nondegenerate solids, document budgets and normal save/edit/Undo routes. Final
+visual review includes full elevations and close-ups of podium, ornaments, crown,
+pylon, stays and deck; final App/type/lint/build and performance gates follow the
+completed adjustment round, not each edit. Stop and reassess if existing semantic
+geometry cannot represent the required silhouette within current limits.
+
+Task 8 free-orbit extension: the user explicitly requests unrestricted vertical
+rotation through Asyra. Extend the Render Engine camera descriptor and Preset
+admission, camera controls, camera-state comparison and driver application with
+an optional unit up vector. BIM consumes the public orbit API; projection and
+picking follow the same admitted camera. Test full revolutions, inverted pan,
+orientation-only invalidation and renderer projection/reset. UI/UX delivery is
+a separate first push; detailed landmark data follows in a second push. After
+both, clear the worktree and resolve PR CI to all passing without merging.

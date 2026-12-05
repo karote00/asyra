@@ -138,7 +138,7 @@ test('one-shot creation cancels interrupted gestures and protects text input', a
   await page.locator('#search').fill('')
   await page.keyboard.type('cbswp')
   await expect(page.locator('#search')).toHaveValue('cbswp')
-  await expect(page.locator('#mode-orbit')).toHaveAttribute(
+  await expect(page.locator('#mode-select')).toHaveAttribute(
     'aria-pressed',
     'true'
   )

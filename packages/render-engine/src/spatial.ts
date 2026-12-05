@@ -32,6 +32,8 @@ export interface SpatialInstance {
 export type SpatialDescriptor =
   | {
       kind: 'camera'
+      /** View orientation; defaults to world Y for upright cameras. */
+      up?: SpatialVector
       position: SpatialVector
       target: SpatialVector
       fov: number

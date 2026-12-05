@@ -397,38 +397,152 @@ test('autosave imported documents cannot acknowledge a failed local write', asyn
   ).toBe(44)
 })
 
-test('navigation middle orbit remains available while left drag selects an area', async ({ page }) => {
+for (const input of ['middle', 'touchpad'] as const) {
+  test(`navigation ${input} orbit remains available while left drag selects an area`, async ({
+    page
+  }) => {
+    await page.goto('/')
+    await expect(page.locator('#status')).toHaveText(
+      'Ready - dimensions in metres'
+    )
+    await expect(page.locator('#mode-select')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    await createColumn(page)
+    await page.click('#mode-select')
+    const box = await page.locator('#viewport').boundingBox()
+
+    if (!box) {
+      throw new Error('Missing viewport')
+    }
+
+    const read = () =>
+      page.evaluate(() => ({
+        camera: window.modelStudio.getCamera(),
+        revision: window.modelStudio.getRevision(),
+        builds: window.modelStudio.model.preparation.builds,
+        selected: window.modelStudio.core.getUIProperty('model.selected-ids')
+      }))
+
+    const before = await read()
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    if (input === 'touchpad') {
+      await page.keyboard.down('Alt')
+    }
+
+    await page.mouse.down({ button: input === 'middle' ? 'middle' : 'left' })
+    await page.mouse.move(
+      box.x + box.width / 2 + 70,
+      box.y + box.height / 2 + 30,
+      { steps: 5 }
+    )
+    await page.mouse.up({ button: input === 'middle' ? 'middle' : 'left' })
+    if (input === 'touchpad') {
+      await page.keyboard.up('Alt')
+    }
+
+    const rotated = await read()
+
+    expect(rotated.camera.position).not.toEqual(before.camera.position)
+    expect(rotated.camera.position[1]).toBeGreaterThan(
+      before.camera.position[1]
+    )
+    expect(rotated.camera.target).toEqual(before.camera.target)
+    expect(rotated.selected).toEqual(before.selected)
+    if (input === 'touchpad') {
+      await page.keyboard.down('Alt')
+      await page.keyboard.down('Shift')
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+      await page.mouse.down()
+      await page.mouse.move(
+        box.x + box.width / 2 + 30,
+        box.y + box.height / 2 + 20,
+        { steps: 5 }
+      )
+      await page.mouse.up()
+      await page.keyboard.up('Shift')
+      await page.keyboard.up('Alt')
+      const panned = await read()
+
+      expect(panned.camera.target).not.toEqual(rotated.camera.target)
+      expect(panned.selected).toEqual(before.selected)
+      expect(panned.revision).toBe(before.revision)
+      expect(panned.builds).toBe(before.builds)
+    }
+
+    const navigated = await read()
+
+    await expect(page.locator('#mode-select')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    await page.evaluate(() => window.modelStudio.actions.select(null))
+    await page.mouse.move(box.x + 5, box.y + 5)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width - 5, box.y + box.height - 5, {
+      steps: 5
+    })
+    await page.mouse.up()
+    const selected = await read()
+
+    expect(selected.camera).toEqual(navigated.camera)
+    expect(selected.revision).toBe(before.revision)
+    expect(selected.builds).toBe(before.builds)
+    expect(selected.selected).toHaveLength(1)
+  })
+}
+
+test('touchpad orbit crosses both poles and retains selection and geometry', async ({
+  page
+}) => {
   await page.goto('/')
-  await expect(page.locator('#status')).toHaveText('Ready - dimensions in metres')
-  await expect(page.locator('#mode-select')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('#status')).toHaveText(
+    'Ready - dimensions in metres'
+  )
   await createColumn(page)
   await page.click('#mode-select')
-  const box = await page.locator('#viewport').boundingBox()
-  if (!box) throw new Error('Missing viewport')
-  const read = () => page.evaluate(() => ({
-    camera: window.modelStudio.getCamera(),
-    revision: window.modelStudio.getRevision(),
-    builds: window.modelStudio.model.preparation.builds,
-    selected: window.modelStudio.core.getUIProperty('model.selected-ids')
-  }))
+
+  const read = () =>
+    page.evaluate(() => ({
+      camera: window.modelStudio.getCamera(),
+      builds: window.modelStudio.model.preparation.builds,
+      revision: window.modelStudio.getRevision(),
+      selected: window.modelStudio.core.getUIProperty('model.selected-ids')
+    }))
+
   const before = await read()
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
-  await page.mouse.down({ button: 'middle' })
-  await page.mouse.move(box.x + box.width / 2 + 70, box.y + box.height / 2 + 30, { steps: 5 })
-  await page.mouse.up({ button: 'middle' })
-  const rotated = await read()
-  expect(rotated.camera.position).not.toEqual(before.camera.position)
-  expect(rotated.camera.target).toEqual(before.camera.target)
-  expect(rotated.selected).toEqual(before.selected)
-  await expect(page.locator('#mode-select')).toHaveAttribute('aria-pressed', 'true')
-  await page.evaluate(() => window.modelStudio.actions.select(null))
-  await page.mouse.move(box.x + 5, box.y + 5)
-  await page.mouse.down()
-  await page.mouse.move(box.x + box.width - 5, box.y + box.height - 5, { steps: 5 })
-  await page.mouse.up()
-  const selected = await read()
-  expect(selected.camera).toEqual(rotated.camera)
-  expect(selected.revision).toBe(before.revision)
-  expect(selected.builds).toBe(before.builds)
-  expect(selected.selected).toHaveLength(1)
+  const box = await page.locator('#viewport').boundingBox()
+
+  if (!box) {
+    throw new Error('Missing viewport')
+  }
+
+  await page.keyboard.down('Alt')
+  for (let i = 0; i < 8; i++) {
+    await page.mouse.move(box.x + box.width / 2, box.y + 30)
+    await page.mouse.down()
+    await page.mouse.move(
+      box.x + box.width / 2,
+      box.y + 30 + Math.PI / (4 * 0.006),
+      { steps: 8 }
+    )
+    await page.mouse.up()
+    if (i === 3) {
+      const inverted = await read()
+
+      expect(inverted.camera.up?.[1]).toBeLessThan(0)
+    }
+  }
+
+  await page.keyboard.up('Alt')
+  const after = await read()
+
+  before.camera.position.forEach((v, i) =>
+    expect(after.camera.position[i]).toBeCloseTo(v, 2)
+  )
+  expect(after.builds).toBe(before.builds)
+  expect(after.revision).toBe(before.revision)
+  expect(after.selected).toEqual(before.selected)
 })
