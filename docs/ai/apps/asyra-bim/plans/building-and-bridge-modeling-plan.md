@@ -1124,3 +1124,13 @@ then left Taipei 101 loaded. Final workload: 9385/6921 members, 535/1758 draws,
 17.5/17.6 ms hardware p95 with no camera geometry/upload/document work.
 Flow integration records agent review; owner review and remote CI remain separate.
 Do not merge or close the broader modeling roadmap.
+
+CI follow-up: run 47626849872 reported one failure at the aggregate bridge
+closed-solid case: 22.7 seconds on the Linux runner exceeded its 20-second
+case deadline; the other 84 cases passed. Partition the same distinct-geometry
+set by its observed geometry kind. Preserve every topology, orientation and
+analytic-volume assertion, every member and the 20-second per-case limit.
+Nine independently reported geometry-kind cases pass locally; the longest
+case is 4.6 seconds. Production code, geometry, visual baselines and runtime
+budgets are unchanged. Refreshed source-bound integration passed 92 App unit,
+62 browser and 472 related Framework cases; geometry evidence remains current.

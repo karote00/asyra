@@ -104,41 +104,51 @@ describe('attributed editable landmark reconstruction', () => {
   })
 })
 
-// Check each distinct demo geometry, not just a bounding-box snapshot.
-it.each([
+// Keep every distinct geometry assertion, with independent kind-level CI deadlines.
+for (const [demo, generate] of [
   ['taipei', taipei101],
   ['bridge', danjiangBridge]
-] as const)(
-  'keeps every distinct %s solid closed and consistently oriented',
-  async (_, generate) => {
-    const { assertSolid, volume } =
-      await import('../../geometry/__tests__/solid-oracle.js')
-    const unique = new Map(
-      generate().map((member) => [JSON.stringify(member.geometry), member])
-    )
-    const owner = new GeometryPreparation()
+] as const) {
+  const unique = new Map(
+    generate().map((member) => [JSON.stringify(member.geometry), member])
+  )
+  const kinds = new Set(
+    [...unique.values()].map((member) => member.geometry.kind)
+  )
 
-    for (const member of unique.values()) {
-      const shape = owner.prepare(member).shape
+  for (const kind of kinds) {
+    it(`keeps every distinct ${demo} ${kind} solid closed and consistently oriented`, async () => {
+      const { assertSolid, volume } =
+        await import('../../geometry/__tests__/solid-oracle.js')
+      const owner = new GeometryPreparation()
 
-      assertSolid(shape)
-      const g = member.geometry
+      for (const member of unique.values()) {
+        if (member.geometry.kind !== kind) {
+          continue
+        }
 
-      if (g.kind === 'round') {
-        const analytic =
-          (Math.PI *
-            g.height *
-            (g.radius * g.radius +
-              g.radius * g.topRadius +
-              g.topRadius * g.topRadius)) /
-          3
+        const shape = owner.prepare(member).shape
 
-        expect(Math.abs(volume(shape) - analytic) / analytic).toBeLessThan(0.02)
+        assertSolid(shape)
+        const g = member.geometry
+
+        if (g.kind === 'round') {
+          const analytic =
+            (Math.PI *
+              g.height *
+              (g.radius * g.radius +
+                g.radius * g.topRadius +
+                g.topRadius * g.topRadius)) /
+            3
+
+          expect(Math.abs(volume(shape) - analytic) / analytic).toBeLessThan(
+            0.02
+          )
+        }
       }
-    }
-  },
-  20000
-)
+    }, 20000)
+  }
+}
 
 it('retains all published Taipei elevation intervals and the bridge split-plan error bound', async () => {
   const { floorElevation } = await import('../taipei.js')
