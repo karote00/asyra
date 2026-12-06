@@ -328,9 +328,14 @@ Target and distance are preserved; cube interactions never mutate the document,
 rebuild geometry or save. Camera updates trigger bounded cube work only after
 the spatial layer is applied. Teardown retires every subscription and gesture.
 
-The orientation cube and its axes form one spatial control: both use the same
-projected origin and scale. Axis stems start at the cube center and are occluded
-by cube faces; there is no separate axis inset.
+The orientation cube and its axes form one spatial control with one Core
+projection origin and scale. Axis endpoints are fixed at 1.7 local units along
+X, Y and Z; cube vertices remain at +/-0.7 local units. Lines, circles and labels
+use those projected endpoints directly, without screen-space radial placement,
+collision avoidance or forced separation at poles. Cube faces can occlude axes.
+Text stays upright in screen space. Camera changes dirty this projection;
+unchanged frames do no projection work. The control and its descendants have
+no browser focus outline or focus ring. There is no separate axis inset.
 
 ## Direct property editing and solid Fill
 

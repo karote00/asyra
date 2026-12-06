@@ -384,14 +384,22 @@ test('view cube keyboard focus owns Home and Space without viewport framing', as
   ).toBe('right')
 })
 
-test('view cube axes share the cube projection origin and scale', async ({
+test('view cube axes retain fixed spatial endpoints and upright labels', async ({
   page
 }, info) => {
   await page.goto('/')
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  for (const view of ['front', 'perspective', 'right'] as const) {
+  for (const view of [
+    'front',
+    'back',
+    'left',
+    'right',
+    'top',
+    'bottom',
+    'perspective'
+  ] as const) {
     await page.evaluate((value) => window.modelStudio.actions.view(value), view)
     await page.waitForFunction(
       (value) =>
@@ -445,17 +453,37 @@ test('view cube axes share the cube projection origin and scale', async ({
       }
 
       return [
-        ...document.querySelectorAll<SVGLineElement>('[data-axis] line')
+        ...document.querySelectorAll<SVGLineElement>('[data-axis-stem]')
       ].flatMap((line, index) => {
         const endpoint = project(
           [0, 1, 2].map((axis) => (axis === index ? 1.7 : 0))
         )
+        const marker = document.querySelector<SVGCircleElement>(
+          `[data-axis="${index}"] circle`
+        )
+        const label = document.querySelector<SVGTextElement>(
+          `[data-axis="${index}"] text`
+        )
 
-        if (!endpoint) {
+        if (!endpoint || !marker || !label) {
           throw new Error('Missing axis projection')
         }
 
+        const matrix = label.getCTM()
+
+        if (!matrix) {
+          throw new Error('Missing label transform')
+        }
+
         return [
+          Math.abs(matrix.b),
+          Math.abs(matrix.c),
+          Math.hypot(
+            marker.cx.baseVal.value -
+              (origin.x + (endpoint.x - center.x) * scale),
+            marker.cy.baseVal.value -
+              (origin.y + (endpoint.y - center.y) * scale)
+          ),
           Math.hypot(
             line.x1.baseVal.value - origin.x,
             line.y1.baseVal.value - origin.y
@@ -479,4 +507,77 @@ test('view cube axes share the cube projection origin and scale', async ({
   await page.screenshot({
     path: info.outputPath('integrated-cube-narrow-dark.png')
   })
+})
+
+test('view cube has no browser focus outline', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  const cube = page.locator('#view-cube')
+
+  await cube.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(cube).toHaveCSS('outline-style', 'none')
+  await expect(cube).toHaveCSS('box-shadow', 'none')
+  const axis = cube.locator('[data-axis="0"]')
+
+  await axis.focus()
+  await expect(axis).toHaveCSS('outline-style', 'none')
+})
+
+test('view cube axis strokes stay straight through pole rotations', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  let maximumDeviation = 0
+
+  for (let step = 0; step < 24; step++) {
+    const deviation = await page.evaluate(async () => {
+      const r = window.modelStudio
+
+      await new Promise<void>((resolve) => {
+        const release = r.core.subscribeToFrameComplete(() => {
+          release()
+          resolve()
+        })
+
+        r.actions.orbit(0.19, 0.23)
+      })
+
+      return Math.max(
+        ...[
+          ...document.querySelectorAll<SVGGElement>('#view-cube [data-axis]')
+        ].flatMap((group) => {
+          const marker = group.querySelector('circle')
+
+          if (!marker) {
+            throw new Error('Missing marker')
+          }
+
+          const dx = marker.cx.baseVal.value - 64,
+            dy = marker.cy.baseVal.value - 64
+          const lines = document.querySelectorAll<SVGLineElement>(
+            `[data-axis-stem="${group.dataset.axis}"], [data-axis-leader="${group.dataset.axis}"]`
+          )
+
+          return [...lines].flatMap((line) =>
+            [
+              [line.x1.baseVal.value, line.y1.baseVal.value],
+              [line.x2.baseVal.value, line.y2.baseVal.value]
+            ].map(
+              ([x, y]) =>
+                Math.abs((x - 64) * dy - (y - 64) * dx) / Math.hypot(dx, dy)
+            )
+          )
+        })
+      )
+    })
+
+    maximumDeviation = Math.max(maximumDeviation, deviation)
+  }
+
+  expect(maximumDeviation).toBeLessThan(0.01)
+  await page
+    .locator('#view-cube')
+    .screenshot({ path: info.outputPath('straight-axis-strokes.png') })
 })
