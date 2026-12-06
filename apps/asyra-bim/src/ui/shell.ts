@@ -20,7 +20,7 @@ export function studioShell() {
         <span class="mx-1 h-5 border-l border-line"></span>
         ${CreationTools.map((entry) => tool(entry.id, entry.label, entry.icon, entry.shortcut)).join('')}
       </div>
-      <div class="ml-auto flex items-center gap-1"><button id="taipei" class="h-8 border-transparent px-2 text-xs">Taipei 101</button><button id="bridge" class="h-8 border-transparent px-2 text-xs">Danjiang Bridge</button>${tool('help', 'Navigation help', 'help', '?')}</div>
+      <div class="ml-auto flex items-center gap-1">${tool('fit', 'Fit model', 'fit', 'Home')}${tool('focus', 'Focus selection', 'focus', 'F')}<span class="mx-1 h-5 border-l border-line"></span><button id="taipei" class="h-8 border-transparent px-2 text-xs">Taipei 101</button><button id="bridge" class="h-8 border-transparent px-2 text-xs">Danjiang Bridge</button>${tool('help', 'Navigation help', 'help', '?')}</div>
     </nav>
     <nav aria-label="Workspace panels" class="flex shrink-0 border-b border-line p-1 lg:hidden">
       <button id="pane-scene" class="flex flex-1 items-center justify-center gap-2 border-0 py-2 text-xs aria-[current=true]:bg-selected aria-[current=true]:text-accent" aria-label="Scene panel">${icon('tree')}Scene</button>
@@ -38,7 +38,6 @@ export function studioShell() {
         <div class="absolute inset-x-0 top-0 z-10 flex items-start gap-1 p-2 pointer-events-none">
           <div class="pointer-events-auto ml-auto flex flex-col items-end gap-1">
             <div id="view-cube" role="group" aria-label="Camera orientation - drag to orbit, arrows to rotate, Home to reset" tabindex="0" class="size-32 touch-none rounded-xl outline-none"></div>
-            <div class="flex rounded-lg border border-line bg-surface/95 p-0.5 shadow-sm">${tool('fit', 'Fit model', 'fit', 'Home')}${tool('focus', 'Focus selection', 'focus', 'F')}</div>
           </div>
         </div>
         <div id="viewport" aria-label="3D model viewport" tabindex="0" class="min-h-0 flex-1 touch-none outline-none data-[mode=pan]:cursor-grab data-[mode=orbit]:cursor-grab data-[mode=select]:cursor-default data-[mode=create]:cursor-crosshair"></div>
