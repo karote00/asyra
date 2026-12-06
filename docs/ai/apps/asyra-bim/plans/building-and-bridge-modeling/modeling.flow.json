@@ -297,8 +297,7 @@
           "failureOwnerStepId": "commands",
           "order": 1,
           "inputs": [
-            "Validated modeling request",
-            "request"
+            "Validated modeling request"
           ],
           "outputs": [
             "parameters"
@@ -396,12 +395,14 @@
             "Applied Scene Tree changes reach the instance-owned Core observer before another command; registered Props batches resolve property owners and project local computed values. Publications drive durability only.",
             "Task 8 navigation uses registered camera actions and Core keyboard registration; pan/orbit/zoom are document-neutral and lifetime-owned",
             "Task 9 Core selection channel owns the ordered multi-selection; registered overlay consumes transient hover, selection and marquee with public spatial projection. Camera-only feedback reuses member bounds and never rebuilds geometry or saves.",
-            "Task 10 keyed model changes feed SpatialLayer incremental upserts/removals; unchanged records are not readmitted or scanned. Full submit remains explicit replacement for existing callers. Camera updates remain separate. Selection feedback retains aggregate world bounds until selection/model changes; camera, resize and hover refresh only screen feedback. Multi-selection uses one group box and unselected hover remains separate. Scene Tree mounts a bounded visible-row window; filtered canonical identity order owns keyboard/range selection independently of mounted DOM. Canvas hover is repicked after requested camera/model/viewport frames for a stationary pointer; drag, leave, blur and disposal suppress or retire the owned callback.",
-            "Task 8 follow-up: a lifetime-owned camera UI subscription dirties the view cube, and the applied frame projects a constant-size cube/axes through Core. Tool state drives icons/cursor. Face and drag inputs use camera Features without document work.",
+            "Task 10 keyed model changes feed SpatialLayer incremental upserts/removals; unchanged records are not readmitted or scanned. Full submit remains explicit replacement for existing callers. Camera updates remain separate. Selection feedback retains aggregate world bounds until selection/model changes; camera, resize and hover refresh only screen feedback. Multi-selection uses one group box and unselected hover remains separate. Organizational group hover retains its canonical ID and unions retained descendant bounds once per hovered target or model invalidation; camera updates only reproject the retained box. Empty groups draw no hover box. Scene Tree mounts a bounded visible-row window; filtered canonical identity order owns keyboard/range selection independently of mounted DOM. Canvas hover is repicked after requested camera/model/viewport frames for a stationary pointer; drag, leave, blur and disposal suppress or retire the owned callback.",
+            "Task 8 follow-up: a lifetime-owned camera UI subscription dirties the view cube, and the applied frame projects a constant-size cube/axes through Core. Tool state drives icons/cursor. Face and drag inputs use camera Features without document work. Demo buttons invoke the existing perspective camera action before fitting the newly loaded bounds, including same-demo reload; ordinary Fit preserves orientation.",
             "The view cube and axes share one Core-projected origin and scale. Axis endpoints stay fixed at 1.7 local units, with cube vertices at +/-0.7. Stems and markers use the same endpoints without radial placement or collision avoidance; cube faces can occlude axes. Text remains upright in screen space. No browser focus outline or focus ring. No independent axis inset.",
             "Solid Fill projects color and opacity through shared FillAttrs semantics without rebuilding geometry. Inspector omits redundant heading/name/action controls; fields are directly visible and drafts are not canonical state.",
             "Default Select uses left-drag area selection (Shift/Ctrl/Meta additive). Middle drag orbits and Shift-middle pans independently of the active tool; camera gestures never create a selection rectangle.",
-            "Close inspection supports millimetre members without a 20 cm dolly floor or 5 cm near clipping; logarithmic depth remains the provider responsibility."
+            "Close inspection supports millimetre members without a 20 cm dolly floor or 5 cm near clipping; logarithmic depth remains the provider responsibility.",
+            "Demo hierarchy is canonical model-group Scene Tree containers. UI flattens expanded or searched branches into the existing bounded visible-row window; group collapse is transient. Leaf selection, modifier group selection and descendant framing use existing actions. Camera-only updates do not rebuild the tree. No canvas 3D badge.",
+            "Changed prepared rows are ordered by retained material and geometry keys for spatial submission independently of canonical hierarchy order; camera-only frames neither sort members nor rebuild geometry. Existing detailed-model draw budgets remain unchanged."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -441,7 +442,8 @@
           "order": 4,
           "inputs": [
             "Committed publication or explicit save/load request",
-            "parameters"
+            "parameters",
+            "document"
           ],
           "outputs": [
             "saved"
@@ -450,7 +452,8 @@
             "Strict envelope, component graph and full geometry preparation pass before Core preflight/load; save acknowledges captured revision only",
             "Task 8 immediately captures each completed publication for ordered automatic writes; startup restores, failure retains dirty state and last good save; camera and selection do not save",
             "Document v2 contains solid Fill. Admission migrates valid v1 numeric RGB to Fill once, preserving identities; invalid legacy colors reject before Core load.",
-            "Document v3 serializes repeated geometry through a validated envelope table; reject invalid references and excessive expansion before canonical load. Preserve v1/v2 migration only at admission."
+            "Document v3 serializes repeated geometry through a validated envelope table; reject invalid references and excessive expansion before canonical load. Preserve v1/v2 migration only at admission.",
+            "Demo switching uses a fresh App runtime session and admitted document load, never a replacement Undo transaction. Validate group ancestry and preserve exact parent/child links through save/reopen."
           ],
           "bypasses": [
             "Storage failure remains unsaved; invalid load preserves model"
@@ -483,11 +486,12 @@
             "Attributed source dimensions and declared estimates"
           ],
           "outputs": [
-            "request"
+            "document"
           ],
           "conditions": [
             "Declared current source and normal modeling route",
-            "Detailed facades, pinnacle fittings and nonelliptical pylon sections use the documented source/estimate boundary. Inspect multiple-scale images and enforce the measured 650/2000 draw envelopes with unchanged time and resource gates."
+            "Detailed facades, pinnacle fittings and nonelliptical pylon sections use the documented source/estimate boundary. Inspect multiple-scale images and enforce the measured 650/2000 draw envelopes with unchanged time and resource gates.",
+            "Author a detached Core document with canonical organizational groups and unchanged member data. Demo buttons dispose the old App UI/runtime, initialize the existing composition and load the document through storage admission. Selection, hover and history are session-local. Reset perspective and fit after load; settle old saves before new autosave."
           ],
           "bypasses": [
             "Unverified output cannot satisfy acceptance"
@@ -649,13 +653,13 @@
       ],
       "routes": [
         {
-          "id": "demo-command",
+          "id": "demo-document-load",
           "from": "demos",
-          "to": "commands",
+          "to": "storage",
           "kind": "call",
-          "predicate": "Admitted input",
+          "predicate": "Fresh session loads authored document",
           "producedArtifacts": [
-            "request"
+            "document"
           ]
         },
         {
@@ -721,14 +725,6 @@
       ],
       "artifacts": [
         {
-          "id": "request",
-          "ownerStepId": "demos",
-          "channel": "intent",
-          "consumerStepIds": [
-            "commands"
-          ]
-        },
-        {
           "id": "parameters",
           "ownerStepId": "commands",
           "channel": "canonical",
@@ -783,6 +779,14 @@
           "channel": "rendered",
           "consumerStepIds": [
             "visual"
+          ]
+        },
+        {
+          "id": "document",
+          "ownerStepId": "demos",
+          "channel": "canonical",
+          "consumerStepIds": [
+            "storage"
           ]
         }
       ],

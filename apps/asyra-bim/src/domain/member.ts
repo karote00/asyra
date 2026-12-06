@@ -14,6 +14,7 @@ import { loftResolution, type EllipticLoft } from '../geometry/loft.js'
 
 export const MemberKeys = Object.freeze({
   component: 'model-member',
+  group: 'model-group',
   property: 'model-member-data',
   slot: 'memberData',
   feature: 'model-member-commands',

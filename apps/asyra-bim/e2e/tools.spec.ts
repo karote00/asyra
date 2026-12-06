@@ -581,3 +581,178 @@ test('view cube axis strokes stay straight through pole rotations', async ({
     .locator('#view-cube')
     .screenshot({ path: info.outputPath('straight-axis-strokes.png') })
 })
+
+test('demo buttons restore the full-model camera after navigation and switching', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  const cameras = new Map<string, unknown>()
+
+  for (const id of ['taipei', 'bridge']) {
+    await page.click(`#${id}`)
+    await expect(page.locator('#count')).toHaveText(
+      id === 'taipei' ? '9385' : '6921'
+    )
+    cameras.set(id, await page.evaluate(() => window.modelStudio.getCamera()))
+  }
+
+  for (const id of ['taipei', 'taipei', 'bridge']) {
+    await page.evaluate(() => {
+      const { actions } = window.modelStudio
+
+      actions.orbit(1.2, 2.1)
+      actions.pan(700, -400)
+      actions.zoom(2)
+    })
+    await page.click(`#${id}`)
+    await expect(page.locator('#count')).toHaveText(
+      id === 'taipei' ? '9385' : '6921'
+    )
+    const camera = await page.evaluate(() => window.modelStudio.getCamera())
+
+    const expected = cameras.get(id) as typeof camera
+
+    expect(camera).toEqual({
+      ...expected,
+      position: expected.position.map((value) => expect.closeTo(value, 8))
+    })
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.modelStudio.core.getUIProperty('model.view-direction')
+        )
+      )
+      .toBe('perspective')
+  }
+})
+
+test('landmark groups survive reload and keep a bounded expandable scene tree', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  await page.click('#taipei')
+  await expect(page.locator('#members [data-group]')).not.toHaveCount(0)
+  await expect(page.locator('#members')).toContainText('Taipei 101')
+  expect(await page.locator('#members button').count()).toBeLessThan(50)
+  await page
+    .locator('#members [data-group]')
+    .filter({ hasText: 'Podium' })
+    .click()
+  await expect(page.locator('#members')).toContainText('podium')
+  await expect(page.locator('#saved')).toHaveText('Saved')
+  await page.reload()
+  await expect(page.locator('#members')).toContainText('Taipei 101')
+  await expect(page.locator('#count')).toHaveText('9385')
+  await page.evaluate(async () => {
+    const r = window.modelStudio
+    const [id, row] = [...r.model.rows][0]
+
+    r.actions.edit(id, { ...row.member, name: 'Previous document edit' })
+    await r.actions.undo()
+    r.actions.select(id)
+    r.actions.hover(id)
+  })
+  await page.click('#bridge')
+  await expect(page.locator('#members')).toContainText('Danjiang Bridge')
+  await expect(page.locator('#members')).toContainText('Stay cables')
+  await page.evaluate(async () => {
+    const r = window.modelStudio
+
+    await r.actions.undo()
+    await r.actions.redo()
+  })
+  expect(
+    await page.evaluate(() => ({
+      selected: window.modelStudio.core.getUIProperty('model.selected-ids'),
+      hovered: window.modelStudio.core.getUIProperty('model.hovered')
+    }))
+  ).toEqual({ selected: [], hovered: null })
+  const graph = await page.evaluate(async () => {
+    const r = window.modelStudio
+    const saved = await r.core.save()
+
+    return {
+      canonical: Object.values(saved.sceneTree.elements).filter(
+        (e) => e.type === 'model-member'
+      ).length,
+      projection: r.model.rows.size,
+      stale: [...r.model.rows.keys()].filter((id) => !r.core.getElementData(id))
+        .length
+    }
+  })
+
+  expect(graph).toEqual({ canonical: 6921, projection: 6921, stale: 0 })
+  await expect(page.locator('#members')).not.toContainText('Taipei 101')
+  await expect(page.locator('#count')).toHaveText('6921')
+  await page.evaluate(async () => {
+    const r = window.modelStudio
+    const [id, row] = [...r.model.rows][0]
+    const original = row.member.name
+
+    r.actions.edit(id, { ...row.member, name: 'Current document edit' })
+    await r.actions.undo()
+    if (r.model.rows.get(id)?.member.name !== original) {
+      throw new Error('New document Undo failed')
+    }
+
+    await r.actions.redo()
+    if (r.model.rows.get(id)?.member.name !== 'Current document edit') {
+      throw new Error('New document Redo failed')
+    }
+  })
+  await expect(page.locator('#saved')).toHaveText('Saved')
+  await page.reload()
+  await expect(page.locator('#members')).toContainText('Danjiang Bridge')
+  await expect(page.locator('#count')).toHaveText('6921')
+  await expect(
+    page.locator('main').getByText('3D', { exact: true })
+  ).toHaveCount(0)
+})
+
+test('group disclosure, search and modifiers preserve member interaction', async ({
+  page
+}, info) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  await page.click('#taipei')
+  const tier = page
+    .locator('#members [data-group]')
+    .filter({ hasText: 'Tower tiers' })
+
+  await tier.click()
+  await expect(tier).toHaveAttribute('aria-expanded', 'true')
+  await tier.press('ArrowLeft')
+  await expect(tier).toHaveAttribute('aria-expanded', 'false')
+  await tier.press('ArrowRight')
+  await expect(tier).toHaveAttribute('aria-expanded', 'true')
+  await page.locator('#search').fill('Tier 3 - cornice course 1')
+  const leaf = page.locator('#members button:not([data-group])')
+
+  await expect(leaf).toHaveCount(1)
+  await leaf.click()
+  await expect(leaf).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('#search').fill('')
+  const root = page
+    .locator('#members [data-group]')
+    .filter({ hasText: 'Taipei 101' })
+
+  await root.click({ modifiers: ['Meta'] })
+  await expect(root).toHaveAttribute('aria-pressed', 'true')
+  await root.click({ modifiers: ['Meta'] })
+  await expect(root).toHaveAttribute('aria-pressed', 'false')
+  await page.screenshot({ path: info.outputPath('grouped-tree.png') })
+  await page.setViewportSize({ width: 473, height: 900 })
+  await page.click('#pane-scene')
+  await expect(root).toBeVisible()
+  await root.press('ArrowLeft')
+  await expect(page.locator('#members button')).toHaveCount(1)
+  await root.press('ArrowRight')
+  await expect(tier).toBeVisible()
+  await page.screenshot({ path: info.outputPath('grouped-tree-narrow.png') })
+
+  await expect(
+    page.locator('main').getByText('3D', { exact: true })
+  ).toHaveCount(0)
+})

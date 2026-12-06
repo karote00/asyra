@@ -39,7 +39,7 @@ import {
 } from '@asyra/utils'
 import { registerMemberSchema } from './schema.js'
 import { MemberKeys } from '../domain/member.js'
-import { ModelProjection } from '../derived-state/model.js'
+import { ModelProjection, type ModelRow } from '../derived-state/model.js'
 import { createMemberCommands } from '../common-apis/members.js'
 import { createDocumentStorage } from '../persistence/document.js'
 
@@ -69,7 +69,8 @@ const empty = (): CoreRawData =>
 
 export async function startModel(
   host: HTMLElement,
-  storage: Pick<Storage, 'getItem' | 'setItem'> = window.localStorage
+  storage: Pick<Storage, 'getItem' | 'setItem'> = window.localStorage,
+  initialDocument?: string
 ) {
   if (active) {
     throw new Error('Dispose the previous model session first')
@@ -198,10 +199,36 @@ export async function startModel(
     core.registerRenderLayer(layer.registration)
     core.registerRenderLayer(feedback.registration)
 
+    // Presentation order is independent of canonical hierarchy and selection order.
+    const presentationOrder = (rows: ModelRow[]) =>
+      rows.sort((a, b) => {
+        const color = a.member.fill.color.localeCompare(b.member.fill.color)
+
+        if (color) {
+          return color
+        }
+
+        const opacity = a.member.fill.opacity - b.member.fill.opacity
+
+        if (opacity) {
+          return opacity
+        }
+
+        if (a.geometryKey < b.geometryKey) {
+          return -1
+        }
+
+        if (a.geometryKey > b.geometryKey) {
+          return 1
+        }
+
+        return 0
+      })
+
     const submit = () =>
       layer.submit({
         camera,
-        meshes: [...model.rows.values()].map((row) => ({
+        meshes: presentationOrder([...model.rows.values()]).map((row) => ({
           id: row.id,
           elementId: row.id,
           descriptor: row.descriptor,
@@ -257,7 +284,12 @@ export async function startModel(
     }
 
     const hover = (id: string | null) => {
-      const next = id && model.rows.has(id) ? id : null
+      const next =
+        id &&
+        (model.rows.has(id) ||
+          core.getElementMetadata(id)?.type === MemberKeys.group)
+          ? id
+          : null
 
       if (core.getUIProperty(ViewKeys.hovered) === next) {
         return
@@ -268,13 +300,18 @@ export async function startModel(
 
     model.listeners.add((ids, membership) => {
       layer.updateMeshes(
-        ids.flatMap((id) => {
-          const row = model.rows.get(id)
+        presentationOrder(
+          ids.flatMap((id) => {
+            const row = model.rows.get(id)
 
-          return row
-            ? [{ id, elementId: id, descriptor: row.descriptor, visible: true }]
-            : []
-        }),
+            return row ? [row] : []
+          })
+        ).map((row) => ({
+          id: row.id,
+          elementId: row.id,
+          descriptor: row.descriptor,
+          visible: true
+        })),
         ids.filter((id) => !model.rows.has(id))
       )
       if (membership) {
@@ -456,6 +493,7 @@ export async function startModel(
         load(value: string) {
           loading = true
           try {
+            commands.endEdit()
             documentStorage.load(value)
           } finally {
             loading = false
@@ -527,7 +565,11 @@ export async function startModel(
     model.refresh()
     core.setUIProperty(ViewKeys.ready, true)
     core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
-    if (storage.getItem(MemberKeys.storage)) {
+    if (initialDocument !== undefined) {
+      feature.api.load(initialDocument)
+      feature.api.view('perspective')
+      feature.api.fit()
+    } else if (storage.getItem(MemberKeys.storage)) {
       try {
         await feature.api.reopen()
       } catch (error) {

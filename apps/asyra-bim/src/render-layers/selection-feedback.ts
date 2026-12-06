@@ -35,6 +35,9 @@ export function createSelectionFeedback(
   const subscribers = new Set<() => void>()
   let dirty = true
   let boundsDirty = true
+  let hoverBoundsDirty = true
+  let hoveredId: string | null = null
+  let hoveredBounds: SpatialBounds | null = null
   let selectedBounds: {
     min: [number, number, number]
     max: [number, number, number]
@@ -58,6 +61,12 @@ export function createSelectionFeedback(
       canvas.clear()
       const { ids, hover } = read()
       let edges = 0
+
+      if (hoverBoundsDirty || hoveredId !== hover) {
+        hoveredBounds = hover ? model.readBounds(hover) : null
+        hoveredId = hover
+        hoverBoundsDirty = false
+      }
 
       if (boundsDirty) {
         selectedBounds = null
@@ -120,7 +129,7 @@ export function createSelectionFeedback(
       }
 
       if (hover && !ids.includes(hover)) {
-        draw(model.rows.get(hover)?.bounds, 0xf59e0b)
+        draw(hoveredBounds, 0xf59e0b)
       }
 
       draw(selectedBounds, 0x2563eb)
@@ -136,7 +145,7 @@ export function createSelectionFeedback(
 
       snapshot = {
         selected: ids.length,
-        hovered: hover && !ids.includes(hover) ? 1 : 0,
+        hovered: hover && hoveredBounds && !ids.includes(hover) ? 1 : 0,
         edges,
         draws: snapshot.draws + 1
       }
@@ -155,6 +164,7 @@ export function createSelectionFeedback(
 
   const refresh = (invalidateBounds = true) => {
     boundsDirty ||= invalidateBounds
+    hoverBoundsDirty ||= invalidateBounds
     dirty = true
     invalidate()
     subscribers.forEach((changed) => changed())

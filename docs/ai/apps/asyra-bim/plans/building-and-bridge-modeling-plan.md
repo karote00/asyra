@@ -1141,3 +1141,68 @@ focus outline and Tailwind ring. Stems do not intercept pointer input. The user
 accepted this behavior and authorized push while continuing manual testing.
 Focused validation passed seven cube browser cases, scoped ESLint, naming and
 diff checks. No full-suite rerun or CI monitoring is included in this iteration.
+
+Task 8 demo framing correction: the UI demo handler resets the camera through
+the existing perspective action before fitting the new model. Preserve ordinary
+Fit orientation, document replacement and selection behavior. Scope is the UI
+handler, its browser regression and the projection contract. The new regression
+fails before implementation after orbit, pan and zoom; verify both cross-demo
+switching and same-demo reload. Run only the focused browser case and lint;
+full suites, CI monitoring and push remain outside this correction.
+
+Task 8 hierarchical demo browsing: persist organizational containers through Core
+Scene Tree with authored demo paths. Member commands own creation in the same
+replacement transaction; document admission validates the hierarchy; model
+projection traverses containers only on full refresh. UI retains a virtualized
+flattening, collapse state and search context. No geometry transforms belong to
+organizational groups. Preserve leaf selection, hover, Fit, Undo and autosave.
+Remove the redundant canvas 3D badge. Scope includes these owners, schema
+registration, demo grouping, direct tests and contracts. Validate focused
+hierarchy/persistence and browser cases; no full-suite or CI monitoring.
+
+Hierarchy checkpoint: 12 focused unit cases and the disclosure/search/modifier
+browser case pass; scoped typecheck, ESLint, naming and diff checks pass. Visual
+inspection confirms nested tiers and compact rows. Reload preserves 9,385 Taipei
+members. The replacement Undo browser case remains failing: its transaction
+status reports canonical element removal of a nonempty model-group container,
+followed by stale-subtree compensation failure. Framework mutation is pending
+explicit scope authorization; do not claim hierarchy completion or push this
+checkpoint. Preserve the failing case and its canonical/projection count oracle.
+
+User-directed correction supersedes the transactional demo replacement and its
+pending Framework scope request. Demo authoring now produces a detached
+serialized Core document. The existing App disposal/Core reset/start lifecycle
+establishes a fresh session, followed by admitted document load and perspective
+Fit. Runtime registrations are rebuilt through composition, never mutated through
+private Factory APIs. Existing queued saves settle before successor autosave.
+No Framework changes are required. Remove the unused group-creation command
+extension. Scoped regression covers both demo directions, same-demo load,
+selection/hover clearing, empty prior history, new edits with Undo/Redo,
+persistence, grouped browsing and camera framing.
+
+Document-session correction validation: 12 scoped unit cases and three focused
+browser cases pass. The browsing case also passes at 473 px; inspected desktop
+and narrow screenshots show expandable nested tiers without the 3D badge.
+Scoped typecheck, ESLint, naming and diff checks pass. Demo navigation, old-history
+isolation, new-document Undo/Redo and autosave/reload are verified. No Framework
+mutation, full-suite run, CI monitoring, commit or push was performed.
+
+Push validation follow-up: the full browser gate exposed 1,103 Taipei draw calls
+after hierarchical traversal replaced flat authored order (existing limit 650).
+Keep canonical tree order and sort only changed prepared presentation rows by
+material and retained geometry key before spatial submission. The existing
+zero-upload/build/read/revision and draw-budget browser case is the regression
+oracle; do not relax its budgets. Refresh overview/detail visual baselines only
+for the accepted reset camera and cube/badge changes after image inspection.
+
+### Group hover correction
+
+User-authorized scope extends Task 8/9 to organizational group hover. The projection step retains the canonical hovered identity and derives descendant bounds from retained model rows. Camera refreshes reuse the resulting union. Permanent regression tests cover nested bounds, empty groups, invalidation, work counts, and tree-to-canvas feedback. No Framework API or dependency changes are required.
+
+Group hover validation: the new feedback regression failed with zero edges before
+implementation, then passed with twelve edges and retained bounds across camera
+updates. All 100 App unit tests and 68 browser cases passed, including nested
+groups, hover/leave, full document-session replacement, responsive layouts,
+landmark draw budgets, precision, durability and visual baselines. The hover
+screenshot was inspected. Production build passed; dependency audit passed with
+recorded transitive findings. No merge is authorized.
