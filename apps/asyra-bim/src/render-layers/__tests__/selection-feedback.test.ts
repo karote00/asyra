@@ -71,3 +71,36 @@ it('retains one aggregate box for 40000 selected members across camera refreshes
   )
   feedback.dispose()
 })
+
+it('retains group hover bounds across camera updates and invalidates changed descendants', () => {
+  let hover: string | null = 'group'
+  const readBounds = vi.fn(() => ({ min: [0, 0, 0], max: [10, 20, 30] }))
+  const projectSpatialPoint = vi.fn((point: number[]) => ({
+    point: { x: point[0], y: point[1] },
+    depth: 0
+  }))
+  const feedback = createSelectionFeedback(
+    { projectSpatialPoint, unregisterRenderLayer: vi.fn() } as unknown as Core,
+    { rows: new Map(), readBounds } as unknown as ModelProjection,
+    () => ({ ids: [], hover })
+  )
+
+  feedback.registration.update?.()
+  expect(feedback.snapshot()).toMatchObject({ hovered: 1, edges: 12 })
+  expect(readBounds).toHaveBeenCalledTimes(1)
+  feedback.refresh(false)
+  feedback.registration.update?.()
+  expect(readBounds).toHaveBeenCalledTimes(1)
+  readBounds.mockReturnValue({ min: [0, 0, 0], max: [40, 20, 30] })
+  feedback.refresh()
+  feedback.registration.update?.()
+  expect(readBounds).toHaveBeenCalledTimes(2)
+  expect(projectSpatialPoint.mock.calls.map(([point]) => point[0])).toContain(
+    40
+  )
+  hover = null
+  feedback.refresh(false)
+  feedback.registration.update?.()
+  expect(feedback.snapshot()).toMatchObject({ hovered: 0, edges: 0 })
+  feedback.dispose()
+})

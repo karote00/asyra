@@ -13,7 +13,6 @@ import {
 import { MemberKeys, admitMember, type Member } from '../domain/member.js'
 import {
   GeometryPreparation,
-  ModelLimits,
   type PreparedMember
 } from '../geometry/prepare.js'
 
@@ -58,6 +57,56 @@ export class ModelProjection {
     return admitMember({ ...(data as object), name: raw.name })
   }
 
+  readBounds(id: string): SpatialBounds | null {
+    const row = this.rows.get(id)
+
+    if (row) {
+      return row.bounds
+    }
+
+    if (this.core.getElementMetadata(id)?.type !== MemberKeys.group) {
+      return null
+    }
+
+    let result: {
+      min: [number, number, number]
+      max: [number, number, number]
+    } | null = null
+
+    for (const memberId of this.memberIds(id)) {
+      const bounds = this.rows.get(memberId)?.bounds
+
+      if (!bounds) {
+        continue
+      }
+
+      if (!result) {
+        result = { min: [...bounds.min], max: [...bounds.max] }
+      } else {
+        for (let axis = 0; axis < 3; axis++) {
+          result.min[axis] = Math.min(result.min[axis], bounds.min[axis])
+          result.max[axis] = Math.max(result.max[axis], bounds.max[axis])
+        }
+      }
+    }
+
+    return result
+  }
+
+  private memberIds(parent: string): string[] {
+    const children = this.core.getElementChildren(
+      parent,
+      0,
+      Math.max(1, this.core.getElementMetadata(parent)?.childCount ?? 0)
+    ).elementIds
+
+    return children.flatMap((id) =>
+      this.core.getElementMetadata(id)?.type === MemberKeys.group
+        ? this.memberIds(id)
+        : [id]
+    )
+  }
+
   refresh(ids?: Iterable<string>): void {
     if (this.disposed) {
       return
@@ -68,11 +117,7 @@ export class ModelProjection {
       : [
           ...new Set([
             ...this.rows.keys(),
-            ...this.core.getElementChildren(
-              this.core.getCurrentWorkspaceId(),
-              0,
-              ModelLimits.members
-            ).elementIds
+            ...this.memberIds(this.core.getCurrentWorkspaceId())
           ])
         ]
     const changed: string[] = []

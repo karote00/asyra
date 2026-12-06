@@ -163,7 +163,7 @@ for (const demo of ['taipei', 'bridge']) {
     await page
       .locator('#search')
       .fill(demo === 'taipei' ? 'Spire - section 4' : 'Sculpted mast')
-    await page.locator('.member:visible').first().click()
+    await page.locator('.member:visible:not([data-group])').first().click()
     await page.click('#focus')
     await page.waitForTimeout(600)
     await capture(page, info, `${demo}-detail.png`)

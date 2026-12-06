@@ -27,6 +27,13 @@ export const memberSchema: PropertySchema = {
 
 /** Register through the public Core facade before loading any document. */
 export function registerMemberSchema(core: Core): void {
+  core.defineComponent({
+    type: MemberKeys.group,
+    idPrefix: MemberKeys.group,
+    namePrefix: 'Group',
+    isContainer: true,
+    properties: []
+  })
   core.definePropertyComponent({
     type: MemberKeys.property,
     defaults: { data: admitMemberData(initialData) },

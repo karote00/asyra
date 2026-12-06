@@ -151,7 +151,8 @@ for (const width of [390, 473, 768, 1024, 1440]) {
       await page.click('#pane-scene')
     }
 
-    await page.locator('.member').first().click()
+    await page.locator('#search').fill('podium')
+    await page.locator('.member:visible:not([data-group])').first().click()
     if (width < 1024) {
       await page.click('#pane-properties')
     }

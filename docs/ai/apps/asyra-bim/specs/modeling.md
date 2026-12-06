@@ -450,3 +450,31 @@ claim a refresh rate above the measured display cadence.
 
 Close-up cloud-scroll rings use a 0.2 mm chord-error bound; this controls mesh
 approximation, not the accuracy of their photograph-derived proportions.
+
+Demo buttons reset the camera to the standard upright perspective and then fit
+the newly loaded model bounds, including when reloading the same demo. Ordinary
+Fit retains the current orientation. Demo camera reset uses existing camera
+actions and does not add a document history entry.
+
+Demo hierarchy is canonical Scene Tree data. Non-transforming model-group
+containers organize Taipei 101 by podium, lower tower, eight tiers and crown;
+bridge groups organize tower, deck, piers/foundations and stays. Nested groups
+retain authored member identities and poses. Demo replacement opens a new document session, not an Undo transaction.
+The App disposes its UI subscriptions and runtime through the existing Core
+lifecycle, initializes its registered composition, and admits/loads the detached
+demo document. Old saves settle before the successor document autosaves.
+Selection, hover, tool state and Undo/Redo do not cross the session boundary.
+Existing camera actions reset perspective and fit after load. New edits retain
+normal Undo/Redo; autosave/reopen preserve parent links. Admission rejects
+cycles, missing parents and non-container parents. Group rows expand/collapse
+without document writes; modifier-click toggles their descendant selection and
+double-click frames descendants. Search reveals matching leaves with ancestors.
+The flattened visible tree retains bounded DOM mounting. Camera-only frames
+never rebuild the tree. The canvas has no redundant 3D badge.
+
+Spatial submission orders changed prepared rows by retained material values and
+geometry keys, independently of canonical hierarchy order. This preserves
+geometry batching for grouped documents without changing tree order or doing
+preparation/sorting on camera-only frames.
+
+Group hover publishes the canonical organizational group identity. Feedback derives the union of retained descendant world bounds once per target/model change; camera updates only reproject that retained box. Empty or removed groups draw no box, and pointer leave clears hover.

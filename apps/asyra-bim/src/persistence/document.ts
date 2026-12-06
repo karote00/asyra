@@ -125,13 +125,51 @@ export function admitDocument(
   const properties = raw.props
   const entries = Object.entries(raw.sceneTree.elements)
 
-  if (entries.length > ModelLimits.members + 1) {
+  if (entries.length > ModelLimits.members * 2 + 1) {
     throw new Error('Model exceeds 10000 members')
   }
 
   const workspaces = new Set(raw.sceneTree.workspaceList)
   const prepared = new Map<string, PreparedMember>(),
     used = new Set<string>()
+
+  const elements = raw.sceneTree.elements
+  const groups = new Set(
+    entries
+      .filter(([, e]) => record(e) && e.type === MemberKeys.group)
+      .map(([id]) => id)
+  )
+
+  if (entries.length - groups.size - 1 > ModelLimits.members) {
+    throw new Error('Model exceeds 10000 members')
+  }
+
+  for (const [id, element] of entries) {
+    if (workspaces.has(id)) {
+      continue
+    }
+
+    if (!record(element)) {
+      throw new Error('Invalid hierarchy node')
+    }
+
+    let parent = element.parentId
+    const visited = new Set([id])
+
+    while (!workspaces.has(parent)) {
+      if (
+        typeof parent !== 'string' ||
+        !groups.has(parent) ||
+        visited.has(parent) ||
+        visited.size > 8
+      ) {
+        throw new Error('Invalid group hierarchy')
+      }
+
+      visited.add(parent)
+      parent = (elements[parent] as Record<string, unknown>).parentId
+    }
+  }
 
   assertModelBudget(
     (function* () {
@@ -144,11 +182,26 @@ export function admitDocument(
           continue
         }
 
+        if (groups.has(id)) {
+          if (
+            !record(element.props) ||
+            Object.keys(element.props).length ||
+            typeof element.name !== 'string'
+          ) {
+            throw new Error('Invalid group data')
+          }
+
+          continue
+        }
+
         if (
           element.type !== MemberKeys.component ||
           !record(element.props) ||
           Object.keys(element.props).length !== 1 ||
-          !workspaces.has(element.parentId)
+          !(
+            workspaces.has(element.parentId) ||
+            groups.has(element.parentId as string)
+          )
         ) {
           throw new Error('Unsupported member graph')
         }

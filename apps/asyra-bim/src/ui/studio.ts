@@ -6,10 +6,11 @@ import { studioShell } from './shell.js'
 import { rowClasses, icon } from './controls.js'
 import { bindNavigation } from './navigation.js'
 import { startModel, ViewKeys, type ModelRuntime } from '../init/runtime.js'
-import { type Member } from '../domain/member.js'
+import { landmarkDocument } from '../demos/document.js'
+import { MemberKeys, type Member } from '../domain/member.js'
 import { taipei101, danjiangBridge } from '../demos/landmarks.js'
 
-export async function mountStudio(root: HTMLElement) {
+export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   root.innerHTML = studioShell()
 
   const element = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -22,9 +23,15 @@ export async function mountStudio(root: HTMLElement) {
     return found
   }
 
-  const runtime = await startModel(element('viewport'))
+  const runtime = await startModel(
+    element('viewport'),
+    undefined,
+    initialDocument
+  )
   const { core, model, actions } = runtime
   const releases: (() => void)[] = []
+  let retired = false
+  let switching = false
   let toastTimer: ReturnType<typeof setTimeout> | undefined
 
   releases.push(() => clearTimeout(toastTimer))
@@ -48,8 +55,16 @@ export async function mountStudio(root: HTMLElement) {
   const perform = async (work: () => unknown, success: string) => {
     try {
       await work()
-      runtime.status(success)
+      if (!retired) {
+        runtime.status(success)
+      }
     } catch (error) {
+      if (retired) {
+        root.textContent = `Unable to open model: ${String(error)}`
+
+        return
+      }
+
       runtime.status(
         `Not applied - ${error instanceof Error ? error.message : String(error)}`
       )
@@ -70,13 +85,28 @@ export async function mountStudio(root: HTMLElement) {
 
   rowSurface.style.position = 'relative'
   memberList.append(rowSurface)
+  const collapsed = new Set<string>()
+  const tree = new Map<
+    string,
+    {
+      name: string
+      depth: number
+      group: boolean
+      children: string[]
+      members: string[]
+    }
+  >()
   let visibleIds: string[] = []
+
+  const visibleMembers = () => visibleIds.filter((id) => model.rows.has(id))
+
   let visibleIndex = new Map<string, number>()
 
   const updateRow = (id: string) => {
     const row = model.rows.get(id)
+    const entry = tree.get(id)
 
-    if (!row) {
+    if (!entry) {
       return
     }
 
@@ -87,6 +117,10 @@ export async function mountStudio(root: HTMLElement) {
       button.className = rowClasses
       button.dataset.id = id
       button.onpointerdown = (event) => {
+        if (tree.get(id)?.group) {
+          return
+        }
+
         if (event.button === 0 && event.ctrlKey) {
           event.preventDefault()
           actions.select(id, { toggle: true })
@@ -100,19 +134,43 @@ export async function mountStudio(root: HTMLElement) {
       }
 
       button.onclick = (event) => {
+        const entry = tree.get(id)
+
+        if (entry?.group) {
+          if (event.metaKey || event.ctrlKey || event.shiftKey) {
+            const selected = new Set(selectedIds())
+            const remove = entry.members.every((member) => selected.has(member))
+
+            entry.members.forEach((member) =>
+              remove ? selected.delete(member) : selected.add(member)
+            )
+            actions.selectMany([...selected])
+          } else {
+            if (collapsed.has(id)) {
+              collapsed.delete(id)
+            } else {
+              collapsed.add(id)
+            }
+
+            filter()
+          }
+
+          return
+        }
+
         if (event.ctrlKey) {
           return
         }
 
         actions.select(id, {
           toggle: event.metaKey,
-          range: event.shiftKey ? visibleIds : undefined
+          range: event.shiftKey ? visibleMembers() : undefined
         })
       }
 
       button.onpointerenter = () => actions.hover(id)
       button.onpointerleave = () => actions.hover(null)
-      button.ondblclick = () => actions.fit(id)
+      button.ondblclick = () => actions.fit(tree.get(id)?.members ?? [id])
       rows.set(id, button)
       rowSurface.append(button)
     }
@@ -121,13 +179,37 @@ export async function mountStudio(root: HTMLElement) {
     const glyph = document.createElement('span')
 
     glyph.className = 'shrink-0 text-muted [&_svg]:size-3.5'
-    glyph.innerHTML = icon('cube')
+    glyph.innerHTML = icon(entry.group ? 'folder' : 'cube')
+    if (entry.group) {
+      const disclosure = document.createElement('span')
+
+      disclosure.textContent = collapsed.has(id) ? '▸' : '▾'
+      disclosure.setAttribute('aria-hidden', 'true')
+      button.append(disclosure)
+    }
+
+    button.dataset.group = entry.group ? 'true' : 'false'
+    if (!entry.group) {
+      delete button.dataset.group
+    }
+
+    button.setAttribute('role', 'treeitem')
+    button.setAttribute('aria-level', String(entry.depth + 1))
+    if (entry.group) {
+      button.setAttribute('aria-expanded', String(!collapsed.has(id)))
+    } else {
+      button.removeAttribute('aria-expanded')
+    }
+
+    button.style.paddingLeft = `${12 + entry.depth * 12}px`
     const name = document.createElement('span')
 
     name.className = 'min-w-0 truncate'
-    name.textContent = row.member.name
+    name.textContent = entry.name
     button.append(glyph, name)
-    button.title = `${row.member.role} - ${row.member.geometry.kind}`
+    button.title = row
+      ? `${row.member.role} - ${row.member.geometry.kind}`
+      : entry.name
     button.style.position = 'absolute'
     button.style.height = `${rowHeight}px`
     button.style.top = `${(visibleIndex.get(id) ?? 0) * rowHeight}px`
@@ -136,7 +218,11 @@ export async function mountStudio(root: HTMLElement) {
       String((visibleIndex.get(id) ?? 0) + 1)
     )
     button.setAttribute('aria-setsize', String(visibleIds.length))
-    const pressed = selectedIds().includes(id)
+    const selectedSet = new Set(selectedIds())
+    const pressed = entry.group
+      ? entry.members.length > 0 &&
+        entry.members.every((member) => selectedSet.has(member))
+      : selectedSet.has(id)
 
     button.classList.toggle('selected', pressed)
     button.setAttribute('aria-pressed', String(pressed))
@@ -205,9 +291,38 @@ export async function mountStudio(root: HTMLElement) {
   const filter = () => {
     const query = element<HTMLInputElement>('search').value.toLowerCase()
 
-    visibleIds = [...model.rows]
-      .filter(([, row]) => row.member.name.toLowerCase().includes(query))
-      .map(([id]) => id)
+    visibleIds = []
+
+    const visit = (id: string) => {
+      const entry = tree.get(id)
+
+      if (!entry) {
+        return
+      }
+
+      const matches = !query || entry.name.toLowerCase().includes(query)
+      const descendantsMatch =
+        entry.group &&
+        entry.members.some((id) =>
+          model.rows.get(id)?.member.name.toLowerCase().includes(query)
+        )
+
+      if (!matches && !descendantsMatch) {
+        return
+      }
+
+      visibleIds.push(id)
+      if (entry.group && (query || !collapsed.has(id))) {
+        entry.children.forEach(visit)
+      }
+    }
+
+    for (const [id, entry] of tree) {
+      if (entry.depth === 0) {
+        visit(id)
+      }
+    }
+
     visibleIndex = new Map(visibleIds.map((id, index) => [id, index]))
     rowSurface.style.height = `${visibleIds.length * rowHeight}px`
     memberList.scrollTop = Math.min(
@@ -218,6 +333,81 @@ export async function mountStudio(root: HTMLElement) {
   }
 
   const renderMembers = (ids: readonly string[], membership = true) => {
+    if (membership) {
+      const previous = new Set(tree.keys())
+
+      tree.clear()
+
+      const visit = (id: string, depth: number): string[] => {
+        const member = model.rows.get(id)
+        const raw = member
+          ? { name: member.member.name, type: MemberKeys.component }
+          : core.getElementData(id)
+
+        if (!raw) {
+          return []
+        }
+
+        const group = raw.type === MemberKeys.group
+
+        if (!group && !model.rows.has(id)) {
+          return []
+        }
+
+        const children = group
+          ? [
+              ...core.getElementChildren(
+                id,
+                0,
+                Math.max(1, core.getElementMetadata(id)?.childCount ?? 0)
+              ).elementIds
+            ]
+          : []
+        const entry = {
+          name: raw.name,
+          depth,
+          group,
+          children,
+          members: [] as string[]
+        }
+
+        tree.set(id, entry)
+        if (group && depth > 0 && !previous.has(id)) {
+          collapsed.add(id)
+        }
+
+        entry.members = group
+          ? children.flatMap((child) => visit(child, depth + 1))
+          : [id]
+
+        return entry.members
+      }
+
+      const workspace = core.getCurrentWorkspaceId()
+
+      core
+        .getElementChildren(
+          workspace,
+          0,
+          Math.max(1, core.getElementMetadata(workspace)?.childCount ?? 0)
+        )
+        .elementIds.forEach((id) => visit(id, 0))
+      for (const id of collapsed) {
+        if (!tree.has(id)) {
+          collapsed.delete(id)
+        }
+      }
+    } else {
+      ids.forEach((id) => {
+        const entry = tree.get(id),
+          row = model.rows.get(id)
+
+        if (entry && row) {
+          entry.name = row.member.name
+        }
+      })
+    }
+
     if (membership || element<HTMLInputElement>('search').value) {
       filter()
     } else {
@@ -260,7 +450,11 @@ export async function mountStudio(root: HTMLElement) {
     const selectedSet = new Set(next)
 
     for (const [id, button] of rows) {
-      const pressed = selectedSet.has(id)
+      const entry = tree.get(id)
+      const pressed = entry?.group
+        ? entry.members.length > 0 &&
+          entry.members.every((member) => selectedSet.has(member))
+        : selectedSet.has(id)
 
       if (button.getAttribute('aria-pressed') === String(pressed)) {
         continue
@@ -335,6 +529,26 @@ export async function mountStudio(root: HTMLElement) {
   listen(element('members'), 'keydown', (event) => {
     const e = event as KeyboardEvent
 
+    const active = (document.activeElement as HTMLButtonElement)?.dataset.id
+
+    if (
+      active &&
+      tree.get(active)?.group &&
+      ['ArrowLeft', 'ArrowRight'].includes(e.key)
+    ) {
+      e.preventDefault()
+      if (e.key === 'ArrowLeft') {
+        collapsed.add(active)
+      } else {
+        collapsed.delete(active)
+      }
+
+      filter()
+      rows.get(active)?.focus()
+
+      return
+    }
+
     if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
       return
     }
@@ -371,27 +585,45 @@ export async function mountStudio(root: HTMLElement) {
 
     renderWindow()
     rows.get(id)?.focus({ preventScroll: true })
+    if (tree.get(id)?.group) {
+      return
+    }
+
     actions.select(id, {
-      range: e.shiftKey ? visibleIds : undefined,
+      range: e.shiftKey ? visibleMembers() : undefined,
       toggle: e.metaKey || e.ctrlKey
     })
   })
 
-  const demo = (members: readonly Member[]) => {
-    actions.add(members, true)
-    actions.select(null)
-    actions.fit()
-    element('workbench').dataset.pane = 'model'
+  const demo = async (
+    members: readonly Member[],
+    landmark: 'taipei' | 'bridge'
+  ) => {
+    if (switching) {
+      return
+    }
+
+    const document = landmarkDocument(members, landmark)
+
+    switching = true
+    await studio.dispose()
+    const next = await mountStudio(root, document)
+
+    next.runtime.status(
+      landmark === 'taipei'
+        ? 'Taipei 101 - public-source reconstruction'
+        : 'Danjiang Bridge - public-source reconstruction'
+    )
   }
 
   click(
     'taipei',
-    () => demo(taipei101()),
+    () => demo(taipei101(), 'taipei'),
     'Taipei 101 - public-source reconstruction'
   )
   click(
     'bridge',
-    () => demo(danjiangBridge()),
+    () => demo(danjiangBridge(), 'bridge'),
     'Danjiang Bridge - public-source reconstruction'
   )
   click('undo', actions.undo, 'Undo complete')
@@ -543,7 +775,15 @@ export async function mountStudio(root: HTMLElement) {
           element('members').contains(document.activeElement) ||
           document.activeElement === element('search')
 
-        actions.selectMany(inTree ? visibleIds : [...model.rows.keys()])
+        actions.selectMany(
+          inTree
+            ? [
+                ...new Set(
+                  visibleIds.flatMap((id) => tree.get(id)?.members ?? [])
+                )
+              ]
+            : [...model.rows.keys()]
+        )
 
         return
       }
@@ -596,6 +836,7 @@ export async function mountStudio(root: HTMLElement) {
     runtime,
 
     async dispose() {
+      retired = true
       releases.reverse().forEach((fn) => fn())
       await runtime.dispose()
       root.replaceChildren()

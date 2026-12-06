@@ -31,13 +31,12 @@ export function studioShell() {
       <aside class="browser hidden min-h-0 min-w-0 flex-col border-r border-line bg-surface group-data-[pane=scene]:flex lg:flex" aria-label="Scene tree">
         <div class="flex h-11 shrink-0 items-center px-4 text-xs font-semibold">Scene<span id="count" class="sr-only">0</span></div>
         <div class="px-3 pb-3"><input id="search" type="search" placeholder="Search members" aria-label="Find a member" class="h-8 w-full text-xs"/></div>
-        <div id="members" role="list" aria-label="Model members" class="min-h-0 flex-1 overflow-y-auto overscroll-contain"></div>
+        <div id="members" role="tree" aria-multiselectable="true" aria-label="Model members" class="min-h-0 flex-1 overflow-y-auto overscroll-contain"></div>
         <p id="scene-empty" class="px-4 py-5 text-xs text-muted">Add a member or open a demo to start.</p>
       </aside>
       <main class="relative hidden min-h-0 min-w-0 flex-col overflow-hidden bg-canvas group-data-[pane=model]:flex lg:flex">
         <div class="absolute inset-x-0 top-0 z-10 flex items-start gap-1 p-2 pointer-events-none">
-          <span class="mr-auto rounded-md bg-surface/95 px-2 py-1 text-[11px] text-muted">3D</span>
-          <div class="pointer-events-auto flex flex-col items-end gap-1">
+          <div class="pointer-events-auto ml-auto flex flex-col items-end gap-1">
             <div id="view-cube" role="group" aria-label="Camera orientation - drag to orbit, arrows to rotate, Home to reset" tabindex="0" class="size-32 touch-none rounded-xl outline-none"></div>
             <div class="flex rounded-lg border border-line bg-surface/95 p-0.5 shadow-sm">${tool('fit', 'Fit model', 'fit', 'Home')}${tool('focus', 'Focus selection', 'focus', 'F')}</div>
           </div>

@@ -74,3 +74,49 @@ it('admits the prior uncompressed solid-fill document at the migration boundary'
     admitDocument(JSON.stringify({ version: '2.0.0', core: raw }), model()).core
   ).toEqual(raw)
 })
+
+it('round-trips nested organizational groups without changing member poses', () => {
+  const raw = JSON.parse(JSON.stringify(source()))
+
+  raw.sceneTree.elements.g = {
+    id: 'g',
+    type: MemberKeys.group,
+    name: 'Tower',
+    parentId: 'w',
+    props: {},
+    children: ['h']
+  }
+  raw.sceneTree.elements.h = {
+    id: 'h',
+    type: MemberKeys.group,
+    name: 'Floor',
+    parentId: 'g',
+    props: {},
+    children: ['a', 'b']
+  }
+  raw.sceneTree.elements.a.parentId = 'h'
+  raw.sceneTree.elements.b.parentId = 'h'
+  const admitted = admitDocument(serializeDocument(raw), model())
+
+  expect(admitted.prepared.size).toBe(2)
+  expect(admitted.core.sceneTree.elements).toEqual(raw.sceneTree.elements)
+  expect(admitted.prepared.get('b')?.member.position).toEqual([1, 2, 3])
+})
+
+it('rejects cyclic groups, missing parents and children of non-container members', () => {
+  for (const parent of ['g', 'missing', 'a']) {
+    const raw = JSON.parse(JSON.stringify(source()))
+
+    raw.sceneTree.elements.g = {
+      id: 'g',
+      type: MemberKeys.group,
+      name: 'Group',
+      parentId: parent,
+      props: {},
+      children: []
+    }
+    expect(() => admitDocument(serializeDocument(raw), model())).toThrow(
+      /hierarchy/
+    )
+  }
+})
