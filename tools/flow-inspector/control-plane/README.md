@@ -1193,3 +1193,14 @@ independent recovery and historical failures. It owns and closes its local
 services. Original product assertions and runtime sources are not weakened.
 After A/B acceptance, the agreed localization scope closes. Optional Stage C
 command buttons/comments require a separate request.
+
+
+## Repository CI artifact identities
+
+The repository aggregate command supplies `ARTIFACT_APPS` from
+`scripts/production-artifact-targets.mjs` to `aggregate` as its fifth argument.
+The evaluator checks selected identities against that registry and exact scope
+agreement; it does not maintain a second App allowlist. Module loading remains
+independent of the repository scripts so installed consumers can supply their
+own registry. Without a registry, nonempty artifact selections remain unverified.
+Missing, failed or skipped selected producers cannot satisfy admission.

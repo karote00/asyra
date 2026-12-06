@@ -4,6 +4,9 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { collect, aggregate } = require('../workflow-results.cjs')
+const {
+  ARTIFACT_APPS
+} = require('../../../../scripts/production-artifact-targets.mjs')
 const { createHash } = require('node:crypto')
 const identity = {
   repository: 'karote00/asyra',
@@ -327,7 +330,8 @@ function assess(
   records = envelopes(),
   jobs = {},
   scope = designScopeEvidence,
-  currentIdentity = identity
+  currentIdentity = identity,
+  artifactRegistry = ARTIFACT_APPS
 ) {
   const selectedScope = scope ?? designScopeEvidence
   const matrixResults = selectedScope.relationshipMap.workspaceMatrix.map(
@@ -410,7 +414,8 @@ function assess(
       createAppReadiness: 'skipped',
       ...jobs
     },
-    selectedScope
+    selectedScope,
+    artifactRegistry
   )
 }
 
@@ -645,7 +650,13 @@ test('formal path owners reach their selected gates through the final aggregate'
     }
 
     assert.deepEqual(scope.unknownPaths, [], changedPath)
-    const result = aggregate(envelopes(), identity, jobsFor(scope), scope)
+    const result = aggregate(
+      envelopes(),
+      identity,
+      jobsFor(scope),
+      scope,
+      ARTIFACT_APPS
+    )
 
     assert.equal(
       result.status,
@@ -670,7 +681,8 @@ test('formal path owners reach their selected gates through the final aggregate'
         .update(JSON.stringify(forged.relationshipMap))
         .digest('hex')
       assert.notEqual(
-        aggregate(envelopes(), identity, jobsFor(forged), forged).status,
+        aggregate(envelopes(), identity, jobsFor(forged), forged, ARTIFACT_APPS)
+          .status,
         'passed'
       )
     }
@@ -689,7 +701,8 @@ test('formal path owners reach their selected gates through the final aggregate'
         incomplete.selectedCheckResults.checks.repositoryScripts.executedTests =
           executedTests
         assert.notEqual(
-          aggregate(envelopes(), identity, incomplete, scope).status,
+          aggregate(envelopes(), identity, incomplete, scope, ARTIFACT_APPS)
+            .status,
           'passed',
           changedPath + ' mismatched script receipt'
         )
@@ -704,7 +717,13 @@ test('formal path owners reach their selected gates through the final aggregate'
 
       missingDeclarations.frameworkDeclarationResult = 'skipped'
       assert.notEqual(
-        aggregate(envelopes(), identity, missingDeclarations, scope).status,
+        aggregate(
+          envelopes(),
+          identity,
+          missingDeclarations,
+          scope,
+          ARTIFACT_APPS
+        ).status,
         'passed',
         changedPath + ' missing declarations'
       )
@@ -717,7 +736,13 @@ test('formal path owners reach their selected gates through the final aggregate'
     )
     if (scope.createAppPackages.length > 0) {
       assert.equal(
-        aggregate(envelopes(), identity, jobsFor(scope, true), scope).status,
+        aggregate(
+          envelopes(),
+          identity,
+          jobsFor(scope, true),
+          scope,
+          ARTIFACT_APPS
+        ).status,
         'unverified',
         changedPath + ' missing selected owner gate'
       )
@@ -1581,7 +1606,7 @@ test('CLI retains missing reports as unverified and exits nonzero on incomplete 
       integration: evidence.identity.integration
     }
     const currentScope = {
-      ...designScopeEvidence,
+      ...makeScope({ productionApps: ['asyra-bim'] }),
       identity: currentIdentity
     }
     const workspaceResultsDirectory = path.join(directory, 'workspace-results')
@@ -1693,7 +1718,7 @@ test('CLI retains missing reports as unverified and exits nonzero on incomplete 
       FLOW_SELECTED_CHECK_RESULTS_FILE: selectedCheckResultsFile,
       FLOW_WORKSPACE_VALIDATION_RESULT: 'success',
       FLOW_WORKSPACE_RESULTS_DIR: workspaceResultsDirectory,
-      FLOW_PRODUCTION_ARTIFACT_RESULT: 'skipped',
+      FLOW_PRODUCTION_ARTIFACT_RESULT: 'success',
       FLOW_SECURITY_AUDIT_RESULT: 'skipped',
       FLOW_DEPENDENCY_VALIDATION_RESULT: 'skipped',
       FLOW_TURBO_VALIDATION_RESULT: 'skipped',
@@ -1754,7 +1779,8 @@ test('CLI retains missing reports as unverified and exits nonzero on incomplete 
     ]) {
       const selectedCreateAppScope = makeScope({
         identity: currentIdentity,
-        createAppPackages: ['create-app/asyra-design']
+        createAppPackages: ['create-app/asyra-design'],
+        productionApps: ['asyra-bim']
       })
 
       fs.writeFileSync(
@@ -1843,29 +1869,55 @@ test('CLI retains missing reports as unverified and exits nonzero on incomplete 
   }
 })
 
-test('production artifact selection is required by the final aggregate and cannot pass as skipped or extra work', () => {
-  const selected = makeScope({
-    workspaceMatrix: [],
-    e2eSuites: [],
-    productionApps: ['asyra-framework']
-  })
-  const jobs = {
-    workspaceValidation: 'skipped',
-    productionArtifacts: 'success'
-  }
+for (const app of ARTIFACT_APPS) {
+  test(`production artifact ${app.id} requires its selected successful producer`, () => {
+    const selected = makeScope({
+      workspaceMatrix: [],
+      e2eSuites: [],
+      productionApps: [app.id]
+    })
+    const jobs = {
+      workspaceValidation: 'skipped',
+      productionArtifacts: 'success'
+    }
 
-  assert.equal(assess(envelopes(), jobs, selected).status, 'passed')
-  for (const result of [undefined, 'skipped', 'failure', 'cancelled']) {
+    assert.equal(assess(envelopes(), jobs, selected).status, 'passed')
+    assert.ok(
+      assess(envelopes(), jobs, selected, identity, []).blockers.some(
+        (message) => message.startsWith('production-artifacts:')
+      )
+    )
+    for (const result of [undefined, 'skipped', 'failure', 'cancelled']) {
+      assert.notEqual(
+        assess(envelopes(), { ...jobs, productionArtifacts: result }, selected)
+          .status,
+        'passed'
+      )
+    }
+
+    const unselected = makeScope({ workspaceMatrix: [], e2eSuites: [] })
+
+    assert.notEqual(assess(envelopes(), jobs, unselected).status, 'passed')
+  })
+}
+
+test('production artifact admission rejects unknown or duplicated producer identities', () => {
+  for (const productionApps of [['unknown'], ['asyra-bim', 'asyra-bim']]) {
+    const selected = makeScope({
+      workspaceMatrix: [],
+      e2eSuites: [],
+      productionApps
+    })
+
     assert.notEqual(
-      assess(envelopes(), { ...jobs, productionArtifacts: result }, selected)
-        .status,
+      assess(
+        envelopes(),
+        { workspaceValidation: 'skipped', productionArtifacts: 'success' },
+        selected
+      ).status,
       'passed'
     )
   }
-
-  const unselected = makeScope({ workspaceMatrix: [], e2eSuites: [] })
-
-  assert.notEqual(assess(envelopes(), jobs, unselected).status, 'passed')
 })
 
 for (const guard of [

@@ -1246,3 +1246,12 @@ The earlier 9,385-member performance measurements above remain historical eviden
 Direct creation/movement, cancellation, multi-selection history/reload, glass
 ray ownership and Tab cycling have permanent tests. The operation guide records
 the current per-tier glass-envelope boundary and missing full-BIM capabilities.
+
+
+CI integration follow-up: the final workflow aggregator retained a separate
+three-App allowlist and rejected the successful BIM producer. Bind that direct
+consumer to the existing artifact registry through an explicit aggregate input;
+the repository CLI supplies the canonical registry. Preserve installed module
+loading without a repository-relative import, exact scope equality and rejection
+of unknown, duplicate, missing, skipped or failed selected producers. Validate
+all registered Apps, the workflow aggregate suite and the package load boundary.
