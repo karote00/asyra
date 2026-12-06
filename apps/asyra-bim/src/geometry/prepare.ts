@@ -168,6 +168,12 @@ export class GeometryPreparation {
   }
 }
 
+export function assertModelSize(count: number, triangles: number): void {
+  if (count > ModelLimits.members || triangles > ModelLimits.triangles) {
+    throw new Error('Model exceeds 10000 members or 2000000 triangles')
+  }
+}
+
 export function assertModelBudget(members: Iterable<PreparedMember>): void {
   let count = 0,
     triangles = 0
@@ -175,8 +181,6 @@ export function assertModelBudget(members: Iterable<PreparedMember>): void {
   for (const member of members) {
     count++
     triangles += member.shape.indices.length / 3
-    if (count > ModelLimits.members || triangles > ModelLimits.triangles) {
-      throw new Error('Model exceeds 10000 members or 2000000 triangles')
-    }
+    assertModelSize(count, triangles)
   }
 }

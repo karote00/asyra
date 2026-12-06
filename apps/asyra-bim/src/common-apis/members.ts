@@ -13,9 +13,17 @@ import {
   type ElementRawData,
   type PropertyComponentRawData
 } from '@asyra/utils'
-import { admitMember, MemberKeys, type Member } from '../domain/member.js'
 import {
-  assertModelBudget,
+  admitPosition,
+  memberPropertyFields,
+  memberPropertyAdmission,
+  type MemberPropertyField,
+  admitMember,
+  MemberKeys,
+  type Member
+} from '../domain/member.js'
+import {
+  assertModelSize,
   ModelLimits,
   type PreparedMember
 } from '../geometry/prepare.js'
@@ -68,12 +76,7 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
           throw new Error('Member is no longer available')
         }
 
-        const { name: _name, ...data } = admitMember({
-          ...previous.member,
-          position
-        })
-
-        return { elementId, values: { data } }
+        return { elementId, values: { position: admitPosition(position) } }
       })
 
       transaction(() => {
@@ -99,20 +102,19 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
       const admitted = Array.from(inputs, admitMember)
       const prepared: PreparedMember[] = []
 
-      assertModelBudget(
-        (function* () {
-          if (!replace) {
-            yield* model.rows.values()
-          }
+      let triangles = replace ? 0 : model.triangleCount
 
-          for (const member of admitted) {
-            const receipt = model.preparation.prepare(member)
+      for (const member of admitted) {
+        const receipt = model.preparation.prepare(member)
 
-            prepared.push(receipt)
-            yield receipt
-          }
-        })()
-      )
+        prepared.push(receipt)
+        triangles += receipt.shape.indices.length / 3
+        assertModelSize(
+          prepared.length + (replace ? 0 : model.rows.size),
+          triangles
+        )
+      }
+
       const identities = prepared.map(() => ({
         element: id(MemberKeys.component),
         property: id(IDTypes.PROPS)
@@ -137,7 +139,7 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
           admitted.map(({ name: _name, ...data }, i) => ({
             id: identities[i].property,
             type: MemberKeys.property,
-            data
+            ...data
           })) as unknown as PropertyComponentRawData[],
           workspace
         )
@@ -146,30 +148,64 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
       return Object.freeze(identities.map((value) => value.element))
     },
 
-    edit(elementId: string, input: Member): void {
+    edit(elementId: string, input: Partial<Member>): void {
       const previous = model.rows.get(elementId)
 
       if (!previous) {
         throw new Error('Member is no longer available')
       }
 
-      const member = admitMember(input)
+      const entries = Object.entries(input)
 
-      if (JSON.stringify(member) === JSON.stringify(previous.member)) {
+      if (
+        entries.some(
+          ([key]) =>
+            key !== 'name' &&
+            !memberPropertyFields.includes(key as MemberPropertyField)
+        )
+      ) {
+        throw new Error('Unsupported member field')
+      }
+
+      const name = input.name ?? previous.member.name
+
+      if (typeof name !== 'string' || !name.trim() || name.length > 200) {
+        throw new Error('Invalid member name')
+      }
+
+      const values = Object.fromEntries(
+        entries
+          .filter(
+            ([key, value]) =>
+              key !== 'name' &&
+              value !== previous.member[key as MemberPropertyField] &&
+              JSON.stringify(value) !==
+                JSON.stringify(previous.member[key as MemberPropertyField])
+          )
+          .map(([key, value]) => [
+            key,
+            memberPropertyAdmission[key as MemberPropertyField](value)
+          ])
+      )
+
+      if (name === previous.member.name && !Object.keys(values).length) {
         return
       }
 
-      const prepared = model.preparation.prepare(member, previous)
+      if ('geometry' in values) {
+        const member = Object.freeze({
+          ...previous.member,
+          ...values,
+          name
+        }) as Member
+        const prepared = model.preparation.prepare(member, previous)
 
-      if (prepared.geometryKey !== previous.geometryKey) {
-        assertModelBudget(
-          [...model.rows.values()].map((row) =>
-            row.id === elementId ? prepared : row
-          )
+        assertModelSize(
+          model.rows.size,
+          model.triangleCount +
+            (prepared.shape.indices.length - previous.shape.indices.length) / 3
         )
       }
-
-      const { name, ...data } = member
 
       transaction(() => {
         if (name !== previous.member.name) {
@@ -185,8 +221,12 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
           ])
         }
 
+        if (!Object.keys(values).length) {
+          return
+        }
+
         const result = core.updateElementProperties(
-          [{ elementId, values: { data } }],
+          [{ elementId, values }],
           editing
             ? {
                 sharedDelivery: 'immediate',

@@ -1,5 +1,5 @@
 import { bindFillPicker } from './fill-picker.js'
-import { admitMember, type Member } from '../domain/member.js'
+import { type Member } from '../domain/member.js'
 import type { ModelRuntime } from '../init/runtime.js'
 
 /** Local text drafts; canonical values always come from the current projection. */
@@ -13,6 +13,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   const controls = new Map<
     string,
     {
+      property: keyof Member
       input: HTMLInputElement
       read: (m: Member) => string
       write: (m: Member, value: string) => Member
@@ -36,8 +37,12 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   const current = () =>
     memberId ? runtime.model.rows.get(memberId)?.member : undefined
 
-  const sync = (member: Member) => {
-    for (const { input, read } of controls.values()) {
+  const sync = (member: Member, changes?: ReadonlySet<keyof Member>) => {
+    for (const { property, input, read } of controls.values()) {
+      if (changes && !changes.has(property)) {
+        continue
+      }
+
       if (committing && document.activeElement === input) {
         continue
       }
@@ -46,7 +51,9 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       input.removeAttribute('aria-invalid')
     }
 
-    picker?.update(member.fill)
+    if (!changes || changes.has('fill')) {
+      picker?.update(member.fill)
+    }
   }
 
   const commit = (input: HTMLInputElement) => {
@@ -68,10 +75,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       }
 
       committing = true
-      runtime.actions.edit(
-        memberId,
-        admitMember(control.write(member, input.value))
-      )
+      runtime.actions.edit(memberId, control.write(member, input.value))
       input.removeAttribute('aria-invalid')
       const latest = current()
 
@@ -91,6 +95,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   }
 
   const field = (
+    property: keyof Member,
     label: string,
     name: string,
     read: (m: Member) => string,
@@ -112,7 +117,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       input.step = 'any'
     }
 
-    controls.set(name, { input, read, write })
+    controls.set(name, { property, input, read, write })
     wrapper.append(input)
     parent.append(wrapper)
 
@@ -128,7 +133,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     fields.append(heading)
   }
 
-  const render = (id?: string) => {
+  const render = (id?: string, changes?: ReadonlySet<keyof Member>) => {
     const member = id ? runtime.model.rows.get(id)?.member : undefined
 
     if (!member) {
@@ -143,7 +148,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     }
 
     if (id === memberId && kind === member.geometry.kind) {
-      sync(member)
+      sync(member, changes)
 
       return
     }
@@ -156,6 +161,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     controls.clear()
     ;['X', 'Y', 'Z'].forEach((axis, i) =>
       field(
+        'position',
         `${axis} position (m)`,
         `position-${i}`,
         (m) => String(m.position[i]),
@@ -185,6 +191,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     row.append(colorParent, opacityParent)
     field(
+      'fill',
       'Hex',
       'fill-color',
       (m) => m.fill.color,
@@ -196,6 +203,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       colorParent
     )
     const opacity = field(
+      'fill',
       'Opacity (%)',
       'fill-opacity',
       (m) => String(m.fill.opacity * 100),
@@ -217,6 +225,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       }
 
       field(
+        'geometry',
         key === 'openings'
           ? 'Openings (JSON, metres)'
           : `${key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())} (m)`,
@@ -239,12 +248,14 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     section('Transform and classification')
     field(
+      'role',
       'Category',
       'role',
       (m) => m.role,
       (m, value) => ({ ...m, role: value })
     )
     field(
+      'rotation',
       'Rotation quaternion (JSON)',
       'rotation',
       (m) => JSON.stringify(m.rotation),

@@ -41,7 +41,6 @@ export function bindFillPicker(
     }
 
     runtime.actions.edit(memberId, {
-      ...row.member,
       fill: {
         ...row.member.fill,
         color: rgbaToHex(color),

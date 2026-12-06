@@ -355,10 +355,19 @@ test('autosave imported documents cannot acknowledge a failed local write', asyn
   const serialized = await page.evaluate(async () => {
     const raw = await window.modelStudio.core.save()
     const property = Object.values(raw.props)[0] as unknown as {
-      data: { position: number[] }
+      position: number[]
+      data: Record<string, unknown>
     }
 
-    property.data.position[0] = 44
+    property.position[0] = 44
+    const record = property as unknown as Record<string, unknown>
+    const { id, type, ...data } = record
+
+    ;(raw.props as unknown as Record<string, unknown>)[String(id)] = {
+      id,
+      type,
+      data
+    }
     Object.assign(window, { originalSetItem: Storage.prototype.setItem })
     Storage.prototype.setItem = () => {
       throw new DOMException('Quota exceeded', 'QuotaExceededError')

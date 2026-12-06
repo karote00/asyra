@@ -18,7 +18,7 @@ export const MemberKeys = Object.freeze({
   property: 'model-member-data',
   slot: 'memberData',
   feature: 'model-member-commands',
-  version: '3.0.0',
+  version: '5.0.0',
   storage: 'building-model.document.v1'
 })
 
@@ -246,33 +246,19 @@ export function admitMember(value: unknown): Member {
     throw new Error('Member name and role must be bounded nonempty strings')
   }
 
-  if (
-    !Array.isArray(value.position) ||
-    value.position.length !== 3 ||
-    !Array.from(value.position).every(
-      (n) => Number.isFinite(n) && Math.abs(n) <= 10000
-    )
-  ) {
-    throw new Error(
-      'Member position must be finite local coordinates within 10 km'
-    )
-  }
+  const position = admitPosition(value.position)
 
-  if (
-    !Array.isArray(value.rotation) ||
-    value.rotation.length !== 4 ||
-    !Array.from(value.rotation).every(Number.isFinite) ||
-    Math.abs(Math.hypot(...value.rotation) - 1) > 1e-8
-  ) {
-    throw new Error('Member rotation must be a unit quaternion')
-  }
+  const rotation = admitRotation(value.rotation)
 
   const fill = admitFill(value.fill)
 
   const geometry = admitGeometry(value.geometry)
 
   return freeze({
-    ...structuredClone(value),
+    name: value.name,
+    role: value.role,
+    position,
+    rotation,
     geometry,
     fill
   }) as unknown as Member
@@ -305,3 +291,56 @@ export function admitMemberData(value: unknown): MemberData {
 
   return Object.freeze(data)
 }
+
+export function admitPosition(value: unknown): MemberData['position'] {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 3 ||
+    !Array.from(value).every((n) => Number.isFinite(n) && Math.abs(n) <= 10000)
+  ) {
+    throw new Error(
+      'Member position must be finite local coordinates within 10 km'
+    )
+  }
+
+  return freeze([...value]) as unknown as MemberData['position']
+}
+
+export const memberPropertyFields = [
+  'role',
+  'geometry',
+  'position',
+  'rotation',
+  'fill'
+] as const
+
+export type MemberPropertyField = (typeof memberPropertyFields)[number]
+
+export function admitRotation(value: unknown): MemberData['rotation'] {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 4 ||
+    !Array.from(value).every(Number.isFinite) ||
+    Math.abs(Math.hypot(...value) - 1) > 1e-8
+  ) {
+    throw new Error('Member rotation must be a unit quaternion')
+  }
+
+  return freeze([...value]) as unknown as MemberData['rotation']
+}
+
+export function admitRole(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim() || value.length > 80) {
+    throw new Error('Member role must be a bounded nonempty string')
+  }
+
+  return value
+}
+
+export const memberPropertyAdmission = {
+  role: admitRole,
+  geometry: admitGeometry,
+  position: admitPosition,
+  rotation: admitRotation,
+  fill: admitFill
+} as const

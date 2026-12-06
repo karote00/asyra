@@ -280,11 +280,11 @@ test('invalid files and quota errors preserve the live and saved documents', asy
     const core = await window.modelStudio.core.save()
     const property = Object.values(core.props).find(
       (v) => v.type === 'model-member-data'
-    ) as unknown as { data: { geometry: { height: number } } }
+    ) as unknown as { geometry: { height: number } }
 
-    property.data.geometry.height = -10
+    property.geometry.height = -10
 
-    return JSON.stringify({ version: '2.0.0', core })
+    return JSON.stringify({ version: '5.0.0', core })
   })
 
   await page.locator('#import').setInputFiles({

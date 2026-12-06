@@ -1262,3 +1262,124 @@ background, not gradient pixels. Move the pointer to empty canvas and assert
 canonical hover is clear before baseline capture. Retain exact pixel equality
 and the existing picking, fill, Undo and Redo assertions; repeat the focused
 formal test before pushing. No Design production behavior changes.
+
+### Follow-up - Recorded orbit artifact and creation latency
+
+Replan from the two December 6 recordings: the inspected envelope still has
+Y=0 and height=117.6, identifying the pre-correction saved document. Do not
+rewrite saved user geometry on application startup. Compare this evidence with
+a freshly loaded demo at the recorded bottom/close views and retain a formal
+DPR/close-orbit oracle. Projection/depth changes require a reproduced failure
+on current canonical geometry; no depth bias, cover mesh or camera clamp.
+
+For creation latency, trace Design's create Feature and immediate canonical
+geometry updates against BIM's command, projection, renderer and publication
+consumers. The existing commands/projection/storage Inspector steps remain the
+authority: one transaction, changed-member work, render-owned scheduling and
+committed-publication durability. First add a normal-runtime regression that
+counts full-model enumeration, snapshot captures and geometry work over repeated
+creation updates, alongside dimensions, cancellation and Undo/reopen correctness.
+Correct only the first measured owner and its direct consumers. Retained budget
+or render work must have explicit invalidation and be verified after edit,
+remove, Undo/Redo and document replacement. No new dependencies, global audit,
+model-detail expansion or saved-document migration. Focused regression and
+hardware visual/performance evidence precede integrated checks and the already
+authorized push/CI follow-through. Do not merge.
+
+The additional reported multi-selection lag expands this follow-up to the App
+property schema: CPU profiling shows full member data in every position delta.
+Keep position as a separate registered array field, with geometry/material data
+in its existing field. This matches Design's narrow position updates and avoids
+copying unchanged geometry through each move transaction. Document v4 migrates
+v1-v3 only at the existing import boundary; it must preserve all identities,
+parameters and edited landmark geometry. This supersedes the earlier exclusion
+of data-format migration for the newly requested multi-selection performance
+work; automatic demo replacement remains excluded. The formal 211-member case
+currently reports geometry in all 24 movement publications and p95 about 45 ms.
+The correction must publish only positions, retain zero geometry builds, preserve
+pixel tracking and relative offsets, and pass history/reopen plus legacy imports.
+
+
+### Replan - Action-scoped data flow parity with Design
+
+The user explicitly expands the review from gesture fixes to the full BIM
+command, Scene Tree, derived-state and render handoff. The previous position-only
+optimization is insufficient: member notifications still invalidate tree rows,
+search and feedback indiscriminately, and the integrated selection test exposes
+missing durability after delete/Undo/reopen. Do not push this incomplete slice.
+
+Keep this task associated with the existing commands, projection, storage and
+visual steps. Discovery follows each supported action from Feature to command,
+canonical field change, applied/replayed change, computed projection, UI and
+spatial consumer, then durability. Compare the corresponding Design command,
+preset data-channel projection, retained hierarchy and row subscriptions; inspect
+actual helpers rather than inferring work from API names. Include creation,
+position, rotation, dimensions, Fill, name, hierarchy, selection, hover, camera,
+Undo/Redo, cancellation and document replacement. No unrelated App changes,
+new dependencies, rendering fallback, fixture-specific behavior or merge.
+
+Commands must publish only changed semantic fields. Projection must preserve
+field/identity changes through its consumer boundary; position cannot invalidate
+names, hierarchy, topology or Fill. Metadata cannot rebuild spatial geometry.
+Hierarchy changes affect the relevant branches. Selection/hover/camera remain
+transient and invalidate only their dependent views. Render consumes projected
+state changes without knowing tool or gesture identity. Initial load is an
+explicit complete projection, not the ordinary edit path. Replay uses the same
+semantic changes and its actual completion boundary for durability.
+
+Before production changes, strengthen permanent normal-runtime tests to detect
+unrelated canonical writes, row reads, geometry preparation, spatial updates,
+DOM writes, hierarchy traversal and snapshot work. Cover mixed-field batches,
+unchanged siblings, Undo/Redo, cancellation and load/disposal. Preserve existing
+correct output, pointer tracking, exact relative positions and source geometry.
+Use deterministic counts as the primary oracle and timings as supplemental
+hardware evidence. Complete owner slices and their focused regressions before
+integrated verification, source-bound visual review, push and exact-head CI.
+The current verifier failures remain unresolved evidence, never a passed gate.
+
+
+The user requests self-use of the revised Skill after the documentation change.
+The candidate now directly explains App-to-Framework principles and executable
+acceptance. Use it here as an informed implementation replay, not an independent
+agent comparison. The normal-browser semantic-publication regression currently
+fails for rotation, Fill, geometry and role (all publish the broad data field);
+the filtered-tree position regression also fails. Position and name publication
+cases already pass. The verifier now selects these cases for commands/projection
+so they cannot remain detached demonstration tests. Existing delete/Undo/reopen
+failure is the storage oracle. Retain these tests while correcting each owner.
+
+Skill/eval scope includes the maintained SKILL.md, generated bundle, existing
+support evidence and a minimal incremental-projection catalog/oracle/replay case.
+No installed-cache edits or independent-agent claims. Packaging and replay tests
+prove their own contracts only; the BIM normal-runtime gates prove this self-use.
+
+
+### Action-scoped replay results
+
+The current App schema registers role, geometry, position, rotation and Fill as
+independent fields. Version 5 admits versions 1-4 at the document boundary while
+preserving authored geometry and identities. Normal edits carry field detail
+through projection, Inspector and spatial consumers; the retained hierarchy
+updates affected parent lists. Snapshot persistence joins publication identity
+with transaction settlement in either delivery order, including history replay.
+
+Permanent regressions reproduced broad field publications, unrelated tree/input
+writes, redundant geometry/feedback work, 792 hierarchy child-list reads, and
+missed delete/Undo durability before their owner corrections. The revised Skill
+was used to complete those owner slices in this informed conversation. Integrated
+verification passes 112 App unit cases, 93 browser cases and 472 related Framework
+cases. The unchanged-camera test now correctly expects a name-only edit to avoid
+rendering; invalid-file coverage uses the current schema. No test budget was
+relaxed. The 24-update creation workload performs zero whole-model enumerations
+and zero live snapshots; 211-member movement has zero geometry publications or
+builds, preserves relative positions, and captures once after completion. Hardware
+p95 is 18.5/33 ms respectively for this run, with profiling overhead included in
+the movement case. These are workload-specific results, not 80 FPS certification.
+
+Current screenshots were inspected for the DPR2 underside, Taipei overview,
+bridge detail and narrow Fill Inspector. The orbit oracle samples the exposed
+underside across 16 frames. A saved pre-correction demo retains its original
+geometry: use the demo button to load the current reconstruction. Do not silently
+rewrite user files. The Skill's bundle and deterministic eval remain separate
+from independent agent-improvement evidence. Final delivery gates and exact-head
+CI must pass before review; the overall roadmap and owner acceptance remain open.

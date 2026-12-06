@@ -29,8 +29,10 @@ editing text fields. Completed document edits save automatically in this browser
 | Help | ? or help icon |
 
 Perspective/top/bottom creation uses the ground XZ plane. Front/back uses XY,
-and left/right uses YZ through the camera target. Movement uses a parallel plane
-through the picked member's origin. Other dimensions retain defaults; use the
+and left/right uses YZ through the camera target. Movement uses a plane parallel to the initial camera view through the actual
+picked surface point. That grabbed point follows the pointer without a
+world-axis constraint or distance multiplier; selected members retain their
+relative offsets. Other dimensions retain defaults; use the
 properties panel for exact elevation and size. There is no axis gizmo or snapping
 constraint system yet. Escape, pointer cancellation, blur and tool replacement
 cancel an incomplete drag with no Undo entry.
@@ -55,3 +57,16 @@ and provide ways to cycle overlapping objects. See
 <a href="https://help.autodesk.com/cloudhelp/2024/ENU/Revit-Model/files/GUID-4CB0246D-D7E9-4CEA-BF4C-159269220B53.htm" target="_blank" rel="noopener noreferrer">Revit movement</a>,
 <a href="https://help.autodesk.com/cloudhelp/2022/ENU/Revit-GetStarted/files/GUID-71F54593-506C-4068-89BC-3385D5576F02.htm" target="_blank" rel="noopener noreferrer">Revit selection</a>, and
 <a href="https://help.graphisoft.com/AC/25/INT/_AC25_Help/040_ElementsVB/040_ElementsVB-2.htm" target="_blank" rel="noopener noreferrer">Archicad construction tools</a>.
+
+Blender free Move follows the pointer and camera; SketchUp Move uses a picked
+reference and geometry inference with optional axis locking. BIM direct dragging
+uses the view-parallel grab-plane behavior; axis gizmos and inference snapping
+remain separate, unimplemented features. See
+<a href="https://docs.blender.org/manual/en/4.4/scene_layout/object/editing/transform/move.html" target="_blank" rel="noopener noreferrer">Blender Move</a> and
+<a href="https://help.sketchup.com/en/sketchup/moving-entities-around" target="_blank" rel="noopener noreferrer">SketchUp Move</a>.
+
+Application updates preserve saved documents. Click a landmark demo button to
+load its latest authored geometry; reopening an older saved file keeps its
+original geometry and edits. Document v5 separates editable semantic fields at load without changing member
+identity, dimensions, appearance or position. Versions 1-4 remain supported at
+the explicit migration boundary.

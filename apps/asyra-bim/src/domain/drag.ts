@@ -19,16 +19,29 @@ export const workPlaneAxis = (view: CameraView): number => {
   return 1
 }
 
-export function dragPoint(
+/** Intersect a public Core ray with a gesture-owned, fixed world plane. */
+export function dragPlanePoint(
   ray: Parameters<typeof placementPoint>[0],
-  axis: number,
+  normal: Point,
   offset: number
 ): Point | null {
-  if (!ray || Math.abs(ray.direction[axis]) < 1e-8) {
+  if (!ray) {
     return null
   }
 
-  const distance = (offset - ray.origin[axis]) / ray.direction[axis]
+  const denominator = normal.reduce(
+    (sum, value, i) => sum + value * ray.direction[i],
+    0
+  )
+
+  if (Math.abs(denominator) < 1e-8) {
+    return null
+  }
+
+  const distance =
+    (offset -
+      normal.reduce((sum, value, i) => sum + value * ray.origin[i], 0)) /
+    denominator
 
   if (!Number.isFinite(distance) || distance < 0) {
     return null
@@ -38,9 +51,19 @@ export function dragPoint(
     (value, i) => value + distance * ray.direction[i]
   )
 
-  point[axis] = offset
-
   return point.every(Number.isFinite) ? (point as unknown as Point) : null
+}
+
+export function dragPoint(
+  ray: Parameters<typeof placementPoint>[0],
+  axis: number,
+  offset: number
+): Point | null {
+  const normal: [number, number, number] = [0, 0, 0]
+
+  normal[axis] = 1
+
+  return dragPlanePoint(ray, normal, offset)
 }
 
 export function draggedMember(

@@ -268,9 +268,11 @@ a four-pixel threshold and explicit pointer identity; cancellation/blur/hidden
 document/teardown release capture. Shortcuts skip editable controls and composition.
 The exact bindings, five review widths and preservation cases are in Task 8.
 
-Automatic persistence supersedes the Task 7 explicit-save UI: each completed
-document publication immediately captures its Core snapshot and revision, then
-writes in order. The storage owner retains the queue and acknowledgement, not UI.
+Automatic persistence supersedes the Task 7 explicit-save UI: document publications identify changed transactions; the matching committed
+transaction status immediately captures one Core snapshot and revision, then
+writes in order. Intermediate gesture publications never serialize the document;
+rollback/discard retires the pending identity without saving. Undo/Redo commits
+use the same boundary. The storage owner retains the queue and acknowledgement, not UI.
 No debounce, no camera/selection writes, no Save button. Startup restores the last
 successful local document; errors remain visible and retry uses the same owner.
 
@@ -514,3 +516,34 @@ exact-source artifacts, and require frozen release guidance before mutation.
 A confirmed missing project or project with no deployment history represents an
 absent initial baseline; provider errors and existing unverified history do not.
 This is workflow support, not authorization to deploy or merge.
+
+Creation and movement updates consume the projection-owned triangle total plus
+changed-member counts instead of enumerating the model. The total updates on
+canonical insert, replacement, removal and replay and resets with the document.
+Free member dragging uses a fixed plane parallel to the initial camera view,
+passing through the actual picked surface point. The grabbed point must follow
+the pointer in screen pixels, including near-horizontal views and multi-selection.
+Creation retains its explicit construction work plane.
+
+Document v5 registers position, rotation, geometry, Fill and role independently.
+Applied publications select each affected field through Core and retain all
+unaffected admitted values. Existing v1-v4 files migrate only at file admission,
+retaining semantic geometry, identifiers, hierarchy, colors and poses. Unknown or
+invalid values reject before load. Document publication identity and terminal
+transaction outcome jointly determine snapshot eligibility, regardless of their
+arrival order. Successful settlement captures once; cancellation discards the
+pending identity. Replay uses its own supported publication/status order. No
+gesture-local autosave flag, preview document or direct renderer mutation is
+introduced.
+
+
+### Semantic change propagation
+
+Member role, geometry, position, rotation and Fill have independent registered
+property fields. Commands publish only changed semantic values; name belongs to
+Scene Tree. Applied detail retains per-entity field identity through read-only
+projections. Position updates retain local topology and tree rows; Fill retains
+geometry and bounds; names retain spatial descriptors. Mixed-field batches and
+replay follow these dependencies without tool-specific routing. Version 5 stores
+these fields independently and migrates versions 1-4 at document admission while
+preserving authored values and identities.

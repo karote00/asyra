@@ -69,6 +69,14 @@ it('unions nested group bounds from retained rows without preparing geometry', (
   } as unknown as Core
   const projection = new ModelProjection(core)
 
+  projection.hierarchy.rows.set('group', {
+    name: 'Group',
+    parentId: '',
+    depth: 0,
+    group: true,
+    children: ['nested', 'a'],
+    members: ['b', 'a']
+  })
   projection.rows.set('a', {
     bounds: { min: [-2, 1, 3], max: [2, 4, 5] }
   } as never)
@@ -79,9 +87,53 @@ it('unions nested group bounds from retained rows without preparing geometry', (
     min: [-2, -3, 2],
     max: [10, 8, 9]
   })
-  expect(children).toHaveBeenCalledTimes(2)
+  expect(children).not.toHaveBeenCalled()
   expect(projection.reads).toBe(0)
   projection.rows.clear()
   expect(projection.readBounds('group')).toBeNull()
   expect(projection.readBounds('missing')).toBeNull()
+})
+
+it('reads only the changed position and retains admitted member geometry for position publications', async () => {
+  const { defaultMember, MemberKeys } = await import('../../domain/member.js')
+  const { name, position: initialPosition, ...data } = defaultMember
+  let position = initialPosition
+  const computed = vi.fn((_id: string, fields?: readonly string[]) =>
+    Object.fromEntries(
+      (fields ?? Object.keys(data)).map((key) => [
+        key,
+        key === 'position' ? position : data[key as keyof typeof data]
+      ])
+    )
+  )
+  const core = {
+    getElementData: () => ({ name, type: MemberKeys.component }),
+
+    getElementComputedData: computed,
+
+    getPropertyOwnerElementIds: () => ['member'],
+
+    projectLocalComputedDataFromPropertyIds: vi.fn()
+  } as unknown as Core
+  const projection = new ModelProjection(core)
+
+  projection.refresh(['member'])
+  const before = projection.rows.get('member')
+
+  if (!before) {
+    throw new Error('Missing initial member')
+  }
+
+  computed.mockClear()
+  position = [2, 3, 4]
+  projection.applyPropertyChanges([
+    { action: PROPS_ACTIONS.UPDATE_PROPERTY, id: 'property', key: 'position' }
+  ] as PropsChange[])
+  expect(computed).toHaveBeenCalledExactlyOnceWith('member', ['position'])
+  expect(projection.rows.get('member')?.member.geometry).toBe(
+    before.member.geometry
+  )
+  expect(projection.rows.get('member')?.shape).toBe(before.shape)
+  expect(projection.rows.get('member')?.member.position).toEqual(position)
+  expect(projection.triangleCount).toBe(12)
 })

@@ -315,14 +315,10 @@ test('view cube reuses projection on unchanged camera frames', async ({
     const row = [...r.model.rows.values()][0]
 
     try {
-      await new Promise<void>((resolve) => {
-        const stop = r.core.subscribeToFrameComplete(() => {
-          stop()
-          resolve()
-        })
-
-        r.actions.edit(row.id, { ...row.member, name: 'Unchanged camera' })
-      })
+      r.actions.edit(row.id, { name: 'Unchanged camera' })
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
       const modelFrame = calls
 
       calls = 0

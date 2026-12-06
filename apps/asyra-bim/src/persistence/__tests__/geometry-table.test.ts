@@ -32,11 +32,12 @@ const source = () => {
       }
     },
     props: {
-      pa: { id: 'pa', type: MemberKeys.property, data },
+      pa: { id: 'pa', type: MemberKeys.property, ...data },
       pb: {
         id: 'pb',
         type: MemberKeys.property,
-        data: { ...data, position: [1, 2, 3] }
+        ...data,
+        position: [1, 2, 3]
       }
     }
   } as unknown as CoreRawData
@@ -52,8 +53,8 @@ it('deduplicates only serialized geometry and restores identities, poses and sou
     envelope = JSON.parse(encoded)
 
   expect(envelope.geometryTable).toHaveLength(1)
-  expect(envelope.core.props.pa.data.geometry).toBe(0)
-  expect(envelope.core.props.pb.data.geometry).toBe(0)
+  expect(envelope.core.props.pa.geometry).toBe(0)
+  expect(envelope.core.props.pb.geometry).toBe(0)
   expect(JSON.stringify(raw)).toBe(before)
   expect(admitDocument(encoded, model()).core).toEqual(raw)
 })
@@ -61,7 +62,7 @@ it('rejects invalid geometry references before applying a document', () => {
   for (const reference of [-1, 1, 0.5, '0', null]) {
     const envelope = JSON.parse(serializeDocument(source()))
 
-    envelope.core.props.pa.data.geometry = reference
+    envelope.core.props.pa.geometry = reference
     expect(() => admitDocument(JSON.stringify(envelope), model())).toThrow(
       'Invalid geometry table reference'
     )
@@ -70,8 +71,19 @@ it('rejects invalid geometry references before applying a document', () => {
 it('admits the prior uncompressed solid-fill document at the migration boundary', () => {
   const raw = source()
 
+  const legacy = JSON.parse(JSON.stringify(raw))
+
+  for (const [propertyId, property] of Object.entries(
+    legacy.props as Record<string, Record<string, unknown>>
+  )) {
+    const { id, type, ...data } = property
+
+    legacy.props[propertyId] = { id, type, data }
+  }
+
   expect(
-    admitDocument(JSON.stringify({ version: '2.0.0', core: raw }), model()).core
+    admitDocument(JSON.stringify({ version: '2.0.0', core: legacy }), model())
+      .core
   ).toEqual(raw)
 })
 
@@ -119,4 +131,42 @@ it('rejects cyclic groups, missing parents and children of non-container members
       /hierarchy/
     )
   }
+})
+
+it('migrates v3 positions while preserving edited geometry and canonical identities', () => {
+  const raw = source()
+  const envelope = JSON.parse(serializeDocument(raw))
+
+  envelope.version = '3.0.0'
+  for (const [propertyId, property] of Object.entries(
+    envelope.core.props as Record<string, Record<string, unknown>>
+  )) {
+    const { id, type, ...data } = property
+
+    envelope.core.props[propertyId] = { id, type, data }
+  }
+
+  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(raw)
+  envelope.core.props.pa.data.position = [0, Infinity, 0]
+  expect(() => admitDocument(JSON.stringify(envelope), model())).toThrow(
+    /position/
+  )
+})
+
+it('migrates independent v4 positions and rejects legacy definition fields that shadow property metadata', () => {
+  const raw = source()
+  const envelope = JSON.parse(serializeDocument(raw))
+
+  envelope.version = '4.0.0'
+  for (const [key, property] of Object.entries(
+    envelope.core.props as Record<string, Record<string, unknown>>
+  )) {
+    const { id, type, position, ...data } = property
+
+    envelope.core.props[key] = { id, type, position, data }
+  }
+
+  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(raw)
+  envelope.core.props.pa.data.id = 'pa'
+  expect(() => admitDocument(JSON.stringify(envelope), model())).toThrow()
 })

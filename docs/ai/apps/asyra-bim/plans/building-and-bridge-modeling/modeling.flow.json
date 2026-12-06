@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 331,
+  "revision": 387,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -307,7 +307,9 @@
             "Task 9 duplicate/delete operate on the full selected set in one transaction; modifier selection is document-neutral and single-member properties never edit an arbitrary multi-selected member.",
             "Task 8 follow-up: registered transient tool state arms one-shot click or drag-sized placement through public spatial rays and work-plane admission; complete one transaction then return to Select. Dragging a member in Select moves the selected set through plural Core property updates and retained initial positions. Empty-space and modifier drags use marquee. Pointer cancellation, Escape, replacement and disposal roll back incomplete gestures through the Framework transaction owner.",
             "Property completion patches one field against the latest member through the edit Feature; one completed field is one undo action. Duplicate/delete shortcuts invoke commands independently of DOM buttons.",
-            "The shared ColorPicker brackets continuous live Fill writes in one command-owned transaction; selection replacement or disposal settles and retires that interaction."
+            "The shared ColorPicker brackets continuous live Fill writes in one command-owned transaction; selection replacement or disposal settles and retires that interaction.",
+            "Unconstrained member movement freezes a view-parallel plane through the actual initial ray hit, preserving the grabbed point and selected-set relative positions. Public Core rays and the canonical camera own projection; no screen-delta multiplier or axis-plane fallback.",
+            "Member role, geometry, position, rotation and Fill are independent registered semantic fields. Commands admit the requested change and emit only changed fields; metadata name remains Scene Tree-owned. Unchanged values produce no mutation."
           ],
           "bypasses": [
             "Failure rolls back the entire intended action"
@@ -402,7 +404,10 @@
             "Default Select drags hit members to move the selected set; empty-space left drag selects an area (Shift/Ctrl/Meta forces additive marquee). Middle drag orbits and Shift-middle pans independently of the active tool; camera gestures never create a selection rectangle.",
             "Close inspection supports millimetre members without a 20 cm dolly floor or 5 cm near clipping; logarithmic depth remains the provider responsibility.",
             "Demo hierarchy is canonical model-group Scene Tree containers. UI flattens expanded or searched branches into the existing bounded visible-row window; group collapse is transient. Leaf selection, modifier group selection and descendant framing use existing actions. Camera-only updates do not rebuild the tree. No canvas 3D badge.",
-            "Changed prepared rows are ordered by retained material and geometry keys for spatial submission independently of canonical hierarchy order; camera-only frames neither sort members nor rebuild geometry. Existing detailed-model draw budgets remain unchanged."
+            "Changed prepared rows are ordered by retained material and geometry keys for spatial submission independently of canonical hierarchy order; camera-only frames neither sort members nor rebuild geometry. Existing detailed-model draw budgets remain unchanged.",
+            "Maintain exact triangle total by subtracting each replaced/removed retained row and adding its admitted successor. Command budget checks consume this derived total plus proposed changes; full file admission still enumerates all members. Undo/Redo, replacement and disposal invalidate through the same projection lifetime.",
+            "Preserve per-entity changed fields through projection listeners. Retain unchanged member fields, geometry, bounds and spatial descriptors. Tree labels/search consume name changes; position changes cannot mutate tree DOM. Mixed batches are resolved per property owner rather than a batch-wide tool or position flag.",
+            "HierarchyProjection initializes from canonical metadata once and consumes applied structural/name detail. New, removed and moved identities update only affected parents/ancestors; unchanged branch rows retain identity. UI consumes its read-only rows, and group bounds use its retained descendant identities. No position, rotation or Fill edit rebuilds hierarchy."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -450,10 +455,11 @@
           ],
           "conditions": [
             "Strict envelope, component graph and full geometry preparation pass before Core preflight/load; save acknowledges captured revision only",
-            "Task 8 immediately captures each completed publication for ordered automatic writes; startup restores, failure retains dirty state and last good save; camera and selection do not save",
+            "Track document publication transaction identities, and matching terminal transaction status, accepting either delivery order, then capture the settled document once. Immediate gesture publications drive no full snapshot; cancelled/rolled-back/discarded transactions retire their identity without saving. Undo/Redo commits follow the same boundary. Startup restores, failure retains dirty state and last good save; camera and selection do not save.",
             "Document v2 contains solid Fill. Admission migrates valid v1 numeric RGB to Fill once, preserving identities; invalid legacy colors reject before Core load.",
             "Document v3 serializes repeated geometry through a validated envelope table; reject invalid references and excessive expansion before canonical load. Preserve v1/v2 migration only at admission.",
-            "Demo switching uses a fresh App runtime session and admitted document load, never a replacement Undo transaction. Validate group ancestry and preserve exact parent/child links through save/reopen."
+            "Demo switching uses a fresh App runtime session and admitted document load, never a replacement Undo transaction. Validate group ancestry and preserve exact parent/child links through save/reopen.",
+            "Document v5 stores each semantic field independently. The explicit v1-v4 migration preserves all authored values and identities; no saved geometry is replaced with a newer demo."
           ],
           "bypasses": [
             "Storage failure remains unsaved; invalid load preserves model"
@@ -468,7 +474,8 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-bim/src/persistence/"
+            "apps/asyra-bim/src/persistence/",
+            "apps/asyra-bim/src/init/runtime.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md"
@@ -822,12 +829,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "b09a1362ae5233373bf5f6f6908ac6af2488a897a739be400522dcaa14656bb2",
+        "binding": "89f5fcc4cbd16e4ad46ce25ed1345c84bebac15f1d04f87004d206aad147fe02",
         "actor": "geometry-verifier",
-        "executionId": "geometry-15551-1796544500035",
+        "executionId": "geometry-19699-1796576207423",
         "caseId": "geometry",
         "summary": "26 geometry assertions; process exit 0",
-        "at": "2026-12-06T08:08:20.035Z",
+        "at": "2026-12-06T16:56:47.423Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
         ]
@@ -837,12 +844,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "e21dc786e0aae48855b670d6f3a7e8a71162012769e33e0975e5a0bb1d4ebacd",
+        "binding": "79ca67e8e6699dbbbba1217a25da6bcdaa3ff63ea1a578580a7c7f7d5b1f1110",
         "actor": "app-verifier",
-        "executionId": "app-40435-1796545487822",
+        "executionId": "app-24354-1796576495890",
         "caseId": "renderer",
-        "summary": "92 unit cases; 0 selected browser cases; source current",
-        "at": "2026-12-06T08:24:47.822Z",
+        "summary": "112 unit cases; 0 selected browser cases; source current",
+        "at": "2026-12-06T17:01:35.890Z",
         "details": [
           "core: 15 cases - passed",
           "render: 302 cases - passed",
@@ -855,13 +862,29 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "83b3aa693cf72713ce56925f773b721deda6d734fdcdda2c95fdc2aa56fee289",
+        "binding": "768b53f7fae1ac7384aecaaac58aa1205e55df536cd4ee5cf1d8651a3ad9ba6d",
         "actor": "app-verifier",
-        "executionId": "app-40435-1796545487830",
+        "executionId": "app-24354-1796576495898",
         "caseId": "commands",
-        "summary": "92 unit cases; 16 selected browser cases; source current",
-        "at": "2026-12-06T08:24:47.830Z",
+        "summary": "112 unit cases; 32 selected browser cases; source current",
+        "at": "2026-12-06T17:01:35.898Z",
         "details": [
+          "passed: creation updates retain unrelated landmark work and save only the completed gesture",
+          "passed: moving 211 selected landmark members retains geometry and avoids snapshot work during drag",
+          "passed: editing position publishes only that semantic field",
+          "passed: editing rotation publishes only that semantic field",
+          "passed: editing fill publishes only that semantic field",
+          "passed: editing geometry publishes only that semantic field",
+          "passed: editing role publishes only that semantic field",
+          "passed: editing name publishes only that semantic field",
+          "passed: drag creation sizes a slab and commits one reversible action",
+          "passed: incomplete drag creation rolls back on Escape",
+          "passed: incomplete drag creation rolls back on pointercancel",
+          "passed: incomplete drag creation rolls back on tool",
+          "passed: moving multiple members commits once and survives Undo, Redo and reload",
+          "passed: member drag follows the grabbed pixel in perspective including small pointer motion",
+          "passed: member drag follows the grabbed pixel in front including small pointer motion",
+          "passed: member drag follows the grabbed pixel in bottom including small pointer motion",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
           "passed: direct properties shared picker previews a continuous gesture as one undo action",
@@ -885,18 +908,28 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "15ac3f6f37755aa526fd95b9f9084049bd08e5b1646af25c02e2ebea80babde9",
+        "binding": "944527c83d0d42592232660242c5c19e4e6f7d34f7495b18abdcb651b1b94669",
         "actor": "app-verifier",
-        "executionId": "app-40435-1796545487833",
+        "executionId": "app-24354-1796576495901",
         "caseId": "projection",
-        "summary": "92 unit cases; 42 selected browser cases; source current",
-        "at": "2026-12-06T08:24:47.833Z",
+        "summary": "112 unit cases; 55 selected browser cases; source current",
+        "at": "2026-12-06T17:01:35.901Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
+          "passed: creation updates retain unrelated landmark work and save only the completed gesture",
+          "passed: moving 211 selected landmark members retains geometry and avoids snapshot work during drag",
+          "passed: position updates leave filtered scene-tree DOM untouched",
+          "passed: non-geometric edits retain geometry preparation and selection feedback",
+          "passed: normal partial edits read only changed fields and retain unrelated rows",
+          "passed: adding and undoing one member retain unrelated landmark hierarchy",
+          "passed: Inspector position changes write only dependent controls",
           "passed: taipei detailed document fits durable browser storage and reopens",
           "passed: bridge detailed document fits durable browser storage and reopens",
           "passed: taipei detailed model navigation retains geometry and bounded frame work",
           "passed: bridge detailed model navigation retains geometry and bounded frame work",
+          "passed: member drag follows the grabbed pixel in perspective including small pointer motion",
+          "passed: member drag follows the grabbed pixel in front including small pointer motion",
+          "passed: member drag follows the grabbed pixel in bottom including small pointer motion",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
           "passed: direct properties shared picker previews a continuous gesture as one undo action",
@@ -928,7 +961,10 @@
           "passed: view cube drag, six faces and viewport orbit share one camera without model work",
           "passed: view cube reuses projection on unchanged camera frames",
           "passed: view cube keyboard focus owns Home and Space without viewport framing",
-          "passed: view cube axes share the cube projection origin and scale",
+          "passed: view cube axes retain fixed spatial endpoints and upright labels",
+          "passed: view cube has no browser focus outline",
+          "passed: view cube axis strokes stay straight through pole rotations",
+          "passed: demo buttons restore the full-model camera after navigation and switching",
           "passed: navigation pan translates eye and target without document work",
           "passed: navigation shortcuts share commands and protect field editing",
           "passed: navigation space pan, wheel modes and cancellation do not persist camera changes",
@@ -941,14 +977,17 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "006a97a6f623f5211579566c28ecf9a89bfb185b0ff76b76e0167a3c71429042",
+        "binding": "f0736946d540dbb3f51b1a09ef4394a300c1c553620b248e0e6bcb7cc522de6b",
         "actor": "app-verifier",
-        "executionId": "app-40435-1796545487836",
+        "executionId": "app-24354-1796576495904",
         "caseId": "storage",
-        "summary": "92 unit cases; 22 selected browser cases; source current",
-        "at": "2026-12-06T08:24:47.836Z",
+        "summary": "112 unit cases; 25 selected browser cases; source current",
+        "at": "2026-12-06T17:01:35.904Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
+          "passed: creation updates retain unrelated landmark work and save only the completed gesture",
+          "passed: moving 211 selected landmark members retains geometry and avoids snapshot work during drag",
+          "passed: moving multiple members commits once and survives Undo, Redo and reload",
           "passed: taipei detailed document fits durable browser storage and reopens",
           "passed: bridge detailed document fits durable browser storage and reopens",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
@@ -977,13 +1016,14 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "0b3e5df51649af203079939dbd6bcbfbcae886adfe0168a0b480fd5dd39f54d3",
+        "binding": "d25e5b14a77d385e7aa77cee0814d3f3738280742f8993fec922411617818980",
         "actor": "app-verifier",
-        "executionId": "app-40435-1796545487838",
+        "executionId": "app-24354-1796576495907",
         "caseId": "demos",
-        "summary": "92 unit cases; 6 selected browser cases; source current",
-        "at": "2026-12-06T08:24:47.838Z",
+        "summary": "112 unit cases; 7 selected browser cases; source current",
+        "at": "2026-12-06T17:01:35.907Z",
         "details": [
+          "passed: landmark underside remains a single uniform exposed surface throughout orbit",
           "passed: taipei detailed document fits durable browser storage and reopens",
           "passed: bridge detailed document fits durable browser storage and reopens",
           "passed: taipei editable reconstruction, precision and camera work budget",
@@ -997,13 +1037,17 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "8e5871485871e63db6ccc981a4f419f98bf0527e871dc6eeaa6185407dec8945",
+        "binding": "addab45759b04fcdcfe9905d166ea17679487df83b4d07b5b08630bdcc5f4c94",
         "actor": "app-verifier",
-        "executionId": "app-40435-1796545487841",
+        "executionId": "app-24354-1796576495910",
         "caseId": "visual",
-        "summary": "92 unit cases; 38 selected browser cases; source current",
-        "at": "2026-12-06T08:24:47.841Z",
+        "summary": "112 unit cases; 44 selected browser cases; source current",
+        "at": "2026-12-06T17:01:35.910Z",
         "details": [
+          "passed: landmark underside remains a single uniform exposed surface throughout orbit",
+          "passed: member drag follows the grabbed pixel in perspective including small pointer motion",
+          "passed: member drag follows the grabbed pixel in front including small pointer motion",
+          "passed: member drag follows the grabbed pixel in bottom including small pointer motion",
           "passed: direct properties omit redundant controls and commit fields with atomic history",
           "passed: direct properties migrate legacy colors and retain geometry across Fill history",
           "passed: direct properties shared picker previews a continuous gesture as one undo action",
@@ -1034,7 +1078,9 @@
           "passed: view cube drag, six faces and viewport orbit share one camera without model work",
           "passed: view cube reuses projection on unchanged camera frames",
           "passed: view cube keyboard focus owns Home and Space without viewport framing",
-          "passed: view cube axes share the cube projection origin and scale",
+          "passed: view cube axes retain fixed spatial endpoints and upright labels",
+          "passed: view cube has no browser focus outline",
+          "passed: view cube axis strokes stay straight through pole rotations",
           "passed: responsive workspace does not overlay the viewport or keep a bottom bar",
           "passed: responsive workspace 390px keeps controls reachable",
           "passed: responsive workspace 473px keeps controls reachable",
@@ -1067,15 +1113,16 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "8194f3c5f65e18a9f4101e84500daccf5565319ea1283f8a995cb94d480fa529",
+        "binding": "6f843ebb89b8bb0dfa6ef9d7193363c441f6d9e22afb67a9a6fbba00c1e6fb34",
         "actor": "app-verifier",
-        "executionId": "app-40435-1796545487827",
+        "executionId": "app-24354-1796576495895",
         "caseId": "depth",
-        "summary": "92 unit cases; 2 selected browser cases; source current",
-        "at": "2026-12-06T08:24:47.827Z",
+        "summary": "112 unit cases; 3 selected browser cases; source current",
+        "at": "2026-12-06T17:01:35.895Z",
         "details": [
           "passed: separated surfaces retain front occlusion during distant orbit",
-          "passed: millimetre members can be focused and approached without near-plane clipping"
+          "passed: millimetre members can be focused and approached without near-plane clipping",
+          "passed: landmark underside remains a single uniform exposed surface throughout orbit"
         ]
       }
     ],
@@ -1084,35 +1131,35 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "9d816a106d8d77bc275b03663c9b203fea89fd26d2f4d8f7edc8a1215a955649"
+        "revision": "d60e654d6f666193da47a69b0afb2233155266a0c294f784eb146dec0b01a773"
       },
       {
         "nodeId": "renderer",
-        "revision": "999137fa0ea3e0eed06d4dbf4ac1776d508a3ab18b472e8c858e7a19b18a7c3b"
+        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
       },
       {
         "nodeId": "commands",
-        "revision": "999137fa0ea3e0eed06d4dbf4ac1776d508a3ab18b472e8c858e7a19b18a7c3b"
+        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
       },
       {
         "nodeId": "projection",
-        "revision": "999137fa0ea3e0eed06d4dbf4ac1776d508a3ab18b472e8c858e7a19b18a7c3b"
+        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
       },
       {
         "nodeId": "storage",
-        "revision": "999137fa0ea3e0eed06d4dbf4ac1776d508a3ab18b472e8c858e7a19b18a7c3b"
+        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
       },
       {
         "nodeId": "demos",
-        "revision": "999137fa0ea3e0eed06d4dbf4ac1776d508a3ab18b472e8c858e7a19b18a7c3b"
+        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
       },
       {
         "nodeId": "visual",
-        "revision": "999137fa0ea3e0eed06d4dbf4ac1776d508a3ab18b472e8c858e7a19b18a7c3b"
+        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
       },
       {
         "nodeId": "depth",
-        "revision": "999137fa0ea3e0eed06d4dbf4ac1776d508a3ab18b472e8c858e7a19b18a7c3b"
+        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
       }
     ],
     "warnings": []

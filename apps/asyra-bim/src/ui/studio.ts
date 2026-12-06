@@ -7,7 +7,7 @@ import { rowClasses, icon } from './controls.js'
 import { bindNavigation } from './navigation.js'
 import { startModel, ViewKeys, type ModelRuntime } from '../init/runtime.js'
 import { landmarkDocument } from '../demos/document.js'
-import { MemberKeys, type Member } from '../domain/member.js'
+import { type Member } from '../domain/member.js'
 import { taipei101, danjiangBridge } from '../demos/landmarks.js'
 
 export async function mountStudio(root: HTMLElement, initialDocument?: string) {
@@ -86,16 +86,8 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   rowSurface.style.position = 'relative'
   memberList.append(rowSurface)
   const collapsed = new Set<string>()
-  const tree = new Map<
-    string,
-    {
-      name: string
-      depth: number
-      group: boolean
-      children: string[]
-      members: string[]
-    }
-  >()
+  const tree = model.hierarchy.rows
+  const knownTreeIds = new Set(tree.keys())
   let visibleIds: string[] = []
 
   const visibleMembers = () => visibleIds.filter((id) => model.rows.has(id))
@@ -304,7 +296,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       const descendantsMatch =
         entry.group &&
         entry.members.some((id) =>
-          model.rows.get(id)?.member.name.toLowerCase().includes(query)
+          tree.get(id)?.name.toLowerCase().includes(query)
         )
 
       if (!matches && !descendantsMatch) {
@@ -317,11 +309,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       }
     }
 
-    for (const [id, entry] of tree) {
-      if (entry.depth === 0) {
-        visit(id)
-      }
-    }
+    model.hierarchy.roots.forEach(visit)
 
     visibleIndex = new Map(visibleIds.map((id, index) => [id, index]))
     rowSurface.style.height = `${visibleIds.length * rowHeight}px`
@@ -334,78 +322,11 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
   const renderMembers = (ids: readonly string[], membership = true) => {
     if (membership) {
-      const previous = new Set(tree.keys())
-
-      tree.clear()
-
-      const visit = (id: string, depth: number): string[] => {
-        const member = model.rows.get(id)
-        const raw = member
-          ? { name: member.member.name, type: MemberKeys.component }
-          : core.getElementData(id)
-
-        if (!raw) {
-          return []
-        }
-
-        const group = raw.type === MemberKeys.group
-
-        if (!group && !model.rows.has(id)) {
-          return []
-        }
-
-        const children = group
-          ? [
-              ...core.getElementChildren(
-                id,
-                0,
-                Math.max(1, core.getElementMetadata(id)?.childCount ?? 0)
-              ).elementIds
-            ]
-          : []
-        const entry = {
-          name: raw.name,
-          depth,
-          group,
-          children,
-          members: [] as string[]
-        }
-
-        tree.set(id, entry)
-        if (group && depth > 0 && !previous.has(id)) {
-          collapsed.add(id)
-        }
-
-        entry.members = group
-          ? children.flatMap((child) => visit(child, depth + 1))
-          : [id]
-
-        return entry.members
-      }
-
-      const workspace = core.getCurrentWorkspaceId()
-
-      core
-        .getElementChildren(
-          workspace,
-          0,
-          Math.max(1, core.getElementMetadata(workspace)?.childCount ?? 0)
-        )
-        .elementIds.forEach((id) => visit(id, 0))
       for (const id of collapsed) {
         if (!tree.has(id)) {
           collapsed.delete(id)
         }
       }
-    } else {
-      ids.forEach((id) => {
-        const entry = tree.get(id),
-          row = model.rows.get(id)
-
-        if (entry && row) {
-          entry.name = row.member.name
-        }
-      })
     }
 
     if (membership || element<HTMLInputElement>('search').value) {
@@ -414,8 +335,13 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       renderWindow(new Set(ids))
     }
 
-    element('count').textContent = String(model.rows.size)
-    element('scene-empty').hidden = model.rows.size > 0
+    if (element('count').textContent !== String(model.rows.size)) {
+      element('count').textContent = String(model.rows.size)
+    }
+
+    if (element('scene-empty').hidden !== model.rows.size > 0) {
+      element('scene-empty').hidden = model.rows.size > 0
+    }
   }
 
   listen(memberList, 'scroll', () => renderWindow())
@@ -467,12 +393,65 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     renderInspector()
   }
 
-  const onChange = (ids: readonly string[], membership: boolean) => {
-    renderMembers(ids, membership)
+  const onChange = (
+    ids: readonly string[],
+    membership: boolean,
+    fields: ReadonlyMap<
+      string,
+      ReadonlySet<keyof import('../domain/member.js').Member>
+    >
+  ) => {
+    const treeIds = ids.filter((id) => {
+      const row = model.rows.get(id)
+      const button = rows.get(id)
+
+      return (
+        row &&
+        button &&
+        (fields.get(id)?.has('role') || fields.get(id)?.has('geometry')) &&
+        button.title !== `${row.member.role} - ${row.member.geometry.kind}`
+      )
+    })
+
+    for (const id of treeIds) {
+      const row = model.rows.get(id)
+      const button = rows.get(id)
+
+      if (row && button) {
+        button.title = `${row.member.role} - ${row.member.geometry.kind}`
+      }
+    }
+
+    if (membership) {
+      element('count').textContent = String(model.rows.size)
+      element('scene-empty').hidden = model.rows.size > 0
+    }
+
     if (ids.includes(selected() ?? '')) {
-      renderInspector()
+      inspector.render(selected() ?? undefined, fields.get(selected() ?? ''))
     }
   }
+
+  const hierarchyChanged = (ids: readonly string[], structure: boolean) => {
+    for (const id of ids) {
+      const entry = tree.get(id)
+
+      if (entry?.group && entry.depth > 0 && !knownTreeIds.has(id)) {
+        collapsed.add(id)
+      }
+
+      if (entry) {
+        knownTreeIds.add(id)
+      } else {
+        knownTreeIds.delete(id)
+      }
+    }
+
+    renderMembers(ids, structure)
+  }
+
+  model.hierarchy.listeners.add(hierarchyChanged)
+  releases.push(() => model.hierarchy.listeners.delete(hierarchyChanged))
 
   model.listeners.add(onChange)
   releases.push(() => model.listeners.delete(onChange))
@@ -823,6 +802,12 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
   for (const mode of ['select', 'pan', 'orbit'] as const) {
     listen(element(`mode-${mode}`), 'click', () => navigation.setMode(mode))
+  }
+
+  for (const [id, entry] of tree) {
+    if (entry.group && entry.depth > 0) {
+      collapsed.add(id)
+    }
   }
 
   renderMembers([...model.rows.keys()])

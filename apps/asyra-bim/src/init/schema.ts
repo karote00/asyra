@@ -1,31 +1,40 @@
 import type { Core } from '@asyra/core'
 import type { PropertySchema } from '@asyra/utils'
-import { MemberKeys, admitMemberData, defaultMember } from '../domain/member.js'
+import {
+  MemberKeys,
+  memberPropertyFields,
+  memberPropertyAdmission,
+  defaultMember
+} from '../domain/member.js'
 
-const { name: _name, ...initialData } = defaultMember
-
+const { name: _name, ...defaults } = defaultMember
 export const memberSchema: PropertySchema = {
   type: MemberKeys.property,
-  fields: [
-    {
-      key: 'data',
-      kind: 'object',
-      defaultValue: admitMemberData(initialData),
+  fields: memberPropertyFields.map((key) => ({
+    key,
+    kind: (
+      {
+        role: 'string',
+        geometry: 'object',
+        position: 'array',
+        rotation: 'array',
+        fill: 'object'
+      } as const
+    )[key],
+    defaultValue: defaults[key],
 
-      validate(value) {
-        try {
-          admitMemberData(value)
+    validate(value: unknown) {
+      try {
+        memberPropertyAdmission[key](value)
 
-          return true
-        } catch {
-          return false
-        }
+        return true
+      } catch {
+        return false
       }
     }
-  ]
+  }))
 }
 
-/** Register through the public Core facade before loading any document. */
 export function registerMemberSchema(core: Core): void {
   core.defineComponent({
     type: MemberKeys.group,
@@ -36,9 +45,9 @@ export function registerMemberSchema(core: Core): void {
   })
   core.definePropertyComponent({
     type: MemberKeys.property,
-    defaults: { data: admitMemberData(initialData) },
-    persistKeys: ['data'],
-    valueKeys: ['data']
+    defaults,
+    persistKeys: [...memberPropertyFields],
+    valueKeys: [...memberPropertyFields]
   })
   core.defineComponent({
     type: MemberKeys.component,
@@ -48,7 +57,7 @@ export function registerMemberSchema(core: Core): void {
       {
         name: MemberKeys.slot,
         type: MemberKeys.property,
-        alias: ['data'],
+        alias: [...memberPropertyFields],
         schema: memberSchema
       }
     ]

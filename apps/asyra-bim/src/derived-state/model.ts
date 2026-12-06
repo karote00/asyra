@@ -1,6 +1,8 @@
+import { HierarchyProjection } from './hierarchy.js'
 import type { Core } from '@asyra/core'
 import {
   SharedDataChannelNames,
+  SCENE_TREE_ACTIONS,
   type PropsChange,
   type SceneTreeChange
 } from '@asyra/utils'
@@ -10,7 +12,14 @@ import {
   type SpatialBounds,
   type SpatialMesh
 } from '@asyra/preset/spatial'
-import { MemberKeys, admitMember, type Member } from '../domain/member.js'
+import {
+  MemberKeys,
+  admitMember,
+  memberPropertyFields,
+  memberPropertyAdmission,
+  type MemberPropertyField,
+  type Member
+} from '../domain/member.js'
 import {
   GeometryPreparation,
   type PreparedMember
@@ -31,8 +40,14 @@ export class ModelProjection {
   readonly prepared = new Map<string, PreparedMember>()
 
   readonly listeners = new Set<
-    (ids: readonly string[], membership: boolean) => void
+    (
+      ids: readonly string[],
+      membership: boolean,
+      fields: ReadonlyMap<string, ReadonlySet<keyof Member>>
+    ) => void
   >()
+
+  triangleCount = 0
 
   reads = 0
 
@@ -42,19 +57,50 @@ export class ModelProjection {
 
   private disposed = false
 
-  constructor(private readonly core: Core) {}
+  readonly hierarchy: HierarchyProjection
 
-  read(id: string): Member | undefined {
+  constructor(private readonly core: Core) {
+    this.hierarchy = new HierarchyProjection(core)
+  }
+
+  read(
+    id: string,
+    changedFields?: ReadonlySet<keyof Member>
+  ): Member | undefined {
     this.reads++
+    const previous = changedFields ? this.rows.get(id) : undefined
+
+    if (previous && changedFields) {
+      const keys = memberPropertyFields.filter((key) => changedFields.has(key))
+      const values = keys.length
+        ? this.core.getElementComputedData(id, keys)
+        : {}
+
+      if (!values) {
+        return undefined
+      }
+
+      const admitted = Object.fromEntries(
+        keys.map((key) => [key, memberPropertyAdmission[key](values[key])])
+      )
+      const name = changedFields.has('name')
+        ? this.core.getElementMetadata(id)?.name
+        : previous.member.name
+
+      return Object.freeze({ ...previous.member, ...admitted, name }) as Member
+    }
+
     const raw = this.core.getElementData(id)
 
     if (!raw || raw.type !== MemberKeys.component) {
       return undefined
     }
 
-    const data = this.core.getElementComputedData(id)?.data
+    const computed = this.core.getElementComputedData(id, [
+      ...memberPropertyFields
+    ])
 
-    return admitMember({ ...(data as object), name: raw.name })
+    return admitMember({ ...computed, name: raw.name })
   }
 
   readBounds(id: string): SpatialBounds | null {
@@ -73,7 +119,7 @@ export class ModelProjection {
       max: [number, number, number]
     } | null = null
 
-    for (const memberId of this.memberIds(id)) {
+    for (const memberId of this.hierarchy.rows.get(id)?.members ?? []) {
       const bounds = this.rows.get(memberId)?.bounds
 
       if (!bounds) {
@@ -93,23 +139,16 @@ export class ModelProjection {
     return result
   }
 
-  private memberIds(parent: string): string[] {
-    const children = this.core.getElementChildren(
-      parent,
-      0,
-      Math.max(1, this.core.getElementMetadata(parent)?.childCount ?? 0)
-    ).elementIds
-
-    return children.flatMap((id) =>
-      this.core.getElementMetadata(id)?.type === MemberKeys.group
-        ? this.memberIds(id)
-        : [id]
-    )
-  }
-
-  refresh(ids?: Iterable<string>): void {
+  refresh(
+    ids?: Iterable<string>,
+    requested?: ReadonlyMap<string, ReadonlySet<keyof Member>>
+  ): void {
     if (this.disposed) {
       return
+    }
+
+    if (!ids) {
+      this.hierarchy.reset()
     }
 
     const targets = ids
@@ -117,19 +156,22 @@ export class ModelProjection {
       : [
           ...new Set([
             ...this.rows.keys(),
-            ...this.memberIds(this.core.getCurrentWorkspaceId())
+            ...(this.hierarchy.rows.get(this.core.getCurrentWorkspaceId())
+              ?.members ?? [])
           ])
         ]
     const changed: string[] = []
     let membership = false
+    const detail = new Map<string, ReadonlySet<keyof Member>>()
 
     for (const id of targets) {
-      const member = this.read(id),
+      const member = this.read(id, requested?.get(id)),
         old = this.rows.get(id)
 
       if (!member) {
         this.prepared.delete(id)
-        if (this.rows.delete(id)) {
+        if (old && this.rows.delete(id)) {
+          this.triangleCount -= old.shape.indices.length / 3
           changed.push(id)
           membership = true
         }
@@ -137,31 +179,63 @@ export class ModelProjection {
         continue
       }
 
-      if (old && JSON.stringify(old.member) === JSON.stringify(member)) {
+      const fields = new Set<keyof Member>(
+        (requested?.get(id)
+          ? [...(requested.get(id) ?? [])]
+          : ['name', ...memberPropertyFields]
+        ).filter(
+          (key) =>
+            !old ||
+            JSON.stringify(old.member[key as keyof Member]) !==
+              JSON.stringify(member[key as keyof Member])
+        ) as (keyof Member)[]
+      )
+
+      if (old && !fields.size) {
         continue
       }
 
+      detail.set(id, fields)
+
       const pending = this.prepared.get(id)
-      const receipt = this.preparation.prepare(member, pending ?? old)
+      const receipt =
+        old && !fields.has('geometry')
+          ? { member, shape: old.shape, geometryKey: old.geometryKey }
+          : this.preparation.prepare(member, pending ?? old)
 
       this.prepared.delete(id)
-      const descriptor = readSpatialDescriptor({
-        kind: 'mesh',
-        shape: receipt.shape,
-        position: member.position,
-        rotation: member.rotation,
-        color: parseInt(member.fill.color.slice(1), 16),
-        opacity: member.fill.opacity,
-        wireframe: false,
-        selectable: true
-      }) as SpatialMesh
+      const spatial =
+        !old ||
+        ['geometry', 'position', 'rotation', 'fill'].some((key) =>
+          fields.has(key as keyof Member)
+        )
+      const descriptor = spatial
+        ? (readSpatialDescriptor({
+            kind: 'mesh',
+            shape: receipt.shape,
+            position: member.position,
+            rotation: member.rotation,
+            color: parseInt(member.fill.color.slice(1), 16),
+            opacity: member.fill.opacity,
+            wireframe: false,
+            selectable: true
+          }) as SpatialMesh)
+        : old.descriptor
 
-      const bounds = this.bounds.measure([descriptor])
+      const bounds =
+        !old ||
+        ['geometry', 'position', 'rotation'].some((key) =>
+          fields.has(key as keyof Member)
+        )
+          ? this.bounds.measure([descriptor])
+          : old.bounds
 
       if (!bounds) {
         throw new Error('Missing member bounds')
       }
 
+      this.triangleCount +=
+        (receipt.shape.indices.length - (old?.shape.indices.length ?? 0)) / 3
       this.rows.set(
         id,
         Object.freeze({
@@ -177,7 +251,7 @@ export class ModelProjection {
 
     if (changed.length) {
       this.notifications++
-      this.listeners.forEach((fn) => fn(changed, membership))
+      this.listeners.forEach((fn) => fn(changed, membership, detail))
     }
   }
 
@@ -194,32 +268,63 @@ export class ModelProjection {
   }
 
   applyPropertyChanges(changes: readonly PropsChange[]): void {
-    const props = new Set<string>()
+    const properties = new Map<string, Set<keyof Member> | undefined>()
 
     for (const change of changes) {
       if ('id' in change) {
-        props.add(change.id)
+        if (
+          'key' in change &&
+          memberPropertyFields.includes(change.key as MemberPropertyField)
+        ) {
+          if (!properties.has(change.id)) {
+            properties.set(change.id, new Set())
+          }
+
+          properties.get(change.id)?.add(change.key as MemberPropertyField)
+        } else {
+          properties.set(change.id, undefined)
+        }
       } else {
-        change.data.forEach((value) => props.add(value.id))
+        change.data.forEach((value) => properties.set(value.id, undefined))
         if (change.parentId) {
-          props.add(change.parentId)
+          properties.set(change.parentId, undefined)
         }
       }
     }
 
-    const ids = this.core.getPropertyOwnerElementIds([...props], {
-      includeRetired: true
-    })
+    const fields = new Map<string, ReadonlySet<keyof Member>>()
+    const ids = new Set<string>()
 
-    this.core.projectLocalComputedDataFromPropertyIds([...props])
-    this.refresh(ids)
+    for (const [propertyId, keys] of properties) {
+      for (const id of this.core.getPropertyOwnerElementIds([propertyId], {
+        includeRetired: true
+      })) {
+        ids.add(id)
+        if (keys) {
+          fields.set(id, new Set([...(fields.get(id) ?? []), ...keys]))
+        }
+      }
+    }
+
+    this.core.projectLocalComputedDataFromPropertyIds([...properties.keys()])
+    this.refresh(ids, fields)
   }
 
   applySceneChanges(changes: readonly SceneTreeChange[]): void {
+    this.hierarchy.apply(changes)
     const ids = new Set<string>()
+    const fields = new Map<string, ReadonlySet<keyof Member>>()
 
     for (const change of changes) {
       if ('id' in change) {
+        if (
+          change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA &&
+          'changes' in change &&
+          change.changes.every(({ key }) => key === 'name')
+        ) {
+          fields.set(change.id, new Set(['name']))
+        }
+
         ids.add(change.id)
       } else if ('entries' in change) {
         change.entries.forEach(({ data }) => ids.add(data.id))
@@ -232,17 +337,19 @@ export class ModelProjection {
       }
     }
 
-    this.refresh(ids)
+    this.refresh(ids, fields)
   }
 
   dispose(): void {
     this.disposed = true
     this.releaseScene?.()
     this.releaseScene = undefined
+    this.hierarchy.dispose()
     this.bounds.dispose()
     this.preparation.dispose()
     this.listeners.clear()
     this.rows.clear()
+    this.triangleCount = 0
     this.prepared.clear()
   }
 }

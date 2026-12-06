@@ -85,7 +85,11 @@ export function landmarkDocument(
       props: { [MemberKeys.slot]: property }
     }
     append(parent, element)
-    properties[property] = { id: property, type: MemberKeys.property, data }
+    properties[property] = {
+      id: property,
+      type: MemberKeys.property,
+      ...data
+    }
   })
 
   return serializeDocument({

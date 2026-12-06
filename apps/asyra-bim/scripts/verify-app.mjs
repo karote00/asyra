@@ -26,8 +26,15 @@ const store = require(
 )
 const scopes = {
   renderer: [],
-  depth: ['separated surfaces', 'millimetre members'],
+  depth: ['separated surfaces', 'millimetre members', 'landmark underside'],
   commands: [
+    'publishes only that semantic field',
+    'drag creation',
+    'member drag follows',
+    'moving multiple members',
+    'incomplete drag creation',
+    'creation updates retain',
+    'moving 211',
     'direct properties',
     'one-shot creation',
     'normal member editing',
@@ -36,6 +43,14 @@ const scopes = {
     'editor selection bulk'
   ],
   projection: [
+    'filtered scene-tree DOM untouched',
+    'non-geometric edits',
+    'Inspector position changes',
+    'normal partial edits',
+    'adding and undoing',
+    'creation updates retain',
+    'moving 211',
+    'member drag follows',
     'view cube',
     'direct properties',
     'one-shot creation',
@@ -49,6 +64,9 @@ const scopes = {
     'detailed document fits'
   ],
   storage: [
+    'creation updates retain',
+    'moving 211',
+    'moving multiple members',
     'direct properties',
     'one-shot creation',
     'normal member editing',
@@ -60,11 +78,14 @@ const scopes = {
     'detailed document fits'
   ],
   demos: [
+    'landmark underside',
     'camera work budget',
     'engineering reconstruction detail review',
     'detailed document fits'
   ],
   visual: [
+    'landmark underside',
+    'member drag follows',
     'view cube',
     'direct properties',
     'one-shot creation',

@@ -1,7 +1,7 @@
 import type { Core } from '@asyra/core'
 import type { ModelProjection } from '../derived-state/model.js'
 import type { createMemberCommands } from '../common-apis/members.js'
-import { dragPoint, draggedMember, workPlaneAxis } from '../domain/drag.js'
+import { dragPlanePoint, draggedMember, workPlaneAxis } from '../domain/drag.js'
 import {
   creationTool,
   type CameraView,
@@ -19,12 +19,14 @@ export function modelingGesture(
     tool: ModelTool
     view: CameraView
     target: Point
+    cameraPosition: Point
     ids: readonly string[]
   },
   select: (ids: readonly string[]) => void
 ) {
   let gesture: {
     axis: number
+    normal: Point
     offset: number
     start: Point
     positions: Map<string, Point>
@@ -52,6 +54,10 @@ export function modelingGesture(
       const tool = creationTool(state.tool)
       const axis = workPlaneAxis(state.view)
       let offset = axis === 1 ? 0 : state.target[axis]
+      let normal: Point = [0, 0, 0].map((_, i) =>
+        i === axis ? 1 : 0
+      ) as unknown as Point
+      const ray = core.getSpatialRayAtClientPoint(point)
       const positions = new Map<string, Point>()
 
       if (!tool) {
@@ -71,22 +77,39 @@ export function modelingGesture(
           }
         }
 
-        offset = hit.member.position[axis]
+        const surface =
+          ray &&
+          core.raycastSpatial(ray).find((value) => value.elementId === hit.id)
+
+        if (!surface) {
+          return false
+        }
+
+        const direction = state.target.map(
+          (value, i) => value - state.cameraPosition[i]
+        )
+        const length = Math.hypot(...direction)
+
+        if (!(length > 0)) {
+          return false
+        }
+
+        normal = direction.map((value) => value / length) as unknown as Point
+        offset = normal.reduce(
+          (sum, value, i) => sum + value * surface.point[i],
+          0
+        )
         select(ids)
       }
 
-      const start = dragPoint(
-        core.getSpatialRayAtClientPoint(point),
-        axis,
-        offset
-      )
+      const start = dragPlanePoint(ray, normal, offset)
 
       if (!start) {
         return false
       }
 
       commands.beginEdit()
-      gesture = { axis, offset, start, positions, tool: tool?.id }
+      gesture = { axis, normal, offset, start, positions, tool: tool?.id }
 
       return true
     },
@@ -98,9 +121,9 @@ export function modelingGesture(
         return
       }
 
-      const end = dragPoint(
+      const end = dragPlanePoint(
         core.getSpatialRayAtClientPoint(point),
-        g.axis,
+        g.normal,
         g.offset
       )
 

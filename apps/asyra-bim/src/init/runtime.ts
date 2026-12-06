@@ -1,3 +1,4 @@
+import { observeDocumentCommits } from '../persistence/commits.js'
 import { modelingGesture } from '../features/modeling-gesture.js'
 import {
   CameraViews,
@@ -100,7 +101,7 @@ export async function startModel(
     near: 0.00001,
     far: 10000
   })
-  const layer = new SpatialLayer(() => feedback.refresh(false))
+  const layer = new SpatialLayer()
 
   const selectionIds = () => [
     ...(core.getSelection(ViewKeys.selection)?.getSelectedIds() ?? [])
@@ -115,6 +116,7 @@ export async function startModel(
   const submitCamera = () => {
     layer.submitCamera(camera)
     core.setUIProperty(ViewKeys.camera, camera)
+    feedback.refresh(false)
   }
 
   let starting: Promise<void> | undefined
@@ -299,10 +301,20 @@ export async function startModel(
       core.setUIProperty(ViewKeys.hovered, next)
     }
 
-    model.listeners.add((ids, membership) => {
+    model.listeners.add((ids, membership, fields) => {
+      const spatialIds = ids.filter(
+        (id) =>
+          !model.rows.has(id) ||
+          ['position', 'rotation', 'geometry', 'fill'].some((key) =>
+            fields
+              .get(id)
+              ?.has(key as keyof import('../domain/member.js').Member)
+          )
+      )
+
       layer.updateMeshes(
         presentationOrder(
-          ids.flatMap((id) => {
+          spatialIds.flatMap((id) => {
             const row = model.rows.get(id)
 
             return row ? [row] : []
@@ -320,25 +332,50 @@ export async function startModel(
         syncSelection()
       }
 
-      hover(core.getUIProperty<string | null>(ViewKeys.hovered) ?? null)
-      feedback.refresh()
+      const hovered =
+        core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
+
+      hover(hovered)
+      const selected = new Set(selectionIds())
+      const boundsIds = ids.filter(
+        (id) =>
+          !model.rows.has(id) ||
+          ['position', 'rotation', 'geometry'].some((key) =>
+            fields
+              .get(id)
+              ?.has(key as keyof import('../domain/member.js').Member)
+          )
+      )
+
+      const affectsHover = (id: string) => {
+        if (!hovered) {
+          return false
+        }
+
+        let current: string | undefined = id
+
+        while (current) {
+          if (current === hovered) {
+            return true
+          }
+
+          current = core.getElementMetadata(current)?.parentId
+        }
+
+        return false
+      }
+
+      if (
+        (membership && hovered) ||
+        boundsIds.some((id) => selected.has(id) || affectsHover(id))
+      ) {
+        feedback.refresh()
+      }
     })
 
     releases.push(
-      core.subscribeToSharedPublication((publication) => {
-        if (disposed) {
-          return
-        }
-
-        const changed = publication.slices.some((slice) =>
-          slice.batches.some(
-            (batch) =>
-              batch.channel === SharedDataChannelNames.PROPS ||
-              batch.channel === SharedDataChannelNames.SCENE_TREE
-          )
-        )
-
-        if (!changed) {
+      observeDocumentCommits(core, () => {
+        if (disposed || loading) {
           return
         }
 
@@ -399,6 +436,7 @@ export async function startModel(
         view:
           core.getUIProperty<CameraView>(ViewKeys.direction) ?? 'perspective',
         target: camera.target,
+        cameraPosition: camera.position,
         ids: selectionIds()
       }),
       selectMany

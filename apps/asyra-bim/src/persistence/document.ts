@@ -1,7 +1,13 @@
 import { solidFill } from '../domain/fill.js'
 import type { Core } from '@asyra/core'
 import type { CoreRawData } from '@asyra/utils'
-import { MemberKeys, admitMember, admitGeometry } from '../domain/member.js'
+import {
+  MemberKeys,
+  admitMember,
+  admitMemberData,
+  admitGeometry,
+  memberPropertyFields
+} from '../domain/member.js'
 import {
   assertModelBudget,
   ModelLimits,
@@ -20,20 +26,20 @@ export function serializeDocument(core: CoreRawData): string {
     Object.entries(core.props ?? {}).map(([id, raw]) => {
       const property = raw as unknown as Record<string, unknown>
 
-      if (property.type !== MemberKeys.property || !record(property.data)) {
+      if (property.type !== MemberKeys.property || !record(property.geometry)) {
         return [id, raw]
       }
 
-      const key = JSON.stringify(property.data.geometry)
+      const key = JSON.stringify(property.geometry)
       let index = indices.get(key)
 
       if (index === undefined) {
         index = geometryTable.length
         indices.set(key, index)
-        geometryTable.push(property.data.geometry)
+        geometryTable.push(property.geometry)
       }
 
-      return [id, { ...property, data: { ...property.data, geometry: index } }]
+      return [id, { ...property, geometry: index }]
     })
   )
 
@@ -59,7 +65,7 @@ export function admitDocument(
 
   if (
     !record(envelope) ||
-    ![MemberKeys.version, '2.0.0', '1.0.0'].includes(
+    ![MemberKeys.version, '4.0.0', '3.0.0', '2.0.0', '1.0.0'].includes(
       envelope.version as string
     ) ||
     !record(envelope.core)
@@ -85,7 +91,43 @@ export function admitDocument(
     throw new Error('A model document requires exactly one active workspace')
   }
 
-  if (envelope.version === MemberKeys.version) {
+  if (envelope.version !== MemberKeys.version) {
+    for (const [propertyId, property] of Object.entries(raw.props)) {
+      if (!record(property) || !record(property.data)) {
+        throw new Error('Invalid legacy model property')
+      }
+
+      const data = { ...property.data }
+
+      if (envelope.version === '1.0.0') {
+        data.fill = solidFill(data.color as number)
+        delete data.color
+      }
+
+      if (envelope.version === '4.0.0') {
+        if (Object.hasOwn(data, 'position')) {
+          throw new Error('Unexpected legacy position field')
+        }
+
+        data.position = property.position
+      }
+
+      if (
+        Object.keys(data).length !== memberPropertyFields.length ||
+        memberPropertyFields.some((key) => !Object.hasOwn(data, key))
+      ) {
+        throw new Error('Unsupported legacy member fields')
+      }
+
+      const { id, type } = property
+
+      raw.props[propertyId] = { id, type, ...data }
+    }
+  }
+
+  if (
+    [MemberKeys.version, '4.0.0', '3.0.0'].includes(envelope.version as string)
+  ) {
     if (
       !Array.isArray(envelope.geometryTable) ||
       envelope.geometryTable.length > ModelLimits.members
@@ -98,11 +140,11 @@ export function admitDocument(
     let expanded = serialized.length
 
     for (const property of Object.values(raw.props)) {
-      if (!record(property) || !record(property.data)) {
+      if (!record(property)) {
         throw new Error('Invalid model property')
       }
 
-      const index = property.data.geometry
+      const index = property.geometry
 
       if (
         typeof index !== 'number' ||
@@ -118,7 +160,7 @@ export function admitDocument(
         throw new Error('Expanded model exceeds document budget')
       }
 
-      property.data.geometry = table[index]
+      property.geometry = table[index]
     }
   }
 
@@ -222,14 +264,9 @@ export function admitDocument(
           throw new Error('Missing member data')
         }
 
-        if (envelope.version === '1.0.0' && record(property.data)) {
-          const { color, ...data } = property.data
-
-          property.data = { ...data, fill: solidFill(color as number) }
-        }
-
+        const { id: _propertyId, type: _type, ...data } = property
         const member = admitMember({
-          ...(property.data as object),
+          ...admitMemberData(data),
           name: element.name
         })
 

@@ -94,12 +94,13 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
     const before = [...r.model.rows.values()][0]
     const props = raw.props as unknown as Record<
       string,
-      { data: Record<string, unknown> }
+      Record<string, unknown>
     >
 
-    for (const p of Object.values(props)) {
-      delete p.data.fill
-      p.data.color = 0x123456
+    for (const [propertyId, p] of Object.entries(props)) {
+      const { id, type, fill: _fill, ...data } = p
+
+      props[propertyId] = { id, type, data: { ...data, color: 0x123456 } }
     }
 
     const serialized = JSON.stringify({ version: '1.0.0', core: raw })
