@@ -1,3 +1,4 @@
+import { modelingGesture } from '../features/modeling-gesture.js'
 import {
   CameraViews,
   creationTool,
@@ -389,7 +390,25 @@ export async function startModel(
 
     releases.push(commands.endEdit)
 
+    const gesture = modelingGesture(
+      core,
+      model,
+      commands,
+      () => ({
+        tool: core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
+        view:
+          core.getUIProperty<CameraView>(ViewKeys.direction) ?? 'perspective',
+        target: camera.target,
+        ids: selectionIds()
+      }),
+      selectMany
+    )
+
+    releases.push(() => gesture.finishGesture())
+
     const setTool = (tool: ModelTool) => {
+      gesture.finishGesture()
+
       if (!['select', 'pan', 'orbit'].includes(tool) && !creationTool(tool)) {
         throw new Error('Unknown modeling tool')
       }
@@ -403,6 +422,7 @@ export async function startModel(
       priority: 10,
       exclusive: true,
       api: {
+        ...gesture,
         setTool,
 
         place(point: { x: number; y: number }) {

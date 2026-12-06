@@ -592,7 +592,7 @@ test('demo buttons restore the full-model camera after navigation and switching'
   for (const id of ['taipei', 'bridge']) {
     await page.click(`#${id}`)
     await expect(page.locator('#count')).toHaveText(
-      id === 'taipei' ? '9385' : '6921'
+      id === 'taipei' ? '9125' : '6921'
     )
     cameras.set(id, await page.evaluate(() => window.modelStudio.getCamera()))
   }
@@ -607,7 +607,7 @@ test('demo buttons restore the full-model camera after navigation and switching'
     })
     await page.click(`#${id}`)
     await expect(page.locator('#count')).toHaveText(
-      id === 'taipei' ? '9385' : '6921'
+      id === 'taipei' ? '9125' : '6921'
     )
     const camera = await page.evaluate(() => window.modelStudio.getCamera())
 
@@ -644,7 +644,7 @@ test('landmark groups survive reload and keep a bounded expandable scene tree', 
   await expect(page.locator('#saved')).toHaveText('Saved')
   await page.reload()
   await expect(page.locator('#members')).toContainText('Taipei 101')
-  await expect(page.locator('#count')).toHaveText('9385')
+  await expect(page.locator('#count')).toHaveText('9125')
   await page.evaluate(async () => {
     const r = window.modelStudio
     const [id, row] = [...r.model.rows][0]

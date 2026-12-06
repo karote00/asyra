@@ -60,9 +60,9 @@ export function taipei101(): readonly Member[] {
 
   facade(
     'Lower tower - estimated envelope',
-    0,
-    117.6,
-    60.8,
+    25.65,
+    117.6 - 25.65,
+    60.8 + ((45.6 - 60.8) * 25.65) / 117.6,
     45.6,
     Array.from({ length: 26 }, (_, i) => floorElevation(i + 1))
   )
@@ -278,7 +278,15 @@ export function taipei101(): readonly Member[] {
 
   // Mall podium: stepped perimeter, glazed bays, entrance frames and roof lanterns.
   out.push(
-    block('Mall podium - estimated', 116, 25.2, 94, [0, 0, 0], stone, 'podium')
+    block(
+      'Mall podium - estimated',
+      116,
+      25.2 - 0.45,
+      94,
+      [0, 0.45, 0],
+      stone,
+      'podium'
+    )
   )
   for (let floor = 0; floor <= 6; floor++) {
     out.push(
@@ -321,7 +329,7 @@ export function taipei101(): readonly Member[] {
       out.push(
         beam(
           `Podium - pier ${face} ${bay}`,
-          facePoint(face, u - 1.7, 0, distance + 0.08),
+          facePoint(face, u - 1.7, 0.45, distance + 0.08),
           facePoint(face, u - 1.7, 25.2, distance + 0.08),
           0.3,
           0.3,

@@ -426,6 +426,7 @@
         ".github/workflows/design-cloudflare.yml",
         ".github/workflows/fieldscope-cloudflare.yml",
         ".github/workflows/sim-cloudflare.yml",
+        ".github/workflows/bim-cloudflare.yml",
         ".github/workflows/cloudflare-app-delivery.yml",
         ".github/workflows/site-cloudflare.yml"
       ],
@@ -463,6 +464,7 @@
         ".github/workflows/design-cloudflare.yml",
         ".github/workflows/fieldscope-cloudflare.yml",
         ".github/workflows/sim-cloudflare.yml",
+        ".github/workflows/bim-cloudflare.yml",
         ".github/workflows/cloudflare-app-delivery.yml",
         ".github/workflows/site-cloudflare.yml",
         ".github/workflows/production-artifacts.yml",

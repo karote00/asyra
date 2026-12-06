@@ -15,6 +15,9 @@ It does not change App runtime, backend, AI or Inspector behavior.
 | Asyra FieldScope | <a href="https://fieldscope.asyra.dev" target="_blank" rel="noopener noreferrer">Open Asyra FieldScope</a> | `apps/asyra-fieldscope/dist/frontend` |
 | Asyra Sim        | <a href="https://sim.asyra.dev" target="_blank" rel="noopener noreferrer">Open Sim</a>                     | `apps/asyra-sim/dist`                 |
 
+BIM publishes the static output from `apps/asyra-bim/dist` to
+<a href="https://asyra-bim.pages.dev" target="_blank" rel="noopener noreferrer">its Pages project</a>.
+
 These deployments contain frontend assets only. Editing, local history, browser
 storage and local Workers remain available. They do not host API routes, AI
 providers, collaboration servers or durable backend storage. Design explicitly
@@ -44,10 +47,11 @@ Pushes, merges, schedules and completed CI runs never publish.
 | Design - Cloudflare Pages | `design-cloudflare.yml` | Design only |
 | FieldScope - Cloudflare Pages | `fieldscope-cloudflare.yml` | FieldScope only |
 | Sim - Cloudflare Pages | `sim-cloudflare.yml` | Sim only |
-| Apps - Cloudflare Pages | `app-cloudflare.yml` | All three hosted Apps |
+| BIM - Cloudflare Pages | `bim-cloudflare.yml` | BIM only |
+| Apps - Cloudflare Pages | `app-cloudflare.yml` | All four hosted Apps |
 | Website - Cloudflare Pages | `site-cloudflare.yml` | Website only |
 
-The four App entries pin their targets and call
+The five App entries pin their targets and call
 `.github/workflows/cloudflare-app-delivery.yml` at the same revision. The
 website has its own workflow. To restore a disabled manual entry, enable it
 after the configuration reaches `main`. Enabling an entry does not run it.
@@ -66,8 +70,9 @@ also serves the primary website workflow.
 
 The helper admits only registered App identities and rejects changed identity,
 branch, subdomain or Git integration. Its project-creation path now requires
-matching release guidance before POST; an unestablished first release is an
-explicit coverage gap, not an automatic empty baseline. An API error does not trigger creation.
+matching release guidance before POST. An initial release requires a confirmed
+missing project or an empty deployment history. Other API errors and existing
+unverified history block publication.
 Wrangler 4.149.0 runs in an isolated npm directory, then uploads only the
 verified static directory from the same workflow run. Obsolete main revisions
 are skipped before publication. Per-App jobs report failures independently. Guidance preparation reads the current
@@ -77,7 +82,7 @@ The provider deployment URL identifies the previous upload. Only the verified
 pre-rename FieldScope revision `a65d5be091668f09e9d2fa8bb979c1064d8f9a00`
 uses the historical `fieldscope` marker and source directory. New artifacts and
 public acceptance require `asyra-fieldscope`. Public verification uses the
-custom domains above directly, with redirects rejected.
+registered origins above directly, with redirects rejected.
 
 Before upload, the workflow saves an immutable
 `release-guidance-<app>-<source>` candidate checkpoint. It restores that checkpoint

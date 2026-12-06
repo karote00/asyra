@@ -19,6 +19,7 @@ export function bindNavigation(
     space = false
   let pointer: { x: number; y: number } | null = null
   let hoverFrame: number | undefined
+  let alternateId: string | null = null
   let drag:
     | {
         id: number
@@ -31,6 +32,8 @@ export function bindNavigation(
         select: boolean
         toggle: boolean
         additive: boolean
+        hit: string | null
+        modeling: boolean
       }
     | undefined
 
@@ -48,6 +51,7 @@ export function bindNavigation(
     const id = drag?.id
 
     drag = undefined
+    runtime.actions.finishGesture()
     runtime.actions.marquee(null)
     if (id !== undefined && host.hasPointerCapture(id)) {
       host.releasePointerCapture(id)
@@ -69,7 +73,25 @@ export function bindNavigation(
     }
   }
 
+  const hitsAt = (x: number, y: number) => {
+    const ray = runtime.core.getSpatialRayAtClientPoint({ x, y })
+
+    return ray
+      ? [
+          ...new Set(
+            runtime.core
+              .raycastSpatial(ray)
+              .flatMap((hit) => (hit.elementId ? [hit.elementId] : []))
+          )
+        ]
+      : []
+  }
+
   const pickId = (x: number, y: number) => {
+    if (alternateId && hitsAt(x, y).includes(alternateId)) {
+      return alternateId
+    }
+
     const hit = runtime.core.pickSpatialAtClientPoint({ x, y })
 
     return hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
@@ -139,12 +161,18 @@ export function bindNavigation(
         mode !== 'pan' &&
         !creationTool(mode),
       toggle: e.ctrlKey || e.metaKey || e.shiftKey,
-      additive: e.ctrlKey || e.metaKey || e.shiftKey
+      additive: e.ctrlKey || e.metaKey || e.shiftKey,
+      hit: kind === 'select' ? pickId(e.clientX, e.clientY) : null,
+      modeling: false
     }
     host.setPointerCapture(e.pointerId)
   })
   listen(host, 'pointermove', (event) => {
     const e = event as PointerEvent
+
+    if (!pointer || pointer.x !== e.clientX || pointer.y !== e.clientY) {
+      alternateId = null
+    }
 
     pointer = { x: e.clientX, y: e.clientY }
     if (!drag) {
@@ -161,11 +189,31 @@ export function bindNavigation(
       return
     }
 
+    if (
+      !drag.moved &&
+      (creationTool(drag.kind) ||
+        (drag.kind === 'select' && drag.hit && !drag.additive))
+    ) {
+      drag.modeling = runtime.actions.beginGesture(
+        { x: drag.x, y: drag.y },
+        drag.hit
+      )
+    }
+
     drag.moved = true
     const dx = e.clientX - drag.lastX,
       dy = e.clientY - drag.lastY
 
-    if (drag.kind === 'select') {
+    if (drag.modeling) {
+      try {
+        runtime.actions.updateGesture({ x: e.clientX, y: e.clientY })
+      } catch (error) {
+        runtime.status(`Not applied - ${String(error)}`)
+        cancel()
+
+        return
+      }
+    } else if (drag.kind === 'select') {
       runtime.actions.marquee(area(e.clientX, e.clientY))
     } else if (drag.kind === 'pan') {
       runtime.actions.pan(dx, dy)
@@ -180,6 +228,18 @@ export function bindNavigation(
     const e = event as PointerEvent
 
     if (!drag || e.pointerId !== drag.id) {
+      return
+    }
+
+    if (drag.modeling) {
+      const creating = Boolean(creationTool(drag.kind))
+
+      runtime.actions.finishGesture(true)
+      cancel()
+      if (creating) {
+        setMode('select')
+      }
+
       return
     }
 
@@ -283,6 +343,7 @@ export function bindNavigation(
 
   const codes = [
     ...CreationTools.map(({ key }) => key),
+    'Tab',
     'Space',
     'KeyV',
     'KeyH',
@@ -340,6 +401,21 @@ export function bindNavigation(
             }
 
             const code = codes.find((c) => mapped(c) === k.changedKey)
+
+            if (code === 'Tab' && k.phase === 'down' && pointer && !drag) {
+              const hits = hitsAt(pointer.x, pointer.y)
+              const current =
+                alternateId ??
+                runtime.core.getUIProperty<string | null>(ViewKeys.hovered)
+
+              if (hits.length) {
+                alternateId =
+                  hits[(hits.indexOf(current ?? '') + 1) % hits.length]
+                runtime.actions.hover(alternateId)
+              }
+
+              return true
+            }
 
             if (code === 'Space') {
               space = k.phase !== 'up'
