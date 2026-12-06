@@ -1134,3 +1134,10 @@ Nine independently reported geometry-kind cases pass locally; the longest
 case is 4.6 seconds. Production code, geometry, visual baselines and runtime
 budgets are unchanged. Refreshed source-bound integration passed 92 App unit,
 62 browser and 472 related Framework cases; geometry evidence remains current.
+
+Task 8 orientation control refinement: axes remain fixed to the cube-local
+coordinate system, with upright labels and natural face occlusion. Remove the
+focus outline and Tailwind ring. Stems do not intercept pointer input. The user
+accepted this behavior and authorized push while continuing manual testing.
+Focused validation passed seven cube browser cases, scoped ESLint, naming and
+diff checks. No full-suite rerun or CI monitoring is included in this iteration.

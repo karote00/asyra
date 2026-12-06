@@ -38,7 +38,7 @@ export function studioShell() {
         <div class="absolute inset-x-0 top-0 z-10 flex items-start gap-1 p-2 pointer-events-none">
           <span class="mr-auto rounded-md bg-surface/95 px-2 py-1 text-[11px] text-muted">3D</span>
           <div class="pointer-events-auto flex flex-col items-end gap-1">
-            <div id="view-cube" role="group" aria-label="Camera orientation - drag to orbit, arrows to rotate, Home to reset" tabindex="0" class="size-32 touch-none rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-accent"></div>
+            <div id="view-cube" role="group" aria-label="Camera orientation - drag to orbit, arrows to rotate, Home to reset" tabindex="0" class="size-32 touch-none rounded-xl outline-none"></div>
             <div class="flex rounded-lg border border-line bg-surface/95 p-0.5 shadow-sm">${tool('fit', 'Fit model', 'fit', 'Home')}${tool('focus', 'Focus selection', 'focus', 'F')}</div>
           </div>
         </div>

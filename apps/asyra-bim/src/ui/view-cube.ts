@@ -20,7 +20,8 @@ const axes = [
 /** Camera-only read projection. Core owns projection and all camera mutations. */
 export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
   host.innerHTML = `<svg viewBox="0 0 128 128" class="size-full overflow-visible select-none" aria-label="View cube">
-    <g data-axes>${axes.map((axis, index) => `<g data-axis="${index}" role="button" tabindex="0" aria-label="${axis.label} axis - ${axis.view} view" class="cursor-pointer"><line stroke="${axis.color}" stroke-width="1.5"/><circle r="8" fill="${axis.color}" stroke="var(--surface)" stroke-width="1"/><text text-anchor="middle" dominant-baseline="central" class="pointer-events-none fill-white text-[9px] font-semibold">${axis.label}</text></g>`).join('')}</g>
+    <g data-axis-stems aria-hidden="true" class="pointer-events-none">${axes.map((axis, index) => `<line data-axis-stem="${index}" stroke="${axis.color}" stroke-width="1.5"/>`).join('')}</g>
+    <g data-axes>${axes.map((axis, index) => `<g data-axis="${index}" role="button" tabindex="0" aria-label="${axis.label} axis - ${axis.view} view" class="cursor-pointer"><circle r="8" fill="${axis.color}" stroke="var(--surface)" stroke-width="1"/><text text-anchor="middle" dominant-baseline="central" class="pointer-events-none fill-white text-[9px] font-semibold">${axis.label}</text></g>`).join('')}</g>
     <g data-faces>${faces.map((face) => `<g data-side="${face.view}"><polygon data-face="${face.view}" role="button" tabindex="0" aria-label="${face.label} view" class="cursor-pointer fill-surface stroke-muted hover:fill-selected focus:fill-selected" stroke-width="1" stroke-linejoin="round"/><text data-label="${face.view}" text-anchor="middle" dominant-baseline="middle" class="pointer-events-none fill-ink text-[9px] font-medium">${face.label}</text></g>`).join('')}</g></svg>`
 
   const required = <T>(value: T | null | undefined): T => {
@@ -43,7 +44,8 @@ export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
   }))
   const axisNodes = axes.map((axis, index) => ({
     ...axis,
-    group: node<SVGGElement>(`[data-axis="${index}"]`)
+    group: node<SVGGElement>(`[data-axis="${index}"]`),
+    line: node<SVGLineElement>(`[data-axis-stem="${index}"]`)
   }))
   let dirty = true
   let drag:
@@ -173,11 +175,10 @@ export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
       )
     }
 
-    axisNodes.forEach(({ group }, index) => {
+    axisNodes.forEach(({ group, line }, index) => {
       const end = required(
         point([0, 1, 2].map((axis) => (axis === index ? 1.7 : 0)))
       )
-      const line = node<SVGLineElement>('line', group)
 
       line.setAttribute('x1', '64')
       line.setAttribute('y1', '64')
