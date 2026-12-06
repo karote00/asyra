@@ -1383,3 +1383,67 @@ geometry: use the demo button to load the current reconstruction. Do not silentl
 rewrite user files. The Skill's bundle and deterministic eval remain separate
 from independent agent-improvement evidence. Final delivery gates and exact-head
 CI must pass before review; the overall roadmap and owner acceptance remain open.
+
+### Follow-up - Zoom-aware interaction
+
+The user reports navigation and modeling becoming unusable after zoom. Associate
+this correction with commands, projection and visual owner steps on source
+0ae75616cd2656007d020bf2e3f34619dae48f44. Inspect existing pan/orbit/zoom,
+fit/focus, picking/hover/marquee, creation and movement at overview, close and
+millimetre scales. Discovery follows their current App callers and public Core
+rays/projection and Preset camera controls, with Design's cursor-anchored viewport
+conversion as the reference. Keep existing document/field/history boundaries.
+
+App navigation owns reference-depth policy: resolve visible geometry at gesture
+start through Core, retain the plane/depth for that gesture, and release it on
+completion/cancel/replacement. Camera math uses the public Preset contract;
+Render only consumes changed camera state. Cursor zoom preserves the indicated
+world point in screen space. Orbit adopts visible depth without a pre-gesture
+view jump. Empty-space navigation uses the existing view plane. Picking and
+marquee stay in CSS pixels; movement retains its actual-hit view plane. Creation
+uses one admitted axis work plane through its starting surface, shared by click
+and drag, with explicit rejection for a parallel ray. Preserve the existing 1 mm minimum footprint admission and physical tool defaults.
+
+Mutation scope: BIM domain/Feature/navigation/runtime owners, their formal tests,
+operations/spec/flow and verifier mappings. No new dependencies, geometry/model
+reconstruction, persistence migration, snapping system or unrelated App changes.
+Test-first screen-space tracking and scale cases, no document/geometry work for
+navigation, gesture cancellation, existing selection/tools/history regressions,
+small and landmark workloads, then build/lint/naming and current flow verification.
+Push and exact-head CI follow the existing authorization; do not merge.
+
+Owner segment: projection consumes pointer, current camera and public hit data;
+produces only transient camera changes and dependent feedback. Commands consume
+the established work plane through the existing canonical edit route. Formal
+oracles bind the grabbed/projected point to CSS-pixel motion at changed zoom,
+including a target plane separated from the visible surface. No whole-model scan
+or geometry preparation may be introduced on a camera gesture.
+
+User-approved UI addition: reduce the orientation widget to 104 CSS pixels and
+use fixed T/R/F/B/L/D face letters, preserving full accessible names and the
+existing camera projection owner. Validate with the focused view-cube browser test.
+
+Integration refinement: the first replay exposed pending-camera rays mixed with
+last-frame projection. Navigation now derives the current ray through public
+Preset camera controls and queries Core for the surface. Existing millimetre
+focus and new consecutive-zoom tests cover the handoff. Framing and camera/tool
+replacement retire the navigation reference; a failing framing regression proves
+that boundary. No Framework mutation or forced render is required.
+
+The expanded browser set exceeded the original combined 300-second watchdog
+without an assertion failure. The verifier now runs complementary ordinary and
+zoom-aware groups, each retaining its 300-second watchdog and 330-second process
+limit. Missing, skipped, failed or empty group evidence cannot pass. Group reports
+and screenshots remain separate, with combined evidence for the existing owners.
+
+Validation completed: 115 BIM unit cases, 109 browser cases in complementary
+94/15 groups, 26 geometry cases and 472 related Framework cases pass on the same
+implementation. Build/typecheck, naming (19 cases) and scoped lint pass; lint
+retains the existing prepare-test console warning. Dependency audit passes with
+recorded transitive-only findings. Desktop/narrow cube and landmark screenshots
+were inspected; updated image baselines reflect the compact orientation control.
+Final hardware replay: creation p95 17.4 ms with zero whole-model enumerations or
+live captures; 211-member movement p95 34.8 ms with zero geometry builds or live
+captures. Each completed gesture captures once. These are workload-specific
+measurements, not a universal frame-rate claim. Remote push and exact-head CI are
+the remaining delivery steps; merging is not authorized.

@@ -4,12 +4,54 @@ import { ViewKeys, type ModelRuntime } from '../init/runtime.js'
 import { type CameraView } from '../domain/tools.js'
 
 const faces = [
-  { view: 'front', label: 'Front', axis: 2, sign: 1, vertices: [4, 5, 7, 6] },
-  { view: 'back', label: 'Back', axis: 2, sign: -1, vertices: [1, 0, 2, 3] },
-  { view: 'right', label: 'Right', axis: 0, sign: 1, vertices: [5, 1, 3, 7] },
-  { view: 'left', label: 'Left', axis: 0, sign: -1, vertices: [0, 4, 6, 2] },
-  { view: 'top', label: 'Top', axis: 1, sign: 1, vertices: [2, 6, 7, 3] },
-  { view: 'bottom', label: 'Bottom', axis: 1, sign: -1, vertices: [0, 1, 5, 4] }
+  {
+    view: 'front',
+    label: 'Front',
+    letter: 'F',
+    axis: 2,
+    sign: 1,
+    vertices: [4, 5, 7, 6]
+  },
+  {
+    view: 'back',
+    label: 'Back',
+    letter: 'B',
+    axis: 2,
+    sign: -1,
+    vertices: [1, 0, 2, 3]
+  },
+  {
+    view: 'right',
+    label: 'Right',
+    letter: 'R',
+    axis: 0,
+    sign: 1,
+    vertices: [5, 1, 3, 7]
+  },
+  {
+    view: 'left',
+    label: 'Left',
+    letter: 'L',
+    axis: 0,
+    sign: -1,
+    vertices: [0, 4, 6, 2]
+  },
+  {
+    view: 'top',
+    label: 'Top',
+    letter: 'T',
+    axis: 1,
+    sign: 1,
+    vertices: [2, 6, 7, 3]
+  },
+  {
+    view: 'bottom',
+    label: 'Bottom',
+    letter: 'D',
+    axis: 1,
+    sign: -1,
+    vertices: [0, 1, 5, 4]
+  }
 ] as const
 const axes = [
   { label: 'X', view: 'right', color: '#b9474f' },
@@ -22,7 +64,7 @@ export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
   host.innerHTML = `<svg viewBox="0 0 128 128" class="size-full overflow-visible select-none" aria-label="View cube">
     <g data-axis-stems aria-hidden="true" class="pointer-events-none">${axes.map((axis, index) => `<line data-axis-stem="${index}" stroke="${axis.color}" stroke-width="1.5"/>`).join('')}</g>
     <g data-axes>${axes.map((axis, index) => `<g data-axis="${index}" role="button" tabindex="0" aria-label="${axis.label} axis - ${axis.view} view" class="cursor-pointer"><circle r="8" fill="${axis.color}" stroke="var(--surface)" stroke-width="1"/><text text-anchor="middle" dominant-baseline="central" class="pointer-events-none fill-white text-[9px] font-semibold">${axis.label}</text></g>`).join('')}</g>
-    <g data-faces>${faces.map((face) => `<g data-side="${face.view}"><polygon data-face="${face.view}" role="button" tabindex="0" aria-label="${face.label} view" class="cursor-pointer fill-surface stroke-muted hover:fill-selected focus:fill-selected" stroke-width="1" stroke-linejoin="round"/><text data-label="${face.view}" text-anchor="middle" dominant-baseline="middle" class="pointer-events-none fill-ink text-[9px] font-medium">${face.label}</text></g>`).join('')}</g></svg>`
+    <g data-faces>${faces.map((face) => `<g data-side="${face.view}"><polygon data-face="${face.view}" role="button" tabindex="0" aria-label="${face.label} view" class="cursor-pointer fill-surface stroke-muted hover:fill-selected focus:fill-selected" stroke-width="1" stroke-linejoin="round"/><text data-label="${face.view}" text-anchor="middle" dominant-baseline="middle" class="pointer-events-none fill-ink text-[9px] font-medium">${face.letter}</text></g>`).join('')}</g></svg>`
 
   const required = <T>(value: T | null | undefined): T => {
     if (value === null || value === undefined) {
@@ -147,7 +189,6 @@ export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
         Math.max(...points.map((p) => p.x)) -
         Math.min(...points.map((p) => p.x))
 
-      face.text.textContent = width < 30 ? face.label[0] : face.label
       const area =
         Math.abs(
           points.reduce((sum, p, index) => {

@@ -51,6 +51,7 @@ export function bindNavigation(
     const id = drag?.id
 
     drag = undefined
+    runtime.actions.endNavigation()
     runtime.actions.finishGesture()
     runtime.actions.marquee(null)
     if (id !== undefined && host.hasPointerCapture(id)) {
@@ -200,6 +201,10 @@ export function bindNavigation(
       )
     }
 
+    if (!drag.moved && (drag.kind === 'pan' || drag.kind === 'orbit')) {
+      runtime.actions.beginNavigation({ x: drag.x, y: drag.y })
+    }
+
     drag.moved = true
     const dx = e.clientX - drag.lastX,
       dy = e.clientY - drag.lastY
@@ -335,7 +340,8 @@ export function bindNavigation(
       const delta = e.deltaY * unit
 
       runtime.actions.zoom(
-        Math.exp(Math.max(-100, Math.min(100, delta)) * 0.002)
+        Math.exp(Math.max(-100, Math.min(100, delta)) * 0.002),
+        { x: e.clientX, y: e.clientY }
       )
     },
     { passive: false, capture: true }

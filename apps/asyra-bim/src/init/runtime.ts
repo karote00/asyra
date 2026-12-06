@@ -1,3 +1,4 @@
+import { cameraNavigation } from '../features/camera-navigation.js'
 import { observeDocumentCommits } from '../persistence/commits.js'
 import { modelingGesture } from '../features/modeling-gesture.js'
 import {
@@ -28,9 +29,6 @@ import {
   SpatialBoundsOwner,
   readSpatialCamera,
   fitSpatialCameraBounds,
-  orbitSpatialCamera,
-  panSpatialCamera,
-  dollySpatialCamera,
   spatialCameraDistance,
   type SpatialCamera
 } from '@asyra/preset/spatial'
@@ -386,6 +384,7 @@ export async function startModel(
     )
 
     const fit = (id?: string | readonly string[]) => {
+      navigation.endNavigation()
       const ids = typeof id === 'string' ? [id] : id
       const rows = ids
         ? ids.map((value) => model.rows.get(value)).filter((row) => !!row)
@@ -443,8 +442,20 @@ export async function startModel(
     )
 
     releases.push(() => gesture.finishGesture())
+    const navigation = cameraNavigation(
+      core,
+      host,
+      () => camera,
+      (value) => {
+        camera = value
+        submitCamera()
+      }
+    )
+
+    releases.push(navigation.endNavigation)
 
     const setTool = (tool: ModelTool) => {
+      navigation.endNavigation()
       gesture.finishGesture()
 
       if (!['select', 'pan', 'orbit'].includes(tool) && !creationTool(tool)) {
@@ -472,10 +483,12 @@ export async function startModel(
             return null
           }
 
+          const ray = core.getSpatialRayAtClientPoint(point)
+          const surface = ray ? core.raycastSpatial(ray)[0] : undefined
           const position = placementPoint(
-            core.getSpatialRayAtClientPoint(point),
+            ray,
             core.getUIProperty<CameraView>(ViewKeys.direction) ?? 'perspective',
-            camera.target
+            surface?.point ?? camera.target
           )
 
           if (!position) {
@@ -563,15 +576,12 @@ export async function startModel(
           autosave()
         },
 
-        pan(dx: number, dy: number) {
-          camera = panSpatialCamera(camera, dx, dy, size().height, {
-            distance: spatialCameraDistance(camera),
-            fov: camera.fov
-          })
-          submitCamera()
-        },
+        beginNavigation: navigation.beginNavigation,
+        endNavigation: navigation.endNavigation,
+        pan: navigation.pan,
 
         view(direction: CameraView) {
+          navigation.endNavigation()
           const axes = CameraViews
           const axis = axes[direction],
             length = Math.hypot(...axis),
@@ -589,21 +599,11 @@ export async function startModel(
         },
 
         orbit(dx: number, dy: number) {
-          camera = orbitSpatialCamera(camera, dx, dy)
-          submitCamera()
+          navigation.orbit(dx, dy)
           core.setUIProperty(ViewKeys.direction, 'perspective')
         },
 
-        zoom(factor: number) {
-          camera = dollySpatialCamera(
-            camera,
-            Math.max(
-              0.0001,
-              Math.min(20000, spatialCameraDistance(camera) * factor)
-            )
-          )
-          submitCamera()
-        }
+        zoom: navigation.zoom
       }
     })
 

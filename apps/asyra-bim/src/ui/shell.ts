@@ -37,7 +37,7 @@ export function studioShell() {
       <main class="relative hidden min-h-0 min-w-0 flex-col overflow-hidden bg-canvas group-data-[pane=model]:flex lg:flex">
         <div class="absolute inset-x-0 top-0 z-10 flex items-start gap-1 p-2 pointer-events-none">
           <div class="pointer-events-auto ml-auto flex flex-col items-end gap-1">
-            <div id="view-cube" role="group" aria-label="Camera orientation - drag to orbit, arrows to rotate, Home to reset" tabindex="0" class="size-32 touch-none rounded-xl outline-none"></div>
+            <div id="view-cube" role="group" aria-label="Camera orientation - drag to orbit, arrows to rotate, Home to reset" tabindex="0" class="size-[104px] touch-none rounded-xl outline-none"></div>
           </div>
         </div>
         <div id="viewport" aria-label="3D model viewport" tabindex="0" class="min-h-0 flex-1 touch-none outline-none data-[mode=pan]:cursor-grab data-[mode=orbit]:cursor-grab data-[mode=select]:cursor-default data-[mode=create]:cursor-crosshair"></div>

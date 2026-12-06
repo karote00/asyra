@@ -124,7 +124,7 @@ export function placementPoint(
   }
 
   let axis = 1,
-    offset = 0
+    offset = target[1]
 
   if (view === 'front' || view === 'back') {
     axis = 2

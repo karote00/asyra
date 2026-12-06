@@ -436,6 +436,17 @@ for (const input of ['middle', 'touchpad'] as const) {
       }))
 
     const before = await read()
+    const pivot = await page.evaluate(
+      (point) => {
+        const r = window.modelStudio
+        const ray = r.core.getSpatialRayAtClientPoint(point)
+
+        return (
+          (ray && r.core.raycastSpatial(ray)[0]?.point) ?? r.getCamera().target
+        )
+      },
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    )
 
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     if (input === 'touchpad') {
@@ -459,7 +470,9 @@ for (const input of ['middle', 'touchpad'] as const) {
     expect(rotated.camera.position[1]).toBeGreaterThan(
       before.camera.position[1]
     )
-    expect(rotated.camera.target).toEqual(before.camera.target)
+    rotated.camera.target.forEach((value, index) =>
+      expect(value).toBeCloseTo(pivot[index], 5)
+    )
     expect(rotated.selected).toEqual(before.selected)
     if (input === 'touchpad') {
       await page.keyboard.down('Alt')

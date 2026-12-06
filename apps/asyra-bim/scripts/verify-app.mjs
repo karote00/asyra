@@ -28,6 +28,8 @@ const scopes = {
   renderer: [],
   depth: ['separated surfaces', 'millimetre members', 'landmark underside'],
   commands: [
+    'zoom-aware creation',
+    'zoom-aware member drag',
     'publishes only that semantic field',
     'drag creation',
     'member drag follows',
@@ -43,6 +45,7 @@ const scopes = {
     'editor selection bulk'
   ],
   projection: [
+    'zoom-aware',
     'filtered scene-tree DOM untouched',
     'non-geometric edits',
     'Inspector position changes',
@@ -84,6 +87,7 @@ const scopes = {
     'detailed document fits'
   ],
   visual: [
+    'zoom-aware',
     'landmark underside',
     'member drag follows',
     'view cube',
@@ -280,32 +284,60 @@ const frameworkResults = frameworkChecks.map((check) => {
   }
 })
 const rendererPassed = frameworkResults.every((result) => result.passed)
-const browser = spawnSync(
-  process.execPath,
-  [
-    path.join(root, 'node_modules/@playwright/test/cli.js'),
-    'test',
-    '--reporter=json'
-  ],
-  // Let Playwright's 300 s global watchdog finish and emit its structured report.
-  { cwd: app, encoding: 'utf8', timeout: 330000, maxBuffer: 16 * 1024 * 1024 }
-)
+const browserRuns = [
+  { name: 'modeling', filter: '--grep-invert' },
+  { name: 'zoom', filter: '--grep' }
+].map(({ name, filter }) => {
+  const run = spawnSync(
+    process.execPath,
+    [
+      path.join(root, 'node_modules/@playwright/test/cli.js'),
+      'test',
+      filter,
+      'zoom-aware',
+      '--output',
+      path.join(app, 'test-results', name),
+      '--reporter=json'
+    ],
+    // Each complementary group retains the 300 s Playwright watchdog.
+    { cwd: app, encoding: 'utf8', timeout: 330000, maxBuffer: 16 * 1024 * 1024 }
+  )
 
-fs.writeFileSync(browserPath, browser.stdout ?? '')
-fs.writeFileSync(
-  path.join(output, 'app-browser-runner.log'),
-  browser.stderr ?? ''
+  fs.writeFileSync(
+    path.join(output, `app-browser-${name}.json`),
+    run.stdout ?? ''
+  )
+  fs.writeFileSync(
+    path.join(output, `app-browser-${name}.log`),
+    run.stderr ?? ''
+  )
+  let report
+
+  try {
+    report = JSON.parse(run.stdout)
+  } catch {
+    /* Missing evidence cannot pass. */
+  }
+
+  return { name, pid: run.pid, status: run.status, report }
+})
+const browserPassed = browserRuns.every(
+  ({ status, report }) =>
+    status === 0 &&
+    report?.stats?.expected > 0 &&
+    report.stats.unexpected === 0 &&
+    report.stats.skipped === 0 &&
+    (report.errors?.length ?? 0) === 0
 )
-let unitReport, browserReport
+const browserReport = {
+  suites: browserRuns.flatMap(({ report }) => report?.suites ?? [])
+}
+
+fs.writeFileSync(browserPath, JSON.stringify(browserReport))
+let unitReport
 
 try {
   unitReport = JSON.parse(fs.readFileSync(unitPath, 'utf8'))
-} catch {
-  /* Missing evidence cannot pass. */
-}
-
-try {
-  browserReport = JSON.parse(fs.readFileSync(browserPath, 'utf8'))
 } catch {
   /* Missing evidence cannot pass. */
 }
@@ -332,7 +364,7 @@ for (const suite of browserReport?.suites ?? []) {
 }
 
 const current = revision === fingerprint()
-let all = unitPassed && current && rendererPassed && browser.status === 0
+let all = unitPassed && current && rendererPassed && browserPassed
 
 for (const [nodeId, patterns] of Object.entries(scopes)) {
   const selected = specs.filter((spec) =>
@@ -372,7 +404,7 @@ for (const [nodeId, patterns] of Object.entries(scopes)) {
       status: passed ? 'passed' : 'failed',
       binding: node.criteria[0].binding,
       actor: 'app-verifier',
-      executionId: `app-${browser.pid}-${Date.now()}`,
+      executionId: `app-${browserRuns.map(({ pid }) => pid).join('-')}-${Date.now()}`,
       caseId: nodeId,
       summary: `${cases.length} unit cases; ${selected.length} selected browser cases; source ${current ? 'current' : 'changed'}`,
       at: new Date().toISOString(),
@@ -397,11 +429,11 @@ fs.writeFileSync(
       source: revision,
       frameworkResults,
       unitPID: unit.pid,
-      browserPID: browser.pid,
+      browserPIDs: browserRuns.map(({ pid }) => pid),
       unitCases: cases.length,
       browserCases: specs.length,
       unitExit: unit.status,
-      browserExit: browser.status,
+      browserExits: browserRuns.map(({ name, status }) => ({ name, status })),
       passed: all,
       manualVisualReview: 'required separately'
     },

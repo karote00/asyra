@@ -752,3 +752,23 @@ test('group disclosure, search and modifiers preserve member interaction', async
     page.locator('main').getByText('3D', { exact: true })
   ).toHaveCount(0)
 })
+
+test('view cube uses compact single-letter face labels', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  const cube = page.locator('#view-cube')
+  const box = await cube.boundingBox()
+
+  expect(box?.width).toBe(104)
+  expect(box?.height).toBe(104)
+  for (const [face, letter] of Object.entries({
+    top: 'T',
+    right: 'R',
+    front: 'F',
+    back: 'B',
+    left: 'L',
+    bottom: 'D'
+  })) {
+    await expect(cube.locator(`[data-label="${face}"]`)).toHaveText(letter)
+  }
+})

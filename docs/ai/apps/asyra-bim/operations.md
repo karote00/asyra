@@ -28,8 +28,9 @@ editing text fields. Completed document edits save automatically in this browser
 | File import / export / reopen | Top toolbar file, download and history icons |
 | Help | ? or help icon |
 
-Perspective/top/bottom creation uses the ground XZ plane. Front/back uses XY,
-and left/right uses YZ through the camera target. Movement uses a plane parallel to the initial camera view through the actual
+Perspective/top/bottom creation uses an XZ work plane. Front/back uses XY,
+and left/right uses YZ. The plane passes through the starting surface hit, or
+the camera target when there is no hit; it remains fixed throughout the drag. Movement uses a plane parallel to the initial camera view through the actual
 picked surface point. That grabbed point follows the pointer without a
 world-axis constraint or distance multiplier; selected members retain their
 relative offsets. Other dimensions retain defaults; use the
@@ -70,3 +71,12 @@ load its latest authored geometry; reopening an older saved file keeps its
 original geometry and edits. Document v5 separates editable semantic fields at load without changing member
 identity, dimensions, appearance or position. Versions 1-4 remain supported at
 the explicit migration boundary.
+
+Navigation resolves visible depth at gesture start. Pan tracks the grabbed
+surface in CSS pixels at every zoom level; wheel zoom preserves the world point
+under the cursor. Orbit keeps the viewing direction while rebasing its pivot
+to visible depth. Empty space uses the current camera target depth. Camera
+operations do not modify document geometry or create Undo entries.
+
+The compact orientation cube uses T/R/F/B/L/D for top/right/front/back/left/down;
+its accessible controls retain full face names.

@@ -547,3 +547,25 @@ geometry and bounds; names retain spatial descriptors. Mixed-field batches and
 replay follow these dependencies without tool-specific routing. Version 5 stores
 these fields independently and migrates versions 1-4 at document admission while
 preserving authored values and identities.
+
+## Zoom-aware interaction
+
+Camera navigation uses a visible-surface reference depth acquired through public
+Core raycasting at gesture start. Reference rays use current camera state and
+public Preset camera math, including camera changes awaiting their rendered frame. Pan retains that depth for the entire gesture and
+maps CSS-pixel motion onto its view-parallel plane. Orbit adopts the same depth
+on the central viewing ray, preserving the initial view before rotating. Cursor
+zoom scales the camera around the indicated point on that plane and rebases the
+view target to its depth. With no geometry hit, use the current view target plane;
+never invent scene geometry or scan canonical members. References expire on
+completion, cancellation, document replacement and teardown. Camera-only actions
+perform no document writes, snapshots or geometry preparation.
+
+Creation click and drag share the axis work plane through their initial surface
+hit, or the current target plane when empty. Ray/plane admission rejects parallel
+or behind-camera intersections. Minimum authored dimensions remain 1 mm; dragged footprint dimensions are
+clamped to that existing domain minimum, while other dimensions keep their
+physical tool defaults. Selection, marquee thresholds and
+view feedback use CSS pixels independently of document zoom. Free member movement
+keeps its actual-hit plane and selected relative positions. Formal multi-scale
+pointer tests verify these boundaries together with Undo and cancellation.

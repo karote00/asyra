@@ -13,14 +13,14 @@ describe('model creation tools', () => {
       expect(admitMember(tool.member)).toEqual(tool.member)
     )
   })
-  it('uses ground for perspective and the target plane for side views', () => {
+  it('uses the admitted reference plane for perspective and side views', () => {
     expect(
       placementPoint(
         { origin: [4, 6, 8], direction: [0, -1, 0] },
         'perspective',
         [1, 2, 3]
       )
-    ).toEqual([4, 0, 8])
+    ).toEqual([4, 2, 8])
     expect(
       placementPoint(
         { origin: [4, 6, 8], direction: [0, 0, -1] },

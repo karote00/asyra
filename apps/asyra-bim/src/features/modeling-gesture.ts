@@ -53,7 +53,7 @@ export function modelingGesture(
       const state = read()
       const tool = creationTool(state.tool)
       const axis = workPlaneAxis(state.view)
-      let offset = axis === 1 ? 0 : state.target[axis]
+      let offset = state.target[axis]
       let normal: Point = [0, 0, 0].map((_, i) =>
         i === axis ? 1 : 0
       ) as unknown as Point
@@ -100,6 +100,10 @@ export function modelingGesture(
           0
         )
         select(ids)
+      } else if (ray) {
+        const surface = core.raycastSpatial(ray)[0]
+
+        offset = (surface?.point ?? state.target)[axis]
       }
 
       const start = dragPlanePoint(ray, normal, offset)

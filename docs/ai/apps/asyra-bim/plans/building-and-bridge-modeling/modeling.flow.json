@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 387,
+  "revision": 435,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -309,7 +309,8 @@
             "Property completion patches one field against the latest member through the edit Feature; one completed field is one undo action. Duplicate/delete shortcuts invoke commands independently of DOM buttons.",
             "The shared ColorPicker brackets continuous live Fill writes in one command-owned transaction; selection replacement or disposal settles and retires that interaction.",
             "Unconstrained member movement freezes a view-parallel plane through the actual initial ray hit, preserving the grabbed point and selected-set relative positions. Public Core rays and the canonical camera own projection; no screen-delta multiplier or axis-plane fallback.",
-            "Member role, geometry, position, rotation and Fill are independent registered semantic fields. Commands admit the requested change and emit only changed fields; metadata name remains Scene Tree-owned. Unchanged values produce no mutation."
+            "Member role, geometry, position, rotation and Fill are independent registered semantic fields. Commands admit the requested change and emit only changed fields; metadata name remains Scene Tree-owned. Unchanged values produce no mutation.",
+            "Creation click and drag share an axis work plane through the initial visible surface when hit, otherwise the current view target plane. Parallel rays reject without canonical writes. Supported minimum dimensions and one-action history remain unchanged at every zoom."
           ],
           "bypasses": [
             "Failure rolls back the entire intended action"
@@ -407,7 +408,9 @@
             "Changed prepared rows are ordered by retained material and geometry keys for spatial submission independently of canonical hierarchy order; camera-only frames neither sort members nor rebuild geometry. Existing detailed-model draw budgets remain unchanged.",
             "Maintain exact triangle total by subtracting each replaced/removed retained row and adding its admitted successor. Command budget checks consume this derived total plus proposed changes; full file admission still enumerates all members. Undo/Redo, replacement and disposal invalidate through the same projection lifetime.",
             "Preserve per-entity changed fields through projection listeners. Retain unchanged member fields, geometry, bounds and spatial descriptors. Tree labels/search consume name changes; position changes cannot mutate tree DOM. Mixed batches are resolved per property owner rather than a batch-wide tool or position flag.",
-            "HierarchyProjection initializes from canonical metadata once and consumes applied structural/name detail. New, removed and moved identities update only affected parents/ancestors; unchanged branch rows retain identity. UI consumes its read-only rows, and group bounds use its retained descendant identities. No position, rotation or Fill edit rebuilds hierarchy."
+            "HierarchyProjection initializes from canonical metadata once and consumes applied structural/name detail. New, removed and moved identities update only affected parents/ancestors; unchanged branch rows retain identity. UI consumes its read-only rows, and group bounds use its retained descendant identities. No position, rotation or Fill edit rebuilds hierarchy.",
+            "Zoom-aware navigation resolves a visible reference depth through public Core queries at gesture start, retains it until completion, and updates camera only. Pan tracks CSS-pixel displacement at that depth; cursor zoom preserves its world anchor; orbit rebases depth without a view jump. Empty-space navigation uses the current view plane. Cancellation and replacement retire the gesture reference.",
+            "Navigation reference rays use current camera state and public Preset camera math before Core raycasting; never mix pending camera state with last-frame pixel rays. The orientation widget is 104 CSS pixels with fixed T/R/F/B/L/D labels and complete accessible names."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -431,7 +434,8 @@
             "packages/preset/src/__tests__/spatial-layer.test.ts",
             "packages/core/src/core.ts",
             "packages/core/src/__tests__/app-runtime-facade.test.ts",
-            "packages/core/src/__tests__/core-runtime-reset.integration.test.ts"
+            "packages/core/src/__tests__/core-runtime-reset.integration.test.ts",
+            "apps/asyra-bim/src/features/camera-navigation.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md"
@@ -541,7 +545,8 @@
             "Declared current source and normal modeling route",
             "Task 8 responsive UI at 390/473/768/1024/1440 px: compact scene rows, top demo buttons, no bottom bar or panel/canvas overlap; keyboard and gesture regressions pass",
             "Task 9 hover and selected bounding boxes visibly follow model/camera/resize, do not intercept picking, and clear on cancellation or removed members. Tree/canvas modifiers and marquee have permanent interaction cases.",
-            "Task 8 follow-up: icon and shortcut creation, cancellation, Undo/autosave, cube face/drag/orientation and responsive light/dark captures pass."
+            "Task 8 follow-up: icon and shortcut creation, cancellation, Undo/autosave, cube face/drag/orientation and responsive light/dark captures pass.",
+            "Normal pointer tests cover overview, close and millimetre navigation, hit selection, marquee, drag movement and creation; assert screen-space tracking and zero unrelated model work across zoom changes."
           ],
           "bypasses": [
             "Unverified output cannot satisfy acceptance"
@@ -829,12 +834,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "89f5fcc4cbd16e4ad46ce25ed1345c84bebac15f1d04f87004d206aad147fe02",
+        "binding": "10e2e14ca77282e3631b68fa5beb7d60b874e4d536b1a60b7880b03dd7d80ab5",
         "actor": "geometry-verifier",
-        "executionId": "geometry-19699-1796576207423",
+        "executionId": "geometry-84472-1796581472558",
         "caseId": "geometry",
         "summary": "26 geometry assertions; process exit 0",
-        "at": "2026-12-06T16:56:47.423Z",
+        "at": "2026-12-06T18:24:32.558Z",
         "details": [
           "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
         ]
@@ -844,12 +849,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "79ca67e8e6699dbbbba1217a25da6bcdaa3ff63ea1a578580a7c7f7d5b1f1110",
+        "binding": "d8aef4f6eba7697836b42154625ab7532582c1b872051ab06f3f64b66648eacf",
         "actor": "app-verifier",
-        "executionId": "app-24354-1796576495890",
+        "executionId": "app-2820-11927-1796582338356",
         "caseId": "renderer",
-        "summary": "112 unit cases; 0 selected browser cases; source current",
-        "at": "2026-12-06T17:01:35.890Z",
+        "summary": "115 unit cases; 0 selected browser cases; source current",
+        "at": "2026-12-06T18:38:58.356Z",
         "details": [
           "core: 15 cases - passed",
           "render: 302 cases - passed",
@@ -862,12 +867,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "768b53f7fae1ac7384aecaaac58aa1205e55df536cd4ee5cf1d8651a3ad9ba6d",
+        "binding": "2f2e14274715fb5212b521161ff62a8467c1478087304faa86d8f69527dcd996",
         "actor": "app-verifier",
-        "executionId": "app-24354-1796576495898",
+        "executionId": "app-2820-11927-1796582338364",
         "caseId": "commands",
-        "summary": "112 unit cases; 32 selected browser cases; source current",
-        "at": "2026-12-06T17:01:35.898Z",
+        "summary": "115 unit cases; 41 selected browser cases; source current",
+        "at": "2026-12-06T18:38:58.364Z",
         "details": [
           "passed: creation updates retain unrelated landmark work and save only the completed gesture",
           "passed: moving 211 selected landmark members retains geometry and avoids snapshot work during drag",
@@ -900,7 +905,16 @@
           "passed: one-shot creation shortcut s creates slab once",
           "passed: one-shot creation shortcut w creates wall once",
           "passed: one-shot creation shortcut p creates pier once",
-          "passed: one-shot creation cancels interrupted gestures and protects text input"
+          "passed: one-shot creation cancels interrupted gestures and protects text input",
+          "passed: zoom-aware creation click uses the inspected surface at scale 1",
+          "passed: zoom-aware creation drag uses the inspected surface at scale 1",
+          "passed: zoom-aware creation click uses the inspected surface at scale 0.1",
+          "passed: zoom-aware creation drag uses the inspected surface at scale 0.1",
+          "passed: zoom-aware creation click uses the inspected surface at scale 0.001",
+          "passed: zoom-aware creation drag uses the inspected surface at scale 0.001",
+          "passed: zoom-aware member drag tracks pixels without geometry work at scale 1",
+          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.1",
+          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.001"
         ]
       },
       {
@@ -908,12 +922,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "944527c83d0d42592232660242c5c19e4e6f7d34f7495b18abdcb651b1b94669",
+        "binding": "2863ac9c4f016dfd8d0f96bb945274ebaaa507922137a97030e1409faab41135",
         "actor": "app-verifier",
-        "executionId": "app-24354-1796576495901",
+        "executionId": "app-2820-11927-1796582338367",
         "caseId": "projection",
-        "summary": "112 unit cases; 55 selected browser cases; source current",
-        "at": "2026-12-06T17:01:35.901Z",
+        "summary": "115 unit cases; 71 selected browser cases; source current",
+        "at": "2026-12-06T18:38:58.367Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: creation updates retain unrelated landmark work and save only the completed gesture",
@@ -965,11 +979,27 @@
           "passed: view cube has no browser focus outline",
           "passed: view cube axis strokes stay straight through pole rotations",
           "passed: demo buttons restore the full-model camera after navigation and switching",
+          "passed: view cube uses compact single-letter face labels",
           "passed: navigation pan translates eye and target without document work",
           "passed: navigation shortcuts share commands and protect field editing",
           "passed: navigation space pan, wheel modes and cancellation do not persist camera changes",
           "passed: navigation middle orbit remains available while left drag selects an area",
-          "passed: navigation touchpad orbit remains available while left drag selects an area"
+          "passed: navigation touchpad orbit remains available while left drag selects an area",
+          "passed: zoom-aware pan tracks the grabbed surface at scale 1",
+          "passed: zoom-aware pan tracks the grabbed surface at scale 0.1",
+          "passed: zoom-aware pan tracks the grabbed surface at scale 0.001",
+          "passed: zoom-aware wheel preserves the cursor anchor and uses visible depth",
+          "passed: zoom-aware orbit uses visible depth without moving the initial view",
+          "passed: zoom-aware creation click uses the inspected surface at scale 1",
+          "passed: zoom-aware creation drag uses the inspected surface at scale 1",
+          "passed: zoom-aware creation click uses the inspected surface at scale 0.1",
+          "passed: zoom-aware creation drag uses the inspected surface at scale 0.1",
+          "passed: zoom-aware creation click uses the inspected surface at scale 0.001",
+          "passed: zoom-aware creation drag uses the inspected surface at scale 0.001",
+          "passed: zoom-aware member drag tracks pixels without geometry work at scale 1",
+          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.1",
+          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.001",
+          "passed: zoom-aware framing retires an active navigation reference before further orbit"
         ]
       },
       {
@@ -977,12 +1007,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "f0736946d540dbb3f51b1a09ef4394a300c1c553620b248e0e6bcb7cc522de6b",
+        "binding": "8e43757dcefab64a34cfbb46560ec2f83e2a58eebd1865b8958ca6d8011a2a6a",
         "actor": "app-verifier",
-        "executionId": "app-24354-1796576495904",
+        "executionId": "app-2820-11927-1796582338370",
         "caseId": "storage",
-        "summary": "112 unit cases; 25 selected browser cases; source current",
-        "at": "2026-12-06T17:01:35.904Z",
+        "summary": "115 unit cases; 25 selected browser cases; source current",
+        "at": "2026-12-06T18:38:58.370Z",
         "details": [
           "passed: declared model capacity preserves automatic storage and reopening",
           "passed: creation updates retain unrelated landmark work and save only the completed gesture",
@@ -1016,12 +1046,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "d25e5b14a77d385e7aa77cee0814d3f3738280742f8993fec922411617818980",
+        "binding": "1f8b88e808e08780241b471ba7137aae4272b85dbb1147716efa21b31e803001",
         "actor": "app-verifier",
-        "executionId": "app-24354-1796576495907",
+        "executionId": "app-2820-11927-1796582338373",
         "caseId": "demos",
-        "summary": "112 unit cases; 7 selected browser cases; source current",
-        "at": "2026-12-06T17:01:35.907Z",
+        "summary": "115 unit cases; 7 selected browser cases; source current",
+        "at": "2026-12-06T18:38:58.373Z",
         "details": [
           "passed: landmark underside remains a single uniform exposed surface throughout orbit",
           "passed: taipei detailed document fits durable browser storage and reopens",
@@ -1037,12 +1067,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "addab45759b04fcdcfe9905d166ea17679487df83b4d07b5b08630bdcc5f4c94",
+        "binding": "0c94c9f040f75fb4140c906c17ff0b74bdbf49d6cf5eaeaa3197cd662be32714",
         "actor": "app-verifier",
-        "executionId": "app-24354-1796576495910",
+        "executionId": "app-2820-11927-1796582338375",
         "caseId": "visual",
-        "summary": "112 unit cases; 44 selected browser cases; source current",
-        "at": "2026-12-06T17:01:35.910Z",
+        "summary": "115 unit cases; 60 selected browser cases; source current",
+        "at": "2026-12-06T18:38:58.375Z",
         "details": [
           "passed: landmark underside remains a single uniform exposed surface throughout orbit",
           "passed: member drag follows the grabbed pixel in perspective including small pointer motion",
@@ -1081,13 +1111,29 @@
           "passed: view cube axes retain fixed spatial endpoints and upright labels",
           "passed: view cube has no browser focus outline",
           "passed: view cube axis strokes stay straight through pole rotations",
+          "passed: view cube uses compact single-letter face labels",
           "passed: responsive workspace does not overlay the viewport or keep a bottom bar",
           "passed: responsive workspace 390px keeps controls reachable",
           "passed: responsive workspace 473px keeps controls reachable",
           "passed: responsive workspace 768px keeps controls reachable",
           "passed: responsive workspace 1024px keeps controls reachable",
           "passed: responsive workspace 1440px keeps controls reachable",
-          "passed: responsive property errors remain visible while the model panel is hidden"
+          "passed: responsive property errors remain visible while the model panel is hidden",
+          "passed: zoom-aware pan tracks the grabbed surface at scale 1",
+          "passed: zoom-aware pan tracks the grabbed surface at scale 0.1",
+          "passed: zoom-aware pan tracks the grabbed surface at scale 0.001",
+          "passed: zoom-aware wheel preserves the cursor anchor and uses visible depth",
+          "passed: zoom-aware orbit uses visible depth without moving the initial view",
+          "passed: zoom-aware creation click uses the inspected surface at scale 1",
+          "passed: zoom-aware creation drag uses the inspected surface at scale 1",
+          "passed: zoom-aware creation click uses the inspected surface at scale 0.1",
+          "passed: zoom-aware creation drag uses the inspected surface at scale 0.1",
+          "passed: zoom-aware creation click uses the inspected surface at scale 0.001",
+          "passed: zoom-aware creation drag uses the inspected surface at scale 0.001",
+          "passed: zoom-aware member drag tracks pixels without geometry work at scale 1",
+          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.1",
+          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.001",
+          "passed: zoom-aware framing retires an active navigation reference before further orbit"
         ]
       },
       {
@@ -1113,12 +1159,12 @@
         "criterionId": "verified",
         "kind": "automated",
         "status": "passed",
-        "binding": "6f843ebb89b8bb0dfa6ef9d7193363c441f6d9e22afb67a9a6fbba00c1e6fb34",
+        "binding": "b4ce8442df5f4d196b4084cf5fd3cce8c22703fff5895020a0fef43f42d472e1",
         "actor": "app-verifier",
-        "executionId": "app-24354-1796576495895",
+        "executionId": "app-2820-11927-1796582338361",
         "caseId": "depth",
-        "summary": "112 unit cases; 3 selected browser cases; source current",
-        "at": "2026-12-06T17:01:35.895Z",
+        "summary": "115 unit cases; 3 selected browser cases; source current",
+        "at": "2026-12-06T18:38:58.361Z",
         "details": [
           "passed: separated surfaces retain front occlusion during distant orbit",
           "passed: millimetre members can be focused and approached without near-plane clipping",
@@ -1131,35 +1177,35 @@
     "sources": [
       {
         "nodeId": "geometry",
-        "revision": "d60e654d6f666193da47a69b0afb2233155266a0c294f784eb146dec0b01a773"
+        "revision": "4912c1668bb00db595748d1e209bd2e45695a173be591bfff10bcaa70e22776a"
       },
       {
         "nodeId": "renderer",
-        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
+        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
       },
       {
         "nodeId": "commands",
-        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
+        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
       },
       {
         "nodeId": "projection",
-        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
+        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
       },
       {
         "nodeId": "storage",
-        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
+        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
       },
       {
         "nodeId": "demos",
-        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
+        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
       },
       {
         "nodeId": "visual",
-        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
+        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
       },
       {
         "nodeId": "depth",
-        "revision": "fd17bf75a84aa73678d7b7b1997944c35eab96a81dbe5b8fd52d62b2206eded4"
+        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
       }
     ],
     "warnings": []
