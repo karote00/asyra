@@ -1193,3 +1193,66 @@ test('Cloudflare baseline rejects invalid deployment origins and mismatched sour
     /Production marker differs from provider baseline/
   )
 })
+
+test('a confirmed absent Cloudflare delivery records an initial release without inventing a predecessor', async (t) => {
+  const { cloudflareGuidance } =
+    await import('../cloudflare-release-guidance.mjs')
+  const f = cloudflareFixture(t)
+  const options = {
+    ...f.options,
+
+    request: async () => ({
+      status: 404,
+      ok: false,
+
+      json: async () => ({ success: false, errors: [{ code: 8000007 }] })
+    })
+  }
+  const evidence = await cloudflareGuidance('prepare', 'asyra-design', options)
+
+  assert.deepEqual(evidence.deliveries[0].baseline, {
+    id: 'asyra-design',
+    absent: true
+  })
+  assert.ok(
+    evidence.deliveries[0].changes.includes('apps/asyra-design/package.json')
+  )
+  await cloudflareGuidance('check', 'asyra-design', options)
+  await assert.rejects(
+    cloudflareGuidance('check', 'asyra-design', {
+      ...options,
+
+      request: async () => ({ status: 403, ok: false })
+    }),
+    /read failed/
+  )
+})
+
+test('initial Cloudflare admission accepts an empty project but rejects unverified deployment history', async (t) => {
+  const { cloudflareGuidance } =
+    await import('../cloudflare-release-guidance.mjs')
+  const f = cloudflareFixture(t)
+  let history = []
+
+  const request = async (url) => ({
+    ok: true,
+
+    json: async () => ({
+      success: true,
+      result: url.endsWith('/deployments')
+        ? history
+        : { name: 'asyra-design', canonical_deployment: null }
+    })
+  })
+
+  const options = { ...f.options, request }
+  const candidate = await cloudflareGuidance('prepare', 'asyra-design', options)
+
+  assert.equal(candidate.deliveries[0].baseline.absent, true)
+  await cloudflareGuidance('check', 'asyra-design', options)
+  history = [{ id: 'failed-attempt', latest_stage: { status: 'failure' } }]
+  await assert.rejects(
+    cloudflareGuidance('check', 'asyra-design', options),
+    /history|deployment/i
+  )
+})

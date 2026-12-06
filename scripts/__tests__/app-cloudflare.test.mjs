@@ -297,3 +297,50 @@ test('direct project creation stops before POST without matching release guidanc
   )
   assert.deepEqual(calls, ['GET'])
 })
+
+test('BIM is an independently selectable static deployment artifact', () => {
+  assert.deepEqual(
+    DEPLOYMENT_APPS.find((app) => app.id === 'asyra-bim'),
+    {
+      id: 'asyra-bim',
+      project: 'asyra-bim',
+      root: 'apps/asyra-bim',
+      output: 'apps/asyra-bim/dist'
+    }
+  )
+})
+
+test('independent BIM artifact preparation needs no other App build', async (t) => {
+  const temporaryRoot = path.resolve(import.meta.dirname, '../../tmp')
+
+  await mkdir(temporaryRoot, { recursive: true })
+  const root = await mkdtemp(path.join(temporaryRoot, 'bim-artifact-'))
+
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(path.join(root, 'apps/asyra-bim/dist'), { recursive: true })
+  await mkdir(path.join(root, 'apps/asyra-bim/public'), { recursive: true })
+  await writeFile(
+    path.join(root, 'apps/asyra-bim/dist/index.html'),
+    '<html>BIM</html>'
+  )
+  await writeFile(
+    path.join(root, 'apps/asyra-bim/public/_headers'),
+    '/*\n  X-Content-Type-Options: nosniff\n'
+  )
+  await prepareApps({ root, sha: 'b'.repeat(40), apps: ['asyra-bim'] })
+  assert.equal(
+    await readFile(
+      path.join(root, 'tmp/cloudflare-apps/asyra-bim/index.html'),
+      'utf8'
+    ),
+    '<html>BIM</html>'
+  )
+  await assert.rejects(
+    readFile(path.join(root, 'tmp/cloudflare-apps/asyra-design/index.html')),
+    { code: 'ENOENT' }
+  )
+  await assert.rejects(
+    prepareApps({ root, sha: 'b'.repeat(40), apps: ['unknown'] }),
+    /Unknown deployment App/
+  )
+})

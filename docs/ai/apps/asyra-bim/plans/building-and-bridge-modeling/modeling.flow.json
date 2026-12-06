@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 330,
+  "revision": 331,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -305,7 +305,7 @@
           "conditions": [
             "Complete input and mesh preparation passes before one canonical transaction; maximum 10000 members and 2000000 triangles",
             "Task 9 duplicate/delete operate on the full selected set in one transaction; modifier selection is document-neutral and single-member properties never edit an arbitrary multi-selected member.",
-            "Task 8 follow-up: registered transient tool state arms one-shot default-member placement through public spatial rays and work-plane admission; complete one transaction then return to Select. Cancelled/incomplete gestures write nothing.",
+            "Task 8 follow-up: registered transient tool state arms one-shot click or drag-sized placement through public spatial rays and work-plane admission; complete one transaction then return to Select. Dragging a member in Select moves the selected set through plural Core property updates and retained initial positions. Empty-space and modifier drags use marquee. Pointer cancellation, Escape, replacement and disposal roll back incomplete gestures through the Framework transaction owner.",
             "Property completion patches one field against the latest member through the edit Feature; one completed field is one undo action. Duplicate/delete shortcuts invoke commands independently of DOM buttons.",
             "The shared ColorPicker brackets continuous live Fill writes in one command-owned transaction; selection replacement or disposal settles and retires that interaction."
           ],
@@ -399,7 +399,7 @@
             "Task 8 follow-up: a lifetime-owned camera UI subscription dirties the view cube, and the applied frame projects a constant-size cube/axes through Core. Tool state drives icons/cursor. Face and drag inputs use camera Features without document work. Demo buttons invoke the existing perspective camera action before fitting the newly loaded bounds, including same-demo reload; ordinary Fit preserves orientation.",
             "The view cube and axes share one Core-projected origin and scale. Axis endpoints stay fixed at 1.7 local units, with cube vertices at +/-0.7. Stems and markers use the same endpoints without radial placement or collision avoidance; cube faces can occlude axes. Text remains upright in screen space. No browser focus outline or focus ring. No independent axis inset.",
             "Solid Fill projects color and opacity through shared FillAttrs semantics without rebuilding geometry. Inspector omits redundant heading/name/action controls; fields are directly visible and drafts are not canonical state.",
-            "Default Select uses left-drag area selection (Shift/Ctrl/Meta additive). Middle drag orbits and Shift-middle pans independently of the active tool; camera gestures never create a selection rectangle.",
+            "Default Select drags hit members to move the selected set; empty-space left drag selects an area (Shift/Ctrl/Meta forces additive marquee). Middle drag orbits and Shift-middle pans independently of the active tool; camera gestures never create a selection rectangle.",
             "Close inspection supports millimetre members without a 20 cm dolly floor or 5 cm near clipping; logarithmic depth remains the provider responsibility.",
             "Demo hierarchy is canonical model-group Scene Tree containers. UI flattens expanded or searched branches into the existing bounded visible-row window; group collapse is transient. Leaf selection, modifier group selection and descendant framing use existing actions. Camera-only updates do not rebuild the tree. No canvas 3D badge.",
             "Changed prepared rows are ordered by retained material and geometry keys for spatial submission independently of canonical hierarchy order; camera-only frames neither sort members nor rebuild geometry. Existing detailed-model draw budgets remain unchanged."
@@ -491,7 +491,8 @@
           "conditions": [
             "Declared current source and normal modeling route",
             "Detailed facades, pinnacle fittings and nonelliptical pylon sections use the documented source/estimate boundary. Inspect multiple-scale images and enforce the measured 650/2000 draw envelopes with unchanged time and resource gates.",
-            "Author a detached Core document with canonical organizational groups and unchanged member data. Demo buttons dispose the old App UI/runtime, initialize the existing composition and load the document through storage admission. Selection, hover and history are session-local. Reset perspective and fit after load; settle old saves before new autosave."
+            "Author a detached Core document with canonical organizational groups and unchanged member data. Demo buttons dispose the old App UI/runtime, initialize the existing composition and load the document through storage admission. Selection, hover and history are session-local. Reset perspective and fit after load; settle old saves before new autosave.",
+            "The exposed podium underside has one geometric owner: base course below podium volume, and lower tower facade above the podium roof. Preserve the original exterior taper and omit hidden duplicate facade members; no depth bias or cover geometry."
           ],
           "bypasses": [
             "Unverified output cannot satisfy acceptance"

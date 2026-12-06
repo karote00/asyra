@@ -312,10 +312,13 @@ second render loop and no persistence dependency.
 ## One-shot tools and orientation control
 
 Column, beam, slab, wall-opening and round-pier icons arm placement with C/B/S/W/P.
-They do not mutate the model until a primary viewport click completes. Placement
+A click commits default dimensions. A drag previews dimensions in one canonical
+transaction and commits on pointer release. Placement
 uses the public spatial ray and the active view's work plane (ground XZ for
 perspective/top/bottom, target XY for front/back, target YZ for left/right).
-Existing default dimensions are editable afterward. Successful placement selects
+Drag dimensions follow the active plane: rectangular tools use its extents, beams
+use endpoints, walls use baseline length, and round piers use a center/radius.
+Dimensions outside that plane retain defaults and are editable afterward. Successful placement selects
 the member and returns to Select; Escape, pointer cancellation, blur or changing
 tools discards the incomplete action. Text fields and modifier shortcuts never
 arm creation. Each placement has one Undo entry and ordinary automatic storage.
@@ -478,3 +481,36 @@ geometry batching for grouped documents without changing tree order or doing
 preparation/sorting on camera-only frames.
 
 Group hover publishes the canonical organizational group identity. Feedback derives the union of retained descendant world bounds once per target/model change; camera updates only reproject that retained box. Empty or removed groups draw no box, and pointer leave clears hover.
+
+
+## Direct manipulation and exposed surfaces
+
+In Select, a primary drag beginning on a member moves the selected members, or
+selects and moves that member when it was not selected. A blank-space drag boxes
+members; Shift/Mod drag remains additive box selection. Movement retains initial
+positions only for the active gesture, publishes canonical pose updates through
+Core, reuses prepared geometry, and commits one Undo entry. Escape, blur, pointer
+cancellation and tool replacement roll back the active transaction. Render and
+feedback observe the resulting state, never a second gesture render loop.
+
+Hover plus Tab cycles unique element identities in the public raycast's depth
+order; click selects the highlighted identity. Pointer movement restarts normal
+nearest-hit selection. No category-specific picking priority is applied.
+Taipei tower-tier glass is currently one envelope per tier, with independent
+frames, rather than separately authored curtain-wall panes.
+
+The Taipei podium base course owns its exposed underside. The podium volume
+starts at the course top; the lower tower glass starts at the podium roof top,
+using the original tapered profile at that elevation. These exterior volumes
+must not duplicate exposed coplanar bottom faces. Source-space triangle coverage
+and multi-angle rendered samples verify this partition without depth bias.
+
+## Static deployment
+
+`bim-cloudflare.yml` builds, verifies and manually publishes only BIM;
+`app-cloudflare.yml` includes BIM in its existing all-App publication matrix.
+Both admit upstream main only, share the publication concurrency group, retain
+exact-source artifacts, and require frozen release guidance before mutation.
+A confirmed missing project or project with no deployment history represents an
+absent initial baseline; provider errors and existing unverified history do not.
+This is workflow support, not authorization to deploy or merge.

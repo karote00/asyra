@@ -1492,7 +1492,7 @@ test('production artifacts follow the selected runtime Apps and explicit verifie
   assert.deepEqual(
     classifyChanges(['.github/workflows/production-artifacts.yml'], manifests)
       .relationshipMap.productionApps,
-    ['asyra-sim', 'asyra-design', 'asyra-framework']
+    ['asyra-bim', 'asyra-sim', 'asyra-design', 'asyra-framework']
   )
   const workflow = fs.readFileSync(
     path.join(repositoryRoot, '.github/workflows/production-artifacts.yml'),

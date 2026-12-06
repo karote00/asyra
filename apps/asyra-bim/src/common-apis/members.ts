@@ -1,6 +1,7 @@
 import {
   startTransaction,
   endTransaction,
+  rollbackTransaction,
   runTransaction,
   EventTypes,
   type Core
@@ -48,6 +49,43 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
 
       editing = false
       endTransaction()
+    },
+
+    cancelEdit() {
+      if (!editing) {
+        return
+      }
+
+      editing = false
+      rollbackTransaction()
+    },
+
+    move(positions: ReadonlyMap<string, readonly [number, number, number]>) {
+      const updates = [...positions].map(([elementId, position]) => {
+        const previous = model.rows.get(elementId)
+
+        if (!previous) {
+          throw new Error('Member is no longer available')
+        }
+
+        const { name: _name, ...data } = admitMember({
+          ...previous.member,
+          position
+        })
+
+        return { elementId, values: { data } }
+      })
+
+      transaction(() => {
+        const result = core.updateElementProperties(updates, {
+          sharedDelivery: 'immediate',
+          history: { mode: 'replace-latest', key: 'model.move:positions' }
+        })
+
+        if (result.acceptedIds.length !== updates.length) {
+          throw new Error('Member movement rejected')
+        }
+      })
     },
 
     add(inputs: readonly Member[], replace = false): readonly string[] {

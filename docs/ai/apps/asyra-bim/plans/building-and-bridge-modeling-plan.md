@@ -1206,3 +1206,43 @@ groups, hover/leave, full document-session replacement, responsive layouts,
 landmark draw budgets, precision, durability and visual baselines. The hover
 screenshot was inspected. Production build passed; dependency audit passed with
 recorded transitive findings. No merge is authorized.
+
+## Direct modeling and deployment follow-up
+
+The 2026-12-06 user request authorizes drag creation, direct member movement,
+visible glass picking, removal of rotating podium surface conflicts, operation
+and BIM capability documentation, an independent BIM deployment workflow and
+inclusion in the all-Apps publication workflow. Push and exact-head CI follow-up
+are authorized; merging and executing production deployment are excluded.
+
+Owners: BIM Feature/commands interpret gestures and own one rollback-capable
+transaction; canonical state drives ordinary projection and durability. The
+navigation adapter only routes pointer input. Creation dimensions follow the
+work plane; movement retains initial positions and moves the selected set by a
+single shared delta. Empty-space drags remain marquee; modifier drags preserve
+additive marquee. Escape, pointer cancellation, tool replacement and disposal
+roll back an incomplete gesture. Completed gestures return creation to Select.
+Pose changes must reuse geometry and update only affected members.
+
+Picking uses the public Core spatial query and the actual displayed solid;
+geometry/model corrections belong to the first incorrect owner, never selection
+priorities or depth-bias patches. Glass identity and podium surfaces receive
+formal source-space and public-query regressions before correction. Existing
+millimetre camera access, free orbit, history, autosave and group behavior remain.
+Deployment reuses the static artifact registry, security headers, exact-source
+admission and release guidance. No new dependencies or environment upgrades.
+
+Execution order: reproduce geometry/picking and interaction failures, correct
+geometry/picking owner, implement gestures, integrate deployment, update user
+operations, then focused tests followed by integrated App, visual/performance,
+deployment contract/build checks and exact-head CI. Discovery is limited to
+these owners, their direct consumers and Design equivalents. No unrelated App
+refactor or expansion to IFC, MEP, structural analysis or a family editor.
+
+
+The follow-up retains the exterior profile while partitioning the podium/base
+and removing hidden facade members below its roof: Taipei now has 9,125 members.
+The earlier 9,385-member performance measurements above remain historical evidence.
+Direct creation/movement, cancellation, multi-selection history/reload, glass
+ray ownership and Tab cycling have permanent tests. The operation guide records
+the current per-tier glass-envelope boundary and missing full-BIM capabilities.

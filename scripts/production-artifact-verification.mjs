@@ -5,6 +5,7 @@ import { ARTIFACT_APPS } from './production-artifact-targets.mjs'
 
 // Verification owns build tasks and browser cases; public IDs belong to the artifact registry.
 const verification = {
+  'asyra-bim': { task: '@asyra/asyra-bim#build:asyra-bim', title: 'BIM' },
   'asyra-sim': {
     task: '@asyra/asyra-sim#react:build',
     title: 'Sim'
