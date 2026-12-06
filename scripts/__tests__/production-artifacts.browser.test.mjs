@@ -461,6 +461,7 @@ test(
     await page.locator('#create-column').click()
     await page.locator('#viewport').click()
     const editedCount = String(Number(bridgeCount) + 1)
+
     await expect(page.locator('#count')).toHaveText(editedCount)
     await page.locator('#undo').click()
     await expect(page.locator('#count')).toHaveText(bridgeCount)
