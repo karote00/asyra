@@ -1066,3 +1066,61 @@ batching to reduce these to 303/1737 without Renderer changes. M3 Max / Metal,
 uploads, geometry builds, model reads or document revisions. Permanent hardware
 and deterministic work-count gates retain the improvement. These measurements
 are source-specific and do not claim 80 FPS on every device.
+
+Task 7 correction - 2026-12-06. The user rejected the delivered landmark detail
+and supplied a rotation recording showing depth interference on terraces and
+facades. Earlier green gates did not establish visual acceptance. Replace that
+completion assessment with a bounded refinement: first prove separated surfaces
+retain occlusion while orbiting at landmark distances through the real Preset
+3D provider; correct the responsible depth projection owner without changing
+member positions to conceal the defect. The authorized scope includes Preset's
+3D driver and direct depth consumers/tests if that reproduction establishes a
+provider defect. Preserve camera orientation, picking, lighting defaults,
+canonical geometry, autosave and zero camera-triggered geometry work.
+
+Then refine the existing demos against ABRI design/construction drawings and
+finished-building photographs, including crown/spire, notched corners, tier
+cornices, ornaments and podium; compare bridge pylon sections, stays, deck and
+supports against the published engineering sections and completed-bridge views.
+The demos and geometry owner retain editable parameter data and strict admission.
+Do not replace absent geometry with textures or inflate counts for acceptance.
+Retain numeric, resource and performance limits unless measured evidence demands
+an explicitly reviewed contract revision. Detail review covers overall silhouette
+and close-ups from several orientations, followed by the complete existing App,
+geometry, affected Preset, type/build/lint/naming and hardware frame gates. Push
+only the completed validated correction, resolve CI, leave PR 417 unmerged.
+
+Correction execution review: `geometry` adds notched-prism and profile-loft
+admission/preparation with closed-volume and rejection tests. `demos` consumes
+these ordinary semantic members for recessed facades and the four contiguous
+pylon pieces; parameter controls remain explicitly reconstructed. `projection`
+retains camera-only updates and extends close inspection down to millimetre parts.
+A separate `depth` owner records the Preset provider's logarithmic-depth correction
+and its normal-App GPU occlusion proof; the original Render resolution owner is
+unchanged. The real detailed Taipei storage regression failed with quota exceeded,
+so the same `storage` owner now deduplicates immutable geometry only in the detached
+serialization envelope, with strict table/expanded-budget admission and existing
+v1/v2 load migration. Canonical properties and the ordered acknowledgement queue
+are unchanged. These necessary direct-consumer corrections stay in Task 7.
+
+The detailed workload increased Taipei draws from 303 to 535 while measured p95
+remained 17.2 ms and camera work stayed zero. Cross-role family scheduling removes
+22 unnecessary draws without altering geometry. Review accepts a 650-draw fixture
+envelope for the larger authored workload, retaining the existing 35 ms hardware
+frame and all resource/edit budgets. Do not reduce visible detail to preserve the
+old smaller fixture's draw count. Final visual and complete integration gates
+remain pending until the current source is reviewed.
+
+Correction verification - 2026-12-06: the final source passed 85 App unit,
+62 browser, 26 geometry and 472 related Framework cases. The outer App verifier
+now allows the existing 300-second Playwright watchdog to emit its report;
+the previous 180-second wrapper interrupted the expanded suite during its final
+responsive cases. Per-case and browser global limits remain unchanged.
+Build, naming, lint and generated documentation checks passed. The dependency
+audit passed with recorded transitive findings. Reviewed all six visual baselines
+and close-up facade, ornament, pinnacle, entrance, pylon, deck, anchor and pier
+captures. Confirmed both demos and pole-crossing orbit in the user-visible app,
+then left Taipei 101 loaded. Final workload: 9385/6921 members, 535/1758 draws,
+17.5/17.6 ms hardware p95 with no camera geometry/upload/document work.
+Flow integration records agent review; owner review and remote CI remain separate.
+Do not merge or close the broader modeling roadmap.

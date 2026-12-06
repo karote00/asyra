@@ -26,6 +26,7 @@ const store = require(
 )
 const scopes = {
   renderer: [],
+  depth: ['separated surfaces', 'millimetre members'],
   commands: [
     'direct properties',
     'one-shot creation',
@@ -44,7 +45,8 @@ const scopes = {
     'viewport picking',
     'navigation',
     'editor selection',
-    'declared model capacity'
+    'declared model capacity',
+    'detailed document fits'
   ],
   storage: [
     'direct properties',
@@ -54,9 +56,14 @@ const scopes = {
     'captured saves',
     'autosave',
     'camera work budget',
-    'declared model capacity'
+    'declared model capacity',
+    'detailed document fits'
   ],
-  demos: ['camera work budget'],
+  demos: [
+    'camera work budget',
+    'engineering reconstruction detail review',
+    'detailed document fits'
+  ],
   visual: [
     'view cube',
     'direct properties',
@@ -109,6 +116,11 @@ const fingerprint = () => {
     'packages/preset/src/spatial/three-engine.ts',
     'packages/preset/src/spatial/transmission-capture.ts',
     'packages/preset/src/__tests__/spatial-engine.test.ts',
+    'packages/preset/src/__tests__/spatial-camera.test.ts',
+    'packages/preset/src/__tests__/opaque-frame.test.ts',
+    'packages/preset/src/__tests__/shadow-frame.test.ts',
+    'packages/preset/src/__tests__/transmission-capture.test.ts',
+
     'packages/preset/src/__tests__/spatial-query.test.ts',
     'packages/preset/src/spatial/spatial-layer.ts',
     'packages/preset/src/__tests__/spatial-layer.test.ts',
@@ -170,6 +182,11 @@ const frameworkChecks = [
     directory: 'packages/preset',
     files: [
       'src/__tests__/spatial-engine.test.ts',
+      'src/__tests__/spatial-camera.test.ts',
+      'src/__tests__/opaque-frame.test.ts',
+      'src/__tests__/shadow-frame.test.ts',
+      'src/__tests__/transmission-capture.test.ts',
+
       'src/__tests__/spatial-query.test.ts',
       'src/__tests__/spatial-graphics.test.ts',
       'src/__tests__/spatial-layer.test.ts',
@@ -249,7 +266,8 @@ const browser = spawnSync(
     'test',
     '--reporter=json'
   ],
-  { cwd: app, encoding: 'utf8', timeout: 180000, maxBuffer: 16 * 1024 * 1024 }
+  // Let Playwright's 300 s global watchdog finish and emit its structured report.
+  { cwd: app, encoding: 'utf8', timeout: 330000, maxBuffer: 16 * 1024 * 1024 }
 )
 
 fs.writeFileSync(browserPath, browser.stdout ?? '')

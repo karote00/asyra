@@ -1,3 +1,8 @@
+import {
+  profileResolution,
+  type ProfileLoft
+} from '../geometry/profile-loft.js'
+import { notchedSection } from '../geometry/notched-prism.js'
 import { admitFill, solidFill, type SolidFill } from './fill.js'
 import {
   admitWallOpenings,
@@ -12,11 +17,20 @@ export const MemberKeys = Object.freeze({
   property: 'model-member-data',
   slot: 'memberData',
   feature: 'model-member-commands',
-  version: '2.0.0',
+  version: '3.0.0',
   storage: 'building-model.document.v1'
 })
 
 export type Geometry =
+  | {
+      readonly kind: 'notched-prism'
+      readonly width: number
+      readonly depth: number
+      readonly height: number
+      readonly topWidth: number
+      readonly topDepth: number
+      readonly cornerRatio: number
+    }
   | {
       readonly kind: 'prism'
       readonly width: number
@@ -58,6 +72,7 @@ export type Geometry =
       readonly openings: readonly Opening[]
     }
   | ({ readonly kind: 'loft' } & EllipticLoft)
+  | ({ readonly kind: 'profile-loft' } & ProfileLoft)
 export interface MemberData {
   readonly role: string
   readonly geometry: Geometry
@@ -91,6 +106,7 @@ export function admitGeometry(value: unknown): Geometry {
   }
 
   switch (value.kind) {
+    case 'notched-prism':
     case 'prism':
     case 'skew-prism':
       fields(value, [
@@ -100,10 +116,15 @@ export function admitGeometry(value: unknown): Geometry {
         'height',
         'topWidth',
         'topDepth',
+        ...(value.kind === 'notched-prism' ? ['cornerRatio'] : []),
         ...(value.kind === 'skew-prism'
           ? ['offsetX', 'offsetZ', 'sectionInset']
           : [])
       ])
+      if (value.kind === 'notched-prism') {
+        notchedSection(value.cornerRatio as number)
+      }
+
       if (
         value.kind === 'skew-prism' &&
         ![value.offsetX, value.offsetZ].every(
@@ -163,6 +184,7 @@ export function admitGeometry(value: unknown): Geometry {
         value.openings as readonly Opening[]
       )
       break
+    case 'profile-loft':
     case 'loft':
       fields(value, [
         'kind',
@@ -171,9 +193,15 @@ export function admitGeometry(value: unknown): Geometry {
         'centerZ',
         'radiusX',
         'radiusZ',
-        'tolerance'
+        'tolerance',
+        ...(value.kind === 'profile-loft' ? ['profile'] : [])
       ])
-      loftResolution(value as unknown as EllipticLoft)
+      if (value.kind === 'profile-loft') {
+        profileResolution(value as unknown as ProfileLoft)
+      } else {
+        loftResolution(value as unknown as EllipticLoft)
+      }
+
       break
     default:
       throw new Error('Unsupported semantic geometry kind')

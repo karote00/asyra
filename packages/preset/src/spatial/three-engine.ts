@@ -105,7 +105,11 @@ export interface EnginePlatform {
 }
 
 const createDefaultDriver = (): GraphicsDriver => {
-  const driver = new THREE.WebGLRenderer({ antialias: true, alpha: false })
+  const driver = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: false,
+    logarithmicDepthBuffer: true
+  })
 
   driver.toneMapping = THREE.ACESFilmicToneMapping
   driver.shadowMap.enabled = true

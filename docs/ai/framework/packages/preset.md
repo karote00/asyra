@@ -572,3 +572,14 @@ polar limits, retaining target and radius through both world poles. Supplying
 explicit polar limits retains upright spherical orbit. Pan, dolly, bounds fitting,
 projection and the spatial renderer consume the same admitted orientation.
 Orientation-only publications invalidate camera state, never scene geometry.
+
+### Spatial depth precision
+
+The default Three.js driver enables logarithmic depth for perspective scenes,
+so separated small surfaces retain their occlusion at building-scale distances.
+This is provider initialization policy, not a camera-triggered geometry update.
+Apps retain near/far and inspection-distance policy through the camera contract.
+Depth replay copies the existing stored values; it must not reinterpret them as
+linear perspective depth. Orthographic behavior is unchanged. The BIM normal-App
+GPU depth regression covers separated panels and millimetre inspection; the
+spatial/optical suites retain shared provider coverage.

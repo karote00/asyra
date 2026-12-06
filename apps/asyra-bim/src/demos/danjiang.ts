@@ -1,5 +1,5 @@
 import { admitMember, type Member } from '../domain/member.js'
-import { cubicValue } from '../geometry/loft.js'
+import { sculptedPylon, pylonAnchor } from './pylon.js'
 import { assembleMembers, block, member, between, beam } from './members.js'
 
 const concrete = 0xd8d8cf,
@@ -33,39 +33,8 @@ export function bridgeSection(x: number): {
 /** Reconstructed section contours; the published tower elevation is -11.4 to +200 m. */
 export function danjiangBridge(): readonly Member[] {
   const out: Member[] = []
-  const join = 83.4 / 211.4
-  const radiusX = [7, 4, 2, 0.85] as const
-  const radiusZ = [5.2, 4, 2, 0.65] as const
-  const u = 1 - join
-  const centreControl =
-    (cubicValue(radiusX, join) - 25 * u ** 3 - 9 * u * join ** 2) /
-    (3 * u ** 2 * join)
-  const centreX = [25, centreControl, 3, 0] as const
 
-  for (const sign of [-1, 1]) {
-    out.push(
-      member(
-        `Sculpted mast - longitudinal branch ${sign}`,
-        'tower-leg',
-        {
-          kind: 'loft',
-          height: 211.4,
-          centerX: centreX.map((v) => sign * v) as [
-            number,
-            number,
-            number,
-            number
-          ],
-          centerZ: [0, 0, 0, 0],
-          radiusX,
-          radiusZ,
-          tolerance: 0.02
-        },
-        [0, -11.4, 0],
-        concrete
-      )
-    )
-  }
+  sculptedPylon(out)
 
   out.push(
     member(
@@ -236,6 +205,24 @@ export function danjiangBridge(): readonly Member[] {
           'railing-post'
         )
       )
+      for (let spacing = 1; spacing < 4; spacing++) {
+        const station = x + spacing,
+          z = side * (outer(station) - 0.15),
+          base = bridgeSection(station).elevation
+
+        out.push(
+          beam(
+            `${label} - baluster ${spacing}`,
+            [station, base + 0.18, z],
+            [station, base + 1.2, z],
+            0.035,
+            0.035,
+            white,
+            'railing-baluster'
+          )
+        )
+      }
+
       if ((x + 600) % 12 === 0) {
         for (const lane of [4.1, 7.6, 11.1]) {
           strip(
@@ -313,10 +300,6 @@ export function danjiangBridge(): readonly Member[] {
     for (let i = 1; i <= count; i++) {
       const x = direction * (32 + ((last - 32) * (i - 1)) / (count - 1))
       const y = 82 + (108 * (i - 1)) / (count - 1)
-      const t = (y + 11.4) / 211.4
-      const rx = cubicValue(radiusX, t),
-        rz = cubicValue(radiusZ, t)
-      const centre = cubicValue(centreX, t)
 
       for (const side of [-1, 1]) {
         const deckAnchor = [
@@ -324,11 +307,7 @@ export function danjiangBridge(): readonly Member[] {
           bridgeSection(x).elevation + 0.7,
           side * (outer(x) - 6.1)
         ] as const
-        const towerAnchor = [
-          direction * (centre + rx * 0.7),
-          y,
-          side * rz * Math.sqrt(1 - 0.7 ** 2)
-        ] as const
+        const towerAnchor = pylonAnchor(y, direction, side)
 
         out.push(
           between(
@@ -338,6 +317,45 @@ export function danjiangBridge(): readonly Member[] {
             0.14,
             white,
             'stay'
+          )
+        )
+        for (const longitudinal of [-0.48, 0.48]) {
+          for (const transverse of [-0.34, 0.34]) {
+            out.push(
+              member(
+                `${title} - anchor bolt ${i} ${side} ${longitudinal} ${transverse}`,
+                'anchor-bolt',
+                {
+                  kind: 'round',
+                  radius: 0.045,
+                  topRadius: 0.045,
+                  height: 0.12,
+                  tolerance: 0.0001
+                },
+                [
+                  x + longitudinal,
+                  bridgeSection(x).elevation + 0.7,
+                  deckAnchor[2] + transverse
+                ],
+                steel
+              )
+            )
+          }
+        }
+
+        out.push(
+          between(
+            `${title} - tower socket ${i} ${side}`,
+            towerAnchor,
+            towerAnchor.map(
+              (v, axis) =>
+                v +
+                (deckAnchor[axis] - v) /
+                  Math.hypot(...deckAnchor.map((n, j) => n - towerAnchor[j]))
+            ) as [number, number, number],
+            0.22,
+            steel,
+            'tower-socket'
           )
         )
         const length = Math.hypot(

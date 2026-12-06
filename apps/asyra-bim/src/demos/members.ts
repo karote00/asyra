@@ -152,7 +152,7 @@ export function assembleMembers(members: readonly Member[]): readonly Member[] {
       .map((value, index) => ({
         value,
         index,
-        family: JSON.stringify([value.role, value.fill, value.geometry])
+        family: JSON.stringify([value.fill, value.geometry])
       }))
       .sort((a, b) => {
         if (a.family < b.family) {

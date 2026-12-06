@@ -95,7 +95,7 @@ export async function startModel(
     position: [18, 14, 22],
     target: [0, 2, 0],
     fov: 40,
-    near: 0.05,
+    near: 0.00001,
     far: 10000
   })
   const layer = new SpatialLayer(() => feedback.refresh(false))
@@ -502,7 +502,7 @@ export async function startModel(
           camera = dollySpatialCamera(
             camera,
             Math.max(
-              0.2,
+              0.0001,
               Math.min(20000, spatialCameraDistance(camera) * factor)
             )
           )

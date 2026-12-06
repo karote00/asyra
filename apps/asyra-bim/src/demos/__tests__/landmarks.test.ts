@@ -53,7 +53,7 @@ describe('attributed editable landmark reconstruction', () => {
     expect(legs).toHaveLength(2)
     for (const leg of legs) {
       expect(leg.position[1]).toBe(-11.4)
-      expect(leg.geometry.height).toBe(211.4)
+      expect(leg.geometry.height).toBe(83.4)
     }
   })
   it.each([
@@ -177,16 +177,15 @@ it('retains all published Taipei elevation intervals and the bridge split-plan e
   }
 
   for (const leg of danjiangBridge().filter((m) => m.role === 'tower-leg')) {
-    if (leg.geometry.kind !== 'loft') {
-      throw new Error('Expected analytic tower loft')
+    if (leg.geometry.kind !== 'profile-loft') {
+      throw new Error('Expected authored tower section')
     }
 
-    const t = (72 + 11.4) / 211.4
-
     expect(
-      Math.abs(cubicValue(leg.geometry.centerX, t)) -
-        cubicValue(leg.geometry.radiusX, t)
+      Math.abs(cubicValue(leg.geometry.centerX, 1)) -
+        cubicValue(leg.geometry.radiusX, 1)
     ).toBeCloseTo(0, 8)
+    expect(leg.position[1] + leg.geometry.height).toBeCloseTo(72, 8)
   }
 
   const building = taipei101()
@@ -241,4 +240,60 @@ it('joins neighbouring deck sections on the same world-space station polygon', (
 
   expect(endVertices(0)).toHaveLength(4)
   expect(endVertices(0)).toEqual(endVertices(4))
+})
+
+it('authors recessed double-step facades, mast galleries and six podium levels', () => {
+  const model = taipei101()
+  const tiers = model.filter((m) => /^Tier [1-8] - estimated$/.test(m.name))
+
+  expect(tiers.every((m) => m.geometry.kind === 'notched-prism')).toBe(true)
+  expect(model.some((m) => m.role === 'spire-gallery')).toBe(true)
+  expect(model.some((m) => m.role === 'spire-fin')).toBe(true)
+  expect(model.some((m) => m.role === 'crown-brace')).toBe(true)
+  expect(
+    model
+      .filter((m) => m.role === 'podium-window')
+      .some((m) => m.name.includes('floor 6'))
+  ).toBe(true)
+})
+
+it('uses the bridge drawing nonelliptical sections with a joined upper mast', () => {
+  const members = danjiangBridge()
+  const upper = members.filter((m) => m.role === 'tower-shaft')
+
+  expect(upper).toHaveLength(2)
+  for (const part of upper) {
+    expect(part.geometry.kind).toBe('profile-loft')
+    expect(part.position[1]).toBe(72)
+    expect(part.position[1] + part.geometry.height).toBe(200)
+  }
+
+  expect(members.some((m) => m.role === 'anchor-bolt')).toBe(true)
+  expect(members.some((m) => m.role === 'railing-baluster')).toBe(true)
+})
+
+it('schedules identical render families together across semantic roles without changing members', async () => {
+  const { assembleMembers, block } = await import('../members.js')
+  const a = block('One', 1, 1, 1, [0, 0, 0], 0xffffff, 'a')
+  const b = block('Two', 2, 1, 1, [0, 0, 0], 0xffffff, 'b')
+  const c = block('Three', 1, 1, 1, [0, 0, 0], 0xffffff, 'c')
+  const scheduled = assembleMembers([a, b, c])
+
+  expect(Math.abs(scheduled.indexOf(a) - scheduled.indexOf(c))).toBe(1)
+  expect(new Set(scheduled)).toEqual(new Set([a, b, c]))
+})
+
+it('bounds close-up scrollwork chord error to a quarter millimetre', () => {
+  const rings = taipei101().filter(
+    (m) => m.name.includes('cloud medallion') && m.geometry.kind === 'ring'
+  )
+
+  expect(rings.length).toBeGreaterThan(0)
+  for (const ring of rings) {
+    if (ring.geometry.kind !== 'ring') {
+      throw new Error('Missing ring geometry')
+    }
+
+    expect(ring.geometry.tolerance).toBeLessThanOrEqual(0.00025)
+  }
 })

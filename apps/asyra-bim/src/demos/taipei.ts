@@ -1,3 +1,6 @@
+import { cloudMedallion } from './ornaments.js'
+import { steppedFacade } from './facade.js'
+import { pinnacle } from './crown.js'
 import { admitMember, type Member } from '../domain/member.js'
 import {
   assembleMembers,
@@ -10,7 +13,6 @@ import {
 
 const glass = 0x527e82,
   frame = 0x93aaa7,
-  recess = 0x355c62,
   stone = 0xb8bcb3
 
 /** ABRI Figure 3.3c: level 1 datum, 84 standard 4.2 m intervals, RF 448 m. */
@@ -51,83 +53,10 @@ export function taipei101(): readonly Member[] {
   const out: Member[] = []
 
   const facade = (
-    name: string,
-    y: number,
-    height: number,
-    bottom: number,
-    top: number,
-    levels: readonly number[],
-    role = 'envelope'
-  ) => {
-    out.push(
-      block(name, bottom, height, bottom, [0, y, 0], glass, role, top, top)
-    )
-
-    const radius = (level: number) =>
-      (bottom + ((top - bottom) * (level - y)) / height) / 2
-
-    for (let face = 0; face < 4; face++) {
-      for (let column = 0; column <= 24; column++) {
-        const ratio = column / 24 - 0.5
-
-        out.push(
-          beam(
-            `${name} - face ${face + 1} mullion ${column + 1}`,
-            facePoint(face, ratio * bottom, y, bottom / 2 + 0.07),
-            facePoint(face, ratio * top, y + height, top / 2 + 0.07),
-            column % 6 === 0 ? 0.22 : 0.09,
-            0.12,
-            frame,
-            'mullion'
-          )
-        )
-      }
-
-      levels.forEach((level, index) => {
-        const next = levels[index + 1] ?? y + height
-
-        for (let division = 0; division < 3; division++) {
-          const station = level + ((next - level) * division) / 3
-
-          if (station >= y + height - 0.01) {
-            continue
-          }
-
-          const r = radius(station)
-
-          out.push(
-            beam(
-              `${name} - face ${face + 1} level ${index + 1} transom ${division + 1}`,
-              facePoint(face, -r, station, r + 0.09),
-              facePoint(face, r, station, r + 0.09),
-              division === 0 ? 0.24 : 0.075,
-              0.15,
-              division === 0 ? frame : recess,
-              division === 0 ? 'floor-band' : 'transom'
-            )
-          )
-        }
-      })
-      for (const side of [-1, 1]) {
-        out.push(
-          beam(
-            `${name} - corner pier ${face} ${side}`,
-            facePoint(face, side * (bottom / 2 - 0.45), y, bottom / 2 + 0.22),
-            facePoint(
-              face,
-              side * (top / 2 - 0.45),
-              y + height,
-              top / 2 + 0.22
-            ),
-            0.55,
-            0.48,
-            frame,
-            'corner-pier'
-          )
-        )
-      }
-    }
-  }
+    ...args: Parameters<typeof steppedFacade> extends [Member[], ...infer P]
+      ? P
+      : never
+  ) => steppedFacade(out, ...args)
 
   facade(
     'Lower tower - estimated envelope',
@@ -139,7 +68,7 @@ export function taipei101(): readonly Member[] {
   )
   for (let face = 0; face < 4; face++) {
     for (const side of [-1, 1]) {
-      for (const inset of [2.2, 5.5]) {
+      for (const inset of [7.5, 10.5]) {
         const base = (60.8 + ((45.6 - 60.8) * 25.2) / 117.6) / 2
         const top = (60.8 + ((45.6 - 60.8) * 79.8) / 117.6) / 2
 
@@ -171,55 +100,46 @@ export function taipei101(): readonly Member[] {
     )
     for (let ledge = 0; ledge < 3; ledge++) {
       out.push(
-        block(
+        member(
           `Tier ${tier + 1} - cornice course ${ledge + 1}`,
-          54.2 + ledge * 0.5,
-          0.24,
-          54.2 + ledge * 0.5,
+          'cornice',
+          {
+            kind: 'notched-prism',
+            width: 54.2 + ledge * 0.5,
+            depth: 54.2 + ledge * 0.5,
+            topWidth: 54.2 + ledge * 0.5,
+            topDepth: 54.2 + ledge * 0.5,
+            height: 0.24,
+            cornerRatio: 0.045
+          },
           [0, y + 32.7 + ledge * 0.3, 0],
-          frame,
-          'cornice'
+          frame
         )
       )
     }
 
     for (let face = 0; face < 4; face++) {
+      cloudMedallion(
+        out,
+        `Tier ${tier + 1} - cloud medallion ${face}`,
+        face,
+        y + 31,
+        27.2
+      )
       for (const side of [-1, 1]) {
-        // Original reconstruction of the projecting corner cloud brackets.
-        const points = [
-          [0, 0],
-          [0.1, 1.1],
-          [0.65, 1.6],
-          [1.45, 1.55],
-          [1.9, 1.05],
-          [1.6, 0.55],
-          [1.05, 0.6]
-        ]
+        const u = side * 22.1
 
-        points.slice(1).forEach((point, index) => {
-          const previous = points[index]
-
-          out.push(
-            between(
-              `Tier ${tier + 1} - cloud bracket ${face} ${side} ${index}`,
-              facePoint(
-                face,
-                side * (25.7 + previous[0]),
-                y + 30.2 + previous[1],
-                27.1
-              ),
-              facePoint(
-                face,
-                side * (25.7 + point[0]),
-                y + 30.2 + point[1],
-                27.1
-              ),
-              0.24,
-              frame,
-              'ornament'
-            )
+        out.push(
+          beam(
+            `Tier ${tier + 1} - corner bracket ${face} ${side}`,
+            facePoint(face, u, y + 29.8, 27),
+            facePoint(face, u, y + 32.5, 27.5),
+            0.5,
+            0.55,
+            frame,
+            'ornament'
           )
-        })
+        )
       }
     }
   }
@@ -259,54 +179,41 @@ export function taipei101(): readonly Member[] {
     [448, 16]
   ]) {
     out.push(
-      block(
+      member(
         `Crown - cornice at ${level} m`,
-        width,
-        0.5,
-        width,
+        'cornice',
+        {
+          kind: 'notched-prism',
+          width,
+          depth: width,
+          height: 0.5,
+          topWidth: width,
+          topDepth: width,
+          cornerRatio: 0.045
+        },
         [0, level, 0],
-        frame,
-        'cornice'
+        frame
       )
     )
   }
 
-  // The roof-to-tip 60 m assembly is articulated instead of one oversized cone.
-  for (const [index, [y, height, radius, topRadius]] of [
-    [448, 13, 4.8, 3.8],
-    [461, 14, 3.8, 2.2],
-    [475, 19, 2.2, 0.75],
-    [494, 14, 0.75, 0.04]
-  ].entries()) {
-    out.push(
-      member(
-        `Spire - section ${index + 1}`,
-        index === 3 ? 'spire' : 'spire-shaft',
-        { kind: 'round', height, radius, topRadius, tolerance: 0.001 },
-        [0, y, 0],
-        frame
-      )
-    )
-    for (let ring = 0; ring < height; ring += 2) {
-      const r = radius + ((topRadius - radius) * ring) / height
-
+  for (let face = 0; face < 4; face++) {
+    for (const side of [-1, 1]) {
       out.push(
-        member(
-          `Spire - collar ${index} ${ring}`,
-          'spire-collar',
-          {
-            kind: 'round',
-            height: 0.13,
-            radius: r + 0.15,
-            topRadius: r + 0.15,
-            tolerance: 0.001
-          },
-          [0, y + ring, 0],
-          recess
+        beam(
+          `Crown - exposed brace ${face} ${side}`,
+          facePoint(face, side * 12, 407.85, 12.2),
+          facePoint(face, side * 7, 414.6, 10.2),
+          0.42,
+          0.42,
+          frame,
+          'crown-brace'
         )
       )
     }
   }
+
+  pinnacle(out)
 
   // Four facade coins with an open square centre, authored as editable members.
   for (let face = 0; face < 4; face++) {
@@ -373,14 +280,14 @@ export function taipei101(): readonly Member[] {
   out.push(
     block('Mall podium - estimated', 116, 25.2, 94, [0, 0, 0], stone, 'podium')
   )
-  for (let floor = 0; floor <= 4; floor++) {
+  for (let floor = 0; floor <= 6; floor++) {
     out.push(
       block(
         `Podium - horizontal course ${floor}`,
         117,
         0.45,
         95,
-        [0, floor * 6.3, 0],
+        [0, floor * 4.2, 0],
         frame,
         'podium-cornice'
       )
@@ -395,14 +302,14 @@ export function taipei101(): readonly Member[] {
     for (let bay = 0; bay < bays; bay++) {
       const u = (bay - (bays - 1) / 2) * 3.8
 
-      for (let floor = 0; floor < 4; floor++) {
-        const base = facePoint(face, u, floor * 6.3 + 0.6, distance)
+      for (let floor = 0; floor < 6; floor++) {
+        const base = facePoint(face, u, floor * 4.2 + 0.6, distance)
 
         out.push(
           block(
             `Podium - face ${face} bay ${bay} floor ${floor + 1}`,
             face % 2 === 0 ? 2.9 : 0.12,
-            5.1,
+            3.1,
             face % 2 === 0 ? 0.12 : 2.9,
             base,
             glass,
@@ -424,6 +331,45 @@ export function taipei101(): readonly Member[] {
       )
     }
 
+    for (const side of [-1, 1]) {
+      out.push(
+        beam(
+          `Entrance ${face} - portal jamb ${side}`,
+          facePoint(face, side * 7.5, 0.6, distance + 0.35),
+          facePoint(face, side * 7.5, 7.2, distance + 0.35),
+          0.65,
+          0.65,
+          stone,
+          'entrance-frame'
+        )
+      )
+    }
+
+    for (let door = -3; door <= 3; door++) {
+      out.push(
+        beam(
+          `Entrance ${face} - door stile ${door}`,
+          facePoint(face, door * 1.7, 0.6, distance + 0.2),
+          facePoint(face, door * 1.7, 4, distance + 0.2),
+          0.075,
+          0.1,
+          frame,
+          'entrance-frame'
+        )
+      )
+    }
+
+    out.push(
+      beam(
+        `Entrance ${face} - door transom`,
+        facePoint(face, -6, 4, distance + 0.2),
+        facePoint(face, 6, 4, distance + 0.2),
+        0.12,
+        0.1,
+        frame,
+        'entrance-frame'
+      )
+    )
     for (let step = 0; step < 6; step++) {
       const distanceToFace = distance + 0.7 + step * 0.4
 

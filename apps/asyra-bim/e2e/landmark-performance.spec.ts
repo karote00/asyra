@@ -75,7 +75,7 @@ for (const demo of ['taipei', 'bridge']) {
     expect(result.builds).toBe(0)
     expect(result.reads).toBe(0)
     expect(result.revisions).toBe(0)
-    expect(result.drawsPerFrame).toBeLessThan(demo === 'taipei' ? 450 : 2000)
+    expect(result.drawsPerFrame).toBeLessThan(demo === 'taipei' ? 650 : 2000)
     if (process.env.MODEL_HARDWARE_RENDER === '1') {
       expect(result.renderer).not.toMatch(/SwiftShader|Software/i)
       expect(result.p95).toBeLessThan(35)

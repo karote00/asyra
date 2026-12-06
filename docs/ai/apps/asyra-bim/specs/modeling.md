@@ -396,3 +396,52 @@ Strictly smaller positive inner radius leaves the centre genuinely open. Its
 sides use analytic normals and its rims remain flat; the periodic seam reuses
 the first angular station exactly. Coin ornaments use rings instead of joined
 short cylinders, removing visible facet seams and redundant editable segments.
+
+## Detailed landmark correction and depth range
+
+The initial landmark delivery did not meet visual acceptance. The correction
+uses ABRI Figure 9.1 and finished exterior photographs for the pinnacle assembly,
+and Highway Engineering Figure 4.8 for the bridge's nonelliptical tower sections.
+The source document distinguishes dimensional evidence from inferred cladding,
+ornament and section proportions. Counts alone never establish visual acceptance.
+
+A `notched-prism` owns a closed double-setback section with a finite corner ratio
+strictly between zero and one quarter. A `profile-loft` owns a bounded explicit
+radial counterclockwise section and cubic centre/radius controls. Admission rejects
+crossing, repeated-winding, collapsed or over-budget profiles. The producer owns
+closed caps, normals and the longitudinal/mixed interpolation error bound; the
+profile polygon itself is authored data, not a claim of exact surveyed curvature.
+These are ordinary editable App geometry variants with unchanged Core identity,
+command, projection and picking routes. Pylon pieces meet at EL 72 with matching
+section boundaries and tangents; the upper halves meet without intersecting
+elliptical volumes. Repeated render families are scheduled by geometry and Fill,
+not semantic role, without changing any member's data.
+
+The Preset 3D provider uses logarithmic depth for its full perspective range.
+Separated visible surfaces must keep their physical occlusion during navigation;
+geometry offsets, forced draw order and hidden overlays may not conceal precision
+failure. Orthographic depth and depth-texture replay retain their existing owners.
+BIM permits a 0.1 mm minimum target distance and a 0.01 mm near plane for inspection
+of millimetre members. This is a camera range, not an extension of the 1 mm minimum
+authored dimension. Camera updates still rebuild/upload/save nothing.
+
+Document v3 stores a geometry table in the serialization envelope. Each property
+refers to one admitted table entry; canonical Core properties remain complete
+member values. Export and autosave share this serialization owner. Admission
+validates references and the expanded document budget before Core load, and
+preserves v1/v2 migration in that existing load-only boundary. No live mutable
+document copy or new persistence queue is introduced. Both detailed models must
+save and reopen inside the browser's real storage quota.
+
+Measured detail refinement on M3 Max / ANGLE Metal at 1440x960, DPR 1 (App buffer
+resolution 2) produced 9385/6921 members, 535/1758 draws, and 17.5/17.6 ms p95
+frame completion over 24 frames after six warmups. Geometry builds, uploads,
+canonical reads and document revisions remain zero during orbit. The Taipei
+fixture's draw envelope is 650 for the additional authored sections; the bridge
+remains 2000. The hardware p95 limit remains 35 ms and all existing document,
+triangle, preparation and edit limits remain unchanged. This changes the bounded
+fixture workload, not the correctness or camera-work obligations, and does not
+claim a refresh rate above the measured display cadence.
+
+Close-up cloud-scroll rings use a 0.2 mm chord-error bound; this controls mesh
+approximation, not the accuracy of their photograph-derived proportions.

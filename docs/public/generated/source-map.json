@@ -118,7 +118,7 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "06d20b08e0684d28dfae20ff18d5693232baf4ee49f529c070f291c1bce6242e"
+          "sha256": "e7eddfcd078ba31445bca727fe5884b95a47cf239ff81c682a55b1458b7c112d"
         }
       ]
     },
@@ -630,7 +630,7 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "06d20b08e0684d28dfae20ff18d5693232baf4ee49f529c070f291c1bce6242e"
+          "sha256": "e7eddfcd078ba31445bca727fe5884b95a47cf239ff81c682a55b1458b7c112d"
         },
         {
           "path": "docs/ai/framework/specs/preset-3d-foundation.md",
@@ -756,7 +756,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "06d20b08e0684d28dfae20ff18d5693232baf4ee49f529c070f291c1bce6242e"
+          "sha256": "e7eddfcd078ba31445bca727fe5884b95a47cf239ff81c682a55b1458b7c112d"
         },
         {
           "path": "packages/preset/package.json",

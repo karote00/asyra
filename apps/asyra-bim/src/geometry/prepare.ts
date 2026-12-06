@@ -1,3 +1,5 @@
+import { profileLoft } from './profile-loft.js'
+import { notchedPrism } from './notched-prism.js'
 import { annularMember } from './ring.js'
 import { readSpatialDescriptor } from '@asyra/preset/spatial-contract'
 import { ellipticLoft } from './loft.js'
@@ -130,6 +132,15 @@ export class GeometryPreparation {
 
   private build(g: Geometry): SolidMesh {
     switch (g.kind) {
+      case 'notched-prism':
+        return notchedPrism(
+          g.width,
+          g.depth,
+          g.height,
+          g.topWidth,
+          g.topDepth,
+          g.cornerRatio
+        )
       case 'prism':
         return taperedPrism(g.width, g.depth, g.height, g.topWidth, g.topDepth)
       case 'skew-prism':
@@ -149,6 +160,8 @@ export class GeometryPreparation {
         return roundMember(g.radius, g.height, g.tolerance, g.topRadius)
       case 'wall':
         return wallWithOpenings(g.width, g.height, g.thickness, g.openings).mesh
+      case 'profile-loft':
+        return profileLoft(g)
       case 'loft':
         return ellipticLoft(g)
     }
