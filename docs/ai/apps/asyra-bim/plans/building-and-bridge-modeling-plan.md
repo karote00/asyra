@@ -1255,3 +1255,10 @@ the repository CLI supplies the canonical registry. Preserve installed module
 loading without a repository-relative import, exact scope equality and rejection
 of unknown, duplicate, missing, skipped or failed selected producers. Validate
 all registered Apps, the workflow aggregate suite and the package load boundary.
+
+CI screenshot follow-up: the Design gradient Undo baseline retained pointer
+hover on the fourth vector. The failed screenshots differ only in its layer-row
+background, not gradient pixels. Move the pointer to empty canvas and assert
+canonical hover is clear before baseline capture. Retain exact pixel equality
+and the existing picking, fill, Undo and Redo assertions; repeat the focused
+formal test before pushing. No Design production behavior changes.
