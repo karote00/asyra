@@ -47,6 +47,11 @@ export function createGreenhouseDriver(installation: Group) {
       scene.add(installation)
     }
 
+    // This branch is owned by the App driver, outside Preset's retained records.
+    if (installation.parent === scene) {
+      installation.updateMatrixWorld(true)
+    }
+
     draw(scene, camera)
   }
 

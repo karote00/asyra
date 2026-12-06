@@ -432,3 +432,43 @@ test(
     assert.equal((await fetch(`${url}/missing-release-route`)).status, 404)
   }
 )
+
+test(
+  'BIM production artifact loads editable landmarks and retains its document',
+  { timeout: 120_000 },
+  async (t) => {
+    const headers = parseGlobalHeaders(
+      await readFile(path.join(root, 'apps/asyra-bim/public/_headers'), 'utf8')
+    )
+    const server = await appServer('asyra-bim', headers)
+    const page = await browserPage(t, server.url, server.close)
+
+    await page.locator('#taipei').click()
+    await expect(page.locator('#members')).toContainText('Taipei')
+    const count = await page.locator('#count').textContent()
+
+    assert.ok(Number(count) > 500)
+    await expect(page.locator('#saved')).toHaveText(/Saved/)
+    await page.reload()
+    await expect(page.locator('#count')).toHaveText(count)
+    await page.locator('#bridge').click()
+    await expect(page.locator('#members')).toContainText('Danjiang')
+    await expect(page.locator('#count')).not.toHaveText(count)
+    const bridgeCount = await page.locator('#count').textContent()
+
+    await page.locator('#undo').click()
+    await expect(page.locator('#count')).toHaveText(bridgeCount)
+    await page.locator('#create-column').click()
+    await page.locator('#viewport').click()
+    const editedCount = String(Number(bridgeCount) + 1)
+
+    await expect(page.locator('#count')).toHaveText(editedCount)
+    await page.locator('#undo').click()
+    await expect(page.locator('#count')).toHaveText(bridgeCount)
+    await page.locator('#redo').click()
+    await expect(page.locator('#count')).toHaveText(editedCount)
+    await expect(page.locator('#saved')).toHaveText('Saved')
+    await page.reload()
+    await expect(page.locator('#count')).toHaveText(editedCount)
+  }
+)

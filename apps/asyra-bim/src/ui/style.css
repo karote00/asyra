@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  --surface: #ffffff;
+  --raised: #f7f8fa;
+  --canvas: #e6ecec;
+  --ink: #24313d;
+  --muted: #74808c;
+  --line: #e2e6eb;
+  --hover: #f0f3f7;
+  --selected: #e9efff;
+  --accent: #4361c2;
+  --danger: #b34444;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: #20252c;
+  --raised: #272d35;
+  --canvas: #e6ecec;
+  --ink: #e4e9f0;
+  --muted: #a0acbb;
+  --line: #39424d;
+  --hover: #303a47;
+  --selected: #35466c;
+  --accent: #a7baff;
+  --danger: #ffabab;
+}
+@theme inline {
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-canvas: var(--canvas);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+}
+/* The shared ColorPicker owns its portal controls. App defaults exclude them. */
+/* Shared native-control defaults; component layout belongs to Tailwind utilities. */
+@layer base {
+  html { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; }
+  body { margin: 0; overflow: hidden; }
+  button:not([data-color-picker] *), input:not([data-color-picker] *), select:not([data-color-picker] *), textarea:not([data-color-picker] *) { font: inherit; color: var(--ink); }
+  button:not([data-color-picker] *) { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  button:not([data-color-picker] *):hover { background: var(--hover); }
+  button:disabled { opacity: .4; cursor: default; }
+  input:not([data-color-picker] *), select:not([data-color-picker] *), textarea:not([data-color-picker] *) { min-width: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--raised); padding: 6px 8px; }
+  select:not([data-color-picker] *) { appearance: none; padding-right: 22px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m3 4 3 3 3-3' fill='none' stroke='%2374808c' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 6px center; background-size: 12px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #view-cube, #view-cube * { outline: none; }
+  [hidden] { display: none !important; }
+}

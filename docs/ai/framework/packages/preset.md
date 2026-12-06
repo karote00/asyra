@@ -520,3 +520,66 @@ Worker factory; Sim retains its bundled worker script. It owns request IDs,
 result admission, cancellation, five-second deadline and termination. Source
 bytes, archive receipts, domain/solid analysis, canonical acceptance and storage
 acknowledgement remain App-owned. No transaction spans decoding.
+
+### Spatial projection invalidation
+
+The Three adapter consumes Render object and hierarchy commands as detail changes.
+Object updates refresh affected world matrices; active-camera changes update camera
+matrices only. Hierarchy/visibility changes reconcile attachment and sibling order
+once before the next query or frame. Unchanged queries reuse the synchronized scene
+without detaching objects or refreshing world matrices. Screen viewport and surface
+resize changes invalidate their own projections. Pending work and active-camera
+references are cleared with the engine lifetime. The existing spatial query facade
+is unchanged; Apps must not introduce a second camera projection implementation.
+
+Screen graphics consume the active path after painting. An immediate opposite
+paint (fill then stroke, or stroke then fill) reuses that path; new geometry starts
+at the previous endpoint without retaining already-painted contours. This matches
+the 2D command contract and keeps independent overlay-edge work linear.
+
+
+`SpatialLayer.updateMeshes(upserts, removedIds)` admits keyed changes atomically,
+retains unaffected records and coalesces repeated edits before the frame. Existing
+identities retain order; new or removed-and-reinserted identities append. A delta
+cannot both upsert and remove the same identity. `submit` remains full replacement
+with explicit ordering, and `submitCamera` does not resubmit member geometry.
+
+
+SpatialLayer's registration publishes meaningful pending projection changes through
+Render's state subscription contract. A supplied invalidation observer can still
+coordinate other dependent read projections; no synthetic redraw state is needed.
+Within a Three engine lifetime, mesh objects sharing the same admitted immutable
+shape share one geometry allocation, with independent material/pose/identity.
+Reference counting releases it at the last object; shape changes and engine
+retirement retire the appropriate allocations without cross-engine reuse.
+
+The engine owns root matrix synchronization; the driver and transmission capture
+respect that ownership. Eligible ordinary opaque meshes use retained instance
+batches within partitions of at most 128 logical records. Matching geometry and
+material ordering are required. Explicit instances/LoD, transparency, optical or
+surface effects, custom ordering and reflected transforms retain their existing
+paths. Camera changes reuse instance buffers; member changes reconcile affected
+partitions. Structural changes rebuild partition membership. Logical objects keep
+full-resolution bounds and picking identity. Batch retirement releases only owned
+instance buffers, not borrowed object geometry or materials.
+
+### Free camera orientation
+
+Camera descriptors accept an optional finite unit `up` vector (world Y by default).
+Admission rejects coincident position/target and a direction parallel to `up`.
+`orbitSpatialCamera(camera, yaw, polar)` rotates an orthonormal local frame without
+polar limits, retaining target and radius through both world poles. Supplying
+explicit polar limits retains upright spherical orbit. Pan, dolly, bounds fitting,
+projection and the spatial renderer consume the same admitted orientation.
+Orientation-only publications invalidate camera state, never scene geometry.
+
+### Spatial depth precision
+
+The default Three.js driver enables logarithmic depth for perspective scenes,
+so separated small surfaces retain their occlusion at building-scale distances.
+This is provider initialization policy, not a camera-triggered geometry update.
+Apps retain near/far and inspection-distance policy through the camera contract.
+Depth replay copies the existing stored values; it must not reinterpret them as
+linear perspective depth. Orthographic behavior is unchanged. The BIM normal-App
+GPU depth regression covers separated panels and millimetre inspection; the
+spatial/optical suites retain shared provider coverage.

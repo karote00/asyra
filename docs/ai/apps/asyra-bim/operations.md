@@ -1,0 +1,57 @@
+# BIM operations
+
+Mod means Command on macOS and Control on Windows. Shortcuts are inactive while
+editing text fields. Completed document edits save automatically in this browser.
+
+| Operation | Input |
+| --- | --- |
+| Select | V, then click a member |
+| Move | V, then left-drag a member; selected members move together |
+| Box selection | Left-drag empty space; Shift/Mod drag adds |
+| Toggle selection | Mod-click or Shift-click in canvas |
+| Tree range | Shift-click a scene-tree row |
+| Select all | Mod+A |
+| Cycle overlapping members | Hover, press Tab, then click the highlighted member |
+| Clear / cancel active drag | Escape |
+| Orbit freely | Option/Alt+left-drag, middle-drag, or O then left-drag |
+| Pan | Option/Alt+Shift+left-drag, Space+left-drag, right-drag, or H then left-drag |
+| Zoom | Touchpad scrolling or mouse wheel |
+| Frame selection / entire model | F / Home, or toolbar framing icons |
+| Front / Right / Top / Perspective | 1 / 3 / 7 / 0 |
+| Orient camera | Click a cube face or axis; drag the cube; arrow keys while focused |
+| Column / Beam / Slab / Wall / Round pier | C / B / S / W / P, or the matching toolbar icon |
+| Create | Drag to size on the active work plane, or click for default dimensions; returns to Select |
+| Edit precise dimensions / position / appearance | Properties panel; automatic saving |
+| Undo / Redo | Mod+Z / Mod+Shift+Z; Control+Y also redoes |
+| Duplicate / Delete | Mod+D / Delete or Backspace |
+| Load a demo | Taipei 101 or Danjiang Bridge button; resets selection, history and camera |
+| File import / export / reopen | Top toolbar file, download and history icons |
+| Help | ? or help icon |
+
+Perspective/top/bottom creation uses the ground XZ plane. Front/back uses XY,
+and left/right uses YZ through the camera target. Movement uses a parallel plane
+through the picked member's origin. Other dimensions retain defaults; use the
+properties panel for exact elevation and size. There is no axis gizmo or snapping
+constraint system yet. Escape, pointer cancellation, blur and tool replacement
+cancel an incomplete drag with no Undo entry.
+
+## Comparison with established BIM authoring tools
+
+This App currently provides editable parametric solids, groups, geometry picking,
+multiple selection, history and local document storage. Its five creation tools
+are a starting subset, not a complete architectural or civil BIM authoring suite.
+Doors/windows as hosted families, curtain-wall grids and independent panels,
+levels/grids, constrained snapping, quantity schedules, IFC exchange, MEP systems
+and construction-document production are not currently implemented.
+
+Taipei 101 and Danjiang Bridge are public-source exterior reconstructions, not
+as-built engineering models. Tower glass is one envelope per tier; frames are
+separate objects. Tab can reach actual geometry behind a frame, but cannot select
+a nonexistent individually authored glass pane. Known dimensions and estimates
+remain documented with the landmark sources.
+
+Established tools also distinguish dragging selected elements from box selection
+and provide ways to cycle overlapping objects. See
+<a href="https://help.autodesk.com/cloudhelp/2024/ENU/Revit-Model/files/GUID-4CB0246D-D7E9-4CEA-BF4C-159269220B53.htm" target="_blank" rel="noopener noreferrer">Revit movement</a>,
+<a href="https://help.autodesk.com/cloudhelp/2022/ENU/Revit-GetStarted/files/GUID-71F54593-506C-4068-89BC-3385D5576F02.htm" target="_blank" rel="noopener noreferrer">Revit selection</a>, and
+<a href="https://help.graphisoft.com/AC/25/INT/_AC25_Help/040_ElementsVB/040_ElementsVB-2.htm" target="_blank" rel="noopener noreferrer">Archicad construction tools</a>.

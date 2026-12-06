@@ -119,11 +119,14 @@ supply package names or an architecture design you can establish yourself.
 
    For a product that needs its own Framework App composition, read the bundled
    [public entry](references/docs/public/index.md) for the Generic Starter.
-   Read the bundled [complete App architecture](references/apps/starter-app/docs/ARCHITECTURE.md)
-   and [composition guide](references/docs/public/start/custom-composition.md)
-   before the first implementation slice. Starter is the maintained App standard;
-   Asyra Design supplies its architectural lineage, not a product to copy and
-   strip down. Use the complete Design starter only when its existing product fits;
+   Read the bundled [composition guide](references/docs/public/start/custom-composition.md)
+   before the first implementation slice. Asyra Design is Asyra's best practice:
+   it shows why the Framework boundaries exist and how App responsibilities make
+   them a complete product. Adapt the relevant paths to the user's needs; do not
+   mandate Design's feature set, backend, folder tree or workload for every App.
+   [Starter architecture](references/apps/starter-app/docs/ARCHITECTURE.md) explains
+   an accessible starting point for the complete, flexible Framework. Starter is
+   not the architecture standard or proof that all App concerns are covered. Use the complete Design starter only when its existing product fits;
    use [custom composition](references/docs/public/start/custom-composition.md)
    when the required runtime composition calls for it. Honor an existing
    project or a user-selected starting point. Confirm a documented CLI version
@@ -134,7 +137,7 @@ supply package names or an architecture design you can establish yourself.
    that installing the newest Skill also updates the CLI or product packages.
 3. For Framework or App composition work, read the target's architecture and trace its actual data,
    command, history, persistence and observation owners. An existing Asyra App
-   should also use the complete App architecture above to locate its maintained
+   should use Design's best-practice handoffs and the composition guide to locate its maintained
    Feature, common API, schema and projection. A non-Asyra project does not need
    those structures just to be assessed: follow the decision guide's bounded
    adoption and cutover rules, and read composition before implementing a chosen
@@ -169,6 +172,18 @@ supply package names or an architecture design you can establish yourself.
    For the Asyra-owned slice, apply the whole-App boundaries below and consult
    the architecture guide for their rationale. Preserve an existing product's owner contracts; do not turn
    a feature request into an unrequested architecture migration.
+   For interactive editors, follow [the complete editor change path](references/docs/public/start/custom-composition.md#carry-change-detail-through-the-complete-editor-path)
+   before the first slice. Trace changed IDs/fields through projection and engine
+   updates, and trace transient camera/hover/selection separately. Inspect the
+   matching maintained source and tests when the user requests an App reference;
+   a UI overview is insufficient. Define the supported interaction set and a
+   representative workload with work-count, visual and durability evidence.
+   Do not call a small demonstration a completed editor or a scale proof.
+   Follow the guide's [two change routes](references/docs/public/start/custom-composition.md#understand-the-two-change-routes): applied state/detail drives projections and
+   Render scheduling; completed publications drive durability. Render does not
+   dispatch product behavior. Do not copy artificial redraw counters from Starter
+   or another App as a substitute for the required state binding. Existing rules
+   do not prove the implementation followed them; verify the actual caller path.
 5. Implement a bounded behavior with its formal proof. For a bug, first confirm
    an existing test detects it, or add a permanent regression and demonstrate
    failure before changing runtime behavior. Follow the target's commands and

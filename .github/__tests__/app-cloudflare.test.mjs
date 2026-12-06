@@ -95,7 +95,7 @@ test('production admission allows only explicit manual dispatch on upstream main
   assert.equal(workflow.env.SOURCE_SHA, '${{ github.sha }}')
 })
 
-test('only tested static artifacts reach the three main-only publication jobs', () => {
+test('only tested static artifacts reach the main-only publication jobs', () => {
   const build = workflow.jobs.build
   const publish = workflow.jobs.publish
 
@@ -130,7 +130,8 @@ test('only tested static artifacts reach the three main-only publication jobs', 
   assert.deepEqual(publish.strategy.matrix.include, [
     { app: 'asyra-design', project: 'asyra-design' },
     { app: 'asyra-fieldscope', project: 'asyra-fieldscope' },
-    { app: 'asyra-sim', project: 'asyra-sim' }
+    { app: 'asyra-sim', project: 'asyra-sim' },
+    { app: 'asyra-bim', project: 'asyra-bim' }
   ])
   assert.ok(
     publish.steps.some((step) =>
@@ -280,4 +281,38 @@ test('Cloudflare retries restore a frozen candidate and retain it before mutatio
       step.with?.name?.includes('-result-${{ github.run_attempt }}')
     )
   )
+})
+
+test('independent BIM publication shares admission and verifies only its exact artifact', () => {
+  const bim = load(
+    readFileSync(
+      new URL('../workflows/bim-cloudflare.yml', import.meta.url),
+      'utf8'
+    )
+  )
+
+  assert.deepEqual(bim.on, workflow.on)
+  assert.equal(bim.jobs.build.if, workflow.jobs.build.if)
+  assert.deepEqual(bim.jobs.publish, {
+    ...workflow.jobs.publish,
+    strategy: {
+      ...workflow.jobs.publish.strategy,
+      matrix: { include: [{ app: 'asyra-bim', project: 'asyra-bim' }] }
+    },
+    steps: workflow.jobs.publish.steps.map((step) =>
+      step.uses?.startsWith('actions/download-artifact@')
+        ? {
+            ...step,
+            with: { ...step.with, name: 'bim-static-${{ env.SOURCE_SHA }}' }
+          }
+        : step
+    )
+  })
+  assert.equal(bim.concurrency.group, workflow.concurrency.group)
+  const build = JSON.stringify(bim.jobs.build)
+
+  assert.match(build, /app-cloudflare.mjs prepare asyra-bim/)
+  assert.match(build, /@asyra\/asyra-bim#build:asyra-bim/)
+  assert.doesNotMatch(build, /asyra-design#|asyra-sim#|asyra-fieldscope#/)
+  assert.match(build, /\^BIM production /)
 })

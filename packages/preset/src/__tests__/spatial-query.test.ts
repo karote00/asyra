@@ -461,3 +461,169 @@ it('applies nonuniform mesh and instance scale to query conversion and full-shap
   ).toMatchObject({ bounds: { min: [10, -1.5, -2], max: [14, 1.5, 2] } })
   f.engine.destroy()
 })
+
+it('consumes detail changes once and retains unaffected scene objects across queries', () => {
+  const f = setup()
+  const cam = f.add(camera)
+  const object = f.add(box)
+
+  f.engine.query({ type: 'spatial-project', point: [0, 0, 0] })
+  const detach = vi.spyOn(THREE.Object3D.prototype, 'removeFromParent')
+  const matrices = vi.spyOn(THREE.Object3D.prototype, 'updateMatrixWorld')
+  const worldMatrices = vi.spyOn(THREE.Object3D.prototype, 'updateWorldMatrix')
+
+  try {
+    for (let i = 0; i < 100; i++) {
+      expect(
+        f.engine.query({ type: 'spatial-project', point: [0, 0, 0] })
+      ).toMatchObject({ point: { x: 320, y: 240 } })
+    }
+
+    expect(detach).not.toHaveBeenCalled()
+    expect(matrices).not.toHaveBeenCalled()
+    expect(worldMatrices).not.toHaveBeenCalled()
+    f.engine.execute({
+      type: 'update-object',
+      object,
+      properties: { [SPATIAL_PROPERTY]: { ...box, position: [2, 0, 0] } }
+    })
+    expect(
+      f.engine.query({
+        type: 'spatial-convert',
+        object,
+        point: [0, 0, 0],
+        to: 'world'
+      })
+    ).toMatchObject({ point: [2, 0, 0] })
+    expect(detach).not.toHaveBeenCalled()
+    matrices.mockClear()
+    worldMatrices.mockClear()
+    f.engine.execute({
+      type: 'update-object',
+      object: cam,
+      properties: {
+        [SPATIAL_PROPERTY]: {
+          ...camera,
+          position: [2, 0, 5],
+          target: [2, 0, 0]
+        }
+      }
+    })
+    expect(
+      f.engine.query({ type: 'spatial-project', point: [2, 0, 0] })
+    ).toMatchObject({ point: { x: 320, y: 240 } })
+    expect(detach).not.toHaveBeenCalled()
+    expect(
+      matrices.mock.contexts.every((value) => value instanceof THREE.Camera)
+    ).toBe(true)
+    expect(
+      worldMatrices.mock.contexts.every(
+        (value) => value instanceof THREE.Camera
+      )
+    ).toBe(true)
+  } finally {
+    detach.mockRestore()
+    matrices.mockRestore()
+    worldMatrices.mockRestore()
+    f.engine.destroy()
+  }
+})
+
+it('preserves screen sibling order and visibility after retained hierarchy changes', () => {
+  const f = setup()
+
+  f.add(camera)
+
+  const addScreen = (x: number) => {
+    const object = f.engine.execute({
+      type: 'create-object',
+      requestId: String(x),
+      objectType: 'container',
+      properties: { x }
+    }).object
+
+    if (!object) {
+      throw new Error('Missing screen object')
+    }
+
+    f.engine.execute({ type: 'append-child', parent: f.root, child: object })
+
+    return object
+  }
+
+  const a = addScreen(10),
+    b = addScreen(20)
+
+  f.engine.execute({ type: 'flush' })
+  f.engine.execute({
+    type: 'set-child-index',
+    parent: f.root,
+    child: b,
+    index: 0
+  })
+  f.engine.execute({ type: 'flush' })
+  const screen = vi
+    .mocked(f.driver.render)
+    .mock.calls.at(-1)?.[0] as THREE.Scene
+
+  expect(screen.children[0].children.map((child) => child.position.x)).toEqual([
+    20, 10
+  ])
+  f.engine.execute({
+    type: 'update-object',
+    object: a,
+    properties: { visible: false }
+  })
+  f.engine.execute({ type: 'flush' })
+  expect(screen.children[0].children[1].visible).toBe(false)
+  f.engine.execute({ type: 'remove-child', parent: f.root, child: b })
+  f.engine.execute({ type: 'flush' })
+  expect(screen.children[0].children.map((child) => child.position.x)).toEqual([
+    10
+  ])
+  f.engine.destroy()
+})
+
+it('does not let the driver repeat whole-scene matrix updates on camera-only frames', () => {
+  const { engine, add } = setup((driver) => {
+    // Mirror the actual WebGLRenderer entry handoff, not a no-op render mock.
+    driver.render = (scene, camera) => {
+      if (scene.matrixWorldAutoUpdate) {
+        scene.updateMatrixWorld()
+      }
+
+      if (camera.parent === null && camera.matrixWorldAutoUpdate) {
+        camera.updateMatrixWorld()
+      }
+    }
+  })
+  const cameraObject = add(camera)
+
+  for (let i = 0; i < 1000; i++) {
+    add({ ...box, position: [i * 2, 0, 0] })
+  }
+
+  engine.execute({ type: 'flush' })
+  const matrices = vi.spyOn(THREE.Object3D.prototype, 'updateMatrixWorld')
+
+  try {
+    engine.execute({
+      type: 'update-object',
+      object: cameraObject,
+      properties: { [SPATIAL_PROPERTY]: { ...camera, position: [0, 0, 8] } }
+    })
+    engine.execute({ type: 'flush' })
+    expect(
+      matrices.mock.instances.filter((value) => value instanceof THREE.Mesh)
+    ).toHaveLength(0)
+    const projected = engine.query({
+      type: 'spatial-project',
+      point: [0, 0, 0]
+    })
+
+    expect(projected.type).toBe('spatial-projection')
+  } finally {
+    matrices.mockRestore()
+    engine.destroy()
+  }
+})

@@ -194,20 +194,37 @@ export function prepareGuidance({
         ),
       'Invalid release roots'
     )
+    const initial =
+      owner.startsWith('cloudflare/') &&
+      baseline?.absent === true &&
+      baseline.id === id
+
     assert.ok(
-      baseline?.sourceSha,
+      initial || baseline?.sourceSha,
       `Release coverage gap for ${id}: previous successful source is required`
     )
     assert.ok(
       artifact?.integrity && artifact.id === id,
       'Missing candidate artifact identity'
     )
-    const previous = snapshot(baseline.sourceSha)
+    const previous = initial
+      ? { closure: () => [] }
+      : snapshot(baseline.sourceSha)
     const rootsUnion = [
       ...new Set([...previous.closure(roots), ...target.closure(roots)])
     ]
 
-    if (!comparisons.has(baseline.sourceSha)) {
+    const comparisonKey = initial ? 'initial' : baseline.sourceSha
+
+    if (initial && !comparisons.has(comparisonKey)) {
+      comparisons.set(comparisonKey, {
+        allChanges: git(['ls-tree', '-r', '--name-only', '-z', sourceSha])
+          .split('\0')
+          .filter(Boolean)
+      })
+    }
+
+    if (!comparisons.has(comparisonKey)) {
       const squashMerge = verifyReleaseAncestry({
         root,
         owner,
@@ -228,10 +245,10 @@ export function prepareGuidance({
         .split('\0')
         .filter(Boolean)
 
-      comparisons.set(baseline.sourceSha, { allChanges, squashMerge })
+      comparisons.set(comparisonKey, { allChanges, squashMerge })
     }
 
-    const { allChanges, squashMerge } = comparisons.get(baseline.sourceSha)
+    const { allChanges, squashMerge } = comparisons.get(comparisonKey)
 
     const relevant = (file) =>
       rootsUnion.some((directory) => within(file, directory)) ||
@@ -327,20 +344,28 @@ export function admitGuidance({
 
     assert.ok(baseline, 'Missing frozen release guidance baseline')
     // npm retries may encounter this exact immutable candidate after a partial publish.
-    const matches =
-      live.version !== undefined
-        ? (live.version === baseline.version &&
-            live.integrity === baseline.integrity &&
-            live.sourceSha === baseline.sourceSha) ||
-          (live.version === delivery.artifact.version &&
-            live.integrity === delivery.artifact.integrity)
-        : (live.sourceSha === baseline.sourceSha &&
-            live.deploymentId === baseline.deploymentId) ||
-          (live.sourceSha === sourceSha &&
-            publication?.outcomes[delivery.id]?.published === true &&
-            Boolean(publication.outcomes[delivery.id].deploymentId) &&
-            live.deploymentId ===
-              publication.outcomes[delivery.id].deploymentId)
+    let matches =
+      owner.startsWith('cloudflare/') &&
+      live.absent === true &&
+      baseline.absent === true
+
+    if (!matches) {
+      matches =
+        live.version !== undefined
+          ? (live.version === baseline.version &&
+              live.integrity === baseline.integrity &&
+              live.sourceSha === baseline.sourceSha) ||
+            (live.version === delivery.artifact.version &&
+              live.integrity === delivery.artifact.integrity)
+          : (Boolean(live.sourceSha) &&
+              live.sourceSha === baseline.sourceSha &&
+              live.deploymentId === baseline.deploymentId) ||
+            (live.sourceSha === sourceSha &&
+              publication?.outcomes[delivery.id]?.published === true &&
+              Boolean(publication.outcomes[delivery.id].deploymentId) &&
+              live.deploymentId ===
+                publication.outcomes[delivery.id].deploymentId)
+    }
 
     assert.ok(
       matches,

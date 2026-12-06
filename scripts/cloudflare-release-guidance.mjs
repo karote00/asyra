@@ -62,6 +62,10 @@ export async function cloudflareBaseline(
     }
   )
 
+  if (response.status === 404) {
+    return { id, absent: true }
+  }
+
   assert.ok(
     response.ok,
     `Release coverage gap: Cloudflare project read failed (${response.status})`
@@ -71,6 +75,31 @@ export async function cloudflareBaseline(
   assert.equal(data.success, true, 'Cloudflare project read failed')
   assert.equal(data.result.name, app.project)
   const deployed = data.result.canonical_deployment
+
+  if (!deployed) {
+    const history = await request(
+      `https://api.cloudflare.com/client/v4/accounts/${accountId}/pages/projects/${app.project}/deployments`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        redirect: 'error',
+        signal: AbortSignal.timeout(10000)
+      }
+    )
+
+    assert.ok(
+      history.ok,
+      'Release coverage gap: deployment history read failed'
+    )
+    const records = await history.json()
+
+    assert.equal(records.success, true)
+    assert.ok(
+      Array.isArray(records.result) && records.result.length === 0,
+      'Release coverage gap: project has deployment history but no successful production baseline'
+    )
+
+    return { id, absent: true }
+  }
 
   assert.ok(
     deployed?.id &&
@@ -118,6 +147,10 @@ function publicationFor(file, evidence) {
 }
 
 function requireVerifiedBaseline(root, app, baseline) {
+  if (baseline.absent === true) {
+    return
+  }
+
   const usesGuidance = runReleaseCommand(
     'git',
     [
@@ -244,11 +277,18 @@ export async function restoreCloudflareGuidance(id, options = {}) {
 
     for (const archive of archives) {
       const run = api(`actions/runs/${archive.workflow_run.id}`)[0]
-      const workflow =
-        id === 'asyra-framework' ? 'site-cloudflare.yml' : 'app-cloudflare.yml'
+      const workflows =
+        id === 'asyra-framework'
+          ? ['site-cloudflare.yml']
+          : [
+              'app-cloudflare.yml',
+              ...(id === 'asyra-bim' ? ['bim-cloudflare.yml'] : [])
+            ]
 
       if (
-        run.path !== `.github/workflows/${workflow}` ||
+        !workflows.some(
+          (workflow) => run.path === `.github/workflows/${workflow}`
+        ) ||
         run.event !== 'workflow_dispatch'
       ) {
         continue
@@ -335,7 +375,9 @@ export async function restoreCloudflareGuidance(id, options = {}) {
   restore(sourceSha, app.evidenceFile)
   const baseline = await cloudflareBaseline(id, { ...options, root })
 
-  if (baseline.sourceSha !== sourceSha) {
+  if (baseline.absent === true) {
+    // There is no predecessor to restore for the first publication.
+  } else if (baseline.sourceSha !== sourceSha) {
     restore(
       baseline.sourceSha,
       path.join(path.dirname(app.evidenceFile), 'baseline', `${id}.json`)

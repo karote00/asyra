@@ -18,6 +18,12 @@ import { setTimeout as pause } from 'node:timers/promises'
 // Public deployment identities; runtime and persisted App identities are unchanged.
 export const DEPLOYMENT_APPS = Object.freeze([
   {
+    id: 'asyra-bim',
+    project: 'asyra-bim',
+    root: 'apps/asyra-bim',
+    output: 'apps/asyra-bim/dist'
+  },
+  {
     id: 'asyra-design',
     project: 'asyra-design',
     root: 'apps/asyra-design',
@@ -66,10 +72,17 @@ async function inspectFiles(directory) {
 
 export async function prepareApps({
   root = path.resolve(import.meta.dirname, '..'),
-  sha = process.env.SOURCE_SHA
+  sha = process.env.SOURCE_SHA,
+  apps = DEPLOYMENT_APPS.map((app) => app.id)
 } = {}) {
   assert.match(sha ?? '', /^[a-f0-9]{40}$/, 'Expected a full Git commit SHA')
-  for (const app of DEPLOYMENT_APPS) {
+  assert.ok(
+    Array.isArray(apps) &&
+      apps.length > 0 &&
+      apps.every((id) => DEPLOYMENT_APPS.some((app) => app.id === id)),
+    'Unknown deployment App selection'
+  )
+  for (const app of DEPLOYMENT_APPS.filter((app) => apps.includes(app.id))) {
     const source = path.join(root, app.output)
 
     await stat(path.join(source, 'index.html'))
@@ -249,7 +262,7 @@ if (
     'Expected prepare, ensure-project or verify'
   )
   if (mode === 'prepare') {
-    await prepareApps()
+    await prepareApps(process.argv[3] ? { apps: [process.argv[3]] } : {})
   } else if (mode === 'ensure-project') {
     await ensureProject(process.argv[3])
   } else {

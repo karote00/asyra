@@ -470,3 +470,24 @@ order without moving canonical nodes or capturing viewport/selection overlays.
 Workspace native-resolution/region capture and an empty scene are unsupported;
 explicit element snapshots retain their existing detail behavior. Target resolution
 is local to snapshot and does not add the workspace to ordinary element lookup.
+
+### Initialization resolution
+
+`Core.start(host, { width, height, resolution })` passes an explicit finite positive
+resolution through `RenderAdapter` to the configured engine. Direct consumers may
+use `Render.init(width, height, backgroundColor, host, resolution)`. Omission keeps
+the engine's own resolution default; Render does not infer or replace it. Invalid
+explicit values reject before engine initialization. Engine-specific resource caps
+remain with the engine (the official 3D provider caps resolution at 2).
+
+
+## State-driven custom layers
+
+`RenderLayerRegistration.subscribe(changed)` optionally binds a presentation
+source to Render's demand scheduler and returns its unsubscribe function. Render
+binds it once per registration and retires it on unregister, reset or disposal;
+a late notification cannot schedule a retired source. Duplicate registration does
+not rebind the source. Subscription/setup failure rolls back the registration.
+The source reports meaningful state changes; Render owns coalescing and layer
+order. No user-command semantics or synthetic frame property belongs here.
+`SpatialLayer.registration` supplies this binding for admitted mesh/camera deltas.

@@ -133,6 +133,8 @@ class Render {
 
   private readonly renderLayerRegistry = new RenderLayerRegistry()
 
+  private readonly layerSourceCleanups = new Map<string, () => void>()
+
   private readonly teardownCleanups = new Set<() => void>()
 
   private readonly frameCompleteSubscribers = new Set<() => void>()
@@ -519,10 +521,35 @@ class Render {
   ): void {
     this.renderLayerRegistry.register(registration, options)
     try {
+      if (registration.subscribe) {
+        let active = true
+        const source: { unsubscribe?: () => void } = {}
+
+        const cleanup = () => {
+          if (!active) {
+            return
+          }
+
+          active = false
+          this.layerSourceCleanups.delete(registration.name)
+          this.teardownCleanups.delete(cleanup)
+          source.unsubscribe?.()
+        }
+
+        this.layerSourceCleanups.set(registration.name, cleanup)
+        this.teardownCleanups.add(cleanup)
+        source.unsubscribe = registration.subscribe(() => {
+          if (active) {
+            this.requestRender()
+          }
+        })
+      }
+
       this.syncCustomLayers()
     } catch (error) {
       this.renderLayerRegistry.unregister(registration.name)
       try {
+        this.layerSourceCleanups.get(registration.name)?.()
         this.syncCustomLayers()
       } catch {
         // Preserve the original engine-boundary failure after rollback effort.
@@ -536,7 +563,11 @@ class Render {
     const didUnregister = this.renderLayerRegistry.unregister(name)
 
     if (didUnregister) {
-      this.syncCustomLayers()
+      try {
+        this.layerSourceCleanups.get(name)?.()
+      } finally {
+        this.syncCustomLayers()
+      }
     }
 
     return didUnregister
@@ -560,11 +591,18 @@ class Render {
     width: number,
     height: number,
     backgroundColor: number,
-    host: unknown = {}
+    host: unknown = {},
+    resolution?: number
   ): Promise<RenderApplication> {
     this.pendingInitializations += 1
     try {
-      return await this.initializeRuntime(width, height, backgroundColor, host)
+      return await this.initializeRuntime(
+        width,
+        height,
+        backgroundColor,
+        host,
+        resolution
+      )
     } finally {
       this.pendingInitializations -= 1
     }
@@ -574,7 +612,8 @@ class Render {
     width: number,
     height: number,
     backgroundColor: number,
-    host: unknown
+    host: unknown,
+    resolution?: number
   ): Promise<RenderApplication> {
     if (this.app) {
       throw new Error('Render adapter is already initialized')
@@ -583,6 +622,13 @@ class Render {
     const engine = this.resolveEngine()
 
     try {
+      if (
+        resolution !== undefined &&
+        (!Number.isFinite(resolution) || resolution <= 0)
+      ) {
+        throw new Error('Render resolution must be a finite positive number')
+      }
+
       assertRenderEngineCapabilities(engine, [
         RenderEngineCapabilities.OBJECTS,
         RenderEngineCapabilities.GRAPHICS,
@@ -594,7 +640,8 @@ class Render {
         host,
         width,
         height,
-        backgroundColor
+        backgroundColor,
+        ...(resolution === undefined ? {} : { resolution })
       })
 
       this.engine = engine

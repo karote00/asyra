@@ -59,6 +59,9 @@ describe('Core runtime handoff with real Framework owners', () => {
     const first = core
 
     await compose(first, host, 'A')
+    const observeApplied = vi.fn()
+
+    first.subscribeToAppliedSceneChanges(observeApplied)
     const id = runTransaction(() =>
       first.createElement({ type, name: 'A element', x: 0, y: 0 })
     )
@@ -81,7 +84,10 @@ describe('Core runtime handoff with real Framework owners', () => {
     expect(first.getUndoHistoryDepth()).toBe(2)
     expect(host.querySelectorAll('canvas')).toHaveLength(1)
 
+    expect(observeApplied).toHaveBeenCalled()
     const second = await first.resetRuntime()
+
+    observeApplied.mockClear()
 
     expect(core).toBe(second)
     expect(componentRegistry.has(type)).toBe(false)
@@ -97,6 +103,7 @@ describe('Core runtime handoff with real Framework owners', () => {
       second.createElement({ type, name: 'B element', x: 0, y: 0 })
     )
 
+    expect(observeApplied).not.toHaveBeenCalled()
     expect(second.getUndoHistoryDepth()).toBe(1)
     factory.undo()
     expect(second.getElementData(secondId)).toBeUndefined()

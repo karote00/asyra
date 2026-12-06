@@ -199,3 +199,124 @@ it('rejects sparse submissions without losing accepted camera and model work', (
   expect((layer.registration.layer as RenderContainer).children).toHaveLength(2)
   layer.dispose()
 })
+
+it('admits only changed spatial records and coalesces their updates without scanning a full frame', async () => {
+  const { readSpatialDescriptor } = await import('../spatial-contract.js')
+  const read = vi.fn(readSpatialDescriptor)
+  const layer = new SpatialLayer(vi.fn(), { readDescriptor: read })
+  const meshes = Array.from({ length: 1000 }, (_, i) => ({
+    ...frame.meshes[0],
+    id: `member-${i}`
+  }))
+
+  layer.submit({ ...frame, meshes })
+  layer.registration.update?.()
+  read.mockClear()
+  const update = vi.spyOn(RenderMesh.prototype, 'update')
+
+  layer.updateMeshes([
+    { ...meshes[500], descriptor: { ...meshes[500].descriptor, color: 123 } }
+  ])
+  layer.updateMeshes([
+    { ...meshes[500], descriptor: { ...meshes[500].descriptor, color: 456 } }
+  ])
+  expect(read).toHaveBeenCalledTimes(2)
+  layer.registration.update?.()
+  expect(update).toHaveBeenCalledTimes(1)
+  const children = (layer.registration.layer as RenderContainer).children
+
+  expect(children).toHaveLength(1001)
+  expect(children[501].getEngineProperties()[SPATIAL_PROPERTY]).toMatchObject({
+    color: 456
+  })
+  layer.updateMeshes([], ['member-500'])
+  layer.registration.update?.()
+  expect(children).toHaveLength(1000)
+  layer.dispose()
+})
+
+it('appends a removed and reinserted identity even when both changes coalesce', () => {
+  const layer = new SpatialLayer(vi.fn())
+  const a = { ...frame.meshes[0], id: 'a' }
+  const b = { ...frame.meshes[0], id: 'b' }
+
+  layer.submit({ ...frame, meshes: [a, b] })
+  layer.registration.update?.()
+  layer.updateMeshes([], ['a'])
+  layer.updateMeshes([a])
+  layer.registration.update?.()
+  const container = layer.registration.layer as RenderContainer
+
+  expect(
+    container.children
+      .slice(1)
+      .map((child) => child.projectionIdentity?.visualId)
+  ).toEqual(['b', 'a'])
+  layer.dispose()
+})
+
+it('rejects conflicting deltas atomically without losing pending accepted work', () => {
+  const layer = new SpatialLayer(vi.fn())
+
+  layer.submit(frame)
+  layer.updateMeshes([{ ...frame.meshes[0], visible: false }])
+  expect(() =>
+    layer.updateMeshes([{ ...frame.meshes[0], visible: true }], ['body-a'])
+  ).toThrow('Conflicting')
+  layer.registration.update?.()
+  const container = layer.registration.layer as RenderContainer
+
+  expect(container.children).toHaveLength(2)
+  expect(container.children[1].visible).toBe(false)
+  layer.dispose()
+})
+
+it('notifies Render from changed projection state and releases its observers', () => {
+  const layer = new SpatialLayer()
+  const changed = vi.fn()
+
+  if (!layer.registration.subscribe || !layer.registration.update) {
+    throw new Error('Missing projection registration')
+  }
+
+  const release = layer.registration.subscribe(changed)
+
+  layer.submit(frame)
+  expect(changed).toHaveBeenCalledTimes(1)
+  layer.registration.update()
+  changed.mockClear()
+  layer.submitCamera(frame.camera)
+  expect(changed).not.toHaveBeenCalled()
+  layer.submitCamera({ ...frame.camera, position: [2, 0, 5] })
+  expect(changed).toHaveBeenCalledTimes(1)
+  layer.registration.update()
+  release()
+  changed.mockClear()
+  layer.submitCamera(frame.camera)
+  expect(changed).not.toHaveBeenCalled()
+  layer.dispose()
+})
+
+it('publishes orientation-only camera state once without changing scene objects', () => {
+  const layer = new SpatialLayer()
+  const changed = vi.fn()
+
+  if (!layer.registration.subscribe || !layer.registration.update) {
+    throw new Error('Missing registration')
+  }
+
+  const release = layer.registration.subscribe(changed)
+
+  layer.submit(frame)
+  layer.registration.update()
+  changed.mockClear()
+  const inverted = { ...frame.camera, up: [0, -1, 0] as const }
+
+  layer.submitCamera(inverted)
+  expect(changed).toHaveBeenCalledTimes(1)
+  layer.registration.update()
+  layer.submitCamera(inverted)
+  expect(changed).toHaveBeenCalledTimes(1)
+  release()
+  layer.dispose()
+})

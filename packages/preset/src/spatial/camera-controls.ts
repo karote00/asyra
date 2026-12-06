@@ -42,7 +42,7 @@ export function readSpatialCamera(value: unknown): SpatialCamera {
 function basis(camera: SpatialCamera) {
   camera = readSpatialCamera(camera)
   const back = normalize(sub(camera.position, camera.target))
-  const right = normalize(cross([0, 1, 0], back))
+  const right = normalize(cross(camera.up ?? [0, 1, 0], back))
 
   return { back, right, up: cross(back, right) }
 }
@@ -162,12 +162,41 @@ function rotate(
   })
 }
 
-export const orbitSpatialCamera = (
+/** Omit limits for continuous local-frame orbit, including both world poles. */
+export function orbitSpatialCamera(
   camera: SpatialCamera,
   yaw: number,
   polar: number,
-  limits: SpatialPolarLimits
-) => rotate(camera, yaw, polar, limits, true)
+  limits?: SpatialPolarLimits
+): SpatialCamera {
+  if (limits) {
+    return rotate(camera, yaw, polar, limits, true)
+  }
+
+  camera = readSpatialCamera(camera)
+  finite(yaw, polar)
+  const frame = basis(camera)
+
+  const turn = (v: Vector, axis: Vector, angle: number): Vector => {
+    const c = Math.cos(angle),
+      s = Math.sin(angle)
+
+    return add(
+      add(scale(v, c), scale(cross(axis, v), s)),
+      scale(axis, dot(axis, v) * (1 - c))
+    )
+  }
+
+  const right = turn(frame.right, [0, 1, 0], yaw)
+  const back = normalize(turn(turn(frame.back, [0, 1, 0], yaw), right, polar))
+  const up = normalize(cross(back, normalize(right)))
+
+  return readSpatialCamera({
+    ...camera,
+    position: add(camera.target, scale(back, spatialCameraDistance(camera))),
+    up
+  })
+}
 
 export const lookSpatialCamera = (
   camera: SpatialCamera,

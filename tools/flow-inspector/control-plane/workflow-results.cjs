@@ -175,7 +175,13 @@ function collect(report, producer, identity) {
   }
 }
 
-function aggregate(envelopes, identity, jobs, scopeEvidence) {
+function aggregate(
+  envelopes,
+  identity,
+  jobs,
+  scopeEvidence,
+  artifactRegistry = []
+) {
   const blockers = []
   const validIdentity =
     identityKeys.every(
@@ -191,7 +197,7 @@ function aggregate(envelopes, identity, jobs, scopeEvidence) {
 
   const selectedSuites =
     scopeEvidence?.relationshipMap?.executionPlan?.checks?.e2e?.selected ?? []
-  const scope = aggregateScope(scopeEvidence, identity, jobs)
+  const scope = aggregateScope(scopeEvidence, identity, jobs, artifactRegistry)
 
   blockers.push(...scope.blockers)
   const cases = inventory.map((c) => {
@@ -410,7 +416,7 @@ function projectObservations(
   return result
 }
 
-function aggregateScope(evidence, identity, jobs) {
+function aggregateScope(evidence, identity, jobs, artifactRegistry) {
   const blockers = []
   const validIdentity =
     identityKeys.every(
@@ -775,8 +781,9 @@ function aggregateScope(evidence, identity, jobs) {
   const validArtifacts =
     Array.isArray(artifactApps) &&
     unique(artifactApps) &&
+    Array.isArray(artifactRegistry) &&
     artifactApps.every((app) =>
-      ['asyra-design', 'asyra-sim', 'asyra-framework'].includes(app)
+      artifactRegistry.some((entry) => entry?.id === app)
     ) &&
     JSON.stringify(artifactApps) ===
       JSON.stringify(relationshipMap?.productionApps)
@@ -1158,7 +1165,16 @@ if (require.main === module) {
 
     jobs.workspaceValidation = process.env.FLOW_WORKSPACE_VALIDATION_RESULT
     jobs.workspaceResults = workspaceResults
-    const result = aggregate(envelopes, runtimeIdentity(), jobs, scope)
+    const {
+      ARTIFACT_APPS
+    } = require('../../../scripts/production-artifact-targets.mjs')
+    const result = aggregate(
+      envelopes,
+      runtimeIdentity(),
+      jobs,
+      scope,
+      ARTIFACT_APPS
+    )
 
     result.observations = projectObservations(
       process.cwd(),

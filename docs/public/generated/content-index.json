@@ -449,7 +449,7 @@
       "wordCount": 556
     },
     {
-      "contentSha256": "f4ce89565753159ea215384e6c27cce5594e2adf7853d3f53f78de1fc699d47b",
+      "contentSha256": "a0c85c6e7ad42288fabfabf600a09726ab8a03560214a3a8a1c012dfceb1a5e5",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -471,6 +471,14 @@
         {
           "depth": 2,
           "title": "Scope updates before they reach React"
+        },
+        {
+          "depth": 2,
+          "title": "Understand the two change routes"
+        },
+        {
+          "depth": 2,
+          "title": "Carry change detail through the complete editor path"
         },
         {
           "depth": 2,
@@ -526,7 +534,7 @@
         },
         {
           "depth": 2,
-          "title": "Use Starter as the complete App reference"
+          "title": "Use Design's best practice and adapt the starting point"
         }
       ],
       "id": "start/custom-composition",
@@ -537,7 +545,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 2785
+      "wordCount": 3827
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -2124,7 +2132,7 @@
       "wordCount": 399
     },
     {
-      "contentSha256": "e2ddd1a4890f404a6e3717d4b7977e5925a2880c073fa60db037f13ac0b3452e",
+      "contentSha256": "2978f9cb2ef73879b099688f11a2068f353cba916ddf31e3412050f96e06e03a",
       "description": "The strict composition facade for Framework capabilities and lifecycle.",
       "headings": [
         {
@@ -2178,6 +2186,10 @@
         {
           "depth": 2,
           "title": "Spatial queries"
+        },
+        {
+          "depth": 2,
+          "title": "Applied scene observation"
         }
       ],
       "id": "reference/packages/core",
@@ -2188,7 +2200,7 @@
       "path": "reference/packages/core.md",
       "section": "Reference",
       "title": "@asyra/core",
-      "wordCount": 770
+      "wordCount": 854
     },
     {
       "contentSha256": "c2bc81415b3770b776ecd0b282c3889325c76a75a26bdb2d50be5a85b84b042d",
@@ -2707,7 +2719,7 @@
       "wordCount": 381
     },
     {
-      "contentSha256": "4365de7999d88314d240e8240083c3636217fdad4443b515ad7bab85b57c8baf",
+      "contentSha256": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
       "description": "Projection, render-layer registration, interaction bridges, and renderer orchestration.",
       "headings": [
         {
@@ -2761,6 +2773,14 @@
         {
           "depth": 2,
           "title": "Spatial queries"
+        },
+        {
+          "depth": 3,
+          "title": "Rendering resolution"
+        },
+        {
+          "depth": 2,
+          "title": "State-driven custom layers"
         }
       ],
       "id": "reference/packages/render",
@@ -2771,7 +2791,7 @@
       "path": "reference/packages/render.md",
       "section": "Reference",
       "title": "@asyra/render",
-      "wordCount": 609
+      "wordCount": 770
     },
     {
       "contentSha256": "246eafa4d7dbd2750ec25680fbe42424a78fb392b71f0d4c7334b1980a16a713",

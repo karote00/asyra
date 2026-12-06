@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { runVerification } from '../production-artifact-verification.mjs'
 
-const identities = ['asyra-sim', 'asyra-design', 'asyra-framework']
+const identities = ['asyra-bim', 'asyra-sim', 'asyra-design', 'asyra-framework']
 const tasks = [
+  '@asyra/asyra-bim#build:asyra-bim',
   '@asyra/asyra-sim#react:build',
   '@asyra/asyra-design#react:build',
   '@asyra/asyra-framework-site#build:asyra-framework-site'
@@ -35,7 +36,7 @@ function capture(mode, apps) {
   return calls
 }
 
-for (let mask = 1; mask < 8; mask++) {
+for (let mask = 1; mask < 16; mask++) {
   const selected = identities.filter((_, index) => mask & (1 << index))
 
   test(`verification scopes build and browser work to ${selected.join(', ')}`, () => {
@@ -70,6 +71,7 @@ for (let mask = 1; mask < 8; mask++) {
         .split('=')[1]
     )
     const owners = {
+      BIM: 'asyra-bim',
       Sim: 'asyra-sim',
       Design: 'asyra-design',
       Website: 'asyra-framework',
@@ -95,7 +97,7 @@ for (let mask = 1; mask < 8; mask++) {
   })
 }
 
-test('PR defaults retain all three artifact proofs', () => {
+test('PR defaults retain all registered artifact proofs', () => {
   for (const mode of ['build', 'test']) {
     assert.deepEqual(
       capture(mode, ''),
