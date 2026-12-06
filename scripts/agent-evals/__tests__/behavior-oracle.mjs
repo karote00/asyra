@@ -9,7 +9,65 @@ const [caseId, workspace] = process.argv.slice(2)
 
 const load = (file) => import(pathToFileURL(path.join(workspace, file)).href)
 
-if (caseId === 'bugfix-range') {
+if (caseId === 'incremental-projection') {
+  const { applyChanges } = await load('src/projection.mjs')
+  const source = new Map([
+    ['a', { position: 0, name: 'A', shape: 2 }],
+    ['b', { position: 8, name: 'B', shape: 3 }]
+  ])
+  const rows = new Map(
+    [...source].map(([id, row]) => [id, { ...row, shape: { size: row.shape } }])
+  )
+  const reads = []
+  const builds = []
+
+  const read = (id, field) => {
+    reads.push(`${id}:${field}`)
+
+    return source.get(id)[field]
+  }
+
+  const prepare = (value) => {
+    builds.push(value)
+
+    return { size: value }
+  }
+
+  const sibling = rows.get('b')
+  const shape = rows.get('a').shape
+
+  for (const position of [1, 2, 0]) {
+    reads.length = 0
+    source.get('a').position = position
+    applyChanges(rows, [{ id: 'a', field: 'position' }], read, prepare)
+    assert.equal(rows.get('a').position, position)
+    assert.equal(rows.get('a').shape, shape)
+    assert.equal(rows.get('b'), sibling)
+    assert.deepEqual(reads, ['a:position'])
+    assert.equal(builds.length, 0)
+  }
+
+  source.get('a').name = 'Renamed'
+  source.get('b').shape = 7
+  reads.length = 0
+  applyChanges(
+    rows,
+    [
+      { id: 'a', field: 'name' },
+      { id: 'b', field: 'shape' }
+    ],
+    read,
+    prepare
+  )
+  assert.equal(rows.get('a').name, 'Renamed')
+  assert.equal(rows.get('a').shape, shape)
+  assert.deepEqual(rows.get('b').shape, { size: 7 })
+  assert.deepEqual(reads.sort(), ['a:name', 'b:shape'])
+  assert.deepEqual(builds, [7])
+  reads.length = 0
+  applyChanges(rows, [], read, prepare)
+  assert.deepEqual(reads, [])
+} else if (caseId === 'bugfix-range') {
   const { contains } = await load('src/range.mjs')
 
   for (const [min, max] of [

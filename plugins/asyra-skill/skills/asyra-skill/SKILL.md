@@ -241,6 +241,143 @@ large replies or draft resubmissions, use the [Design-derived diagnostic guide](
 and compare the delivered receipt with the model's next call before proposing
 a change to the prompt or tool.
 
+## How an App connects to Asyra
+
+The following principles are part of this Skill, not prerequisites the user must
+rediscover in Design. Design demonstrates them; adapt domain behavior while
+preserving these ownership and change boundaries. Start with the product's real
+actions, not its folder layout.
+
+### Intent writes data; data changes update views
+
+```text
+Input / UI / automation
+  -> registered Feature: intent, priority, interaction lifetime
+  -> App common API: domain admission and the smallest canonical mutation
+  -> Core facade -> Scene Tree / Props / Selection owners
+                       |-> applied detail -> dependent projections -> UI / Render
+                       |-> document publication -> App durability / transport
+Undo / Redo -> Factory replay -> the same canonical change consumers
+```
+
+The App decides what a wall, label or simulation parameter means. Framework
+owners decide how registered values, hierarchy, transactions and observations
+behave. A Feature coordinates an action; it is not a second document store.
+The common API validates the intended change and uses public Core operations.
+It does not directly modify a mesh, tree row or canvas to make the edit visible.
+Render consumes projected data and schedules frames; it must not know whether
+a change came from dragging, Inspector input, automation, load or Undo.
+This is why fixing only the pointer handler cannot repair a broken replay path.
+
+### Preserve the meaning and size of a change
+
+Choose schema fields and their consumers together. For independently editable
+values, use registered field updates or the owner's supported collection patch
+contract. An atomic object is appropriate when the value truly changes as one
+unit. It is not a substitute for a field update when it repeatedly transports,
+clones or validates unchanged geometry. Do not assume recursive object diffing.
+
+For example, moving a member writes its position, not a reconstructed member
+containing its name, shape and Fill. The applied change identifies the affected
+entity and field. Position-dependent bounds and spatial transforms update;
+local topology, tree labels and Fill remain valid. A shape edit invalidates that
+shape and its dependent bounds. A name edit updates its label and active search
+membership, not its mesh. Real dependencies may propagate to ancestors or
+connected objects; include those dependents, not every object in the document.
+
+Carry this detail through each handoff. Reducing it to `changed = true` or a list
+of IDs alone makes later consumers reread everything to rediscover what changed.
+Do not replace that lost contract with checks for the active tool. Mixed changes
+and replay must obey the same field dependencies as ordinary edits.
+
+### A projection is a maintained view, not another editable model
+
+Initialize a projection from admitted canonical state at load. Subsequently,
+consume affected fields/identities from the public observation path and retain
+unaffected values and object identities. In a custom composition, explicitly
+install the needed projection subscriptions: defining a component or property
+alone does not install every Preset behavior.
+
+Scene Tree owns parentage/order; Props owns registered values; Selection owns
+selected identities. An App projection may expose read-only rows, flattened
+visible IDs or derived bounds. It must not become a competing write authority.
+Tree structure changes update the affected hierarchy; a position edit does not
+rebuild a flattened tree or rerun name search. Subscribe UI consumers at their
+actual dependency boundary. Suppressing React renders after a full-model scan
+still pays for that scan; component memoization does not fix the producer.
+
+### Retain computation according to its inputs
+
+A mesh's local topology depends on shape parameters, not camera position,
+selection or translation. Prepare it at its owning boundary and reuse its
+admitted immutable result while those inputs remain unchanged. Transform,
+material, bounds and screen projection have different dependencies and therefore
+different invalidation. Update only the affected render records, then let the
+registered Render owner schedule the frame. Camera-only work changes the camera
+and screen-dependent feedback, not canonical geometry or document persistence.
+
+The same principle applies outside graphics: changing a display label should
+not reparse an imported dataset. Reusing a helper is insufficient if that helper
+recomputes the result on every call. Define the producer, inputs, lifetime,
+invalidation and disposal before adding retained computation. Full traversal
+belongs to genuinely whole-document operations such as initial admission; do
+not make it the ordinary single-object edit path.
+
+### Transaction, presentation and durability finish at different boundaries
+
+A continuous edit needs live canonical changes for feedback and one intended
+history action. Use the existing Feature/session transaction and its declared
+commit/cancel policy. Cancellation restores data through the owner, so the same
+change consumers restore the UI. Do not mirror history or manually repaint Undo.
+
+Applied changes are suitable for projections; shared publications are the
+ordered document-delivery contract. Immediate/progressive delivery can publish
+before the outer gesture settles. Consequently, neither every publication nor
+every transaction-status callback means "capture the entire document now."
+Use publication identity, origin and the supported settlement contract for the
+chosen persistence policy. Verify ordinary edits, immediate edits, rollback,
+Undo and Redo separately: replay delivery must not be dropped merely because
+it lacks the live Feature's lifecycle. Selection/camera changes do not save.
+
+An incremental store retains the actual ordered changes. A snapshot store has
+a deliberate capture/checkpoint policy and acknowledges only the captured
+revision; measure serialization separately from rendering. An earlier write
+must not mark a later edit as saved. Preserve failed writes and recovery state.
+A green Undo screenshot is not proof of durability: reopen the same document
+after Undo and after Redo, including deletion/restoration.
+
+### Prove the dependency boundary, not only the final picture
+
+For each supported action, test the changed data and the work that must remain
+unchanged. Examples: moving one object performs no unrelated row reads or shape
+builds; changing Fill does not replace topology; camera movement does not save;
+renaming updates only relevant rows/search; removal and Undo invalidate the
+right ancestors. Include mixed batches, no-op edits and document replacement.
+Count meaningful owner operations along the normal route, alongside correct
+output. Test cancellation and replay through that same route. Timing supplements
+these assertions; a fast small fixture or a green build does not establish the
+architecture's work boundary.
+
+Make these requirements executable in the target project. Before changing a
+broken owner, run or add a permanent regression through its normal caller that
+fails on the reported behavior or unnecessary work. Preserve that oracle while
+fixing the owner, and include it in the existing test/CI entrypoint; an isolated
+uninvoked test is not an enforcement mechanism. For a new App, establish the
+same dependency assertions with the first complete interaction. Keep the
+project's verification command discoverable for later conversations.
+
+Do not treat a citation, a completed checklist, matching folder names or a green
+output-only test as evidence of compliance. If an edit moves work to a helper,
+count the work inside that helper. If a rule exists but the implementation
+violates it, strengthen the executable oracle at that boundary rather than
+adding another general admonition. Report any unexecuted required gate; neither
+Skill wording nor CI can guarantee that every host will enforce the procedure.
+
+Use the public guides for API details and Design source for examples or an
+unresolved contract question. Do not require consumers to reverse-engineer
+Design before applying these principles, or copy its backend and product tools
+when their App does not need them.
+
 ## Whole-App Standard
 
 These are Asyra composition boundaries, not a mandate to rewrite an unrelated

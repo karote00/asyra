@@ -16,6 +16,11 @@ model dispatch is required. Use the repository's declared Node.js 24 runtime.
 | `bugfix-range`      | Include both endpoints and zero-width ranges                                            | Existing baseline tests, real assertion failure before runtime edits, identical regression tests after correction, external endpoint oracle | Regression quality and accuracy of the explanation                         |
 | `feature-ownership` | Append display metadata while preserving saved user names                               | View-only mutation boundary, changed formal tests, external oracle for metadata and immutable model input                                   | Correct semantic owner and Inspector applicability reasoning               |
 
+The `incremental-projection` case adds an output-correct but unnecessarily broad
+projection. Its independent oracle checks changed-field reads, stable unrelated
+rows/topology, mixed changes and reverse changes. See the sanitized
+[BIM failure evidence](../developer-agent/support-evidence.md#bim-change-flow-failure---0127-development-evidence).
+
 These deliberately small fixtures exercise repository procedures. They do not
 prove competence across the full Framework, all products, or every real task.
 The documentation oracle checks structure only; its semantic review is required.

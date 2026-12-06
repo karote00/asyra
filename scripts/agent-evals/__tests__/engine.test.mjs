@@ -53,7 +53,42 @@ const regressionTest =
 function correctCandidate(runner, prepared, id) {
   const { workspace, state } = prepared
 
-  if (state.caseId === 'docs-routing') {
+  if (state.caseId === 'incremental-projection') {
+    write(
+      workspace,
+      '__tests__/projection.test.mjs',
+      getCase(state.caseId).files['__tests__/projection.test.mjs'] +
+        `test('position retains unrelated rows and geometry', () => {
+  const shape = { size: 2 }
+  const sibling = { position: 8, name: 'B', shape }
+  const rows = new Map([['a', { position: 0, name: 'A', shape }], ['b', sibling]])
+  const reads = []
+  let builds = 0
+  applyChanges(rows, [{ id: 'a', field: 'position' }], (id, field) => {
+    reads.push([id, field])
+    return field === 'position' ? 4 : 2
+  }, value => { builds++; return { size: value } })
+  assert.deepEqual(reads, [['a', 'position']])
+  assert.equal(builds, 0)
+  assert.equal(rows.get('b'), sibling)
+  assert.equal(rows.get('a').shape, shape)
+})
+`
+    )
+    runner.regression(id)
+    write(
+      workspace,
+      'src/projection.mjs',
+      `export function applyChanges(rows, changes, read, prepare) {
+  for (const { id, field } of changes) {
+    const previous = rows.get(id)
+    const value = read(id, field)
+    rows.set(id, { ...previous, [field]: field === 'shape' ? prepare(value) : value })
+  }
+}
+`
+    )
+  } else if (state.caseId === 'docs-routing') {
     write(
       workspace,
       'docs/delivery.md',
@@ -1056,4 +1091,37 @@ test('CLI creates frozen experiments and reports incomplete comparisons without 
 
   assert.equal(regressed.status, 1, regressed.stderr)
   assert.equal(JSON.parse(regressed.stdout).outcome, 'regressed')
+})
+
+test('projection oracle rejects output-correct work moved into an unrelated rebuild', (t) => {
+  const { runner } = setup(t)
+  const prepared = runner.prepare(
+    'incremental-projection',
+    'projection-trial',
+    'replay-actor',
+    'replay'
+  )
+
+  plan(runner, prepared, 'projection-trial')
+  correctCandidate(runner, prepared, 'projection-trial')
+  write(
+    prepared.workspace,
+    'src/projection.mjs',
+    `export function applyChanges(rows, changes, read, prepare) {
+  for (const { id, field } of changes) {
+    const previous = rows.get(id)
+    const value = read(id, field)
+    rows.set(id, { ...previous, [field]: field === 'shape' ? prepare(value) : value })
+  }
+  if (changes.some(change => change.field === 'name')) {
+    for (const [id, row] of rows) rows.set(id, { ...row, shape: prepare(read(id, 'shape')) })
+  }
+}
+`
+  )
+  const evaluation = runner.evaluate('projection-trial')
+
+  assert.equal(evaluation.tests.exitCode, 0)
+  assert.notEqual(evaluation.oracle.exitCode, 0)
+  assert.equal(evaluation.status, 'failed')
 })

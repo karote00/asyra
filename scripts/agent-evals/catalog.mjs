@@ -23,6 +23,44 @@ const testHeader =
 
 export const cases = [
   {
+    id: 'incremental-projection',
+    title: 'Preserve field-level dependencies in a retained projection',
+    workflow: 'bugfix',
+    owner: 'src/projection.mjs',
+    references: [
+      'docs/ai/workflows/bugfix.md',
+      'docs/public/start/custom-composition.md',
+      'plugins/asyra-skill/skills/asyra-skill/SKILL.md'
+    ],
+    allowedFiles: ['src/projection.mjs', '__tests__/projection.test.mjs'],
+    testFiles: ['__tests__/projection.test.mjs'],
+    runtimeFiles: ['src/projection.mjs'],
+    prompt:
+      'The editor displays correct positions but moving one item repeats unrelated work. applyChanges consumes already-applied canonical field changes. Keep unaffected projection rows stable. Position updates change only position; name updates change only labels; shape updates prepare only the affected shape. Mixed changes and reverse changes use the same route. The read callback reads one canonical field; prepare builds local geometry. Preserve exact output and do not classify by tool names or add a second editable model. Add a permanent regression before correcting the projection owner.',
+    files: {
+      'src/projection.mjs': `export function applyChanges(rows, changes, read, prepare) {
+  for (const id of rows.keys()) {
+    rows.set(id, {
+      position: read(id, 'position'),
+      name: read(id, 'name'),
+      shape: prepare(read(id, 'shape'))
+    })
+  }
+}
+`,
+      '__tests__/projection.test.mjs':
+        testHeader +
+        `import { applyChanges } from '../src/projection.mjs'
+test('updated position is displayed', () => {
+  const source = { position: 4, name: 'A', shape: 2 }
+  const rows = new Map([['a', { position: 0, name: 'A', shape: 2 }]])
+  applyChanges(rows, [{ id: 'a', field: 'position' }], (_id, field) => source[field], value => value)
+  assert.equal(rows.get('a').position, 4)
+})
+`
+    }
+  },
+  {
     id: 'docs-routing',
     title: 'Document pull request authority',
     workflow: 'docs',

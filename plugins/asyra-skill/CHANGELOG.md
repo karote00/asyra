@@ -2,6 +2,9 @@
 
 ## 0.1.27 - Unreleased
 
+- Teach App-to-Framework ownership, field-level changes, retained projection and transaction/durability principles directly in the Skill, with implementation examples and rationale.
+- Require normal-route work-count regressions in the consuming project's existing verification entrypoint; prose compliance alone is not acceptance.
+
 - Restore Asyra Design as the App best-practice reference and explain Starter's flexible entry-point role.
 - Adapt best-practice handoffs to user needs instead of prescribing Design's entire product.
 - Separate applied state/detail-driven rendering from committed publication delivery; identify synthetic redraw counters as an alignment gap.
