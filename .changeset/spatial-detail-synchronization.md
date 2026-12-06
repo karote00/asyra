@@ -24,3 +24,7 @@ Own root matrix synchronization across driver and transmission handoffs. Retain
 opaque mesh batches in bounded partitions without changing logical picking or
 bounds identities; camera frames reuse instance buffers and member edits update
 affected partitions. Preserve independent resource ownership and excluded effects.
+
+Use logarithmic depth in the shared Three provider to preserve occlusion between
+separated surfaces across large perspective scale ranges without moving model
+geometry or increasing the near clipping distance.

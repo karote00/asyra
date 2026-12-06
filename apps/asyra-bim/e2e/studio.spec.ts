@@ -174,7 +174,21 @@ for (const demo of ['taipei', 'bridge']) {
     await page
       .locator('#search')
       .fill(demo === 'taipei' ? 'Tier 4 - estimated' : 'Bali - stay 12 side 1')
-    await page.locator('.member:visible').first().click()
+    await page.evaluate(
+      (name) => {
+        const runtime = window.modelStudio
+        const row = [...runtime.model.rows.values()].find(
+          (row) => row.member.name === name
+        )
+
+        if (!row) {
+          throw new Error(`Missing review member: ${name}`)
+        }
+
+        runtime.actions.select(row.id)
+      },
+      demo === 'taipei' ? 'Tier 4 - estimated' : 'Bali - stay 12 side 1'
+    )
     await page.click('#focus')
     await expect(page.locator('#viewport')).toHaveScreenshot(
       `${demo}-surface.png`,
@@ -502,7 +516,10 @@ for (const demo of ['taipei', 'bridge'] as const) {
           ['podium', 'Mall podium'],
           ['facade', 'Tier 4 - estimated'],
           ['coin', 'Coin 1'],
-          ['crown', 'Upper crown']
+          ['crown', 'Upper crown'],
+          ['pinnacle', 'Spire -'],
+          ['ornament', 'Tier 4 - cloud medallion 0'],
+          ['entrance', 'Entrance 0 -']
         ]
       : [
           ['pylon', 'Sculpted mast'],
@@ -521,6 +538,11 @@ for (const demo of ['taipei', 'bridge'] as const) {
         )
       }, query)
       await page.click('#focus')
+      await page.evaluate(() => window.modelStudio.actions.select(null))
+      if (label === 'pier') {
+        await page.evaluate(() => window.modelStudio.actions.orbit(0, 0.85))
+      }
+
       await page.waitForTimeout(300)
       await capture(page, info, `${demo}-${label}-review.png`)
     }

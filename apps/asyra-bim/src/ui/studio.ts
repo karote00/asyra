@@ -1,3 +1,4 @@
+import { serializeDocument } from '../persistence/document.js'
 import { bindProperties } from './properties.js'
 import { CreationTools, creationTool } from '../domain/tools.js'
 import { bindViewCube } from './view-cube.js'
@@ -5,7 +6,7 @@ import { studioShell } from './shell.js'
 import { rowClasses, icon } from './controls.js'
 import { bindNavigation } from './navigation.js'
 import { startModel, ViewKeys, type ModelRuntime } from '../init/runtime.js'
-import { MemberKeys, type Member } from '../domain/member.js'
+import { type Member } from '../domain/member.js'
 import { taipei101, danjiangBridge } from '../demos/landmarks.js'
 
 export async function mountStudio(root: HTMLElement) {
@@ -519,12 +520,9 @@ export async function mountStudio(root: HTMLElement) {
     async () => {
       const document = await core.save(),
         url = URL.createObjectURL(
-          new Blob(
-            [JSON.stringify({ version: MemberKeys.version, core: document })],
-            {
-              type: 'application/json'
-            }
-          )
+          new Blob([serializeDocument(document)], {
+            type: 'application/json'
+          })
         )
       const link = window.document.createElement('a')
 

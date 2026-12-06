@@ -1,7 +1,7 @@
 import { solidFill } from '../domain/fill.js'
 import type { Core } from '@asyra/core'
 import type { CoreRawData } from '@asyra/utils'
-import { MemberKeys, admitMember } from '../domain/member.js'
+import { MemberKeys, admitMember, admitGeometry } from '../domain/member.js'
 import {
   assertModelBudget,
   ModelLimits,
@@ -11,6 +11,38 @@ import type { ModelProjection } from '../derived-state/model.js'
 
 const record = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v)
+
+/** Compact detached publication snapshots without changing canonical member data. */
+export function serializeDocument(core: CoreRawData): string {
+  const geometryTable: unknown[] = []
+  const indices = new Map<string, number>()
+  const props = Object.fromEntries(
+    Object.entries(core.props ?? {}).map(([id, raw]) => {
+      const property = raw as unknown as Record<string, unknown>
+
+      if (property.type !== MemberKeys.property || !record(property.data)) {
+        return [id, raw]
+      }
+
+      const key = JSON.stringify(property.data.geometry)
+      let index = indices.get(key)
+
+      if (index === undefined) {
+        index = geometryTable.length
+        indices.set(key, index)
+        geometryTable.push(property.data.geometry)
+      }
+
+      return [id, { ...property, data: { ...property.data, geometry: index } }]
+    })
+  )
+
+  return JSON.stringify({
+    version: MemberKeys.version,
+    geometryTable,
+    core: { ...core, props }
+  })
+}
 
 export function admitDocument(
   serialized: string,
@@ -27,7 +59,9 @@ export function admitDocument(
 
   if (
     !record(envelope) ||
-    (envelope.version !== MemberKeys.version && envelope.version !== '1.0.0') ||
+    ![MemberKeys.version, '2.0.0', '1.0.0'].includes(
+      envelope.version as string
+    ) ||
     !record(envelope.core)
   ) {
     throw new Error('Unsupported model document')
@@ -49,6 +83,43 @@ export function admitDocument(
     raw.sceneTree.workspaceList[0] !== raw.sceneTree.workspace
   ) {
     throw new Error('A model document requires exactly one active workspace')
+  }
+
+  if (envelope.version === MemberKeys.version) {
+    if (
+      !Array.isArray(envelope.geometryTable) ||
+      envelope.geometryTable.length > ModelLimits.members
+    ) {
+      throw new Error('Invalid model geometry table')
+    }
+
+    const table = envelope.geometryTable.map(admitGeometry)
+    const lengths = table.map((g) => JSON.stringify(g).length)
+    let expanded = serialized.length
+
+    for (const property of Object.values(raw.props)) {
+      if (!record(property) || !record(property.data)) {
+        throw new Error('Invalid model property')
+      }
+
+      const index = property.data.geometry
+
+      if (
+        typeof index !== 'number' ||
+        !Number.isSafeInteger(index) ||
+        index < 0 ||
+        index >= table.length
+      ) {
+        throw new Error('Invalid geometry table reference')
+      }
+
+      expanded += lengths[index]
+      if (expanded > ModelLimits.documentCharacters) {
+        throw new Error('Expanded model exceeds document budget')
+      }
+
+      property.data.geometry = table[index]
+    }
   }
 
   const properties = raw.props
@@ -146,11 +217,7 @@ export function createDocumentStorage(
 
       const captured = revision()
       // Core captures synchronously in this calling turn; serialize writes, not captures.
-      const snapshot = core
-        .save()
-        .then((document) =>
-          JSON.stringify({ version: MemberKeys.version, core: document })
-        )
+      const snapshot = core.save().then(serializeDocument)
 
       void snapshot.catch(() => undefined)
       const write = queue

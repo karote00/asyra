@@ -84,7 +84,8 @@ Dimensions are double-precision canonical member data. Procedural geometry
 parameters are authored to 12 decimal places in metres so translated copies
 share identical parameters instead of accumulating floating-point tail noise.
 This sub-nanometre arithmetic convention is not a source-accuracy claim. Straight members use
-exact endpoints; circular parts declare at most 1 mm chord error. Tower and pier
+exact endpoints; circular parts declare at most 3 mm chord error, with close-up cloud-scroll
+rings at 0.2 mm. Tower and pier
 lofts declare a conservative 20 mm surface interpolation bound; their analytic
 normals are smooth. These are tessellation bounds, not source accuracy. All
 members use the same admission, shape preparation, commands, selection, Undo,
@@ -92,8 +93,38 @@ autosave and reopening paths as authored objects. Geometry is shared by exact
 immutable parameters. No asset-specific renderer, mesh replacement, hidden
 level-of-detail downgrade or raised document budget is used.
 
-Repeated members are authored in a deterministic family schedule (role, Fill,
+Repeated members are authored in a deterministic family schedule (Fill,
 geometry, stable original order within a family). This keeps identical sections
 adjacent and lets the existing opaque batching contract consume them without
 App-specific engine code. Members retain independent names, IDs, poses and edit
 history. No scene mutation or geometry computation occurs during camera motion.
+
+## Close-detail correction - 2026-12-06
+
+The previous four-cone pinnacle and elliptical bridge tower did not match the
+available exterior evidence. They are superseded by the following reconstruction.
+
+- ABRI's <a href="https://ws.moi.gov.tw/001/Upload/OldFile_Abri_Gov/research/68/14479297661.pdf" target="_blank" rel="noopener noreferrer">structural design record</a>,
+  printed p.167 / PDF p.182, Figure 9.1, shows the tower and detailed pinnacle
+  elevation, roof EL448 and summit EL508, including the wider intermediate dish.
+  This is a structural drawing; it does not independently define finished cladding.
+- Finished photographs show the square louvered housing, circular maintenance
+  gallery, slender finned shaft and closely spaced upper collars. Reviewed views:
+  <a href="https://www.mobile01.com/topicdetail.php?f=248&t=2981114" target="_blank" rel="noopener noreferrer">telephoto crown photograph</a>
+  and <a href="https://snarkynomad.com/why-taipei-101-is-the-coolest-skyscraper-on-the-planet/" target="_blank" rel="noopener noreferrer">double-step corner photograph</a>.
+  Housing/galleries at EL448-460.7, shaft stations 489.8/505.8/508, widths,
+  frame spacing, six reconstructed mall facade levels and cloud-scroll proportions
+  are exterior estimates. The 508 m summit remains dimension-backed. Recessed
+  corners are actual missing section volume; facade framing follows those folds.
+- Highway Engineering Vol.47 No.11-12 (2021), printed p.13 / PDF p.15,
+  Figure 4.8, provides side/front tower elevations and a stack of shaped sections.
+  The design text on printed p.12 establishes separation below EL72 and a joined
+  upper mast to EL200. Rounded triangular lower sections and the recessed upper
+  section replace the prior ellipses. Cubic controls, section widths and rounding
+  are proportional reconstruction estimates, not digitized construction dimensions.
+  A <a href="https://newatlas.com/architecture/danjiang-bridge-zaha-hadid-architects/" target="_blank" rel="noopener noreferrer">finished-form construction photograph credited to Paddy Chao / ZHA</a>
+  corroborates the broad faces and tapered upper mast.
+- Anchor sockets, base bolts, rail balusters and entrance frame details are authored
+  interpretations of visible assemblies. Bolt sizes and fittings are not a
+  fabrication specification. No referenced photographs or drawings are shipped
+  as model textures or redistributed app assets.
