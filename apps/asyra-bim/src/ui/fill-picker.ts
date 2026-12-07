@@ -11,7 +11,8 @@ import type { ModelRuntime } from '../init/runtime.js'
 export function bindFillPicker(
   host: HTMLElement,
   runtime: ModelRuntime,
-  memberId: string
+  memberId: string,
+  selectedIds: () => readonly string[] = () => [memberId]
 ) {
   host.tabIndex = -1
   host.dataset.editorInput = 'true'
@@ -40,13 +41,18 @@ export function bindFillPicker(
       return
     }
 
-    runtime.actions.edit(memberId, {
-      fill: {
-        ...row.member.fill,
-        color: rgbaToHex(color),
-        opacity: next.opacity
-      }
-    })
+    runtime.actions.editMany(
+      selectedIds().map((id) => ({
+        id,
+        values: {
+          fill: {
+            kind: row.member.fill.kind,
+            color: rgbaToHex(color),
+            opacity: next.opacity
+          }
+        }
+      }))
+    )
   }
 
   function Picker({ fill }: { fill: SolidFill }) {
@@ -75,6 +81,9 @@ export function bindFillPicker(
     }, [open])
 
     return createElement(ColorPicker, {
+      disabled: selectedIds().some((id) =>
+        runtime.model.hierarchy.isLocked(id)
+      ),
       open,
       formatOptions: fillFormats.map((format) => format.id),
       formatDefinitions: fillFormats,

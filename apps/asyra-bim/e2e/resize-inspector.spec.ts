@@ -31,7 +31,16 @@ test('effective extents edit the same canonical resized solid and survive histor
   expect(extent).toBeCloseTo(before * 2, 5)
   await page.keyboard.press('Escape')
   await page.click('#undo')
-  expect(Number(await input.inputValue())).toBeCloseTo(before, 5)
+  await expect
+    .poll(async () => Number(await input.inputValue()))
+    .toBeCloseTo(before, 5)
+  expect(
+    await page.evaluate(() => {
+      const row = [...window.modelStudio.model.rows.values()][0]
+
+      return row.bounds.max[0] - row.bounds.min[0]
+    })
+  ).toBeCloseTo(before, 5)
   await page.click('#redo')
   await expect(page.locator('#saved')).toHaveText('Saved')
   await page.reload()

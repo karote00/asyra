@@ -34,11 +34,101 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
   const transaction = <T>(work: () => T) =>
     runTransaction(work, { failureKind: 'handler-error' })
 
+  const assertUnlocked = (ids: readonly string[]) => {
+    if (ids.some((id) => model.hierarchy.isLocked(id))) {
+      throw new Error('The element or its parent is locked')
+    }
+  }
+
+  const prepareEdit = (elementId: string, input: Partial<Member>) => {
+    const previous = model.rows.get(elementId)
+
+    if (!previous) {
+      throw new Error('Member is no longer available')
+    }
+
+    const entries = Object.entries(input)
+
+    if (
+      entries.some(
+        ([key]) =>
+          key !== 'name' &&
+          !memberPropertyFields.includes(key as MemberPropertyField)
+      )
+    ) {
+      throw new Error('Unsupported member field')
+    }
+
+    const name = input.name ?? previous.member.name
+
+    if (typeof name !== 'string' || !name.trim() || name.length > 200) {
+      throw new Error('Invalid member name')
+    }
+
+    const values = Object.fromEntries(
+      entries
+        .filter(
+          ([key, value]) =>
+            key !== 'name' &&
+            value !== previous.member[key as MemberPropertyField] &&
+            JSON.stringify(value) !==
+              JSON.stringify(previous.member[key as MemberPropertyField])
+        )
+        .map(([key, value]) => [
+          key,
+          memberPropertyAdmission[key as MemberPropertyField](value)
+        ])
+    )
+
+    if (name === previous.member.name && !Object.keys(values).length) {
+      return
+    }
+
+    let triangleDelta = 0
+
+    if ('geometry' in values || 'deformation' in values) {
+      const member = Object.freeze({
+        ...previous.member,
+        ...values,
+        name
+      }) as Member
+      const prepared = model.preparation.prepare(member, previous)
+
+      triangleDelta =
+        (prepared.shape.indices.length - previous.shape.indices.length) / 3
+    }
+
+    return { elementId, previous, name, values, triangleDelta }
+  }
+
   let editing = false
 
-  return {
+  const commands = {
     moveHierarchy(request: MoveHierarchyRequest) {
+      assertUnlocked([...request.elementIds, request.targetParentId])
+
       return transaction(() => core.moveElements(request))
+    },
+
+    metadata(
+      id: string,
+      values: { name?: string; lock?: boolean; visible?: boolean }
+    ) {
+      if (
+        !model.hierarchy.rows.has(id) ||
+        id === core.getCurrentWorkspaceId()
+      ) {
+        throw new Error('Element is unavailable')
+      }
+
+      if (values.name !== undefined) {
+        assertUnlocked([id])
+        if (!values.name.trim() || values.name.length > 200) {
+          throw new Error('Invalid element name')
+        }
+      }
+
+      return transaction(() => core.updateElementData(id, values))
     },
 
     beginEdit() {
@@ -74,6 +164,7 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
     },
 
     move(positions: ReadonlyMap<string, readonly [number, number, number]>) {
+      assertUnlocked([...positions.keys()])
       const updates = [...positions].map(([elementId, position]) => {
         const previous = model.rows.get(elementId)
 
@@ -96,7 +187,11 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
       })
     },
 
-    add(inputs: readonly Member[], replace = false): readonly string[] {
+    add(
+      inputs: readonly Member[],
+      replace = false,
+      parentId?: string
+    ): readonly string[] {
       if (
         !Array.isArray(inputs) ||
         inputs.length + (replace ? 0 : model.rows.size) > ModelLimits.members
@@ -124,7 +219,7 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
         element: id(MemberKeys.component),
         property: id(IDTypes.PROPS)
       }))
-      const workspace = core.getCurrentWorkspaceId()
+      const workspace = parentId ?? core.getCurrentWorkspaceId()
 
       transaction(() => {
         if (replace) {
@@ -154,84 +249,63 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
     },
 
     edit(elementId: string, input: Partial<Member>): void {
-      const previous = model.rows.get(elementId)
+      commands.editMany([{ id: elementId, values: input }])
+    },
 
-      if (!previous) {
-        throw new Error('Member is no longer available')
+    editMany(updates: readonly { id: string; values: Partial<Member> }[]) {
+      const ids = updates.map(({ id }) => id)
+
+      if (new Set(ids).size !== ids.length) {
+        throw new Error('Duplicate member edit identity')
       }
 
-      const entries = Object.entries(input)
+      assertUnlocked(ids)
+      const prepared = updates
+        .map(({ id, values }) => prepareEdit(id, values))
+        .filter((entry) => entry !== undefined)
 
-      if (
-        entries.some(
-          ([key]) =>
-            key !== 'name' &&
-            !memberPropertyFields.includes(key as MemberPropertyField)
-        )
-      ) {
-        throw new Error('Unsupported member field')
-      }
-
-      const name = input.name ?? previous.member.name
-
-      if (typeof name !== 'string' || !name.trim() || name.length > 200) {
-        throw new Error('Invalid member name')
-      }
-
-      const values = Object.fromEntries(
-        entries
-          .filter(
-            ([key, value]) =>
-              key !== 'name' &&
-              value !== previous.member[key as MemberPropertyField] &&
-              JSON.stringify(value) !==
-                JSON.stringify(previous.member[key as MemberPropertyField])
-          )
-          .map(([key, value]) => [
-            key,
-            memberPropertyAdmission[key as MemberPropertyField](value)
-          ])
-      )
-
-      if (name === previous.member.name && !Object.keys(values).length) {
+      if (!prepared.length) {
         return
       }
 
-      if ('geometry' in values || 'deformation' in values) {
-        const member = Object.freeze({
-          ...previous.member,
-          ...values,
-          name
-        }) as Member
-        const prepared = model.preparation.prepare(member, previous)
-
+      if (
+        prepared.some(
+          ({ values }) => 'geometry' in values || 'deformation' in values
+        )
+      ) {
         assertModelSize(
           model.rows.size,
           model.triangleCount +
-            (prepared.shape.indices.length - previous.shape.indices.length) / 3
+            prepared.reduce((sum, entry) => sum + entry.triangleDelta, 0)
         )
       }
 
-      transaction(() => {
-        if (name !== previous.member.name) {
-          core.applyElementDataChanges([
-            {
-              action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
-              eventName: EventTypes.UPDATE_ELEMENT_DATA,
-              id: elementId,
-              changes: [
-                { key: 'name', before: previous.member.name, after: name }
-              ]
-            }
-          ])
+      return transaction(() => {
+        for (const { elementId, previous, name } of prepared) {
+          if (name !== previous.member.name) {
+            core.applyElementDataChanges([
+              {
+                action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
+                eventName: EventTypes.UPDATE_ELEMENT_DATA,
+                id: elementId,
+                changes: [
+                  { key: 'name', before: previous.member.name, after: name }
+                ]
+              }
+            ])
+          }
         }
 
-        if (!Object.keys(values).length) {
+        const properties = prepared
+          .filter(({ values }) => Object.keys(values).length)
+          .map(({ elementId, values }) => ({ elementId, values }))
+
+        if (!properties.length) {
           return
         }
 
         const result = core.updateElementProperties(
-          [{ elementId, values }],
+          properties,
           editing
             ? {
                 sharedDelivery: 'immediate',
@@ -243,7 +317,7 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
             : undefined
         )
 
-        if (!result.acceptedIds.includes(elementId)) {
+        if (result.acceptedIds.length !== properties.length) {
           throw new Error('Member edit rejected')
         }
       })
@@ -252,11 +326,19 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
     remove(input: string | readonly string[]): void {
       const ids = [...new Set(typeof input === 'string' ? [input] : input)]
 
-      if (ids.some((id) => !model.rows.has(id))) {
+      if (
+        ids.some(
+          (id) =>
+            !model.hierarchy.rows.has(id) || id === core.getCurrentWorkspaceId()
+        )
+      ) {
         throw new Error('Member is no longer available')
       }
 
+      assertUnlocked(ids)
       transaction(() => core.removeSubtrees(ids))
     }
   }
+
+  return commands
 }

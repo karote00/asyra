@@ -116,9 +116,7 @@ export function bindTreePointer(
       const last = Math.min(ids.length - 1, Math.floor(bottom / rowHeight))
 
       for (let index = first; index <= last; index++) {
-        model.hierarchy.rows
-          .get(ids[index])
-          ?.members.forEach((id) => hits.add(id))
+        hits.add(ids[index])
       }
 
       actions.selectMany([...hits])
@@ -240,11 +238,7 @@ export function bindTreePointer(
     const initial = [...selectedIds()]
     let ids: readonly string[] = source ? [source] : []
 
-    if (
-      source &&
-      !model.hierarchy.rows.get(source)?.group &&
-      initial.includes(source)
-    ) {
+    if (source && initial.includes(source)) {
       ids = initial
     }
 

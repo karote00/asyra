@@ -137,3 +137,36 @@ it('reads only the changed position and retains admitted member geometry for pos
   expect(projection.rows.get('member')?.member.position).toEqual(position)
   expect(projection.triangleCount).toBe(12)
 })
+
+it('metadata visibility and lock changes do not read member geometry', async () => {
+  const { SCENE_TREE_ACTIONS } = await import('@asyra/utils')
+  const core = {
+    getElementMetadata: () => ({ name: 'Member', lock: true, visible: false }),
+
+    getElementData: vi.fn(() => undefined)
+  } as unknown as Core
+  const projection = new ModelProjection(core)
+
+  projection.hierarchy.rows.set('member', {
+    name: 'Member',
+    parentId: '',
+    depth: 0,
+    group: false,
+    members: ['member'],
+    children: []
+  })
+  projection.applySceneChanges([
+    {
+      action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
+      id: 'member',
+      changes: [
+        { key: 'lock', before: false, after: true },
+        { key: 'visible', before: true, after: false }
+      ]
+    }
+  ] as never)
+  expect(core.getElementData).not.toHaveBeenCalled()
+  expect(projection.reads).toBe(0)
+  expect(projection.hierarchy.isLocked('member')).toBe(true)
+  expect(projection.hierarchy.isVisible('member')).toBe(false)
+})

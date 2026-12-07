@@ -1,3 +1,4 @@
+import { EditorCommands } from './commands.js'
 /** One optical family for workbench actions; labels remain accessible. */
 const paths = {
   undo: 'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12',
@@ -38,6 +39,10 @@ export function tool(
   shortcut = '',
   extra = ''
 ) {
+  const descriptor = EditorCommands.find((entry) => entry.id === id)
+
+  shortcut = descriptor?.shortcut ?? shortcut
+
   return `<button type="button" id="${id}" aria-label="${label}" title="${label}${shortcut ? ` (${shortcut})` : ''}" class="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-transparent p-0 hover:bg-hover data-[hovered=true]:bg-hover aria-pressed:bg-selected aria-pressed:text-accent ${extra}">${icon(name)}</button>`
 }
 

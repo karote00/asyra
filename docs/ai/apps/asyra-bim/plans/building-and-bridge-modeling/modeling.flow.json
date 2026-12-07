@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 455,
+  "revision": 458,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -333,7 +333,9 @@
             "Scene Tree row-origin drag applies one Core moveElements request through the modeling Feature and command transaction on release. Before/after insertion, group insertion and workspace append preserve model pose and geometry, reject descendant cycles and support Undo. Blank-origin gestures never issue hierarchy moves.",
             "Unified creation/resize: one pointer session and ID, 0.1 metre seed envelope, exact defaults on click release, nonuniform object-axis resize with fixed object-envelope corner on drag, one commit or rollback. Tool data supplies defaults only; future modifiers substitute a pure rule. No tool-ID sizing branches or construction parameter panel. Apply the semantic-creation specification and admit canonical affine deformation before writing changed fields.",
             "The camera plane maps pointer input only; all three object-axis extents derive from the endpoint. Preserve default depth on numerically unobservable axes without shifting the pointer plane; the active control corner stays on the interaction face for those axes. Visible resize ratios must not depend on retained depth. No fixed camera-normal sheet or primitive shear. Verify actual mesh volume and orthogonal edge directions, then opposite-corner screen tracking and rotated views.",
-            "Task 14: geometry Box/Cylinder alone use the existing seed/drag session. Component dialogs retain local drafts and invoke createComponent through the registered Feature only on confirmation. Domain admission compiles semantic endpoints/sections into canonical geometry and pose before commands.add; one Undo on success, no mutation on invalid/cancel. No duplicated authoritative endpoint state or camera-dependent parameter placement."
+            "Task 14: geometry Box/Cylinder alone use the existing seed/drag session. Component dialogs retain local drafts and invoke createComponent through the registered Feature only on confirmation. Domain admission compiles semantic endpoints/sections into canonical geometry and pose before commands.add; one Undo on success, no mutation on invalid/cancel. No duplicated authoritative endpoint state or camera-dependent parameter placement.",
+            "Task 18: canonical selection retains group IDs. The App resolves unique leaf member IDs only for geometric edits, once per selection or hierarchy invalidation; tree selection presentation performs direct ID membership tests without scanning descendants. Group framing/feedback uses retained hierarchy bounds; group deletion removes the subtree.",
+            "Task 18 completion: root-aware Group/Ungroup and Duplicate preserve hierarchy and metadata in one transaction. Canonical lock admission rejects writes. Gesture finalization consumes the latest release sample; history/load/tool/modal interruption settles incomplete edits before subsequent commands. Shared Inspector edits preserve mixed untouched fields and one batch publication; invalid edits publish no partial state."
           ],
           "bypasses": [
             "Failure rolls back the entire intended action"
@@ -442,7 +444,11 @@
             "Scene Tree blank click clears selection; blank-origin marquee maps virtual row indices to retained member IDs and disables native text selection. Row-origin drag exclusively previews hierarchy targets. Selection uses the existing Feature API; ordinary member properties remain the only inspector. Pointer capture, cancellation, scrolling and feedback retire with the App lifetime.",
             "Resize invalidates only the active member deformation and dependent solid/bounds/inspector values. Retain source geometry where precision remains valid; camera does not regenerate geometry. Ordinary inspector reports effective dimensions and uses the same resize owner; no matrix or construction setup panel.",
             "Task 14: separately grouped geometry and component icon actions. Modal drafts do not resize the viewport or update canonical state; success/error/cancel follow Feature outcomes and retain invalid input. Dialog lifetime is owned by Studio and geometry gestures remain unchanged.",
-            "Task 16: group row activation selects its descendant members through the existing shared selection action; plain activation replaces and modifier activation toggles. Pointer disclosure is isolated to its icon and cannot select, begin hierarchy dragging or invoke framing. Left/Right retain keyboard disclosure; Enter/Space select. Expansion and selection never mutate the document."
+            "Task 18 supersedes Task 16 selection representation: group row activation selects its canonical group ID; Shift uses the visible row range and Meta/Control toggles identities. Pointer disclosure is isolated to its icon and cannot select, begin hierarchy dragging or invoke framing. Left/Right retain keyboard disclosure; Enter/Space select. Expansion and selection never mutate the document.",
+            "Task 18: mounted tree rows retain their controls across rename and structural updates. Hierarchy detail supplies stable per-ID rows; visible order and row data are separate inputs. Camera, pose and Fill do not publish tree content work. Tests assert retained node identity and canonical geometry work, not only screenshots.",
+            "Task 18: canonical selection retains group IDs. The App resolves unique leaf member IDs only for geometric edits, once per selection or hierarchy invalidation; tree selection presentation performs direct ID membership tests without scanning descendants. Group framing/feedback uses retained hierarchy bounds; group deletion removes the subtree.",
+            "Task 18 completion: metadata flags invalidate only hierarchy-dependent presentation and selected controls, never geometry reads. Shared Input owns drafts; labeled numeric geometry fields and intrinsic XYZ angle presentation preserve canonical precision. Command descriptors own key matching/help. Tree sibling accessibility and roving focus survive structural changes. Browser theme preference updates the root dataset and shared dark class; the neutral light drafting canvas and material colors remain identical in both UI themes.",
+            "Inspector envelope derivation reuses one result per immutable Member object, weakly retained for the Inspector lifetime. A new canonical member identity invalidates that entry; retained geometry and preparation remain ModelProjection-owned. Twenty selected deformed members require twenty preparation reads, not repeated work per XYZ field. Input mounts with its current canonical value and receives the admitted value after commit; no imperative input.value write may bypass shared Input state or history replay."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -456,7 +462,9 @@
             "React document copy",
             "Fixture-specific fallback geometry"
           ],
-          "cacheDimensions": [],
+          "cacheDimensions": [
+            "Inspector envelope: immutable Member object identity; weak retention for one Inspector lifetime; new canonical identity recomputes. Twenty-member work-count regression: 121 preparation reads before correction, 20 after."
+          ],
           "implementationBoundary": [
             "apps/asyra-bim/src/derived-state/",
             "apps/asyra-bim/src/render-layers/",

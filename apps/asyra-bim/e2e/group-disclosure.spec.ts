@@ -14,10 +14,7 @@ test('group row selects while only its disclosure toggles expansion without chan
 
   await expect(row).toHaveAttribute('aria-expanded', 'false')
   const id = await row.getAttribute('data-id')
-  const expected = await page.evaluate(
-    (id) => window.modelStudio.model.hierarchy.rows.get(id ?? '')?.members,
-    id
-  )
+  const expected = [id]
 
   await row.click({ position: { x: 110, y: 17 } })
   await expect(row).toHaveAttribute('aria-expanded', 'false')

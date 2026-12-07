@@ -48,6 +48,36 @@ export function createSelectionFeedback(
   const project = (bounds: SpatialBounds) =>
     boundsCorners(bounds).map((point) => core.projectSpatialPoint(point))
 
+  const resolveSelectedBounds = () => {
+    if (boundsDirty) {
+      selectedBounds = null
+      for (const id of read().ids) {
+        const bounds = model.readBounds(id)
+
+        if (!bounds) {
+          continue
+        }
+
+        if (!selectedBounds) {
+          selectedBounds = { min: [...bounds.min], max: [...bounds.max] }
+        } else {
+          for (let axis = 0; axis < 3; axis++) {
+            selectedBounds.min[axis] = Math.min(
+              selectedBounds.min[axis],
+              bounds.min[axis]
+            )
+            selectedBounds.max[axis] = Math.max(
+              selectedBounds.max[axis],
+              bounds.max[axis]
+            )
+          }
+        }
+      }
+
+      boundsDirty = false
+    }
+  }
+
   const registration = createOverlayLayerRegistration({
     name: FeedbackLayerName,
     zIndex: 10,
@@ -68,33 +98,7 @@ export function createSelectionFeedback(
         hoverBoundsDirty = false
       }
 
-      if (boundsDirty) {
-        selectedBounds = null
-        for (const id of ids) {
-          const bounds = model.rows.get(id)?.bounds
-
-          if (!bounds) {
-            continue
-          }
-
-          if (!selectedBounds) {
-            selectedBounds = { min: [...bounds.min], max: [...bounds.max] }
-          } else {
-            for (let axis = 0; axis < 3; axis++) {
-              selectedBounds.min[axis] = Math.min(
-                selectedBounds.min[axis],
-                bounds.min[axis]
-              )
-              selectedBounds.max[axis] = Math.max(
-                selectedBounds.max[axis],
-                bounds.max[axis]
-              )
-            }
-          }
-        }
-
-        boundsDirty = false
-      }
+      resolveSelectedBounds()
 
       const draw = (
         bounds: SpatialBounds | null | undefined,
@@ -176,6 +180,36 @@ export function createSelectionFeedback(
 
     snapshot: () => ({ ...snapshot }),
 
+    moveAnchor(point: Point): [number, number, number] | null {
+      resolveSelectedBounds()
+      if (!selectedBounds) {
+        return null
+      }
+
+      const projected = project(selectedBounds).flatMap((value) =>
+        value.point &&
+        value.depth !== null &&
+        value.depth >= -1 &&
+        value.depth <= 1
+          ? [value.point]
+          : []
+      )
+
+      if (
+        !projected.length ||
+        point.x < Math.min(...projected.map((p) => p.x)) ||
+        point.x > Math.max(...projected.map((p) => p.x)) ||
+        point.y < Math.min(...projected.map((p) => p.y)) ||
+        point.y > Math.max(...projected.map((p) => p.y))
+      ) {
+        return null
+      }
+
+      return selectedBounds.min.map(
+        (v, i) => (v + (selectedBounds?.max[i] ?? v)) / 2
+      ) as [number, number, number]
+    },
+
     marquee(value: Marquee | null) {
       if (!marquee && !value) {
         return
@@ -193,6 +227,13 @@ export function createSelectionFeedback(
 
       return [...model.rows.values()]
         .filter((row) => {
+          if (
+            !model.hierarchy.isVisible(row.id) ||
+            model.hierarchy.isLocked(row.id)
+          ) {
+            return false
+          }
+
           const points = project(row.bounds)
             .filter((p) => p.depth !== null && p.depth >= -1 && p.depth <= 1)
             .flatMap((p) => (p.point ? [p.point] : []))

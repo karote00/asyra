@@ -4,6 +4,8 @@ import { MemberKeys } from '../domain/member.js'
 
 export interface HierarchyRow {
   name: string
+  lock?: boolean
+  visible?: boolean
   parentId: string
   depth: number
   group: boolean
@@ -16,7 +18,11 @@ export class HierarchyProjection {
   readonly rows = new Map<string, HierarchyRow>()
 
   readonly listeners = new Set<
-    (ids: readonly string[], structure: boolean) => void
+    (
+      ids: readonly string[],
+      structure: boolean,
+      flags?: readonly string[]
+    ) => void
   >()
 
   private workspace = ''
@@ -55,6 +61,8 @@ export class HierarchyProjection {
         : []
       const row: HierarchyRow = {
         name: metadata.name,
+        lock: metadata.lock,
+        visible: metadata.visible,
         parentId: metadata.parentId ?? '',
         depth,
         group,
@@ -77,14 +85,24 @@ export class HierarchyProjection {
   apply(changes: readonly SceneTreeChange[]): void {
     const ids = new Set<string>()
     let structure = false
+    const flags = new Set<string>()
 
     for (const change of changes) {
       if (change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA) {
         if (
           'changes' in change &&
-          change.changes.some(({ key }) => key === 'name')
+          change.changes.some(({ key }) =>
+            ['name', 'lock', 'visible'].includes(key)
+          )
         ) {
           ids.add(change.id)
+          if (
+            change.changes.some(
+              ({ key }) => key === 'lock' || key === 'visible'
+            )
+          ) {
+            flags.add(change.id)
+          }
         }
 
         continue
@@ -95,7 +113,10 @@ export class HierarchyProjection {
       } else if ('removed' in change) {
         change.removed.forEach(({ elementId }) => ids.add(elementId))
       } else if ('moves' in change) {
-        change.moves.forEach(({ elementId }) => ids.add(elementId))
+        change.moves.forEach(({ elementId }) => {
+          ids.add(elementId)
+          flags.add(elementId)
+        })
       } else if ('data' in change) {
         ids.add(change.data.id)
       } else {
@@ -116,8 +137,13 @@ export class HierarchyProjection {
       const metadata = this.core.getElementMetadata(id)
 
       if (!structure) {
-        if (previous && metadata && previous.name !== metadata.name) {
-          this.rows.set(id, { ...previous, name: metadata.name })
+        if (previous && metadata) {
+          this.rows.set(id, {
+            ...previous,
+            name: metadata.name,
+            lock: metadata.lock,
+            visible: metadata.visible
+          })
         }
 
         continue
@@ -147,6 +173,8 @@ export class HierarchyProjection {
 
       this.rows.set(id, {
         name: metadata.name,
+        lock: metadata.lock,
+        visible: metadata.visible,
         parentId,
         depth: previous?.depth ?? 0,
         group,
@@ -228,7 +256,56 @@ export class HierarchyProjection {
       }
     }
 
-    this.listeners.forEach((listener) => listener([...ids], structure))
+    const affected = new Set<string>()
+
+    const visit = (id: string) => {
+      if (affected.has(id)) {
+        return
+      }
+
+      affected.add(id)
+      this.rows.get(id)?.children.forEach(visit)
+    }
+
+    for (const id of flags) {
+      visit(id)
+    }
+
+    this.listeners.forEach((listener) =>
+      listener([...new Set([...ids, ...affected])], structure, [...affected])
+    )
+  }
+
+  isLocked(id: string): boolean {
+    let current: string | undefined = id
+
+    while (current) {
+      const row = this.rows.get(current)
+
+      if (row?.lock) {
+        return true
+      }
+
+      current = row?.parentId
+    }
+
+    return false
+  }
+
+  isVisible(id: string): boolean {
+    let current: string | undefined = id
+
+    while (current) {
+      const row = this.rows.get(current)
+
+      if (row?.visible === false) {
+        return false
+      }
+
+      current = row?.parentId
+    }
+
+    return true
   }
 
   dispose(): void {

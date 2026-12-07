@@ -1,3 +1,4 @@
+import { keyboardCommand } from './commands.js'
 import { CreationTools, creationTool, type ModelTool } from '../domain/tools.js'
 import { keyMap } from '@asyra/core'
 import { InputType, type RawInputEvent } from '@asyra/utils'
@@ -34,6 +35,7 @@ export function bindNavigation(
         additive: boolean
         hit: string | null
         modeling: boolean
+        plane?: readonly [number, number, number]
       }
     | undefined
 
@@ -150,6 +152,11 @@ export function bindNavigation(
       kind = 'select'
     }
 
+    const moveTarget =
+      kind === 'select' && !(e.metaKey || e.ctrlKey || e.shiftKey)
+        ? runtime.actions.resolveMoveTarget({ x: e.clientX, y: e.clientY })
+        : null
+
     drag = {
       id: e.pointerId,
       x: e.clientX,
@@ -166,7 +173,10 @@ export function bindNavigation(
         !creationTool(mode),
       toggle: e.ctrlKey || e.metaKey || e.shiftKey,
       additive: e.ctrlKey || e.metaKey || e.shiftKey,
-      hit: kind === 'select' ? pickId(e.clientX, e.clientY) : null,
+      hit:
+        moveTarget?.id ??
+        (kind === 'select' ? pickId(e.clientX, e.clientY) : null),
+      plane: moveTarget?.plane,
       modeling: false
     }
     host.setPointerCapture(e.pointerId)
@@ -212,7 +222,8 @@ export function bindNavigation(
     ) {
       drag.modeling = runtime.actions.beginGesture(
         { x: drag.x, y: drag.y },
-        drag.hit
+        drag.hit,
+        drag.plane
       )
     }
 
@@ -254,15 +265,15 @@ export function bindNavigation(
     if (drag.modeling) {
       const creating = Boolean(creationTool(drag.kind))
 
-      if (creating) {
+      if (drag.moved || creating) {
         try {
-          // A click uses the anchor/default; a drag applies its final endpoint.
+          // Every gesture applies its final sample; clicks restore creation defaults.
           runtime.actions.updateGesture(
             {
               x: drag.moved ? e.clientX : drag.x,
               y: drag.moved ? e.clientY : drag.y
             },
-            !drag.moved
+            creating && !drag.moved
           )
         } catch (error) {
           runtime.status(`Not applied - ${String(error)}`)
@@ -399,6 +410,7 @@ export function bindNavigation(
     'KeyS',
     'KeyY',
     'KeyD',
+    'KeyG',
     'KeyA',
     'Delete',
     'Backspace',
@@ -476,28 +488,17 @@ export function bindNavigation(
               return false
             }
 
-            if (primary) {
-              if (code === 'KeyB' && !m.shift) {
-                cancel()
-                commands.invoke('component-beam')
-              } else if (code === 'KeyA' && !m.shift) {
-                commands.invoke('select-all')
-              } else if (code === 'KeyZ') {
-                commands.invoke(m.shift ? 'redo' : 'undo')
-              } else if (code === 'KeyY' && m.ctrl && !m.shift) {
-                commands.invoke('redo')
-              } else if (code === 'KeyD' && !m.shift) {
-                commands.invoke('duplicate')
-              } else if (code === 'Digit1' && !m.shift) {
-                cancel()
-                commands.invoke('fit')
-              } else if (code === 'KeyS' && !m.shift) {
-                commands.invoke('retry-save')
-              } else {
-                return false
-              }
+            const command = keyboardCommand(code, m)
+
+            if (command) {
+              cancel()
+              commands.invoke(command)
 
               return true
+            }
+
+            if (primary) {
+              return false
             }
 
             if (m.shift && code !== 'Slash') {

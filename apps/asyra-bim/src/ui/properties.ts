@@ -1,3 +1,5 @@
+import { bindPropertyInput } from './property-input.js'
+import { rotationDegrees, rotationFromDegrees } from '../domain/rotation.js'
 import { isIdentityDeformation } from '../geometry/affine.js'
 import { createResize, resizeMember } from '../domain/resize.js'
 import type { Point } from '../geometry/solids.js'
@@ -18,17 +20,25 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     {
       property: keyof Member
       input: HTMLInputElement
+      update: (value: string, mixed?: boolean, disabled?: boolean) => void
+      dispose: () => void
       read: (m: Member) => string
       write: (m: Member, value: string) => Member
     }
   >()
+  let memberIds: string[] = []
   let memberId: string | undefined
   let kind: string | undefined
   let committing = false
-  let dimensionSource: ReturnType<typeof createResize> | undefined
+  const dimensionSources = new WeakMap<
+    Member,
+    ReturnType<typeof createResize>
+  >()
 
   const source = (m: Member) => {
-    if (dimensionSource?.member !== m) {
+    let dimensionSource = dimensionSources.get(m)
+
+    if (!dimensionSource) {
       dimensionSource = createResize(
         m,
         runtime.model.preparation.prepare(m).shape,
@@ -39,6 +49,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
           [0, 0, 1]
         ]
       )
+      dimensionSources.set(m, dimensionSource)
     }
 
     return dimensionSource
@@ -60,7 +71,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     memberId ? runtime.model.rows.get(memberId)?.member : undefined
 
   const sync = (member: Member, changes?: ReadonlySet<keyof Member>) => {
-    for (const { property, input, read } of controls.values()) {
+    for (const { property, input, read, update } of controls.values()) {
       if (
         changes &&
         !changes.has(property) &&
@@ -76,7 +87,17 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
         continue
       }
 
-      input.value = read(member)
+      const values = memberIds
+        .map((id) => runtime.model.rows.get(id)?.member)
+        .filter((m): m is Member => !!m)
+        .map(read)
+      const mixed = values.some((value) => value !== values[0])
+
+      update(
+        mixed ? '' : read(member),
+        mixed,
+        memberIds.some((id) => runtime.model.hierarchy.isLocked(id))
+      )
       input.removeAttribute('aria-invalid')
     }
 
@@ -85,7 +106,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     }
   }
 
-  const commit = (input: HTMLInputElement) => {
+  const commit = (input: HTMLInputElement, value = input.value): boolean => {
     const control = controls.get(input.name),
       member = current()
 
@@ -93,31 +114,46 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       !control ||
       !member ||
       !memberId ||
-      input.value === control.read(member)
+      (input.placeholder !== 'Mixed' && value === control.read(member))
     ) {
-      return
+      return true
     }
 
     try {
-      if (!input.value.trim()) {
+      if (!value.trim()) {
         throw new Error('A value is required')
       }
 
       committing = true
-      runtime.actions.edit(memberId, control.write(member, input.value))
+      runtime.actions.editMany(
+        memberIds.map((id) => {
+          const current = runtime.model.rows.get(id)?.member
+
+          if (!current) {
+            throw new Error('Member is unavailable')
+          }
+
+          return { id, values: control.write(current, value) }
+        })
+      )
       input.removeAttribute('aria-invalid')
       const latest = current()
 
       if (latest) {
-        input.value = control.read(latest)
+        committing = false
+        sync(latest, new Set([control.property]))
       }
 
       runtime.status('Member updated')
+
+      return true
     } catch (error) {
       input.setAttribute('aria-invalid', 'true')
       runtime.status(
         `Not applied - ${error instanceof Error ? error.message : String(error)}`
       )
+
+      return false
     } finally {
       committing = false
     }
@@ -136,19 +172,30 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     wrapper.className = `flex min-w-0 flex-col gap-1.5 text-[11px] text-muted ${numeric ? '' : 'col-span-2'}`
     wrapper.textContent = label
-    const input = document.createElement('input')
+    const host = document.createElement('div')
 
-    input.className =
-      'h-8 min-w-0 w-full text-xs text-ink tabular-nums aria-invalid:border-danger'
-    input.name = name
-    input.type = numeric ? 'number' : 'text'
-    if (numeric) {
-      input.step = 'any'
-    }
-
-    controls.set(name, { property, input, read, write })
-    wrapper.append(input)
+    wrapper.append(host)
     parent.append(wrapper)
+    const values = memberIds
+      .map((id) => runtime.model.rows.get(id)?.member)
+      .filter((m): m is Member => !!m)
+      .map(read)
+    const mixed = values.some((value) => value !== values[0])
+    const control = bindPropertyInput(
+      host,
+      name,
+      label,
+      numeric,
+      (value) => commit(control.input, value),
+      {
+        value: mixed ? '' : (values[0] ?? ''),
+        mixed,
+        disabled: memberIds.some((id) => runtime.model.hierarchy.isLocked(id))
+      }
+    )
+    const { input } = control
+
+    controls.set(name, { property, ...control, read, write })
 
     return input
   }
@@ -162,12 +209,24 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     fields.append(heading)
   }
 
-  const render = (id?: string, changes?: ReadonlySet<keyof Member>) => {
+  const render = (
+    selection?: string | readonly string[],
+    changes?: ReadonlySet<keyof Member>
+  ) => {
+    const ids =
+      typeof selection === 'string' ? [selection] : [...(selection ?? [])]
+    const selectionChanged =
+      ids.length !== memberIds.length ||
+      ids.some((id, i) => id !== memberIds[i])
+
+    memberIds = ids
+    const id = ids[0]
     const member = id ? runtime.model.rows.get(id)?.member : undefined
 
     if (!member) {
       memberId = undefined
       kind = undefined
+      controls.forEach((control) => control.dispose())
       fields.replaceChildren()
       controls.clear()
       picker?.dispose()
@@ -177,6 +236,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     }
 
     if (
+      !selectionChanged &&
       id === memberId &&
       kind ===
         `${member.role}:${member.geometry.kind}:${isIdentityDeformation(member.deformation)}`
@@ -190,6 +250,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     picker = undefined
     memberId = id
     kind = `${member.role}:${member.geometry.kind}:${isIdentityDeformation(member.deformation)}`
+    controls.forEach((control) => control.dispose())
     fields.replaceChildren()
     controls.clear()
     ;['X', 'Y', 'Z'].forEach((axis, i) =>
@@ -216,7 +277,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     row.append(pickerHost)
     if (id) {
-      picker = bindFillPicker(pickerHost, runtime, id)
+      picker = bindFillPicker(pickerHost, runtime, id, () => memberIds)
     }
 
     const colorParent = document.createElement('div')
@@ -276,7 +337,11 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     }
 
     for (const [key, value] of Object.entries(member.geometry)) {
-      if (key === 'kind' || !isIdentityDeformation(member.deformation)) {
+      if (
+        key === 'kind' ||
+        memberIds.length > 1 ||
+        !isIdentityDeformation(member.deformation)
+      ) {
         continue
       }
 
@@ -285,26 +350,51 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
           ? 'Length'
           : key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
 
-      field(
-        'geometry',
-        key === 'openings'
-          ? 'Openings (JSON, metres)'
-          : `${dimensionLabel} (m)`,
-        `geometry-${key}`,
-        (m) => {
-          const v = (m.geometry as unknown as Record<string, unknown>)[key]
+      const numericFields = (value: unknown, path: string[], label: string) => {
+        if (typeof value !== 'number') {
+          if (value && typeof value === 'object') {
+            Object.entries(value).forEach(([part, child]) => {
+              const segment = Array.isArray(value)
+                ? String(Number(part) + 1)
+                : part
 
-          return typeof v === 'number' ? String(v) : JSON.stringify(v)
-        },
-        (m, text) => ({
-          ...m,
-          geometry: {
-            ...m.geometry,
-            [key]: typeof value === 'number' ? Number(text) : JSON.parse(text)
+              numericFields(child, [...path, part], `${label} ${segment}`)
+            })
           }
-        }),
-        typeof value === 'number'
-      )
+
+          return
+        }
+
+        field(
+          'geometry',
+          `${label}${key === 'profile' ? '' : ' (m)'}`,
+          `geometry-${path.join('-')}`,
+          (m) => {
+            let value: unknown = m.geometry
+
+            for (const part of path) {
+              value = (value as Record<string, unknown>)[part]
+            }
+
+            return String(value)
+          },
+          (m, text) => {
+            const geometry = structuredClone(m.geometry)
+            let target = geometry as unknown as Record<string, unknown>
+
+            for (const part of path.slice(0, -1)) {
+              target = target[part] as Record<string, unknown>
+            }
+
+            target[path[path.length - 1]] = Number(text)
+
+            return { ...m, geometry }
+          },
+          true
+        )
+      }
+
+      numericFields(value, [key], dimensionLabel)
     }
 
     section('Transform and classification')
@@ -315,26 +405,26 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       (m) => m.role,
       (m, value) => ({ ...m, role: value })
     )
-    field(
-      'rotation',
-      'Rotation quaternion (JSON)',
-      'rotation',
-      (m) => JSON.stringify(m.rotation),
-      (m, value) => ({ ...m, rotation: JSON.parse(value) })
+    ;['X', 'Y', 'Z'].forEach((axis, index) =>
+      field(
+        'rotation',
+        `Rotation ${axis} (deg)`,
+        `rotation-${index}`,
+        (m) => String(rotationDegrees(m.rotation)[index]),
+        (m, value) => {
+          const angles = rotationDegrees(m.rotation)
+
+          angles[index] = Number(value)
+
+          return { ...m, rotation: rotationFromDegrees(angles) }
+        },
+        true
+      )
     )
     sync(member)
   }
 
   listen(form, 'submit', (event) => event.preventDefault())
-  listen(form, 'change', (event) => {
-    const input = event.target
-
-    if (!(input instanceof HTMLInputElement)) {
-      return
-    }
-
-    commit(input)
-  })
   listen(form, 'keydown', (event) => {
     const key = event as KeyboardEvent
 
@@ -365,6 +455,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     dispose: () => {
       picker?.dispose()
+      controls.forEach((control) => control.dispose())
       listeners.forEach((release) => release())
     }
   }

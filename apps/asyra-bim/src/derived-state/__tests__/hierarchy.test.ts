@@ -54,6 +54,9 @@ it('retains unaffected hierarchy branches through add, rename, reparent and remo
   } as unknown as Core)
 
   projection.reset()
+  const notifications = vi.fn()
+
+  projection.listeners.add(notifications)
   const sibling = projection.rows.get('h')
 
   children.mockClear()
@@ -67,6 +70,7 @@ it('retains unaffected hierarchy branches through add, rename, reparent and remo
   projection.apply([
     { action: SCENE_TREE_ACTIONS.ADD_ELEMENT, data: { id: 'c' } }
   ] as SceneTreeChange[])
+  expect(notifications.mock.calls.at(-1)?.[2]).toEqual([])
   expect(children.mock.calls.map(([id]) => id)).toEqual(['g'])
   expect(projection.rows.get('g')?.members).toEqual(['a', 'c'])
   expect(projection.rows.get('h')).toBe(sibling)

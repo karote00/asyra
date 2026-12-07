@@ -2112,3 +2112,132 @@ formal tests. The seven Task 16 browser cases, scoped lint, typecheck/build and
 naming passed in this session; they prove only the disclosure/tree-pointer slice.
 No new all-behavior, visual, performance or CI pass is claimed. Findings remain
 open; this assessment did not implement them or modify the Framework/Skill.
+
+
+### Task 18 - Complete the assessed editor behavior routes
+
+User authorization: repair Task 17 findings, including the element panel data
+handoff and update cost. The previous source was pushed as `e95f38f78`; do not
+monitor CI or merge. Scope is BIM App owners, direct tests, current specs/flow
+and Design reference reads. No new dependency, Framework redesign, landmark or
+unrelated repository work. Preserve canonical Core writes, validated load,
+document-neutral navigation, precision and one action/one Undo.
+
+Owner sequence: (1) projection-owned tree identity/data/DOM updates, (2)
+command-owned canonical group selection and hierarchy actions plus gestures,
+(3) projection-owned shared Inspector/controls and UI behavior. Each slice uses
+regression-first tests, bounded types/lint/build, then direct interaction checks.
+No full repository suite or CI monitoring. Findings requiring a new product
+choice remain explicit rather than receiving invented behavior.
+
+First Step Execution Card - projection: input is applied hierarchy detail with
+stable per-ID rows; output is an identity-ordered virtual panel with retained
+controls. Structural order, row fields, selection and hover have separate
+invalidation. Only changed fields may touch a retained row; position, Fill and
+camera cannot replace tree controls or reread full member geometry. A mounted
+row receives its identity and reads the authoritative retained projection;
+there is no second editable document. Permanent browser tests observe actual
+node identity and mutation work for rename, creation and pose/camera changes.
+Design reference: Preset hierarchy map/order publication and Design
+providers/scene-tree.ts per-ID identity subscription. No React memo or
+whole-document prop comparisons. The projection owner already allows UI and
+hierarchy projection changes; no new Framework owner is required.
+
+
+Projection slice result: the new tests first failed on rename and insertion
+replacing mounted controls; camera/pose isolation already passed. Six existing
+hierarchy/publication unit cases pass and retain unrelated row references.
+
+Second Step Execution Card - commands and direct projection consumers: Core
+selection stores the identities the user selected, including groups. Resolve
+leaf members only for geometry operations, once per selection/hierarchy change;
+never replace canonical selected group IDs with that derived list. Tree Shift
+range uses visible row IDs, and selected state is direct identity membership.
+Feedback and framing consume group bounds; tree movement consumes selected roots.
+Removal admits selected groups and removes whole subtrees. Tests must cover
+canonical group identity, visible group ranges and retained disclosure behavior.
+This intentionally supersedes Task 16's descendant-selection representation,
+while preserving its pointer disclosure separation and existing leaf semantics.
+
+
+Command continuation: Group/Ungroup, root-preserving Duplicate and subtree
+Delete route through the registered Feature and transactional hierarchy APIs.
+Group creation requires a common parent; duplicate batches members per parent
+and preserves nested containers. Group and ungroup use Mod+G/Mod+Shift+G; no
+redundant toolbar controls. Canonical metadata owns rename, visibility and lock.
+Flag changes invalidate only affected descendants' presentation; inherited lock
+rejects geometry writes, inherited hidden state removes presentation/picking.
+Tree controls stop row pointer propagation and do not start hierarchy drag.
+F2 starts a local name draft; Enter/blur commits and Escape cancels. Required
+regressions cover history, reloading and rejected locked writes.
+
+
+Inspector continuation: common fields apply to the current resolved member
+selection, preserving mixed values and one batch transaction. Shared Input owns
+local text drafts; no-op focus/blur preserves exact canonical numbers despite
+formatted display. Escape cancels local drafts. Rotation UI uses intrinsic XYZ
+Euler degrees while persistence remains the admitted quaternion. Scalar geometry
+parameters remain editable; complex geometry arrays require labeled structured
+fields, not raw JSON. Verify mixed edits, Undo, invalid drafts, cancellation and
+quaternion round trips before claiming this slice complete.
+
+Element panel data-handoff checkpoint: rows consume retained hierarchy identities;
+metadata updates retain unrelated row objects and mounted controls. Visibility and
+lock updates now bypass member geometry reads, while the hierarchy flag channel
+updates the selected Inspector independently. The new metadata-read regression
+failed before the owner correction. The Inspector lock regression also failed
+before its direct subscription was added. Seven projection unit cases and six
+distinct tree/group browser cases pass, including zero geometry reads/builds for
+flags and zero tree content mutations for pose/camera updates. Focused lint,
+type checking and diff checks pass. This is not whole-Task-18 closure: session
+ownership, remaining structured Inspector fields, command/help consistency and
+the remaining accessibility/theme review still need their bounded implementation
+and validation. No CI monitoring or additional push was performed at this checkpoint.
+
+
+Task 18 closeout scope (2026-12-08): the assessed App editor routes now retain
+canonical group identities; provide root-aware hierarchy commands, rename and
+inherited visibility/lock; commit the final movement sample; move aggregate
+selection gaps; settle creation interruptions; expose shared mixed-value fields,
+structured numeric geometry and XYZ rotation; share shortcut descriptors; restore
+theme preference; and preserve sibling accessibility and keyboard focus after
+removal. The neutral light drafting canvas is an intentional palette shared by
+both UI themes, not a raw renderer workaround. Geometry, camera/document separation
+and landmark source data remain unchanged.
+
+Data proof: metadata flags read/build no geometry; unrelated hierarchy insertion
+emits no resolved-selection notification through Core's existing equality contract.
+Mounted controls and unaffected rows retain identity. Twenty deformed members
+share twenty Inspector envelope derivations instead of 121 repeated reads.
+Multi-member edits validate the entire request and combined triangle budget before
+one Core property batch; rejected input performs zero canonical property writes.
+Shared Input mounts from current data and receives committed values through props;
+Undo checks canonical extents separately from scheduled control presentation.
+No App-owned equality layer, history queue or direct DOM value write is required.
+
+The gesture risk was checked at the existing registered modeling Feature API and
+command boundary, including Escape, blur, capture cancellation, tool/dialog change,
+load and Undo during creation. The App retains its synchronous Feature API gesture
+composition and explicit rollback contract; this does not certify arbitration with
+hypothetical additional Framework session participants. The assessment did not
+justify a Framework mutation. Representative 1000-member selection and existing
+zoom/drag work-count contracts remain the performance proof, not a new 80-FPS or
+40000-member claim.
+
+Final bounded gates cover the editor browser suites, projection/command/navigation
+unit tests, App types/build/lint, naming, dependency audit and the changed diff.
+Visual review uses the App-owned `http://127.0.0.1:5186` origin at 390, 1024 and 1440
+pixels, including shared Fill and component dialogs. Source artifacts remain under
+App test-results and the task's ignored log directory. This closes Task 18 only;
+it does not close unrelated whole-plan Inspector criteria or authorize merging.
+
+
+Task 18 final result: 90 scoped browser cases passed, followed by seven direct
+creation/hierarchy/layout rechecks after the lazy workspace lookup correction.
+All 30 scoped unit cases pass. App typecheck/production build, lint, naming and
+diff checks pass; lint retains the pre-existing test console warning and build
+retains its bundle-size advisory. Dependency audit passes with recorded transitive
+findings (`tmp/security-audit/run-xpU5kB`). Agent screenshot review passes for the
+three viewport widths and Fill/component popups. User authorized this final push;
+CI monitoring and merge remain excluded. No dependency or Framework change was
+introduced. The broader BIM plan remains open outside this bounded editor task.

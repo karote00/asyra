@@ -1,3 +1,7 @@
+import {
+  createHierarchyCommands,
+  selectedRoots
+} from '../common-apis/hierarchy.js'
 import { componentMember, type ComponentRequest } from '../domain/components.js'
 import { MemberBoundsFields, MemberSpatialFields } from '../domain/member.js'
 import { cameraRay } from '../domain/camera-ray.js'
@@ -51,6 +55,7 @@ export const ViewKeys = Object.freeze({
   camera: 'model.camera',
   selected: 'model.selected',
   selectedIds: 'model.selected-ids',
+  selectedMembers: 'model.selected-members',
   hovered: 'model.hovered',
   status: 'model.status',
   dirty: 'model.dirty',
@@ -192,6 +197,7 @@ export async function startModel(
     core.defineUIProperty(ViewKeys.camera, { defaultValue: camera })
     core.defineUIProperty(ViewKeys.selected, { defaultValue: null })
     core.defineUIProperty(ViewKeys.selectedIds, { defaultValue: [] })
+    core.defineUIProperty(ViewKeys.selectedMembers, { defaultValue: [] })
     core.defineUIProperty(ViewKeys.hovered, { defaultValue: null })
     core.defineUIProperty(ViewKeys.status, { defaultValue: 'Starting model…' })
     core.defineUIProperty(ViewKeys.dirty, { defaultValue: false })
@@ -229,19 +235,58 @@ export async function startModel(
         return 0
       })
 
+    const projectFlags = (
+      _ids: readonly string[],
+      _structure: boolean,
+      flags: readonly string[] = []
+    ) => {
+      layer.updateMeshes(
+        flags.flatMap((id) => {
+          const row = model.rows.get(id)
+
+          return row
+            ? [
+                {
+                  id,
+                  elementId: id,
+                  descriptor: {
+                    ...row.descriptor,
+                    selectable: !model.hierarchy.isLocked(id)
+                  },
+                  visible: model.hierarchy.isVisible(id)
+                }
+              ]
+            : []
+        }),
+        []
+      )
+      if (flags.length) {
+        feedback.refresh()
+      }
+    }
+
+    model.hierarchy.listeners.add(projectFlags)
+    releases.push(() => model.hierarchy.listeners.delete(projectFlags))
+
     const submit = () =>
       layer.submit({
         camera,
         meshes: presentationOrder([...model.rows.values()]).map((row) => ({
           id: row.id,
           elementId: row.id,
-          descriptor: row.descriptor,
-          visible: true
+          descriptor: {
+            ...row.descriptor,
+            selectable: !model.hierarchy.isLocked(row.id)
+          },
+          visible: model.hierarchy.isVisible(row.id)
         }))
       })
 
     const selectMany = (ids: readonly string[]) => {
-      const accepted = [...new Set(ids)].filter((id) => model.rows.has(id))
+      const accepted = [...new Set(ids)].filter(
+        (id) =>
+          model.hierarchy.rows.has(id) && id !== core.getCurrentWorkspaceId()
+      )
       const previous = selectionIds()
 
       if (
@@ -254,6 +299,34 @@ export async function startModel(
       core.selectByChannel(ViewKeys.selection, accepted, { undoable: false })
     }
 
+    const projectSelectedMembers = () => {
+      const members = [
+        ...new Set(
+          selectionIds().flatMap(
+            (id) => model.hierarchy.rows.get(id)?.members ?? []
+          )
+        )
+      ]
+
+      core.setUIProperty(ViewKeys.selectedMembers, members)
+    }
+
+    const hierarchySelectionChanged = (
+      _ids: readonly string[],
+      structure: boolean
+    ) => {
+      if (structure) {
+        selectMany(selectionIds())
+        projectSelectedMembers()
+        feedback.refresh()
+      }
+    }
+
+    model.hierarchy.listeners.add(hierarchySelectionChanged)
+    releases.push(() =>
+      model.hierarchy.listeners.delete(hierarchySelectionChanged)
+    )
+
     const syncSelection = () => {
       const ids = selectionIds()
       const previous = core.getUIProperty<string[]>(ViewKeys.selectedIds) ?? []
@@ -265,6 +338,7 @@ export async function startModel(
         return
       }
 
+      projectSelectedMembers()
       core.setUIProperty(ViewKeys.selected, ids.length === 1 ? ids[0] : null)
       core.setUIProperty(ViewKeys.selectedIds, ids)
       feedback.refresh()
@@ -284,7 +358,7 @@ export async function startModel(
 
     const select = (id: string | null, intent: SelectionIntent = {}) => {
       selectMany(nextSelection(selectionIds(), id, intent, anchor))
-      anchor = id && model.rows.has(id) ? id : null
+      anchor = id && model.hierarchy.rows.has(id) ? id : null
     }
 
     const hover = (id: string | null) => {
@@ -323,8 +397,11 @@ export async function startModel(
         ).map((row) => ({
           id: row.id,
           elementId: row.id,
-          descriptor: row.descriptor,
-          visible: true
+          descriptor: {
+            ...row.descriptor,
+            selectable: !model.hierarchy.isLocked(row.id)
+          },
+          visible: model.hierarchy.isVisible(row.id)
         })),
         ids.filter((id) => !model.rows.has(id))
       )
@@ -337,7 +414,9 @@ export async function startModel(
         core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
 
       hover(hovered)
-      const selected = new Set(selectionIds())
+      const selected = new Set(
+        core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
+      )
       const boundsIds = ids.filter(
         (id) =>
           !model.rows.has(id) ||
@@ -406,7 +485,13 @@ export async function startModel(
       }
 
       const rows = ids
-        ? ids.map((value) => model.rows.get(value)).filter((row) => !!row)
+        ? [
+            ...new Set(
+              ids.flatMap((id) => model.hierarchy.rows.get(id)?.members ?? [])
+            )
+          ]
+            .map((value) => model.rows.get(value))
+            .filter((row) => !!row)
         : [...model.rows.values()]
       const { width, height } = size()
 
@@ -453,7 +538,7 @@ export async function startModel(
         tool: core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
         target: camera.target,
         cameraPosition: camera.position,
-        ids: selectionIds()
+        ids: core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
       }),
       selectMany,
       (point) => cameraRay(camera, host.getBoundingClientRect(), point),
@@ -486,11 +571,40 @@ export async function startModel(
       feedback.marquee(null)
     }
 
+    const hierarchyCommands = createHierarchyCommands(core, model, commands)
     const feature = core.defineFeature(MemberKeys.feature, undefined, {
       priority: 10,
       exclusive: true,
       api: {
         ...gesture,
+
+        resolveMoveTarget(point: { x: number; y: number }) {
+          const picked = core.pickSpatialAtClientPoint(point)
+          const selected =
+            core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
+
+          if (
+            picked?.kind === 'spatial' &&
+            selected.includes(picked.hit.elementId ?? '')
+          ) {
+            return null
+          }
+
+          const rect = host.getBoundingClientRect()
+          const plane = feedback.moveAnchor({
+            x: point.x - rect.left,
+            y: point.y - rect.top
+          })
+          const id = core
+            .getUIProperty<string[]>(ViewKeys.selectedMembers)
+            ?.find(
+              (id) =>
+                model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
+            )
+
+          return plane && id ? { id, plane } : null
+        },
+
         setTool,
 
         place(point: { x: number; y: number }) {
@@ -544,7 +658,39 @@ export async function startModel(
           return result
         },
 
-        moveHierarchy: commands.moveHierarchy,
+        group() {
+          const id = hierarchyCommands.group(selectionIds())
+
+          selectMany([id])
+
+          return id
+        },
+
+        ungroup() {
+          const ids = hierarchyCommands.ungroup(selectionIds())
+
+          selectMany(ids)
+
+          return ids
+        },
+
+        duplicate() {
+          const ids = hierarchyCommands.duplicate(selectionIds())
+
+          selectMany(ids)
+
+          return ids
+        },
+
+        moveHierarchy(request: Parameters<typeof commands.moveHierarchy>[0]) {
+          return commands.moveHierarchy({
+            ...request,
+            elementIds: selectedRoots(model, request.elementIds)
+          })
+        },
+
+        metadata: commands.metadata,
+        editMany: commands.editMany,
         beginEdit: commands.beginEdit,
         endEdit: commands.endEdit,
 
@@ -572,16 +718,22 @@ export async function startModel(
         fit,
 
         async undo() {
+          gesture.finishGesture()
+          commands.endEdit()
           await undoWithRenderPolicy({ mode: 'atomic' })
         },
 
         async redo() {
+          gesture.finishGesture()
+          commands.endEdit()
           await redoWithRenderPolicy({ mode: 'atomic' })
         },
 
         save: () => documentStorage.save(),
 
         async reopen() {
+          gesture.finishGesture()
+          commands.endEdit()
           await documentStorage.settled()
           loading = true
           try {
@@ -592,6 +744,7 @@ export async function startModel(
         },
 
         load(value: string) {
+          gesture.finishGesture()
           loading = true
           try {
             commands.endEdit()

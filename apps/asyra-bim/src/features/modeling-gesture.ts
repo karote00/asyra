@@ -64,7 +64,11 @@ export function modelingGesture(
   }
 
   return {
-    beginGesture(point: { x: number; y: number }, hitId: string | null) {
+    beginGesture(
+      point: { x: number; y: number },
+      hitId: string | null,
+      plane?: Point
+    ) {
       finish()
       const state = read()
       const tool = creationTool(state.tool)
@@ -111,7 +115,13 @@ export function modelingGesture(
           ray &&
           core.raycastSpatial(ray).find((value) => value.elementId === hit.id)
 
-        if (!surface) {
+        if (!surface && !plane) {
+          return false
+        }
+
+        const anchor = plane ?? surface?.point
+
+        if (!anchor) {
           return false
         }
 
@@ -125,11 +135,10 @@ export function modelingGesture(
         }
 
         normal = direction.map((value) => value / length) as unknown as Point
-        offset = normal.reduce(
-          (sum, value, i) => sum + value * surface.point[i],
-          0
-        )
-        select(ids)
+        offset = normal.reduce((sum, value, i) => sum + value * anchor[i], 0)
+        if (!state.ids.includes(hit.id)) {
+          select(ids)
+        }
       }
 
       const start = dragPlanePoint(ray, normal, offset)

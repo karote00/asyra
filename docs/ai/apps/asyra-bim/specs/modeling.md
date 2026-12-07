@@ -279,11 +279,15 @@ successful local document; errors remain visible and retry uses the same owner.
 ## Editor selection and feedback
 
 Core's registered model selection channel owns an ordered set. The UI projects
-that set and exposes single-member fields only when exactly one member is selected.
+that set without replacing selected group IDs with their descendants. A separate
+read-only resolved-member projection feeds geometric commands and the Inspector.
+Multiple members expose compatible shared fields with Mixed values; changing one
+field preserves the others and produces one transaction. Geometry-specific fields
+are available only for one member.
 Plain clicks replace, Meta/Ctrl clicks toggle, and Shift tree clicks add the visible
 anchored range using Design's advancing-anchor convention. Canvas Shift clicks
 toggle; Shift-left dragging adds to selection. Select-tool dragging intersects projected member
-bounds, including occluded members; Meta/Ctrl makes the marquee additive. Mod+A
+bounds, including occluded members but excluding inherited hidden/locked members; Meta/Ctrl makes the marquee additive. Mod+A
 selects visible tree rows when tree-focused, otherwise all members. Editable fields
 retain native shortcuts. Escape and plain blank clicks clear selection.
 
@@ -564,3 +568,48 @@ keeps the solid admissible while crossing the anchor. Selection, marquee thresho
 and view feedback use CSS pixels independently of document zoom. Free member
 movement keeps its actual-hit view plane and selected relative positions.
 Formal multi-scale pointer tests verify these boundaries, Undo and cancellation.
+
+
+## Editor completion and data handoffs
+
+Scene Tree retains per-ID hierarchy rows and mounted controls. Structural order,
+metadata, selection and hover invalidate their own consumers. Lock/visibility
+updates do not read or rebuild member geometry; the selected Inspector observes
+flags directly. Camera, pose and Fill do not replace tree content. Group selection
+uses direct ID membership, not descendant scans for each row. Tree accessibility
+uses sibling positions, selected state and a single keyboard tab stop.
+
+Group/Ungroup and Duplicate operate on selected roots. Grouping requires a common
+parent. Duplication preserves nested containers, ordering and metadata, and Delete
+removes selected subtrees. Each action has one Undo boundary. F2 renames the focused
+tree row; Enter/blur commits and Escape discards its draft. Row lock/visibility
+controls stop propagation to selection, disclosure and hierarchy drag.
+
+The registered modeling Feature finalizes the last pointer sample before commit.
+Selection-bound gaps may initiate movement on a view-parallel plane through the
+aggregate center; a real selected surface hit keeps its exact grabbed depth.
+Undo/Redo, load, tool replacement, modal entry, Escape, blur and capture loss settle
+incomplete edits before another action can write. Creation interruptions roll back
+previews. Common APIs remain the only canonical mutation and transaction owner;
+the navigation controller only owns pointer capture and intent routing.
+
+Shared Input owns Inspector drafts. Numeric display uses twelve significant digits;
+unchanged focus/blur never writes the formatted value back. Rotation presents
+intrinsic XYZ degrees and persists unit quaternions. Openings and profile arrays
+expose labeled numeric fields rather than JSON. Admission validates every requested field and the combined geometry budget
+before any canonical write; one Core property batch applies the complete request. Shared Fill edits apply to resolved members once
+per transaction. Command descriptors own advertised shortcuts and keyboard matching.
+
+Theme is a browser preference, not document data. The root dataset and shared
+Design System dark class change together and restore on reload. Both UI themes
+intentionally retain the neutral light drafting canvas and unchanged material
+colors; no raw renderer mutation or lighting change is involved.
+
+
+Inspector envelope derivation is weakly keyed by immutable Member identity for
+one Inspector lifetime. All XYZ fields reuse that result; a new admitted member
+identity computes a new envelope. The 20-member regression requires exactly 20
+preparation reads (previously 121), while canonical geometry remains owned by the
+model projection. Inputs mount with current values and receive admitted values
+through shared control props after commit; direct DOM value assignment cannot
+replace data-driven Undo/Redo updates.

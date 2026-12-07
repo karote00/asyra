@@ -16,7 +16,7 @@ editing text fields. Completed document edits save automatically in this browser
 | Orbit freely                                    | Option/Alt+left-drag, middle-drag, or O then left-drag                              |
 | Pan                                             | Option/Alt+Shift+left-drag, Space+left-drag, right-drag, or H then left-drag        |
 | Zoom                                            | Touchpad scrolling or mouse wheel                                                   |
-| Frame selection / entire model                  | F / Home, or toolbar framing icons                                                  |
+| Frame selection / entire model                  | F / Mod+1 or Home, or toolbar framing icons                                                  |
 | Front / Right / Top / Perspective               | 1 / 3 / 7 / 0                                                                       |
 | Orient camera                                   | Click a cube face or axis; drag the cube; arrow keys while focused                  |
 | Box / Cylinder geometry | B / C, or the matching geometry icon; click for defaults or drag to resize |
@@ -118,3 +118,22 @@ Only the separate disclosure icon toggles expansion with the pointer; it neither
 selects nor starts hierarchy dragging. Left/Right retain keyboard disclosure,
 and Enter/Space select the focused row. Modifier row selection retains the
 existing toggle behavior.
+
+
+Group selection retains the group identity; Shift selects the visible tree range.
+Use Mod+G to group same-parent elements, Mod+Shift+G to ungroup, Mod+D to duplicate
+selected subtrees and Delete/Backspace to remove them. F2 renames a tree row.
+Visibility and lock controls affect descendants. Canvas marquee excludes hidden
+and locked members; tree rows remain available to inspect and unlock them.
+
+Multi-selection exposes compatible properties with Mixed values. Enter or blur
+commits one field for the whole selection; Escape cancels the draft. Rotation uses
+XYZ degrees; structured profile/opening values have individual numeric fields.
+Unchanged formatted values preserve full saved precision. Undo during an incomplete
+creation rolls back its preview before applying history. Final pointer release
+coordinates are included in movement. Dragging gaps inside the selected bounding
+box moves the selection; dragging outside it starts marquee selection.
+
+The theme preference restores on reload and applies to shared dialogs and controls.
+The drafting canvas remains neutral light in either UI theme for consistent
+material inspection. Theme and camera changes are not saved into model documents.

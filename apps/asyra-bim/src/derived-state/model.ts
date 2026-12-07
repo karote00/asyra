@@ -317,8 +317,14 @@ export class ModelProjection {
         if (
           change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA &&
           'changes' in change &&
-          change.changes.every(({ key }) => key === 'name')
+          change.changes.every(
+            ({ key }) => key === 'name' || key === 'lock' || key === 'visible'
+          )
         ) {
+          if (!change.changes.some(({ key }) => key === 'name')) {
+            continue
+          }
+
           fields.set(change.id, new Set(['name']))
         }
 

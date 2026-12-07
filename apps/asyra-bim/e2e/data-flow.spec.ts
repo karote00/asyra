@@ -279,38 +279,49 @@ test('Inspector position changes write only dependent controls', async ({
   await page.goto('/')
   await expect(page.locator('#status')).toContainText('Ready')
   await createColumn(page)
-  const writes = await page.evaluate(() => {
-    const descriptor = Object.getOwnPropertyDescriptor(
-      HTMLInputElement.prototype,
-      'value'
+  const writes = await page.evaluate(async () => {
+    const inputs = [
+      ...document.querySelectorAll<HTMLInputElement>('#properties input')
+    ]
+    const descriptors = inputs.map((input) =>
+      Object.getOwnPropertyDescriptor(input, 'value')
     )
-
-    if (!descriptor?.set) {
-      throw new Error('Missing input value setter')
-    }
-
     const writes: string[] = []
 
-    Object.defineProperty(HTMLInputElement.prototype, 'value', {
-      ...descriptor,
+    inputs.forEach((input, index) => {
+      const descriptor = descriptors[index]
+      const name = input.name
 
-      set(this: HTMLInputElement, value: string) {
-        if (this.closest('#properties')) {
-          writes.push(this.name)
-        }
-
-        descriptor.set?.call(this, value)
+      if (!descriptor?.set) {
+        throw new Error('Missing shared input value setter')
       }
+
+      Object.defineProperty(input, 'value', {
+        ...descriptor,
+
+        set(value: string) {
+          writes.push(name)
+          descriptor.set?.call(input, value)
+        }
+      })
     })
     try {
       const runtime = window.modelStudio
       const row = [...runtime.model.rows.values()][0]
 
       runtime.actions.edit(row.id, { position: [2, 3, 4] })
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
 
       return writes
     } finally {
-      Object.defineProperty(HTMLInputElement.prototype, 'value', descriptor)
+      inputs.forEach((input, index) => {
+        const descriptor = descriptors[index]
+
+        if (descriptor) {
+          Object.defineProperty(input, 'value', descriptor)
+        }
+      })
     }
   })
 
