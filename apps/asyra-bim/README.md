@@ -112,11 +112,18 @@ uses SwiftShader. Run `MODEL_HARDWARE_RENDER=1 yarn workspace
 backend; inspect the attached renderer string before interpreting GPU timings.
 This opt-in does not itself guarantee hardware acceleration.
 
-The top toolbar provides one-shot creation icons: **C** column, **B** beam,
-**S** slab, **W** wall opening and **P** round pier. Activate a tool, then click
-the viewport work plane to place its default-sized member. The new member is
-selected and the tool returns to Select. Escape cancels; dimensions remain
-editable in Properties.
+The toolbar separates **geometry** and **BIM components**. **B** selects Box and
+**C** selects Cylinder: click for defaults or drag with the existing fixed-anchor,
+nonuniform three-axis resize. Pointer down creates a 0.1 metre envelope; release
+commits one Undo and returns to Select, while Escape rolls back.
+
+Column, Beam, Slab, Wall and Pier icons open parameter dialogs. **Mod+B** opens
+Beam, whose endpoints and rectangle/I-section/circular-tube section define the
+result. Drafts do not change the model; confirmation creates one selected
+component with one Undo entry and ordinary autosave. Invalid drafts remain visible.
+Slabs currently use rectangular footprints and walls use straight segments.
+See the [semantic creation acceptance contract](../../docs/ai/apps/asyra-bim/specs/semantic-creation.md)
+for verification and the pending building/bridge expansion.
 
 The upper-right view cube follows the camera. Drag it to orbit, click a face or
 axis to orient the view, or focus it and use arrow keys; Home restores the

@@ -1,6 +1,6 @@
 # Building and Bridge Modeling Plan
 
-Status: active roadmap; Task 7 interactive perspective delivery is complete.
+Status: active roadmap; semantic creation and M1 authoring expansion are in progress.
 Later M1 typologies and M2-M4 remain open.
 Date: 2026-12-05.
 Planning base: `origin/main` at `baa04fde032b5c2fb3330e3a0e61d3173689874f`.
@@ -620,7 +620,6 @@ that failure. Close only after the reviewed behavior and current source-bound
 performance, correctness, responsive and visual gates pass. No new dependencies,
 engine-private App access, fidelity reduction or whole-roadmap completion.
 
-
 ### Task 11 - Strengthen Skill guidance from the editor implementation failures
 
 User explicitly requested this related Skill correction while Task 10 continues.
@@ -643,7 +642,6 @@ diff review. Retain realistic acceptance cases; independent behavioral improveme
 remains unverified without fresh authorized trials. Do not substitute packaging
 success or this solution-informed conversation for independent model evidence.
 
-
 Task 10 step card - aggregate feedback: projection owns the union of selected
 member world bounds. Inputs are channel IDs and retained row bounds; camera,
 hover and resize invalidate screen output only. Selection and model changes
@@ -653,7 +651,6 @@ canonical writes. Prove 40,000 selected bounds produce eight point queries and
 twelve edges, camera-only refresh performs zero row-bound reads, and membership,
 geometry and removal invalidation preserve exact extrema. This isolated work
 proof does not establish 40,000-member rendering or persistence capacity.
-
 
 Task 10 step card - visible scene rows: the App UI projection retains filtered
 identity order independently of mounted buttons. Fixed-height visible rows plus
@@ -665,7 +662,6 @@ Preserve focused-row identity across remount and unregister scroll/resize observ
 on disposal. Prove bounded mounted rows and offscreen range/keyboard behavior in
 the existing browser regression before changing the UI owner.
 
-
 Task 10 visible-row iteration review: the initial extraction failed compilation
 and was corrected before acceptance. The complete browser gate then detected
 three changed rows where the preserved contract permits only old/new selection
@@ -676,14 +672,12 @@ MutationObserver regression is the failing oracle. Re-run that case and the seve
 selection cases, then the full browser gate only after the bounded correction
 passes. Do not relax row-mutation counts or expand discovery beyond this owner.
 
-
 Task 10 geometry discovery: the normal 1,000-member command fixture currently
 prepares one identical solid per member. Before choosing retained shape reuse,
 measure preparation count/time through the existing owner and preserve an exact
 shape-equivalence assertion. No change to tessellation, tolerances or model limits
 is authorized by a favorable isolated preparation result. Any retained pool needs
 an explicit byte bound and document disposal, plus invalidation/eviction tests.
-
 
 Task 10 step card - shared admitted solids: the retained normal-size preparation
 probe measured 1,000 identical builds in 18.50 ms with equivalent shapes. Geometry
@@ -696,7 +690,6 @@ semantic key ordering, bounded eviction and retired-owner rejection. Existing
 solid precision gates remain authoritative; GPU reuse and large-document storage
 remain separate outstanding owners.
 
-
 Task 10 step card - live GPU geometry: the normal Three create/flush test proves
 1,000 meshes with one admitted immutable shape allocate 1,000 BufferGeometries.
 The engine owns one geometry per admitted shape identity while live mesh references
@@ -707,7 +700,6 @@ resource remains cached without a live owner. Allow the existing engine and grap
 disposal helper plus spatial-engine regression; preserve all engine contracts.
 This reduces topology buffers, not draw calls; batching remains separately measured.
 
-
 Task 10 step card - stationary-pointer hover: navigation retains only the current
 pointer coordinates while inside the canvas, never a second selected/hovered entity
 store. After a requested frame changes camera, geometry or viewport, repick through
@@ -716,7 +708,6 @@ clear pointer state on leave/blur/cancel and cancel owned callbacks on disposal.
 Tree row retirement clears its hover feedback. The permanent browser oracle keeps
 the pointer stationary while panning the object away and requires hover to clear.
 This is separate from fixture coordinate settlement and must fail before correction.
-
 
 Task 10 data-driven replan - user direction supersedes the frame-counter route.
 The review found Core already exposes subscribeToFrameComplete, while the App used
@@ -738,7 +729,6 @@ in the input owner. Formal gates prove state-only changes request rendering,
 unchanged state does not, retired sources cannot schedule work, direct canonical
 selection updates feedback, and stationary-pointer hover follows rendered state.
 Update public owner docs and Skill guidance; no command semantics enter Render.
-
 
 ### Task 12 - Record the Design architecture and correct misleading adoption guidance
 
@@ -773,7 +763,6 @@ concrete misleading statements corrected at their existing owners; verified sour
 references; public documentation, bundle baseline, structure and naming checks.
 No independent agent-quality improvement or 40,000-element FPS claim follows from
 these documentation checks. Runtime regression failures remain open under Task 10.
-
 
 Task 12 authority clarification: the user distinguishes an accessible Framework
 starting point from best-practice App composition. Design guides why/when/how to
@@ -1239,14 +1228,12 @@ deployment contract/build checks and exact-head CI. Discovery is limited to
 these owners, their direct consumers and Design equivalents. No unrelated App
 refactor or expansion to IFC, MEP, structural analysis or a family editor.
 
-
 The follow-up retains the exterior profile while partitioning the podium/base
 and removing hidden facade members below its roof: Taipei now has 9,125 members.
 The earlier 9,385-member performance measurements above remain historical evidence.
 Direct creation/movement, cancellation, multi-selection history/reload, glass
 ray ownership and Tab cycling have permanent tests. The operation guide records
 the current per-tier glass-envelope boundary and missing full-BIM capabilities.
-
 
 CI integration follow-up: the final workflow aggregator retained a separate
 three-App allowlist and rejected the successful BIM producer. Bind that direct
@@ -1299,7 +1286,6 @@ currently reports geometry in all 24 movement publications and p95 about 45 ms.
 The correction must publish only positions, retain zero geometry builds, preserve
 pixel tracking and relative offsets, and pass history/reopen plus legacy imports.
 
-
 ### Replan - Action-scoped data flow parity with Design
 
 The user explicitly expands the review from gesture fixes to the full BIM
@@ -1337,7 +1323,6 @@ hardware evidence. Complete owner slices and their focused regressions before
 integrated verification, source-bound visual review, push and exact-head CI.
 The current verifier failures remain unresolved evidence, never a passed gate.
 
-
 The user requests self-use of the revised Skill after the documentation change.
 The candidate now directly explains App-to-Framework principles and executable
 acceptance. Use it here as an informed implementation replay, not an independent
@@ -1352,7 +1337,6 @@ Skill/eval scope includes the maintained SKILL.md, generated bundle, existing
 support evidence and a minimal incremental-projection catalog/oracle/replay case.
 No installed-cache edits or independent-agent claims. Packaging and replay tests
 prove their own contracts only; the BIM normal-runtime gates prove this self-use.
-
 
 ### Action-scoped replay results
 
@@ -1447,3 +1431,684 @@ live captures; 211-member movement p95 34.8 ms with zero geometry builds or live
 captures. Each completed gesture captures once. These are workload-specific
 measurements, not a universal frame-rate claim. Remote push and exact-head CI are
 the remaining delivery steps; merging is not authorized.
+
+### Task 13 - Semantic creation and M1 authoring expansion
+
+Requested on 2026-12-07, with explicit verification-first direction. Base is
+0dc378adb835568f2719cd529a24f210ff62c690 on codex/bim-planning-20261205.
+The existing plan coordinator retains closeout responsibility.
+
+The [semantic creation contract](../specs/semantic-creation.md) owns the current
+behavior, acceptance cases and delivery order: five tools, building dependencies,
+straight bridge dependencies, integrated authoring. Mutation scope is BIM domain,
+Feature/common API, schema/load, derived state and UI owners, their formal tests,
+App docs and current modeling flow/verifier mappings. Framework public mechanics
+remain unchanged unless a proven missing capability requires a separately reviewed
+extension. No new packages, unrelated cleanup, landmark reconstruction or merge.
+
+The initial owner is commands: explicit construction input becomes admitted
+member properties, then existing geometry/projection/storage consume changed
+fields. Discovery follows the current tools, gesture, runtime, command, schema,
+geometry, projection, UI and persistence callers and their direct tests; Design's
+create-element/common-API/detail propagation are the reference. The new spec
+replaces camera-selected creation planes and view-dependent resizing, while
+retaining screen-correct navigation and selected-member movement.
+
+First establish permanent assertion failures on current column/pier resizing,
+wall/slab orientation and implicit wall openings. Then add normal-input datum,
+parameter, completion/cancel/history/reopen cases before production wiring.
+Expanded dependencies require source-bound schema and geometry feasibility proof
+before their implementation slice. Do not declare an icon or role rename a new
+BIM capability. Gate selection and stop conditions are in the linked contract.
+
+Naming: reuse CreationTools and existing member schema identities. New creation
+settings belong to App transient state; dependency identifiers belong to admitted
+App schemas, with load migration at the existing document boundary. The baseline
+naming gate passes all 19 cases. No production changes have been made yet.
+
+#### Task 13 verification-first checkpoint
+
+Before production edits, nine permanent domain cases produced eight assertion
+failures and one pass on the previous source. Six normal-input browser cases all
+failed by behavioral assertion: section distortion, implicit camera elevation,
+and premature history completion. The parameter-control case subsequently failed
+because its required control was absent. These are retained ordinary test files,
+not temporary diagnostics.
+
+The first implementation slice now passes 125 App unit cases and 47 related
+browser cases, plus six focused desktop/narrow visual scenarios. A new collapsed
+path case first exposed stale camera/layout rays (a roughly 0.48 m residual wall
+after returning to the initial pixel); the shared App camera-ray adapter now uses
+current camera/layout with public Preset math for navigation and modeling. The
+same regression passes. Shape screenshots are synchronized to frame completion;
+a screenshot taken before that boundary was rejected as capture evidence.
+
+First hardware run: column placement preview has zero geometry builds, slab
+preview has one build per distinct shape, and both have zero unrelated model
+enumerations or live document captures. Their measured p95 values are 17.2 and
+17.7 ms. The existing 211-member movement case initially exceeded its 35 ms
+threshold at 40.3 ms; its isolated rerun measured 34.8 ms. Both retained zero
+geometry builds and live captures with one final capture. This variance is not
+a universal performance guarantee; keep the threshold and report both runs.
+
+Building/bridge dependency authoring and integrated M1 acceptance remain pending.
+Current Flow acceptance must not inherit the earlier perspective-slice verdict
+for the expanded contract. No remote push or merge has occurred for Task 13.
+
+#### Task 13 creation-layout correction
+
+Owner step: projection, with visual normal-input evidence. The reported toolbar
+insertion moves the viewport when creation begins or ends. Scope is the existing
+construction/settings UI, inspector composition and their semantic E2E cases;
+no geometry, document schema, camera or input gesture changes. Core tool/settings
+notifications remain authoritative. Place settings inside the existing inspector,
+using the existing Properties tab on narrow screens, without switching tabs on
+activation. Both drag-release and optional two-click creation must remain valid.
+
+Before implementation, five normal drag cases pass including one Undo and return
+to Select. New stable-viewport assertions fail at 1440 and 390 px: the toolbar
+insertion displaces the viewport by 43 and 183 px respectively. Required closure:
+both layout regressions, all semantic creation cases, scoped lint/typecheck and
+inspection of desktop/narrow captures. No CI monitoring or remote operation in
+this correction. Building/bridge expansion remains the parent task.
+
+Correction evidence: all 18 semantic browser cases pass, including five normal
+press-drag-release workflows, one Undo per completed gesture, stable viewport
+rectangles, desktop/narrow parameter access and optional two-click placement.
+Scoped lint, typecheck and the 19-case naming gate pass. Desktop/narrow captures
+were inspected. The first combined run was interrupted after it stopped making
+progress during concurrent development reloads; it is not acceptance evidence.
+A subsequent numeric-parameter case caught Tab leaving the page from the last
+inspector field and canceling creation. The inspector now hands forward Tab from
+that field back to the model viewport through its UI owner, including the narrow
+Model tab; the original failing case and focus assertions pass. No geometry or
+navigation gesture semantics changed in this correction. Parent M1 work remains
+open; no remote operation or merge was performed.
+
+#### Task 13 overview creation replan
+
+The 2026-12-07 20:00 recording invalidates the earlier first-slice UX acceptance.
+At the unchanged Taipei overview, a short screen drag creates a beam about
+1277 m long and a wall about 931 m long. Default columns/piers are subpixel at
+that scale. The mathematical horizontal-plane intersection is not itself proof
+of usable placement. Earlier top-view and framed-small-fixture gates excluded
+this product case. Preserve physical dimensions; do not multiply sections by
+zoom, clamp long paths, or invent camera-facing fallback geometry.
+
+Next owner boundary: commands/projection construction context and feedback before
+canonical commit. First replay all five tools in the untouched perspective demo
+with normal pointer input and inspect physical dimensions while the gesture is
+open. Permanent creation-context browser cases require readable live dimensions
+before commit; screenshots/canonical snapshots document the unresolved case.
+The camera workflow decision is pending: explicit visible work-plane selection
+with an optional modeling-scale action, or automatic plan-view entry. Do not
+implement that dependent interaction until the user direction arrives. Common
+requirements are a visible datum, physical scale and pre-commit feedback, retained
+drag-release, one Undo, no unrelated model work, and stable panels.
+
+Bounded files are the existing construction Feature, domain context math, Core
+transient state, registered render feedback, construction inspector and direct
+unit/E2E cases/spec/flow. No dependency additions, renderer hacks, landmark data
+changes, broad test/CI runs or push in this replan. Self-review identified the
+missing product decision and the false confidence from top-only tests; these
+must be resolved before declaring five-tool authoring usable. Parent M1 remains
+open. Revit work-plane/base-level documentation supports explicit context rather
+than treating camera depth as a level; it does not justify copying its entire UI.
+
+Implementation direction following the request to complete the fix: retain the
+3D camera on activation and offer an explicit focus-work-area action. Construction
+owns an editable finite horizontal work area (origin X/Z, elevation, size),
+initially 20 m square at the origin. The registered overlay displays that exact
+area and grid. Out-of-area/parallel rays produce visible guidance and no member;
+never clamp a point to the boundary. Users can enlarge/move the area explicitly.
+The Feature publishes live dimensions and insertion coordinates into transient
+Core UI state. The overlay observes settings/tool/camera only; the inspector
+observes preview separately. No per-pointer unrelated row reads or document
+capture. Regression closure includes the original overview rejection, explicit
+focus then successful drag for all five tools, exact source dimensions, rollback,
+history and work-count evidence. This supersedes the pending camera choice above.
+
+Overview correction verification: the six construction-context cases and related
+semantic/shortcut/zoom cases pass together (37 browser cases, 60 seconds). Three
+new domain/overlay unit cases prove finite-area admission, physical dimensions,
+constant grid projection, unchanged-frame reuse and clearing/disposal. An initial
+preview integration exposed the screen bridge's one-device-pixel stroke contract;
+the overlay now uses supported 1 px strokes, with browser page-error assertions.
+The leave-area regression first failed because release switched to Select after
+discarding an invalid preview; release now retains the creation tool when there
+is no completed member. The regression passes without a history entry.
+
+Scoped lint, naming (19 cases), typecheck and the BIM production build pass.
+The earlier mixed 41-case run had one transient column-shortcut failure; its
+isolated replay and the final 37-case run both pass. Do not represent the earlier
+run as all passing. Hardware creation workload p95 is 17.2 ms for column and
+17.5 ms for slab. Both enumerate zero unrelated rows and capture no live document;
+completion captures once, with 25 reads. Column has zero geometry builds; slab
+has 24 distinct-shape builds. These are scoped measurements, not universal FPS.
+Five focused preview screenshots and desktop/narrow settings were inspected.
+Local server PID 21854 on 127.0.0.1:5186 serves this worktree and the new controls.
+No remote push, CI monitoring or merge. Expanded M1 authoring remains open.
+
+#### Task 13 default-creation contract correction
+
+The user explicitly rejects all work-area prerequisites and confirms Design's
+basic contract: every tool has a default value/shape, a click creates that shape,
+and dragging immediately previews and sizes it. This is independent of demos.
+The finite-area gate and mandatory two-point path completion were incorrect
+product decisions, not user requirements. They are superseded and removed.
+
+Owner commands/input: pointer down starts one transaction and creates the default
+preview, drag updates that same ID, pointer up commits once, cancellation rolls
+back. Zero displacement retains the default shape. Domain geometry controls only
+the tool's intended dimensions; no hidden clamp or camera-size multiplier.
+Projection keeps live physical dimensions but removes work-area UI, registration
+and framing actions. Existing geometry/selection/document owners remain in use.
+
+Formal closure starts with normal input in an empty document for all five tools,
+then the identical input after loading a document. No focus, plane, numeric setup
+or view switch is allowed in those cases. Exact defaults, live shape, one Undo,
+unchanged camera, cancellation, drag changes and save/reopen are the oracles.
+The obsolete area-rejection and incomplete-first-click tests must be replaced,
+not retained as authority. Scope remains creation input/domain/UI and their direct
+tests/docs; no unrelated model reconstruction, dependencies, CI or remote writes.
+
+Default-creation verification: all five no-setup empty-document pointer-down cases
+failed on the previous implementation before edits; front-view default creation
+also failed because a mandatory horizontal plane could not intersect the ray.
+The revised default view-plane interaction and optional explicit elevation are
+now exercised by 40 normal-input click/drag cases across empty, loaded, front and
+right-view documents. All 40 pass without setup or camera changes. Defaults are
+asserted exactly, previews captured before release, and completion is one Undo.
+
+The bounded 70-case browser run passed 68 cases; two older section/reopen cases
+still asserted an implicit Y=0 plane. Their obsolete oracle was replaced with
+view-plane depth and pointer-projection assertions, preserving exact section,
+Undo/Redo and reopen assertions. Both pass on the same production source.
+An earlier run during source/test edits had a navigation/context reset and was
+not used as acceptance evidence; final browser runs froze the source.
+19 focused domain cases, scoped lint, naming and the BIM build pass. Direct
+creation screenshots were inspected for the actual default solids. Hardware
+creation p95 is 18.1 ms for columns and 17.7 ms for slabs; both retain zero unrelated
+row enumerations, zero live document captures and one completed capture. Column
+position updates build no geometry; 24 distinct slab shapes build 24 solids.
+
+The finite-work-area code, UI, overlay and rejection tests are removed, not kept
+as a hidden fallback. The same 5186 local service serves this implementation.
+No push, CI monitoring or merge. Broader M1 component authoring remains open.
+
+### Task 13 drag-to-create correction
+
+The user's recording rejects the previous placement-only column/pier contract.
+The command step is the first incorrect owner: pointer down must retain an
+anchor without creating a default member, a drag must size geometry from that
+anchor, and release without a drag must create the configured default. Column
+and slab drags define horizontal footprints; pier drags define radius about the
+anchor; beam and wall drags retain their axis/baseline semantics. Unspecified
+height/thickness remains configured. Live canonical previews stay in the existing
+open Factory transaction; release commits once and cancellation rolls back.
+
+Bounded implementation: domain/drag.ts, ui/navigation.ts, their direct creation
+regressions and these existing product/flow contracts. No Framework, demo data,
+camera or persistence redesign. Test-first domain corner/radius oracles and UI
+pointer-down/no-write, intermediate geometry growth, single Undo, click defaults,
+cancellation and reopen precede recording. Retain the scoped work-count gate:
+resizing rebuilds only the active member, never unrelated landmark geometry.
+Review: command inputs/outputs and Core write authority are unchanged; no manual
+render calls, scale multipliers or parallel document state are introduced. This
+replaces the prior position-only and pointer-down-default acceptance clauses.
+
+Verification for the drag sizing correction: the new column/pier domain cases
+failed on unchanged production code, and the pointer-down UI case failed because
+it observed a member before movement. After correction, 18 domain cases passed;
+all five intermediate-growth UI cases passed, including stable ID, doubled
+size, fixed anchor, Undo/Redo and reopen. The first focused UI run passed 21/22:
+the remaining old oracle incorrectly required the resized footprint center to
+remain on a slightly tilted view plane rather than retain anchor elevation.
+The corrected semantic placement case passed in the subsequent 44/44 run,
+covering default click/drag across four views/scenes and the scoped work budget.
+Column and slab each performed 24 active-member geometry preparations for 24
+size updates, 25 canonical reads, zero row enumerations and zero live document
+captures, with one completion capture. Measured p95 was 18.0/17.3 ms in hardware
+Chrome. Types, scoped ESLint, naming and production build passed (existing large
+chunk warning). No full repository test or CI monitoring was run for this slice.
+The normal-input recording is retained separately from automated acceptance;
+manual review remains available and broader M1 authoring is not closed.
+
+### Scene Tree pointer interaction correction
+
+Scope: Scene Tree blank-click deselection, blank-origin marquee, and row-origin
+hierarchy moves (reorder/reparent, explicitly confirmed by the user). Existing
+Shift range and modifier toggles remain unchanged. UI owns pointer capture and
+transient feedback; the modeling Feature calls command-owned Core hierarchy
+moves, while selection uses the existing selection Feature API. No 3D pose,
+creation-tool or Framework changes. Tests first reproduce blank click/marquee
+and row drag failures; then prove normal-input selection, no native text range,
+move-versus-marquee arbitration, one Undo, unchanged poses and reload. Preserve
+virtual row projection, touch only intersected rows for marquee, and clean up
+capture/feedback on cancel, blur and disposal. Commands/projection are the
+existing Inspector owners; their source authority and data-driven updates remain.
+
+Scene Tree evidence: all three new regressions failed before implementation;
+the focused five-case run and two additional move/cancel/group cases passed.
+Reorder preserves member values and one Undo; group insertion performs no new
+geometry preparation. The normal UI screenshots show marquee and drop feedback.
+Build, typecheck and naming passed at this owner boundary.
+
+The user subsequently replaced the creation contract: pointer down creates a
+0.1 m cube-envelope preview from tool defaults, click release restores default
+size, and an extra construction parameter panel is forbidden. The five-tool
+lifecycle regression failed on old behavior and now passes. Third-axis sizing
+while dragging is awaiting the user's explicit choice; no complete drag-to-create
+claim is authorized by this partial lifecycle evidence.
+
+### Task 13 unified creation and resize
+
+This is the current implementation contract and supersedes the earlier Task 13
+placement-only, per-tool footprint/radius and pointer-down/no-write revisions.
+The user confirmed default nonuniform view-oriented resize, one shared lifecycle,
+and future modifiers changing only the rule. The 0.1 m preview and default click
+release remain required. No further user choice about a fixed world third axis
+is pending. The complete contract and bounded A-D sequence are in
+`../specs/semantic-creation.md` (resolved from this plan directory).
+
+Planning self-review corrected three implementation hazards before coding:
+(1) projecting onto the view plane and then discarding world Y causes anchor
+ drift; the entire operation must remain in the frozen frame;
+(2) one-radius geometry and TRS cannot represent arbitrary nonuniform view-basis
+ deformation; an App canonical affine field and shared prepared solid are needed;
+(3) scaling a cached coarse circle can violate world-space error tolerance;
+ preparation must account for deformation amplification without touching other
+ members. Pure and screen-space oracles precede implementation; modifier rules
+ are injected into the same owner, not additional interaction branches.
+
+This turn is authorized to implement after self-review. Start with failing
+rule/representation cases, then the exact schema/preparation owner, then the
+Feature/input handoff, then UI and whole-flow evidence. Existing Scene Tree
+fixes remain preserved. No new dependency, Framework mutation or remote write
+is implied. Earlier passing tests are historical evidence, not this slice's
+acceptance. All new implementation/proof remains pending at planning completion.
+
+Unified resize implementation outcome: the App now preserves source geometry
+and stores a version-six affine field, with strict migration and shared prepared
+solids. All five tools share one Feature lifecycle; their obsolete per-tool drag
+branches and construction panel are removed. Ordinary inspector extent edits use
+the same resize operation. Canonical spatial/bounds dependency lists now serve
+both model projection and spatial publication; the regression first reproduced
+the omitted deformation publication as an unpickable live preview.
+
+Focused evidence covers 86 normal-input interaction cases (including five
+preserved Scene Tree cases), the affine/schema/migration/geometry unit gates,
+three work-budget/performance cases and continuous empty/Taipei creation video.
+Creation p95 was 17-17.5 ms in the hardware-enabled browser run. Software-renderer
+samples were retained as work-count evidence only. Naming, typecheck, lint and
+production build passed; existing console/chunk-size warnings remain. No new
+package, Framework edit, remote write or merge was performed. This closes the
+unified creation/resize slice, not the later building/bridge expansion roadmap.
+
+Final gate review separated opt-in CPU profiling from normal performance timing:
+the former adds observer cost to the measured gesture. The 35 ms limit remains
+unchanged; the normal 211-member move measured p95 34.3 ms, with zero geometry
+publications/builds and zero open-gesture snapshots. Profiling evidence is kept
+under its explicit flag. The creation work-budget cases cover all five tools,
+including the round member's precision-dependent source tessellation.
+
+Final reproducible `verify:creation` run passed 40 unit and 87 browser cases.
+All five creation tools measured p95 17.4-18.0 ms; 211-member movement measured
+34.0 ms against the unchanged 35 ms gate. The separate Scene Tree gate passed
+five cases; continuous recording and inspector replay passed. The latest video
+is retained in `apps/asyra-bim/test-results/unified-creation-final/`.
+
+### Task 13 volumetric resize correction - December 8
+
+The user's recording invalidates the prior acceptance: camera-frame affine
+scaling retained a 0.1 m normal extent, while the world AABB grew on three axes.
+The first incorrect owner is the creation resize frame/rule, not Render. Previous
+AABB and pointer tests verified the wrong product contract.
+
+Bounded correction: domain/resize.ts, features/modeling-gesture.ts, their direct
+creation tests, creation recording, and current specs/flow/docs. Preserve schema,
+prepared solid/render/picking ownership, command changes, storage, history,
+selection and default click behavior. No Framework, landmark or dependency edit.
+
+Commands owner step: freeze object axes, map the pointer through a camera plane,
+resolve all three signed local extents, preserve unobservable default depth with
+perspective-correct endpoint mapping, and write only changed pose/deformation.
+Geometry/projection owners remain unchanged. First prove the existing flow fails
+orthogonal-axis, true edge-length and mesh-volume oracles for all five tools;
+then implement the input rule. Follow with actual 3D opposite-corner projection,
+front/top/oblique/zoom/reversal, Undo/reopen, work counts and rotated-view video.
+
+Self-review: screen-box extents cannot establish volume; changing a camera-normal
+number would only produce a thicker sheet; uniform scaling is not the contract.
+Object-axis signed scaling preserves the primitive without shear. A face view
+has an unobservable depth axis, so retain its template value and shift the ray
+intersection plane by that contribution. This preserves pointer tracking in
+perspective. Existing stored members retain their authored geometry. Stop after
+these bounded gates and report evidence; do not mark the broader BIM plan done.
+
+Volumetric self-review correction: retaining default depth by shifting the ray
+plane introduces a constant lateral offset in perspective at close zoom. The
+new normal-input visible-axis ratio regression reproduced this before correction.
+Keep the original pointer plane; use the interaction-face corner as the active
+control corner when depth is unobservable. Oblique control still uses the full
+object diagonal. The retained solid depth extends away from the camera, but does
+not participate in the visible pointer displacement. This replaces the earlier
+plane-offset proposal without changing the session or mutation owners.
+
+Focused closure: 15 domain tests, 31 view/zoom interaction cases, five actual
+mesh-volume cases and five hardware creation performance cases pass. App type
+checking, scoped lint, production build and naming pass. Rotated creation videos
+and screenshots are retained under `apps/asyra-bim/test-results/volume-final/`.
+This closes only the volumetric resize correction, not the broader BIM roadmap.
+No push or merge was performed for this correction.
+
+### Task 14 - Geometry tools and parameter-built components
+
+Association: continuing the same BIM plan and coordinating owner on
+`codex/bim-planning-20261205`, base `0dc378adb`. Preserve all prior local work.
+
+Objective: separate generic geometry gestures from meaningful BIM construction.
+Scope: BIM domain catalog/admission, geometry preparation, creation Feature,
+UI composition/navigation, document admission, focused tests and owning docs/flow.
+No Framework change, dependency, landmark rewrite, conversion tool, deployment,
+remote operation, or whole-roadmap closeout.
+
+Reviewed flow:
+1. Geometry catalog provides Box and Cylinder defaults (generic roles), unique
+   tool IDs and keys. Keep the proven seed/click/drag/cancel lifecycle unchanged.
+2. Component catalog provides Column, Beam, rectangular Slab, straight Wall and
+   round Pier. Its local dialog draft creates nothing until confirmation.
+   Beam inputs are start/end and rectangle, I-section or circular-tube section;
+   Column is position/base/top and rectangular section; Slab is rectangular
+   footprint/top elevation/thickness; Wall is plan start/end/base/top/thickness;
+   Pier is position/base/top/base radius/top radius. Explicit first-slice limits:
+   no arbitrary slab outline, hosted relations, engineering design checks or
+   conversion of free geometry into constrained components.
+3. Domain admission compiles finite, physically valid parameters into one Member
+   with role, local semantic geometry, position, unit quaternion, identity
+   deformation and Fill. Geometry plus pose is canonical; do not persist duplicate
+   endpoint/length copies that can drift after move/rotate. Section dimensions
+   remain editable and serialized. I-section is a closed single solid with its
+   own admitted cross-section, not overlapping boxes. Existing ring geometry
+   supplies circular tubes. Document version 7 admits version 6 via the existing
+   explicit migration owner, preserving old authored data.
+4. UI invokes a registered createComponent Feature API, which validates and uses
+   the existing commands.add transaction. Success selects the new member and
+   returns to Select without moving camera. Invalid/cancelled drafts create zero
+   history/publications. Existing changed-field projection and persistence follow
+   canonical writes; no UI refresh orchestration or shadow document.
+5. Geometry and components have distinct toolbar groups with accessible icon
+   actions. Box B and Cylinder C select geometry; Mod+B opens Beam. Other components use their dedicated icon actions; do not consume system
+   close-window or save shortcuts. Dialog uses existing styling and shared controls where supported,
+   focus containment/restoration, Escape, retained invalid drafts and bounded
+   scrolling. No parameter strip or viewport layout shift.
+
+Self-review findings resolved before implementation: XYZ dimensions do not define
+Beam semantics; use endpoints and section. Storing both endpoints and geometry
+would create two authorities; retain invertible pose/section instead. A compound
+of intersecting boxes creates internal faces; implement an admitted I-section
+extrusion. Camera is not an input to parameter-built components. Existing drag
+oracles must follow the two geometry tools, not retain retired BIM tool aliases.
+
+Verification first: permanent domain tests for each constructor, invalid values,
+endpoint transform, section area/volume and closed topology; browser tests for
+separated tools, draft/cancel/invalid no mutation, confirmed one Undo, selection,
+reopen and geometry drag. Retain volumetric/anchor/zoom/work-count tests with the
+new catalog. Check narrow/wide dialog screenshots on the same live site. Run
+scoped unit/integration, typecheck, lint, build and naming at completed slices.
+Stop at these bounded gates; report any unexecuted gate honestly.
+
+Task 14 self-review iteration: rendered I-section inspection exposed that the
+shortest-arc quaternion alone can leave the section sideways. A failing permanent
+axis test now requires projected world-up to own section depth for horizontal
+beams. The correction preserves endpoints and deterministic vertical orientation.
+
+Task 14 draft review: the retained-draft browser case failed when changing a
+section before the shared Input emitted its blur commit. The dialog now retains
+text on input as local draft state; confirmation still reads current form values
+and invokes the same Feature. This neither writes canonical data while typing
+nor creates a second document model. Start and end XYZ controls occupy separate
+three-field rows at both reviewed widths.
+
+Task 14 scoped outcome: implementation and focused verification complete. The
+source-bound verifier passes 78 domain/integration cases and 55 normal-input
+browser cases. Ten shortcut/zoom preservation cases and both hardware creation
+work-budget cases pass separately. Geometry creation performs no unrelated scene
+enumeration or live document capture, and preserves the existing 35 ms p95 gate.
+App type checking/build, naming and lint pass; lint retains one pre-existing
+console warning in the geometry preparation measurement test, and the build
+retains its bundle-size advisory. Narrow/wide dialog and I-section screenshots
+were inspected on the live local site. The permanent verifier records current
+`commands.creation-catalog` evidence, not whole-roadmap completion. No full CI
+run, push or merge was performed. Rectangular slabs, straight walls and the
+listed section types remain the explicit authoring limits for this slice.
+
+### Task 15 - Document-neutral viewport and deterministic whole-model Fit
+
+Continue the same BIM plan/worktree. Scope: App camera/fit and document load/save
+handoffs, direct regression tests and current operation/flow contracts. No
+Framework, model geometry, dependency, deployment, push or merge change.
+Whole-model Fit (toolbar, Home, Mod+1) resets perspective orientation and up before
+framing every member. File import, reopen and startup restoration use this same
+fit route. Selection Focus keeps its inspection angle. Viewport camera/zoom/pan
+remain transient and never become saved model data. Verify current serializer
+behavior before changing persistence. Add failing normal-input fit/load tests
+first, prove serialization remains unchanged across camera operations, then test
+loaded bounds framing, file admission, empty documents and selection Focus.
+Required gates: scoped browser/unit regressions, App types, scoped lint, build
+and naming. Do not rerun the full App suite or monitor CI.
+
+Task 15 outcome: the five normal-input Fit/load routes failed before the fix and
+all seven final browser cases pass, including empty-scene reset and unchanged
+selection Focus/invalid-load behavior. Serialized model bytes remain identical
+across orbit/pan/zoom and explicit save; camera was already transient, so no
+serializer workaround was introduced. Thirteen camera/storage unit cases, App
+build/typecheck, scoped lint and naming pass. The fitted viewport screenshot was
+inspected. Permanent regression: `e2e/document-camera.spec.ts`; final JSON and
+visual evidence are under `tmp/creation-recording-2117/document-camera-green.json`
+and `apps/asyra-bim/test-results/document-camera/`. No full test suite, CI
+monitoring, push or merge was performed.
+
+### Task 16 - Separate group selection from disclosure
+
+Scope: Scene Tree row/disclosure UI and direct pointer/keyboard regression tests,
+plus owning operation/flow contracts. Preserve the existing group selection
+mapping to descendant members, modifier toggles, row-origin hierarchy dragging,
+blank-area marquee and document-neutral selection. Group row click selects;
+only the disclosure icon handles pointer expand/collapse. Disclosure input must
+not select, start a drag, or invoke row double-click framing. Retain standard
+Left/Right keyboard disclosure and Enter/Space selection. Prove the current row
+click regression first, then run focused tree tests, types, lint and build. No
+Framework changes, whole-App tests, CI monitoring or remote operations.
+
+
+Task 16 outcome: both new browser regressions failed before the correction;
+all seven disclosure/tree-pointer cases now pass. Scoped lint, App typecheck/build
+and naming pass (the build retains its bundle-size advisory). No full suite,
+CI monitoring, push or merge was performed.
+
+### Task 17 - Design-to-BIM editor behavior assessment
+
+Assessment baseline: `0dc378adb835568f2719cd529a24f210ff62c690` plus the current
+uncommitted BIM work, including Task 16, on 2026-12-08. This is a source-based
+assessment, not certification of every visual state or a new FPS measurement.
+Continue the existing BIM plan; no production changes are authorized by findings
+alone. Discovery roots: Design and BIM UI, controllers, Features, common APIs,
+projections, persistence and their direct tests. Methods: inventory interaction
+entry points, trace input through canonical writes and observations, compare
+end/cancel/history paths, and inspect relevant regression assertions. Exclude
+Design-only vector/text/AI/collaboration features and landmark reconstruction.
+Deliver concrete differences, their owning routes and regression requirements;
+do not run full suites, monitor CI, push or merge for this assessment.
+
+#### Confirmed behavior gaps
+
+1. **Group selection loses group identity.** Design's
+   `contents/contents-panel.tsx`, `contents/layer-selection.ts` and
+   `controllers/element-selection.ts` keep selected row IDs, including groups.
+   BIM `ui/studio.ts::selectGroup` expands a group to descendant member IDs;
+   `init/runtime.ts::selectMany` rejects IDs absent from `model.rows`. Consequently
+   Shift-click on a group toggles its descendants instead of extending a visible
+   row range, an empty group cannot remain selected, and selection cannot express
+   the hierarchy that the user sees. The Task 16 disclosure correction preserves
+   this pre-existing contract; it does not resolve this larger issue. First fix
+   the selection identity/resolution owner, then adapt canvas, Inspector and
+   commands. Regressions: mixed group/member ranges, repeated modifiers, empty
+   groups, nested groups, collapsed rows and filtered ranges.
+2. **Group operations do not preserve hierarchy consistently.** Design has
+   `features/group-elements`, `controllers/group-commands.ts` and shared command
+   descriptors for Group/Ungroup. BIM has hierarchy movement but no authoring
+   Group/Ungroup command. `ui/tree-pointer.ts` drags a group as `[source]`, while
+   dragging a selected member uses all selected descendant IDs. Two selected
+   groups therefore cannot move as two selected roots. `ui/studio.ts` Duplicate
+   clones flattened members and `common-apis/members.ts::add` inserts them into
+   the workspace; group structure is lost. Delete operates on members and can
+   leave empty groups. Implement root-aware selection/command resolution before
+   adding shortcuts. Verify subtree preservation, sibling order, prohibited
+   cycles, mixed-parent decisions and one Undo for each action.
+3. **Movement omits the final pointer sample.** Design
+   `features/move-elements/feature.ts::onEnd` calculates and applies the final
+   pointer position when it differs from the last update. BIM
+   `ui/navigation.ts` pointerup updates the final position only for creation;
+   movement immediately calls `finishGesture(true)`. A release coordinate newer
+   than the last pointermove is discarded. Add a pointerup-with-new-coordinate
+   regression for single/multiple objects at near/far zoom, then correct the
+   shared gesture finalization route.
+4. **Selection-box gaps start a new marquee.** Design's move Feature explicitly
+   supports starting inside aggregate selected bounds, with a dedicated test in
+   `features/move-elements/__tests__/feature.test.ts`. BIM navigation only starts
+   movement with `drag.hit`; a gap inside the selected bounds has no hit and
+   enters marquee selection. Resolve manipulation intent before marquee intent,
+   with explicit 3D occlusion and modifier policy. Verify gap, actual member,
+   outside bounds and additive-selection paths.
+5. **Lock/visibility are not complete BIM capabilities.** Design row actions,
+   common APIs and movement eligibility consume canonical `lock`/`visible`.
+   BIM creates those metadata fields but exposes no row actions;
+   `init/runtime.ts` submits meshes with `visible: true` and the projection
+   creates `selectable: true` descriptors. Member command/gesture admission does
+   not consult lock metadata. Adding icons alone would be insufficient: apply
+   inherited flags to render, picking, movement and editing, and verify load,
+   Undo and tree discoverability. Framework behavior outside these App paths
+   still requires direct integration proof.
+6. **Multi-selection has no editable Inspector.** Design
+   `properties/inspector-template.tsx` updates the selected IDs and Fill exposes
+   mixed values. BIM `syncSelection` sets the single selected ID to null when
+   count is not one; `ui/studio.ts::renderInspector` then hides the form and
+   only displays a count. It does not edit the first selected member. Add shared
+   compatible fields, mixed-value presentation, valid batch admission and one
+   transaction; exclude incompatible geometry-specific fields deliberately.
+7. **Inspector controls expose internal representation.** BIM
+   `ui/properties.ts` creates native inputs, formats numbers with `String`, and
+   exposes rotation as quaternion JSON plus geometry object/array JSON fields.
+   Design uses `InspectorNumberInput`, shared Input/PropertyControl, finite
+   parsing, formatted display and cancellation handling. Reuse those component
+   contracts, while preserving full canonical precision and defining an explicit
+   3D rotation convention. Test long values, invalid drafts, Escape/Enter/blur,
+   selection changes during editing and readable narrow layouts.
+8. **Rename has no BIM user-facing entry.** BIM `common-apis/members.ts::edit`
+   can update member names, but the current tree renders only a text span and
+   the Inspector intentionally omits Name. Provide rename at the tree identity
+   owner, not a duplicate Inspector field. This is a BIM usability gap; this
+   assessment does not assert a matching inline rename exists in Design.
+9. **Command presentation and input are separate registries.** Design's group
+   descriptors connect enablement, shortcuts and invocation. BIM duplicates
+   information between `ui/navigation.ts`, `ui/shell.ts` help text and Studio
+   commands; for example Mod+1 works but Fit advertises only Home. Reuse a small
+   App command owner for labels, shortcuts, capability/selection enablement and
+   execution. Preserve the user's prohibition on redundant duplicate/delete
+   toolbar buttons. Verify focused inputs, modal ownership, platform modifiers,
+   command availability and help accuracy from the same descriptors.
+10. **Shared visual controls are only partially adopted.** BIM uses the shared
+    ColorPicker and component-dialog Input, but its toolbar SVG registry,
+    Inspector inputs and global native-element CSS remain separate. Design
+    itself uses some native wrappers, so native DOM alone is not a defect; the
+    missing reuse is shared control behavior, tokens, states and icon semantics.
+    Verify focus, invalid/disabled states and popup placement at desktop and
+    narrow widths before declaring UI consistency.
+11. **Theme behavior is incomplete.** Design's theme owner stores preference
+    and controls the workspace theme target. BIM toggles a root dataset without
+    persistence; dark CSS leaves the canvas light and Render startup uses a
+    fixed background. Decide the intended canvas palette explicitly, then
+    connect preference, shared controls and render presentation. Reload and
+    dialog/picker theme tests are needed; no unrelated material/lighting work.
+12. **Tree accessibility does not mirror selection semantics.** BIM treeitems
+    publish `aria-pressed`, rather than `aria-selected`; position/set-size refer
+    to the whole flattened list rather than siblings. Keyboard Up/Down select
+    leaves but only focus groups. Define the group selection keyboard contract
+    together with finding 1, retain separate disclosure activation, and test
+    focus across virtualization, collapse, deletion and filtering.
+
+#### Architecture and performance risks needing focused proof
+
+- **Feature registration does not own the complete pointer session.** Design
+  uses Feature session start/update/end/cancel with explicit cancellation policy
+  and priority. BIM registers an API-only Feature; `ui/navigation.ts` and
+  `features/modeling-gesture.ts` keep manual gesture state, while common APIs own
+  a separate editing boolean. This is not proof that current history always
+  fails, but registered exclusivity alone cannot prove these DOM-driven sessions
+  arbitrate with Undo, tool switches, modal edits and file load. Test those
+  interruptions against the current contract before deciding the bounded
+  ownership correction. Preserve BIM's intentional Escape rollback behavior;
+  do not blindly copy Design's COMMIT_CURRENT policy.
+- **Group UI work scales with descendant selection.** `ui/studio.ts` tests
+  `entry.members.every(...)` for each mounted group on selection updates, and
+  `updateRow` rebuilds children and a selection Set. `filter()` traverses the
+  hierarchy on structural/search changes. Virtualization bounds mounted DOM,
+  not descendant scanning. Measure selection, group hover, hierarchy changes
+  and search independently; assert computation counts and retained row/control
+  identity before introducing caches. No new FPS claim is made here.
+- **3D marquee scans every member.** `render-layers/selection-feedback.ts`
+  projects eight bounds corners per member at selection completion. Existing
+  feedback retains bounds across camera-only changes, so it would be incorrect
+  to claim every rotation rebuilds geometry. Add work-count/latency proofs for
+  dense models and small visible regions; only then choose a spatial query owner.
+- **Input completion coverage is narrower than the product promise.** Existing
+  selection/tree tests cover normal modifiers, hover, blank marquee, hierarchy
+  move and Undo, but not the group-identity combinations above. Existing movement
+  tests do not substitute for the final-release-coordinate oracle. Browser
+  assertions on counts or one successful drag cannot establish full editor
+  behavior equivalence.
+
+#### Existing behavior to preserve
+
+The current BIM is not wholly nonincremental: `derived-state/model.ts` consumes
+property/scene changes, reuses geometry for position/Fill-only edits and notifies
+with changed IDs/fields. Runtime updates only affected spatial descriptors;
+Studio avoids tree rebuilds for ordinary position updates. Selection feedback
+retains bounds separately from camera projection. Common APIs validate writes
+and own transactions; `persistence/commits.ts` autosaves completed actions rather
+than each pointer update. File admission precedes `core.load`, and load/Fit
+camera reset now has dedicated regressions. The shared ColorPicker already has
+continuous-interaction history boundaries. Preserve these owners and strengthen
+the missing routes, rather than replacing them with a second App document store.
+
+BIM-specific geometry creation, parameter-based component dialogs, 3D ray-plane
+movement, orbit, perspective clipping, semantic reconstruction precision and
+material behavior require their own product contracts. Design's 2D vector/text,
+gradient stack, AI and collaboration capabilities are not automatically BIM
+requirements. Copy/paste and transform handles need separate capability design;
+this assessment does not falsely claim Design has every imaginable editor tool.
+
+#### Recommended correction order and acceptance
+
+1. Canonical group/member selection and root-aware command resolution, followed
+   by range selection, group authoring, hierarchy-preserving duplicate/delete,
+   lock/visibility and their input routes.
+2. Shared gesture admission/finalization and interruption ownership; verify final
+   pointer samples, selection-bound drags, zoom extremes, Escape, blur, capture
+   loss, Undo during a gesture and load/tool/modal interruption.
+3. Shared Inspector controls and mixed batch edits; verify one action/one Undo,
+   invalid-input atomicity, precision retention and autosave/reload.
+4. Command presentation, theme and responsive/accessibility behavior; run live
+   screenshot review at narrow, intermediate and wide widths, with dialogs and
+   pickers open and long names/values present.
+5. Measure changed-owner work counts on a large grouped model. Camera motion must
+   not rewrite members, move must not rebuild meshes, Fill must not rebuild
+   geometry, and selection must not write document/history. Validate the complete
+   affected interaction sequence on the same source, not isolated happy paths.
+
+Assessment evidence: source comparisons above and inspection of their existing
+formal tests. The seven Task 16 browser cases, scoped lint, typecheck/build and
+naming passed in this session; they prove only the disclosure/tree-pointer slice.
+No new all-behavior, visual, performance or CI pass is claimed. Findings remain
+open; this assessment did not implement them or modify the Framework/Skill.

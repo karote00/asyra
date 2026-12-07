@@ -3,46 +3,70 @@
 Mod means Command on macOS and Control on Windows. Shortcuts are inactive while
 editing text fields. Completed document edits save automatically in this browser.
 
-| Operation | Input |
-| --- | --- |
-| Select | V, then click a member |
-| Move | V, then left-drag a member; selected members move together |
-| Box selection | Left-drag empty space; Shift/Mod drag adds |
-| Toggle selection | Mod-click or Shift-click in canvas |
-| Tree range | Shift-click a scene-tree row |
-| Select all | Mod+A |
-| Cycle overlapping members | Hover, press Tab, then click the highlighted member |
-| Clear / cancel active drag | Escape |
-| Orbit freely | Option/Alt+left-drag, middle-drag, or O then left-drag |
-| Pan | Option/Alt+Shift+left-drag, Space+left-drag, right-drag, or H then left-drag |
-| Zoom | Touchpad scrolling or mouse wheel |
-| Frame selection / entire model | F / Home, or toolbar framing icons |
-| Front / Right / Top / Perspective | 1 / 3 / 7 / 0 |
-| Orient camera | Click a cube face or axis; drag the cube; arrow keys while focused |
-| Column / Beam / Slab / Wall / Round pier | C / B / S / W / P, or the matching toolbar icon |
-| Create | Drag to size on the active work plane, or click for default dimensions; returns to Select |
-| Edit precise dimensions / position / appearance | Properties panel; automatic saving |
-| Undo / Redo | Mod+Z / Mod+Shift+Z; Control+Y also redoes |
-| Duplicate / Delete | Mod+D / Delete or Backspace |
-| Load a demo | Taipei 101 or Danjiang Bridge button; resets selection, history and camera |
-| File import / export / reopen | Top toolbar file, download and history icons |
-| Help | ? or help icon |
+| Operation                                       | Input                                                                               |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Select                                          | V, then click a member                                                              |
+| Move                                            | V, then left-drag a member; selected members move together                          |
+| Box selection                                   | Left-drag empty space; Shift/Mod drag adds                                          |
+| Toggle selection                                | Mod-click or Shift-click in canvas                                                  |
+| Tree range                                      | Shift-click a scene-tree row                                                        |
+| Select all                                      | Mod+A                                                                               |
+| Cycle overlapping members                       | Hover, press Tab, then click the highlighted member                                 |
+| Clear / cancel active drag                      | Escape                                                                              |
+| Orbit freely                                    | Option/Alt+left-drag, middle-drag, or O then left-drag                              |
+| Pan                                             | Option/Alt+Shift+left-drag, Space+left-drag, right-drag, or H then left-drag        |
+| Zoom                                            | Touchpad scrolling or mouse wheel                                                   |
+| Frame selection / entire model                  | F / Home, or toolbar framing icons                                                  |
+| Front / Right / Top / Perspective               | 1 / 3 / 7 / 0                                                                       |
+| Orient camera                                   | Click a cube face or axis; drag the cube; arrow keys while focused                  |
+| Box / Cylinder geometry | B / C, or the matching geometry icon; click for defaults or drag to resize |
+| BIM components | Column, Beam, Slab, Wall and Pier icons open parameter dialogs |
+| Beam parameters | Mod+B; enter endpoints and select rectangle, I-section or circular tube |
+| Edit precise dimensions / position / appearance | Properties panel; automatic saving                                                  |
+| Undo / Redo                                     | Mod+Z / Mod+Shift+Z; Control+Y also redoes                                          |
+| Duplicate / Delete                              | Mod+D / Delete or Backspace                                                         |
+| Load a demo                                     | Taipei 101 or Danjiang Bridge button; resets selection, history and camera          |
+| File import / export / reopen                   | Top toolbar file, download and history icons                                        |
+| Help                                            | ? or help icon                                                                      |
 
-Perspective/top/bottom creation uses an XZ work plane. Front/back uses XY,
-and left/right uses YZ. The plane passes through the starting surface hit, or
-the camera target when there is no hit; it remains fixed throughout the drag. Movement uses a plane parallel to the initial camera view through the actual
-picked surface point. That grabbed point follows the pointer without a
-world-axis constraint or distance multiplier; selected members retain their
-relative offsets. Other dimensions retain defaults; use the
-properties panel for exact elevation and size. There is no axis gizmo or snapping
-constraint system yet. Escape, pointer cancellation, blur and tool replacement
-cancel an incomplete drag with no Undo entry.
+Both geometry tools use one session. Pointer down creates a 0.1 metre
+object-axis envelope; releasing without dragging restores the tool's default
+shape and size. Dragging resolves a 3D endpoint from the view plane and resizes independently
+along the object's three axes. An unobservable depth axis retains its template
+extent away from the camera; no fixed camera-normal sheet is generated. The starting
+envelope corner stays fixed. There is no construction parameter panel. Effective
+world X/Y/Z extents of resized members are editable in the ordinary inspector.
+One release creates one Undo entry; Escape rolls the entire preview back.
+
+BIM dialogs create nothing while editing. Confirm creates one component and one
+Undo entry; Escape or Cancel leaves the document unchanged. Column uses base/top
+elevations and a rectangular section; Beam uses endpoints and a section; Slab
+currently supports rectangular footprints; Wall is a straight segment; Pier is
+round with independently specified base/top radii. Coordinates do not depend on
+the camera. Beam section depth points toward projected world-up; exactly vertical
+beams use a deterministic section orientation. Sections and length remain editable
+in the inspector after creation. No engineering-analysis certification is implied.
+
+Scene Tree blank click clears selection. A blank-origin drag selects intersected
+visible rows; Shift/Mod adds to the initial selection. Row-origin drag moves the
+row or selected set: the upper/lower part of a row inserts before/after it, the
+middle of a group inserts into that group, and blank space appends to the
+workspace. These moves affect hierarchy only and support Undo and autosave.
+Escape cancels a pending drag; native text selection is disabled in the list.
+
+Movement uses a plane parallel to the initial camera view through the actual
+picked surface point. The grabbed point follows the pointer without a world-axis
+constraint or distance multiplier; selected members retain their relative offsets.
+There is no axis gizmo or snapping constraint system yet. Escape, pointer
+cancellation, blur and tool replacement cancel an incomplete operation without
+an Undo entry. Completed edits save automatically; tool parameters alone do not
+change the document or its history.
 
 ## Comparison with established BIM authoring tools
 
 This App currently provides editable parametric solids, groups, geometry picking,
-multiple selection, history and local document storage. Its five creation tools
-are a starting subset, not a complete architectural or civil BIM authoring suite.
+multiple selection, history and local document storage. Its two geometry tools
+and five parameter-built components are a starting subset, not a complete architectural or civil BIM authoring suite.
 Doors/windows as hosted families, curtain-wall grids and independent panels,
 levels/grids, constrained snapping, quantity schedules, IFC exchange, MEP systems
 and construction-document production are not currently implemented.
@@ -80,3 +104,17 @@ operations do not modify document geometry or create Undo entries.
 
 The compact orientation cube uses T/R/F/B/L/D for top/right/front/back/left/down;
 its accessible controls retain full face names.
+
+## Document loading and whole-model Fit
+
+Whole-model Fit (toolbar, Home or Mod+1) resets to the default perspective angle,
+world-up and framing, including zoom and pan. File import, saved-model reopen,
+startup restoration and demo loading use this same operation after admitted data
+loads. Camera state is transient and is not stored in model files. Selection
+Focus (F) preserves the current inspection angle while framing selected members.
+
+Group rows select their descendant members without expanding or collapsing.
+Only the separate disclosure icon toggles expansion with the pointer; it neither
+selects nor starts hierarchy dragging. Left/Right retain keyboard disclosure,
+and Enter/Space select the focused row. Modifier row selection retains the
+existing toggle behavior.

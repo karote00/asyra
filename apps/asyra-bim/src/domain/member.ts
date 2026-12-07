@@ -1,3 +1,9 @@
+import { admitISection, type ISection } from '../geometry/i-section.js'
+import {
+  IdentityDeformation,
+  admitDeformation,
+  type Affine
+} from '../geometry/affine.js'
 import {
   profileResolution,
   type ProfileLoft
@@ -18,11 +24,12 @@ export const MemberKeys = Object.freeze({
   property: 'model-member-data',
   slot: 'memberData',
   feature: 'model-member-commands',
-  version: '5.0.0',
+  version: '7.0.0',
   storage: 'building-model.document.v1'
 })
 
 export type Geometry =
+  | ({ readonly kind: 'i-section' } & ISection)
   | {
       readonly kind: 'notched-prism'
       readonly width: number
@@ -75,6 +82,7 @@ export type Geometry =
   | ({ readonly kind: 'loft' } & EllipticLoft)
   | ({ readonly kind: 'profile-loft' } & ProfileLoft)
 export interface MemberData {
+  readonly deformation: Affine
   readonly role: string
   readonly geometry: Geometry
   readonly position: readonly [number, number, number]
@@ -107,6 +115,10 @@ export function admitGeometry(value: unknown): Geometry {
   }
 
   switch (value.kind) {
+    case 'i-section':
+      fields(value, ['kind', 'width', 'depth', 'height', 'web', 'flange'])
+      admitISection(value as unknown as ISection)
+      break
     case 'notched-prism':
     case 'prism':
     case 'skew-prism':
@@ -234,7 +246,15 @@ export function admitMember(value: unknown): Member {
     throw new Error('Expected a model member')
   }
 
-  fields(value, ['name', 'role', 'geometry', 'position', 'rotation', 'fill'])
+  fields(value, [
+    'name',
+    'role',
+    'geometry',
+    'position',
+    'rotation',
+    'fill',
+    'deformation'
+  ])
   if (
     typeof value.name !== 'string' ||
     !value.name.trim() ||
@@ -260,11 +280,13 @@ export function admitMember(value: unknown): Member {
     position,
     rotation,
     geometry,
-    fill
+    fill,
+    deformation: admitDeformation(value.deformation)
   }) as unknown as Member
 }
 
 export const defaultMember: Member = admitMember({
+  deformation: IdentityDeformation,
   name: 'Column',
   role: 'column',
   geometry: {
@@ -286,7 +308,14 @@ export function admitMemberData(value: unknown): MemberData {
     throw new Error('Expected member data')
   }
 
-  fields(value, ['role', 'geometry', 'position', 'rotation', 'fill'])
+  fields(value, [
+    'role',
+    'geometry',
+    'position',
+    'rotation',
+    'fill',
+    'deformation'
+  ])
   const { name: _name, ...data } = admitMember({ ...value, name: 'Member' })
 
   return Object.freeze(data)
@@ -311,6 +340,7 @@ export const memberPropertyFields = [
   'geometry',
   'position',
   'rotation',
+  'deformation',
   'fill'
 ] as const
 
@@ -342,5 +372,15 @@ export const memberPropertyAdmission = {
   geometry: admitGeometry,
   position: admitPosition,
   rotation: admitRotation,
+  deformation: admitDeformation,
   fill: admitFill
 } as const
+
+/** Canonical field dependencies shared by projection and spatial publication. */
+export const MemberBoundsFields = [
+  'geometry',
+  'deformation',
+  'position',
+  'rotation'
+] as const
+export const MemberSpatialFields = [...MemberBoundsFields, 'fill'] as const

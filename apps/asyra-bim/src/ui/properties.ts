@@ -1,3 +1,6 @@
+import { isIdentityDeformation } from '../geometry/affine.js'
+import { createResize, resizeMember } from '../domain/resize.js'
+import type { Point } from '../geometry/solids.js'
 import { bindFillPicker } from './fill-picker.js'
 import { type Member } from '../domain/member.js'
 import type { ModelRuntime } from '../init/runtime.js'
@@ -22,6 +25,25 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   let memberId: string | undefined
   let kind: string | undefined
   let committing = false
+  let dimensionSource: ReturnType<typeof createResize> | undefined
+
+  const source = (m: Member) => {
+    if (dimensionSource?.member !== m) {
+      dimensionSource = createResize(
+        m,
+        runtime.model.preparation.prepare(m).shape,
+        m.position,
+        [
+          [1, 0, 0],
+          [0, 1, 0],
+          [0, 0, 1]
+        ]
+      )
+    }
+
+    return dimensionSource
+  }
+
   let picker: ReturnType<typeof bindFillPicker> | undefined
   const listeners: (() => void)[] = []
 
@@ -39,7 +61,14 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
   const sync = (member: Member, changes?: ReadonlySet<keyof Member>) => {
     for (const { property, input, read } of controls.values()) {
-      if (changes && !changes.has(property)) {
+      if (
+        changes &&
+        !changes.has(property) &&
+        !(
+          property === 'deformation' &&
+          (changes.has('geometry') || changes.has('rotation'))
+        )
+      ) {
         continue
       }
 
@@ -147,7 +176,11 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       return
     }
 
-    if (id === memberId && kind === member.geometry.kind) {
+    if (
+      id === memberId &&
+      kind ===
+        `${member.role}:${member.geometry.kind}:${isIdentityDeformation(member.deformation)}`
+    ) {
       sync(member, changes)
 
       return
@@ -156,7 +189,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     picker?.dispose()
     picker = undefined
     memberId = id
-    kind = member.geometry.kind
+    kind = `${member.role}:${member.geometry.kind}:${isIdentityDeformation(member.deformation)}`
     fields.replaceChildren()
     controls.clear()
     ;['X', 'Y', 'Z'].forEach((axis, i) =>
@@ -219,16 +252,44 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     opacity.max = '100'
     fields.append(row)
     section('Dimensions')
+    if (!isIdentityDeformation(member.deformation)) {
+      ;['X', 'Y', 'Z'].forEach((axis, index) =>
+        field(
+          'deformation',
+          `${axis} extent (m)`,
+          `extent-${index}`,
+          (m) => String(source(m).size[index]),
+          (m, text) => {
+            const current = source(m)
+            const size = current.size.map((v, i) =>
+              i === index ? Number(text) : v
+            ) as unknown as Point
+            const anchor = m.position.map(
+              (v, i) => v + current.min[i]
+            ) as unknown as Point
+
+            return resizeMember({ ...current, anchor }, size)
+          },
+          true
+        )
+      )
+    }
+
     for (const [key, value] of Object.entries(member.geometry)) {
-      if (key === 'kind') {
+      if (key === 'kind' || !isIdentityDeformation(member.deformation)) {
         continue
       }
+
+      const dimensionLabel =
+        member.role === 'beam' && key === 'height'
+          ? 'Length'
+          : key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
 
       field(
         'geometry',
         key === 'openings'
           ? 'Openings (JSON, metres)'
-          : `${key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())} (m)`,
+          : `${dimensionLabel} (m)`,
         `geometry-${key}`,
         (m) => {
           const v = (m.geometry as unknown as Record<string, unknown>)[key]

@@ -1,13 +1,22 @@
 import type { Core } from '@asyra/core'
 import type { ModelProjection } from '../derived-state/model.js'
 import type { createMemberCommands } from '../common-apis/members.js'
-import { dragPlanePoint, draggedMember, workPlaneAxis } from '../domain/drag.js'
+import { dragPlanePoint } from '../domain/drag.js'
 import {
   creationTool,
-  type CameraView,
   type CreationTool,
   type ModelTool
 } from '../domain/tools.js'
+import type { Member } from '../domain/member.js'
+import {
+  createResize,
+  resizeMember,
+  defaultResizeMember,
+  objectResizeFrame,
+  creationResizePolicy,
+  pointerResizeExtents,
+  type ResizeSource
+} from '../domain/resize.js'
 import type { Point } from '../geometry/solids.js'
 
 /** Feature-owned gesture intent; canonical writes remain in the command owner. */
@@ -17,15 +26,22 @@ export function modelingGesture(
   commands: ReturnType<typeof createMemberCommands>,
   read: () => {
     tool: ModelTool
-    view: CameraView
     target: Point
     cameraPosition: Point
     ids: readonly string[]
   },
-  select: (ids: readonly string[]) => void
+  select: (ids: readonly string[]) => void,
+  rayAt: (point: {
+    x: number
+    y: number
+  }) => ReturnType<Core['getSpatialRayAtClientPoint']>,
+  preview: (message: string) => void
 ) {
   let gesture: {
-    axis: number
+    template?: Member
+    resize?: ResizeSource
+    signs: Point
+    fixed: readonly (number | null)[]
     normal: Point
     offset: number
     start: Point
@@ -52,13 +68,27 @@ export function modelingGesture(
       finish()
       const state = read()
       const tool = creationTool(state.tool)
-      const axis = workPlaneAxis(state.view)
-      let offset = state.target[axis]
-      let normal: Point = [0, 0, 0].map((_, i) =>
-        i === axis ? 1 : 0
-      ) as unknown as Point
-      const ray = core.getSpatialRayAtClientPoint(point)
+      let offset = 0
+      let normal: Point = [0, 1, 0]
+      const ray = rayAt(point)
       const positions = new Map<string, Point>()
+
+      if (tool) {
+        const direction = state.target.map(
+          (value, i) => value - state.cameraPosition[i]
+        )
+        const length = Math.hypot(...direction)
+
+        if (!(length > 0)) {
+          return false
+        }
+
+        normal = direction.map((value) => value / length) as unknown as Point
+        offset = normal.reduce(
+          (sum, value, i) => sum + value * state.target[i],
+          0
+        )
+      }
 
       if (!tool) {
         const hit = hitId && model.rows.get(hitId)
@@ -100,47 +130,92 @@ export function modelingGesture(
           0
         )
         select(ids)
-      } else if (ray) {
-        const surface = core.raycastSpatial(ray)[0]
-
-        offset = (surface?.point ?? state.target)[axis]
       }
 
       const start = dragPlanePoint(ray, normal, offset)
 
       if (!start) {
+        if (tool) {
+          preview('The pointer ray does not intersect the construction plane.')
+        }
+
         return false
       }
 
       commands.beginEdit()
-      gesture = { axis, normal, offset, start, positions, tool: tool?.id }
+      gesture = {
+        normal,
+        offset,
+        start,
+        positions,
+        signs: [1, 1, 1],
+        fixed: [null, null, null],
+        tool: tool?.id,
+        template: tool?.member
+      }
+
+      if (tool) {
+        try {
+          gesture.resize = createResize(
+            tool.member,
+            model.preparation.prepare(tool.member).shape,
+            start,
+            objectResizeFrame(tool.member)
+          )
+          const policy = creationResizePolicy(gesture.resize, normal)
+
+          gesture.fixed = policy.fixed
+          gesture.created = commands.add([
+            resizeMember(gesture.resize, [0.1, 0.1, 0.1])
+          ])[0]
+          select([gesture.created])
+        } catch (error) {
+          finish()
+          throw error
+        }
+      }
 
       return true
     },
 
-    updateGesture(point: { x: number; y: number }) {
+    updateGesture(point: { x: number; y: number }, click = false) {
       const g = gesture
 
       if (!g) {
         return
       }
 
-      const end = dragPlanePoint(
-        core.getSpatialRayAtClientPoint(point),
-        g.normal,
-        g.offset
-      )
+      const end = dragPlanePoint(rayAt(point), g.normal, g.offset)
 
       if (!end) {
+        if (g.tool) {
+          preview('The pointer ray does not intersect the construction plane.')
+        }
+
+        finish()
+
         return
       }
 
       try {
         if (g.tool) {
-          const member = draggedMember(g.tool, g.start, end, g.axis)
+          if (!g.resize) {
+            throw new Error('Missing creation source')
+          }
+
+          const sizing = pointerResizeExtents(g.resize, end, g.signs, g.fixed)
+
+          g.signs = sizing.signs
+
+          const member = click
+            ? defaultResizeMember(g.resize)
+            : resizeMember(g.resize, sizing.extents)
 
           if (g.created) {
-            commands.edit(g.created, member)
+            commands.edit(g.created, {
+              position: member.position,
+              deformation: member.deformation
+            })
           } else {
             g.created = commands.add([member])[0]
             select([g.created])
@@ -161,6 +236,14 @@ export function modelingGesture(
         finish()
         throw error
       }
+    },
+
+    hasCreationPoint() {
+      return Boolean(gesture?.tool)
+    },
+
+    createdId() {
+      return gesture?.created
     },
 
     finishGesture: finish

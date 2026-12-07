@@ -192,7 +192,7 @@ test('zoom-aware orbit uses visible depth without moving the initial view', asyn
 
 for (const scale of [1, 0.1, 0.001]) {
   for (const drag of [false, true]) {
-    test(`zoom-aware creation ${drag ? 'drag' : 'click'} uses the inspected surface at scale ${scale}`, async ({
+    test(`zoom-aware creation ${drag ? 'drag' : 'click'} uses the camera reference plane at scale ${scale}`, async ({
       page
     }) => {
       await page.goto('/')
@@ -223,10 +223,14 @@ for (const scale of [1, 0.1, 0.001]) {
           requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
         )
 
-        return { id: row.id, count: r.model.rows.size }
+        return {
+          id: row.id,
+          count: r.model.rows.size,
+          elevation: r.getCamera().target[1]
+        }
       }, scale)
 
-      await page.click('#create-column')
+      await page.click('#create-box')
       const box = await page.locator('#viewport').boundingBox()
 
       if (!box) {
@@ -253,7 +257,7 @@ for (const scale of [1, 0.1, 0.001]) {
         before.id
       )
 
-      expect(added?.position[1]).toBeCloseTo(101, 5)
+      expect(added?.position[1]).toBeCloseTo(before.elevation, 5)
       await page.keyboard.press('Meta+z')
       expect(
         await page.evaluate(() => window.modelStudio.model.rows.size)

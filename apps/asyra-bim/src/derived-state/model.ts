@@ -1,3 +1,4 @@
+import { MemberBoundsFields, MemberSpatialFields } from '../domain/member.js'
 import { HierarchyProjection } from './hierarchy.js'
 import type { Core } from '@asyra/core'
 import {
@@ -199,16 +200,14 @@ export class ModelProjection {
 
       const pending = this.prepared.get(id)
       const receipt =
-        old && !fields.has('geometry')
+        old && !fields.has('geometry') && !fields.has('deformation')
           ? { member, shape: old.shape, geometryKey: old.geometryKey }
           : this.preparation.prepare(member, pending ?? old)
 
       this.prepared.delete(id)
       const spatial =
         !old ||
-        ['geometry', 'position', 'rotation', 'fill'].some((key) =>
-          fields.has(key as keyof Member)
-        )
+        MemberSpatialFields.some((key) => fields.has(key as keyof Member))
       const descriptor = spatial
         ? (readSpatialDescriptor({
             kind: 'mesh',
@@ -224,9 +223,7 @@ export class ModelProjection {
 
       const bounds =
         !old ||
-        ['geometry', 'position', 'rotation'].some((key) =>
-          fields.has(key as keyof Member)
-        )
+        MemberBoundsFields.some((key) => fields.has(key as keyof Member))
           ? this.bounds.measure([descriptor])
           : old.bounds
 

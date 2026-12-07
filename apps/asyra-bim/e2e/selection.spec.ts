@@ -12,20 +12,20 @@ test('editor selection supports repeated modifiers and hover feedback', async ({
     await createColumn(page)
   }
 
-  const rows = page.locator('#members button')
+  const rows = page.locator('#members [data-id]')
 
   await rows.nth(0).click()
   await rows.nth(1).click({ modifiers: ['Control'] })
   await expect(
-    page.locator('#members button[aria-pressed="true"]')
+    page.locator('#members [data-id][aria-pressed="true"]')
   ).toHaveCount(2)
   await rows.nth(1).click({ modifiers: ['Control'] })
   await expect(
-    page.locator('#members button[aria-pressed="true"]')
+    page.locator('#members [data-id][aria-pressed="true"]')
   ).toHaveCount(1)
   await rows.nth(2).click({ modifiers: ['Shift'] })
   await expect(
-    page.locator('#members button[aria-pressed="true"]')
+    page.locator('#members [data-id][aria-pressed="true"]')
   ).toHaveCount(3)
   await rows.nth(1).hover()
   await expect
@@ -68,9 +68,9 @@ test('editor selection bulk commands preserve one undo and automatic storage', a
     await createColumn(page)
   }
 
-  await page.locator('#members button').first().click()
+  await page.locator('#members [data-id]').first().click()
   await page
-    .locator('#members button')
+    .locator('#members [data-id]')
     .nth(1)
     .click({ modifiers: ['Meta'] })
   await expect.poll(() => selectedCount(page)).toBe(2)
@@ -80,26 +80,26 @@ test('editor selection bulk commands preserve one undo and automatic storage', a
   )
   await page.locator('#viewport').focus()
   await page.keyboard.press('Control+d')
-  await expect(page.locator('#members button')).toHaveCount(5)
+  await expect(page.locator('#members [data-id]')).toHaveCount(5)
   await expect.poll(() => selectedCount(page)).toBe(2)
   await page.click('#undo')
-  await expect(page.locator('#members button')).toHaveCount(3)
+  await expect(page.locator('#members [data-id]')).toHaveCount(3)
   await page.click('#redo')
-  await expect(page.locator('#members button')).toHaveCount(5)
+  await expect(page.locator('#members [data-id]')).toHaveCount(5)
   await page.locator('#viewport').focus()
   await page.keyboard.press('Control+a')
   await expect.poll(() => selectedCount(page)).toBe(5)
   await page.keyboard.press('Delete')
-  await expect(page.locator('#members button')).toHaveCount(0)
+  await expect(page.locator('#members [data-id]')).toHaveCount(0)
   await page.click('#undo')
-  await expect(page.locator('#members button')).toHaveCount(5)
+  await expect(page.locator('#members [data-id]')).toHaveCount(5)
   await expect
     .poll(() =>
       page.evaluate(() => window.modelStudio.core.getUIProperty('model.dirty'))
     )
     .toBe(false)
   await page.reload()
-  await expect(page.locator('#members button')).toHaveCount(5)
+  await expect(page.locator('#members [data-id]')).toHaveCount(5)
   await expect.poll(() => selectedCount(page)).toBe(0)
 })
 
@@ -235,7 +235,7 @@ test('editor selection keeps filtered ranges, keyboard modifiers and hover lifec
     )
   })
   await page.locator('#search').fill('Visible')
-  const visible = page.locator('#members button:visible')
+  const visible = page.locator('#members [data-id]:visible')
 
   await visible.nth(0).click()
   await visible.nth(1).press('Shift+ArrowDown')
@@ -297,7 +297,7 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
       revision: r.getRevision()
     }
   })
-  const mounted = page.locator('#members button')
+  const mounted = page.locator('#members [data-id]')
 
   await expect.poll(() => mounted.count()).toBeLessThan(80)
   await mounted.first().focus()
@@ -399,7 +399,7 @@ test('editor selection feedback follows camera resize and removal', async ({
     )
     .toBe(0)
   await page.keyboard.press('Control+z')
-  await expect(page.locator('#members button')).toHaveCount(1)
+  await expect(page.locator('#members [data-id]')).toHaveCount(1)
 })
 
 test('editor selection refreshes stationary pointer hover after camera changes', async ({
@@ -465,7 +465,7 @@ test('editor selection observes canonical channel writes without an action refre
     )
     .toBe(0)
   await expect(
-    page.locator('#members button[aria-pressed="true"]')
+    page.locator('#members [data-id][aria-pressed="true"]')
   ).toHaveCount(0)
 })
 

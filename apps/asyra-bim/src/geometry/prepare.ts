@@ -1,3 +1,10 @@
+import { iSection } from './i-section.js'
+import {
+  deformSolid,
+  deformationAmplification,
+  isIdentityDeformation,
+  IdentityDeformation
+} from './affine.js'
 import { profileLoft } from './profile-loft.js'
 import { notchedPrism } from './notched-prism.js'
 import { annularMember } from './ring.js'
@@ -26,6 +33,8 @@ export interface PreparedMember {
 /** One owner for shape work. A receipt is local to its document/session. */
 export class GeometryPreparation {
   builds = 0
+
+  deformations = 0
 
   private readonly shapes = new Map<
     string,
@@ -57,14 +66,16 @@ export class GeometryPreparation {
       throw new Error('Geometry preparation is disposed')
     }
 
-    const geometryKey = JSON.stringify(member.geometry, (_key, value) =>
-      value && typeof value === 'object' && !Array.isArray(value)
-        ? Object.fromEntries(
-            Object.keys(value)
-              .sort()
-              .map((key) => [key, value[key]])
-          )
-        : value
+    const geometryKey = JSON.stringify(
+      [member.geometry, member.deformation],
+      (_key, value) =>
+        value && typeof value === 'object' && !Array.isArray(value)
+          ? Object.fromEntries(
+              Object.keys(value)
+                .sort()
+                .map((key) => [key, value[key]])
+            )
+          : value
     )
 
     if (previous?.geometryKey === geometryKey) {
@@ -80,9 +91,30 @@ export class GeometryPreparation {
       return Object.freeze({ member, geometryKey, shape: retained.shape })
     }
 
-    const shape = this.build(member.geometry)
+    let shape: SolidMesh
 
-    this.builds++
+    if (isIdentityDeformation(member.deformation)) {
+      shape = this.build(member.geometry)
+      this.builds++
+    } else {
+      const amplification = deformationAmplification(member.deformation)
+      const geometry =
+        'tolerance' in member.geometry
+          ? {
+              ...member.geometry,
+              tolerance: member.geometry.tolerance / amplification
+            }
+          : member.geometry
+      const source = this.prepare({
+        ...member,
+        geometry,
+        deformation: IdentityDeformation
+      })
+
+      shape = deformSolid(source.shape, member.deformation)
+      this.deformations++
+    }
+
     // Admission happens before a command can mutate canonical data.
     const descriptor = readSpatialDescriptor({
       kind: 'mesh',
@@ -132,6 +164,8 @@ export class GeometryPreparation {
 
   private build(g: Geometry): SolidMesh {
     switch (g.kind) {
+      case 'i-section':
+        return iSection(g)
       case 'notched-prism':
         return notchedPrism(
           g.width,

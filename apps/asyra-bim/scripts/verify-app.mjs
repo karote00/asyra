@@ -28,6 +28,11 @@ const scopes = {
   renderer: [],
   depth: ['separated surfaces', 'millimetre members', 'landmark underside'],
   commands: [
+    'semantic creation',
+    'parameter ',
+    'beam dialog',
+    'component and geometry',
+    'default creation',
     'zoom-aware creation',
     'zoom-aware member drag',
     'publishes only that semantic field',
@@ -45,6 +50,11 @@ const scopes = {
     'editor selection bulk'
   ],
   projection: [
+    'semantic creation',
+    'parameter ',
+    'beam dialog',
+    'component and geometry',
+    'default creation',
     'zoom-aware',
     'filtered scene-tree DOM untouched',
     'non-geometric edits',
@@ -67,6 +77,11 @@ const scopes = {
     'detailed document fits'
   ],
   storage: [
+    'semantic creation',
+    'parameter ',
+    'beam dialog',
+    'component and geometry',
+    'default creation',
     'creation updates retain',
     'moving 211',
     'moving multiple members',
@@ -87,6 +102,11 @@ const scopes = {
     'detailed document fits'
   ],
   visual: [
+    'semantic creation',
+    'parameter ',
+    'beam dialog',
+    'component and geometry',
+    'default creation',
     'zoom-aware',
     'landmark underside',
     'member drag follows',
@@ -130,6 +150,7 @@ const fingerprint = () => {
 
   for (const file of [
     'docs/ai/apps/asyra-bim/specs/modeling.md',
+    'docs/ai/apps/asyra-bim/specs/semantic-creation.md',
     'packages/render/src/render.ts',
     'packages/render/src/types/render-layer.ts',
     'packages/render/src/__tests__/state-driven-layers.test.ts',

@@ -170,3 +170,38 @@ it('migrates independent v4 positions and rejects legacy definition fields that 
   envelope.core.props.pa.data.id = 'pa'
   expect(() => admitDocument(JSON.stringify(envelope), model())).toThrow()
 })
+
+it('migrates version five identity only at the document boundary', () => {
+  const raw = source()
+  const envelope = JSON.parse(serializeDocument(raw))
+
+  envelope.version = '5.0.0'
+  for (const property of Object.values(envelope.core.props) as Record<
+    string,
+    unknown
+  >[]) {
+    delete property.deformation
+  }
+
+  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(raw)
+  envelope.version = MemberKeys.version
+  expect(() => admitDocument(JSON.stringify(envelope), model())).toThrow()
+})
+
+it('round-trips nonuniform deformation and rejects singular stored transforms', () => {
+  const raw = source()
+  const property = raw.props?.pa as unknown as Record<string, unknown>
+
+  property.deformation = [2, 0.5, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0]
+  expect(admitDocument(serializeDocument(raw), model()).core).toEqual(raw)
+  property.deformation = [0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0]
+  expect(() => admitDocument(serializeDocument(raw), model())).toThrow()
+})
+
+it('preserves version six geometry and affine poses when admitting the component-capable format', () => {
+  const raw = source()
+  const envelope = JSON.parse(serializeDocument(raw))
+
+  envelope.version = '6.0.0'
+  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(raw)
+})

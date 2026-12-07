@@ -1,3 +1,4 @@
+import { IdentityDeformation } from '../geometry/affine.js'
 import { solidFill } from '../domain/fill.js'
 import type { Core } from '@asyra/core'
 import type { CoreRawData } from '@asyra/utils'
@@ -65,9 +66,15 @@ export function admitDocument(
 
   if (
     !record(envelope) ||
-    ![MemberKeys.version, '4.0.0', '3.0.0', '2.0.0', '1.0.0'].includes(
-      envelope.version as string
-    ) ||
+    ![
+      MemberKeys.version,
+      '6.0.0',
+      '5.0.0',
+      '4.0.0',
+      '3.0.0',
+      '2.0.0',
+      '1.0.0'
+    ].includes(envelope.version as string) ||
     !record(envelope.core)
   ) {
     throw new Error('Unsupported model document')
@@ -91,13 +98,20 @@ export function admitDocument(
     throw new Error('A model document requires exactly one active workspace')
   }
 
-  if (envelope.version !== MemberKeys.version) {
+  if (
+    envelope.version !== MemberKeys.version &&
+    envelope.version !== '6.0.0' &&
+    envelope.version !== '5.0.0'
+  ) {
     for (const [propertyId, property] of Object.entries(raw.props)) {
       if (!record(property) || !record(property.data)) {
         throw new Error('Invalid legacy model property')
       }
 
-      const data = { ...property.data }
+      const data = {
+        ...property.data,
+        deformation: IdentityDeformation
+      } as Record<string, unknown>
 
       if (envelope.version === '1.0.0') {
         data.fill = solidFill(data.color as number)
@@ -126,7 +140,9 @@ export function admitDocument(
   }
 
   if (
-    [MemberKeys.version, '4.0.0', '3.0.0'].includes(envelope.version as string)
+    [MemberKeys.version, '6.0.0', '5.0.0', '4.0.0', '3.0.0'].includes(
+      envelope.version as string
+    )
   ) {
     if (
       !Array.isArray(envelope.geometryTable) ||
@@ -161,6 +177,16 @@ export function admitDocument(
       }
 
       property.geometry = table[index]
+    }
+  }
+
+  if (envelope.version === '5.0.0') {
+    for (const property of Object.values(raw.props)) {
+      if (!record(property) || Object.hasOwn(property, 'deformation')) {
+        throw new Error('Invalid version 5 member')
+      }
+
+      property.deformation = IdentityDeformation
     }
   }
 

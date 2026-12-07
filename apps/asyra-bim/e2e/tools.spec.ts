@@ -10,8 +10,8 @@ test('one-shot creation tools arm without writes and return to selection', async
   await expect(page.locator('#kind, #add')).toHaveCount(0)
   const before = await page.evaluate(() => window.modelStudio.getRevision())
 
-  await page.getByRole('button', { name: 'Create column', exact: true }).click()
-  await expect(page.locator('#create-column')).toHaveAttribute(
+  await page.getByRole('button', { name: 'Create box', exact: true }).click()
+  await expect(page.locator('#create-box')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
@@ -26,7 +26,7 @@ test('one-shot creation tools arm without writes and return to selection', async
   )
   await page.keyboard.press('Escape')
   await page.keyboard.press('b')
-  await expect(page.locator('#create-beam')).toHaveAttribute(
+  await expect(page.locator('#create-box')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
@@ -86,11 +86,8 @@ test('view cube follows camera and face actions preserve document state', async 
 })
 
 for (const [shortcut, id, role] of [
-  ['c', 'column', 'column'],
-  ['b', 'beam', 'beam'],
-  ['s', 'slab', 'slab'],
-  ['w', 'wall', 'wall'],
-  ['p', 'pier', 'pier']
+  ['b', 'box', 'geometry'],
+  ['c', 'cylinder', 'geometry']
 ]) {
   test(`one-shot creation shortcut ${shortcut} creates ${role} once`, async ({
     page
@@ -142,7 +139,7 @@ test('one-shot creation cancels interrupted gestures and protects text input', a
     'aria-pressed',
     'true'
   )
-  await page.click('#create-column')
+  await page.click('#create-box')
   const viewport = page.locator('#viewport')
 
   await page.mouse.move(600, 400)
@@ -153,13 +150,13 @@ test('one-shot creation cancels interrupted gestures and protects text input', a
     'aria-pressed',
     'true'
   )
-  await page.click('#create-beam')
+  await page.click('#create-box')
   await page.evaluate(() => window.dispatchEvent(new Event('blur')))
   await expect(page.locator('#mode-select')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
-  await page.click('#create-wall')
+  await page.click('#create-box')
   await page.click('#mode-pan')
   await viewport.click({ position: { x: 400, y: 400 } })
   await expect(page.locator('#count')).toHaveText('0')
@@ -270,8 +267,8 @@ test('view cube drag, six faces and viewport orbit share one camera without mode
   await page.screenshot({ path: info.outputPath('view-cube-desktop.png') })
   await page.setViewportSize({ width: 390, height: 900 })
   await page.click('#theme')
-  await page.click('#create-slab')
-  await expect(page.locator('#create-slab')).toHaveAttribute(
+  await page.click('#create-box')
+  await expect(page.locator('#create-box')).toHaveAttribute(
     'aria-pressed',
     'true'
   )
@@ -292,7 +289,7 @@ test('view cube reuses projection on unchanged camera frames', async ({
   await expect(page.locator('#status')).toHaveText(
     'Ready - dimensions in metres'
   )
-  await page.click('#create-column')
+  await page.click('#create-box')
   await page.locator('#viewport').click({ position: { x: 420, y: 410 } })
   await page.mouse.move(10, 10)
   const work = await page.evaluate(async () => {
@@ -631,10 +628,11 @@ test('landmark groups survive reload and keep a bounded expandable scene tree', 
   await page.click('#taipei')
   await expect(page.locator('#members [data-group]')).not.toHaveCount(0)
   await expect(page.locator('#members')).toContainText('Taipei 101')
-  expect(await page.locator('#members button').count()).toBeLessThan(50)
+  expect(await page.locator('#members [data-id]').count()).toBeLessThan(50)
   await page
     .locator('#members [data-group]')
     .filter({ hasText: 'Podium' })
+    .locator('[data-tree-disclosure]')
     .click()
   await expect(page.locator('#members')).toContainText('podium')
   await expect(page.locator('#saved')).toHaveText('Saved')
@@ -724,7 +722,7 @@ test('group disclosure, search and modifiers preserve member interaction', async
   await tier.press('ArrowRight')
   await expect(tier).toHaveAttribute('aria-expanded', 'true')
   await page.locator('#search').fill('Tier 3 - cornice course 1')
-  const leaf = page.locator('#members button:not([data-group])')
+  const leaf = page.locator('#members [data-id]:not([data-group])')
 
   await expect(leaf).toHaveCount(1)
   await leaf.click()
@@ -743,7 +741,7 @@ test('group disclosure, search and modifiers preserve member interaction', async
   await page.click('#pane-scene')
   await expect(root).toBeVisible()
   await root.press('ArrowLeft')
-  await expect(page.locator('#members button')).toHaveCount(1)
+  await expect(page.locator('#members [data-id]')).toHaveCount(1)
   await root.press('ArrowRight')
   await expect(tier).toBeVisible()
   await page.screenshot({ path: info.outputPath('grouped-tree-narrow.png') })

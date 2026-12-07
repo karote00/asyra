@@ -2,118 +2,127 @@ import { writeFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
 import { trackRenderWork } from './render-work.js'
 
-test('creation updates retain unrelated landmark work and save only the completed gesture', async ({
-  page
-}, info) => {
-  await trackRenderWork(page)
-  await page.goto('/')
-  await expect(page.locator('#status')).toContainText('Ready')
-  await page.click('#taipei')
-  await expect(page.locator('#status')).toContainText(
-    'public-source reconstruction'
-  )
-  const result = await page.evaluate(async () => {
-    const r = window.modelStudio
+for (const tool of ['create-box', 'create-cylinder'] as const) {
+  test(`creation updates retain unrelated landmark work and save only the completed gesture for ${tool}`, async ({
+    page
+  }, info) => {
+    await trackRenderWork(page)
+    await page.goto('/')
+    await expect(page.locator('#status')).toContainText('Ready')
+    await page.click('#taipei')
+    await expect(page.locator('#status')).toContainText(
+      'public-source reconstruction'
+    )
+    const result = await page.evaluate(async (tool) => {
+      const r = window.modelStudio
 
-    r.actions.view('top')
-    r.actions.setTool('create-column')
-    const canvas = document.querySelector('#viewport')?.getBoundingClientRect()
+      r.actions.view('top')
+      r.actions.setTool(tool)
+      const canvas = document
+        .querySelector('#viewport')
+        ?.getBoundingClientRect()
 
-    if (!canvas) {
-      throw new Error('Missing viewport')
-    }
+      if (!canvas) {
+        throw new Error('Missing viewport')
+      }
 
-    const point = {
-      x: canvas.x + canvas.width * 0.4,
-      y: canvas.y + canvas.height * 0.5
-    }
+      const point = {
+        x: canvas.x + canvas.width * 0.4,
+        y: canvas.y + canvas.height * 0.5
+      }
 
-    r.actions.beginGesture(point, null)
-    r.actions.updateGesture({ x: point.x + 10, y: point.y + 10 })
-    await new Promise((resolve) => requestAnimationFrame(resolve))
-    let enumerations = 0
-    let captures = 0
-    const values = r.model.rows.values.bind(r.model.rows)
-    const save = r.core.save.bind(r.core)
+      r.actions.beginGesture(point, null)
+      r.actions.updateGesture({ x: point.x + 10, y: point.y + 10 })
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      let enumerations = 0
+      let captures = 0
+      const values = r.model.rows.values.bind(r.model.rows)
+      const save = r.core.save.bind(r.core)
 
-    r.model.rows.values = () => {
-      enumerations++
+      r.model.rows.values = () => {
+        enumerations++
 
-      return values()
-    }
+        return values()
+      }
 
-    r.core.save = (...args) => {
-      captures++
+      r.core.save = (...args) => {
+        captures++
 
-      return save(...args)
-    }
+        return save(...args)
+      }
 
-    const before = {
-      builds: r.model.preparation.builds,
-      reads: r.model.reads,
-      uploads: window.modelRenderWork.uploads
-    }
-    const frames: number[] = []
+      const before = {
+        builds: r.model.preparation.builds,
+        deformations: r.model.preparation.deformations,
+        reads: r.model.reads,
+        uploads: window.modelRenderWork.uploads
+      }
+      const frames: number[] = []
 
-    try {
-      for (let i = 0; i < 24; i++) {
-        const started = performance.now()
+      try {
+        for (let i = 0; i < 24; i++) {
+          const started = performance.now()
 
-        await new Promise<void>((resolve) => {
-          const release = r.core.subscribeToFrameComplete(() => {
-            release()
-            resolve()
+          await new Promise<void>((resolve) => {
+            const release = r.core.subscribeToFrameComplete(() => {
+              release()
+              resolve()
+            })
+
+            r.actions.updateGesture({
+              x: point.x + 12 + i * 2,
+              y: point.y + 12 + i
+            })
           })
+          frames.push(performance.now() - started)
+        }
 
-          r.actions.updateGesture({
-            x: point.x + 12 + i * 2,
-            y: point.y + 12 + i
-          })
-        })
-        frames.push(performance.now() - started)
+        const updates = {
+          enumerations,
+          captures,
+          builds: r.model.preparation.builds - before.builds,
+          deformations: r.model.preparation.deformations - before.deformations,
+          reads: r.model.reads - before.reads,
+          uploads: window.modelRenderWork.uploads - before.uploads
+        }
+
+        r.actions.finishGesture(true)
+        await new Promise((resolve) => setTimeout(resolve, 100))
+
+        return {
+          ...updates,
+          completedCaptures: captures,
+          frames,
+          p95: [...frames].sort((a, b) => a - b)[22]
+        }
+      } finally {
+        r.model.rows.values = values
+        r.core.save = save
+        r.actions.finishGesture()
       }
+    }, tool)
 
-      const updates = {
-        enumerations,
-        captures,
-        builds: r.model.preparation.builds - before.builds,
-        reads: r.model.reads - before.reads,
-        uploads: window.modelRenderWork.uploads - before.uploads
-      }
-
-      r.actions.finishGesture(true)
-      await new Promise((resolve) => setTimeout(resolve, 100))
-
-      return {
-        ...updates,
-        completedCaptures: captures,
-        frames,
-        p95: [...frames].sort((a, b) => a - b)[22]
-      }
-    } finally {
-      r.model.rows.values = values
-      r.core.save = save
-      r.actions.finishGesture()
+    await writeFile(
+      info.outputPath('creation-work-budget.json'),
+      JSON.stringify(result)
+    )
+    await info.attach('creation-work-budget', {
+      body: JSON.stringify(result),
+      contentType: 'application/json'
+    })
+    expect(result.enumerations).toBe(0)
+    expect(result.captures).toBe(0)
+    expect(result.completedCaptures).toBe(1)
+    expect(result.builds).toBeLessThanOrEqual(
+      tool === 'create-cylinder' ? 24 : 0
+    )
+    expect(result.deformations).toBe(24)
+    expect(result.reads).toBeLessThanOrEqual(48)
+    if (process.env.MODEL_HARDWARE_RENDER === '1') {
+      expect(result.p95).toBeLessThan(35)
     }
   })
-
-  await writeFile(
-    info.outputPath('creation-work-budget.json'),
-    JSON.stringify(result)
-  )
-  await info.attach('creation-work-budget', {
-    body: JSON.stringify(result),
-    contentType: 'application/json'
-  })
-  expect(result.enumerations).toBe(0)
-  expect(result.captures).toBe(0)
-  expect(result.completedCaptures).toBe(1)
-  expect(result.builds).toBe(24)
-  expect(result.reads).toBeLessThanOrEqual(48)
-  if (process.env.MODEL_HARDWARE_RENDER === '1') {
-    expect(result.p95).toBeLessThan(35)
-  }
-})
+}
 
 test('moving 211 selected landmark members retains geometry and avoids snapshot work during drag', async ({
   page
@@ -125,8 +134,9 @@ test('moving 211 selected landmark members retains geometry and avoids snapshot 
   await expect(page.locator('#status')).toContainText(
     'public-source reconstruction'
   )
+  // Sampling changes execution cost; collect profiles separately from timing runs.
   const profile =
-    process.env.MODEL_HARDWARE_RENDER === '1'
+    process.env.MODEL_PROFILE_MOVEMENT === '1'
       ? await page.context().newCDPSession(page)
       : undefined
 

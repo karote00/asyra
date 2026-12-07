@@ -9,7 +9,7 @@ test('drag creation sizes a slab and commits one reversible action', async ({
     'Ready - dimensions in metres'
   )
   await page.keyboard.press('7')
-  await page.click('#create-slab')
+  await page.click('#create-box')
   const box = await page.locator('#viewport').boundingBox()
 
   if (!box) {
@@ -246,7 +246,7 @@ for (const cancel of ['Escape', 'pointercancel', 'tool']) {
       'Ready - dimensions in metres'
     )
     await page.keyboard.press('7')
-    await page.click('#create-slab')
+    await page.click('#create-box')
     const box = await page.locator('#viewport').boundingBox()
 
     if (!box) {

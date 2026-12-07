@@ -294,7 +294,6 @@ transient and do not save or enter history. Camera/resize update the feedback;
 member geometry/pose changes update its derived bounds. Bulk duplicate and delete
 consume the complete set and each create one Undo operation. Focus frames the set.
 
-
 Multi-selection feedback uses one aggregate world-bounds box. Selection or member
 changes invalidate its retained union; camera, hover and viewport resize only
 reproject it. Tree rows mount within a bounded visible window plus overscan; the
@@ -302,7 +301,6 @@ filtered identity order, including unmounted rows, owns range and keyboard
 selection. Spatial projection queries read the rendered scene. Browser fixtures
 must settle the scheduled frame after programmatic camera changes before using
 projected coordinates as pointer targets; storage acknowledgement is independent.
-
 
 Render binds SpatialLayer and feedback source subscriptions. These observers mark
 pending presentation work and request Render-owned scheduling; no artificial
@@ -313,17 +311,13 @@ second render loop and no persistence dependency.
 
 ## One-shot tools and orientation control
 
-Column, beam, slab, wall-opening and round-pier icons arm placement with C/B/S/W/P.
-A click commits default dimensions. A drag previews dimensions in one canonical
-transaction and commits on pointer release. Placement
-uses the public spatial ray and the active view's work plane (ground XZ for
-perspective/top/bottom, target XY for front/back, target YZ for left/right).
-Drag dimensions follow the active plane: rectangular tools use its extents, beams
-use endpoints, walls use baseline length, and round piers use a center/radius.
-Dimensions outside that plane retain defaults and are editable afterward. Successful placement selects
-the member and returns to Select; Escape, pointer cancellation, blur or changing
-tools discards the incomplete action. Text fields and modifier shortcuts never
-arm creation. Each placement has one Undo entry and ordinary automatic storage.
+Box and Cylinder geometry icons arm drag creation with B/C. Column, Beam, Slab,
+Wall and Pier icons instead open local parameter dialogs; Mod+B opens Beam.
+The [semantic creation contract](semantic-creation.md) owns both routes, their
+input data and cancellation behavior. Successful creation selects the member and
+returns to Select with one Undo and ordinary autosave. Modal drafts do not mutate
+the document. Geometry retains the fixed-anchor nonuniform resize rule; components
+compile semantic parameters into geometry and pose through the registered Feature.
 
 A view cube replaces the direction dropdown. Its visible faces and X/Y/Z axes
 follow camera state through Core's projection facade. Dragging or arrow keys
@@ -484,7 +478,6 @@ preparation/sorting on camera-only frames.
 
 Group hover publishes the canonical organizational group identity. Feedback derives the union of retained descendant world bounds once per target/model change; camera updates only reproject that retained box. Empty or removed groups draw no box, and pointer leave clears hover.
 
-
 ## Direct manipulation and exposed surfaces
 
 In Select, a primary drag beginning on a member moves the selected members, or
@@ -523,11 +516,11 @@ canonical insert, replacement, removal and replay and resets with the document.
 Free member dragging uses a fixed plane parallel to the initial camera view,
 passing through the actual picked surface point. The grabbed point must follow
 the pointer in screen pixels, including near-horizontal views and multi-selection.
-Creation retains its explicit construction work plane.
+Creation freezes the current camera frame and its target-depth plane for the gesture.
 
-Document v5 registers position, rotation, geometry, Fill and role independently.
+Document v6 registers position, rotation, geometry, affine deformation, Fill and role independently.
 Applied publications select each affected field through Core and retain all
-unaffected admitted values. Existing v1-v4 files migrate only at file admission,
+unaffected admitted values. Existing v1-v5 files migrate to identity deformation only at file admission,
 retaining semantic geometry, identifiers, hierarchy, colors and poses. Unknown or
 invalid values reject before load. Document publication identity and terminal
 transaction outcome jointly determine snapshot eligibility, regardless of their
@@ -535,7 +528,6 @@ arrival order. Successful settlement captures once; cancellation discards the
 pending identity. Replay uses its own supported publication/status order. No
 gesture-local autosave flag, preview document or direct renderer mutation is
 introduced.
-
 
 ### Semantic change propagation
 
@@ -561,11 +553,14 @@ never invent scene geometry or scan canonical members. References expire on
 completion, cancellation, document replacement and teardown. Camera-only actions
 perform no document writes, snapshots or geometry preparation.
 
-Creation click and drag share the axis work plane through their initial surface
-hit, or the current target plane when empty. Ray/plane admission rejects parallel
-or behind-camera intersections. Minimum authored dimensions remain 1 mm; dragged footprint dimensions are
-clamped to that existing domain minimum, while other dimensions keep their
-physical tool defaults. Selection, marquee thresholds and
-view feedback use CSS pixels independently of document zoom. Free member movement
-keeps its actual-hit plane and selected relative positions. Formal multi-scale
-pointer tests verify these boundaries together with Undo and cancellation.
+Creation follows the [semantic creation contract](semantic-creation.md): tool
+metadata supplies defaults while one session owns the 0.1 metre initial envelope,
+click completion and nonuniform object-axis drag resize. The camera-target plane supplies
+interaction depth, not an authored building datum. A canonical affine field keeps
+base geometry intact; shared preparation supplies transformed solids for render,
+picking and bounds. Public Preset camera math resolves current pointer rays.
+The fixed envelope corner is retained through reversal; a 1 mm minimum extent
+keeps the solid admissible while crossing the anchor. Selection, marquee thresholds
+and view feedback use CSS pixels independently of document zoom. Free member
+movement keeps its actual-hit view plane and selected relative positions.
+Formal multi-scale pointer tests verify these boundaries, Undo and cancellation.

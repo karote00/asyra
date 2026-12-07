@@ -1,10 +1,12 @@
+import { componentMember, type ComponentRequest } from '../domain/components.js'
+import { MemberBoundsFields, MemberSpatialFields } from '../domain/member.js'
+import { cameraRay } from '../domain/camera-ray.js'
 import { cameraNavigation } from '../features/camera-navigation.js'
 import { observeDocumentCommits } from '../persistence/commits.js'
 import { modelingGesture } from '../features/modeling-gesture.js'
 import {
   CameraViews,
   creationTool,
-  placementPoint,
   type CameraView,
   type ModelTool
 } from '../domain/tools.js'
@@ -91,7 +93,7 @@ export async function startModel(
 
   const model = new ModelProjection(core),
     bounds = new SpatialBoundsOwner()
-  let camera: SpatialCamera = readSpatialCamera({
+  const initialCamera: SpatialCamera = readSpatialCamera({
     kind: 'camera',
     position: [18, 14, 22],
     target: [0, 2, 0],
@@ -99,6 +101,7 @@ export async function startModel(
     near: 0.00001,
     far: 10000
   })
+  let camera = initialCamera
   const layer = new SpatialLayer()
 
   const selectionIds = () => [
@@ -303,7 +306,7 @@ export async function startModel(
       const spatialIds = ids.filter(
         (id) =>
           !model.rows.has(id) ||
-          ['position', 'rotation', 'geometry', 'fill'].some((key) =>
+          MemberSpatialFields.some((key) =>
             fields
               .get(id)
               ?.has(key as keyof import('../domain/member.js').Member)
@@ -338,7 +341,7 @@ export async function startModel(
       const boundsIds = ids.filter(
         (id) =>
           !model.rows.has(id) ||
-          ['position', 'rotation', 'geometry'].some((key) =>
+          MemberBoundsFields.some((key) =>
             fields
               .get(id)
               ?.has(key as keyof import('../domain/member.js').Member)
@@ -386,6 +389,22 @@ export async function startModel(
     const fit = (id?: string | readonly string[]) => {
       navigation.endNavigation()
       const ids = typeof id === 'string' ? [id] : id
+
+      if (ids === undefined) {
+        const axis = CameraViews.perspective
+        const distance =
+          spatialCameraDistance(initialCamera) / Math.hypot(...axis)
+
+        camera = readSpatialCamera({
+          ...initialCamera,
+          up: [0, 1, 0],
+          position: axis.map(
+            (value, index) => initialCamera.target[index] + value * distance
+          )
+        })
+        core.setUIProperty(ViewKeys.direction, 'perspective')
+      }
+
       const rows = ids
         ? ids.map((value) => model.rows.get(value)).filter((row) => !!row)
         : [...model.rows.values()]
@@ -432,13 +451,13 @@ export async function startModel(
       commands,
       () => ({
         tool: core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
-        view:
-          core.getUIProperty<CameraView>(ViewKeys.direction) ?? 'perspective',
         target: camera.target,
         cameraPosition: camera.position,
         ids: selectionIds()
       }),
-      selectMany
+      selectMany,
+      (point) => cameraRay(camera, host.getBoundingClientRect(), point),
+      (message) => core.setUIProperty(ViewKeys.status, message)
     )
 
     releases.push(() => gesture.finishGesture())
@@ -483,30 +502,40 @@ export async function startModel(
             return null
           }
 
-          const ray = core.getSpatialRayAtClientPoint(point)
-          const surface = ray ? core.raycastSpatial(ray)[0] : undefined
-          const position = placementPoint(
-            ray,
-            core.getUIProperty<CameraView>(ViewKeys.direction) ?? 'perspective',
-            surface?.point ?? camera.target
-          )
+          if (!gesture.hasCreationPoint()) {
+            if (!gesture.beginGesture(point, null)) {
+              core.setUIProperty(
+                ViewKeys.status,
+                'The ray does not meet the construction plane'
+              )
 
-          if (!position) {
-            core.setUIProperty(
-              ViewKeys.status,
-              'Choose a point on the work plane'
-            )
+              return null
+            }
+          }
 
+          gesture.updateGesture(point, true)
+          const id = gesture.createdId()
+
+          if (!id) {
             return null
           }
 
-          const [id] = commands.add([{ ...tool.member, position }])
-
-          select(id)
+          gesture.finishGesture(true)
           setTool('select')
           core.setUIProperty(ViewKeys.status, 'Member created')
 
           return id
+        },
+
+        createComponent(request: ComponentRequest) {
+          const member = componentMember(request)
+
+          setTool('select')
+          const ids = commands.add([member])
+
+          selectMany(ids)
+
+          return ids[0]
         },
 
         add(...args: Parameters<typeof commands.add>) {
@@ -515,6 +544,7 @@ export async function startModel(
           return result
         },
 
+        moveHierarchy: commands.moveHierarchy,
         beginEdit: commands.beginEdit,
         endEdit: commands.endEdit,
 
@@ -625,8 +655,6 @@ export async function startModel(
     core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
     if (initialDocument !== undefined) {
       feature.api.load(initialDocument)
-      feature.api.view('perspective')
-      feature.api.fit()
     } else if (storage.getItem(MemberKeys.storage)) {
       try {
         await feature.api.reopen()

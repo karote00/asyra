@@ -1,3 +1,4 @@
+import { IdentityDeformation } from '../geometry/affine.js'
 import { solidFill } from '../domain/fill.js'
 import { admitMember, type Geometry, type Member } from '../domain/member.js'
 import type { Point } from '../geometry/solids.js'
@@ -36,6 +37,7 @@ export function member(
   return admitMember({
     name,
     role,
+    deformation: IdentityDeformation,
     geometry: authoredParameters(geometry),
     position,
     rotation: identity,

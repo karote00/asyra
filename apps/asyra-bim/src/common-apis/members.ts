@@ -11,6 +11,7 @@ import {
   IDTypes,
   SCENE_TREE_ACTIONS,
   type ElementRawData,
+  type MoveHierarchyRequest,
   type PropertyComponentRawData
 } from '@asyra/utils'
 import {
@@ -36,6 +37,10 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
   let editing = false
 
   return {
+    moveHierarchy(request: MoveHierarchyRequest) {
+      return transaction(() => core.moveElements(request))
+    },
+
     beginEdit() {
       if (editing) {
         return
@@ -192,7 +197,7 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
         return
       }
 
-      if ('geometry' in values) {
+      if ('geometry' in values || 'deformation' in values) {
         const member = Object.freeze({
           ...previous.member,
           ...values,

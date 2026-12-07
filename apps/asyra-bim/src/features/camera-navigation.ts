@@ -1,3 +1,4 @@
+import { cameraRay } from '../domain/camera-ray.js'
 import type { Core } from '@asyra/core'
 import {
   readSpatialCamera,
@@ -33,21 +34,7 @@ export function cameraNavigation(
       x: rect.left + rect.width / 2,
       y: rect.top + rect.height / 2
     }
-    // A pending camera change can precede its rendered frame. Construct the ray
-    // with public Preset camera math so it shares the current camera authority.
-    const through = panSpatialCamera(
-      camera,
-      rect.left + rect.width / 2 - pointer.x,
-      rect.top + rect.height / 2 - pointer.y,
-      rect.height,
-      { distance: spatialCameraDistance(camera), fov: camera.fov }
-    ).target
-    const vector = through.map((v, i) => v - camera.position[i])
-    const length = Math.hypot(...vector)
-    const ray = {
-      origin: camera.position,
-      direction: vector.map((v) => v / length) as unknown as Point
-    }
+    const ray = cameraRay(camera, rect, pointer)
     const normal = direction(camera)
     const hit = ray && core.raycastSpatial(ray)[0]
     let depth = spatialCameraDistance(camera)

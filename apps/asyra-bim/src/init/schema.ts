@@ -18,7 +18,8 @@ export const memberSchema: PropertySchema = {
         geometry: 'object',
         position: 'array',
         rotation: 'array',
-        fill: 'object'
+        fill: 'object',
+        deformation: 'array'
       } as const
     )[key],
     defaultValue: defaults[key],

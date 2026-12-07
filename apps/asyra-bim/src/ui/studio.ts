@@ -1,3 +1,6 @@
+import { bindComponentDialog } from './component-dialog.js'
+import { ComponentTools } from '../domain/components.js'
+import { bindTreePointer } from './tree-pointer.js'
 import { serializeDocument } from '../persistence/document.js'
 import { bindProperties } from './properties.js'
 import { CreationTools, creationTool } from '../domain/tools.js'
@@ -76,7 +79,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       void perform(work, success)
     })
 
-  const rows = new Map<string, HTMLButtonElement>()
+  const rows = new Map<string, HTMLElement>()
 
   const rowHeight = 34
   const rowOverscan = 5
@@ -94,6 +97,38 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
   let visibleIndex = new Map<string, number>()
 
+  releases.push(
+    bindTreePointer(
+      memberList,
+      runtime,
+      () => visibleIds,
+      rowHeight,
+      selectedIds
+    )
+  )
+
+  const selectGroup = (id: string, toggle: boolean) => {
+    const entry = tree.get(id)
+
+    if (!entry?.group) {
+      return
+    }
+
+    if (!toggle) {
+      actions.selectMany(entry.members)
+
+      return
+    }
+
+    const selected = new Set(selectedIds())
+    const remove = entry.members.every((member) => selected.has(member))
+
+    entry.members.forEach((member) =>
+      remove ? selected.delete(member) : selected.add(member)
+    )
+    actions.selectMany([...selected])
+  }
+
   const updateRow = (id: string) => {
     const row = model.rows.get(id)
     const entry = tree.get(id)
@@ -105,17 +140,18 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     let button = rows.get(id)
 
     if (!button) {
-      button = document.createElement('button')
+      button = document.createElement(entry.group ? 'div' : 'button')
+      button.tabIndex = 0
       button.className = rowClasses
       button.dataset.id = id
       button.onpointerdown = (event) => {
-        if (tree.get(id)?.group) {
-          return
-        }
-
         if (event.button === 0 && event.ctrlKey) {
           event.preventDefault()
-          actions.select(id, { toggle: true })
+          if (tree.get(id)?.group) {
+            selectGroup(id, true)
+          } else {
+            actions.select(id, { toggle: true })
+          }
         }
       }
 
@@ -126,31 +162,13 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       }
 
       button.onclick = (event) => {
-        const entry = tree.get(id)
-
-        if (entry?.group) {
-          if (event.metaKey || event.ctrlKey || event.shiftKey) {
-            const selected = new Set(selectedIds())
-            const remove = entry.members.every((member) => selected.has(member))
-
-            entry.members.forEach((member) =>
-              remove ? selected.delete(member) : selected.add(member)
-            )
-            actions.selectMany([...selected])
-          } else {
-            if (collapsed.has(id)) {
-              collapsed.delete(id)
-            } else {
-              collapsed.add(id)
-            }
-
-            filter()
-          }
-
+        if (event.ctrlKey) {
           return
         }
 
-        if (event.ctrlKey) {
+        if (tree.get(id)?.group) {
+          selectGroup(id, event.metaKey || event.shiftKey)
+
           return
         }
 
@@ -158,6 +176,17 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
           toggle: event.metaKey,
           range: event.shiftKey ? visibleMembers() : undefined
         })
+      }
+
+      button.onkeydown = (event) => {
+        if (
+          entry.group &&
+          event.target === button &&
+          ['Enter', ' '].includes(event.key)
+        ) {
+          event.preventDefault()
+          selectGroup(id, event.metaKey || event.ctrlKey || event.shiftKey)
+        }
       }
 
       button.onpointerenter = () => actions.hover(id)
@@ -173,10 +202,35 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     glyph.className = 'shrink-0 text-muted [&_svg]:size-3.5'
     glyph.innerHTML = icon(entry.group ? 'folder' : 'cube')
     if (entry.group) {
-      const disclosure = document.createElement('span')
+      const disclosure = document.createElement('button')
 
+      disclosure.type = 'button'
+      disclosure.dataset.treeDisclosure = ''
+      disclosure.className =
+        'inline-flex size-5 shrink-0 items-center justify-center rounded border-0 p-0 text-muted hover:bg-hover'
       disclosure.textContent = collapsed.has(id) ? '▸' : '▾'
-      disclosure.setAttribute('aria-hidden', 'true')
+      disclosure.setAttribute(
+        'aria-label',
+        collapsed.has(id) ? 'Expand group' : 'Collapse group'
+      )
+      disclosure.setAttribute('aria-expanded', String(!collapsed.has(id)))
+      disclosure.onpointerdown = (event) => event.stopPropagation()
+      disclosure.ondblclick = (event) => event.stopPropagation()
+      disclosure.onclick = (event) => {
+        event.stopPropagation()
+        if (collapsed.has(id)) {
+          collapsed.delete(id)
+        } else {
+          collapsed.add(id)
+        }
+
+        filter()
+        rows
+          .get(id)
+          ?.querySelector<HTMLButtonElement>('[data-tree-disclosure]')
+          ?.focus({ preventScroll: true })
+      }
+
       button.append(disclosure)
     }
 
@@ -239,8 +293,8 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     )
     const wanted = new Set(visibleIds.slice(first, end))
     const focused =
-      document.activeElement instanceof HTMLButtonElement
-        ? document.activeElement.dataset.id
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement.closest<HTMLElement>('[data-id]')?.dataset.id
         : undefined
 
     if (
@@ -508,7 +562,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   listen(element('members'), 'keydown', (event) => {
     const e = event as KeyboardEvent
 
-    const active = (document.activeElement as HTMLButtonElement)?.dataset.id
+    const active = (
+      document.activeElement as HTMLElement
+    )?.closest<HTMLElement>('[data-id]')?.dataset.id
 
     if (
       active &&
@@ -533,7 +589,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     }
 
     e.preventDefault()
-    const focused = (document.activeElement as HTMLButtonElement)?.dataset.id
+    const focused = (
+      document.activeElement as HTMLElement
+    )?.closest<HTMLElement>('[data-id]')?.dataset.id
     let index = focused ? (visibleIndex.get(focused) ?? -1) : -1
 
     if (e.key === 'Home') {
@@ -744,6 +802,18 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     },
     'Model downloaded'
   )
+  const componentDialog = bindComponentDialog(
+    element<HTMLDialogElement>('component-dialog'),
+    runtime
+  )
+
+  releases.push(componentDialog.dispose)
+  for (const entry of ComponentTools) {
+    listen(element(`component-${entry.kind}`), 'click', () =>
+      componentDialog.open(entry.kind)
+    )
+  }
+
   const viewport = element('viewport')
 
   viewport.tabIndex = 0

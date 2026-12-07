@@ -47,12 +47,15 @@ export function bindNavigation(
     releases.push(() => target.removeEventListener(name, fn, options))
   }
 
-  const cancel = () => {
+  const cancel = (preserveCreation = false) => {
     const id = drag?.id
 
     drag = undefined
     runtime.actions.endNavigation()
-    runtime.actions.finishGesture()
+    if (!preserveCreation) {
+      runtime.actions.finishGesture()
+    }
+
     runtime.actions.marquee(null)
     if (id !== undefined && host.hasPointerCapture(id)) {
       host.releasePointerCapture(id)
@@ -167,6 +170,17 @@ export function bindNavigation(
       modeling: false
     }
     host.setPointerCapture(e.pointerId)
+    if (creationTool(kind)) {
+      try {
+        drag.modeling = runtime.actions.beginGesture(
+          { x: e.clientX, y: e.clientY },
+          null
+        )
+      } catch (error) {
+        runtime.status(`Not applied - ${String(error)}`)
+        cancel()
+      }
+    }
   })
   listen(host, 'pointermove', (event) => {
     const e = event as PointerEvent
@@ -192,6 +206,7 @@ export function bindNavigation(
 
     if (
       !drag.moved &&
+      !drag.modeling &&
       (creationTool(drag.kind) ||
         (drag.kind === 'select' && drag.hit && !drag.additive))
     ) {
@@ -239,9 +254,29 @@ export function bindNavigation(
     if (drag.modeling) {
       const creating = Boolean(creationTool(drag.kind))
 
-      runtime.actions.finishGesture(true)
-      cancel()
       if (creating) {
+        try {
+          // A click uses the anchor/default; a drag applies its final endpoint.
+          runtime.actions.updateGesture(
+            {
+              x: drag.moved ? e.clientX : drag.x,
+              y: drag.moved ? e.clientY : drag.y
+            },
+            !drag.moved
+          )
+        } catch (error) {
+          runtime.status(`Not applied - ${String(error)}`)
+          cancel()
+
+          return
+        }
+      }
+
+      const completed = Boolean(runtime.actions.createdId())
+
+      runtime.actions.finishGesture(!creating || completed)
+      cancel()
+      if (creating && completed) {
         setMode('select')
       }
 
@@ -272,7 +307,7 @@ export function bindNavigation(
       runtime.actions.selectArea(area(e.clientX, e.clientY), drag.additive)
     }
 
-    cancel()
+    cancel(Boolean(creationTool(mode) && runtime.actions.hasCreationPoint()))
   })
   listen(host, 'pointerleave', () => {
     pointer = null
@@ -361,6 +396,7 @@ export function bindNavigation(
     'Digit3',
     'Digit7',
     'KeyZ',
+    'KeyS',
     'KeyY',
     'KeyD',
     'KeyA',
@@ -441,7 +477,10 @@ export function bindNavigation(
             }
 
             if (primary) {
-              if (code === 'KeyA' && !m.shift) {
+              if (code === 'KeyB' && !m.shift) {
+                cancel()
+                commands.invoke('component-beam')
+              } else if (code === 'KeyA' && !m.shift) {
                 commands.invoke('select-all')
               } else if (code === 'KeyZ') {
                 commands.invoke(m.shift ? 'redo' : 'undo')

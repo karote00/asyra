@@ -125,5 +125,5 @@ test('declared model capacity preserves automatic storage and reopening', async 
       timeout: 20000
     })
     .toBe(10000)
-  expect(await page.locator('#members button').count()).toBeLessThan(50)
+  expect(await page.locator('#members [data-id]').count()).toBeLessThan(50)
 })

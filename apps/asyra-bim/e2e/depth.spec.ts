@@ -13,6 +13,7 @@ test('separated surfaces retain front occlusion during distant orbit', async ({
     const panel = (name: string, z: number, color: string) => ({
       name,
       role: 'panel',
+      deformation: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] as const,
       position: [0, 0, z] as [number, number, number],
       rotation: [0, 0, 0, 1] as [number, number, number, number],
       geometry: {
@@ -96,6 +97,7 @@ test('millimetre members can be focused and approached without near-plane clippi
       {
         name: 'Small fastener',
         role: 'fastener',
+        deformation: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0],
         position: [0, 0, 0],
         rotation: [0, 0, 0, 1],
         geometry: {

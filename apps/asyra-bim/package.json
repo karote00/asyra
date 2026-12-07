@@ -17,7 +17,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "vite",
     "test:e2e": "playwright test",
-    "verify:app": "node scripts/verify-app.mjs"
+    "verify:app": "node scripts/verify-app.mjs",
+    "verify:creation": "vitest run --no-file-parallelism src/domain/__tests__/component-creation.test.ts src/domain/__tests__/semantic-creation.test.ts src/domain/__tests__/drag.test.ts src/domain/__tests__/tools.test.ts src/features/__tests__/camera-navigation.test.ts src/domain/__tests__/affine-resize.test.ts src/domain/__tests__/resize-rule.test.ts src/domain/__tests__/creation-volume.test.ts src/persistence/__tests__/geometry-table.test.ts src/init/__tests__/schema.test.ts src/geometry/__tests__/prepare.test.ts && playwright test component-creation.spec.ts creation-visible-resize.spec.ts creation-volume.spec.ts resize-reversal.spec.ts resize-inspector.spec.ts creation-lifecycle.spec.ts semantic-creation.spec.ts drag-creation.spec.ts default-creation.spec.ts creation-performance.spec.ts --output=test-results/creation-contract",
+    "verify:catalog": "node scripts/verify-creation.mjs"
   },
   "dependencies": {
     "@asyra/core": "workspace:*",

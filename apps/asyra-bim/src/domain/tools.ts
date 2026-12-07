@@ -4,91 +4,41 @@ import { admitMember, defaultMember } from './member.js'
 /** App tool identities are transient; persisted member schemas stay unchanged. */
 export const CreationTools = [
   {
-    id: 'create-column',
-    label: 'Create column',
-    icon: 'column',
-    key: 'KeyC',
-    shortcut: 'C',
-    member: defaultMember
-  },
-  {
-    id: 'create-beam',
-    label: 'Create beam',
-    icon: 'beam',
+    id: 'create-box',
+    label: 'Create box',
+    icon: 'cube',
     key: 'KeyB',
     shortcut: 'B',
     member: admitMember({
       ...defaultMember,
-      name: 'Beam',
-      role: 'beam',
-      fill: solidFill(0x9caab0),
+      name: 'Box',
+      role: 'geometry',
       geometry: {
         kind: 'prism',
-        width: 6,
-        height: 0.4,
-        depth: 0.3,
-        topWidth: 6,
-        topDepth: 0.3
+        width: 1,
+        height: 1,
+        depth: 1,
+        topWidth: 1,
+        topDepth: 1
       }
     })
   },
   {
-    id: 'create-slab',
-    label: 'Create slab',
-    icon: 'slab',
-    key: 'KeyS',
-    shortcut: 'S',
-    member: admitMember({
-      ...defaultMember,
-      name: 'Slab',
-      role: 'slab',
-      fill: solidFill(0xb1bbb9),
-      geometry: {
-        kind: 'prism',
-        width: 8,
-        height: 0.25,
-        depth: 6,
-        topWidth: 8,
-        topDepth: 6
-      }
-    })
-  },
-  {
-    id: 'create-wall',
-    label: 'Create wall opening',
-    icon: 'wall',
-    key: 'KeyW',
-    shortcut: 'W',
-    member: admitMember({
-      ...defaultMember,
-      name: 'Wall with opening',
-      role: 'wall',
-      fill: solidFill(0x7f9caa),
-      geometry: {
-        kind: 'wall',
-        width: 8,
-        height: 3,
-        thickness: 0.25,
-        openings: [{ x: 2, y: 0.8, width: 2, height: 1.4 }]
-      }
-    })
-  },
-  {
-    id: 'create-pier',
-    label: 'Create round pier',
+    id: 'create-cylinder',
+    label: 'Create cylinder',
     icon: 'pier',
-    key: 'KeyP',
-    shortcut: 'P',
+    key: 'KeyC',
+    shortcut: 'C',
     member: admitMember({
       ...defaultMember,
-      name: 'Round pier',
-      role: 'pier',
+      name: 'Cylinder',
+      role: 'geometry',
       fill: solidFill(0x7f9caa),
       geometry: {
         kind: 'round',
-        radius: 0.6,
-        topRadius: 0.6,
-        height: 5,
+        radius: 0.5,
+        topRadius: 0.5,
+        height: 1,
         tolerance: 0.001
       }
     })

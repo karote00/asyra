@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 435,
+  "revision": 455,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -27,7 +27,8 @@
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-bim/specs/modeling.md"
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
         ],
         "implementationRefs": [
           "apps/asyra-bim/src/geometry/"
@@ -56,10 +57,20 @@
               "producer": "custom",
               "identity": "commands"
             }
+          },
+          {
+            "id": "creation-catalog",
+            "title": "Geometry gestures and parameter-built component contract",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "creation-catalog"
+            }
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-bim/specs/modeling.md"
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
         ],
         "implementationRefs": [
           "apps/asyra-bim/src/common-apis/"
@@ -123,7 +134,8 @@
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-bim/specs/modeling.md"
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
         ],
         "implementationRefs": [
           "apps/asyra-bim/src/derived-state/"
@@ -155,7 +167,8 @@
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-bim/specs/modeling.md"
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
         ],
         "implementationRefs": [
           "apps/asyra-bim/src/persistence/"
@@ -219,7 +232,8 @@
           }
         ],
         "specRefs": [
-          "docs/ai/apps/asyra-bim/specs/modeling.md"
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
         ],
         "implementationRefs": [
           "apps/asyra-bim/e2e/"
@@ -259,6 +273,11 @@
       {
         "id": "integrated",
         "title": "Both editable demos pass current integration and visual checks",
+        "kind": "manual"
+      },
+      {
+        "id": "semantic-authoring",
+        "title": "Five semantic tools and M1 building/straight-bridge authoring pass the specified workflows and work budgets",
         "kind": "manual"
       }
     ],
@@ -305,12 +324,16 @@
           "conditions": [
             "Complete input and mesh preparation passes before one canonical transaction; maximum 10000 members and 2000000 triangles",
             "Task 9 duplicate/delete operate on the full selected set in one transaction; modifier selection is document-neutral and single-member properties never edit an arbitrary multi-selected member.",
-            "Task 8 follow-up: registered transient tool state arms one-shot click or drag-sized placement through public spatial rays and work-plane admission; complete one transaction then return to Select. Dragging a member in Select moves the selected set through plural Core property updates and retained initial positions. Empty-space and modifier drags use marquee. Pointer cancellation, Escape, replacement and disposal roll back incomplete gestures through the Framework transaction owner.",
             "Property completion patches one field against the latest member through the edit Feature; one completed field is one undo action. Duplicate/delete shortcuts invoke commands independently of DOM buttons.",
             "The shared ColorPicker brackets continuous live Fill writes in one command-owned transaction; selection replacement or disposal settles and retires that interaction.",
             "Unconstrained member movement freezes a view-parallel plane through the actual initial ray hit, preserving the grabbed point and selected-set relative positions. Public Core rays and the canonical camera own projection; no screen-delta multiplier or axis-plane fallback.",
             "Member role, geometry, position, rotation and Fill are independent registered semantic fields. Commands admit the requested change and emit only changed fields; metadata name remains Scene Tree-owned. Unchanged values produce no mutation.",
-            "Creation click and drag share an axis work plane through the initial visible surface when hit, otherwise the current view target plane. Parallel rays reject without canonical writes. Supported minimum dimensions and one-action history remain unchanged at every zoom."
+            "Feature-owned creation parameters and points flow through domain admission and common APIs into changed Core properties; one completed operation is one Undo. Escape, blur, pointer cancellation, tool replacement and document replacement roll back incomplete creation.",
+            "Building level/host and straight bridge station/span dependencies require admitted references and explicit atomic update/delete policies. Role names or demo-only generators are not authoring capabilities.",
+            "Scene Tree row-origin drag applies one Core moveElements request through the modeling Feature and command transaction on release. Before/after insertion, group insertion and workspace append preserve model pose and geometry, reject descendant cycles and support Undo. Blank-origin gestures never issue hierarchy moves.",
+            "Unified creation/resize: one pointer session and ID, 0.1 metre seed envelope, exact defaults on click release, nonuniform object-axis resize with fixed object-envelope corner on drag, one commit or rollback. Tool data supplies defaults only; future modifiers substitute a pure rule. No tool-ID sizing branches or construction parameter panel. Apply the semantic-creation specification and admit canonical affine deformation before writing changed fields.",
+            "The camera plane maps pointer input only; all three object-axis extents derive from the endpoint. Preserve default depth on numerically unobservable axes without shifting the pointer plane; the active control corner stays on the interaction face for those axes. Visible resize ratios must not depend on retained depth. No fixed camera-normal sheet or primitive shear. Verify actual mesh volume and orthogonal edge directions, then opposite-corner screen tracking and rotated views.",
+            "Task 14: geometry Box/Cylinder alone use the existing seed/drag session. Component dialogs retain local drafts and invoke createComponent through the registered Feature only on confirmation. Domain admission compiles semantic endpoints/sections into canonical geometry and pose before commands.add; one Undo on success, no mutation on invalid/cancel. No duplicated authoritative endpoint state or camera-dependent parameter placement."
           ],
           "bypasses": [
             "Failure rolls back the entire intended action"
@@ -331,10 +354,12 @@
             "apps/asyra-bim/src/features/",
             "apps/asyra-bim/src/init/schema.ts",
             "apps/asyra-bim/src/init/",
-            "apps/asyra-bim/src/controllers/"
+            "apps/asyra-bim/src/controllers/",
+            "apps/asyra-bim/src/ui/navigation.ts"
           ],
           "specRefs": [
-            "docs/ai/apps/asyra-bim/specs/modeling.md"
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
           ]
         },
         {
@@ -355,7 +380,9 @@
           "conditions": [
             "Finite parameters and resource budget pass",
             "Skew-prism end offsets preserve coincident section planes and a bounded nonnegative soffit inset; annular solids preserve an open centre, exact periodic seam, smooth side normals and flat rims. Both use strict App member admission and the shared immutable preparation owner.",
-            "Notched-prism and radial profile-loft parameters produce bounded closed solids with explicit corner/section admission and interpolation error; no ellipse fallback."
+            "Notched-prism and radial profile-loft parameters produce bounded closed solids with explicit corner/section admission and interpolation error; no ellipse fallback.",
+            "Unified resize preserves base geometry and admits an App canonical affine deformation. One preparation owner produces transformed positions, inverse-transpose normals and reflected winding for Render/picking/bounds. Source tessellation must meet transformed world-space error limits. Identity preserves existing models; independent affine/ellipse/corner oracles precede implementation.",
+            "Task 14: admitted I-section extrusion has exact section-area volume, closed manifold boundary and no internal faces. Ring geometry supplies hollow circular sections. Geometry plus pose remains the single persisted construction authority."
           ],
           "bypasses": [
             "Unchanged shape inputs retain existing output; invalid input rejects"
@@ -375,7 +402,8 @@
             "apps/asyra-bim/src/geometry/"
           ],
           "specRefs": [
-            "docs/ai/apps/asyra-bim/specs/modeling.md"
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
           ]
         },
         {
@@ -399,7 +427,7 @@
             "Task 8 navigation uses registered camera actions and Core keyboard registration; pan/orbit/zoom are document-neutral and lifetime-owned",
             "Task 9 Core selection channel owns the ordered multi-selection; registered overlay consumes transient hover, selection and marquee with public spatial projection. Camera-only feedback reuses member bounds and never rebuilds geometry or saves.",
             "Task 10 keyed model changes feed SpatialLayer incremental upserts/removals; unchanged records are not readmitted or scanned. Full submit remains explicit replacement for existing callers. Camera updates remain separate. Selection feedback retains aggregate world bounds until selection/model changes; camera, resize and hover refresh only screen feedback. Multi-selection uses one group box and unselected hover remains separate. Organizational group hover retains its canonical ID and unions retained descendant bounds once per hovered target or model invalidation; camera updates only reproject the retained box. Empty groups draw no hover box. Scene Tree mounts a bounded visible-row window; filtered canonical identity order owns keyboard/range selection independently of mounted DOM. Canvas hover is repicked after requested camera/model/viewport frames for a stationary pointer; drag, leave, blur and disposal suppress or retire the owned callback.",
-            "Task 8 follow-up: a lifetime-owned camera UI subscription dirties the view cube, and the applied frame projects a constant-size cube/axes through Core. Tool state drives icons/cursor. Face and drag inputs use camera Features without document work. Demo buttons invoke the existing perspective camera action before fitting the newly loaded bounds, including same-demo reload; ordinary Fit preserves orientation.",
+            "Task 8 follow-up: a lifetime-owned camera UI subscription dirties the view cube, and the applied frame projects a constant-size cube/axes through Core. Tool state drives icons/cursor. Face and drag inputs use camera Features without document work. Whole-model Fit resets perspective direction and world-up before fitting. File import, reopen, startup restoration and demo loading use this same route. Selection Focus preserves inspection orientation.",
             "The view cube and axes share one Core-projected origin and scale. Axis endpoints stay fixed at 1.7 local units, with cube vertices at +/-0.7. Stems and markers use the same endpoints without radial placement or collision avoidance; cube faces can occlude axes. Text remains upright in screen space. No browser focus outline or focus ring. No independent axis inset.",
             "Solid Fill projects color and opacity through shared FillAttrs semantics without rebuilding geometry. Inspector omits redundant heading/name/action controls; fields are directly visible and drafts are not canonical state.",
             "Default Select drags hit members to move the selected set; empty-space left drag selects an area (Shift/Ctrl/Meta forces additive marquee). Middle drag orbits and Shift-middle pans independently of the active tool; camera gestures never create a selection rectangle.",
@@ -410,7 +438,11 @@
             "Preserve per-entity changed fields through projection listeners. Retain unchanged member fields, geometry, bounds and spatial descriptors. Tree labels/search consume name changes; position changes cannot mutate tree DOM. Mixed batches are resolved per property owner rather than a batch-wide tool or position flag.",
             "HierarchyProjection initializes from canonical metadata once and consumes applied structural/name detail. New, removed and moved identities update only affected parents/ancestors; unchanged branch rows retain identity. UI consumes its read-only rows, and group bounds use its retained descendant identities. No position, rotation or Fill edit rebuilds hierarchy.",
             "Zoom-aware navigation resolves a visible reference depth through public Core queries at gesture start, retains it until completion, and updates camera only. Pan tracks CSS-pixel displacement at that depth; cursor zoom preserves its world anchor; orbit rebases depth without a view jump. Empty-space navigation uses the current view plane. Cancellation and replacement retire the gesture reference.",
-            "Navigation reference rays use current camera state and public Preset camera math before Core raycasting; never mix pending camera state with last-frame pixel rays. The orientation widget is 104 CSS pixels with fixed T/R/F/B/L/D labels and complete accessible names."
+            "Navigation reference rays use current camera state and public Preset camera math before Core raycasting; never mix pending camera state with last-frame pixel rays. The orientation widget is 104 CSS pixels with fixed T/R/F/B/L/D labels and complete accessible names.",
+            "Scene Tree blank click clears selection; blank-origin marquee maps virtual row indices to retained member IDs and disables native text selection. Row-origin drag exclusively previews hierarchy targets. Selection uses the existing Feature API; ordinary member properties remain the only inspector. Pointer capture, cancellation, scrolling and feedback retire with the App lifetime.",
+            "Resize invalidates only the active member deformation and dependent solid/bounds/inspector values. Retain source geometry where precision remains valid; camera does not regenerate geometry. Ordinary inspector reports effective dimensions and uses the same resize owner; no matrix or construction setup panel.",
+            "Task 14: separately grouped geometry and component icon actions. Modal drafts do not resize the viewport or update canonical state; success/error/cancel follow Feature outcomes and retain invalid input. Dialog lifetime is owned by Studio and geometry gestures remain unchanged.",
+            "Task 16: group row activation selects its descendant members through the existing shared selection action; plain activation replaces and modifier activation toggles. Pointer disclosure is isolated to its icon and cannot select, begin hierarchy dragging or invoke framing. Left/Right retain keyboard disclosure; Enter/Space select. Expansion and selection never mutate the document."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -438,7 +470,8 @@
             "apps/asyra-bim/src/features/camera-navigation.ts"
           ],
           "specRefs": [
-            "docs/ai/apps/asyra-bim/specs/modeling.md"
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
           ]
         },
         {
@@ -463,7 +496,9 @@
             "Document v2 contains solid Fill. Admission migrates valid v1 numeric RGB to Fill once, preserving identities; invalid legacy colors reject before Core load.",
             "Document v3 serializes repeated geometry through a validated envelope table; reject invalid references and excessive expansion before canonical load. Preserve v1/v2 migration only at admission.",
             "Demo switching uses a fresh App runtime session and admitted document load, never a replacement Undo transaction. Validate group ancestry and preserve exact parent/child links through save/reopen.",
-            "Document v5 stores each semantic field independently. The explicit v1-v4 migration preserves all authored values and identities; no saved geometry is replaced with a newer demo."
+            "Document v5 stores each semantic field independently. The explicit v1-v4 migration preserves all authored values and identities; no saved geometry is replaced with a newer demo.",
+            "Persist affine deformation in a versioned member field; supported legacy documents migrate to identity only in admission. Undo/Redo, duplicate and reload preserve deformation; open resize emits no completed publication.",
+            "Task 15: camera, viewport zoom and pan are transient, absent from authored document data. Accepted load applies canonical model data and then invokes the same default-perspective whole-model Fit used by Mod+1; invalid load cannot change the existing camera or document."
           ],
           "bypasses": [
             "Storage failure remains unsaved; invalid load preserves model"
@@ -482,7 +517,8 @@
             "apps/asyra-bim/src/init/runtime.ts"
           ],
           "specRefs": [
-            "docs/ai/apps/asyra-bim/specs/modeling.md"
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
           ]
         },
         {
@@ -567,7 +603,8 @@
             "apps/asyra-bim/app-environment.ts"
           ],
           "specRefs": [
-            "docs/ai/apps/asyra-bim/specs/modeling.md"
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
           ]
         },
         {
@@ -1170,6 +1207,75 @@
           "passed: millimetre members can be focused and approached without near-plane clipping",
           "passed: landmark underside remains a single uniform exposed surface throughout orbit"
         ]
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "creation-catalog",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "4769493b10854818659ed2efacb5af4767db55055f36963079c9eeb52f638bba",
+        "actor": "creation-verifier",
+        "executionId": "creation-63789-1796665567583",
+        "caseId": "creation-catalog",
+        "summary": "78 domain/integration cases; 55 browser cases; source current",
+        "at": "2026-12-07T17:46:07.583Z",
+        "details": [
+          "passed: parameter column drafts are inert and confirmation survives Undo and reopening",
+          "passed: parameter beam drafts are inert and confirmation survives Undo and reopening",
+          "passed: parameter slab drafts are inert and confirmation survives Undo and reopening",
+          "passed: parameter wall drafts are inert and confirmation survives Undo and reopening",
+          "passed: parameter pier drafts are inert and confirmation survives Undo and reopening",
+          "passed: beam dialog rejects invalid sections without losing input or changing the model",
+          "passed: component and geometry tools remain separate at 390px",
+          "passed: component and geometry tools remain separate at 1440px",
+          "passed: component section switching and Enter use the latest local draft independently of camera",
+          "passed: shared creation box starts at 0.1 cube and restores defaults on click release",
+          "passed: shared creation cylinder starts at 0.1 cube and restores defaults on click release",
+          "passed: face-view resize tracks pointer distance independently of retained depth at close zoom",
+          "passed: box drag creates a volumetric primitive rather than a camera-facing sheet",
+          "passed: cylinder drag creates a volumetric primitive rather than a camera-facing sheet",
+          "passed: default creation empty box click needs no setup",
+          "passed: default creation empty box drag needs no setup",
+          "passed: default creation empty cylinder click needs no setup",
+          "passed: default creation empty cylinder drag needs no setup",
+          "passed: default creation taipei box click needs no setup",
+          "passed: default creation taipei box drag needs no setup",
+          "passed: default creation taipei cylinder click needs no setup",
+          "passed: default creation taipei cylinder drag needs no setup",
+          "passed: default creation front box click needs no setup",
+          "passed: default creation front box drag needs no setup",
+          "passed: default creation front cylinder click needs no setup",
+          "passed: default creation front cylinder drag needs no setup",
+          "passed: default creation right box click needs no setup",
+          "passed: default creation right box drag needs no setup",
+          "passed: default creation right cylinder click needs no setup",
+          "passed: default creation right cylinder drag needs no setup",
+          "passed: drag creation top box sizes from the anchor before one release commit",
+          "passed: drag creation top cylinder sizes from the anchor before one release commit",
+          "passed: drag creation front box sizes from the anchor before one release commit",
+          "passed: drag creation front cylinder sizes from the anchor before one release commit",
+          "passed: drag creation right box sizes from the anchor before one release commit",
+          "passed: drag creation right cylinder sizes from the anchor before one release commit",
+          "passed: drag creation close-front box sizes from the anchor before one release commit",
+          "passed: drag creation close-front cylinder sizes from the anchor before one release commit",
+          "passed: drag creation oblique box sizes from the anchor before one release commit",
+          "passed: drag creation oblique cylinder sizes from the anchor before one release commit",
+          "passed: drag creation zoomed box sizes from the anchor before one release commit",
+          "passed: drag creation zoomed cylinder sizes from the anchor before one release commit",
+          "passed: effective extents edit the same canonical resized solid and survive history and reload",
+          "passed: box reverses across the fixed anchor and cancels one session",
+          "passed: cylinder reverses across the fixed anchor and cancels one session",
+          "passed: semantic creation box live and completed visual review",
+          "passed: semantic creation cylinder live and completed visual review",
+          "passed: semantic creation keeps the viewport stable at 1440px",
+          "passed: semantic creation keeps the viewport stable at 390px",
+          "passed: semantic creation box completes a drag as one undoable member",
+          "passed: semantic creation cylinder completes a drag as one undoable member",
+          "passed: semantic creation box drag preserves its default source and anchor through undo and reopen",
+          "passed: semantic creation cylinder drag preserves its default source and anchor through undo and reopen",
+          "passed: semantic creation box drag preview cancels without history",
+          "passed: semantic creation cylinder drag preview cancels without history"
+        ]
       }
     ],
     "notes": [],
@@ -1185,7 +1291,7 @@
       },
       {
         "nodeId": "commands",
-        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
+        "revision": "db469bd41adc5ff069677a77bb1fd3690f70582889b3ec4e16d4a5390479fd6f"
       },
       {
         "nodeId": "projection",
