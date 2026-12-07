@@ -10,7 +10,13 @@ export function bindPropertyInput(
   label: string,
   numeric: boolean,
   commit: (value: string) => boolean,
-  initial: { value: string; mixed: boolean; disabled: boolean }
+  initial: {
+    value: string
+    mixed: boolean
+    disabled: boolean
+    prefix?: string
+    suffix?: string
+  }
 ) {
   const root = createRoot(host)
   let displayed = ''
@@ -26,6 +32,8 @@ export function bindPropertyInput(
     root.render(
       createElement(Input, {
         name,
+        prefix: initial.prefix,
+        suffix: initial.suffix,
         'aria-label': label,
         value: formatted,
         placeholder: mixed ? 'Mixed' : '',
@@ -33,8 +41,8 @@ export function bindPropertyInput(
         type: numeric ? 'number' : 'text',
         step: numeric ? 'any' : undefined,
         containerClassName:
-          'h-8 w-full rounded border border-line bg-raised text-ink',
-        inputClassName: 'text-ink',
+          'h-8 w-full rounded border border-line bg-raised text-ink [&>div>span]:text-muted',
+        inputClassName: 'text-ink border-0 bg-transparent rounded-none',
 
         onKeyDownCapture: (event) => {
           if (event.key === 'Escape') {

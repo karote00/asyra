@@ -166,12 +166,15 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     read: (m: Member) => string,
     write: (m: Member, value: string) => Member,
     numeric = false,
-    parent = fields
+    parent = fields,
+    unit = numeric ? 'm' : undefined
   ) => {
     const wrapper = document.createElement('label')
 
     wrapper.className = `flex min-w-0 flex-col gap-1.5 text-[11px] text-muted ${numeric ? '' : 'col-span-2'}`
-    wrapper.textContent = label
+    const axis = /^[XYZ]$/.test(label)
+
+    wrapper.textContent = axis ? '' : label
     const host = document.createElement('div')
 
     wrapper.append(host)
@@ -181,13 +184,20 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       .filter((m): m is Member => !!m)
       .map(read)
     const mixed = values.some((value) => value !== values[0])
+    const axisLabels: Partial<Record<keyof Member, string>> = {
+      position: 'Position',
+      rotation: 'Rotation',
+      deformation: 'Extent'
+    }
     const control = bindPropertyInput(
       host,
       name,
-      label,
+      axis ? `${axisLabels[property]} ${label}` : label,
       numeric,
       (value) => commit(control.input, value),
       {
+        prefix: axis ? label : undefined,
+        suffix: unit,
         value: mixed ? '' : (values[0] ?? ''),
         mixed,
         disabled: memberIds.some((id) => runtime.model.hierarchy.isLocked(id))
@@ -204,7 +214,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     const heading = document.createElement('h3')
 
     heading.className =
-      'col-span-2 border-t border-line pt-4 text-xs font-semibold'
+      'col-span-2 border-t border-line pt-4 text-xs font-semibold first:border-0 first:pt-0'
     heading.textContent = title
     fields.append(heading)
   }
@@ -253,10 +263,11 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     controls.forEach((control) => control.dispose())
     fields.replaceChildren()
     controls.clear()
+    section('Layout')
     ;['X', 'Y', 'Z'].forEach((axis, i) =>
       field(
         'position',
-        `${axis} position (m)`,
+        axis,
         `position-${i}`,
         (m) => String(m.position[i]),
         (m, value) => ({
@@ -268,56 +279,15 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
         true
       )
     )
-    section('Fill')
-    const row = document.createElement('div')
-
-    row.className =
-      'col-span-2 relative grid grid-cols-[32px_minmax(0,1fr)_72px] items-end gap-2'
-    const pickerHost = document.createElement('div')
-
-    row.append(pickerHost)
-    if (id) {
-      picker = bindFillPicker(pickerHost, runtime, id, () => memberIds)
+    if (memberIds.length === 1 || !isIdentityDeformation(member.deformation)) {
+      section('Dimensions')
     }
 
-    const colorParent = document.createElement('div')
-    const opacityParent = document.createElement('div')
-
-    row.append(colorParent, opacityParent)
-    field(
-      'fill',
-      'Hex',
-      'fill-color',
-      (m) => m.fill.color,
-      (m, value) => ({
-        ...m,
-        fill: { ...m.fill, color: value.startsWith('#') ? value : `#${value}` }
-      }),
-      false,
-      colorParent
-    )
-    const opacity = field(
-      'fill',
-      'Opacity (%)',
-      'fill-opacity',
-      (m) => String(m.fill.opacity * 100),
-      (m, value) => ({
-        ...m,
-        fill: { ...m.fill, opacity: Number(value) / 100 }
-      }),
-      true,
-      opacityParent
-    )
-
-    opacity.min = '0'
-    opacity.max = '100'
-    fields.append(row)
-    section('Dimensions')
     if (!isIdentityDeformation(member.deformation)) {
       ;['X', 'Y', 'Z'].forEach((axis, index) =>
         field(
           'deformation',
-          `${axis} extent (m)`,
+          axis,
           `extent-${index}`,
           (m) => String(source(m).size[index]),
           (m, text) => {
@@ -367,7 +337,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
         field(
           'geometry',
-          `${label}${key === 'profile' ? '' : ' (m)'}`,
+          label,
           `geometry-${path.join('-')}`,
           (m) => {
             let value: unknown = m.geometry
@@ -390,14 +360,61 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
             return { ...m, geometry }
           },
-          true
+          true,
+          fields,
+          key === 'profile' || key === 'cornerRatio' ? '' : 'm'
         )
       }
 
       numericFields(value, [key], dimensionLabel)
     }
 
-    section('Transform and classification')
+    section('Fill')
+    const row = document.createElement('div')
+
+    row.className =
+      'col-span-2 relative grid grid-cols-[32px_minmax(0,1fr)_72px] items-end gap-2'
+    const pickerHost = document.createElement('div')
+
+    row.append(pickerHost)
+    if (id) {
+      picker = bindFillPicker(pickerHost, runtime, id, () => memberIds)
+    }
+
+    const colorParent = document.createElement('div')
+    const opacityParent = document.createElement('div')
+
+    row.append(colorParent, opacityParent)
+    field(
+      'fill',
+      'Hex',
+      'fill-color',
+      (m) => m.fill.color,
+      (m, value) => ({
+        ...m,
+        fill: { ...m.fill, color: value.startsWith('#') ? value : `#${value}` }
+      }),
+      false,
+      colorParent
+    )
+    const opacity = field(
+      'fill',
+      'Opacity',
+      'fill-opacity',
+      (m) => String(m.fill.opacity * 100),
+      (m, value) => ({
+        ...m,
+        fill: { ...m.fill, opacity: Number(value) / 100 }
+      }),
+      true,
+      opacityParent,
+      '%'
+    )
+
+    opacity.min = '0'
+    opacity.max = '100'
+    fields.append(row)
+    section('Other')
     field(
       'role',
       'Category',
@@ -405,10 +422,15 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       (m) => m.role,
       (m, value) => ({ ...m, role: value })
     )
+    const rotationLabel = document.createElement('div')
+
+    rotationLabel.className = 'col-span-2 text-[11px] text-muted'
+    rotationLabel.textContent = 'Rotation'
+    fields.append(rotationLabel)
     ;['X', 'Y', 'Z'].forEach((axis, index) =>
       field(
         'rotation',
-        `Rotation ${axis} (deg)`,
+        axis,
         `rotation-${index}`,
         (m) => String(rotationDegrees(m.rotation)[index]),
         (m, value) => {
@@ -418,7 +440,9 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
           return { ...m, rotation: rotationFromDegrees(angles) }
         },
-        true
+        true,
+        fields,
+        '°'
       )
     )
     sync(member)

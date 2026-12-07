@@ -565,9 +565,6 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   const renderInspector = () => {
     const ids = inspectorIds()
 
-    element('selection-summary').textContent =
-      ids.length > 1 ? `${ids.length} members selected` : ''
-    element('selection-summary').hidden = ids.length < 2
     element('properties').hidden = !ids.length
     element('empty').hidden = ids.length > 0
     inspector.render(ids)

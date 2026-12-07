@@ -49,7 +49,6 @@ export function studioShell() {
       <aside class="inspector hidden min-h-0 min-w-0 flex-col overflow-y-auto border-l border-line bg-surface group-data-[pane=properties]:flex lg:flex" aria-label="Member properties">
         <div id="member-inspector">
         <div id="empty" class="flex flex-col items-center gap-3 px-6 py-16 text-center text-xs leading-5 text-muted">${icon('select')}Select a member to edit its properties.</div>
-        <div id="selection-summary" hidden class="px-4 py-5 text-sm font-medium"></div>
         <form id="properties" hidden class="flex min-w-0 flex-col">
           <div id="fields" class="grid grid-cols-2 gap-x-3 gap-y-4 px-4 py-4"></div>
         </form>

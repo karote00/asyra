@@ -44,7 +44,7 @@
   html { font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; }
   body { margin: 0; overflow: hidden; }
   button:not([data-color-picker] *), input:not([data-color-picker] *), select:not([data-color-picker] *), textarea:not([data-color-picker] *) { font: inherit; color: var(--ink); }
-  button:not([data-color-picker] *) { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+  button:not([data-color-picker] *) { cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: transparent; }
   button:not([data-color-picker] *):hover { background: var(--hover); }
   button:disabled { opacity: .4; cursor: default; }
   input:not([data-color-picker] *), select:not([data-color-picker] *), textarea:not([data-color-picker] *) { min-width: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--raised); padding: 6px 8px; }
@@ -52,4 +52,7 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   #view-cube, #view-cube * { outline: none; }
   [hidden] { display: none !important; }
+}
+@layer utilities {
+  button:not([data-color-picker] *):not(:disabled):active { background-color: var(--selected); }
 }

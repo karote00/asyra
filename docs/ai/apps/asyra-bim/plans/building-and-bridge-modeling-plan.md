@@ -2241,3 +2241,29 @@ findings (`tmp/security-audit/run-xpU5kB`). Agent screenshot review passes for t
 three viewport widths and Fill/component popups. User authorized this final push;
 CI monitoring and merge remain excluded. No dependency or Framework change was
 introduced. The broader BIM plan remains open outside this bounded editor task.
+
+### Task 19 - Transparent icon button resting surfaces
+
+Correct the App-owned base button surface: resting icon buttons inherit the
+surrounding surface through transparency; hover and pressed/selected states alone
+use theme state colors. Scope is the BIM stylesheet and direct browser regression;
+exclude shared ColorPicker internals, rendering and document behavior. Preserve
+keyboard focus and existing selected-tool indicators. Verify computed colors in
+light/dark themes and inspect screenshots. Push authorized after scoped UI validation; do not monitor CI.
+
+### Task 20 - Compact property sections
+
+Use the shared Input prefix/suffix contract for axis labels and units. Remove the
+selection count and order sections as Layout, Dimensions, Fill, Other; omit empty
+dimensions. Preserve canonical writes, precision, mixed edits and subscriptions.
+Scope: BIM property bindings, shell, direct consumers and browser regressions.
+Verify light/dark and responsive layouts, input editing and selection. Include
+Task 19 in the requested validated push; do not monitor CI or merge.
+
+Tasks 19-20 validated: 29 scoped browser cases passed (editing, mixed values,
+history, Fill, selection, resize and 390/1024/1440 layouts); two strengthened
+light/dark inline-unit cases passed. Inspected responsive screenshots in both
+themes. App build, lint and naming passed; lint retains the existing geometry
+test console warning, and build retains its bundle-size advisory. Security audit
+passed with transitive findings (run-a97cLC). Design's standard tool-button owner
+already uses transparent resting surfaces, so no Design mutation was required.

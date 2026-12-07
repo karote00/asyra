@@ -75,9 +75,7 @@ test('editor selection bulk commands preserve one undo and automatic storage', a
     .click({ modifiers: ['Meta'] })
   await expect.poll(() => selectedCount(page)).toBe(2)
   await expect(page.locator('#properties')).toBeVisible()
-  await expect(page.locator('#selection-summary')).toHaveText(
-    '2 members selected'
-  )
+  await expect(page.locator('#selection-summary')).toHaveCount(0)
   await page.locator('#viewport').focus()
   await page.keyboard.press('Control+d')
   await expect(page.locator('#members [data-id]')).toHaveCount(5)
