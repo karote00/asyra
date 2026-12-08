@@ -2267,3 +2267,35 @@ themes. App build, lint and naming passed; lint retains the existing geometry
 test console warning, and build retains its bundle-size advisory. Security audit
 passed with transitive findings (run-a97cLC). Design's standard tool-button owner
 already uses transparent resting surfaces, so no Design mutation was required.
+
+### Task 21 - Demand-driven Skill verification and Framework change inventory
+
+Authorized on 2026-12-08. Inventory package changes from main
+81be48603bf85b158dddb890b482c1e2dfbf7d38 through
+b0e23308864545df215269fd15007ec73d525c63 with commit, rationale, evidence and
+unresolved necessity. Do not revert any change. Historical diffs describe changes;
+current contracts remain authoritative.
+
+Improve Skill guidance for channels, UI context, definition replacement, narrow
+UI inputs, render deltas and computation reuse, using Design and existing APIs.
+Mutation scope: Skill/public guides, generated bundle, developer-agent docs,
+portable verification examples and their tests, and this plan/review record.
+No Framework package code or tests, App/SDK runtime, hooks, dependencies,
+installed cache or host settings may change. No remote operation is requested.
+Use existing owners; do not export repository governance to consumer projects.
+
+Establish negative examples before positive implementations. Verify correctness,
+work counts, invalidation and cleanup. Gates: scoped example tests, bundle
+relocation/freshness, public-doc checks, naming and changed-file lint. Report
+informed replay separately from independent trials; no agents are authorized.
+Completion is an actionable inventory and usable validated guidance/examples,
+not a claim of measured model improvement. Developer-Agent Inspector exemption
+applies. Stop at this bounded scope; Framework findings remain read-only.
+
+Task 21 implementation and scoped validation complete. The Framework inventory
+is in reviews/framework-changes.md. Candidate Skill 0.1.28 includes demand-driven
+decisions and executable examples with broad/stale negative controls. Public
+bundle/docs, naming, lint and source-integration checks passed; detailed evidence
+and the installer skip remain in developer-agent/support-evidence.md. The final
+package/App-runtime diff from b0e233088 is empty. No Framework edits, remote
+operation, host installation or independent agent trial occurred.

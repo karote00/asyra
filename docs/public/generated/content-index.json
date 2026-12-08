@@ -449,7 +449,7 @@
       "wordCount": 556
     },
     {
-      "contentSha256": "a0c85c6e7ad42288fabfabf600a09726ab8a03560214a3a8a1c012dfceb1a5e5",
+      "contentSha256": "25d917d4944667747ca0f6048aa0842ee3e98bfa1d8534f7074cad2ff23d5c95",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -535,6 +535,34 @@
         {
           "depth": 2,
           "title": "Use Design's best practice and adapt the starting point"
+        },
+        {
+          "depth": 2,
+          "title": "Select architecture proofs from the product need"
+        },
+        {
+          "depth": 3,
+          "title": "Channel, UI property, or local draft?"
+        },
+        {
+          "depth": 3,
+          "title": "Updating a value is not replacing a definition"
+        },
+        {
+          "depth": 3,
+          "title": "Narrow UI inputs before doing UI work"
+        },
+        {
+          "depth": 3,
+          "title": "Preserve detail through Render, then test the dependency boundary"
+        },
+        {
+          "depth": 3,
+          "title": "Select evidence without imposing product interaction"
+        },
+        {
+          "depth": 3,
+          "title": "Practice provenance"
         }
       ],
       "id": "start/custom-composition",
@@ -545,7 +573,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 3827
+      "wordCount": 5077
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",

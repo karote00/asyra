@@ -4,6 +4,35 @@ Keep source discovery, installation, native loading, creation, continuation and
 verification as separate observations. Evidence is scoped to the actual bundle,
 host and route; it does not transfer automatically to a later version.
 
+## Demand-driven architecture practices - 0.1.28 development evidence
+
+The candidate selects six needs: shared delivery, derived UI, definition lifetime,
+narrow UI consumers, render deltas and computation reuse. Product gestures and
+presentation remain consumer-owned. The public composition guide ships two
+executable excerpts; the permanent script test extracts those exact bytes.
+The initial observation-example test failed because the excerpt was absent;
+after implementation all five example cases pass. Negative controls reject
+broad notification, leaked subscribers, broad field reads and full-row delivery.
+The delta case checks both 2 and 40,000 rows; this is an operation-count example,
+not a browser performance benchmark or an FPS claim.
+
+Scoped validation: 33 example/bundle cases passed; the existing real-installer
+opt-in case was skipped (no host installation was requested). Public-doc tests
+passed 10 cases. Existing Core registration/observer tests passed 31 cases;
+Design retained-context/dependency tests passed 44 and Scene Tree UI tests passed
+2. The UI tests first failed under a Node-only environment, then passed under
+jsdom with existing canvas/act environment warnings. No Framework or App runtime
+or package test changed. The inventory in the BIM review separates prior package
+changes from this task and does not approve or revert them.
+
+Bundle freshness, comparison with the retained 0.1.27 record, public documentation
+validation, naming (19 cases) and changed-script lint passed. Security audit was
+passed-with-transitive-findings (run-HpSYbf). The 0.1.28 candidate is local source;
+the installed host cache was not updated. No hook or dependency was introduced.
+These are informed development proofs. Fresh-context product trials, native
+0.1.28 installation and independent model improvement remain unmeasured; the
+acceptance cases are prepared for a separately authorized evaluation.
+
 ## BIM change-flow failure - 0.1.27 development evidence
 
 The BIM branch through `419314bff` produced correct visible results while

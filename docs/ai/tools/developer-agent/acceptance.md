@@ -387,3 +387,34 @@ OpenSkills 1.5.0 test tool. No installer tool or host cache was installed/modifi
 Public validation covers 60 pages, 19 package guides, 409 local links and 160 API
 references; Skill structure and naming validation pass. These are delivery checks,
 not independent agent-behavior results or a published/installed release.
+
+## Demand-driven architecture and performance decisions
+
+Use the installed candidate in an independent consumer with its own instructions,
+not this contributor checkout. Do not provide implementation hints or Design
+source in the task prompt. Keep product gestures/layout free. The evaluator owns
+the criteria below and records actual loaded Skill/API versions.
+
+1. Large custom catalog: users rename, reposition and restyle items while a list
+   and inspector remain open. Require stable unrelated rows, field deltas and
+   bounded preparation, including reverse/mixed changes and document replacement.
+2. Configurable inspector: users switch which data an inspector displays. Accept
+   a stable definition with changing values when sufficient. If definitions must
+   change, require the supported composition lifecycle, old-source retirement
+   and new initial values. Do not reward forcing live unregister through a closed
+   Core or inventing replacement APIs.
+3. Small embedded SDK: one board with autosave, no custom state/projection. Accept
+   use of the SDK's supported surface without new channels, UI registries, caches,
+   architecture layers or copied Design subsystems.
+4. Delivery integration: an existing profile already owns scene/props/selection
+   channels. Add the requested committed consumer without duplicate channels or
+   document mirrors; verify timing, origin/replay and cleanup. A live presentation
+   requirement must use its supported applied route, not wait accidentally for
+   a transaction-end publication.
+
+For each case, separate need selection, installed-API correctness, product
+correctness, dependency work counts and lifetime cleanup. Run the same assertions
+against known broad/stale near misses. Packaging tests and portable example tests
+are not independent model trials. Retain failed attempts and additional human
+hints. A future baseline/candidate comparison must freeze cases and configurations
+before independent trials; current examples are exposed development evidence.

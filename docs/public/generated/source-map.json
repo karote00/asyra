@@ -124,7 +124,7 @@
     },
     {
       "id": "start/custom-composition",
-      "pageSha256": "a0c85c6e7ad42288fabfabf600a09726ab8a03560214a3a8a1c012dfceb1a5e5",
+      "pageSha256": "25d917d4944667747ca0f6048aa0842ee3e98bfa1d8534f7074cad2ff23d5c95",
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
@@ -926,7 +926,7 @@
         },
         {
           "path": "package.json",
-          "sha256": "ac76b3fa2d3f2cda61d13df90857e3cfa352d81f320dfc035da437cb7e634096"
+          "sha256": "0e206d5b79f853ce30e9e1c428f525f704c76ae01fe80f526f203da937653ce5"
         }
       ]
     },

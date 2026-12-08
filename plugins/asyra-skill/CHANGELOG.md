@@ -1,5 +1,12 @@
 # Asyra Skill releases
 
+## 0.1.28 - Unreleased
+
+- Select channel, derived UI, definition lifetime, narrow consumer, render-delta and computation proofs from actual product needs.
+- Explain value updates versus definition replacement, including Core composition closure and new-subject rebinding.
+- Ship executable consumer observation/delta examples with negative controls; distinguish algorithm tests from installed-API and independent-agent evidence.
+- Preserve user-defined interaction and presentation; avoid adding custom architecture to simple SDK embeddings.
+
 ## 0.1.27 - Unreleased
 
 - Teach App-to-Framework ownership, field-level changes, retained projection and transaction/durability principles directly in the Skill, with implementation examples and rationale.

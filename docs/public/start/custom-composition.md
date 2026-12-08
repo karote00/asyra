@@ -520,3 +520,189 @@ render canonical projections, including after same-tick Undo. Pending async
 operations block new actions and disable editing; dispose registrations with the
 editor and App. See Starter's architecture guide and permanent draft-action tests
 for validation failure, persistence failure, cancellation and async ordering.
+
+## Select architecture proofs from the product need
+
+Choose only the concerns the requested product uses. An embedded SDK with no
+custom projection does not need a second UI Context, channel registry, or cache.
+Different shortcuts, gestures and layouts can share the same ownership and work
+boundaries. Design demonstrates successful compositions, not a compulsory UX.
+
+### Channel, UI property, or local draft?
+
+A shared data channel is a named delivery contract managed by Factory, not a
+shared React store or a second canonical document. Scene Tree, Props and Selection
+retain their own authority. Preset installs selected default channels and their
+observers; inspect the chosen profile before registering anything yourself.
+Use a custom channel only for an actual delivery requirement with an explicit
+producer, payload, timing and retirement owner. Two controls displaying the same
+value is not by itself a reason to create a channel.
+
+Use UI Context when the App needs a registered derived/display value, including
+selection aggregation, mixed/empty semantics or a value consumed by several UI
+surfaces. Its definition and the subscriptions that drive recomputation are
+separate responsibilities. Use the supported Core observation facade to consume
+it. A local incomplete text draft belongs in its control. A single consumer may
+read a supported canonical observation directly; adding an unused projection
+layer is not an optimization.
+
+Do not equate channel delivery with every live state update. Transaction-end,
+immediate publication and applied projection have different timing. Trace the
+normal edit, continuous edit and replay routes of the installed version before
+choosing the observation path. Registering a custom channel does not connect
+canonical changes to it automatically. Verify producer and observer payloads,
+ordering and timing, and prove the observer retires without unregistering a
+channel owned by another installer.
+
+### Updating a value is not replacing a definition
+
+A changed value uses the owning value-update API. Recomputing an aggregate or
+changing a selection must not repeatedly unregister its UI property. Definition
+replacement concerns a changed source/compute/registration contract. Check the
+specific capability's public relation and unregister semantics first; remove
+required relations, retire owned subscriptions, unregister, then define and bind
+new consumers only where composition permits it. Do not use duplicate registration
+as an overwrite operation, mutate registries privately, or use force-removal to
+hide a dependency error.
+
+Core registration composition closes at startup. An App must not promise arbitrary
+live unregister/redefine through Core after that boundary. If changing ordinary
+runtime data satisfies the request, retain the definition. Otherwise use the
+supported replacement lifecycle or report the unsupported boundary. A source
+change does not grant permission to modify Framework.
+
+An old subject reference does not automatically become the new definition's
+subject. Prove that old-source emissions no longer reach consumers and that a
+new consumer gets the new initial value exactly as its adapter promises. Cleanup
+must not dispose caller-owned sources. Duplicate keys, blocked removal and partial
+setup failure also need tests when the App owns registration composition.
+
+### Narrow UI inputs before doing UI work
+
+Separate topology/order, row display fields and selection/hover dependencies.
+A field control consumes its displayed value and command, not an entire mutable
+member merely because it is convenient. Where a public owner exposes a map,
+select the entity/field and retain unrelated identities. This can bound consumer
+notifications, but it does not prove that the map producer avoided a full scan.
+Measure the upstream read/clone/compute path separately.
+
+This portable adapter illustrates Design's selected-value observation principle.
+It is App example code, not an Asyra export or a replacement UI registry. Pass
+an existing Core UI-property subject, for example the value returned by
+`core.getUIPropertySubject(key)`, after verifying registration. It emits the
+initial selected value once, then only changed selections. Return its cleanup
+from the owning view/controller. Rebind after supported definition replacement.
+Selectors must be cheap and pure; object selections require retained immutable
+identity. Missing required registration should fail explicitly, not become a
+silent no-op subscription.
+
+<!-- executable: narrow-ui-observation -->
+```js
+export function observeSelectedValue(subject, select, notify) {
+  let active = true
+  let initialized = false
+  let previous
+  const accept = (snapshot) => {
+    if (!active) return
+    const next = select(snapshot)
+    if (initialized && Object.is(previous, next)) return
+    previous = next
+    initialized = true
+    notify(next)
+  }
+  const subscription = subject.subscribe(accept)
+  accept(subject.getValue())
+  return () => {
+    if (!active) return
+    active = false
+    subscription.unsubscribe()
+  }
+}
+```
+
+For React, adapt the selected snapshot through the existing lifecycle-owned
+`useSyncExternalStore` integration, rather than copying a process-global signal
+map. Do not add React memoization to hide an expensive producer. The adapter
+above is not proof of upstream efficiency or full React integration.
+
+### Preserve detail through Render, then test the dependency boundary
+
+Choose schema granularity with consumers. A position update carries its changed
+field; a deliberate atomic object remains appropriate when its values genuinely
+change together. Preserve owner IDs and patches through every adapter. Render
+handles the changed projection, not the active tool. Include real dependents
+such as ancestors, constraints or shared styles; "only one element changes" is
+not universally correct. Full load/replacement may legitimately traverse a document.
+
+The following second portable example operates on an already admitted App change
+list; it is not the Framework event schema. Translate the installed public change
+contract at its owning adapter and test that translation separately. Initialization,
+structural additions/removals and domain-specific dependencies are intentionally
+outside this small example. Names, position and shape are independent here.
+The callback updates retained render input with a field delta, never a full row.
+
+<!-- executable: field-delta-projection -->
+```js
+export function applyFieldChanges(rows, changes, read, prepare, deliver) {
+  for (const { id, field } of changes) {
+    if (!['name', 'position', 'shape'].includes(field)) {
+      throw new Error('Unsupported example field')
+    }
+    const previous = rows.get(id)
+    if (!previous) throw new Error('Missing admitted example row')
+    const value = read(id, field)
+    const projected = field === 'shape' ? prepare(value) : value
+    const delta = { [field]: projected }
+    rows.set(id, { ...previous, ...delta })
+    deliver(id, delta)
+  }
+}
+```
+
+Test this via the App's normal edit route, not only by directly calling the
+projection helper. Count reads and preparation at the original producer and
+capture actual downstream deltas. Moving work into a shared helper is not reuse.
+Retained topology should depend on shape inputs, not selection, translation or
+camera. Include every additional domain dependency in invalidation; identity
+reuse must never hide stale output. Retire cached resources with their owner.
+
+### Select evidence without imposing product interaction
+
+| Need | Positive evidence | Negative control that must fail |
+| --- | --- | --- |
+| Shared delivery | Exact selected channel, origin/order and declared delivery timing; replay and cleanup | A second document store or live preview dependent on a delayed publication |
+| Derived inspector | Correct empty/mixed/selected values and relevant recomputation | Selection values copied into editable canonical state |
+| Definition replacement | Allowed composition, retired old sources and new binding | Updating a normal value by redefining, or retaining the old subject |
+| Large list/field UI | Stable unrelated snapshots plus bounded upstream work and narrow notifications | Whole-document scan hidden behind a selector or memo wrapper |
+| Incremental Render | Correct dependent output and changed-field payload/work | Full-element geometry payload for a position-only change |
+| Reused preparation | Correct results before/after relevant invalidation and release | Faster output obtained by failing to invalidate a changed shape |
+
+Choose counts from the real dependency graph, not fixed universal numbers. State
+whether a count measures initial construction, one edit or document replacement.
+Use multiple representative sizes to expose scaling. Add elapsed-time budgets
+with the actual device/data conditions when interactive latency matters; a source
+work-count test is not an FPS guarantee.
+
+In a consumer project, keep these assertions in its existing test runner. Bind
+its own gestures/commands to the same proof; do not mandate Design's shortcuts.
+Test both correct and output-correct-but-expensive implementations to establish
+that the oracle detects the problem. A simple static UI may need only its normal
+functional/lifecycle tests, not all six families or a new diagnostic subsystem.
+The maintained executable excerpts test consumer algorithms, not Framework APIs;
+actual installed-package integration and independent agent effectiveness remain
+separate evidence.
+
+### Practice provenance
+
+Design's [field providers](../../../apps/asyra-design/src/providers/properties.ts)
+and [Scene Tree consumers](../../../apps/asyra-design/src/providers/scene-tree.ts)
+show distinct field and row subscriptions. Its
+[retained context tests](../../../apps/asyra-design/src/common-apis/__tests__/retained-design-context.test.ts)
+and [inspection dependency tests](../../../apps/asyra-design/src/common-apis/__tests__/inspection-dependencies.test.ts)
+exercise reuse and real invalidation. The
+[UI Context contract](../../ai/framework/packages/ui-context.md) and
+[Factory contract](../../ai/framework/packages/factory.md) own the package
+semantics; the [registration guide](../learn/projection-registration-replacement.md)
+owns replacement guidance. These sources support the decisions above, not a
+requirement to clone Design's singleton lifetime or product UI. Consumer code
+uses its installed public facades, never these source paths as imports.

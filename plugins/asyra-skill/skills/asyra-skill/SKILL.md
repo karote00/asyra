@@ -378,6 +378,47 @@ unresolved contract question. Do not require consumers to reverse-engineer
 Design before applying these principles, or copy its backend and product tools
 when their App does not need them.
 
+## Select the required architecture proofs
+
+Before implementing an Asyra-owned slice, select only the practices its product
+needs. Do not prescribe Design shortcuts, gestures, panels or every subsystem.
+Make these decisions yourself from the request and installed composition:
+
+- **Shared delivery:** a Factory channel carries a declared change stream; it is
+  not a shared UI store. Reuse installed channels. Choose applied observation vs
+  publication by required timing; two consumers alone do not justify a new channel.
+- **Derived UI:** use UI Context for needed registered/aggregated display values;
+  keep canonical data in its owner and incomplete drafts local. Defining a UI
+  property is not wiring its recomputation. Inspect actual upstream reads.
+- **Definition lifetime:** update values normally. Unregister then redefine only
+  for an actual definition change, through supported dependency/removal semantics
+  while composition allows it. Core composition closes at startup. Retire old
+  subscriptions and rebind new subjects; never force a live registry replacement.
+- **Narrow consumers:** separate hierarchy, row fields and selection. Pass/read
+  only dependencies the control needs and retain unrelated identities. A selector
+  that hides a whole-model scan is not sufficient.
+- **Render detail:** carry entity/owner/field patches to the projection; do not
+  rebuild a full element for a field edit. Include real dependent objects. Render
+  observes changed state independently of which gesture or replay produced it.
+- **Computation:** establish producer, inputs, reuse lifetime, invalidation and
+  release. Count original reads/builds, not just React renders or helper calls.
+
+For selected concerns, read the [decision and executable-example section](references/docs/public/start/custom-composition.md#select-architecture-proofs-from-the-product-need).
+Choose evidence with the implementation: correct outputs, permitted dependent
+work, unrelated work that must stay absent, invalidation and retirement. Use the
+consumer's existing runner and normal commands. Include an intentionally broad
+or stale implementation to prove the test detects the failure. The portable
+examples test App algorithms; separately verify installed Framework integration.
+Do not turn example adapters into claimed SDK exports or a second state system.
+
+A simple SDK embed may need none of these custom owners. State why a concern is
+inapplicable instead of manufacturing architecture. If the ordinary installed
+API appears insufficient, reproduce the smallest public call and compare the
+existing Design route before diagnosing a Framework defect. Missing App wiring,
+unsupported requested capability and demonstrated Framework bug are distinct.
+Do not modify Framework without explicit scope authorization. Report unmeasured
+latency and independent-agent effectiveness separately from passing code tests.
+
 ## Whole-App Standard
 
 These are Asyra composition boundaries, not a mandate to rewrite an unrelated

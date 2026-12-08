@@ -163,3 +163,18 @@ OpenSkills targets the exact public Skill subdirectory. Native plugin and ZIP
 installation use the routes in the plugin README. Historical installer trials
 remain in [installer validation](installer-validation.md); retired discovery
 routes are not current installation instructions.
+
+## Demand-driven architecture verification
+
+The composition guide's "Select architecture proofs from the product need"
+section owns portable channel/UI/lifecycle/delta decisions. SKILL.md keeps the
+six essential choices directly available and routes only selected concerns to
+that section. Design source supplies provenance, not mandatory product behavior.
+
+Run `node --test scripts/__tests__/developer-agent-practices.test.mjs` for the
+executable public excerpts. The suite extracts the shipped code and checks
+selected-value notifications, retirement/rebinding, field-level delivery and
+preparation at 2 and 40,000 rows. Deliberately broad/leaking candidates must fail
+identical oracles. These are consumer algorithm examples, not substitutes for
+installed-package or browser tests and not agent success-rate measurements.
+The suite is included in test:scripts. No runtime package modification is needed.
