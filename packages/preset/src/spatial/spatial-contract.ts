@@ -315,7 +315,7 @@ export function readSpatialDescriptor(value: unknown): SpatialDescriptor {
   if (record(value)) {
     const snapshot = { ...value }
 
-    for (const key of ['position', 'target', 'up', 'rotation', 'scale']) {
+    for (const key of ['position', 'target', 'rotation', 'scale']) {
       if (Array.isArray(snapshot[key])) {
         snapshot[key] = [...snapshot[key]]
       }
@@ -348,21 +348,24 @@ export function readSpatialDescriptor(value: unknown): SpatialDescriptor {
       (v, i) => v - (value.position as number[])[i]
     )
 
-    const up = value.up === undefined ? [0, 1, 0] : value.up
+    const up = value.up ?? [0, 1, 0]
 
-    if (!finiteTuple(up, 3) || Math.abs(Math.hypot(...up) - 1) > 1e-8) {
-      throw new Error('Camera up must be a finite unit vector')
+    if (!finiteTuple(up, 3) || Math.hypot(...up) < 1e-10) {
+      throw new Error('Invalid camera up vector')
     }
 
-    const length = Math.hypot(...direction)
-    const crossLength = Math.hypot(
+    const cross = [
       direction[1] * up[2] - direction[2] * up[1],
       direction[2] * up[0] - direction[0] * up[2],
       direction[0] * up[1] - direction[1] * up[0]
-    )
+    ]
 
-    if (length < 1e-10 || crossLength / length < 1e-10) {
-      throw new Error('Camera direction cannot be parallel to the up axis')
+    if (
+      Math.hypot(...cross) <=
+        1e-10 * Math.hypot(...direction) * Math.hypot(...up) ||
+      Math.hypot(...direction) === 0
+    ) {
+      throw new Error('Camera direction cannot be parallel to its up axis')
     }
   } else if (value.kind === 'mesh') {
     if (
@@ -513,7 +516,13 @@ export function readSpatialDescriptor(value: unknown): SpatialDescriptor {
           target: Object.freeze([...(value.target as number[])]),
           ...(value.up === undefined
             ? {}
-            : { up: Object.freeze([...(value.up as number[])]) }),
+            : {
+                up: Object.freeze(
+                  (value.up as number[]).map(
+                    (v) => v / Math.hypot(...(value.up as number[]))
+                  )
+                )
+              }),
           fov: value.fov,
           near: value.near,
           far: value.far

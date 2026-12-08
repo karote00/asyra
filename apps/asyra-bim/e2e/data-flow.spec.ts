@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { SharedDataChannelNames, type SceneTreeChange } from '@asyra/utils'
 import { createColumn } from './member-input.js'
 
 for (const field of [
@@ -15,76 +16,83 @@ for (const field of [
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     await createColumn(page)
-    const result = await page.evaluate((field) => {
-      const runtime = window.modelStudio
-      const row = [...runtime.model.rows.values()][0]
-      const member = row.member
-      const propertyKeys: string[] = []
-      const sceneKeys: string[] = []
-      const releasePublication = runtime.core.subscribeToSharedPublication(
-        (publication) => {
-          for (const slice of publication.slices) {
-            for (const batch of slice.batches) {
-              for (const delivery of batch.deliveries) {
-                const payload = delivery.payload as { key?: string }
+    const result = await page.evaluate(
+      ({ field, sceneChannel }) => {
+        const runtime = window.modelStudio
+        const row = [...runtime.model.rows.values()][0]
+        const member = row.member
+        const propertyKeys: string[] = []
+        const sceneKeys: string[] = []
+        const releasePublication = runtime.core.subscribeToSharedPublication(
+          (publication) => {
+            for (const slice of publication.slices) {
+              for (const batch of slice.batches) {
+                for (const delivery of batch.deliveries) {
+                  const payload = delivery.payload as { key?: string }
 
-                if (typeof payload.key === 'string') {
-                  propertyKeys.push(payload.key)
+                  if (typeof payload.key === 'string') {
+                    propertyKeys.push(payload.key)
+                  }
                 }
               }
             }
           }
-        }
-      )
-      const releaseScene = runtime.core.subscribeToAppliedSceneChanges(
-        (changes) => {
-          for (const change of changes) {
-            if ('changes' in change && Array.isArray(change.changes)) {
-              for (const value of change.changes) {
-                sceneKeys.push(value.key)
+        )
+
+        runtime.core.registerDataChannelObserver<SceneTreeChange>({
+          name: 'test.scene-fields',
+          channel: sceneChannel,
+
+          onBatch: (changes) => {
+            for (const change of changes) {
+              if ('changes' in change && Array.isArray(change.changes)) {
+                for (const value of change.changes) {
+                  sceneKeys.push(value.key)
+                }
               }
             }
           }
-        }
-      )
+        })
 
-      try {
-        const next = structuredClone(member) as {
-          -readonly [K in keyof typeof member]: (typeof member)[K]
-        }
+        try {
+          const next = structuredClone(member) as {
+            -readonly [K in keyof typeof member]: (typeof member)[K]
+          }
 
-        switch (field) {
-          case 'position':
-            next.position = [1, 2, 3]
-            break
-          case 'rotation':
-            next.rotation = [0, Math.sin(0.1), 0, Math.cos(0.1)]
-            break
-          case 'fill':
-            next.fill = { ...next.fill, color: '#123456' }
-            break
-          case 'geometry':
-            next.geometry = { ...next.geometry, height: 7 }
-            break
-          case 'role':
-            next.role = 'edited-role'
-            break
-          case 'name':
-            next.name = 'Renamed member'
-            break
-        }
+          switch (field) {
+            case 'position':
+              next.position = [1, 2, 3]
+              break
+            case 'rotation':
+              next.rotation = [0, Math.sin(0.1), 0, Math.cos(0.1)]
+              break
+            case 'fill':
+              next.fill = { ...next.fill, color: '#123456' }
+              break
+            case 'geometry':
+              next.geometry = { ...next.geometry, height: 7 }
+              break
+            case 'role':
+              next.role = 'edited-role'
+              break
+            case 'name':
+              next.name = 'Renamed member'
+              break
+          }
 
-        runtime.actions.edit(row.id, next)
+          runtime.actions.edit(row.id, next)
 
-        return {
-          propertyKeys: [...new Set(propertyKeys)],
-          sceneKeys: [...new Set(sceneKeys)]
+          return {
+            propertyKeys: [...new Set(propertyKeys)],
+            sceneKeys: [...new Set(sceneKeys)]
+          }
+        } finally {
+          releasePublication()
+          runtime.core.unregisterDataChannelObserver('test.scene-fields')
         }
-      } finally {
-        releasePublication()
-        releaseScene()
-      }
-    }, field)
+      },
+      { field, sceneChannel: SharedDataChannelNames.SCENE_TREE }
+    )
 
     expect(result.propertyKeys).toEqual(field === 'name' ? [] : [field])
     expect(result.sceneKeys).toEqual(field === 'name' ? ['name'] : [])

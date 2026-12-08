@@ -1,3 +1,5 @@
+import { MeshBatches } from './mesh-batches.js'
+import { spatialFieldInput, SpatialPropertyKeys } from './field-properties.js'
 import { createShadowFrame } from './shadow-frame.js'
 import { TransmissionCapture } from './transmission-capture.js'
 import { ReflectionEnvironment } from './reflection-environment.js'
@@ -105,11 +107,7 @@ export interface EnginePlatform {
 }
 
 const createDefaultDriver = (): GraphicsDriver => {
-  const driver = new THREE.WebGLRenderer({
-    antialias: true,
-    alpha: false,
-    logarithmicDepthBuffer: true
-  })
+  const driver = new THREE.WebGLRenderer({ antialias: true, alpha: false })
 
   driver.toneMapping = THREE.ACESFilmicToneMapping
   driver.shadowMap.enabled = true
@@ -133,21 +131,6 @@ interface ObjectRecord {
   parent: ObjectRecord | null
   children: ObjectRecord[]
 }
-
-interface MeshBatch {
-  mesh: THREE.InstancedMesh
-  records: ObjectRecord[]
-  matrices: THREE.Matrix4[]
-  key: string
-}
-
-interface MeshPartition {
-  records: ObjectRecord[]
-  batches: MeshBatch[]
-  hidden: THREE.Object3D[]
-}
-
-const MESH_PARTITION_LIMIT = 128
 
 const makeGeometry = (shape: SpatialShape): THREE.BufferGeometry => {
   switch (shape.kind) {
@@ -266,68 +249,6 @@ export class ThreeEngine implements RenderEngine {
 
   readonly capabilities = new Set<string>(SPATIAL_ENGINE_CAPABILITIES)
 
-  private hierarchyDirty = true
-
-  private cameraDirty = true
-
-  private screenDirty = true
-
-  private activeCamera: ObjectRecord | null = null
-
-  private readonly geometryByShape = new WeakMap<
-    SpatialShape,
-    THREE.BufferGeometry
-  >()
-
-  private readonly geometryReferences = new Map<
-    THREE.BufferGeometry,
-    { shape: SpatialShape; count: number }
-  >()
-
-  private acquireGeometry(shape: SpatialShape): THREE.BufferGeometry {
-    const retained = this.geometryByShape.get(shape)
-
-    if (retained) {
-      const owner = this.geometryReferences.get(retained)
-
-      if (!owner) {
-        throw new Error('Missing live geometry owner')
-      }
-
-      owner.count++
-
-      return retained
-    }
-
-    const geometry = makeGeometry(shape)
-
-    this.geometryByShape.set(shape, geometry)
-    this.geometryReferences.set(geometry, { shape, count: 1 })
-
-    return geometry
-  }
-
-  private readonly releaseGeometry = (geometry: THREE.BufferGeometry): void => {
-    const retained = this.geometryReferences.get(geometry)
-
-    if (retained && --retained.count > 0) {
-      return
-    }
-
-    if (retained) {
-      this.geometryByShape.delete(retained.shape)
-      this.geometryReferences.delete(geometry)
-    }
-
-    geometry.dispose()
-  }
-
-  private readonly meshPartitions: MeshPartition[] = []
-
-  private readonly partitionByObject = new Map<ObjectRecord, MeshPartition>()
-
-  private readonly changedObjects = new Set<ObjectRecord>()
-
   private readonly objects = new Map<RenderEngineObjectHandle, ObjectRecord>()
 
   private readonly resources = new Map<
@@ -337,7 +258,21 @@ export class ThreeEngine implements RenderEngine {
 
   private readonly listeners = new Set<RenderEngineInteractionListener>()
 
+  private hierarchyDirty = true
+
+  private cameraDirty = true
+
+  private readonly matrixUpdates = new Set<THREE.Object3D>()
+
+  private readonly visibilityUpdates = new Set<ObjectRecord>()
+
+  private readonly cameras = new Set<ObjectRecord>()
+
   private readonly scene = new THREE.Scene()
+
+  private readonly batchUpdates = new Set<ObjectRecord>()
+
+  private readonly batches: MeshBatches | undefined
 
   private readonly screen = new THREE.Scene()
 
@@ -380,11 +315,19 @@ export class ThreeEngine implements RenderEngine {
     private readonly platform: EnginePlatform = {},
     private readonly options: SpatialEngineOptions = {}
   ) {
-    this.scene.matrixWorldAutoUpdate = false
-    this.screen.matrixWorldAutoUpdate = false
+    this.batches = options.batchMeshes ? new MeshBatches(this.scene) : undefined
     this.camera.position.set(3, 2, 3)
     this.camera.lookAt(0, 0, 0)
     this.screenCamera.position.z = 100
+    for (const object of [
+      this.scene,
+      this.screen,
+      this.camera,
+      this.screenCamera
+    ]) {
+      object.matrixWorldAutoUpdate = false
+      this.matrixUpdates.add(object)
+    }
   }
 
   initialize(
@@ -508,7 +451,6 @@ export class ThreeEngine implements RenderEngine {
         this.detach(child)
         child.parent = parent
         parent.children.push(child)
-        this.hierarchyDirty = true
         break
       }
 
@@ -595,7 +537,7 @@ export class ThreeEngine implements RenderEngine {
 
         this.screen.position.set(command.position.x, command.position.y, 0)
         this.screen.scale.set(command.scale.x, command.scale.y, 1)
-        this.screenDirty = true
+        this.matrixUpdates.add(this.screen)
         break
       case 'flush': {
         const draw = createShadowFrame(this.requireDriver())
@@ -779,18 +721,16 @@ export class ThreeEngine implements RenderEngine {
     this.destroyed = true
     this.pointerDisposers.splice(0).forEach((dispose) => dispose())
     this.listeners.clear()
-    this.clearMeshPartitions()
+    this.batches?.dispose()
+    this.batchUpdates.clear()
     for (const record of this.objects.values()) {
-      record.visual.removeFromParent()
-    }
-
-    for (const record of this.objects.values()) {
-      disposeObject(record.visual, this.releaseGeometry)
+      disposeObject(record.visual)
     }
 
     this.objects.clear()
-    this.changedObjects.clear()
-    this.activeCamera = null
+    this.matrixUpdates.clear()
+    this.visibilityUpdates.clear()
+    this.cameras.clear()
     this.resources.clear()
     this.scene.traverse((object) => {
       if (object instanceof THREE.Light) {
@@ -849,10 +789,11 @@ export class ThreeEngine implements RenderEngine {
       children: []
     }
 
+    record.visual.matrixAutoUpdate = false
     try {
       this.update(record, properties)
     } catch (error) {
-      disposeObject(record.visual, this.releaseGeometry)
+      disposeObject(record.visual)
       throw error
     }
 
@@ -868,7 +809,7 @@ export class ThreeEngine implements RenderEngine {
     const properties = { ...record.properties, ...patch }
 
     for (const key of Object.keys(properties)) {
-      if (!SCREEN_PROPERTIES.has(key)) {
+      if (!SCREEN_PROPERTIES.has(key) && !SpatialPropertyKeys.has(key)) {
         throw new Error(`Unsupported screen property: ${key}`)
       }
     }
@@ -883,12 +824,11 @@ export class ThreeEngine implements RenderEngine {
       )
     }
 
+    const input = spatialFieldInput(record.spatial, patch)
     const spatial =
-      properties[SPATIAL_PROPERTY] === undefined
+      input === undefined
         ? undefined
-        : (this.options.readDescriptor ?? readSpatialDescriptor)(
-            properties[SPATIAL_PROPERTY]
-          )
+        : (this.options.readDescriptor ?? readSpatialDescriptor)(input)
 
     if (spatial?.kind === 'camera' && record.type !== 'container') {
       throw new Error('Camera requires a spatial container')
@@ -970,10 +910,10 @@ export class ThreeEngine implements RenderEngine {
     if (
       !content &&
       spatial?.kind === 'mesh' &&
-      Object.prototype.hasOwnProperty.call(patch, SPATIAL_PROPERTY) &&
+      spatial !== previous &&
       !reusable
     ) {
-      const geometry = this.acquireGeometry(spatial.shape)
+      const geometry = makeGeometry(spatial.shape)
       const material = new THREE.MeshPhysicalMaterial({
         color: spatial.color,
         vertexColors:
@@ -1003,7 +943,7 @@ export class ThreeEngine implements RenderEngine {
         : new THREE.Mesh(geometry, material)
       if (spatial.distant && spatial.instances) {
         const distant = new THREE.InstancedMesh(
-          this.acquireGeometry(spatial.distant.shape),
+          makeGeometry(spatial.distant.shape),
           material.clone(),
           spatial.instances.length
         )
@@ -1018,15 +958,17 @@ export class ThreeEngine implements RenderEngine {
     const previousInstances =
       record.spatial?.kind === 'mesh' ? record.spatial.instances : undefined
 
-    if (
-      record.properties.visible !== properties.visible ||
-      record.properties.renderable !== properties.renderable ||
-      previous?.kind !== spatial?.kind
-    ) {
+    if (record.spatial?.kind !== spatial?.kind) {
       this.hierarchyDirty = true
     }
 
-    this.changedObjects.add(record)
+    if (
+      record.properties.visible !== properties.visible ||
+      record.properties.renderable !== properties.renderable
+    ) {
+      this.visibilityUpdates.add(record)
+    }
+
     if (spatial?.kind === 'camera' && previous !== spatial) {
       this.cameraDirty = true
     }
@@ -1036,6 +978,30 @@ export class ThreeEngine implements RenderEngine {
     if (content) {
       this.replaceContent(record, content)
     }
+
+    const visual = record.visual
+    const transformChanged =
+      spatial?.kind === 'mesh'
+        ? spatial.position.some(
+            (value, axis) => value !== visual.position.getComponent(axis)
+          ) ||
+          spatial.rotation[0] !== visual.quaternion.x ||
+          spatial.rotation[1] !== visual.quaternion.y ||
+          spatial.rotation[2] !== visual.quaternion.z ||
+          spatial.rotation[3] !== visual.quaternion.w ||
+          [0, 1, 2].some(
+            (axis) =>
+              (spatial.scale?.[axis] ?? 1) !== visual.scale.getComponent(axis)
+          )
+        : visual.position.x !== x ||
+          visual.position.y !== y ||
+          visual.position.z !== 0 ||
+          visual.rotation.x !== 0 ||
+          visual.rotation.y !== 0 ||
+          visual.rotation.z !== rotation ||
+          visual.scale.x !== sx ||
+          visual.scale.y !== sy ||
+          visual.scale.z !== 1
 
     if (spatial?.kind === 'mesh') {
       if (
@@ -1049,17 +1015,39 @@ export class ThreeEngine implements RenderEngine {
         const rotation = new THREE.Quaternion()
         const scale = new THREE.Vector3(1, 1, 1)
 
+        let placementsChanged = Boolean(content)
+
         spatial.instances.forEach((instance, index) => {
+          const old = previousInstances?.[index]
+
+          if (
+            !content &&
+            old &&
+            instance.position.every((v, i) => v === old.position[i]) &&
+            instance.rotation.every((v, i) => v === old.rotation[i]) &&
+            [0, 1, 2].every(
+              (i) => (instance.scale?.[i] ?? 1) === (old.scale?.[i] ?? 1)
+            )
+          ) {
+            return
+          }
+
+          placementsChanged = true
           matrix.compose(
             translation.fromArray(instance.position),
             rotation.fromArray(instance.rotation),
             scale.fromArray(instance.scale ?? [1, 1, 1])
           )
           ;(record.content as THREE.InstancedMesh).setMatrixAt(index, matrix)
+          ;(
+            record.content as THREE.InstancedMesh
+          ).instanceMatrix.addUpdateRange(index * 16, 16)
         })
-        record.content.instanceMatrix.needsUpdate = true
-        record.content.computeBoundingBox()
-        record.content.computeBoundingSphere()
+        if (placementsChanged) {
+          record.content.instanceMatrix.needsUpdate = true
+          record.content.computeBoundingBox()
+          record.content.computeBoundingSphere()
+        }
       }
 
       if (record.content instanceof THREE.Mesh) {
@@ -1116,16 +1104,26 @@ export class ThreeEngine implements RenderEngine {
         }
       }
 
-      record.visual.position.fromArray(spatial.position)
-      record.visual.quaternion.fromArray(spatial.rotation)
-      record.visual.scale.fromArray(spatial.scale ?? [1, 1, 1])
-    } else {
-      record.visual.position.set(x, y, 0)
-      record.visual.rotation.set(0, 0, rotation)
-      record.visual.scale.set(sx, sy, 1)
+      if (transformChanged) {
+        visual.position.fromArray(spatial.position)
+        visual.quaternion.fromArray(spatial.rotation)
+        visual.scale.fromArray(spatial.scale ?? [1, 1, 1])
+      }
+    } else if (transformChanged) {
+      visual.position.set(x, y, 0)
+      visual.rotation.set(0, 0, rotation)
+      visual.scale.set(sx, sy, 1)
+    }
+
+    if (transformChanged) {
+      visual.updateMatrix()
+      this.matrixUpdates.add(visual)
     }
 
     record.visual.renderOrder = order
+    if (this.batches && spatial?.kind === 'mesh') {
+      this.batchUpdates.add(record)
+    }
   }
 
   /** Completed geometry is reused; only visible instance matrices change per frame. */
@@ -1236,22 +1234,22 @@ export class ThreeEngine implements RenderEngine {
 
   private replaceContent(record: ObjectRecord, content: THREE.Object3D): void {
     if (record.content) {
-      disposeObject(record.content, this.releaseGeometry)
+      disposeObject(record.content)
     }
 
     record.content = content
     record.visual.add(content)
-    this.changedObjects.add(record)
+    this.matrixUpdates.add(record.visual)
   }
 
   private detach(record: ObjectRecord): void {
-    this.hierarchyDirty = true
     if (record.parent) {
       record.parent.children.splice(record.parent.children.indexOf(record), 1)
     }
 
     record.parent = null
     record.visual.removeFromParent()
+    this.hierarchyDirty = true
   }
 
   private remove(record: ObjectRecord): void {
@@ -1259,14 +1257,18 @@ export class ThreeEngine implements RenderEngine {
       throw new Error('Use destroy to release the engine root')
     }
 
+    this.batches?.remove(record.handle)
+    this.batchUpdates.delete(record)
     this.detach(record)
     for (const child of [...record.children]) {
       this.detach(child)
     }
 
-    disposeObject(record.visual, this.releaseGeometry)
+    disposeObject(record.visual)
     this.objects.delete(record.handle)
-    this.changedObjects.delete(record)
+    this.matrixUpdates.delete(record.visual)
+    this.visibilityUpdates.delete(record)
+    this.cameras.delete(record)
   }
 
   private validateSize(width: number, height: number): void {
@@ -1293,215 +1295,42 @@ export class ThreeEngine implements RenderEngine {
     this.screenCamera.right = width
     this.screenCamera.bottom = height
     this.screenCamera.updateProjectionMatrix()
-    this.cameraDirty = true
-    this.screenDirty = true
-  }
-
-  private retireMeshPartition(partition: MeshPartition): void {
-    for (const batch of partition.batches) {
-      batch.mesh.removeFromParent()
-      batch.mesh.dispose()
-    }
-
-    partition.batches.length = 0
-    partition.hidden.forEach((content) => {
-      content.visible = true
-    })
-    partition.hidden.length = 0
-  }
-
-  private clearMeshPartitions(): void {
-    this.meshPartitions.forEach((partition) =>
-      this.retireMeshPartition(partition)
-    )
-    this.meshPartitions.length = 0
-    this.partitionByObject.clear()
-  }
-
-  private batchKey(record: ObjectRecord): string | null {
-    const spatial = record.spatial
-
-    if (
-      spatial?.kind !== 'mesh' ||
-      spatial.instances ||
-      spatial.distant ||
-      spatial.opacity !== 1 ||
-      spatial.optics ||
-      spatial.surface ||
-      (spatial.environmentIntensity ?? 0) !== 0 ||
-      !record.visual.visible ||
-      record.visual.parent !== this.scene ||
-      record.visual.renderOrder !== 0 ||
-      record.visual.matrixWorld.determinant() <= 0 ||
-      !(record.content instanceof THREE.Mesh) ||
-      !(record.content.material instanceof THREE.MeshPhysicalMaterial)
-    ) {
-      return null
-    }
-
-    const {
-      position: _position,
-      rotation: _rotation,
-      scale: _scale,
-      shape: _shape,
-      selectable: _selectable,
-      ...material
-    } = spatial
-
-    return JSON.stringify(material)
-  }
-
-  private updateMeshPartition(partition: MeshPartition): void {
-    partition.hidden.forEach((content) => {
-      content.visible = true
-    })
-    partition.hidden.length = 0
-    const retained = new Set(partition.batches)
-    const batches: MeshBatch[] = []
-    let run: ObjectRecord[] = []
-    let key: string | null = null
-
-    const flush = () => {
-      if (run.length > 1 && key !== null) {
-        const first = run[0].content as THREE.Mesh
-        const last = run[run.length - 1].content as THREE.Mesh
-        let entry = partition.batches.find(
-          (candidate) =>
-            candidate.key === key &&
-            candidate.mesh.geometry === first.geometry &&
-            candidate.mesh.material === last.material &&
-            candidate.records.length === run.length &&
-            candidate.records.every((record, index) => record === run[index])
-        )
-        const created = !entry
-
-        if (!entry) {
-          // Consecutive material IDs preserve the original opaque sort interval.
-          const mesh = new THREE.InstancedMesh(
-            first.geometry,
-            last.material,
-            run.length
-          )
-
-          mesh.castShadow = first.castShadow
-          mesh.receiveShadow = first.receiveShadow
-          entry = {
-            mesh,
-            records: run,
-            key,
-            matrices: run.map(() => new THREE.Matrix4())
-          }
-          this.scene.add(mesh)
-          mesh.updateMatrixWorld(true)
-        }
-
-        retained.delete(entry)
-        let changed = created
-
-        run.forEach((record, index) => {
-          if (
-            created ||
-            !entry.matrices[index].equals(record.visual.matrixWorld)
-          ) {
-            entry.matrices[index].copy(record.visual.matrixWorld)
-            entry.mesh.setMatrixAt(index, record.visual.matrixWorld)
-            changed = true
-          }
-
-          if (record.content) {
-            record.content.visible = false
-            partition.hidden.push(record.content)
-          }
-        })
-        if (changed) {
-          entry.mesh.instanceMatrix.needsUpdate = true
-          entry.mesh.computeBoundingSphere()
-          entry.mesh.computeBoundingBox()
-        }
-
-        batches.push(entry)
-      }
-
-      run = []
-    }
-
-    for (const record of partition.records) {
-      const nextKey = this.batchKey(record)
-      const previous = run[run.length - 1]?.content
-      const current = record.content
-      const compatible =
-        nextKey !== null &&
-        nextKey === key &&
-        previous instanceof THREE.Mesh &&
-        current instanceof THREE.Mesh &&
-        previous.geometry === current.geometry &&
-        !Array.isArray(previous.material) &&
-        !Array.isArray(current.material) &&
-        current.material.id === previous.material.id + 1
-
-      if (!compatible) {
-        flush()
-      }
-
-      if (nextKey !== null) {
-        run.push(record)
-      }
-
-      key = nextKey
-    }
-
-    flush()
-    retained.forEach(({ mesh }) => {
-      mesh.removeFromParent()
-      mesh.dispose()
-    })
-    partition.batches = batches
-  }
-
-  private syncRootMatrices(root: THREE.Scene): void {
-    root.updateMatrix()
-    root.matrixWorld.copy(root.matrix)
-    root.updateMatrixWorld(true)
   }
 
   private syncProjection(): void {
-    const structural = this.hierarchyDirty
-    const changed = [...this.changedObjects]
-
     if (this.hierarchyDirty) {
-      let cameraCount = 0
-      const attached = new Set<ObjectRecord>()
-      const children = new Map<THREE.Object3D, THREE.Object3D[]>()
-      let activeCamera: ObjectRecord | null = null
+      const attached = new Set<THREE.Object3D>()
+      const ordered = new Map<THREE.Object3D, THREE.Object3D[]>()
+
+      this.cameras.clear()
 
       const walk = (
         record: ObjectRecord,
         visible: boolean,
         screenParent: THREE.Object3D
       ) => {
-        attached.add(record)
         const shown =
           visible &&
           record.properties.visible !== false &&
           record.properties.renderable !== false
-
-        record.visual.visible = shown
         const parent = record.spatial ? this.scene : screenParent
+        const children = ordered.get(parent) ?? []
+
+        children.push(record.visual)
+        ordered.set(parent, children)
+        attached.add(record.visual)
+        record.visual.visible = shown
+        if (this.batches && record.spatial?.kind === 'mesh') {
+          this.batchUpdates.add(record)
+        }
 
         if (record.visual.parent !== parent) {
           parent.add(record.visual)
+          this.matrixUpdates.add(record.visual)
         }
 
-        const ordered = children.get(parent) ?? []
-
-        ordered.push(record.visual)
-        children.set(parent, ordered)
-        if (record.spatial?.kind === 'camera' && shown) {
-          if (++cameraCount > 1) {
-            throw new Error('Only one active spatial camera is supported')
-          }
-
-          activeCamera = record
+        if (record.spatial?.kind === 'camera') {
+          this.cameras.add(record)
         }
 
         record.children.forEach((child) =>
@@ -1513,98 +1342,141 @@ export class ThreeEngine implements RenderEngine {
         walk(this.root, true, this.screen)
       }
 
-      for (const record of this.objects.values()) {
-        if (!attached.has(record)) {
-          record.visual.removeFromParent()
-        }
-      }
-
       const visuals = new Set(
         [...this.objects.values()].map((record) => record.visual)
       )
 
-      for (const [parent, ordered] of children) {
+      if (this.batches) {
+        for (const record of this.objects.values()) {
+          if (record.spatial?.kind === 'mesh' && !attached.has(record.visual)) {
+            this.batchUpdates.add(record)
+          }
+        }
+      }
+
+      for (const visual of visuals) {
+        if (!attached.has(visual)) {
+          visual.removeFromParent()
+        }
+      }
+
+      for (const [parent, children] of ordered) {
         const next = [
           ...parent.children.filter(
             (child) => !visuals.has(child as THREE.Group)
           ),
-          ...ordered
+          ...children
         ]
 
-        if (next.some((child, i) => parent.children[i] !== child)) {
+        if (next.some((child, index) => parent.children[index] !== child)) {
           parent.children.splice(0, parent.children.length, ...next)
         }
       }
 
-      this.activeCamera = activeCamera
-      this.cameraDirty = true
-      this.syncRootMatrices(this.scene)
-      this.syncRootMatrices(this.screen)
-      this.changedObjects.clear()
       this.hierarchyDirty = false
-      this.screenDirty = false
-    } else {
-      for (const record of this.changedObjects) {
-        if (record.spatial?.kind !== 'camera') {
-          record.visual.updateWorldMatrix(true, true)
+      this.cameraDirty = true
+      this.visibilityUpdates.clear()
+    } else if (this.visibilityUpdates.size) {
+      const update = (record: ObjectRecord, visible: boolean) => {
+        record.visual.visible =
+          visible &&
+          record.properties.visible !== false &&
+          record.properties.renderable !== false
+        if (this.batches && record.spatial?.kind === 'mesh') {
+          this.batchUpdates.add(record)
+        }
+
+        if (record.spatial?.kind === 'camera') {
+          this.cameraDirty = true
+        }
+
+        record.children.forEach((child) => update(child, record.visual.visible))
+      }
+
+      for (const record of this.visibilityUpdates) {
+        let ancestor = record.parent
+
+        while (ancestor && !this.visibilityUpdates.has(ancestor)) {
+          ancestor = ancestor.parent
+        }
+
+        if (!ancestor) {
+          update(record, record.parent?.visual.visible ?? true)
         }
       }
 
-      this.changedObjects.clear()
-      if (this.screenDirty) {
-        this.syncRootMatrices(this.screen)
-        this.screenDirty = false
-      }
-    }
-
-    if (structural) {
-      this.clearMeshPartitions()
-      const records = this.spatialRecords().filter(
-        (record) => record.spatial?.kind === 'mesh'
-      )
-
-      for (let i = 0; i < records.length; i += MESH_PARTITION_LIMIT) {
-        const partition: MeshPartition = {
-          records: records.slice(i, i + MESH_PARTITION_LIMIT),
-          batches: [],
-          hidden: []
-        }
-
-        this.meshPartitions.push(partition)
-        partition.records.forEach((record) =>
-          this.partitionByObject.set(record, partition)
-        )
-        this.updateMeshPartition(partition)
-      }
-    } else {
-      const dirty = new Set<MeshPartition>()
-
-      changed.forEach((record) => {
-        const partition = this.partitionByObject.get(record)
-
-        if (partition) {
-          dirty.add(partition)
-        }
-      })
-      dirty.forEach((partition) => this.updateMeshPartition(partition))
+      this.visibilityUpdates.clear()
     }
 
     if (this.cameraDirty) {
-      const camera = this.activeCamera?.spatial
+      const active = [...this.cameras].filter((record) => record.visual.visible)
 
-      if (camera?.kind === 'camera') {
-        this.camera.position.fromArray(camera.position)
-        this.camera.up.fromArray(camera.up ?? [0, 1, 0])
-        this.camera.lookAt(...camera.target)
-        this.camera.fov = camera.fov
-        this.camera.near = camera.near
-        this.camera.far = camera.far
-        this.camera.updateProjectionMatrix()
+      if (active.length > 1) {
+        throw new Error('Only one active spatial camera is supported')
       }
 
-      this.camera.updateMatrixWorld(true)
-      this.screenCamera.updateMatrixWorld(true)
+      const descriptor = active[0]?.spatial
+
+      if (descriptor?.kind === 'camera') {
+        this.camera.matrixWorldAutoUpdate = true
+        try {
+          this.camera.up.fromArray(descriptor.up ?? [0, 1, 0])
+          this.camera.position.fromArray(descriptor.position)
+          this.camera.lookAt(...descriptor.target)
+          this.camera.fov = descriptor.fov
+          this.camera.near = descriptor.near
+          this.camera.far = descriptor.far
+          this.camera.updateProjectionMatrix()
+          this.camera.updateMatrixWorld(true)
+        } finally {
+          this.camera.matrixWorldAutoUpdate = false
+        }
+
+        this.matrixUpdates.delete(this.camera)
+      }
+
       this.cameraDirty = false
+    }
+
+    for (const object of this.matrixUpdates) {
+      let ancestor = object.parent
+
+      while (ancestor && !this.matrixUpdates.has(ancestor)) {
+        ancestor = ancestor.parent
+      }
+
+      if (ancestor) {
+        continue
+      }
+
+      const automatic = object.matrixWorldAutoUpdate
+
+      object.matrixWorldAutoUpdate = true
+      try {
+        object.updateMatrixWorld(true)
+      } finally {
+        object.matrixWorldAutoUpdate = automatic
+      }
+    }
+
+    this.matrixUpdates.clear()
+    if (this.batches) {
+      for (const record of this.batchUpdates) {
+        if (
+          record.spatial?.kind === 'mesh' &&
+          record.content instanceof THREE.Mesh
+        ) {
+          this.batches.set(
+            record.handle,
+            record.spatial,
+            record.content,
+            record.visual.matrixWorld,
+            record.visual.visible && record.visual.parent === this.scene
+          )
+        }
+      }
+
+      this.batchUpdates.clear()
     }
   }
 
@@ -1923,6 +1795,7 @@ export class ThreeEngine implements RenderEngine {
     direction.divideScalar(length)
     const ray = new THREE.Raycaster(origin, direction),
       hits: RenderEngineSpatialHit[] = []
+    const candidates = this.batches?.candidates(ray.ray)
 
     for (const record of this.spatialRecords()) {
       const spatial = record.spatial,
@@ -1930,6 +1803,7 @@ export class ThreeEngine implements RenderEngine {
 
       if (
         spatial?.kind !== 'mesh' ||
+        (this.batches?.has(record.handle) && !candidates?.has(record.handle)) ||
         !spatial.selectable ||
         !record.visual.visible ||
         record.visual.parent !== this.scene ||

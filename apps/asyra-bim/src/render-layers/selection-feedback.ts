@@ -32,7 +32,6 @@ export function createSelectionFeedback(
   read: () => { ids: readonly string[]; hover: string | null },
   invalidate: () => void = () => undefined
 ) {
-  const subscribers = new Set<() => void>()
   let dirty = true
   let boundsDirty = true
   let hoverBoundsDirty = true
@@ -158,20 +157,11 @@ export function createSelectionFeedback(
     }
   })
 
-  registration.subscribe = (changed) => {
-    subscribers.add(changed)
-
-    return () => {
-      subscribers.delete(changed)
-    }
-  }
-
   const refresh = (invalidateBounds = true) => {
     boundsDirty ||= invalidateBounds
     hoverBoundsDirty ||= invalidateBounds
     dirty = true
     invalidate()
-    subscribers.forEach((changed) => changed())
   }
 
   return {
@@ -256,7 +246,6 @@ export function createSelectionFeedback(
     },
 
     dispose() {
-      subscribers.clear()
       core.unregisterRenderLayer(FeedbackLayerName)
       ;(registration.layer as { destroy(): void }).destroy()
     }

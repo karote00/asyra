@@ -1,3 +1,5 @@
+import { ViewKeys } from '../init/view-keys.js'
+import type { InspectorValue } from '../derived-state/ui.js'
 import { bindPropertyInput } from './property-input.js'
 import { rotationDegrees, rotationFromDegrees } from '../domain/rotation.js'
 import { isIdentityDeformation } from '../geometry/affine.js'
@@ -71,7 +73,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     memberId ? runtime.model.rows.get(memberId)?.member : undefined
 
   const sync = (member: Member, changes?: ReadonlySet<keyof Member>) => {
-    for (const { property, input, read, update } of controls.values()) {
+    for (const { property, input, update } of controls.values()) {
       if (
         changes &&
         !changes.has(property) &&
@@ -87,17 +89,18 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
         continue
       }
 
-      const values = memberIds
-        .map((id) => runtime.model.rows.get(id)?.member)
-        .filter((m): m is Member => !!m)
-        .map(read)
-      const mixed = values.some((value) => value !== values[0])
+      const value = runtime.core.getUIProperty<Record<string, InspectorValue>>(
+        ViewKeys.inspectorFields
+      )?.[input.name]
 
-      update(
-        mixed ? '' : read(member),
-        mixed,
-        memberIds.some((id) => runtime.model.hierarchy.isLocked(id))
-      )
+      if (value) {
+        update(
+          value.value,
+          value.mixed,
+          runtime.core.getUIProperty<boolean>(ViewKeys.inspectorLocked) ?? false
+        )
+      }
+
       input.removeAttribute('aria-invalid')
     }
 
@@ -133,7 +136,16 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
             throw new Error('Member is unavailable')
           }
 
-          return { id, values: control.write(current, value) }
+          const next = control.write(current, value)
+
+          return {
+            id,
+            values: Object.fromEntries(
+              (Object.keys(next) as (keyof Member)[])
+                .filter((key) => next[key] !== current[key])
+                .map((key) => [key, next[key]])
+            )
+          }
         })
       )
       input.removeAttribute('aria-invalid')
@@ -179,11 +191,6 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     wrapper.append(host)
     parent.append(wrapper)
-    const values = memberIds
-      .map((id) => runtime.model.rows.get(id)?.member)
-      .filter((m): m is Member => !!m)
-      .map(read)
-    const mixed = values.some((value) => value !== values[0])
     const axisLabels: Partial<Record<keyof Member, string>> = {
       position: 'Position',
       rotation: 'Rotation',
@@ -198,14 +205,46 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       {
         prefix: axis ? label : undefined,
         suffix: unit,
-        value: mixed ? '' : (values[0] ?? ''),
-        mixed,
-        disabled: memberIds.some((id) => runtime.model.hierarchy.isLocked(id))
+        value: '',
+        mixed: false,
+        disabled:
+          runtime.core.getUIProperty<boolean>(ViewKeys.inspectorLocked) ?? false
       }
     )
     const { input } = control
 
-    controls.set(name, { property, ...control, read, write })
+    const release = runtime.ui.observeField(
+      name,
+      new Set<keyof Member>(
+        property === 'deformation'
+          ? ['deformation', 'geometry', 'rotation']
+          : [property]
+      ),
+      read,
+      (value) => {
+        if (!committing || document.activeElement !== input) {
+          control.update(
+            value.value,
+            value.mixed,
+            runtime.core.getUIProperty<boolean>(ViewKeys.inspectorLocked) ??
+              false
+          )
+          input.removeAttribute('aria-invalid')
+        }
+      }
+    )
+
+    controls.set(name, {
+      property,
+      ...control,
+      read,
+      write,
+
+      dispose: () => {
+        release()
+        control.dispose()
+      }
+    })
 
     return input
   }
@@ -231,7 +270,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     memberIds = ids
     const id = ids[0]
-    const member = id ? runtime.model.rows.get(id)?.member : undefined
+    const member = runtime.ui.first
 
     if (!member) {
       memberId = undefined
@@ -447,6 +486,25 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     )
     sync(member)
   }
+
+  listeners.push(
+    runtime.core.onUIPropertyChange(ViewKeys.inspectorLocked, () => {
+      const member = current()
+
+      if (member) {
+        sync(member)
+      }
+    })
+  )
+  listeners.push(
+    runtime.core.onUIPropertyChange(ViewKeys.inspectorFill, () => {
+      const member = current()
+
+      if (member) {
+        picker?.update(member.fill)
+      }
+    })
+  )
 
   listen(form, 'submit', (event) => event.preventDefault())
   listen(form, 'keydown', (event) => {

@@ -43,9 +43,7 @@ class CameraProjection extends RenderContainer {
   }
 }
 
-type SpatialRecord = SpatialFrame['meshes'][number]
-
-/** Derived output only. Full replacement and keyed deltas share one retained owner. */
+/** Derived output only. Callers own the canonical model and shared pose evaluation. */
 export class SpatialLayer {
   readonly registration: RenderLayerRegistration
 
@@ -55,26 +53,22 @@ export class SpatialLayer {
 
   private readonly applied = new Map<string, SpatialMesh>()
 
-  private readonly records = new Map<string, SpatialRecord>()
-
-  private readonly pending = new Map<string, SpatialRecord | null>()
-
-  private order: readonly string[] | null = null
-
   private camera: CameraProjection | null = null
+
+  private pending: SpatialFrame | null = null
 
   private pendingCamera: SpatialCamera | null = null
 
-  private acceptedCamera: SpatialCamera | null = null
-
-  private readonly subscribers = new Set<() => void>()
-
   private destroyed = false
+
+  private accepted: SpatialFrame | null = null
+
+  private acceptedCamera: SpatialCamera | null = null
 
   private readonly bounds = new SpatialBoundsOwner()
 
   constructor(
-    private readonly invalidate: () => void = () => undefined,
+    private readonly invalidate: () => void,
     private readonly options: {
       name?: string
       readDescriptor?: typeof readSpatialDescriptor
@@ -88,47 +82,30 @@ export class SpatialLayer {
       layer: this.layer,
       zIndex: 0,
 
-      subscribe: (changed) => {
-        this.subscribers.add(changed)
-
-        return () => {
-          this.subscribers.delete(changed)
-        }
-      },
-
-      shouldUpdate: () => this.requested(),
+      shouldUpdate: () => this.pending !== null || this.pendingCamera !== null,
 
       update: () => this.flush()
     }
   }
 
-  private notify(): void {
-    this.invalidate()
-    this.subscribers.forEach((changed) => changed())
-  }
-
-  private requested(): boolean {
-    return (
-      this.pending.size > 0 ||
-      this.pendingCamera !== null ||
-      this.order !== null
-    )
-  }
-
-  private assertAlive(): void {
+  submit(frame: SpatialFrame): void {
     if (this.destroyed) {
       throw new Error('Spatial layer is disposed')
     }
-  }
 
-  private admit(items: readonly SpatialRecord[]): SpatialRecord[] {
-    if (!Array.isArray(items)) {
-      throw new Error('Expected ordered spatial records')
+    const camera = this.readDescriptor(frame.camera)
+
+    if (camera.kind !== 'camera') {
+      throw new Error('Expected a camera')
     }
 
     const ids = new Set<string>()
 
-    return Array.from(items, (item) => {
+    if (!Array.isArray(frame.meshes)) {
+      throw new Error('Expected ordered spatial records')
+    }
+
+    const meshes = Array.from(frame.meshes, (item) => {
       const source = { ...item }
 
       if (typeof source.id !== 'string' || !source.id || ids.has(source.id)) {
@@ -149,123 +126,58 @@ export class SpatialLayer {
         throw new Error('Expected a mesh projection')
       }
 
-      return Object.freeze({
+      return {
         id: source.id,
         elementId: source.elementId,
         descriptor,
         visible: source.visible
-      })
+      }
     })
-  }
+    const accepted = this.accepted
+    const modelChanged =
+      !accepted ||
+      meshes.length !== accepted.meshes.length ||
+      meshes.some((mesh, index) => {
+        const old = accepted.meshes[index]
 
-  private upsert(items: readonly SpatialRecord[]): void {
-    for (const item of items) {
-      const old = this.records.get(item.id)
+        return (
+          mesh.id !== old.id ||
+          mesh.elementId !== old.elementId ||
+          mesh.visible !== old.visible ||
+          mesh.descriptor !== old.descriptor
+        )
+      })
+    const cameraChanged = !this.sameCamera(camera)
 
-      if (
-        old &&
-        old.descriptor === item.descriptor &&
-        old.visible === item.visible &&
-        old.elementId === item.elementId
-      ) {
-        continue
-      }
-
-      if (
-        !old &&
-        this.pending.get(item.id) === null &&
-        this.meshes.has(item.id)
-      ) {
-        this.order = [...this.records.keys(), item.id]
-      }
-
-      this.records.set(item.id, item)
-      this.pending.set(item.id, item)
-    }
-  }
-
-  submit(frame: SpatialFrame): void {
-    this.assertAlive()
-    const camera = this.readDescriptor(frame.camera)
-
-    if (camera.kind !== 'camera') {
-      throw new Error('Expected a camera')
+    if (!modelChanged && !cameraChanged) {
+      return
     }
 
-    const items = this.admit(frame.meshes)
-    const ids = items.map((item) => item.id),
-      kept = new Set(ids)
-    const previousOrder = [...this.records.keys()]
-    const requested = this.requested()
+    const requested = this.pending !== null || this.pendingCamera !== null
 
-    for (const id of this.records.keys()) {
-      if (!kept.has(id)) {
-        this.records.delete(id)
-        this.pending.set(id, null)
-      }
+    this.accepted = Object.freeze({
+      camera,
+      meshes: Object.freeze(meshes.map((mesh) => Object.freeze(mesh)))
+    })
+    if (modelChanged) {
+      this.pending = this.accepted
     }
 
-    this.upsert(items)
-    if (
-      ids.length !== previousOrder.length ||
-      ids.some((id, i) => id !== previousOrder[i])
-    ) {
-      this.order = ids
-      this.records.clear()
-      items.forEach((item) => this.records.set(item.id, item))
-    }
-
-    if (!this.sameCamera(camera)) {
-      this.acceptedCamera = camera
+    this.acceptedCamera = camera
+    if (cameraChanged) {
       this.pendingCamera = camera
     }
 
-    if (!requested && this.requested()) {
-      this.notify()
-    }
-  }
-
-  /** Upserts preserve existing order; new identities append. Removals are explicit. */
-  updateMeshes(
-    items: readonly SpatialRecord[],
-    removed: readonly string[] = []
-  ): void {
-    this.assertAlive()
-    const admitted = this.admit(items)
-
-    if (
-      !Array.isArray(removed) ||
-      removed.some((id) => typeof id !== 'string' || !id)
-    ) {
-      throw new Error('Invalid removed spatial identity')
-    }
-
-    const deletions = new Set(removed)
-
-    if (admitted.some((item) => deletions.has(item.id))) {
-      throw new Error('Conflicting spatial delta')
-    }
-
-    const requested = this.requested()
-
-    for (const id of deletions) {
-      if (this.records.delete(id)) {
-        this.pending.set(id, null)
-      }
-    }
-
-    this.upsert(admitted)
-    if (this.order) {
-      this.order = [...this.records.keys()]
-    }
-
-    if (!requested && this.requested()) {
-      this.notify()
+    if (!requested) {
+      this.invalidate()
     }
   }
 
   submitCamera(value: SpatialCamera): void {
-    this.assertAlive()
+    if (this.destroyed) {
+      throw new Error('Spatial layer is disposed')
+    }
+
     const camera = this.readDescriptor(value)
 
     if (camera.kind !== 'camera') {
@@ -276,20 +188,22 @@ export class SpatialLayer {
       return
     }
 
-    const requested = this.requested()
+    const requested = this.pending !== null || this.pendingCamera !== null
 
     this.acceptedCamera = camera
     this.pendingCamera = camera
     if (!requested) {
-      this.notify()
+      this.invalidate()
     }
   }
 
   getBounds(): SpatialBounds | null {
-    this.assertAlive()
+    if (this.destroyed) {
+      throw new Error('Spatial layer is disposed')
+    }
 
     return this.bounds.measure(
-      [...this.records.values()]
+      (this.accepted?.meshes ?? [])
         .filter((mesh) => mesh.visible)
         .map((mesh) => mesh.descriptor)
     )
@@ -323,12 +237,10 @@ export class SpatialLayer {
     }
 
     this.destroyed = true
-    this.pending.clear()
-    this.records.clear()
-    this.order = null
+    this.pending = null
     this.pendingCamera = null
+    this.accepted = null
     this.acceptedCamera = null
-    this.subscribers.clear()
     this.bounds.dispose()
     this.meshes.forEach((mesh) => mesh.destroy())
     this.meshes.clear()
@@ -339,46 +251,65 @@ export class SpatialLayer {
   }
 
   private flush(): boolean {
-    if (this.destroyed || !this.requested()) {
+    const frame = this.pending
+    const camera = this.pendingCamera
+
+    if ((!camera && !frame) || this.destroyed) {
       return false
     }
 
-    const camera = this.pendingCamera
-
     if (camera && !this.camera) {
       this.camera = new CameraProjection(camera)
-      this.layer.addChildAt(this.camera, 0)
+      this.layer.addChild(this.camera)
     } else if (camera && this.camera) {
       this.camera.update(camera)
     }
 
     this.pendingCamera = null
-    for (const [id, item] of this.pending) {
-      if (!item) {
-        this.meshes.get(id)?.destroy()
+    if (!frame) {
+      return true
+    }
+
+    const ids = new Set(frame.meshes.map((mesh) => mesh.id))
+
+    for (const [id, mesh] of this.meshes) {
+      if (!ids.has(id)) {
+        mesh.destroy()
         this.meshes.delete(id)
         this.applied.delete(id)
-        continue
       }
+    }
 
-      let mesh = this.meshes.get(id)
+    for (const [index, item] of frame.meshes.entries()) {
+      let mesh = this.meshes.get(item.id)
 
       if (!mesh) {
         mesh = new RenderMesh({ [SPATIAL_PROPERTY]: item.descriptor })
+        mesh.label = item.elementId ?? item.id
         this.layer.addChild(mesh)
-        this.meshes.set(id, mesh)
-      } else if (this.applied.get(id) !== item.descriptor) {
+        this.meshes.set(item.id, mesh)
+      } else if (this.applied.get(item.id) !== item.descriptor) {
         mesh.update({ [SPATIAL_PROPERTY]: item.descriptor })
       }
 
-      this.applied.set(id, item.descriptor)
+      this.applied.set(item.id, item.descriptor)
       const identity = mesh.projectionIdentity
 
-      if (identity?.visualId !== id || identity.elementId !== item.elementId) {
-        mesh.projectionIdentity = { visualId: id, elementId: item.elementId }
+      if (
+        identity?.visualId !== item.id ||
+        identity.elementId !== item.elementId
+      ) {
+        mesh.projectionIdentity = {
+          visualId: item.id,
+          elementId: item.elementId
+        }
       }
 
-      const label = item.elementId ?? id
+      if (this.layer.children[index + 1] !== mesh) {
+        this.layer.setChildIndex(mesh, index + 1)
+      }
+
+      const label = item.elementId ?? item.id
 
       if (mesh.label !== label) {
         mesh.label = label
@@ -389,19 +320,7 @@ export class SpatialLayer {
       }
     }
 
-    this.pending.clear()
-    if (this.order) {
-      const offset = this.camera ? 1 : 0
-
-      this.order.forEach((id, i) => {
-        const mesh = this.meshes.get(id)
-
-        if (mesh && this.layer.children[i + offset] !== mesh) {
-          this.layer.setChildIndex(mesh, i + offset)
-        }
-      })
-      this.order = null
-    }
+    this.pending = null
 
     return true
   }

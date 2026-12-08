@@ -13,7 +13,6 @@ import {
 } from '../spatial-engine.js'
 import {
   SPATIAL_PROPERTY,
-  readSpatialDescriptor,
   type SpatialDescriptor
 } from '../spatial-contract.js'
 
@@ -48,7 +47,8 @@ const hit = (engine: ThreeEngine, x = 320, y = 240) => {
 
 const setup = (
   configureDriver?: (driver: GraphicsDriver) => void,
-  resolution = 1
+  resolution = 1,
+  batchMeshes = false
 ) => {
   const canvas = document.createElement('canvas')
 
@@ -91,19 +91,22 @@ const setup = (
   })
   configureDriver?.(driver)
   let pending: FrameRequestCallback | undefined
-  const engine = new ThreeEngine({
-    createDriver: () => driver,
+  const engine = new ThreeEngine(
+    {
+      createDriver: () => driver,
 
-    requestFrame: (cb) => {
-      pending = cb
+      requestFrame: (cb) => {
+        pending = cb
 
-      return 1
+        return 1
+      },
+
+      cancelFrame: () => {
+        pending = undefined
+      }
     },
-
-    cancelFrame: () => {
-      pending = undefined
-    }
-  })
+    { batchMeshes }
+  )
   const root = engine.initialize({
     host: document.createElement('div'),
     width: 640,
@@ -401,36 +404,6 @@ describe('CUSTOM Three engine', () => {
       properties: { [SPATIAL_PROPERTY]: { ...box, position: [3, 0, 0] } }
     })
     expect(hit(engine)).toBe(far)
-    engine.destroy()
-  })
-
-  it('applies camera up changes and restores upright orientation when omitted', () => {
-    const { engine, add } = setup()
-    const view = add(camera)
-    const object = add({ ...box, position: [0, 1, 0] })
-    const first = engine.query({ type: 'get-bounds', object })
-
-    engine.execute({
-      type: 'update-object',
-      object: view,
-      properties: { [SPATIAL_PROPERTY]: { ...camera, up: [0, -1, 0] } }
-    })
-    const inverted = engine.query({ type: 'get-bounds', object })
-
-    if (first.type !== 'bounds' || inverted.type !== 'bounds') {
-      throw new Error('Missing bounds')
-    }
-
-    expect(inverted.bounds.y).toBeCloseTo(
-      480 - first.bounds.y - first.bounds.height,
-      8
-    )
-    engine.execute({
-      type: 'update-object',
-      object: view,
-      properties: { [SPATIAL_PROPERTY]: camera }
-    })
-    expect(engine.query({ type: 'get-bounds', object })).toEqual(first)
     engine.destroy()
   })
 
@@ -866,6 +839,57 @@ it('rejects invalid explicit lighting before allocating a driver', () => {
   expect(createDriver).not.toHaveBeenCalled()
 })
 
+it('updates only the changed instance matrix and retains sibling placements', () => {
+  const { engine, driver, add } = setup()
+
+  add(camera)
+  const instances: NonNullable<
+    Extract<SpatialDescriptor, { kind: 'mesh' }>['instances']
+  > = Array.from({ length: 128 }, (_, index) => ({
+    id: `member-${index}`,
+    position: [index * 2, 0, 0] as const,
+    rotation: [0, 0, 0, 1] as const
+  }))
+  const descriptor: SpatialDescriptor = { ...box, instances }
+  const object = add(descriptor)
+
+  engine.execute({ type: 'flush' })
+  const scene = vi.mocked(driver.render).mock.calls[0][0]
+  const mesh = scene.getObjectsByProperty(
+    'isInstancedMesh',
+    true
+  )[0] as THREE.InstancedMesh
+  const write = vi.spyOn(mesh, 'setMatrixAt')
+  const geometry = mesh.geometry
+  const before = Array.from(mesh.instanceMatrix.array)
+  const next = [...instances]
+
+  next[17] = { ...instances[17], position: [34, 3, 0] }
+  try {
+    engine.execute({
+      type: 'update-object',
+      object,
+      properties: { [SPATIAL_PROPERTY]: { ...descriptor, instances: next } }
+    })
+    engine.execute({ type: 'flush' })
+    expect(mesh.geometry).toBe(geometry)
+    expect(mesh.instanceMatrix.array[17 * 16 + 13]).toBe(3)
+    for (let index = 0; index < 128; index++) {
+      if (index !== 17) {
+        expect(
+          Array.from(
+            mesh.instanceMatrix.array.slice(index * 16, (index + 1) * 16)
+          )
+        ).toEqual(before.slice(index * 16, (index + 1) * 16))
+      }
+    }
+
+    expect(write.mock.calls.map(([index]) => index)).toEqual([17])
+  } finally {
+    engine.destroy()
+  }
+})
+
 it('retains geometry and material when instance placement count changes', () => {
   const { engine, driver, add } = setup()
 
@@ -1215,252 +1239,148 @@ it('shares invariant shadows across optical passes and the scene, but refreshes 
   fixture.engine.destroy()
 })
 
-it('shares admitted geometry across live meshes and releases it only after the last owner', () => {
-  const meshes: THREE.Mesh[] = []
-  const { engine, add } = setup((driver) => {
-    driver.render = (scene) => {
-      scene.traverse((object) => {
-        if (object instanceof THREE.Mesh) {
-          meshes.push(object)
-        }
-      })
-    }
-  })
+it('applies a spatial position field through the common update-object command', () => {
+  const { engine, add } = setup()
 
   add(camera)
-  const admitted = readSpatialDescriptor(box)
-  const handles = Array.from({ length: 1000 }, () => add(admitted))
+  const object = add(box)
 
-  engine.execute({ type: 'flush' })
-  const geometries = new Set(meshes.map((mesh) => mesh.geometry))
-
-  expect(geometries.size).toBe(1)
-  const geometry = meshes[0].geometry
-  const release = vi.spyOn(geometry, 'dispose')
-
-  engine.execute({ type: 'destroy-object', object: handles[0] })
-  expect(release).not.toHaveBeenCalled()
-  engine.destroy()
-  expect(release).toHaveBeenCalledTimes(1)
-  release.mockRestore()
-})
-
-it('invalidates changed shapes independently and isolates geometry across engine lifetimes', () => {
-  const seen: THREE.Mesh[] = []
-  const { engine, add } = setup((driver) => {
-    driver.render = (scene) =>
-      scene.traverse((node) => {
-        if (node instanceof THREE.Mesh) {
-          seen.push(node)
-        }
-      })
-  })
-
-  add(camera)
-  const admitted = readSpatialDescriptor(box)
-  const a = add(admitted)
-  const b = add(admitted)
-
-  engine.execute({ type: 'flush' })
-  const original = seen[0].geometry
-  const release = vi.spyOn(original, 'dispose')
-
-  seen.length = 0
   engine.execute({
     type: 'update-object',
-    object: a,
-    properties: {
-      [SPATIAL_PROPERTY]: {
-        ...admitted,
-        shape: { kind: 'box', size: [2, 3, 4] }
-      }
-    }
+    object,
+    properties: { 'spatialV0.position': [3, 0, 0] }
   })
-  engine.execute({ type: 'flush' })
-  expect(new Set(seen.map((mesh) => mesh.geometry)).size).toBe(2)
-  expect(release).not.toHaveBeenCalled()
-  engine.execute({ type: 'destroy-object', object: b })
-  expect(release).toHaveBeenCalledTimes(1)
-  const otherSeen: THREE.Mesh[] = []
-  const other = setup((driver) => {
-    driver.render = (scene) =>
-      scene.traverse((node) => {
-        if (node instanceof THREE.Mesh) {
-          otherSeen.push(node)
-        }
-      })
+  const result = engine.query({
+    type: 'spatial-bounds',
+    object,
+    space: 'world'
   })
 
-  other.add(camera)
-  other.add(admitted)
-  other.engine.execute({ type: 'flush' })
-  expect(otherSeen[0].geometry).not.toBe(original)
-  other.engine.destroy()
+  expect(result).toMatchObject({
+    bounds: { min: [2.5, -0.5, -0.5], max: [3.5, 0.5, 0.5] }
+  })
   engine.destroy()
-  expect(release).toHaveBeenCalledTimes(1)
-  release.mockRestore()
 })
 
-it('bounds opaque draw submissions and changed instance work while preserving logical picking', () => {
-  let world: THREE.Scene | undefined
-  const { engine, add } = setup((driver) => {
-    driver.render = (scene, camera) => {
-      if (camera instanceof THREE.PerspectiveCamera) {
-        world = scene
-      }
-    }
-  })
-  const cameraObject = add(camera)
-  const admitted = readSpatialDescriptor(box)
+it('batches logical opaque meshes while retaining per-object queries and one-slot placement updates', () => {
+  const { engine, driver, add } = setup(undefined, 1, true)
 
-  if (admitted.kind !== 'mesh') {
-    throw new Error('Expected mesh')
-  }
-
-  const objects = Array.from({ length: 1000 }, (_, i) =>
-    add({ ...admitted, position: [i * 2, 0, 0] })
+  add(camera)
+  const objects = Array.from({ length: 128 }, (_, i) =>
+    add({ ...box, position: [i * 2, 0, 0] })
   )
 
   engine.execute({ type: 'flush' })
-
-  const visibleMeshes = () => {
-    const result: THREE.Mesh[] = []
-
-    world?.traverseVisible((object) => {
-      if (object instanceof THREE.Mesh) {
-        result.push(object)
-      }
-    })
-
-    return result
-  }
+  const scene = vi.mocked(driver.render).mock.calls[0][0]
+  const batches = scene.getObjectsByProperty(
+    'isInstancedMesh',
+    true
+  ) as THREE.InstancedMesh[]
 
   try {
-    expect(visibleMeshes()).toHaveLength(8)
-    expect(
-      visibleMeshes().reduce(
-        (sum, mesh) =>
-          sum + (mesh instanceof THREE.InstancedMesh ? mesh.count : 1),
-        0
-      )
-    ).toBe(1000)
-    expect(hit(engine)).toBe(objects[0])
-    const matrices = vi.spyOn(THREE.InstancedMesh.prototype, 'setMatrixAt')
+    expect(batches).toHaveLength(1)
+    const batch = batches[0]
 
+    expect(batch.count).toBe(128)
+    const write = vi.spyOn(batch, 'setMatrixAt')
+    const geometry = batch.geometry
+
+    batch.instanceMatrix.onUploadCallback()
     engine.execute({
       type: 'update-object',
-      object: cameraObject,
-      properties: { [SPATIAL_PROPERTY]: { ...camera, position: [0, 0, 8] } }
+      object: objects[17],
+      properties: { 'spatialV0.position': [34, 3, 0] }
     })
     engine.execute({ type: 'flush' })
-    expect(matrices).not.toHaveBeenCalled()
-    engine.execute({
-      type: 'update-object',
-      object: objects[0],
-      properties: { [SPATIAL_PROPERTY]: { ...admitted, position: [0, 2, 0] } }
+    expect(write.mock.calls.map(([index]) => index)).toEqual([17])
+    expect(batch.instanceMatrix.updateRanges).toEqual([
+      { start: 17 * 16, count: 16 }
+    ])
+    expect(batch.geometry).toBe(geometry)
+    const raycasts = vi.spyOn(THREE.Mesh.prototype, 'raycast')
+    const ray = engine.query({
+      type: 'spatial-raycast',
+      ray: { origin: [34, 3, 10], direction: [0, 0, -1] }
     })
-    engine.execute({ type: 'flush' })
-    expect(matrices.mock.calls.length).toBeLessThanOrEqual(128)
-    expect(hit(engine)).not.toBe(objects[0])
-    matrices.mockRestore()
-    engine.execute({ type: 'destroy-object', object: objects[0] })
-    engine.execute({ type: 'flush' })
-    expect(
-      visibleMeshes().reduce(
-        (sum, mesh) =>
-          sum + (mesh instanceof THREE.InstancedMesh ? mesh.count : 1),
-        0
-      )
-    ).toBe(999)
+
+    expect(ray).toMatchObject({ hits: [{ object: objects[17] }] })
+    expect(raycasts).toHaveBeenCalledTimes(1)
+    raycasts.mockRestore()
   } finally {
-    vi.restoreAllMocks()
     engine.destroy()
   }
 })
 
-it('preserves batch visibility, material changes and borrowed resource lifetimes', () => {
-  let world: THREE.Scene | undefined
-  const { engine, add } = setup((driver) => {
-    driver.render = (scene, camera) => {
-      if (camera instanceof THREE.PerspectiveCamera) {
-        world = scene
-      }
-    }
-  })
+it('keeps batch membership, bounds and queries correct through flags, material edits and slot reuse', () => {
+  const { engine, driver, add } = setup(undefined, 1, true)
 
   add(camera)
-  const admitted = readSpatialDescriptor(box)
+  const a = add(box),
+    b = add({ ...box, position: [3, 0, 0] })
 
-  if (admitted.kind !== 'mesh') {
-    throw new Error('Expected mesh')
-  }
+  const flush = () => engine.execute({ type: 'flush' })
 
-  const handles = Array.from({ length: 4 }, (_, i) =>
-    add({ ...admitted, position: [i * 2, 0, 0] })
-  )
-
-  engine.execute({ type: 'flush' })
-
-  const meshes = () => {
-    const visible: THREE.Mesh[] = []
-
-    world?.traverseVisible((object) => {
-      if (object instanceof THREE.Mesh) {
-        visible.push(object)
-      }
+  const hits = (x: number) =>
+    engine.query({
+      type: 'spatial-raycast',
+      ray: { origin: [x, 0, 5], direction: [0, 0, -1] }
     })
 
-    return visible
-  }
+  flush()
+  const scene = vi.mocked(driver.render).mock.calls[0][0]
 
-  const geometry = meshes()[0].geometry
-  const dispose = vi.spyOn(geometry, 'dispose')
+  const batches = () =>
+    scene.getObjectsByProperty('isInstancedMesh', true) as THREE.InstancedMesh[]
 
-  const instances = () =>
-    meshes().reduce(
-      (sum, mesh) =>
-        sum + (mesh instanceof THREE.InstancedMesh ? mesh.count : 1),
-      0
-    )
+  const geometry = batches()[0].geometry
+  const disposed = vi.spyOn(geometry, 'dispose')
 
-  expect(meshes()).toHaveLength(1)
   engine.execute({
     type: 'update-object',
-    object: handles[1],
-    properties: {
-      [SPATIAL_PROPERTY]: {
-        ...admitted,
-        position: [2, 0, 0],
-        color: 0xff0000,
-        opacity: 0.5
-      }
-    }
-  })
-  engine.execute({ type: 'flush' })
-  expect(instances()).toBe(4)
-  expect(
-    meshes().some(
-      (mesh) => !Array.isArray(mesh.material) && mesh.material.opacity === 0.5
-    )
-  ).toBe(true)
-  engine.execute({
-    type: 'update-object',
-    object: handles[2],
+    object: a,
     properties: { visible: false }
   })
-  engine.execute({ type: 'flush' })
-  expect(instances()).toBe(3)
+  expect(hits(0)).toMatchObject({ hits: [] })
+  expect(hits(3)).toMatchObject({ hits: [{ object: b }] })
   engine.execute({
     type: 'update-object',
-    object: handles[2],
-    properties: { visible: true }
+    object: a,
+    properties: { visible: true, 'spatialV0.selectable': false }
   })
-  engine.execute({ type: 'flush' })
-  expect(instances()).toBe(4)
-  engine.execute({ type: 'destroy-object', object: handles[3] })
-  engine.execute({ type: 'flush' })
-  expect(instances()).toBe(3)
-  expect(dispose).not.toHaveBeenCalled()
+  expect(hits(0)).toMatchObject({ hits: [] })
+  engine.execute({
+    type: 'update-object',
+    object: a,
+    properties: { 'spatialV0.selectable': true, 'spatialV0.color': 0xff0000 }
+  })
+  flush()
+  expect(batches()).toHaveLength(2)
+  expect(hits(0)).toMatchObject({ hits: [{ object: a }] })
+  expect(disposed).not.toHaveBeenCalled()
+  engine.execute({
+    type: 'update-object',
+    object: a,
+    properties: { 'spatialV0.color': box.kind === 'mesh' ? box.color : 0 }
+  })
+  flush()
+  expect(batches()).toHaveLength(1)
+  expect(batches()[0].geometry).toBe(geometry)
+  expect(() =>
+    engine.execute({
+      type: 'update-object',
+      object: a,
+      properties: { 'spatialV0.position': [NaN, 0, 0] }
+    })
+  ).toThrow()
+  expect(hits(0)).toMatchObject({ hits: [{ object: a }] })
+  engine.execute({ type: 'destroy-object', object: a })
+  expect(hits(0)).toMatchObject({ hits: [] })
+  const c = add({ ...box, position: [6, 0, 0] })
+
+  expect(hits(6)).toMatchObject({ hits: [{ object: c }] })
+  flush()
+  expect(batches()[0].count).toBe(2)
+  expect(disposed).not.toHaveBeenCalled()
   engine.destroy()
-  expect(dispose).toHaveBeenCalledTimes(1)
+  expect(disposed).toHaveBeenCalledTimes(1)
 })

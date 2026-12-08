@@ -52,8 +52,8 @@ export const CameraViews = {
   back: [0, 0, -1],
   right: [1, 0, 0],
   left: [-1, 0, 0],
-  top: [0, 1, 0.00001],
-  bottom: [0, -1, 0.00001],
+  top: [0, 1, 0],
+  bottom: [0, -1, 0],
   perspective: [1, 0.65, 1]
 } as const
 

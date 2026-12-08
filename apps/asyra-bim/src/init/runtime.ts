@@ -1,9 +1,10 @@
+import { createMemberPresentation } from '../render-layers/member-presentation.js'
 import {
   createHierarchyCommands,
   selectedRoots
 } from '../common-apis/hierarchy.js'
 import { componentMember, type ComponentRequest } from '../domain/components.js'
-import { MemberBoundsFields, MemberSpatialFields } from '../domain/member.js'
+import { MemberBoundsFields } from '../domain/member.js'
 import { cameraRay } from '../domain/camera-ray.js'
 import { cameraNavigation } from '../features/camera-navigation.js'
 import { observeDocumentCommits } from '../persistence/commits.js'
@@ -45,27 +46,23 @@ import {
 } from '@asyra/utils'
 import { registerMemberSchema } from './schema.js'
 import { MemberKeys } from '../domain/member.js'
-import { ModelProjection, type ModelRow } from '../derived-state/model.js'
+import { ModelProjection } from '../derived-state/model.js'
 import { createMemberCommands } from '../common-apis/members.js'
 import { createDocumentStorage } from '../persistence/document.js'
 
-export const ViewKeys = Object.freeze({
-  ready: 'model.ready',
-  tool: 'model.active-tool',
-  camera: 'model.camera',
-  selected: 'model.selected',
-  selectedIds: 'model.selected-ids',
-  selectedMembers: 'model.selected-members',
-  hovered: 'model.hovered',
-  status: 'model.status',
-  dirty: 'model.dirty',
-  saved: 'model.saved',
-  saveError: 'model.save-error',
-  direction: 'model.view-direction',
-  selection: 'model-members'
-})
+import { ViewKeys } from './view-keys.js'
+import { ModelUIProjection } from '../derived-state/ui.js'
+export { ViewKeys } from './view-keys.js'
+
 let owner = initialCore,
   active = false
+
+// Scale clipping to the inspected distance from initialization onward.
+const cameraForInspection = (camera: SpatialCamera): SpatialCamera =>
+  readSpatialCamera({
+    ...camera,
+    near: Math.max(1e-8, spatialCameraDistance(camera) * 0.01)
+  })
 
 const empty = (): CoreRawData =>
   ({
@@ -98,35 +95,53 @@ export async function startModel(
 
   const model = new ModelProjection(core),
     bounds = new SpatialBoundsOwner()
-  const initialCamera: SpatialCamera = readSpatialCamera({
-    kind: 'camera',
-    position: [18, 14, 22],
-    target: [0, 2, 0],
-    fov: 40,
-    near: 0.00001,
-    far: 10000
-  })
+  const initialCamera = cameraForInspection(
+    readSpatialCamera({
+      kind: 'camera',
+      position: [18, 14, 22],
+      target: [0, 2, 0],
+      fov: 40,
+      near: 0.00001,
+      far: 10000
+    })
+  )
   let camera = initialCamera
-  const layer = new SpatialLayer()
+  const { render } = core.getPresetDependencies()
 
-  const selectionIds = () => [
+  const invalidate = () => render.requestRender()
+
+  const layer = new SpatialLayer(invalidate)
+  const presentation = createMemberPresentation(model, invalidate)
+
+  const rawSelectionIds = () => [
     ...(core.getSelection(ViewKeys.selection)?.getSelectedIds() ?? [])
   ]
 
-  const feedback = createSelectionFeedback(core, model, () => ({
-    ids: selectionIds(),
-    hover: core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
-  }))
+  const selectionIds = () =>
+    rawSelectionIds().filter(
+      (id) =>
+        model.hierarchy.rows.has(id) && id !== core.getCurrentWorkspaceId()
+    )
+
+  const feedback = createSelectionFeedback(
+    core,
+    model,
+    () => ({
+      ids: selectionIds(),
+      hover: core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
+    }),
+    invalidate
+  )
   let anchor: string | null = null
 
   const submitCamera = () => {
-    layer.submitCamera(camera)
+    camera = cameraForInspection(camera)
     core.setUIProperty(ViewKeys.camera, camera)
-    feedback.refresh(false)
   }
 
   let starting: Promise<void> | undefined
   let documents: ReturnType<typeof createDocumentStorage> | undefined
+  let ui: ModelUIProjection | undefined
   let loading = false
 
   const autosave = () => {
@@ -158,6 +173,8 @@ export async function startModel(
       await starting?.catch(() => undefined)
       await documents?.settled()
       core.unregisterRenderLayer(layer.registration.name)
+      core.unregisterRenderLayer(presentation.registration.name)
+      presentation.dispose()
       feedback.dispose()
       layer.dispose()
       bounds.dispose()
@@ -204,62 +221,30 @@ export async function startModel(
     core.defineUIProperty(ViewKeys.saved, { defaultValue: false })
     core.defineUIProperty(ViewKeys.saveError, { defaultValue: '' })
     core.defineUIProperty(ViewKeys.direction, { defaultValue: 'perspective' })
-    applyPreset(core, { profile: PresetProfiles['3D'], defaults: [] })
+    releases.push(
+      core.onUIPropertyChange(ViewKeys.camera, (value) => {
+        camera = readSpatialCamera(value)
+        layer.submitCamera(camera)
+        feedback.refresh(false)
+      })
+    )
+    ui = new ModelUIProjection(core, model)
+    releases.push(() => ui?.dispose())
+    applyPreset(core, {
+      profile: PresetProfiles['3D'],
+      defaults: [],
+      spatial: { batchMeshes: true }
+    })
     model.connect()
     core.registerRenderLayer(layer.registration)
+    core.registerRenderLayer(presentation.registration)
     core.registerRenderLayer(feedback.registration)
-
-    // Presentation order is independent of canonical hierarchy and selection order.
-    const presentationOrder = (rows: ModelRow[]) =>
-      rows.sort((a, b) => {
-        const color = a.member.fill.color.localeCompare(b.member.fill.color)
-
-        if (color) {
-          return color
-        }
-
-        const opacity = a.member.fill.opacity - b.member.fill.opacity
-
-        if (opacity) {
-          return opacity
-        }
-
-        if (a.geometryKey < b.geometryKey) {
-          return -1
-        }
-
-        if (a.geometryKey > b.geometryKey) {
-          return 1
-        }
-
-        return 0
-      })
 
     const projectFlags = (
       _ids: readonly string[],
       _structure: boolean,
       flags: readonly string[] = []
     ) => {
-      layer.updateMeshes(
-        flags.flatMap((id) => {
-          const row = model.rows.get(id)
-
-          return row
-            ? [
-                {
-                  id,
-                  elementId: id,
-                  descriptor: {
-                    ...row.descriptor,
-                    selectable: !model.hierarchy.isLocked(id)
-                  },
-                  visible: model.hierarchy.isVisible(id)
-                }
-              ]
-            : []
-        }),
-        []
-      )
       if (flags.length) {
         feedback.refresh()
       }
@@ -268,26 +253,12 @@ export async function startModel(
     model.hierarchy.listeners.add(projectFlags)
     releases.push(() => model.hierarchy.listeners.delete(projectFlags))
 
-    const submit = () =>
-      layer.submit({
-        camera,
-        meshes: presentationOrder([...model.rows.values()]).map((row) => ({
-          id: row.id,
-          elementId: row.id,
-          descriptor: {
-            ...row.descriptor,
-            selectable: !model.hierarchy.isLocked(row.id)
-          },
-          visible: model.hierarchy.isVisible(row.id)
-        }))
-      })
-
     const selectMany = (ids: readonly string[]) => {
       const accepted = [...new Set(ids)].filter(
         (id) =>
           model.hierarchy.rows.has(id) && id !== core.getCurrentWorkspaceId()
       )
-      const previous = selectionIds()
+      const previous = rawSelectionIds()
 
       if (
         accepted.length === previous.length &&
@@ -312,11 +283,14 @@ export async function startModel(
     }
 
     const hierarchySelectionChanged = (
-      _ids: readonly string[],
+      ids: readonly string[],
       structure: boolean
     ) => {
-      if (structure) {
-        selectMany(selectionIds())
+      if (!structure || !rawSelectionIds().some((id) => ids.includes(id))) {
+        return
+      }
+
+      if (!syncSelection()) {
         projectSelectedMembers()
         feedback.refresh()
       }
@@ -335,13 +309,15 @@ export async function startModel(
         ids.length === previous.length &&
         ids.every((id, i) => id === previous[i])
       ) {
-        return
+        return false
       }
 
       projectSelectedMembers()
       core.setUIProperty(ViewKeys.selected, ids.length === 1 ? ids[0] : null)
       core.setUIProperty(ViewKeys.selectedIds, ids)
       feedback.refresh()
+
+      return true
     }
 
     core.registerDataChannelObserver({
@@ -377,36 +353,7 @@ export async function startModel(
     }
 
     model.listeners.add((ids, membership, fields) => {
-      const spatialIds = ids.filter(
-        (id) =>
-          !model.rows.has(id) ||
-          MemberSpatialFields.some((key) =>
-            fields
-              .get(id)
-              ?.has(key as keyof import('../domain/member.js').Member)
-          )
-      )
-
-      layer.updateMeshes(
-        presentationOrder(
-          spatialIds.flatMap((id) => {
-            const row = model.rows.get(id)
-
-            return row ? [row] : []
-          })
-        ).map((row) => ({
-          id: row.id,
-          elementId: row.id,
-          descriptor: {
-            ...row.descriptor,
-            selectable: !model.hierarchy.isLocked(row.id)
-          },
-          visible: model.hierarchy.isVisible(row.id)
-        })),
-        ids.filter((id) => !model.rows.has(id))
-      )
       if (membership) {
-        selectMany(selectionIds())
         syncSelection()
       }
 
@@ -496,7 +443,7 @@ export async function startModel(
       const { width, height } = size()
 
       camera = fitSpatialCameraBounds(
-        camera,
+        { ...camera, near: 1e-8 },
         bounds.measure(rows.map((row) => row.descriptor)),
         width,
         height,
@@ -772,7 +719,7 @@ export async function startModel(
 
           camera = readSpatialCamera({
             ...camera,
-            up: [0, 1, 0],
+            up: Math.abs(axis[1]) === 1 ? [0, 0, -axis[1]] : [0, 1, 0],
             position: axis.map(
               (v, i) => camera.target[i] + (v / length) * distance
             )
@@ -796,7 +743,7 @@ export async function startModel(
 
       load: async () => empty()
     })
-    submit()
+    layer.submitCamera(camera)
     starting = core.start(host, {
       ...size(),
       backgroundColor: 0xe6ecec,
@@ -834,6 +781,7 @@ export async function startModel(
     return {
       core,
       model,
+      ui,
       actions: feature.api,
       dispose,
 

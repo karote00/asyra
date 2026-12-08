@@ -1,0 +1,21 @@
+export const ViewKeys = Object.freeze({
+  ready: 'model.ready',
+  tool: 'model.active-tool',
+  camera: 'model.camera',
+  selected: 'model.selected',
+  selectedIds: 'model.selected-ids',
+  selectedMembers: 'model.selected-members',
+  hovered: 'model.hovered',
+  status: 'model.status',
+  dirty: 'model.dirty',
+  saved: 'model.saved',
+  saveError: 'model.save-error',
+  direction: 'model.view-direction',
+  selection: 'model-members',
+  tree: 'model.tree',
+  memberCount: 'model.member-count',
+  inspectorLayout: 'model.inspector-layout',
+  inspectorLocked: 'model.inspector-locked',
+  inspectorFill: 'model.inspector-fill',
+  inspectorFields: 'model.inspector-fields'
+})

@@ -47,6 +47,36 @@ function basis(camera: SpatialCamera) {
   return { back, right, up: cross(back, right) }
 }
 
+/** Interpolate roll in the current view plane without a zero-vector half turn. */
+export function interpolateSpatialCameraUp(
+  current: SpatialCamera,
+  target: SpatialCamera,
+  position: Vector,
+  focus: Vector,
+  fraction: number
+): Vector {
+  const back = normalize(sub(position, focus))
+
+  const projectUp = (camera: SpatialCamera): Vector => {
+    const frame = basis(camera)
+    const projected = sub(frame.up, scale(back, dot(frame.up, back)))
+
+    if (Math.hypot(...projected) > 1e-10) {
+      return normalize(projected)
+    }
+
+    return normalize(cross(back, frame.right))
+  }
+
+  const from = projectUp(current),
+    to = projectUp(target)
+  const angle = Math.atan2(dot(back, cross(from, to)), dot(from, to)) * fraction
+
+  return normalize(
+    add(scale(from, Math.cos(angle)), scale(cross(back, from), Math.sin(angle)))
+  )
+}
+
 export function spatialCameraDistance(camera: SpatialCamera): number {
   camera = readSpatialCamera(camera)
 
@@ -125,84 +155,85 @@ function rotate(
   camera: SpatialCamera,
   yaw: number,
   polar: number,
-  limits: SpatialPolarLimits,
+  limits: SpatialPolarLimits | undefined,
   orbit: boolean
 ): SpatialCamera {
   camera = readSpatialCamera(camera)
-  finite(yaw, polar, limits.minPolar, limits.maxPolar)
-  if (
-    limits.minPolar <= 0 ||
-    limits.maxPolar >= Math.PI ||
-    limits.minPolar > limits.maxPolar
-  ) {
-    throw new Error('Invalid polar limits')
-  }
-
-  const offset = orbit
-    ? sub(camera.position, camera.target)
-    : sub(camera.target, camera.position)
+  finite(yaw, polar)
+  const b = basis(camera)
+  const pivot = orbit ? camera.target : camera.position
+  const offset = sub(orbit ? camera.position : camera.target, pivot)
   const radius = Math.hypot(...offset)
-  const theta = Math.atan2(offset[0], offset[2]) + yaw
-  const phi = Math.max(
-    limits.minPolar,
-    Math.min(
-      limits.maxPolar,
-      Math.acos(Math.max(-1, Math.min(1, offset[1] / radius))) + polar
+  let result: Vector
+  let up: Vector
+
+  if (limits) {
+    finite(limits.minPolar, limits.maxPolar)
+    if (
+      limits.minPolar < 0 ||
+      limits.maxPolar > Math.PI ||
+      limits.minPolar > limits.maxPolar
+    ) {
+      throw new Error('Invalid polar limits')
+    }
+
+    const azimuthAxis = scale(b.right, orbit ? 1 : -1)
+    const theta =
+      (Math.hypot(offset[0], offset[2]) < radius * 1e-10
+        ? Math.atan2(-azimuthAxis[2], azimuthAxis[0])
+        : Math.atan2(offset[0], offset[2])) + yaw
+    const phi = Math.max(
+      limits.minPolar,
+      Math.min(
+        limits.maxPolar,
+        Math.acos(Math.max(-1, Math.min(1, offset[1] / radius))) + polar
+      )
     )
-  )
-  const result = add(orbit ? camera.target : camera.position, [
-    radius * Math.sin(phi) * Math.sin(theta),
-    radius * Math.cos(phi),
-    radius * Math.sin(phi) * Math.cos(theta)
-  ])
+
+    result = [
+      radius * Math.sin(phi) * Math.sin(theta),
+      radius * Math.cos(phi),
+      radius * Math.sin(phi) * Math.cos(theta)
+    ]
+    up = cross(normalize(result), [Math.cos(theta), 0, -Math.sin(theta)])
+  } else {
+    const turn = (v: Vector, axis: Vector, angle: number): Vector => {
+      const c = Math.cos(angle),
+        s = Math.sin(angle)
+
+      return add(
+        add(scale(v, c), scale(cross(axis, v), s)),
+        scale(axis, dot(axis, v) * (1 - c))
+      )
+    }
+
+    const right = turn(b.right, [0, 1, 0], yaw)
+
+    result = turn(turn(offset, [0, 1, 0], yaw), right, polar)
+    up = normalize(turn(turn(b.up, [0, 1, 0], yaw), right, polar))
+  }
 
   return readSpatialCamera({
     ...camera,
-    ...(orbit ? { position: result } : { target: result })
+    up,
+    ...(orbit
+      ? { position: add(pivot, result) }
+      : { target: add(pivot, result) })
   })
 }
 
-/** Omit limits for continuous local-frame orbit, including both world poles. */
-export function orbitSpatialCamera(
+export const orbitSpatialCamera = (
   camera: SpatialCamera,
   yaw: number,
   polar: number,
   limits?: SpatialPolarLimits
-): SpatialCamera {
-  if (limits) {
-    return rotate(camera, yaw, polar, limits, true)
-  }
-
-  camera = readSpatialCamera(camera)
-  finite(yaw, polar)
-  const frame = basis(camera)
-
-  const turn = (v: Vector, axis: Vector, angle: number): Vector => {
-    const c = Math.cos(angle),
-      s = Math.sin(angle)
-
-    return add(
-      add(scale(v, c), scale(cross(axis, v), s)),
-      scale(axis, dot(axis, v) * (1 - c))
-    )
-  }
-
-  const right = turn(frame.right, [0, 1, 0], yaw)
-  const back = normalize(turn(turn(frame.back, [0, 1, 0], yaw), right, polar))
-  const up = normalize(cross(back, normalize(right)))
-
-  return readSpatialCamera({
-    ...camera,
-    position: add(camera.target, scale(back, spatialCameraDistance(camera))),
-    up
-  })
-}
+) => rotate(camera, yaw, polar, limits, true)
 
 export const lookSpatialCamera = (
   camera: SpatialCamera,
   yaw: number,
   polar: number,
-  limits: SpatialPolarLimits
+  limits?: SpatialPolarLimits
 ) => rotate(camera, yaw, polar, limits, false)
 
 export function zoomSpatialCamera(

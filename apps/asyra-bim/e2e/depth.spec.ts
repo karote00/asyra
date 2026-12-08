@@ -255,3 +255,143 @@ test.describe('recorded underside inspection', () => {
     })
   })
 })
+
+test('focusing a millimetre member discards the previous large-scene near distance', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  const result = await page.evaluate(() => {
+    const r = window.modelStudio
+    const common = {
+      role: 'fastener',
+      deformation: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] as const,
+      position: [0, 0, 0] as const,
+      rotation: [0, 0, 0, 1] as const,
+      fill: { kind: 'solid' as const, color: '#123456', opacity: 1 }
+    }
+    const ids = r.actions.add([
+      {
+        ...common,
+        name: 'Large context',
+        geometry: {
+          kind: 'prism',
+          width: 1000,
+          depth: 1000,
+          height: 500,
+          topWidth: 1000,
+          topDepth: 1000
+        }
+      },
+      {
+        ...common,
+        name: 'Small fastener',
+        position: [0, 600, 0],
+        geometry: {
+          kind: 'round',
+          radius: 0.001,
+          topRadius: 0.001,
+          height: 0.004,
+          tolerance: 0.00001
+        }
+      }
+    ])
+
+    r.actions.fit()
+    const large = r.getCamera()
+
+    r.actions.fit(ids[1])
+    const focused = r.getCamera()
+
+    r.actions.zoom(0.8)
+
+    return { large, focused, close: r.getCamera() }
+  })
+
+  const distance = (camera: typeof result.large) =>
+    Math.hypot(...camera.position.map((v, i) => v - camera.target[i]))
+
+  expect(distance(result.large)).toBeGreaterThan(1000)
+  expect(distance(result.focused)).toBeLessThan(0.05)
+  expect(result.focused.near).toBeLessThan(0.0001)
+  expect(distance(result.close)).toBeLessThan(distance(result.focused))
+})
+
+test('the initial camera preserves surface occlusion before any navigation action', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  const pixels = await page.evaluate(async () => {
+    const r = window.modelStudio
+
+    const panel = (z: number, color: string) => ({
+      name: 'Panel',
+      role: 'panel',
+      deformation: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] as const,
+      position: [0, 0, z] as const,
+      rotation: [0, 0, 0, 1] as const,
+      geometry: {
+        kind: 'prism' as const,
+        width: 4,
+        depth: 0.01,
+        height: 4,
+        topWidth: 4,
+        topDepth: 0.01
+      },
+      fill: { kind: 'solid' as const, color, opacity: 1 }
+    })
+
+    r.actions.add([panel(0.02, '#0000ff'), panel(0, '#ff0000')])
+
+    return new Promise<number[][]>((resolve, reject) => {
+      const release = r.core.subscribeToFrameComplete(() => {
+        release()
+        const canvas =
+          document.querySelector<HTMLCanvasElement>('#viewport canvas')
+        const gl = canvas?.getContext('webgl2')
+
+        if (!canvas || !gl) {
+          reject(new Error('Missing surface projection'))
+
+          return
+        }
+
+        const values: number[][] = []
+
+        for (const x of [-1, 0, 1]) {
+          for (const y of [1, 2, 3]) {
+            const point = r.core.projectSpatialPoint([x, y, 0.025]).point
+
+            if (!point) {
+              throw new Error('Missing surface projection')
+            }
+
+            const value = new Uint8Array(4)
+
+            gl.readPixels(
+              Math.round((point.x * canvas.width) / canvas.clientWidth),
+              Math.round(
+                canvas.height - (point.y * canvas.height) / canvas.clientHeight
+              ),
+              1,
+              1,
+              gl.RGBA,
+              gl.UNSIGNED_BYTE,
+              value
+            )
+            values.push([...value])
+          }
+        }
+
+        resolve(values)
+      })
+
+      r.core.getPresetDependencies().render.requestRender()
+    })
+  })
+
+  for (const pixel of pixels) {
+    expect(pixel[2], JSON.stringify(pixels)).toBeGreaterThan(pixel[0] + 100)
+  }
+})

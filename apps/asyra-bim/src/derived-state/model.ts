@@ -1,6 +1,6 @@
 import { MemberBoundsFields, MemberSpatialFields } from '../domain/member.js'
 import { HierarchyProjection } from './hierarchy.js'
-import type { Core } from '@asyra/core'
+import { EventTypes, subscribeToEventBatches, type Core } from '@asyra/core'
 import {
   SharedDataChannelNames,
   SCENE_TREE_ACTIONS,
@@ -54,7 +54,9 @@ export class ModelProjection {
 
   notifications = 0
 
-  private releaseScene: (() => void) | undefined
+  private connected = false
+
+  private sceneSubscription?: ReturnType<typeof subscribeToEventBatches>
 
   private disposed = false
 
@@ -253,15 +255,51 @@ export class ModelProjection {
   }
 
   connect(): void {
+    if (this.connected || this.disposed) {
+      throw new Error('Model projection is already connected or disposed')
+    }
+
     this.core.registerDataChannelObserver<PropsChange>({
       name: 'model.properties',
       channel: SharedDataChannelNames.PROPS,
 
-      onBatch: (changes) => this.applyPropertyChanges(changes)
+      onBatch: (changes) => {
+        if (!this.disposed) {
+          this.applyPropertyChanges(changes)
+        }
+      }
     })
-    this.releaseScene = this.core.subscribeToAppliedSceneChanges((changes) =>
-      this.applySceneChanges(changes)
-    )
+    const { projectionOwner } = this.core.getPresetDependencies().sceneTree
+
+    this.sceneSubscription = subscribeToEventBatches((events) => {
+      if (this.disposed) {
+        return
+      }
+
+      const changes = events.flatMap((event) => {
+        if (event.type !== EventTypes.SCENE_TREE_CHANGED) {
+          return []
+        }
+
+        const payload = (
+          event as {
+            payload: {
+              projectionOwner: symbol
+              changes: readonly SceneTreeChange[]
+            }
+          }
+        ).payload
+
+        return payload.projectionOwner === projectionOwner
+          ? payload.changes
+          : []
+      })
+
+      if (changes.length) {
+        this.applySceneChanges(changes)
+      }
+    })
+    this.connected = true
   }
 
   applyPropertyChanges(changes: readonly PropsChange[]): void {
@@ -345,8 +383,13 @@ export class ModelProjection {
 
   dispose(): void {
     this.disposed = true
-    this.releaseScene?.()
-    this.releaseScene = undefined
+    if (this.connected) {
+      this.sceneSubscription?.unsubscribe()
+      this.sceneSubscription = undefined
+      this.core.unregisterDataChannelObserver('model.properties')
+      this.connected = false
+    }
+
     this.hierarchy.dispose()
     this.bounds.dispose()
     this.preparation.dispose()

@@ -298,11 +298,11 @@ Deterministic gates from M1:
 - Repeated open/close releases subscriptions, workers and graphics resources;
   measured retained memory must not grow monotonically across fixed cycles.
 
-Task 1 fixes a reproducible timing budget before implementation. Proposed initial
-benchmarks are p95 input-to-preview within 100 ms and p95 navigation frame time
-within 33 ms for the declared 10,000-component fixture on a recorded reference
-machine. These are planning targets, not measured guarantees. Cold load, save,
-reopen, dependency-heavy edits and memory receive their own measured budgets.
+Task 28 supersedes the initial 10,000-component, 100 ms input-preview and 33 ms
+navigation proposals. The user requires sustained 60 FPS, using Asyra Design as
+the reference. Existing lower timing guards are diagnostic only, not acceptance.
+Cold load, save, reopen, dependency-heavy edits and memory remain separately
+reported; none substitutes for continuous interaction acceptance.
 
 Profile before selecting caches, workers, LOD, culling or instancing. Any retained
 artifact declares semantic dependencies, bounds, invalidation and disposal.
@@ -1713,13 +1713,13 @@ is pending. The complete contract and bounded A-D sequence are in
 
 Planning self-review corrected three implementation hazards before coding:
 (1) projecting onto the view plane and then discarding world Y causes anchor
- drift; the entire operation must remain in the frozen frame;
+drift; the entire operation must remain in the frozen frame;
 (2) one-radius geometry and TRS cannot represent arbitrary nonuniform view-basis
- deformation; an App canonical affine field and shared prepared solid are needed;
+deformation; an App canonical affine field and shared prepared solid are needed;
 (3) scaling a cached coarse circle can violate world-space error tolerance;
- preparation must account for deformation amplification without touching other
- members. Pure and screen-space oracles precede implementation; modifier rules
- are injected into the same owner, not additional interaction branches.
+preparation must account for deformation amplification without touching other
+members. Pure and screen-space oracles precede implementation; modifier rules
+are injected into the same owner, not additional interaction branches.
 
 This turn is authorized to implement after self-review. Start with failing
 rule/representation cases, then the exact schema/preparation owner, then the
@@ -1814,6 +1814,7 @@ No Framework change, dependency, landmark rewrite, conversion tool, deployment,
 remote operation, or whole-roadmap closeout.
 
 Reviewed flow:
+
 1. Geometry catalog provides Box and Cylinder defaults (generic roles), unique
    tool IDs and keys. Keep the proven seed/click/drag/cancel lifecycle unchanged.
 2. Component catalog provides Column, Beam, rectangular Slab, straight Wall and
@@ -1920,7 +1921,6 @@ not select, start a drag, or invoke row double-click framing. Retain standard
 Left/Right keyboard disclosure and Enter/Space selection. Prove the current row
 click regression first, then run focused tree tests, types, lint and build. No
 Framework changes, whole-App tests, CI monitoring or remote operations.
-
 
 Task 16 outcome: both new browser regressions failed before the correction;
 all seven disclosure/tree-pointer cases now pass. Scoped lint, App typecheck/build
@@ -2113,7 +2113,6 @@ naming passed in this session; they prove only the disclosure/tree-pointer slice
 No new all-behavior, visual, performance or CI pass is claimed. Findings remain
 open; this assessment did not implement them or modify the Framework/Skill.
 
-
 ### Task 18 - Complete the assessed editor behavior routes
 
 User authorization: repair Task 17 findings, including the element panel data
@@ -2143,7 +2142,6 @@ providers/scene-tree.ts per-ID identity subscription. No React memo or
 whole-document prop comparisons. The projection owner already allows UI and
 hierarchy projection changes; no new Framework owner is required.
 
-
 Projection slice result: the new tests first failed on rename and insertion
 replacing mounted controls; camera/pose isolation already passed. Six existing
 hierarchy/publication unit cases pass and retain unrelated row references.
@@ -2159,7 +2157,6 @@ canonical group identity, visible group ranges and retained disclosure behavior.
 This intentionally supersedes Task 16's descendant-selection representation,
 while preserving its pointer disclosure separation and existing leaf semantics.
 
-
 Command continuation: Group/Ungroup, root-preserving Duplicate and subtree
 Delete route through the registered Feature and transactional hierarchy APIs.
 Group creation requires a common parent; duplicate batches members per parent
@@ -2170,7 +2167,6 @@ rejects geometry writes, inherited hidden state removes presentation/picking.
 Tree controls stop row pointer propagation and do not start hierarchy drag.
 F2 starts a local name draft; Enter/blur commits and Escape cancels. Required
 regressions cover history, reloading and rejected locked writes.
-
 
 Inspector continuation: common fields apply to the current resolved member
 selection, preserving mixed values and one batch transaction. Shared Input owns
@@ -2193,7 +2189,6 @@ type checking and diff checks pass. This is not whole-Task-18 closure: session
 ownership, remaining structured Inspector fields, command/help consistency and
 the remaining accessibility/theme review still need their bounded implementation
 and validation. No CI monitoring or additional push was performed at this checkpoint.
-
 
 Task 18 closeout scope (2026-12-08): the assessed App editor routes now retain
 canonical group identities; provide root-aware hierarchy commands, rename and
@@ -2230,7 +2225,6 @@ Visual review uses the App-owned `http://127.0.0.1:5186` origin at 390, 1024 and
 pixels, including shared Fill and component dialogs. Source artifacts remain under
 App test-results and the task's ignored log directory. This closes Task 18 only;
 it does not close unrelated whole-plan Inspector criteria or authorize merging.
-
 
 Task 18 final result: 90 scoped browser cases passed, followed by seven direct
 creation/hierarchy/layout rechecks after the lazy workspace lookup correction.
@@ -2299,3 +2293,1058 @@ bundle/docs, naming, lint and source-integration checks passed; detailed evidenc
 and the installer skip remain in developer-agent/support-evidence.md. The final
 package/App-runtime diff from b0e233088 is empty. No Framework edits, remote
 operation, host installation or independent agent trial occurred.
+
+### Task 22 - Restore pre-BIM Framework and diagnose the current App
+
+User-directed rollback on 2026-12-08 supersedes Task 21's no-package-mutation
+boundary only for exact restoration. Restore all 20 package paths changed between
+main 81be48603bf85b158dddb890b482c1e2dfbf7d38 and BIM 4838211c7; remove only
+package files introduced by those commits. Preserve all current App changes.
+Restore the corresponding Core/Render/Preset contract documentation and refresh
+its generated public/bundled descriptions so removed APIs are not advertised.
+Do not substitute new Framework implementations or repair the App in this task.
+Rebuild affected package declarations/outputs to avoid testing stale compiled
+code. Check App typing, selected existing behavior tests and startup; classify
+failures against Design's existing changes/observation flow and report remaining
+blocked checks. Runtime failure after rollback is diagnostic evidence, not proof
+that the removed Framework extension was necessary. Record findings in the
+existing review. No push, merge, host changes or unrelated repairs are authorized.
+
+Task 22 rollback and bounded diagnosis complete. All package source/test changes
+match the pre-BIM baseline; corresponding package docs and generated references
+are synchronized. App files remain unchanged. Four fresh package builds, 39
+Preset subscription tests and eight BIM projection tests pass. BIM typing fails
+on removed APIs; a fresh browser confirms startup is blocked at
+`subscribeToAppliedSceneChanges`. Focused camera/feedback tests yield five passes
+and one existing App mock mismatch (`readBounds`). Interaction, visual quality
+and end-to-end performance remain unverified. The isolated diagnostic server was
+stopped. Findings and limits are in reviews/framework-changes.md. No subsequent
+repair, commit, push or merge was performed; the rollback remains reviewable in
+the working tree for the user's next architecture decision.
+
+### Task 23 - Repair BIM against the restored public Framework
+
+Use the project candidate Asyra Skill 0.1.28. Preserve Task 22's exact package
+rollback. Scope: BIM applied-data projection, registered render output, direct
+consumers/tests and this App's existing spec/flow. Preserve canonical schemas,
+landmark data, UI layout, commands, history and storage policies. No Framework,
+Preset, dependency upgrades, remote operations or provider forks are authorized.
+
+First establish formal normal-caller failures. Reuse Core-owned channel observers
+and owner-filtered local Scene Tree event batches for member/hierarchy delivery,
+plus existing Render objects/scheduler for
+changed output. Install and retire each projection at its runtime lifetime. Keep
+field detail, retained topology and unchanged row identity; no whole-model
+submission per edit, redraw counters or tool-specific render dispatch. Load may
+initialize the full projection. Verify immediate edits, rollback, replay, flags,
+load and disposal, then browser startup and direct editing/feedback consumers.
+
+The projection Inspector step owns this correction. Before each slice, review
+its producer/consumer contracts. Existing canonical commands remain the write
+owner; ModelProjection reads admitted affected values; presentation observes it.
+Free orbit, resolution and GPU/provider behavior remain accepted product
+requirements but may be blocked by restored capabilities. Prove and report such
+limits separately; do not silently clamp orbit or copy provider internals into
+the App. Focused tests, App typing/lint/build where feasible, browser tests and
+an unchanged-package diff establish the bounded result, not whole-plan closure.
+
+Task 23 App projection correction is implemented and bounded validation is
+complete, but the task/plan is not closed. The user also requested listing 3D
+Preset problems: inspect only current camera, query synchronization, screen
+painting and mesh-update paths consumed by BIM; preserve the no-package-edit
+boundary. Public App boundary regressions may demonstrate defects without
+changing the provider. No unrelated Preset audit is implied.
+
+The repaired App passes 33 scoped unit tests and 47 browser cases. Three workload
+checks preserve changed-row work, topology and one final save. Provider boundary
+regressions remain red for repeated screen paths (2 become 3; 12 become 78).
+Free orbit and the frame budget remain red; the sampled movement trace localizes
+88.4% under provider synchronization. Typing still exposes the missing camera
+contract. See reviews/framework-changes.md for evidence, capability/defect
+classification and limits. Do not reintroduce Framework APIs or claim closure.
+No commit, push or merge occurred. The next decision belongs to the user after
+reviewing these concrete Preset/Framework findings.
+
+### Task 24 - Correct spatial synchronization and screen paint lifetime
+
+The user explicitly authorizes these two Preset fixes on 2026-12-08. This
+supersedes the no-Preset-edit boundary only for the existing ThreeEngine
+projection/synchronization owner, graphics path lifetime, and direct matrix-owner
+consumers, tests and contract documentation. Preserve all preceding rollback and
+App changes. No camera capability, resolution, batching, geometry-sharing,
+Framework facade, dependency, unrelated refactor, push or merge is authorized.
+
+Owner execution: the existing renderer Inspector route consumes admitted engine
+commands, synchronizes retained visual state, then serves queries/paint. Record
+pose/material/camera changes at acceptance. Reuse synchronized hierarchy and
+matrices until their actual inputs change; structural changes may reconcile the
+composition once, but repeated queries and camera/pose updates must not reparent
+unchanged objects. Visibility propagates through its affected logical subtree.
+The engine owns matrix synchronization; downstream drawing/capture must respect
+that ownership. Disposal retires pending work; rejected mutations retain prior
+valid output. Existing query/picking/order/instance/optics contracts remain.
+
+Screen graphics consumes completed independent paths, preserves immediate
+fill/stroke pairing in either order, retains the pen endpoint for continuation,
+and releases generated geometry/materials on clear/error/disposal. Public draw
+operations and overlay calls remain unchanged.
+
+Before production edits, reproduce the paint failure and add deterministic
+projection work-count regressions against current source. Verify unchanged
+queries, camera-only and one-member edits, material-only changes, resize,
+hierarchy/visibility/order, detach/re-attach, invalid camera state and retirement.
+Use existing package query/engine/optics tests plus narrow new paint tests.
+Then rebuild Preset, rerun BIM's public-boundary and affected interaction/workload
+checks, inspect selection feedback screenshots, and run affected lint/type/naming
+checks. Record before/after work and performance limits without claiming whole
+BIM closure: free orbit and its current App typing mismatch remain excluded.
+
+Task 24's two authorized defects are corrected and the scoped acceptance checks
+pass: 89 Preset tests, Preset build, 15 BIM projection/render unit tests and 21
+browser cases. Before/after normal-caller profiling removes the repeated-sync
+hotspot (88.4% to 0.01% sampled time); live feedback emits exactly 12 lines per
+box. Selection/hover screenshots were inspected. Overall frame time, surface
+artifacts, camera freedom and App camera typing are not closed by this task.
+See reviews/framework-changes.md for evidence and remaining limits. The local
+5186 service uses the corrected built provider; no push or merge occurred.
+
+### Task 25 - Navigation capability and bounded presentation repairs
+
+The user authorizes sequential work: (1) free camera rotation by default with
+explicit optional polar limits, (2) investigate the current flicker against actual
+geometry and clipping, (3) finish BIM UI Context projections and field-scoped
+render delivery before considering further canvas performance work, (4) forward
+requested rendering resolution. Recheck each current owner before its slice;
+earlier fixes may remove a later symptom. Preserve all prior uncommitted work.
+No push, merge, dependency changes, automatic batching, Core facade expansion,
+or global depth-buffer policy is authorized. Flicker diagnosis may identify a
+bounded App geometry/clipping correction; provider depth changes require evidence
+and a separate decision. No LoD substitution for depth correctness.
+
+Names and lifetime: optional camera `up` belongs to the public spatial descriptor,
+not persisted BIM data. Existing polar-limit names remain; omission selects free
+rotation. UI properties belong to the existing ViewKeys registry and runtime
+lifetime, with source subscriptions retired before Core. Existing model fields,
+selection authority, history, storage and UI layout remain unchanged.
+
+Renderer step: admitted position/target/up -> pure camera math -> retained camera
+projection -> provider matrix -> queries/draw. Default-up descriptors retain
+upright semantics; explicit up supports poles and inverted views. App owns input
+sensitivity and chosen restrictions. Test pole crossing, repeated rotations,
+optional limits including a horizontal floor, frame/pan/ray consistency,
+invalid state, orientation-only updates and existing consumers.
+
+Projection step: canonical field/selection/hierarchy detail -> scoped derived
+UI values -> UI Context -> dependent controls/rows. Retain initial snapshots and
+unchanged row identities. No geometry reads for position-independent UI; no
+whole-member canonical writes or full-document resubmission for a position edit.
+Measure actual producer reads/aggregations, payload fields and consumer updates
+at representative sizes, including rollback/replay/removal/replacement. Use
+Design's property and tree data paths as the reference, adapting BIM semantics.
+
+Resolution step: Core RenderOptions -> RenderAdapter -> Render init -> provider.
+Prove the currently lost parameter first; preserve default resolution and reject
+invalid explicit input before initializing the engine. No App provider bypass.
+
+Each bug uses a permanent failing regression first. Run scoped package/App tests,
+build/type/lint/naming checks and actual camera/UI browser cases on rebuilt
+packages. Inspect scoped screenshots; profile UI separately from GPU/software
+raster work. Existing excluded renderer criteria remain open unless proven by
+this task. Do not claim whole BIM or hardware frame-budget closure.
+
+The user's additional diagonal-aliasing clue is included as a separate bounded
+sampling check: inspect actual context antialiasing, sample count, pixel ratio and
+isolated thin-silhouette coverage over camera movement/zoom. Keep separated-face
+occlusion tests distinct. This diagnosis does not authorize changing geometry,
+LoD, global depth mode or adding a temporal-AA implementation without evidence.
+
+Task 25 scoped results: camera defaults/limits, orientation-only presentation,
+resolution forwarding and UI projection regressions pass. The initial and moved
+camera share the App clipping policy; the final 13 depth/document/sampling cases
+pass, including millimetre focus after large-scene framing. UI row reads for one
+selected position edit are 4 at both 40 and 160 selected members (previously
+125/485). The live sampling test reports 4 samples and a 2x backing buffer; this
+is not proof of temporal aliasing elimination. Fine underside edge speckles and
+overall frame budgets remain outside the closed slice. See the Task 25 section
+of `../reviews/framework-changes.md` for exact evidence and remaining limits.
+No remote operation was performed.
+
+### Task 26 - Residual surface and thin-silhouette sampling
+
+Continue Task 25 with a bounded diagnosis and repair of visible edge speckles
+and moving thin silhouettes. First strengthen permanent pixel/source oracles;
+the previous sparse underside and pixel-existence checks do not close these
+failures. Compare isolated solids against the same camera/material in the demo,
+then sweep subpixel translation, orientation and zoom with unchanged geometry.
+Trace canonical geometry, prepared normals/positions, admitted spatial state,
+camera clipping and provider raster/resolve. Use only these candidate classes
+and their direct consumers. No geometry inflation, missing-detail substitution,
+fixture draw priority, global blur or speculative Framework API is permitted.
+
+Authorized mutation owners are BIM geometry/presentation if proven incorrect,
+the existing Preset spatial raster owner if the isolated public path proves it
+incorrect, their formal tests and current owner docs. Core, transactions, UI,
+new dependencies, batching, remote operations and unrelated renderer features
+are excluded. Preserve prior dirty work. Before a production change, record the
+first failing owner, admitted input/output contract and a reproduced test. Any
+new rendering pass must have correctness, work/lifetime and disposal evidence;
+no recurring full-model rebuild or duplicate render scheduling. Keep the current
+initial-depth, millimetre focus, camera and delta-update tests as direct regressions.
+
+Projection/depth Step Execution Card: unchanged authored mesh and camera state
+enter the ordinary App projection and Preset provider. Expected output preserves
+front-surface occlusion and bounded, continuous thin-feature coverage. Geometry
+identity, document revision and detail remain unchanged during camera motion.
+A dense exposed-face oracle precedes microscope screenshots; isolated silhouette
+phase tests distinguish depth defects from undersampling. Repair only the proven
+owner and validate the same inputs before advancing. Inspect final live screenshots
+at canonical APP_URL, run scoped tests/build/lint/naming and record limits honestly.
+
+Task 26 investigation checkpoint: dense raster/source oracles reproduce both
+failures. Native Apple GPU passes exposed-face occlusion while forced SwiftShader
+fails, including a two-solid independent raster reproduction. Both backends fail
+subpixel silhouette continuity. Reverse-depth and logarithmic candidates do not
+close the full-scene oracle; the trial production change was withdrawn. Existing
+32-sample SSAA remains only a measured test reference because it increases scene
+draws 32-fold and still has coverage variation. No geometry/detail was changed.
+The user selected interaction performance first; Task 27 investigates temporal sampling and reprojection before any integration. This task
+is not complete; full-scene software and thin-phase tests remain red. See the
+Task 26 investigation in `../reviews/framework-changes.md` for evidence and the
+next owner boundary. Do not advance the Inspector as passed.
+
+### Task 27 - Performance-first temporal sampling feasibility
+
+The user selects interaction performance first, with no blur, ghost trails,
+geometry inflation or hidden detail. Establish permanent verification before
+trying a candidate; integration is conditional on evidence. Preserve Task 25
+production behavior and all prior dirty work. No Framework source changes,
+dependencies, remote operation or broad CI run. Test-only Preset fixtures, BIM
+E2E admission tests, source-space oracle tests and these existing owner documents
+are the authorized initial slice. A failed candidate remains outside production.
+
+Depth Step Execution Card: immutable geometry and unjittered canonical cameras
+enter an independent test renderer. Jitter belongs only to its draw camera;
+previous matrices/history belong to that renderer's bounded lifetime. Compare
+ordinary MSAA with one scene render plus one temporal resolve per input frame.
+Reproject current depth through inverse/current and previous view-projection;
+reject out-of-view/disoccluded history, compare neighborhood validation with
+its unclamped ablation, and reset history on model revision/camera cuts. No
+new scheduler, Core API, canonical data, geometry uploads or App bypass.
+The exact depth flow remains the failure owner; renderer scheduling stays owned
+by Render. This is a feasibility experiment, not a production architecture claim.
+
+Verification precedes candidate code: analytic projected polygon/pixel intersection
+is the independent coverage reference, validated for area conservation, fractional
+translation, winding and empty input. Retain the existing failing App subpixel
+regression. Test warm-up and continuous pan, orbit and zoom; disappearance,
+recolor/move, disocclusion, resize and retirement must not reuse stale output.
+For the first bounded candidate, require coverage error <=20%, no fully missing
+thin line after 16 warm-up frames, integrated error <=25% of reference coverage,
+and off-support contrast <=2% of reference coverage (plus 0.05 pixel numerical
+allowance). Fully covered sharp interiors must remain within 0.02 contrast.
+These are admission tolerances, not universal guarantees or user-approved quality
+relaxation. Do not loosen them to pass the candidate. Report first-frame errors
+and warm-up cost separately; interaction cannot be declared fixed by still views.
+
+Record actual scene/resolve draw counts, retained geometry versions, target bytes,
+allocation/disposal and CPU submission timing excluding readback/oracle. Native
+GPU is authoritative for feasibility; record device and context. GPU timer data,
+if supported, must exclude readback and discard disjoint queries. Small-fixture
+timing is not BIM FPS. Only after quality passes should a representative landmark
+workload establish input latency, frame budgets and current public scheduling
+handoffs. Stop before production when an admission gate fails; document which
+candidate failed, retain red acceptance tests and do not infer that all temporal
+methods are impossible. Software surface corruption remains a separate open bug.
+
+Task 27 result: the independent oracle passes four tests; the original App
+coverage regression remains red. Two tested temporal candidates fail admission
+on native Apple M3 Max despite passing source/camera identity, removal reset,
+resource retirement, draw-count and thick-control calibration checks. A cubic
+history filter reduces some off-support contrast but still loses entire thin
+lines. Permanent tests retain the failures; no production integration is made.
+GPU timing is limited to isolated scene/offscreen resolve, with no BIM FPS or
+input-latency claim. Scoped fixture/App typing, lint and naming pass. See the
+Task 27 section of `../reviews/framework-changes.md` for limits and reproduction.
+The bounded candidate assessment is complete; the underlying rendering task and
+Inspector depth/visual criteria remain failed. No push, merge or CI monitoring.
+
+### Task 28 - Plamo research and 60-FPS acceptance planning
+
+User revision on 2026-12-08: sustained 60 FPS replaces the previous 80+ FPS
+target. This slice changes only this plan, its modeling specification and the
+visual Flow criterion. The proposed frame pacing bounds become 16.67 ms p95
+and 33.34 ms p99; input latency proposals, workloads and quality remain unchanged.
+No runtime, Framework, test code or existing result is changed. Verify formatting,
+Flow admission and direct contract consistency; do not publish a performance pass.
+
+Date: 2026-12-08. Status: public-source research, bounded authenticated interaction
+inspection and acceptance proposal prepared. The user requested a short follow-up
+to conserve tokens. Renderer algorithms and continuous-frame quality remain
+unverified; this is not a comprehensive product evaluation or a performance pass.
+
+Bounded contract: investigate current official Plamo documentation, changelog,
+public demonstrations and the normal application UI; compare the relevant Design
+navigation/work-count tests and current BIM performance tests. Update this plan,
+the modeling specification and the projection/visual/depth Flow conditions only.
+Preserve all prior dirty work. No runtime, test implementation, Framework/Preset,
+dependencies, account creation, paid generation, upload, push or merge changes.
+Use existing test tooling in the later implementation proposal. This document
+slice closes with source/link review, Flow admission, formatting and scoped diff
+checks and inspection of an authenticated model. The follow-up is limited to one
+existing model, navigation, selection and section controls; no generation or
+model-content edits. Unmeasured behavior stays explicitly unverified.
+
+#### Plamo evidence and limits
+
+- The current <a href="https://illoca.com/docs/plamo/edit-your-model" target="_blank" rel="noopener noreferrer">editing guide</a>
+  documents Layers, Views, Versions and Tweaks; selecting in the viewport or
+  Layers scopes edits. Layers supports visibility, isolation, locking and material
+  controls. Grouping/rearranging uses chat rather than direct tree reordering.
+  Views includes perspective/orthographic, fit, saved views, section boxes and
+  multiple viewports. Tweaks previews changes before saving a version. These are
+  documented behaviors, not yet hands-on observations; they do not replace BIM's
+  accepted direct editing, immediate saving or Undo contract.
+- <a href="https://illoca.com/docs/plamo/make-a-render" target="_blank" rel="noopener noreferrer">Quick render</a>
+  uses an image model to generate an image from the current view. Its output
+  cannot establish interactive viewport fidelity, occlusion, latency or FPS.
+- The <a href="https://illoca.com/changelog" target="_blank" rel="noopener noreferrer">changelog</a>
+  records a November 12 fix for flickering faces/overlays and a November 25 fix
+  for camera clipping in large models, plus independent multi-view navigation,
+  measurements and rotated section boxes. These establish relevant product
+  concerns, not their technical root causes or rendering algorithms. The December
+  7 entry concerns Tracing Paper, not a new Plamo rendering implementation.
+- The <a href="https://illoca.com/plamo/" target="_blank" rel="noopener noreferrer">product page</a>
+  describes parametric BREP. A modeling representation does not identify the GPU
+  engine, tessellation, antialiasing, transparency sorting or depth precision.
+  Public evidence reviewed here does not establish those implementations.
+- Public videos on <a href="https://hsinyinglee.com/" target="_blank" rel="noopener noreferrer">the CTO's website</a>
+  and the official <a href="https://www.youtube.com/watch?v=4CTtc9jDlBU" target="_blank" rel="noopener noreferrer">Taipei 101 preview</a>
+  were opened and inspected. They contain edited/composite demonstrations; the
+  July 28 Taipei clip predates the November fixes. They are useful for feature
+  discovery, not frame-quality or current interaction certification.
+- Opening <a href="https://app.illoca.com/plamo" target="_blank" rel="noopener noreferrer">the actual application</a>
+  initially redirected to sign-in. The user subsequently completed login, and
+  the bounded observations below supersede that access blocker. Do not infer
+  engine internals from videos, product names or third-party guesses.
+
+After authentication, inspect a permitted existing/sample model without paid
+generation or private uploads. Record app version/date, model and device; test
+Mac touchpad mappings, orbit pivot before/after pan and zoom, selection focus,
+fit orientation, zoom anchoring, orthographic/perspective, section clipping,
+opaque/transparent overlap, thin diagonals and repeated movement/settling.
+Record which operations are unavailable instead of inventing equivalents.
+Compare the same scene while moving and stopped for loss of detail, changing
+resolution, ghosts and delayed convergence. Record observable behavior separately
+from algorithm hypotheses. Renderer/AA/depth/LOD claims need explicit official
+technical evidence or accessible runtime diagnostics; otherwise remain unknown.
+Do not use Plamo's unmeasured performance as the BIM pass threshold.
+
+#### Authenticated follow-up - bounded observations
+
+Inspected the existing courtyard-house model, latest V2, in Plamo Beta through
+Chrome on 2026-12-08. The project title references landmarks, but its latest model
+is a courtyard house; this inspection does not establish landmark-scale behavior.
+No generation, export, sharing or authored-model changes were performed. Only
+transient camera, selection, panel and section controls were exercised.
+
+| Direct observation                                                                                                                                                                                   | BIM implication                                                                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Left-button drag changed the axonometric view to a view from below, then back above.                                                                                                                 | Include below-model navigation and occlusion in acceptance. Do not replace BIM's accepted selection/move gestures with Plamo's button mapping.                                                       |
+| Selecting the Glazing layer displayed blue outlines even through opaque surfaces. Clicking canvas background cleared selection and the outlines.                                                     | Test intentional selection-overlay visibility separately from opaque surface depth correctness; overlays must clear without stale marks.                                                             |
+| Fit with the glass layer selected enlarged that selection while preserving the below-model orientation. With selection cleared, Fit framed the whole model.                                          | Verify distinct selection-focus and whole-model-fit scopes. Preserve BIM's existing whole-model Fit orientation reset; do not copy Plamo's differing behavior.                                       |
+| Scrolling zoomed from a close view to a small overview; the orthographic scale changed from 2 m to 20 m. Switching perspective/orthographic changed both the picture and view label.                 | Exercise zoom and projection changes with matching labels, hit testing and overlays. This does not establish cursor-anchor precision or physical touchpad gestures.                                  |
+| A click on a visible blue window region reported one selected object under ExteriorWalls, while whole-layer Glazing selection was available separately.                                              | The result is ambiguous without model semantics and transparency policy. Require independent BIM expected-object IDs for glass/front-surface picks; never copy an observed hit result as the oracle. |
+| Section cut displayed a bounding box and instructions to drag faces for resize and side handles for rotation; disabling it removed the box.                                                          | Direct spatial handles are a useful later UX reference. This inspection did not resize the box or prove cap geometry; section authoring is not added to current implementation scope.                |
+| The ordinary view showed shaded solids, dark boundary lines, transparent-looking glazing and a ground grid. Both observed canvas elements had 2688 x 1522 backing buffers for 1344 x 761 CSS pixels. | Record backing resolution as well as CSS size in comparisons. A 2x backing ratio and visible edge lines do not identify MSAA/TAA, depth policy or pass ownership.                                    |
+
+Screenshots were inspected after the operations. They establish end states only,
+not continuous-motion sharpness, convergence time, ghosting, frame pacing or FPS.
+No conclusion is made about Plamo's GPU engine, temporal reprojection, tessellation
+or LOD. Pan mappings, physical Mac pinch gestures, precise orbit pivot, section
+caps and large-model performance were not established in this bounded round.
+The inspected house is not evidence for the landmark/large-scene workload.
+
+Adopt the verification ideas, not the private renderer implementation: separate
+surface and overlay oracles; assert tree/canvas selection identity; distinguish
+whole-model Fit from selection Focus; test perspective/orthographic transitions;
+record backing resolution and motion-versus-settled evidence independently.
+The existing 60 FPS requirement, full-quality workloads and Framework exclusion
+remain unchanged. No further competitor exploration is needed before presenting
+this bounded plan; implementation still starts with calibrated formal tests.
+
+#### Measurement contract
+
+The user-approved requirement is sustained **60 FPS**, with Asyra Design as the
+performance reference. It applies to normal interactive use with the complete
+UI and preserved model quality. It is not an average CPU duration or a promise
+that every workload already meets it. A native 60-Hz-or-higher environment can
+validate this target; record actual display cadence and dropped/partial frames.
+Window-boundary counting and timestamp rounding must not be mistaken for missed
+frames, nor used to conceal real stalls.
+
+Proposed execution protocol: native accelerated GPU, a verified 60-Hz-or-higher
+display, foreground browser, fixed power conditions, same browser/build and
+viewport for both Apps. Record device, GPU backend, display cadence, CSS size,
+DPR, backing-buffer size, quality settings and source revision. Use production
+builds; do not include DevTools docking or recording overhead silently. Warm up
+for 30 seconds, then measure each continuous action for 60 seconds in three
+separate runs. Preserve every run. A short uninstrumented control checks profiling
+overhead; a missing or untrustworthy presentation signal makes the run inconclusive.
+
+Count newly presented canvas updates correlated with input/state, excluding
+duplicate/idle frames and compositor-only motion with stale canvas content.
+Use supported browser presentation traces, not requestAnimationFrame counts or
+Core frame-complete callbacks alone. Report dropped and partially presented
+frames, CPU submission, GPU duration where supported, and input-to-presented-update
+latency separately. Browser presentation timing is a proxy, not photon latency.
+See <a href="https://developer.chrome.com/docs/devtools/rendering/performance" target="_blank" rel="noopener noreferrer">Chrome frame diagnostics</a>
+and <a href="https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame" target="_blank" rel="noopener noreferrer">requestAnimationFrame timing</a>.
+Calibrate the harness with known 120/60/30-FPS workloads, repeated unchanged
+canvas frames and deliberate stalls before trusting its verdict. Use ordinary
+pointer/wheel/keyboard events for acceptance; direct API loops remain diagnostics.
+
+| Criterion            | Requirement or proposal                                                                                                                                                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sustained throughput | User requirement: 60 FPS. Proposed oracle: at least 60 distinct presented updates in every measured one-second window during continuous input, in every run; publish the minimum and distribution, not only the mean.                    |
+| Frame pacing         | Additional proposed gate: p95 presented-update interval <=16.67 ms, p99 <=33.34 ms, no unexplained interval >50 ms during continuous interaction. These are stricter pacing proposals, not implied by a 60-FPS average.                  |
+| Input feedback       | Additional proposed gate: p95 <=25 ms and p99 <=50 ms from delivered input to the corresponding presented update. Report event coalescing and dispatch delay separately.                                                                 |
+| Quality              | No geometry inflation, concealed detail, motion blur, trails, silent resolution reduction or unsupported quality switch to obtain performance. Identical geometry and quality settings for all compared runs.                            |
+| Evidence             | Exact source, fixture, environment, raw trace, work counts, visual sequence and result per case. Software rendering is diagnostic; it cannot certify native interactive throughput or excuse an unresolved software correctness failure. |
+
+The added pacing/latency gates are proposals for review, not previous user
+agreements. A failed 60-FPS run remains failed; adjusting the fixture, percentile,
+quality or sampling window to pass requires an explicit revised agreement.
+
+#### Workloads and correctness
+
+Use both full detailed landmark documents and a permanent fixture of at least
+40,000 individually editable, visible members with declared semantic hierarchy,
+geometry diversity, triangles, materials and projected detail. A repeated trivial
+primitive fixture is useful for scaling but cannot replace the mixed scene.
+Keep the authored model unchanged across runs; identify visible and occluded
+subsets rather than counting hidden members as equivalent rendered work.
+Compare Design on the same machine using its actual large-document path; record
+its 2D complexity separately, without claiming identical 2D/3D workloads.
+
+Run orbit through both poles, pan, cursor-anchored zoom, selected-member move,
+resize and every geometry drag-to-create tool in each workload. Test overview,
+facade/deck detail and millimetre close-up. Repeat editing with one member, the
+existing 211-member fixture and a 1,000-member group; exercise full-group selection,
+tree scrolling, hover, range selection and Properties updates with both panels
+visible. Check gesture start/end, cancel, Undo/Redo, autosave and reopen separately
+from steady motion; persistence must not block input unnoticed. Measure cold-load,
+save/reopen and peak/retained memory separately before proposing their budgets.
+
+Visual evidence uses source-space geometry and analytic pixel coverage first,
+then time sequences at fixed subpixel phases, zooms and rotations. Cover podium
+undersides, near-coplanar surfaces, facade diagonals, cables, transparent glass,
+selection overlays and thin screws. Distinguish depth corruption, wrong topology,
+sorting and sampling; one shared word such as flicker is not a diagnosis.
+Require correct opaque occlusion, no unexpected holes, correct hit identities,
+no stale history on removal/motion/disocclusion, and preserved edge sharpness.
+Finite pixels cannot reproduce arbitrarily small geometry exactly: publish
+coverage error and temporal variation against the independent reference. Task 27
+candidate tolerances do not become final visual acceptance or authorize a blur.
+Final numeric coverage tolerances must be reviewed against microscope sequences
+before a candidate is accepted; until then visual acceptance remains open.
+
+#### Asyra update boundaries and verification order
+
+Design's large-document navigation and render-delta tests supply useful work
+oracles: canonical document unchanged, no model publication during camera motion,
+retained geometry and bounded tree membership work. The inspected navigation test
+does not certify the user's Design 40,000-element/80-FPS observation by itself.
+Design remains the architecture/performance comparison; the user has explicitly
+changed BIM's acceptance target to 60 FPS.
+Relevant sources: `apps/asyra-design/e2e/large-document-navigation.spec.ts`,
+`navigation-work-probe.ts`, `render-delta-performance.spec.ts`, and
+`docs/ai/apps/asyra-design/plans/large-document-navigation-performance-plan.md`.
+
+Projection Step Execution Card: normal Features/common APIs produce canonical
+detail changes; retained App projections derive only affected IDs/fields. Shared
+data channels carry canonical/render dependencies; UI Context supplies the exact
+derived UI fields/rows each consumer needs. Render observes those changes and
+owns scheduling. Camera motion reads/writes/rebuilds/uploads no member data.
+One pose/material edit preserves unrelated fields and geometry; topology changes
+rebuild only their dependency closure. Prove work counts for one changed member
+at 10,000 and 40,000 total members, then for k affected members. Atomic provider
+descriptors may retain unchanged object references; they must not copy/rebuild
+full geometry. UI row identity survives unrelated edits. Registration changes
+occur for changed composition/lifetime, not ordinary value updates. Repeated
+reload/disposal retires subscriptions, history targets and GPU resources.
+
+Visual/depth Step Execution Card: unchanged admitted model, camera and normal UI
+inputs enter existing projection and Preset presentation owners. Formal source
+and sequence oracles produce correctness evidence; calibrated native presentation
+measurements produce performance evidence. Neither substitutes for the other.
+App miswiring is corrected at its first incorrect owner. A minimal public-path
+reproduction is required before proposing a Preset/Framework defect; this task
+does not authorize changing either one.
+
+Implementation sequence proposed for the next task: (1) use the cross-product
+and algorithm findings below, retaining their evidence limits; (2) calibrate permanent frame/input measurement and prove
+existing bugs with formal tests; (3) verify UI/delta work counts before renderer
+optimization; (4) evaluate sampling/depth candidates on small source oracles;
+(5) run complete native interaction/visual cases, then longer resource tests.
+Keep current red tests red until the behavior passes. Existing BIM 24-sample
+35-ms frame-complete tests remain diagnostics pending harness implementation;
+they cannot satisfy the new acceptance criterion. No full test run or CI watch
+is part of this documentation slice.
+
+#### Research correction - cross-product usability and defect remedies
+
+The user clarified that competitor research should identify useful interaction
+patterns, reported rendering defects, their remedies and applicability to BIM;
+no competitor defines correctness or acceptance. This bounded follow-up uses
+official Revit/Blender documentation, a Rhino user report, graphics literature
+and the existing Task 26/27 reproductions. Only this plan is updated. No new
+implementation, Framework change or test execution is authorized by this slice.
+
+Navigation evidence: <a href="https://help.autodesk.com/cloudhelp/2026/ENU/RevitLT-DocumentPresent/files/GUID-A3F4A7B5-225F-46D2-99D3-4C9771282DCA.htm" target="_blank" rel="noopener noreferrer">Revit navigation</a>
+documents cursor-centered zoom and selection-centered orbit.
+<a href="https://docs.blender.org/manual/en/latest/editors/preferences/navigation.html" target="_blank" rel="noopener noreferrer">Blender</a>
+offers cursor-depth navigation, zoom to mouse, selection orbit and alternate
+orbit styles; it explicitly notes that a large object's center can be the wrong
+inspection point. A <a href="https://discourse.mcneel.com/t/zoom-in-on-details-problem-in-rhino-8-3/174512/16" target="_blank" rel="noopener noreferrer">Rhino user report</a>
+requests cursor-centered orbit and depth-sensitive zoom because overshooting
+details is disruptive. This is qualitative preference evidence, not a majority
+survey. Favor predictable inspection anchors and scale-aware movement; retain
+explicit focus and configurable gesture rules rather than declaring one pivot
+or button mapping universally preferred. Plamo observations remain limited to
+the preceding authenticated session; Revit/Blender/Rhino were researched through
+documentation/reports, not newly operated in this follow-up.
+
+| Defect or method                                 | External evidence and applicability to current BIM                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Flashing overlapping surfaces                    | <a href="https://help.autodesk.com/cloudhelp/2026/ENU/Revit-Troubleshooting/files/GUID-75921749-0B70-4284-88DB-1ABFC04474D8.htm" target="_blank" rel="noopener noreferrer">Autodesk identifies coplanar faces</a> and recommends correcting/joining geometry. Check actual duplicated topology, but Task 26's failing exposed-face rays have separated surfaces; adding offsets to those solids would conceal a different defect.                                                                                                                                            |
+| Thin objects flicker during perspective rotation | <a href="https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/Very-thin-Objects-in-the-model-as-flickering-in-realistic-when-view-is-rotated-in-Revit.html" target="_blank" rel="noopener noreferrer">Autodesk's incident</a> remains under investigation and lists thickness, crop-boundary and origin workarounds. This confirms similar symptoms, not an identical root cause. Geometry thickening is rejected for BIM.                                                                                                                      |
+| Coordinate precision and backend artifacts       | <a href="https://www.autodesk.com/support/technical/article/caas/sfdcarticles/sfdcarticles/graphic-glitches-and-distortions-in-a-project-in-revit.html" target="_blank" rel="noopener noreferrer">Autodesk troubleshooting</a> separates large coordinates from hardware-related glitches. BIM must similarly separate coordinate magnitude, clip ranges and backend behavior. Task 26 currently isolates a software raster/depth discrepancy; it does not prove large coordinates are its cause. Disabling acceleration is a diagnostic comparison, not an 60-FPS solution. |
+| Reduced detail while navigating                  | <a href="https://help.autodesk.com/cloudhelp/2024/ENU/Revit-Customize/files/GUID-64944142-3544-4CCC-A97B-B306DA8623F7.htm" target="_blank" rel="noopener noreferrer">Revit exposes navigation simplification</a>. Its existence does not authorize hiding BIM detail or lowering quality to pass the user's performance requirement.                                                                                                                                                                                                                                         |
+
+Three algorithm directions address different causes:
+
+1. Depth precision: <a href="https://developer.nvidia.com/blog/visualizing-depth-precision/" target="_blank" rel="noopener noreferrer">NVIDIA's depth analysis</a>
+   explains the perspective mapping d = a/z + b and why reversed-Z combined with
+   floating-point depth can improve precision. It requires the actual depth format
+   and clip convention, not merely reversing a comparison. It does not recover
+   missing silhouette samples. Task 26's full-scene reverse/log candidates failed;
+   keep the isolated backend reproduction and inspect the first incorrect depth
+   result rather than reintroducing either candidate based on reputation.
+2. Subpixel coverage: <a href="https://developer.nvidia.com/gpugems/gpugems2/part-iii-high-quality-rendering/chapter-22-fast-prefiltered-lines" target="_blank" rel="noopener noreferrer">prefiltered line rendering</a>
+   computes filtered coverage instead of relying only on a few point samples.
+   For a box pixel filter, coverage is the area of the projected visible shape
+   intersecting the pixel divided by pixel area. This motivates a spatial-coverage
+   candidate without historical trails. Screen-line methods are not a drop-in
+   solution for occluded solid cables: depth, junctions and partial visibility
+   need their own proof. Conservative raster support is not permission to enlarge
+   the authored solid or render a minimum-width substitute. Correct antialiasing
+   includes fractional edge coverage; that differs from globally blurring detail.
+3. Temporal reconstruction: <a href="https://www.leiy.cc/publications/TAA/TemporalAA.pdf" target="_blank" rel="noopener noreferrer">Yang, Liu and Salvi</a>
+   describe missing thin features, resampling blur and invalid history. Task 27's
+   rejected candidates fit these known failure classes; they do not disprove TAA.
+   Any next candidate must preserve subpixel coverage and surface identity across
+   frames while rejecting disoccluded history, rather than increasing history
+   weight or weakening rejection until the test passes. Compare with the spatial
+   coverage reference and keep first-frame quality visible.
+
+Prioritize the native-GPU thin-silhouette failure with a source-coverage reference
+and bounded candidate cost; keep the software-only exposed-face reproduction as
+a separate depth/backend investigation. Geometry, depth, coverage, temporal
+history and transparency cannot share a single generic flicker verdict. Record
+whether each proposed remedy matches a reproduced cause before implementing it.
+Keep 60 FPS and unchanged authored detail as simultaneous constraints. No claim
+is made that a researched method has passed the App's quality/performance gates.
+
+### Task 29 - Reproduce residual flicker and audit the earlier repair
+
+The user requests implementation and specifically asks to inspect the repair
+before the Framework rollback. Preserve Task 28's 60-FPS and unchanged-detail
+contracts and the current no-Framework-change constraint. This first slice is
+bounded to the recorded depth/coverage owners, named historical commits, existing
+formal reproductions and these plan/review notes. History explains a former
+change; current source and formal tests remain authoritative. No production,
+Framework, dependency, runtime settings, saved user document or remote changes
+were made. The existing server at APP_URL was verified to belong to this worktree.
+
+Depth Step Execution Card: admitted source geometry/camera enter the App's normal
+projection and Preset provider. Expected output retains front-surface occlusion
+and thin-feature coverage without source deformation. Re-run old acceptance and
+new dense/subpixel oracles separately; the old logarithmic setting is evaluated
+only through the existing isolated test fixture. Do not reinstall a global
+provider policy or alter test thresholds because an older screenshot passed.
+
+Historical findings:
+
+- Commit `305a5d00bc2a189ca4d23dc3bd292425dd0707b1` enabled
+  `logarithmicDepthBuffer: true` in the Preset Three driver and added the distant
+  occlusion/small-part App tests. The old occlusion case sampled one point per
+  frame. This is the earlier depth repair, not a temporal antialiasing repair.
+- Commit `419314bff` corrected overlapping Taipei podium/lower-envelope geometry
+  and added `podium-surfaces.test.ts`. That App correction is still present.
+- The current App scales the near plane to inspection distance and requests
+  resolution 2. Therefore removing the historical logarithmic default does not
+  imply the current App has the same inputs as the original failing version.
+
+Current-source scoped results (2026-12-08):
+
+| Case                                                       | Result                                                                                                                                                          |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Existing podium surface-ownership unit test                | Pass.                                                                                                                                                           |
+| Original distant occlusion test, native GPU                | Pass without logarithmic depth.                                                                                                                                 |
+| Original distant occlusion test, forced software backend   | Pass without logarithmic depth.                                                                                                                                 |
+| Dense landmark underside, native GPU, 16 orientations      | Pass. This does not certify every view or software rendering.                                                                                                   |
+| Thin diagonal subpixel phases, native GPU                  | Fail: three of 16 phases have zero integrated coverage. Source shape/revision remain unchanged.                                                                 |
+| Complete-scene isolated depth comparison, software backend | Fail: logarithmic depth leaks 1/412/186 interior pixels in the three selected views; reverse depth leaks 1/13/10. Restoring the old flag alone is insufficient. |
+
+Evidence is retained under `apps/asyra-bim/test-results/task29-current-native/`,
+`task29-depth-native/`, `task29-depth-software/`, `task29-surface-native/` and
+`task29-legacy-depth-comparison/`. The two failing gates remain failures; no
+expected-failure annotation or production candidate was introduced. The first
+native surface command matched no tests; the corrected named case was executed
+and passed. No frame-throughput measurement or complete visual pass is claimed.
+
+The first unresolved implementation boundary is Preset spatial sampling/depth.
+The official 3D presentation options expose lighting/bloom, not a thin-coverage
+resolve policy. The public CUSTOM engine and ThreeEngine driver injection are
+real extension points, but substituting an App backend to evade the requested
+Framework boundary is not this task's approved architecture. Core/Render
+scheduling and canonical change channels are not implicated by these raster
+reproductions. Before changing provider production code, clarify permission for
+a bounded Preset-only correction and its formal tests; retain the exclusion of
+Core, Render and other Framework runtime changes. The repair is not complete.
+
+### Task 30 - Test analytic coverage before provider integration
+
+The user approved the proposed candidate verification. This is a test-only
+continuation of Task 29, not permission to modify Framework or Preset runtime.
+Freeze mutations to Preset raster/oracle fixtures and their formal unit tests,
+BIM candidate E2E tests, the existing raster comparison, and this plan/flow.
+Discovery is limited to these owners and their direct callers. No dependencies,
+App behavior, canonical geometry, broad suites, CI monitoring or remote changes.
+
+Depth Step Execution Card: unchanged opaque source solids and camera matrices
+enter an isolated GPU fixture. Compare analytic visible pixel area against an
+independent double-precision polygon oracle; measure GPU time independently of
+readback. Cover subpixel motion, orbit, zoom, front/back occlusion, intersections,
+adjoining faces, removal, clipping and viewport resize. An immutable geometry
+buffer and matrix-only navigation prove this experiment does not inflate source
+solids or require canonical edits. Near-eye singularities must be rejected or
+correctly clipped, never silently admitted as valid output.
+
+Use Task 29's current native MSAA failure as the initial regression. Establish
+known-answer depth/coverage oracle tests before the GPU candidate. The initial
+quality budget is <=2% integrated area error, <=2% normalized image error,
+<=0.01 outside ink and <=0.001 fully covered interior error for the bounded
+fixtures. These are candidate admission bounds, not final BIM acceptance.
+Record first-frame results, draw counts, resource disposal, precision and device.
+A small offscreen GPU duration cannot prove 60 FPS with two landmarks, full UI
+and 40,000 editable members. No production integration follows automatically.
+
+Investigate the independent software depth reproduction by comparing default
+and explicit multisampled render targets with identical geometry/camera. Do not
+change near planes, geometry, draw order or depth thresholds to obtain a pass.
+Required gates: oracle units, focused candidate/depth E2E on native and software
+backends where supported, changed-file lint/format, naming, and flow admission.
+Stop after a quantified candidate decision and isolated depth finding; retain
+all unresolved production gates. No complete visual or performance pass claimed.
+
+New names belong solely to test fixtures (coverage probe, visible-face oracle,
+coverage candidate). They create no public, persisted, wire or product identities.
+Naming baseline: 19 tests passed before this slice.
+
+Task 30 results (2026-12-08):
+
+- Eight independent oracle unit cases pass. The original MSAA run failed 249
+  metric checks before the candidate was added; thresholds were not relaxed.
+- The analytic candidate passes 208 frames on both Apple M3 Max/Metal and
+  SwiftShader, including subpixel pan, orbit, zoom, front/back occlusion,
+  intersecting solids, touching boundaries, removal, recolor, resize, near clip,
+  a sharp control and a large world-coordinate offset. Native worst normalized
+  image error is approximately 0.0079%; software is approximately 0.0182%.
+- The first large-coordinate case exposed inappropriate world-frustum culling
+  of the test's clip-space quad. The permanent case failed on both backends;
+  disabling culling for that clip-space support fixed it. No product code changed.
+- Geometry bytes, buffer identity/version, one candidate draw, disposal events
+  and zero remaining GPU geometry/texture resources are checked. Eye-plane
+  crossings, coincident overlapping surfaces and more than two convex solids
+  are explicitly outside this bounded implementation; they are not silently
+  approximated. The oracle and shader resolve intersecting depth inside pixels,
+  not whole-object sorting or multiplication of coverage averages.
+- Quality uses a float attachment and constant opaque colors. PNGs are
+  quantized inspection artifacts, not proof of the production color/shading
+  pipeline. Curved/nonconvex meshes, transparency, general scene visibility,
+  final presentation and 40,000-member full-UI interaction remain unverified.
+
+Queued timer queries initially produced inflated costs. Final timing drains
+each query before the next measured draw, excludes readback/reference work,
+checks disjoint state, and uses a warmed intersecting-solid scene:
+
+- 256 pixels wide: GPU median 0.636 ms, maximum 1.223 ms over eight warmed isolated draws.
+- 912 pixels wide: GPU median 2.057 ms, maximum 3.164 ms over eight warmed isolated draws.
+- 1824 pixels wide: GPU median 2.990 ms, maximum 6.397 ms over eight warmed isolated draws.
+
+These are eight-sample offscreen GPU observations, not frame pacing, input
+latency or a 60-FPS App pass. Software costs approximately 16-21 ms even at
+256 x 256; the formal cost probe stops before larger targets once a measured
+draw exceeds 16.67 ms. No backend fallback or lower quality was installed.
+
+The independent depth probe passes all seven target/depth modes on native GPU.
+SwiftShader still fails: default 24-bit MSAA and explicit 24/32-bit targets each
+leak ten interior pixels; single-sample targets leak three. Reverse/log modes
+pass this reduced case but their Task 29 complete-scene failures remain open.
+CPU rays against the actual source triangles validate the exposed-face oracle:
+for one leaking pixel the slab is about 78.43 m away (NDC z 0.977092), while
+the hidden member is about 408.20 m away (NDC z 0.995736). This is not coincident
+source geometry or a marginal depth tie. Moving to a separate target and
+changing depth storage alone do not repair it. The exact internal software
+raster/depth failure remains unresolved; no global depth policy is justified.
+
+Evidence: `apps/asyra-bim/test-results/task30-msaa-baseline`,
+`task30-final-native`, `task30-final-software`, and
+`task30-depth-rays-software`. The latter formal gate intentionally remains red
+because the product/backend defect remains; it has no expected-failure bypass.
+Candidate screenshots were inspected alongside the independent references.
+Decision: analytic coverage is promising for bounded native-GPU cases, but
+production integration is not admitted. Keep the existing production thin-line
+and software depth failures open. No Framework/Preset runtime or App behavior,
+model data, dependency, remote branch or merge was changed in this slice.
+
+### Task 31 - General meshes and complete landmark admission
+
+The user extends Task 30 to general triangle meshes and the complete Taipei 101
+and Danjiang Bridge scenes, retaining full detail and 60 FPS before considering
+integration. Freeze mutations to test fixtures/oracles under Preset tests, BIM
+E2E tests and their test helpers, and this plan/flow. Runtime Framework, Preset,
+App behavior, scene data, dependencies, CI and remote changes remain excluded.
+
+Depth Step Execution Card: snapshot the actual admitted triangle descriptors
+once per document, retain source buffers, then feed camera changes into a
+test-only general visibility candidate. Canonical geometry must not change.
+Unlike the two-solid oracle, sequential polygon subtraction must account for
+unions of multiple occluders and depth crossings; source triangles may form
+nonconvex or curved tessellated meshes. Homogeneous clipping precedes projection.
+Any bounded GPU workspace overflow invalidates the candidate explicitly; no
+truncation, simplified scene, thicker geometry or concealed details may pass.
+
+Build known-answer oracle cases before the general candidate. Compare actual
+complete scene descriptors with independent visible-area references at detailed
+source-space probes, plus complete-frame evidence over camera movement. Keep
+quality/reference readback outside timing. Measure preparation, upload, draw
+and frame-completion costs separately. The scene index is derived camera data,
+not canonical App state; count its work and do not treat unchanged input buffers
+as proof that projection or candidate construction is cheap.
+
+Measure the unmodified full-UI App separately through ordinary navigation,
+using completed rendered frames and GPU fences as well as rAF timing. Existing
+35-ms callback diagnostics are not the 60-FPS gate. Record hardware/backend,
+actual drawing-buffer size, member/triangle counts, and render-work deltas.
+A rAF-only count, offscreen candidate duration or lower-resolution image cannot
+certify full-App 60 FPS. Collect compositor trace evidence where available.
+
+Required gates: general visibility unit tests, native-GPU general and complete
+landmark quality/cost tests, full-UI navigation tests for both landmarks, bounded
+software comparisons where useful, scoped lint/types/format/naming and flow
+admission. Preserve failing evidence and stop resource-heavy cases on explicit
+CPU/GPU work guards, marking them failed/incomplete rather than lowering quality.
+The completion target is full-scene quality plus 60 FPS; inability to reach it
+remains an open result, not permission to alter Framework or integrate a candidate.
+Discovery stays with these raster/camera/test owners and directly relevant
+analytic-visibility literature. New identifiers are test-owned, brand-neutral
+and non-persisted. No new App product contract is introduced.
+
+Task 31 bounded iteration: the first general polygon-stack GPU prototype
+exceeded the query wait; the second run exposed context loss at frame 2. The
+per-subject work limit did not bound total per-pixel work across subjects. Stop
+that workload. Revise the same test owner to enforce a total clip-operation
+budget, retain partial failure evidence, and short-circuit only mathematically
+proven fully covered front pixels. Budget exhaustion must remain an explicit
+quality failure. Do not increase watchdog time, silently discard fragments or
+run the unbounded kernel against a full landmark. CPU reference and source
+geometry contracts remain unchanged. This is an in-scope resource-boundary
+correction, not evidence that analytic visibility is ready for integration.
+
+The bounded generic kernel now returns explicit overflow instead of losing
+context, but fails quality. A known-answer regression identified repeated
+clipped mask vertices duplicating CPU reference regions; preserve its red run
+before correcting the zero-length edge. Reduce GPU work only through exact
+pixel-triangle intersection and provable occlusion by a full-pixel front
+surface. Recheck against the corrected independent union oracle, without
+relaxing image tolerances or hiding overflow pixels.
+
+Measurement correction: a completed-callback interval is not a display-frame
+interval. Callback endpoint variation produced approximately 59.9 FPS despite
+regular rAF slots. The maintained cadence gate uses the complete rAF timestamp
+span against the exact 60-Hz budget, allowing only 0.2 ms total for timestamp
+quantization (far below one dropped 16.67-ms slot), plus fresh rendered updates.
+Provider CPU submission and non-disjoint GPU queries are checked independently.
+The initial full-UI fence was sometimes sampled immediately after the current
+frame; its timeout count is retirement diagnostics, not deadline-miss evidence.
+Retain that raw evidence but do not use it to claim GPU presentation failures.
+No observed callback-rate result alone establishes full-App 60 FPS.
+
+Task 31 complete-scene result: admission failed; no production integration.
+Both original landmark datasets were exercised at 1824 x 1750 on native Apple
+M3 Max ANGLE Metal, without geometry reduction. Taipei contains 9,125 members
+and 284,568 triangles; Danjiang contains 6,921 members and 446,560 triangles.
+The test-only general candidate consumes retained transformed source buffers,
+clips triangles homogeneously and rebuilds camera-dependent tile visibility.
+Its bounded polygon-stack workload does not scale to these actual scenes.
+
+| Complete source | Projection/index CPU, two views | Summed GPU draw, two views | Explicit overflow pixels |
+| --------------- | ------------------------------- | -------------------------- | ------------------------ |
+| Taipei 101      | 207.8 / 126.6 ms                | 1322.21 / 1378.82 ms       | 118,597 / 118,093        |
+| Danjiang Bridge | 301.4 / 168.4 ms                | 582.97 / 578.90 ms         | 95,588 / 89,126          |
+
+Full-frame strips bound watchdog exposure; GPU queries exclude readback and
+reference work, and their sum is not interactive FPS. The complete-image CPU
+reference stops after known overflow and is explicitly incomplete, so quality
+admission fails rather than passing from partial probes. Images expose invalid
+pixels in magenta. The general curved/nonconvex eight-view case also fails its
+quality gate. These results reject this implementation, not every analytic
+visibility algorithm. Larger workspaces or concealed overflow are not repairs.
+The independent polygon-union oracle, clipping, source-retention, invalidation
+and grouping regressions pass (17 focused tests including earlier oracles).
+
+The final full-UI App run uses ordinary orbit, pan and zoom, no fence insertion,
+and a bounded compositor trace. Each phase produces 120 fresh completed renders
+with zero geometry uploads, preparation builds, model reads or document changes.
+Each 120-slot span must fit 2000 ms plus only timestamp quantization:
+
+| Complete App    | Orbit span | Pan span  | Zoom span |
+| --------------- | ---------- | --------- | --------- |
+| Taipei 101      | 4008.4 ms  | 4000.2 ms | 5833.2 ms |
+| Danjiang Bridge | 3266.7 ms  | 3358.4 ms | 4383.1 ms |
+
+Both full-UI gates fail. Callback diagnostics are approximately 20.5-29.8 and
+27.2-36.5 FPS respectively, not an exact physical display measurement. Each
+trace contains 384 DrawFrame events including warm-up. An earlier untraced,
+unfenced control is also slow; tracing alone does not explain the failure.
+Navigation still submits 9,125 / 6,921 mesh draw calls per frame, despite the
+absence of full-document updates. This identifies a distinct submission cost
+from UI invalidation or geometry regeneration.
+
+A separate test uses the existing public ThreeEngine command and instances
+contracts, preserving every source transform, mesh and material. It compares
+individual versus grouped provider output at the same full resolution and
+120 camera states; it is not a new rendering API or an App integration.
+
+| Existing instances | Draws/frame        | CPU submission p95 | GPU query p95 | 119-slot span |
+| ------------------ | ------------------ | ------------------ | ------------- | ------------- |
+| Taipei 101         | 458 (from 9,125)   | 5.7 ms             | 3.928 ms      | 1983.2 ms     |
+| Danjiang Bridge    | 1,716 (from 6,921) | 7.3 ms             | 3.208 ms      | 1983.2 ms     |
+
+Both provider comparisons pass the 60-Hz span budget (1983.333 ms plus 0.2 ms
+endpoint quantization), independent CPU/GPU budgets and zero hot geometry
+uploads. All 9,125 / 6,921 instances remain. Full-frame mean image differences
+are 0.00679 / 0.00161 on the 0-255 channel scale, and both images contain the
+actual scene. Visual inspection still shows dotted thin bridge cables. These
+comparisons preserve existing raster output; they do not certify anti-aliasing,
+full-App UI, picking/editing/history behavior or general 40,000-member capacity.
+No full-App 60-FPS pass is claimed from this isolated provider result.
+
+Decision: keep the general analytic candidate out of production. Existing
+instancing provides a demonstrated performance direction without Framework
+modification, but it is not an anti-aliasing solution. Full-App performance,
+thin-feature temporal quality and the earlier software depth failure remain
+open. Any later integration must preserve per-member identity and keyed change
+updates and repeat the full-App/quality gates; this slice does not authorize it.
+
+Evidence: `apps/asyra-bim/test-results/task31-complete-landmarks`,
+`task31-general-visible`, `task31-navigation-final`,
+`task31-navigation-control`, `task31-instances-verified`, and
+`task31-reference-red.log`. Failure gates remain ordinary failing tests, without
+expected-failure annotations or weakened thresholds. No Framework/Preset/App
+runtime, scene data, dependency, remote branch or merge was changed in Task 31.
+
+### Task 32 - Incremental instances in the complete App
+
+The user authorizes App integration of existing instances while preserving each
+member's selection, edits and changed-data scope; complete-App evidence must not
+be replaced by provider-only measurements. Framework/Preset runtime changes are
+not authorized; a demonstrated missing capability must be discussed first.
+Freeze mutations to BIM presentation, its direct projection/picking consumers,
+formal unit/E2E tests, test-only Preset capability/coverage probes, and the existing
+BIM plan/spec/flow. No new dependencies, model simplification, remote operations,
+Framework changes or deployment. Continue sampling research as bounded test-only
+alternatives with the same independent coverage/temporal oracles, not production
+blur, thicker geometry or hidden details.
+
+Projection Step Execution Card: canonical member values and geometry remain in
+Core and ModelProjection. Applied affected IDs/fields drive retained instance
+membership keyed by exact local geometry/material and actual presentation flags.
+Instance IDs remain canonical member IDs, with public hit results resolved at
+the App interaction boundary. Name/selection/camera changes do not regenerate
+mesh groups; shape/material/visibility changes invalidate only their dependents.
+Render's existing scheduler owns presentation. Undo/Redo and file replacement
+use the same applied-change path; no gesture-specific render orchestration.
+Before integration, prove the public instances handoff can preserve changed-only
+work on a single edit, including admission, matrix writes and GPU uploads. If it
+cannot, preserve the failing owner test and present the concrete capability gap
+before runtime changes. Do not disguise full-group resubmission as sparse data.
+
+Required gates: permanent work-count and identity tests first; normal App picking,
+single/multiple edits, cancellation, removal, Undo/Redo, visibility/locks and
+replacement; both complete-landmark navigation and interactive edit budgets at
+full drawing-buffer resolution; scoped types/lint/format/naming. Source geometry,
+public command path, transaction and durability behavior stay unchanged. No
+full-App pass may be inferred from fewer draw calls or an isolated provider pass.
+
+Task 32 capability finding: the public 3D Preset instance snapshot update keeps
+geometry and final placement correct, but rewrites all 128 instance matrices
+when only member 17 moves. The formal regression in `spatial-engine.test.ts`
+fails on actual `setMatrixAt` indices 0-127 versus expected [17]; evidence is
+`apps/asyra-bim/test-results/task32-instances-red.log`. Admission also clones a
+new placement array; the published contract has no ID-keyed instance delta.
+This finding is specific to the batched instance path, not proof that all 3D
+updates or the upstream Core/Factory detail stream are broken. Task 31 measured
+camera-only motion and did not establish per-instance edit work. The user has
+been asked to discuss the minimal missing incremental boundary; the subsequent
+clarifying question is not approval for runtime changes. Runtime remains untouched.
+
+Research follow-up: spatial multi/supersampling and visibility/shading separation
+remain candidate classes, rather than reusing the rejected polygon-stack kernel.
+<a href="https://research.nvidia.com/sites/default/files/pubs/2015-08_Decoupled-Coverage-Anti-Aliasing/hpg15_DCAA.pdf" target="_blank" rel="noopener noreferrer">Decoupled Coverage Anti-Aliasing</a>
+describes finer visibility sampling represented separately from shading;
+<a href="https://onlinelibrary.wiley.com/doi/full/10.1111/j.1467-8659.2012.03014.x" target="_blank" rel="noopener noreferrer">SMAA</a>
+combines morphological reconstruction with additional samples for subpixel
+features. Neither citation demonstrates feasibility for this WebGL provider or
+these scenes. New quality/cost evidence is required before choosing either.
+No new sampling candidate or anti-aliasing improvement is claimed in this slice.
+
+Task 32 architecture correction: the user reaffirms one shared RenderAdapter
+and detail-change pipeline, with backend-specific processing behind the common
+render-engine abstraction. The 128-matrix regression proves excessive work for
+the current instance snapshot call, not that a new public delta API is necessary.
+Do not treat the pending API proposal as an admitted design or authorization.
+Trace and reuse the existing computed record/value patches and retained Render
+objects before proposing any contract extension. Current BIM presentation filters
+changed fields into an ID-only pending set, then submits the affected row's full
+spatial descriptor through the Preset strategy; that strategy uses shared
+RenderMesh.update but replaces the spatial property value. The Three provider
+then loops over every placement when its instance-array identity changes.
+Unchanged geometry references are retained, but field detail is not preserved
+end to end. Both the App/Preset handoff and the provider work boundary require
+review; this is not evidence for replacing Core/Factory or building a separate
+3D renderer adapter. Runtime remains unchanged during this clarification.
+
+
+Task 32 implementation authorization supersedes the earlier runtime exclusion:
+the user authorizes repairing the 3D detail-change route and instancing, with an
+absolute exclusion on 2D changes. Mutations are limited to BIM presentation and
+composition, Preset spatial contracts/strategy/Three provider, their direct tests,
+and this plan/spec/flow. Shared Core, Factory, RenderAdapter, RenderMesh and 2D
+provider implementations remain unchanged. No new engine command is required:
+the existing engine-neutral update-object properties carry spatial field values.
+Preset's spatial strategy retains complete render state as independently updated
+engine properties, rather than replacing one atomic spatial descriptor for a
+pose edit. Full descriptor callers remain deliberate snapshot inputs.
+
+Projection/renderer Step Execution Card: retain canonical IDs and per-member
+RenderMesh objects. Preserve the App's affected fields through its pending layer;
+spatial strategy sends only changed field properties through existing RenderMesh
+and update-object. Three admits the changed spatial values against retained state.
+Enable optional opaque mesh batching in the BIM 3D composition. The Three owner
+groups equivalent immutable geometry/material output into InstancedMesh draws,
+retains handle-to-slot identity, and updates only dirty slots plus logarithmic
+aggregate bounds. Batching does not replace logical mesh identity, ray queries,
+visibility/locks, canonical data or Undo. Transparent/transmissive and authored
+explicit-instance/LoD meshes retain their own required rendering semantics.
+
+Grouping keys are computed only on geometry/material dependency changes, never
+on camera motion or ordinary placement edits. Batch resources own their lifetimes;
+slot retirement/reuse and buffer-capacity growth have explicit work tests. Matrix
+buffer ranges carry only dirty slots after initial allocation. Geometry remains
+unchanged. New names belong to spatial presentation, not document persistence.
+
+Self-review: a separate App instance collection would discard the existing
+per-element update route and complicate picking. Reject that design. Backend
+batching preserves the normal logical route and keeps all concrete draw/matrix
+work in the 3D provider. Test narrow engine properties, actual matrix writes,
+GPU upload bytes, logical picking, invalid atomic updates, disposal and replay.
+Then run complete App navigation/edit/picking/history/reopen, never substitute
+isolated provider timing. Initial geometry/material admission and capacity growth
+are distinct from one-member steady edits. Quality remains unchanged by batching;
+Task 31 anti-aliasing failures stay open.
+
+
+Task 32 first complete-App result: orbit/pan reach about 120 Hz for Taipei and
+99 Hz for Danjiang, but zoom still fails near 48 Hz. Ordinary zoom intentionally
+repicks current depth; retain that behavior. The existing spatial ray query visits
+every logical mesh. Reuse the batch's retained slot-bounds tree for conservative
+ray candidates before exact triangle raycasts. The same changed-slot update owns
+bounds invalidation; no separate camera cache or stale zoom anchor. A formal
+128-member query-work regression must fail before this direct consumer fix.
+
+
+Task 32 implemented result: BIM affected-field sets now reach independent
+spatial RenderMesh properties through the existing common update-object path.
+Three owns opt-in opaque instance batches; canonical members and logical handles
+remain individual. Single steady-state member movement uploads one 64-byte
+matrix range in both full Apps. A first-upload regression exposed stale initial
+update ranges; the provider now retires them through the buffer upload callback.
+The retained slot-bounds tree narrows exact picking without changing hit identity.
+
+Formal evidence under `apps/asyra-bim/test-results/`:
+
+- `task32-spatial-regression.log`: 109 tests across six Preset files passed,
+  including field updates, one-slot writes, picking work, flags, migration,
+  retirement/reuse, disposal and existing registration/query contracts.
+- `task32-app-regression.log`: 10 projection/publication tests passed.
+  `task32-evidence-unit.log`: three presentation-oracle tests and two real
+  strategy/payload tests passed after final helper cleanup.
+- `task32-final-interaction.log`: 14 full-App cases passed: field-only writes,
+  stable unrelated rows/tree DOM, actual canvas selection, single/multiple edits,
+  Undo/Redo, delete/Undo, and saved-file reload. One-member GPU uploads are 64
+  bytes with zero unrelated geometry rebuilds.
+- `task32-zoom-drag.log`: real pointer drags pass at scales 1, 0.1 and 0.001.
+- `task32-drag.log`: complete Taipei/bridge single- and two-member drag phases
+  each produce 120 fresh frame completions inside the 2,000 ms budget; reads
+  are exactly 120 or 240 and geometry builds remain zero. This is App gesture
+  cadence evidence, separately identified from compositor presentation.
+- `task32-presentation-window.log`: both complete Apps pass actual compositor
+  presentation. Each orbit/pan/zoom phase presents 120 complete frames in about
+  2,000 ms, at 1824 x 1750 backing-buffer resolution on Apple M3 Max / ANGLE
+  Metal. No source shape changes, geometry uploads, model reads or document
+  revisions occur during navigation. Raw traces and presentation JSON remain
+  beside the test output. These results supersede earlier faster-refresh runs.
+- `task32-output.log`: full-resolution automatic batching versus individual
+  rendering passes for both entire source datasets, with mean channel error
+  0.00680 (Taipei) / 0.00161 (bridge) on the 0-255 scale. This is output
+  preservation evidence, not a new anti-aliasing solution.
+
+Presentation measurement correction: first-to-last completion callback span
+contains asynchronous feedback jitter, so it is retained as a diagnostic.
+Acceptance counts unique complete presented frames originating in the entire
+measured input window at 60 Hz, excluding foreign, dropped, partial, missing or
+unfinished reports. A bounded trace drain captures the final frame's feedback
+after the measurement; drain frames are outside the markers and never counted.
+The queue must drain within one 60-Hz interval. Permanent oracle tests reject
+119 frames in 2,000 ms and 120 frames in 2,017 ms; the threshold was not lowered.
+The earlier `task32-presentation-final` failure is retained as measurement
+regression evidence, not removed or silently relabeled as a pass.
+
+This task changes no 2D, shared RenderAdapter, RenderMesh, Core or Factory
+implementation. Preexisting rollback edits in the worktree belong to earlier
+authorized tasks. No dependency, publication, push or merge is part of this
+slice. Thin-line sampling/edge speckles remain open. Neither 40,000-member
+performance, all tools nor arbitrary devices are certified by these two scenes.
+
+
+Task 32 delivery checkpoint: the user authorizes pushing the validated
+incremental 3D route before further sampling work. Include its required earlier
+rollback/UI/projection corrections and their passing regression coverage. Keep
+unresolved sampling experiments local; this checkpoint does not claim complete
+visual closure. Target/source freshness, affected tests/builds, lint, naming,
+document generation and the dependency audit gate delivery. The retained
+resolution forwarding contract has an omitted fifth argument; two facade spy
+assertions still expected four arguments and are synchronized to the existing
+contract without changing runtime or 2D behavior.
+
+Checkpoint validation: BIM 170 unit tests, Preset 136 scoped tests, Render
+299 tests, Core 14 scoped tests and 18 browser integration cases pass. Render
+Engine/Render/Core/Preset/BIM builds pass; scoped lint has no errors and three
+existing console warnings. Naming and generated documentation checks pass.
+Security audit passes with recorded transitive-only findings; no dependency
+changes are made. The full-App Task 32 60-Hz evidence remains the performance
+baseline. Sampling experiment sources and failing visual admissions remain local
+for the next task and are excluded from this completed checkpoint.

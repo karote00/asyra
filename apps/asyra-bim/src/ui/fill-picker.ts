@@ -1,3 +1,4 @@
+import { ViewKeys } from '../init/view-keys.js'
 import { fillFormats } from './fill-formats.js'
 import { createElement, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -81,9 +82,8 @@ export function bindFillPicker(
     }, [open])
 
     return createElement(ColorPicker, {
-      disabled: selectedIds().some((id) =>
-        runtime.model.hierarchy.isLocked(id)
-      ),
+      disabled:
+        runtime.core.getUIProperty<boolean>(ViewKeys.inspectorLocked) ?? false,
       open,
       formatOptions: fillFormats.map((format) => format.id),
       formatDefinitions: fillFormats,

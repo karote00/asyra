@@ -4,18 +4,14 @@ import type {
   RenderEnginePaint
 } from '@asyra/render-engine'
 
-export function disposeObject(
-  object: THREE.Object3D,
-  releaseGeometry: (geometry: THREE.BufferGeometry) => void = (geometry) =>
-    geometry.dispose()
-): void {
+export function disposeObject(object: THREE.Object3D): void {
   object.traverse((child) => {
     if (child instanceof THREE.InstancedMesh) {
       child.dispose()
     }
 
     if (child instanceof THREE.Mesh || child instanceof THREE.Line) {
-      releaseGeometry(child.geometry)
+      child.geometry.dispose()
       const materials = Array.isArray(child.material)
         ? child.material
         : [child.material]
@@ -37,27 +33,23 @@ export function drawGraphics(
 ): THREE.Group {
   const group = new THREE.Group()
   let path = new THREE.ShapePath()
-  let painted = false
-  let lastPaint: string | null = null
+  let previousPaint:
+    { type: 'fill' | 'stroke'; path: THREE.ShapePath } | undefined
+
+  const consume = (type: 'fill' | 'stroke', painted: THREE.ShapePath) => {
+    const endpoint = path.currentPath?.currentPoint
+
+    previousPaint = { type, path: painted }
+    path = new THREE.ShapePath()
+    if (endpoint) {
+      path.moveTo(endpoint.x, endpoint.y)
+    }
+  }
 
   try {
     for (const op of operations) {
-      const painting = op.type === 'fill' || op.type === 'stroke'
-
-      if (painted && (!painting || lastPaint === op.type)) {
-        const last = path.currentPath?.currentPoint.clone()
-
-        path = new THREE.ShapePath()
-        if (last) {
-          path.moveTo(last.x, last.y)
-        }
-
-        painted = false
-      }
-
-      if (painting) {
-        painted = true
-        lastPaint = op.type
+      if (op.type !== 'fill' && op.type !== 'stroke') {
+        previousPaint = undefined
       }
 
       switch (op.type) {
@@ -133,7 +125,11 @@ export function drawGraphics(
           break
         case 'fill': {
           const paint = resolvePaint(op.paint)
-          const shapes = path.toShapes()
+          const painted =
+            previousPaint?.type === 'stroke' ? previousPaint.path : path
+          const shapes = painted
+            .toShapes()
+            .filter((shape) => shape.curves.length > 0)
 
           if (shapes.length) {
             group.add(
@@ -150,6 +146,8 @@ export function drawGraphics(
             )
           }
 
+          consume('fill', painted)
+
           break
         }
 
@@ -161,8 +159,10 @@ export function drawGraphics(
           }
 
           const paint = resolvePaint(op.paint)
+          const painted =
+            previousPaint?.type === 'fill' ? previousPaint.path : path
 
-          for (const sub of path.subPaths) {
+          for (const sub of painted.subPaths) {
             const points = sub
               .getPoints(32)
               .map((p) => new THREE.Vector3(p.x, p.y, 0))
@@ -182,6 +182,8 @@ export function drawGraphics(
               )
             }
           }
+
+          consume('stroke', painted)
 
           break
         }

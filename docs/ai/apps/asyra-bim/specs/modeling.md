@@ -208,10 +208,10 @@ build counts; camera-only zero canonical writes/builds; repeated teardown and
 retired API rejection. Test source, accepted payload and runtime view must match.
 Browser gates use the App's APP_URL, fixed viewport/DPR, full views and close-ups
 of facade steps, spire, curved mast, diagonal stays and deck. A test screenshot
-must be inspected before visual acceptance. Required performance budgets on the
-recorded test machine: demo preparation <10 s, a single edit <500 ms, 100 camera
-updates <1000 ms, with work counts as the primary deterministic regression oracle.
-These budgets are acceptance bounds for this slice, not universal hardware claims.
+must be inspected before visual acceptance. The Task 28 acceptance contract below
+supersedes the original edit/camera timing bounds. Demo preparation <10 s remains
+a separate load guard; aggregate camera timings and work counts alone cannot
+establish interactive throughput.
 
 Accepted existing geometry tests and Preset spatial admission remain unchanged.
 Only the App and its plan/spec/Flow, workspace manifests and generated build task
@@ -375,8 +375,9 @@ increases it. Viewport tools, middle-button gestures, touchpad modifiers and
 view-cube drag share that direction. Cube arrow keys follow the same mapping.
 
 Free orbit retains an orthonormal camera up vector through the public Preset
-camera API. No polar clamp applies to viewport or cube gestures. Named views
-reset the up vector to world Y; camera-only publications include orientation
+camera API. No polar clamp applies to viewport or cube gestures. Named side/perspective views
+reset the up vector to world Y; exact top/bottom views use negative/positive Z
+as up to avoid a degenerate frame; camera-only publications include orientation
 without rebuilding scene geometry or changing document history.
 
 ## Engineering-source landmark refinement
@@ -441,14 +442,15 @@ preserves v1/v2 migration in that existing load-only boundary. No live mutable
 document copy or new persistence queue is introduced. Both detailed models must
 save and reopen inside the browser's real storage quota.
 
-Measured detail refinement on M3 Max / ANGLE Metal at 1440x960, DPR 1 (App buffer
+Historical detail-refinement evidence, not current-source acceptance: M3 Max /
+ANGLE Metal at 1440x960, DPR 1 (App buffer
 resolution 2) produced 9385/6921 members, 535/1758 draws, and 17.5/17.6 ms p95
 frame completion over 24 frames after six warmups. Geometry builds, uploads,
 canonical reads and document revisions remain zero during orbit. The Taipei
 fixture's draw envelope is 650 for the additional authored sections; the bridge
-remains 2000. The hardware p95 limit remains 35 ms and all existing document,
-triangle, preparation and edit limits remain unchanged. This changes the bounded
-fixture workload, not the correctness or camera-work obligations, and does not
+remains 2000 in those tests. The historical 35 ms frame-completion guard is
+diagnostic only under Task 28; it does not satisfy the 60 FPS requirement. Those
+measurements do not establish performance after later rollback/repair work or
 claim a refresh rate above the measured display cadence.
 
 Close-up cloud-scroll rings use a 0.2 mm chord-error bound; this controls mesh
@@ -569,7 +571,6 @@ and view feedback use CSS pixels independently of document zoom. Free member
 movement keeps its actual-hit view plane and selected relative positions.
 Formal multi-scale pointer tests verify these boundaries, Undo and cancellation.
 
-
 ## Editor completion and data handoffs
 
 Scene Tree retains per-ID hierarchy rows and mounted controls. Structural order,
@@ -605,7 +606,6 @@ Design System dark class change together and restore on reload. Both UI themes
 intentionally retain the neutral light drafting canvas and unchanged material
 colors; no raw renderer mutation or lighting change is involved.
 
-
 Inspector envelope derivation is weakly keyed by immutable Member identity for
 one Inspector lifetime. All XYZ fields reuse that result; a new admitted member
 identity computes a new envelope. The 20-member regression requires exactly 20
@@ -613,3 +613,87 @@ preparation reads (previously 121), while canonical geometry remains owned by th
 model projection. Inputs mount with current values and receive admitted values
 through shared control props after commit; direct DOM value assignment cannot
 replace data-driven Undo/Redo updates.
+
+### Task 25 presentation boundaries
+
+BIM uses unrestricted public camera rotation. The App's near plane is one percent
+of the current inspection target distance, with a 1e-8 metre numerical floor,
+from initialization and on every camera publication;
+zooming to millimetre geometry reduces the near plane rather than retaining a
+large-model clip distance. Fit computes its new pose using the numerical near
+floor before applying the distance-based policy, so a previous distant view cannot
+prevent focusing a tiny member. This is clipping policy, not LoD or a global provider
+depth-buffer change. The separated-surface and recorded underside regressions
+must pass alongside millimetre picking; these cases do not certify every possible
+coplanar source geometry.
+
+ModelUIProjection publishes tree rows, count, selected layout, lock, Fill and
+Inspector field values through Core UI Context. Register the stable properties
+before Core starts; dynamic field names are entries in the registered Inspector
+value map, not runtime registration mutations. Each observed field owns selected
+value contributions and value counts. A changed selected member updates only its
+dependent contributions; unchanged fields retain identity and emit no UI update.
+Selection replacement initializes the required aggregates once. Runtime teardown
+retires sources and Core resets registrations. Views own incomplete input drafts,
+local expansion/search and mounted rows, not canonical values.
+
+Tree projection preserves per-ID row identity and supplies changed rows plus the
+retained read-only index. Position/Fill changes do not republish tree data.
+Canonical edits carry changed fields only. The spatial strategy retains complete state as independent spatial field
+properties on the shared RenderMesh. Applied detail changes select only affected
+properties for the existing update-object route; pose updates
+must not copy geometry arrays, rebuild unrelated topology or include canonical
+name/category metadata. These boundaries require producer-work and payload tests,
+not only a React render count.
+
+### Task 28 - Interactive acceptance baseline
+
+The user requires sustained 60 FPS with Asyra Design as the reference. Validate
+normal pan, free orbit, zoom, move, resize and drag-to-create with complete UI,
+both detailed landmarks and at least 40,000 editable members. Preserve geometry
+and rendering quality; do not hide detail, thicken geometry, blur, add trails or
+silently reduce resolution to pass. Use a native 60-Hz-or-higher display and record its actual cadence.
+The user revised this target from 80+ FPS to 60 FPS on 2026-12-08;
+workload, quality and no-Framework-change requirements remain unchanged.
+
+The detailed environment, proposed pacing/input bounds, workload matrix, source
+oracles and measurement calibration are in
+[Task 28](../plans/building-and-bridge-modeling-plan.md#task-28---plamo-research-and-60-fps-acceptance-planning).
+Count distinct presented updates; Core completion events, callback frequency and
+isolated GPU timings cannot establish FPS. Current 35-ms tests and historical
+measurements remain diagnostic only. Additional pacing/latency and final visual
+coverage thresholds are explicitly proposals, not silently accepted standards.
+
+Canonical detail changes, retained projections and field-scoped UI Context own
+updates; Render owns scheduling. Verify affected-ID/field work and resource
+lifetimes before renderer optimization. Task 28 authorizes documentation and
+research only, with no Framework/Preset implementation changes. Public Plamo
+documentation and edited videos do not prove its rendering algorithm. Task 28's
+bounded authenticated observations add surface-versus-selection-overlay checks,
+explicit glass hit identities, separate Fit/Focus scopes and projection-switch
+cases. They do not establish continuous-frame quality or FPS. New performance
+evidence and unresolved visual correctness remain open; no prior pass closes
+these criteria. No new product feature is authorized by this research follow-up.
+
+### Task 32 - Incremental 3D presentation and batching
+
+BIM retains one canonical identity and logical render handle per member. Its
+presentation queue coalesces affected fields by ID. The spatial strategy sends
+only those field values through the existing shared adapter; Three merges them
+against admitted state. Core, Factory, the shared adapter and 2D are unchanged.
+
+The 3D composition enables optional opaque mesh batching. Equivalent output
+shares an engine-owned instance draw, while selection, editing, history and
+persistence retain individual member identities. Pose edits update one matrix
+slot and its buffer range, plus dependent aggregate bounds. The same bounds tree
+limits ray candidates before exact logical-mesh queries. Structural allocation,
+material migration and removal have separate invalidation/lifetime contracts.
+
+Acceptance requires real complete-App picking, single and multiple selection,
+edit/Undo/Redo/delete/reopen, exact changed-field payloads, unchanged sibling row
+identity, and a 64-byte matrix upload for one steady-state pose edit. Both full
+landmarks must pass navigation and edit frame budgets at 60 Hz, with browser
+compositor evidence distinguished from render-completion cadence. Compare
+automatic batching with individual rendering without changing source geometry.
+Passing these cases does not establish 40,000-member performance or resolve
+the separately open thin-line sampling problem.

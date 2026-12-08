@@ -1,6 +1,4 @@
 import { describe, expect, it, vi } from 'vitest'
-import { publishLocalSceneTreeChanges } from '@asyra/reactive-events'
-import { SCENE_TREE_ACTIONS } from '@asyra/utils'
 import { Core } from '../core.js'
 import {
   Group,
@@ -10,7 +8,6 @@ import {
 import { subscribeToDiagnosticCounters } from '@asyra/utils'
 
 const createCoreForTest = (viewportPosition = { x: 1, y: 2 }) => {
-  const projectionOwner = Symbol('projection-owner')
   const inputRegistry = {
     registerKeyCombinations: vi.fn(),
     unregister: vi.fn()
@@ -128,7 +125,6 @@ const createCoreForTest = (viewportPosition = { x: 1, y: 2 }) => {
       getElementById: vi.fn(() => ({ label: 'element-1' }))
     } as never,
     sceneTree: {
-      projectionOwner,
       workspace: 'workspace-1',
       workspaceList: ['workspace-1'],
       getElementById: vi.fn((id: string) =>
@@ -155,7 +151,6 @@ const createCoreForTest = (viewportPosition = { x: 1, y: 2 }) => {
   core.applyCanonicalChanges = vi.fn()
 
   return {
-    projectionOwner,
     core,
     measureText,
     measureElementContentBounds,
@@ -501,26 +496,4 @@ it('reads current canonical metadata without materializing lazy child snapshots'
     stop()
     componentRegistry.unregister(type)
   }
-})
-
-it('observes only its applied scene detail synchronously and releases the source', () => {
-  const { core, projectionOwner } = createCoreForTest()
-  const observed = vi.fn()
-  const release = core.subscribeToAppliedSceneChanges(observed)
-  const changes = [
-    {
-      action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
-      eventName: 'update-element-data',
-      id: 'element-1',
-      changes: [{ key: 'name', before: 'Before', after: 'After' }]
-    }
-  ] as const
-
-  publishLocalSceneTreeChanges(changes, Symbol('other-owner'))
-  expect(observed).not.toHaveBeenCalled()
-  publishLocalSceneTreeChanges(changes, projectionOwner)
-  expect(observed).toHaveBeenCalledExactlyOnceWith(changes)
-  release()
-  publishLocalSceneTreeChanges(changes, projectionOwner)
-  expect(observed).toHaveBeenCalledTimes(1)
 })

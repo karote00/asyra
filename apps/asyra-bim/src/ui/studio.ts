@@ -1,3 +1,4 @@
+import type { TreeView } from '../derived-state/ui.js'
 import { applyTheme, restoreTheme } from './theme.js'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -91,7 +92,18 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   rowSurface.style.position = 'relative'
   memberList.append(rowSurface)
   const collapsed = new Set<string>()
-  const tree = model.hierarchy.rows
+
+  const treeView = () => {
+    const value = core.getUIProperty<TreeView>(ViewKeys.tree)
+
+    if (!value) {
+      throw new Error('Missing tree projection')
+    }
+
+    return value
+  }
+
+  const tree = treeView().rows
   const knownTreeIds = new Set(tree.keys())
   let visibleIds: string[] = []
   let focusedRow: string | undefined
@@ -166,7 +178,6 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   }
 
   const updateRow = (id: string) => {
-    const row = model.rows.get(id)
     const entry = tree.get(id)
 
     if (!entry) {
@@ -371,9 +382,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       }
     }
 
-    button.title = row
-      ? `${row.member.role} - ${row.member.geometry.kind}`
-      : entry.name
+    button.title = entry.title
     button.style.position = 'absolute'
     button.style.height = `${rowHeight}px`
     button.style.top = `${(visibleIndex.get(id) ?? 0) * rowHeight}px`
@@ -487,7 +496,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       }
     }
 
-    model.hierarchy.roots.forEach(visit)
+    treeView().roots.forEach(visit)
 
     visibleIndex = new Map(visibleIds.map((id, index) => [id, index]))
     siblingPosition.clear()
@@ -537,12 +546,21 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       renderWindow(new Set(ids))
     }
 
-    if (element('count').textContent !== String(model.rows.size)) {
-      element('count').textContent = String(model.rows.size)
+    if (
+      element('count').textContent !==
+      String(core.getUIProperty<number>(ViewKeys.memberCount) ?? 0)
+    ) {
+      element('count').textContent = String(
+        core.getUIProperty<number>(ViewKeys.memberCount) ?? 0
+      )
     }
 
-    if (element('scene-empty').hidden !== model.rows.size > 0) {
-      element('scene-empty').hidden = model.rows.size > 0
+    if (
+      element('scene-empty').hidden !==
+      (core.getUIProperty<number>(ViewKeys.memberCount) ?? 0) > 0
+    ) {
+      element('scene-empty').hidden =
+        (core.getUIProperty<number>(ViewKeys.memberCount) ?? 0) > 0
     }
   }
 
@@ -588,89 +606,34 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     }
   }
 
-  const onChange = (
-    ids: readonly string[],
-    membership: boolean,
-    fields: ReadonlyMap<
-      string,
-      ReadonlySet<keyof import('../domain/member.js').Member>
-    >
-  ) => {
-    const treeIds = ids.filter((id) => {
-      const row = model.rows.get(id)
-      const button = rows.get(id)
+  releases.push(
+    core.onUIPropertyChange<TreeView>(ViewKeys.tree, (view) => {
+      const ids = view.changed.map(({ id }) => id)
 
-      return (
-        row &&
-        button &&
-        (fields.get(id)?.has('role') || fields.get(id)?.has('geometry')) &&
-        button.title !== `${row.member.role} - ${row.member.geometry.kind}`
-      )
+      for (const { id, row } of view.changed) {
+        if (row?.group && row.depth > 0 && !knownTreeIds.has(id)) {
+          collapsed.add(id)
+        }
+
+        if (row) {
+          knownTreeIds.add(id)
+        } else {
+          knownTreeIds.delete(id)
+        }
+      }
+
+      renderMembers(ids, view.structure)
     })
-
-    for (const id of treeIds) {
-      const row = model.rows.get(id)
-      const button = rows.get(id)
-
-      if (row && button) {
-        button.title = `${row.member.role} - ${row.member.geometry.kind}`
-      }
-    }
-
-    if (membership) {
-      element('count').textContent = String(model.rows.size)
-      element('scene-empty').hidden = model.rows.size > 0
-    }
-
-    const selectedMembers = inspectorIds()
-    const affected = ids.filter((id) => selectedMembers.includes(id))
-
-    if (affected.length) {
-      inspector.render(
-        selectedMembers,
-        new Set(affected.flatMap((id) => [...(fields.get(id) ?? [])]))
-      )
-    }
-  }
-
-  const hierarchyChanged = (
-    ids: readonly string[],
-    structure: boolean,
-    flags: readonly string[] = []
-  ) => {
-    for (const id of ids) {
-      const entry = tree.get(id)
-
-      if (entry?.group && entry.depth > 0 && !knownTreeIds.has(id)) {
-        collapsed.add(id)
-      }
-
-      if (entry) {
-        knownTreeIds.add(id)
-      } else {
-        knownTreeIds.delete(id)
-      }
-    }
-
-    renderMembers(ids, structure)
-    if (flags.length) {
-      const affected = new Set(flags)
-      const selection = inspectorIds()
-
-      if (selection.some((id) => affected.has(id))) {
-        inspector.render(selection)
-      }
-    }
-  }
-
-  model.hierarchy.listeners.add(hierarchyChanged)
-  releases.push(() => model.hierarchy.listeners.delete(hierarchyChanged))
-
-  model.listeners.add(onChange)
-  releases.push(() => model.listeners.delete(onChange))
+  )
+  releases.push(
+    core.onUIPropertyChange<number>(ViewKeys.memberCount, (count) => {
+      element('count').textContent = String(count)
+      element('scene-empty').hidden = count > 0
+    })
+  )
   releases.push(core.onUIPropertyChange(ViewKeys.selectedIds, updateSelection))
   releases.push(
-    core.onUIPropertyChange(ViewKeys.selectedMembers, renderInspector)
+    core.onUIPropertyChange(ViewKeys.inspectorLayout, renderInspector)
   )
   let previousHover: string | null = null
 
@@ -1005,7 +968,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     }
   }
 
-  renderMembers([...model.rows.keys()])
+  renderMembers([...tree.keys()])
   renderSaveStatus()
   element('status').textContent = 'Ready - dimensions in metres'
   if (import.meta.env.DEV) {

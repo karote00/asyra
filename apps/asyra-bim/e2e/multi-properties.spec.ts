@@ -66,9 +66,11 @@ test('a shared property edit publishes one batch and rejects invalid input befor
     const before = r.model.notifications
     const update = r.core.updateElementProperties.bind(r.core)
     let canonicalCalls = 0
+    const payloadFields: string[][] = []
 
     r.core.updateElementProperties = (...args) => {
       canonicalCalls++
+      payloadFields.push(...args[0].map(({ values }) => Object.keys(values)))
 
       return update(...args)
     }
@@ -97,6 +99,7 @@ test('a shared property edit publishes one batch and rejects invalid input befor
     return {
       notifications,
       batchCalls,
+      payloadFields,
       invalidCalls: canonicalCalls,
       rejected,
       invalidPublications: r.model.notifications - writes
@@ -106,6 +109,7 @@ test('a shared property edit publishes one batch and rejects invalid input befor
   expect(result).toEqual({
     notifications: 1,
     batchCalls: 1,
+    payloadFields: [['position'], ['position'], ['position']],
     invalidCalls: 0,
     rejected: true,
     invalidPublications: 0

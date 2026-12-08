@@ -85,7 +85,7 @@ registers the Pixi provider; `3D` registers the deferred spatial provider;
 For `3D`, pass explicit `defaults: []` or `[PresetDefaults.INPUT]`. Omitted
 defaults still resolve to all eight and reject with `INVALID_OPTIONS`; unsupported
 selected/applied defaults are identified before mutation, never filtered.
-Optional `spatial: { lighting?, softwareShadowFallback? }` settings are 3D-only,
+Optional `spatial: { lighting?, softwareShadowFallback?, batchMeshes? }` settings are 3D-only,
 validated and detached before installation. `SpatialLighting` and
 `SpatialPresentationOptions` are neutral types. Apps retain light values, Camera
 angles/modes and scene policy; provider/platform callbacks remain CUSTOM-only.
@@ -397,6 +397,33 @@ negative depth bias (-0.0001). This prevents planar self-shadow stripes when
 the light covers a large scene; the provider retains cast/received shadows and
 does not change canonical geometry or install application-specific exceptions.
 
+### Spatial synchronization and screen paint lifetime
+
+ThreeEngine owns the validity of retained projection state. Accepted hierarchy
+commands invalidate structural attachment/order; a reconciliation retains
+unchanged attachments. Visibility updates propagate only through affected logical
+subtrees. Pose changes invalidate the affected visual matrices, coalesced until
+query or flush. Material-only updates do not recompute pose matrices. Camera and
+surface changes invalidate their own projection state, not every mesh. Repeated
+queries against unchanged state reuse synchronized output; no full-scene detach,
+re-attach or matrix traversal is performed for each projected point.
+
+The engine owns scene/camera matrix synchronization and disables automatic root
+updates in the driver. Instance-detail selection and transmission capture consume
+those completed matrices. Standalone capture retains automatic matrix updates
+when its scene/camera have not opted into explicit ownership. Structural
+reconciliation may traverse the composition; it is not a steady-query cache.
+Invalid mutations reject before altering admitted state; multiple active cameras
+continue to reject until a valid visibility/hierarchy change resolves them.
+Disposal clears pending invalidation and retained camera membership.
+
+The screen graphics bridge consumes independent paths after paint. Immediate
+opposite fill/stroke operations share the just-painted path, in either order;
+new geometry starts a new path while preserving the prior pen endpoint for
+continuation. Repeated identical paint operations do not repaint consumed
+geometry. Clear, failed drawing and disposal release emitted resources. These
+rules preserve the existing Render operations and one-device-pixel stroke limit.
+
 ### App-directed spatial camera controls
 
 The optional spatial entry supplies pure perspective mechanisms:
@@ -521,65 +548,36 @@ result admission, cancellation, five-second deadline and termination. Source
 bytes, archive receipts, domain/solid analysis, canonical acceptance and storage
 acknowledgement remain App-owned. No transaction spans decoding.
 
-### Spatial projection invalidation
 
-The Three adapter consumes Render object and hierarchy commands as detail changes.
-Object updates refresh affected world matrices; active-camera changes update camera
-matrices only. Hierarchy/visibility changes reconcile attachment and sibling order
-once before the next query or frame. Unchanged queries reuse the synchronized scene
-without detaching objects or refreshing world matrices. Screen viewport and surface
-resize changes invalidate their own projections. Pending work and active-camera
-references are cleared with the engine lifetime. The existing spatial query facade
-is unchanged; Apps must not introduce a second camera projection implementation.
+### Camera orientation and optional constraints
 
-Screen graphics consume the active path after painting. An immediate opposite
-paint (fill then stroke, or stroke then fill) reuses that path; new geometry starts
-at the previous endpoint without retaining already-painted contours. This matches
-the 2D command contract and keeps independent overlay-edge work linear.
+Spatial camera descriptors accept an optional finite nonzero `up` vector, which
+admission normalizes and detaches; omission uses world Y. Direction and up must
+not be parallel. Explicit orientation supports exact vertical and inverted views.
+Projection, picking, local movement, pixel pan, fitting, presentation roll and
+camera-only layer comparisons consume the same frame.
 
+`orbitSpatialCamera` and `lookSpatialCamera` default to unrestricted rotation
+when polar limits are omitted. World-Y yaw and local-right pitch preserve the
+view frame through both poles. Callers may supply `minPolar` / `maxPolar` in the
+inclusive interval `[0, Math.PI]`; `maxPolar: Math.PI / 2` provides an upright
+horizontal floor for orbit. Explicit constraints select the bounded world-up
+policy; they are not inferred from an App name or active tool.
 
-`SpatialLayer.updateMeshes(upserts, removedIds)` admits keyed changes atomically,
-retains unaffected records and coalesces repeated edits before the frame. Existing
-identities retain order; new or removed-and-reinserted identities append. A delta
-cannot both upsert and remove the same identity. `submit` remains full replacement
-with explicit ordering, and `submitCamera` does not resubmit member geometry.
+### Incremental spatial fields and optional mesh batching
 
+`presentSpatialMesh` retains one logical RenderMesh per ID and accepts optional
+`changedFields`. `SpatialFieldKeys` maps admitted descriptor fields to independent
+engine object properties. These use the existing shared object update path;
+Three merges the supplied fields into retained spatial state. Full spatial
+descriptor inputs remain explicit snapshots. No separate 3D adapter is required.
 
-SpatialLayer's registration publishes meaningful pending projection changes through
-Render's state subscription contract. A supplied invalidation observer can still
-coordinate other dependent read projections; no synthetic redraw state is needed.
-Within a Three engine lifetime, mesh objects sharing the same admitted immutable
-shape share one geometry allocation, with independent material/pose/identity.
-Reference counting releases it at the last object; shape changes and engine
-retirement retire the appropriate allocations without cross-engine reuse.
-
-The engine owns root matrix synchronization; the driver and transmission capture
-respect that ownership. Eligible ordinary opaque meshes use retained instance
-batches within partitions of at most 128 logical records. Matching geometry and
-material ordering are required. Explicit instances/LoD, transparency, optical or
-surface effects, custom ordering and reflected transforms retain their existing
-paths. Camera changes reuse instance buffers; member changes reconcile affected
-partitions. Structural changes rebuild partition membership. Logical objects keep
-full-resolution bounds and picking identity. Batch retirement releases only owned
-instance buffers, not borrowed object geometry or materials.
-
-### Free camera orientation
-
-Camera descriptors accept an optional finite unit `up` vector (world Y by default).
-Admission rejects coincident position/target and a direction parallel to `up`.
-`orbitSpatialCamera(camera, yaw, polar)` rotates an orthonormal local frame without
-polar limits, retaining target and radius through both world poles. Supplying
-explicit polar limits retains upright spherical orbit. Pan, dolly, bounds fitting,
-projection and the spatial renderer consume the same admitted orientation.
-Orientation-only publications invalidate camera state, never scene geometry.
-
-### Spatial depth precision
-
-The default Three.js driver enables logarithmic depth for perspective scenes,
-so separated small surfaces retain their occlusion at building-scale distances.
-This is provider initialization policy, not a camera-triggered geometry update.
-Apps retain near/far and inspection-distance policy through the camera contract.
-Depth replay copies the existing stored values; it must not reinterpret them as
-linear perspective depth. Orthographic behavior is unchanged. The BIM normal-App
-GPU depth regression covers separated panels and millimetre inspection; the
-spatial/optical suites retain shared provider coverage.
+The 3D-only `batchMeshes` option defaults to false. When enabled, the Three
+provider groups equivalent opaque geometry/material output into internal
+instance draws while retaining logical handles for queries and edits. Authored
+instances, distant representations and surface/optical or transparent output
+retain their existing rendering paths. A placement edit updates only its slot
+and dependent bounds; material/shape changes may migrate groups. Buffer growth
+and first allocation are distinct from steady-state changed-slot uploads.
+Retired slots are reusable and batch resources are disposed with their group.
+The retained bounds tree also narrows candidates for exact logical picking.

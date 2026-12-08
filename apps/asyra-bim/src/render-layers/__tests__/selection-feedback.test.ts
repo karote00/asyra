@@ -42,7 +42,11 @@ it('retains one aggregate box for 40000 selected members across camera refreshes
   const ids = [...rows.keys()]
   const feedback = createSelectionFeedback(
     core,
-    { rows } as unknown as ModelProjection,
+    {
+      rows,
+
+      readBounds: (id: string) => rows.get(id)?.bounds ?? null
+    } as unknown as ModelProjection,
     () => ({ ids, hover: null }),
     vi.fn()
   )

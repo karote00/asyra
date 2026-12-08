@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 458,
+  "revision": 494,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -448,7 +448,12 @@
             "Task 18: mounted tree rows retain their controls across rename and structural updates. Hierarchy detail supplies stable per-ID rows; visible order and row data are separate inputs. Camera, pose and Fill do not publish tree content work. Tests assert retained node identity and canonical geometry work, not only screenshots.",
             "Task 18: canonical selection retains group IDs. The App resolves unique leaf member IDs only for geometric edits, once per selection or hierarchy invalidation; tree selection presentation performs direct ID membership tests without scanning descendants. Group framing/feedback uses retained hierarchy bounds; group deletion removes the subtree.",
             "Task 18 completion: metadata flags invalidate only hierarchy-dependent presentation and selected controls, never geometry reads. Shared Input owns drafts; labeled numeric geometry fields and intrinsic XYZ angle presentation preserve canonical precision. Command descriptors own key matching/help. Tree sibling accessibility and roving focus survive structural changes. Browser theme preference updates the root dataset and shared dark class; the neutral light drafting canvas and material colors remain identical in both UI themes.",
-            "Inspector envelope derivation reuses one result per immutable Member object, weakly retained for the Inspector lifetime. A new canonical member identity invalidates that entry; retained geometry and preparation remain ModelProjection-owned. Twenty selected deformed members require twenty preparation reads, not repeated work per XYZ field. Input mounts with its current canonical value and receives the admitted value after commit; no imperative input.value write may bypass shared Input state or history replay."
+            "Inspector envelope derivation reuses one result per immutable Member object, weakly retained for the Inspector lifetime. A new canonical member identity invalidates that entry; retained geometry and preparation remain ModelProjection-owned. Twenty selected deformed members require twenty preparation reads, not repeated work per XYZ field. Input mounts with its current canonical value and receives the admitted value after commit; no imperative input.value write may bypass shared Input state or history replay.",
+            "Task 23: preserve the pre-BIM Framework. Receive local SCENE_TREE_CHANGED batches through Core event observation filtered by projection owner; use scoped property-channel observation for canonical values. Live creation requests immediate delivery. Preserve field-level invalidation and retire both routes. Existing shared mesh strategy and Render scheduling own retained presentation. Observation cannot rewrite canonical selection. Unrelated hierarchy changes do not republish selected member inputs. No new Framework facade, custom-layer subscription API, redraw counter, or provider fork. The requested Preset review covers the consumed camera, query, screen-graphics and mesh-update paths only. Free-orbit, repeated screen painting and full-scene synchronization remain unresolved provider requirements; partial App passes do not close them.",
+            "Task 25: all BIM UI model projections publish via lifetime-owned Core UI Context properties, with field/row-scoped dependencies, retained identity and no duplicate canonical model. Producer work and render payload fields must be measured, including replay and disposal. UI optimization precedes further canvas/provider performance work.",
+            "Task 28 acceptance planning requires measured affected-ID/field work through canonical detail changes, retained projections and field-scoped UI Context before renderer optimization. Camera-only actions do no member reads, writes, builds or uploads. No new Framework or Preset implementation is authorized by this documentation task.",
+            "Task 32 integrates existing instance rendering only after changed-member work and canonical picking identity are proven through the public provider boundary. App presentation consumes applied affected IDs/fields; geometry/material groups are derived, retain source geometry and per-member IDs, and use Render scheduling. No complete group or document resubmission may be represented as sparse work. Missing provider capability is demonstrated in permanent tests and discussed before runtime modification. Full-App navigation, edits, history and replacement must pass independently of provider benchmarks.",
+            "Task 32 authorized 3D-only implementation: preserve per-member changed fields through common RenderMesh/update-object; the spatial strategy retains field properties and Three performs optional opaque instancing behind unchanged logical identities. Dirty slots and dependent bounds only; no App instance state, Core/Factory/RenderAdapter/2D changes. Full App selection, edit, replay and 60-Hz evidence required."
           ],
           "bypasses": [
             "Camera-only uses submitCamera; unchanged geometry retains prepared output; entity rows notify only on their own changes"
@@ -475,7 +480,12 @@
             "packages/core/src/core.ts",
             "packages/core/src/__tests__/app-runtime-facade.test.ts",
             "packages/core/src/__tests__/core-runtime-reset.integration.test.ts",
-            "apps/asyra-bim/src/features/camera-navigation.ts"
+            "apps/asyra-bim/src/features/camera-navigation.ts",
+            "packages/preset/src/spatial/",
+            "apps/asyra-bim/src/render-layers/",
+            "apps/asyra-bim/src/init/runtime.ts",
+            "packages/preset/src/__tests__/",
+            "apps/asyra-bim/e2e/"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md",
@@ -590,7 +600,8 @@
             "Task 8 responsive UI at 390/473/768/1024/1440 px: compact scene rows, top demo buttons, no bottom bar or panel/canvas overlap; keyboard and gesture regressions pass",
             "Task 9 hover and selected bounding boxes visibly follow model/camera/resize, do not intercept picking, and clear on cancellation or removed members. Tree/canvas modifiers and marquee have permanent interaction cases.",
             "Task 8 follow-up: icon and shortcut creation, cancellation, Undo/autosave, cube face/drag/orientation and responsive light/dark captures pass.",
-            "Normal pointer tests cover overview, close and millimetre navigation, hit selection, marquee, drag movement and creation; assert screen-space tracking and zero unrelated model work across zoom changes."
+            "Normal pointer tests cover overview, close and millimetre navigation, hit selection, marquee, drag movement and creation; assert screen-space tracking and zero unrelated model work across zoom changes.",
+            "Task 28 supersedes historical 33/35-ms or aggregate-camera timing acceptance with the user-revised sustained 60 FPS baseline (2026-12-08; replaces 80+ FPS). Both landmarks and at least 40,000 editable members use full UI and unchanged quality through normal pan/orbit/zoom/move/resize/create inputs. Calibrated distinct presented updates, latency, work counts and source-space visual oracles are separate evidence; old completion-callback tests cannot pass this criterion. Pacing/latency details remain proposals in Task 28 until reviewed; no current performance pass is claimed."
           ],
           "bypasses": [
             "Unverified output cannot satisfy acceptance"
@@ -633,7 +644,10 @@
             "Explicit resolution is finite and positive; omitted resolution preserves engine defaults",
             "Task 9 Preset Three engine consumes targeted object/camera/hierarchy changes once. Unchanged queries do not rebuild or reparent the scene; camera-only queries do not update unaffected mesh matrices. Existing query APIs are retained.",
             "Screen paths are consumed after paint as in 2D; immediate fill/stroke pairing is preserved without repeatedly drawing prior selection edges. Task 10 Render subscribes to registered projection-state change notifications and owns frame scheduling; no action dispatch or synthetic App frame counter. Subscriptions bind once and retire on unregister/reset/dispose. Task 10 immutable admitted shape identity shares one live engine geometry with reference-counted release; per-object materials, transforms, instances and identities remain independent. No unreferenced GPU geometry is retained. The spatial engine owns dirty root matrices; driver and transmission capture respect that ownership. Eligible opaque meshes share retained instance batches in partitions of at most 128 logical records. Camera changes reuse matrices and buffers; member changes reconcile only affected partitions, while structural changes rebuild partition membership. Logical objects retain picking/bounds identity. Batch retirement releases instance buffers only; borrowed materials and geometry remain object-owned.",
-            "Free orbit carries a unit camera up vector through public admission, camera-only state comparison and driver projection. Pan and fitting consume that same frame. World-Y yaw remains unchanged; local-right pitch crosses both poles without clamping. No mesh work or document history is introduced."
+            "Free orbit carries a unit camera up vector through public admission, camera-only state comparison and driver projection. Pan and fitting consume that same frame. World-Y yaw remains unchanged; local-right pitch crosses both poles without clamping. No mesh work or document history is introduced.",
+            "Task 24 authorizes only Preset projection invalidation and screen paint lifetime corrections. Admitted engine commands dirty their dependent retained output; unchanged queries do not reparent or recompute scene matrices, camera and member pose changes preserve unrelated matrices, structural reconciliation preserves logical order, visibility and detached-object semantics. Capture/render respects engine-owned synchronization. Screen paths retire after painting while immediate opposite fill/stroke pairing and pen continuation remain valid. Invalid updates and disposal cannot reuse invalid state. This does not authorize camera capabilities, resolution, geometry sharing, automatic batching or new Framework APIs. Other renderer criteria remain open.",
+            "Task 25 supersedes the camera/rollback exclusion only for default free orbit with optional explicit polar limits and admitted camera up orientation, and authorizes resolution forwarding through the existing adapter. Camera math, admission, presentation, layer comparisons and provider projection preserve the same frame. Invalid values reject before publication. No global depth policy or automatic batching is authorized.",
+            "Task 32 authorized 3D-only implementation: preserve per-member changed fields through common RenderMesh/update-object; the spatial strategy retains field properties and Three performs optional opaque instancing behind unchanged logical identities. Dirty slots and dependent bounds only; no App instance state, Core/Factory/RenderAdapter/2D changes. Full App selection, edit, replay and 60-Hz evidence required."
           ],
           "bypasses": [
             "Invalid resolution rejects before engine initialization"
@@ -663,7 +677,13 @@
             "packages/preset/src/spatial/camera-controls.ts",
             "packages/preset/src/spatial/spatial-layer.ts",
             "packages/preset/src/__tests__/spatial-camera.test.ts",
-            "packages/preset/src/__tests__/spatial-layer.test.ts"
+            "packages/preset/src/__tests__/spatial-layer.test.ts",
+            "packages/preset/src/spatial/presentation.ts",
+            "packages/preset/src/spatial/",
+            "apps/asyra-bim/src/render-layers/",
+            "apps/asyra-bim/src/init/runtime.ts",
+            "packages/preset/src/__tests__/",
+            "apps/asyra-bim/e2e/"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md",
@@ -685,7 +705,12 @@
             "presentation"
           ],
           "conditions": [
-            "Logarithmic perspective depth preserves separate surfaces across the supported scale range; ordinary orthographic and depth replay contracts remain intact"
+            "Task 26 supersedes the historical logarithmic-depth prescription: diagnose actual residual occlusion and silhouette sampling before selecting a repair. Source geometry and detail remain unchanged under camera motion. Sparse interior checks and pixel-existence tests do not establish visual closure.",
+            "Dense exposed-face samples distinguish surface corruption from silhouette coverage. Isolated solids, subpixel phase, orientation and zoom establish the first failing owner. No geometry inflation, hidden detail, draw-priority patches or global blur.",
+            "Task 27 is a test-only temporal sampling/reprojection feasibility gate. Performance-first admission requires independent coverage, sharpness, stale-history and bounded-work evidence. A failed candidate must not be integrated; Framework source and canonical geometry remain unchanged.",
+            "Task 28 keeps depth, sorting and subpixel coverage as separate diagnoses. Plamo public videos and image-model renders do not establish interactive raster quality or implementation. Source-space occlusion/coverage and temporal sequences must pass without thicker geometry, hidden detail, blur, ghosts or silent quality reduction. Task 27 candidate tolerances are not final visual acceptance; unresolved formal failures remain open.",
+            "Task 30 admits analytic pixel coverage only in test fixtures. Prove visible area, occlusion, intersections, clipping, unchanged geometry and bounded work before any provider integration; offscreen GPU time is not full-App 60 FPS. Production ownership and unresolved failures remain unchanged.",
+            "Task 31 extends test-only admission to general triangle visibility and both complete landmarks. Multi-occluder unions, near clipping, full-resolution quality and actual rendered-frame cadence must be verified. Bounded workspace overflow, missing presentation evidence, software-only results or smaller scenes cannot satisfy full-App 60 FPS. No runtime integration is authorized."
           ],
           "bypasses": [
             "No model geometry is displaced or regenerated for camera navigation"
@@ -702,7 +727,19 @@
           "cacheDimensions": [],
           "implementationBoundary": [
             "packages/preset/src/spatial/three-engine.ts",
-            "apps/asyra-bim/e2e/depth.spec.ts"
+            "apps/asyra-bim/e2e/depth.spec.ts",
+            "apps/asyra-bim/e2e/sampling.spec.ts",
+            "apps/asyra-bim/e2e/surface-sampling.spec.ts",
+            "packages/preset/src/spatial/",
+            "packages/preset/src/__tests__/",
+            "apps/asyra-bim/src/geometry/",
+            "apps/asyra-bim/src/demos/",
+            "apps/asyra-bim/e2e/temporal-sampling.spec.ts",
+            "apps/asyra-bim/e2e/coverage-candidate.spec.ts",
+            "apps/asyra-bim/e2e/raster-provider.spec.ts",
+            "apps/asyra-bim/e2e/general-coverage.spec.ts",
+            "apps/asyra-bim/e2e/landmark-admission.spec.ts",
+            "apps/asyra-bim/e2e/landmark-navigation.spec.ts"
           ],
           "specRefs": [
             "docs/ai/apps/asyra-bim/specs/modeling.md"
@@ -893,18 +930,20 @@
         "nodeId": "renderer",
         "criterionId": "verified",
         "kind": "automated",
-        "status": "passed",
-        "binding": "d8aef4f6eba7697836b42154625ab7532582c1b872051ab06f3f64b66648eacf",
-        "actor": "app-verifier",
-        "executionId": "app-2820-11927-1796582338356",
+        "status": "failed",
+        "binding": "54321407b984ff8604a9466e390ac19cb589fef8a16d5636343e6490c6998929",
+        "actor": "codex",
+        "executionId": "task32-incremental-spatial-batching",
         "caseId": "renderer",
-        "summary": "115 unit cases; 0 selected browser cases; source current",
-        "at": "2026-12-06T18:38:58.356Z",
+        "at": "2026-12-08T16:49:28.373Z",
+        "summary": "Task 32 incremental presentation, individual editing and full-App 60-Hz cases pass; broader visual closure remains open.",
         "details": [
-          "core: 15 cases - passed",
-          "render: 302 cases - passed",
-          "spatial: 92 cases - passed",
-          "pixi: 63 cases - passed"
+          "Existing shared RenderMesh/update-object path carries only changed spatial field properties. No Task 32 mutation to 2D, Core, Factory or shared RenderAdapter.",
+          "109 scoped Preset tests, 10 projection tests, 3 presentation-oracle tests pass. Full-App interaction 14 cases plus 3 zoom-aware pointer cases pass. Single-member edit uploads one 64-byte matrix range.",
+          "Full Taipei 9125 / Danjiang 6921 members: each orbit/pan/zoom phase presents 120 complete compositor frames in approximately 2000 ms at 1824x1750 on Apple M3 Max / ANGLE Metal. Trace drains outside the measured window; no missing, partial or dropped reports counted.",
+          "Single/two-member full-App drag phases have 120 fresh completions within 2000 ms, exact affected-member reads and zero geometry rebuilds. Undo, Redo, deletion and reopen preserve canonical identity.",
+          "Automatic batching output comparison passes both full source scenes without geometry changes. Existing fine-line coverage/edge-speckle failures remain open; do not close the entire renderer/projection visual criterion or infer 40000-member performance.",
+          "Evidence: apps/asyra-bim/test-results/task32-{spatial-regression,app-regression,evidence-unit,final-interaction,zoom-drag,drag,presentation-window,output}.log. Preset build, BIM types, scoped lint and naming pass."
         ]
       },
       {
@@ -966,85 +1005,20 @@
         "nodeId": "projection",
         "criterionId": "verified",
         "kind": "automated",
-        "status": "passed",
-        "binding": "2863ac9c4f016dfd8d0f96bb945274ebaaa507922137a97030e1409faab41135",
-        "actor": "app-verifier",
-        "executionId": "app-2820-11927-1796582338367",
+        "status": "failed",
+        "binding": "994d79f9d38819f68d02f5316703d95eb2db5317052fb87e31980a0cb6bc3272",
+        "actor": "codex",
+        "executionId": "task32-incremental-spatial-batching",
         "caseId": "projection",
-        "summary": "115 unit cases; 71 selected browser cases; source current",
-        "at": "2026-12-06T18:38:58.367Z",
+        "at": "2026-12-08T16:49:28.379Z",
+        "summary": "Task 32 incremental presentation, individual editing and full-App 60-Hz cases pass; broader visual closure remains open.",
         "details": [
-          "passed: declared model capacity preserves automatic storage and reopening",
-          "passed: creation updates retain unrelated landmark work and save only the completed gesture",
-          "passed: moving 211 selected landmark members retains geometry and avoids snapshot work during drag",
-          "passed: position updates leave filtered scene-tree DOM untouched",
-          "passed: non-geometric edits retain geometry preparation and selection feedback",
-          "passed: normal partial edits read only changed fields and retain unrelated rows",
-          "passed: adding and undoing one member retain unrelated landmark hierarchy",
-          "passed: Inspector position changes write only dependent controls",
-          "passed: taipei detailed document fits durable browser storage and reopens",
-          "passed: bridge detailed document fits durable browser storage and reopens",
-          "passed: taipei detailed model navigation retains geometry and bounded frame work",
-          "passed: bridge detailed model navigation retains geometry and bounded frame work",
-          "passed: member drag follows the grabbed pixel in perspective including small pointer motion",
-          "passed: member drag follows the grabbed pixel in front including small pointer motion",
-          "passed: member drag follows the grabbed pixel in bottom including small pointer motion",
-          "passed: direct properties omit redundant controls and commit fields with atomic history",
-          "passed: direct properties migrate legacy colors and retain geometry across Fill history",
-          "passed: direct properties shared picker previews a continuous gesture as one undo action",
-          "passed: direct properties Fill updates avoid model-wide budget scans",
-          "passed: direct properties picker owns keyboard focus and retires an interrupted drag",
-          "passed: editor selection supports repeated modifiers and hover feedback",
-          "passed: editor selection renders a registered feedback overlay",
-          "passed: editor selection bulk commands preserve one undo and automatic storage",
-          "passed: editor selection canvas modifiers marquee and hover remain document-neutral",
-          "passed: editor selection keeps filtered ranges, keyboard modifiers and hover lifecycle coherent",
-          "passed: editor selection 1000-member feedback preserves geometry and bounded latency",
-          "passed: editor selection feedback follows camera resize and removal",
-          "passed: editor selection refreshes stationary pointer hover after camera changes",
-          "passed: editor selection observes canonical channel writes without an action refresh",
-          "passed: editor selection projects direct canonical edits before another command reads them",
-          "passed: taipei editable reconstruction, precision and camera work budget",
-          "passed: bridge editable reconstruction, precision and camera work budget",
-          "passed: selection updates only old and new rows and a pose edit reuses geometry",
-          "passed: 1000-member normal command workload preserves affected-entity work bounds",
-          "passed: viewport picking selects the canonical member and close-up geometry remains editable",
-          "passed: one-shot creation tools arm without writes and return to selection",
-          "passed: view cube follows camera and face actions preserve document state",
-          "passed: one-shot creation shortcut c creates column once",
-          "passed: one-shot creation shortcut b creates beam once",
-          "passed: one-shot creation shortcut s creates slab once",
-          "passed: one-shot creation shortcut w creates wall once",
-          "passed: one-shot creation shortcut p creates pier once",
-          "passed: one-shot creation cancels interrupted gestures and protects text input",
-          "passed: view cube drag, six faces and viewport orbit share one camera without model work",
-          "passed: view cube reuses projection on unchanged camera frames",
-          "passed: view cube keyboard focus owns Home and Space without viewport framing",
-          "passed: view cube axes retain fixed spatial endpoints and upright labels",
-          "passed: view cube has no browser focus outline",
-          "passed: view cube axis strokes stay straight through pole rotations",
-          "passed: demo buttons restore the full-model camera after navigation and switching",
-          "passed: view cube uses compact single-letter face labels",
-          "passed: navigation pan translates eye and target without document work",
-          "passed: navigation shortcuts share commands and protect field editing",
-          "passed: navigation space pan, wheel modes and cancellation do not persist camera changes",
-          "passed: navigation middle orbit remains available while left drag selects an area",
-          "passed: navigation touchpad orbit remains available while left drag selects an area",
-          "passed: zoom-aware pan tracks the grabbed surface at scale 1",
-          "passed: zoom-aware pan tracks the grabbed surface at scale 0.1",
-          "passed: zoom-aware pan tracks the grabbed surface at scale 0.001",
-          "passed: zoom-aware wheel preserves the cursor anchor and uses visible depth",
-          "passed: zoom-aware orbit uses visible depth without moving the initial view",
-          "passed: zoom-aware creation click uses the inspected surface at scale 1",
-          "passed: zoom-aware creation drag uses the inspected surface at scale 1",
-          "passed: zoom-aware creation click uses the inspected surface at scale 0.1",
-          "passed: zoom-aware creation drag uses the inspected surface at scale 0.1",
-          "passed: zoom-aware creation click uses the inspected surface at scale 0.001",
-          "passed: zoom-aware creation drag uses the inspected surface at scale 0.001",
-          "passed: zoom-aware member drag tracks pixels without geometry work at scale 1",
-          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.1",
-          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.001",
-          "passed: zoom-aware framing retires an active navigation reference before further orbit"
+          "Existing shared RenderMesh/update-object path carries only changed spatial field properties. No Task 32 mutation to 2D, Core, Factory or shared RenderAdapter.",
+          "109 scoped Preset tests, 10 projection tests, 3 presentation-oracle tests pass. Full-App interaction 14 cases plus 3 zoom-aware pointer cases pass. Single-member edit uploads one 64-byte matrix range.",
+          "Full Taipei 9125 / Danjiang 6921 members: each orbit/pan/zoom phase presents 120 complete compositor frames in approximately 2000 ms at 1824x1750 on Apple M3 Max / ANGLE Metal. Trace drains outside the measured window; no missing, partial or dropped reports counted.",
+          "Single/two-member full-App drag phases have 120 fresh completions within 2000 ms, exact affected-member reads and zero geometry rebuilds. Undo, Redo, deletion and reopen preserve canonical identity.",
+          "Automatic batching output comparison passes both full source scenes without geometry changes. Existing fine-line coverage/edge-speckle failures remain open; do not close the entire renderer/projection visual criterion or infer 40000-member performance.",
+          "Evidence: apps/asyra-bim/test-results/task32-{spatial-regression,app-regression,evidence-unit,final-interaction,zoom-drag,drag,presentation-window,output}.log. Preset build, BIM types, scoped lint and naming pass."
         ]
       },
       {
@@ -1111,74 +1085,18 @@
         "nodeId": "visual",
         "criterionId": "verified",
         "kind": "automated",
-        "status": "passed",
-        "binding": "0c94c9f040f75fb4140c906c17ff0b74bdbf49d6cf5eaeaa3197cd662be32714",
-        "actor": "app-verifier",
-        "executionId": "app-2820-11927-1796582338375",
+        "status": "failed",
+        "binding": "49a6ef51e2372b855e4a3cf33d3cf60b0abbab947c233a0bab818754f3fec5a8",
+        "actor": "codex",
+        "executionId": "task27-temporal-admission",
         "caseId": "visual",
-        "summary": "115 unit cases; 60 selected browser cases; source current",
-        "at": "2026-12-06T18:38:58.375Z",
+        "summary": "Temporal feasibility rejected: both validated candidates lose thin coverage and retain off-support contrast. No production integration; original native thin-phase and software surface failures remain open.",
+        "at": "2026-12-08T12:14:10.549Z",
         "details": [
-          "passed: landmark underside remains a single uniform exposed surface throughout orbit",
-          "passed: member drag follows the grabbed pixel in perspective including small pointer motion",
-          "passed: member drag follows the grabbed pixel in front including small pointer motion",
-          "passed: member drag follows the grabbed pixel in bottom including small pointer motion",
-          "passed: direct properties omit redundant controls and commit fields with atomic history",
-          "passed: direct properties migrate legacy colors and retain geometry across Fill history",
-          "passed: direct properties shared picker previews a continuous gesture as one undo action",
-          "passed: direct properties Fill updates avoid model-wide budget scans",
-          "passed: direct properties picker owns keyboard focus and retires an interrupted drag",
-          "passed: editor selection supports repeated modifiers and hover feedback",
-          "passed: editor selection renders a registered feedback overlay",
-          "passed: editor selection bulk commands preserve one undo and automatic storage",
-          "passed: editor selection canvas modifiers marquee and hover remain document-neutral",
-          "passed: editor selection keeps filtered ranges, keyboard modifiers and hover lifecycle coherent",
-          "passed: editor selection 1000-member feedback preserves geometry and bounded latency",
-          "passed: editor selection feedback follows camera resize and removal",
-          "passed: editor selection refreshes stationary pointer hover after camera changes",
-          "passed: editor selection observes canonical channel writes without an action refresh",
-          "passed: editor selection projects direct canonical edits before another command reads them",
-          "passed: taipei editable reconstruction, precision and camera work budget",
-          "passed: bridge editable reconstruction, precision and camera work budget",
-          "passed: requested render resolution reaches the live canvas",
-          "passed: viewport picking selects the canonical member and close-up geometry remains editable",
-          "passed: one-shot creation tools arm without writes and return to selection",
-          "passed: view cube follows camera and face actions preserve document state",
-          "passed: one-shot creation shortcut c creates column once",
-          "passed: one-shot creation shortcut b creates beam once",
-          "passed: one-shot creation shortcut s creates slab once",
-          "passed: one-shot creation shortcut w creates wall once",
-          "passed: one-shot creation shortcut p creates pier once",
-          "passed: one-shot creation cancels interrupted gestures and protects text input",
-          "passed: view cube drag, six faces and viewport orbit share one camera without model work",
-          "passed: view cube reuses projection on unchanged camera frames",
-          "passed: view cube keyboard focus owns Home and Space without viewport framing",
-          "passed: view cube axes retain fixed spatial endpoints and upright labels",
-          "passed: view cube has no browser focus outline",
-          "passed: view cube axis strokes stay straight through pole rotations",
-          "passed: view cube uses compact single-letter face labels",
-          "passed: responsive workspace does not overlay the viewport or keep a bottom bar",
-          "passed: responsive workspace 390px keeps controls reachable",
-          "passed: responsive workspace 473px keeps controls reachable",
-          "passed: responsive workspace 768px keeps controls reachable",
-          "passed: responsive workspace 1024px keeps controls reachable",
-          "passed: responsive workspace 1440px keeps controls reachable",
-          "passed: responsive property errors remain visible while the model panel is hidden",
-          "passed: zoom-aware pan tracks the grabbed surface at scale 1",
-          "passed: zoom-aware pan tracks the grabbed surface at scale 0.1",
-          "passed: zoom-aware pan tracks the grabbed surface at scale 0.001",
-          "passed: zoom-aware wheel preserves the cursor anchor and uses visible depth",
-          "passed: zoom-aware orbit uses visible depth without moving the initial view",
-          "passed: zoom-aware creation click uses the inspected surface at scale 1",
-          "passed: zoom-aware creation drag uses the inspected surface at scale 1",
-          "passed: zoom-aware creation click uses the inspected surface at scale 0.1",
-          "passed: zoom-aware creation drag uses the inspected surface at scale 0.1",
-          "passed: zoom-aware creation click uses the inspected surface at scale 0.001",
-          "passed: zoom-aware creation drag uses the inspected surface at scale 0.001",
-          "passed: zoom-aware member drag tracks pixels without geometry work at scale 1",
-          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.1",
-          "passed: zoom-aware member drag tracks pixels without geometry work at scale 0.001",
-          "passed: zoom-aware framing retires an active navigation reference before further orbit"
+          "Four analytic oracle tests pass; native GPU quality admission fails (193/189 metric violations).",
+          "Canonical camera/geometry identity, removal history reset, nine owned resource disposals, one scene pass and one resolve pass verified.",
+          "440 records and 320 valid non-disjoint GPU queries; isolated timings are not BIM FPS or input latency.",
+          "Evidence: apps/asyra-bim/test-results/task27-admission-final; reviews/framework-changes.md Task 27."
         ]
       },
       {
@@ -1203,17 +1121,19 @@
         "nodeId": "depth",
         "criterionId": "verified",
         "kind": "automated",
-        "status": "passed",
-        "binding": "b4ce8442df5f4d196b4084cf5fd3cce8c22703fff5895020a0fef43f42d472e1",
-        "actor": "app-verifier",
-        "executionId": "app-2820-11927-1796582338361",
+        "status": "failed",
+        "binding": "943920bb3bc1d98bb9cb8f09ed0cb61440f071b12ca0e0947390254e3b4dc02c",
+        "actor": "codex",
+        "executionId": "task31-complete-landmark-admission",
         "caseId": "depth",
-        "summary": "115 unit cases; 3 selected browser cases; source current",
-        "at": "2026-12-06T18:38:58.361Z",
+        "at": "2026-12-08T15:35:08.484Z",
+        "summary": "General analytic candidate fails both complete landmarks at native full resolution. Full-App navigation remains below 60 Hz. Existing public instances pass isolated provider budgets but do not solve thin-feature sampling; no runtime integration.",
         "details": [
-          "passed: separated surfaces retain front occlusion during distant orbit",
-          "passed: millimetre members can be focused and approached without near-plane clipping",
-          "passed: landmark underside remains a single uniform exposed surface throughout orbit"
+          "17 independent oracle/grouping tests pass. General mesh quality fails; complete 1824x1750 landmarks preserve 9125/6921 source members and 284568/446560 triangles.",
+          "Taipei candidate GPU 1322-1379 ms and 118093-118597 overflow pixels; bridge 579-583 ms and 89126-95588 overflow pixels. Full CPU references fail-fast as incomplete after overflow; no partial quality pass.",
+          "Full-UI 120-frame orbit/pan/zoom spans: Taipei 4008/4000/5833 ms; bridge 3267/3358/4383 ms versus 2000-ms budget. All phases complete 120 fresh frames, with zero geometry uploads, builds, model reads and revisions. Each trace contains 384 DrawFrame events including warm-up.",
+          "Existing public instances reduce draws from 9125 to 458 and 6921 to 1716. Both provider 119-slot spans are 1983.2 ms; CPU p95 5.7/7.3 ms, GPU p95 3.928/3.208 ms; all source instances retained. This is not full-App performance or anti-aliasing acceptance.",
+          "Evidence: apps/asyra-bim/test-results/task31-complete-landmarks, task31-general-visible, task31-navigation-final, task31-navigation-control, task31-instances-verified. Production sampling and earlier software depth failures remain open. Framework/Preset/App runtime unchanged in Task 31."
         ]
       },
       {
@@ -1295,7 +1215,7 @@
       },
       {
         "nodeId": "renderer",
-        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
+        "revision": "57e67b7afb90c00b10f8a586907758c8e7c2f67185f71603b61ba50198859657"
       },
       {
         "nodeId": "commands",
@@ -1303,7 +1223,7 @@
       },
       {
         "nodeId": "projection",
-        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
+        "revision": "57e67b7afb90c00b10f8a586907758c8e7c2f67185f71603b61ba50198859657"
       },
       {
         "nodeId": "storage",
@@ -1315,11 +1235,11 @@
       },
       {
         "nodeId": "visual",
-        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
+        "revision": "4e6b26a3bfc285022fc0e74e401f41b285413ae96ec7cccb7d226b8ea5d4ae1e"
       },
       {
         "nodeId": "depth",
-        "revision": "80a825bda229b43e2117da170760e9b5b7936407def4aadea2635efc59fa7448"
+        "revision": "df4f91789b8f6caa9d0fa44eee8e7cc080ee854a4abf03feb75657398faf8fb0"
       }
     ],
     "warnings": []

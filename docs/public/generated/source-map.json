@@ -118,7 +118,7 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "e7eddfcd078ba31445bca727fe5884b95a47cf239ff81c682a55b1458b7c112d"
+          "sha256": "d21ab639acd37a5389597ab2c9c4bfeb3d12db8eb67bc353269ee5c6bd80f0dc"
         }
       ]
     },
@@ -132,7 +132,7 @@
         },
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "0f1b814640d35b3617432ed33e1a3207fe9f098d0fc7b538c2dc4438a787b89e"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/framework/rules/app-optimization-and-maintainability.md",
@@ -162,7 +162,7 @@
         },
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "0f1b814640d35b3617432ed33e1a3207fe9f098d0fc7b538c2dc4438a787b89e"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         }
       ]
     },
@@ -232,7 +232,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "b5187292259b5df80b3e435a9e50a43003ac7cd00ed6448485197a01588bb449"
+          "sha256": "d135e1a19fedea3a83d4d88e06da4035caff2dd4839752d245bf876aa9ef6651"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -250,7 +250,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "0f1b814640d35b3617432ed33e1a3207fe9f098d0fc7b538c2dc4438a787b89e"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/framework/packages/input-system.md",
@@ -272,7 +272,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "0f1b814640d35b3617432ed33e1a3207fe9f098d0fc7b538c2dc4438a787b89e"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/framework/packages/props-manager.md",
@@ -304,7 +304,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "b5187292259b5df80b3e435a9e50a43003ac7cd00ed6448485197a01588bb449"
+          "sha256": "d135e1a19fedea3a83d4d88e06da4035caff2dd4839752d245bf876aa9ef6651"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -322,7 +322,7 @@
         },
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "0f1b814640d35b3617432ed33e1a3207fe9f098d0fc7b538c2dc4438a787b89e"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/apps/asyra-design/features/group-interactions.md",
@@ -392,7 +392,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "0f1b814640d35b3617432ed33e1a3207fe9f098d0fc7b538c2dc4438a787b89e"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "docs/ai/framework/packages/props-manager.md",
@@ -506,7 +506,7 @@
         },
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "743c8e427142562fd0629e77eb7e5e71aac78ed6139bdc1441379418982e56fc"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/preset/src/index.ts",
@@ -552,7 +552,7 @@
         },
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "743c8e427142562fd0629e77eb7e5e71aac78ed6139bdc1441379418982e56fc"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/preset/src/index.ts",
@@ -582,7 +582,7 @@
       "sources": [
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "743c8e427142562fd0629e77eb7e5e71aac78ed6139bdc1441379418982e56fc"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/preset/src/props/components/text-component.ts",
@@ -604,7 +604,7 @@
       "sources": [
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "743c8e427142562fd0629e77eb7e5e71aac78ed6139bdc1441379418982e56fc"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/preset/src/props/components/text-component.ts",
@@ -630,7 +630,7 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "e7eddfcd078ba31445bca727fe5884b95a47cf239ff81c682a55b1458b7c112d"
+          "sha256": "d21ab639acd37a5389597ab2c9c4bfeb3d12db8eb67bc353269ee5c6bd80f0dc"
         },
         {
           "path": "docs/ai/framework/specs/preset-3d-foundation.md",
@@ -672,7 +672,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/core.md",
-          "sha256": "0f1b814640d35b3617432ed33e1a3207fe9f098d0fc7b538c2dc4438a787b89e"
+          "sha256": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe"
         },
         {
           "path": "packages/core/package.json",
@@ -756,7 +756,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "e7eddfcd078ba31445bca727fe5884b95a47cf239ff81c682a55b1458b7c112d"
+          "sha256": "d21ab639acd37a5389597ab2c9c4bfeb3d12db8eb67bc353269ee5c6bd80f0dc"
         },
         {
           "path": "packages/preset/package.json",
@@ -798,7 +798,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "b5187292259b5df80b3e435a9e50a43003ac7cd00ed6448485197a01588bb449"
+          "sha256": "d135e1a19fedea3a83d4d88e06da4035caff2dd4839752d245bf876aa9ef6651"
         },
         {
           "path": "packages/render/package.json",
@@ -992,7 +992,7 @@
         },
         {
           "path": "packages/core/src/core.ts",
-          "sha256": "743c8e427142562fd0629e77eb7e5e71aac78ed6139bdc1441379418982e56fc"
+          "sha256": "dd33ee4b52c8fdb25dd6580a7799ec9b9a33e5a5a7d41043847fac56c686dab8"
         },
         {
           "path": "packages/utils/src/sid/idCounter.ts",

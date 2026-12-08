@@ -1,10 +1,19 @@
+import {
+  SpatialFields,
+  spatialFieldProperties,
+  type SpatialField
+} from './field-properties.js'
 import type {
   ComponentDefinition,
   PropertyComponentDefinition
 } from '@asyra/core'
-import { RenderMesh, type EngineNeutralRenderStrategy } from '@asyra/render'
+import {
+  RenderMesh,
+  type RenderGraphics,
+  type EngineNeutralRenderStrategy
+} from '@asyra/render'
 import type { PropertySchema } from '@asyra/utils'
-import { SPATIAL_PROPERTY, readSpatialDescriptor } from './spatial-contract.js'
+import { readSpatialDescriptor } from './spatial-contract.js'
 import type { SpatialMesh } from './spatial-layer.js'
 
 export const SPATIAL_MESH_COMPONENT = 'spatial-mesh'
@@ -70,10 +79,15 @@ const meshes = new WeakMap<
   { mesh: RenderMesh; descriptor: SpatialMesh }
 >()
 
-export const SPATIAL_MESH_RENDER_STRATEGY: EngineNeutralRenderStrategy<{
-  descriptor: SpatialMesh
-  visible: boolean
-}> = (graphic, data) => {
+export const presentSpatialMesh = (
+  graphic: RenderGraphics,
+  data: {
+    id: string
+    descriptor: SpatialMesh
+    visible: boolean
+    changedFields?: readonly SpatialField[]
+  }
+) => {
   const accepted = readSpatialDescriptor(data.descriptor)
 
   if (accepted.kind !== 'mesh' || typeof data.visible !== 'boolean') {
@@ -83,19 +97,34 @@ export const SPATIAL_MESH_RENDER_STRATEGY: EngineNeutralRenderStrategy<{
   let state = meshes.get(graphic)
 
   if (!state) {
-    const mesh = new RenderMesh({ [SPATIAL_PROPERTY]: accepted })
+    const mesh = new RenderMesh(spatialFieldProperties(accepted))
 
     mesh.projectionIdentity = { visualId: data.id, elementId: data.id }
     graphic.addChild(mesh)
     state = { mesh, descriptor: accepted }
     meshes.set(graphic, state)
   } else if (state.descriptor !== accepted) {
-    state.mesh.update({ [SPATIAL_PROPERTY]: accepted })
+    const before = state.descriptor as unknown as Record<string, unknown>
+    const after = accepted as unknown as Record<string, unknown>
+    const fields = (data.changedFields ?? SpatialFields).filter(
+      (field) => before[field] !== after[field]
+    )
+
+    if (fields.length) {
+      state.mesh.update(spatialFieldProperties(accepted, fields))
+    }
+
     state.descriptor = accepted
   }
 
   graphic.visible = data.visible
 }
+
+export const SPATIAL_MESH_RENDER_STRATEGY: EngineNeutralRenderStrategy<{
+  descriptor: SpatialMesh
+  visible: boolean
+  changedFields?: readonly SpatialField[]
+}> = presentSpatialMesh
 
 Object.assign(SPATIAL_MESH_RENDER_STRATEGY, {
   directPropertyKeys: ['descriptor', 'visible']

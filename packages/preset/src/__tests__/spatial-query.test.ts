@@ -462,168 +462,363 @@ it('applies nonuniform mesh and instance scale to query conversion and full-shap
   f.engine.destroy()
 })
 
-it('consumes detail changes once and retains unaffected scene objects across queries', () => {
-  const f = setup()
-  const cam = f.add(camera)
-  const object = f.add(box)
+it('reuses synchronized output across queries and updates only changed pose or camera matrices', () => {
+  let scene: THREE.Scene | undefined
+  const f = setup((driver) => {
+    driver.render = vi.fn((value, camera) => {
+      if (value.matrixWorldAutoUpdate) {
+        value.updateMatrixWorld()
+      }
 
-  f.engine.query({ type: 'spatial-project', point: [0, 0, 0] })
-  const detach = vi.spyOn(THREE.Object3D.prototype, 'removeFromParent')
-  const matrices = vi.spyOn(THREE.Object3D.prototype, 'updateMatrixWorld')
-  const worldMatrices = vi.spyOn(THREE.Object3D.prototype, 'updateWorldMatrix')
+      if (camera.matrixWorldAutoUpdate) {
+        camera.updateMatrixWorld()
+      }
+
+      if (camera instanceof THREE.PerspectiveCamera) {
+        scene = value
+      }
+    })
+  })
+  const cam = f.add(camera)
+  const a = f.add(box)
+
+  f.add({ ...box, position: [3, 0, 0] })
+  f.engine.execute({ type: 'flush' })
+  if (!scene) {
+    throw new Error('Missing rendered scene')
+  }
+
+  const meshes: THREE.Mesh[] = []
+
+  scene.traverse((object) => {
+    if (object instanceof THREE.Mesh) {
+      meshes.push(object)
+    }
+  })
+  const [first, sibling] = meshes.map((mesh) => mesh.parent)
+
+  if (!first || !sibling) {
+    throw new Error('Missing mesh parents')
+  }
+
+  const firstMatrix = vi.spyOn(first, 'updateMatrixWorld')
+  const siblingMatrix = vi.spyOn(sibling, 'updateMatrixWorld')
+  const attach = vi.spyOn(scene, 'add')
+  const detach = vi.spyOn(first, 'removeFromParent')
+
+  const query = () =>
+    f.engine.query({ type: 'spatial-project', point: [0, 0, 0] })
 
   try {
-    for (let i = 0; i < 100; i++) {
-      expect(
-        f.engine.query({ type: 'spatial-project', point: [0, 0, 0] })
-      ).toMatchObject({ point: { x: 320, y: 240 } })
+    const before = query()
+
+    for (let i = 0; i < 8; i++) {
+      expect(query()).toEqual(before)
     }
 
+    f.engine.execute({ type: 'flush' })
+    expect(firstMatrix).not.toHaveBeenCalled()
+    expect(siblingMatrix).not.toHaveBeenCalled()
+    expect(attach).not.toHaveBeenCalled()
     expect(detach).not.toHaveBeenCalled()
-    expect(matrices).not.toHaveBeenCalled()
-    expect(worldMatrices).not.toHaveBeenCalled()
+
     f.engine.execute({
       type: 'update-object',
-      object,
+      object: a,
+      properties: { [SPATIAL_PROPERTY]: { ...box, position: [1, 0, 0] } }
+    })
+    f.engine.execute({
+      type: 'update-object',
+      object: a,
       properties: { [SPATIAL_PROPERTY]: { ...box, position: [2, 0, 0] } }
     })
+    query()
+    expect(first.matrixWorld.elements[12]).toBe(2)
+    expect(firstMatrix).toHaveBeenCalledTimes(1)
+    expect(siblingMatrix).not.toHaveBeenCalled()
+    expect(attach).not.toHaveBeenCalled()
+    firstMatrix.mockClear()
+    const localMatrix = vi.spyOn(first, 'updateMatrix')
+
+    f.engine.execute({
+      type: 'update-object',
+      object: a,
+      properties: {
+        [SPATIAL_PROPERTY]: { ...box, position: [2, 0, 0], color: 0xff0000 }
+      }
+    })
+    query()
+    expect(firstMatrix).not.toHaveBeenCalled()
     expect(
-      f.engine.query({
-        type: 'spatial-convert',
-        object,
-        point: [0, 0, 0],
-        to: 'world'
-      })
-    ).toMatchObject({ point: [2, 0, 0] })
-    expect(detach).not.toHaveBeenCalled()
-    matrices.mockClear()
-    worldMatrices.mockClear()
+      (meshes[0].material as THREE.MeshPhysicalMaterial).color.getHex()
+    ).toBe(0xff0000)
+    expect(localMatrix).not.toHaveBeenCalled()
+
     f.engine.execute({
       type: 'update-object',
       object: cam,
       properties: {
         [SPATIAL_PROPERTY]: {
           ...camera,
-          position: [2, 0, 5],
-          target: [2, 0, 0]
+          position: [1, 0, 5],
+          target: [1, 0, 0]
         }
       }
     })
+    expect(query()).not.toEqual(before)
+    f.engine.execute({ type: 'flush' })
+    expect(firstMatrix).not.toHaveBeenCalled()
+    expect(siblingMatrix).not.toHaveBeenCalled()
+    expect(attach).not.toHaveBeenCalled()
+    f.engine.execute({ type: 'resize', width: 800, height: 400 })
     expect(
-      f.engine.query({ type: 'spatial-project', point: [2, 0, 0] })
-    ).toMatchObject({ point: { x: 320, y: 240 } })
-    expect(detach).not.toHaveBeenCalled()
-    expect(
-      matrices.mock.contexts.every((value) => value instanceof THREE.Camera)
-    ).toBe(true)
-    expect(
-      worldMatrices.mock.contexts.every(
-        (value) => value instanceof THREE.Camera
-      )
-    ).toBe(true)
+      f.engine.query({ type: 'spatial-project', point: [1, 0, 0] })
+    ).toMatchObject({ point: { x: 400, y: 200 } })
+    expect(siblingMatrix).not.toHaveBeenCalled()
   } finally {
-    detach.mockRestore()
-    matrices.mockRestore()
-    worldMatrices.mockRestore()
     f.engine.destroy()
   }
 })
 
-it('preserves screen sibling order and visibility after retained hierarchy changes', () => {
-  const f = setup()
+it('invalidates inherited visibility, attachment and logical picking order without stale output', () => {
+  let scene: THREE.Scene | undefined
+  const f = setup((driver) => {
+    driver.render = vi.fn((value, camera) => {
+      if (camera instanceof THREE.PerspectiveCamera) {
+        scene = value
+      }
+    })
+  })
 
   f.add(camera)
+  const group = f.engine.execute({
+    type: 'create-object',
+    requestId: 'group',
+    objectType: 'container'
+  }).object
 
-  const addScreen = (x: number) => {
-    const object = f.engine.execute({
-      type: 'create-object',
-      requestId: String(x),
-      objectType: 'container',
-      properties: { x }
-    }).object
-
-    if (!object) {
-      throw new Error('Missing screen object')
-    }
-
-    f.engine.execute({ type: 'append-child', parent: f.root, child: object })
-
-    return object
+  if (!group) {
+    throw new Error('Missing group')
   }
 
-  const a = addScreen(10),
-    b = addScreen(20)
+  f.engine.execute({ type: 'append-child', parent: f.root, child: group })
+  const a = f.add(box),
+    b = f.add(box)
 
+  f.engine.execute({ type: 'append-child', parent: group, child: a })
   f.engine.execute({ type: 'flush' })
-  f.engine.execute({
-    type: 'set-child-index',
-    parent: f.root,
-    child: b,
-    index: 0
-  })
-  f.engine.execute({ type: 'flush' })
-  const screen = vi
-    .mocked(f.driver.render)
-    .mock.calls.at(-1)?.[0] as THREE.Scene
-
-  expect(screen.children[0].children.map((child) => child.position.x)).toEqual([
-    20, 10
-  ])
-  f.engine.execute({
-    type: 'update-object',
-    object: a,
-    properties: { visible: false }
-  })
-  f.engine.execute({ type: 'flush' })
-  expect(screen.children[0].children[1].visible).toBe(false)
-  f.engine.execute({ type: 'remove-child', parent: f.root, child: b })
-  f.engine.execute({ type: 'flush' })
-  expect(screen.children[0].children.map((child) => child.position.x)).toEqual([
-    10
-  ])
-  f.engine.destroy()
-})
-
-it('does not let the driver repeat whole-scene matrix updates on camera-only frames', () => {
-  const { engine, add } = setup((driver) => {
-    // Mirror the actual WebGLRenderer entry handoff, not a no-op render mock.
-    driver.render = (scene, camera) => {
-      if (scene.matrixWorldAutoUpdate) {
-        scene.updateMatrixWorld()
-      }
-
-      if (camera.parent === null && camera.matrixWorldAutoUpdate) {
-        camera.updateMatrixWorld()
-      }
-    }
-  })
-  const cameraObject = add(camera)
-
-  for (let i = 0; i < 1000; i++) {
-    add({ ...box, position: [i * 2, 0, 0] })
+  if (!scene) {
+    throw new Error('Missing scene')
   }
 
-  engine.execute({ type: 'flush' })
-  const matrices = vi.spyOn(THREE.Object3D.prototype, 'updateMatrixWorld')
+  const updates = vi.spyOn(scene, 'updateMatrixWorld')
+  const attach = vi.spyOn(scene, 'add')
+
+  const pick = () =>
+    f.engine.query({ type: 'spatial-pick', point: { x: 320, y: 240 } })
 
   try {
-    engine.execute({
+    expect(pick()).toMatchObject({ hit: { object: a } })
+    f.engine.execute({
       type: 'update-object',
-      object: cameraObject,
-      properties: { [SPATIAL_PROPERTY]: { ...camera, position: [0, 0, 8] } }
+      object: group,
+      properties: { visible: false }
     })
-    engine.execute({ type: 'flush' })
+    expect(pick()).toMatchObject({ hit: { object: b } })
+    f.engine.execute({
+      type: 'update-object',
+      object: group,
+      properties: { visible: true }
+    })
+    expect(pick()).toMatchObject({ hit: { object: a } })
+    expect(updates).not.toHaveBeenCalled()
+    expect(attach).not.toHaveBeenCalled()
+    f.engine.execute({
+      type: 'set-child-index',
+      parent: f.root,
+      child: group,
+      index: 2
+    })
+    expect(pick()).toMatchObject({ hit: { object: b } })
+    f.engine.execute({ type: 'remove-child', parent: f.root, child: group })
+    expect(pick()).toMatchObject({ hit: { object: b } })
+    expect(() =>
+      f.engine.query({ type: 'spatial-bounds', object: a, space: 'world' })
+    ).toThrow(/Detached/)
+    f.engine.execute({ type: 'append-child', parent: f.root, child: group })
     expect(
-      matrices.mock.instances.filter((value) => value instanceof THREE.Mesh)
-    ).toHaveLength(0)
-    const projected = engine.query({
-      type: 'spatial-project',
-      point: [0, 0, 0]
+      f.engine.query({ type: 'spatial-bounds', object: a, space: 'world' })
+    ).toMatchObject({
+      bounds: { min: [-0.5, -0.5, -0.5], max: [0.5, 0.5, 0.5] }
     })
-
-    expect(projected.type).toBe('spatial-projection')
+    f.engine.execute({ type: 'destroy-object', object: group })
+    expect(pick()).toMatchObject({ hit: { object: b } })
+    expect(() =>
+      f.engine.query({ type: 'spatial-bounds', object: a, space: 'world' })
+    ).toThrow(/Detached/)
   } finally {
-    matrices.mockRestore()
-    engine.destroy()
+    f.engine.destroy()
   }
+})
+
+it('rejects multiple active cameras on every query and recovers through accepted changes', () => {
+  const f = setup()
+  const cam = f.add(camera)
+
+  const query = () =>
+    f.engine.query({ type: 'spatial-project', point: [0, 0, 0] })
+
+  const original = query()
+  const second = f.add(camera)
+
+  try {
+    expect(query).toThrow(/Only one active/)
+    expect(query).toThrow(/Only one active/)
+    f.engine.execute({
+      type: 'update-object',
+      object: second,
+      properties: { visible: false }
+    })
+    expect(query()).toEqual(original)
+    expect(() =>
+      f.engine.execute({
+        type: 'update-object',
+        object: cam,
+        properties: { [SPATIAL_PROPERTY]: { ...camera, near: -1 } }
+      })
+    ).toThrow()
+    expect(query()).toEqual(original)
+    f.engine.execute({
+      type: 'update-object',
+      object: second,
+      properties: { visible: true }
+    })
+    expect(query).toThrow(/Only one active/)
+    f.engine.execute({ type: 'destroy-object', object: second })
+    expect(query()).toEqual(original)
+  } finally {
+    f.engine.destroy()
+  }
+
+  expect(query).toThrow(/not active/)
+})
+
+it('updates screen ancestor and viewport transforms while preserving spatial world poses', () => {
+  let scene: THREE.Scene | undefined
+  const f = setup((driver) => {
+    driver.render = vi.fn((value, camera) => {
+      if (camera instanceof THREE.PerspectiveCamera) {
+        scene = value
+      }
+    })
+  })
+
+  f.add(camera)
+  const mesh = f.add(box)
+  const parent = f.engine.execute({
+    type: 'create-object',
+    requestId: 'screen-parent',
+    objectType: 'container',
+    properties: { x: 10, scaleY: 2 }
+  }).object
+  const graphic = f.engine.execute({
+    type: 'create-object',
+    requestId: 'graphic',
+    objectType: 'graphics'
+  }).object
+
+  if (!parent || !graphic) {
+    throw new Error('Missing screen objects')
+  }
+
+  f.engine.execute({ type: 'append-child', parent: f.root, child: parent })
+  f.engine.execute({ type: 'append-child', parent, child: graphic })
+  f.engine.execute({
+    type: 'draw',
+    object: graphic,
+    operations: [
+      { type: 'rect', x: 0, y: 0, width: 10, height: 10 },
+      { type: 'fill', paint: { color: 0xff0000 } }
+    ]
+  })
+  f.engine.execute({ type: 'flush' })
+  if (!scene) {
+    throw new Error('Missing scene')
+  }
+
+  const update = vi.spyOn(scene, 'updateMatrixWorld')
+
+  try {
+    expect(
+      f.engine.query({ type: 'get-bounds', object: graphic })
+    ).toMatchObject({ bounds: { x: 10, y: 0, width: 10, height: 20 } })
+    f.engine.execute({
+      type: 'update-object',
+      object: parent,
+      properties: { x: 20 }
+    })
+    expect(
+      f.engine.query({ type: 'get-bounds', object: graphic })
+    ).toMatchObject({ bounds: { x: 20, y: 0, width: 10, height: 20 } })
+    f.engine.execute({
+      type: 'set-viewport',
+      position: { x: 50, y: 0 },
+      scale: { x: 2, y: 2 }
+    })
+    expect(
+      f.engine.query({ type: 'get-bounds', object: graphic })
+    ).toMatchObject({ bounds: { x: 90, y: 0, width: 20, height: 40 } })
+    expect(
+      f.engine.query({ type: 'spatial-bounds', object: mesh, space: 'world' })
+    ).toMatchObject({ bounds: { min: [-0.5, -0.5, -0.5] } })
+    expect(update).not.toHaveBeenCalled()
+  } finally {
+    f.engine.destroy()
+  }
+})
+
+it('projects and picks through explicit inverted and vertical camera frames', () => {
+  const s = setup()
+  const c = s.add(camera)
+
+  s.add(box)
+
+  const project = () =>
+    s.engine.query({ type: 'spatial-project', point: [0, 1, 0] })
+
+  const before = project()
+
+  s.engine.execute({
+    type: 'update-object',
+    object: c,
+    properties: {
+      [SPATIAL_PROPERTY]: { ...camera, up: [0, -1, 0] }
+    }
+  })
+  const after = project()
+
+  expect(before.type).toBe('spatial-projection')
+  expect(after.type).toBe('spatial-projection')
+  if (
+    before.type === 'spatial-projection' &&
+    after.type === 'spatial-projection'
+  ) {
+    expect(before.point?.y).toBeLessThan(240)
+    expect(after.point?.y).toBeGreaterThan(240)
+  }
+
+  s.engine.execute({
+    type: 'update-object',
+    object: c,
+    properties: {
+      [SPATIAL_PROPERTY]: { ...camera, position: [0, 5, 0], up: [0, 0, -1] }
+    }
+  })
+  const pick = s.engine.query({
+    type: 'spatial-pick',
+    point: { x: 320, y: 240 }
+  })
+
+  expect(pick.type === 'spatial-pick' && pick.hit).toBeTruthy()
+  s.engine.destroy()
 })

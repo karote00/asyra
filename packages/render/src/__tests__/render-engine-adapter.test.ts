@@ -469,59 +469,42 @@ it('resolves registered projection identity independently of display labels', as
   render.dispose()
 })
 
-describe('requested render resolution handoff', () => {
-  it.each([undefined, 1, 2])(
-    'forwards %s through the normal adapter to its engine',
+describe('requested rendering resolution', () => {
+  it.each([undefined, 1, 2, 1.5])(
+    'forwards %s from the public adapter to the engine without choosing a default',
     async (resolution) => {
       const engine = new RecordingRenderEngine({ name: 'resolution-recording' })
-      const initialize = engine.initialize.bind(engine)
-
-      engine.initialize = vi.fn(initialize)
+      const initialize = vi.spyOn(engine, 'initialize')
       const runtime = new Render({ engine })
       const adapter = new RenderAdapter(runtime)
-      const host = document.createElement('div')
 
-      try {
-        await adapter.init(host, {
-          width: 200,
-          height: 100,
-          backgroundColor: 0,
-          ...(resolution === undefined ? {} : { resolution })
-        })
-        expect(engine.initialize).toHaveBeenCalledWith({
-          host,
-          width: 200,
-          height: 100,
-          backgroundColor: 0,
-          ...(resolution === undefined ? {} : { resolution })
-        })
-      } finally {
-        adapter.destroy()
-      }
+      await adapter.init(document.createElement('div'), {
+        width: 320,
+        height: 240,
+        backgroundColor: 0,
+        resolution
+      })
+      expect(initialize.mock.calls[0][0].resolution).toBe(resolution)
+      adapter.destroy()
     }
   )
-
   it.each([0, -1, NaN, Infinity])(
-    'rejects invalid resolution %s before engine initialization',
+    'rejects invalid resolution %s before touching the provider',
     async (resolution) => {
       const engine = new RecordingRenderEngine({ name: 'resolution-recording' })
+      const initialize = vi.spyOn(engine, 'initialize')
+      const runtime = new Render({ engine })
+      const adapter = new RenderAdapter(runtime)
 
-      engine.initialize = vi.fn(engine.initialize.bind(engine))
-      const runtime = new Render({ engine }),
-        adapter = new RenderAdapter(runtime)
-
-      try {
-        await expect(
-          adapter.init(document.createElement('div'), {
-            width: 200,
-            height: 100,
-            resolution
-          })
-        ).rejects.toThrow(/resolution/i)
-        expect(engine.initialize).not.toHaveBeenCalled()
-      } finally {
-        adapter.destroy()
-      }
+      await expect(
+        adapter.init(document.createElement('div'), {
+          width: 320,
+          height: 240,
+          resolution
+        })
+      ).rejects.toThrow('resolution')
+      expect(initialize).not.toHaveBeenCalled()
+      runtime.dispose()
     }
   )
 })

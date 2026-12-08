@@ -241,7 +241,9 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
             type: MemberKeys.property,
             ...data
           })) as unknown as PropertyComponentRawData[],
-          workspace
+          workspace,
+          undefined,
+          { sharedDelivery: 'immediate' }
         )
       })
 
