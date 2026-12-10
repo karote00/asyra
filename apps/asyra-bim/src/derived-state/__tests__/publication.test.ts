@@ -1,22 +1,30 @@
 import { it, expect, vi } from 'vitest'
-import type { Core } from '@asyra/core'
-import { PROPS_ACTIONS, type PropsChange } from '@asyra/utils'
+import { EventTypes, type Core } from '@asyra/core'
 import { ModelProjection } from '../model.js'
 
-it('resolves property payload identities, not canonical delivery target identities', () => {
-  const lookup = vi.fn(() => ['member-1'])
+it('ignores computed events for unknown members without resolving property owners', () => {
+  const lookup = vi.fn()
   const core = {
     getPropertyOwnerElementIds: lookup,
-    projectLocalComputedDataFromPropertyIds: vi.fn(),
-    getElementData: vi.fn(() => undefined)
+    getElementData: vi.fn()
   } as unknown as Core
   const projection = new ModelProjection(core)
 
-  projection.applyPropertyChanges([
-    { action: PROPS_ACTIONS.UPDATE_PROPERTY, id: 'property-1' }
-  ] as PropsChange[])
-  expect(lookup).toHaveBeenCalledWith(['property-1'], { includeRetired: true })
-  expect(core.getElementData).toHaveBeenCalledWith('member-1')
+  projection.applyComputedChanges([
+    {
+      type: EventTypes.UPDATE_COMPUTED_DATA,
+      payload: {
+        id: 'foreign',
+        owner: 'computed',
+        key: 'position',
+        before: [0, 0, 0],
+        after: [1, 2, 3]
+      }
+    }
+  ])
+  expect(lookup).not.toHaveBeenCalled()
+  expect(core.getElementData).not.toHaveBeenCalled()
+  expect(projection.reads).toBe(0)
 })
 
 it('enumerates child identities once without reading every member twice', () => {
@@ -94,10 +102,10 @@ it('unions nested group bounds from retained rows without preparing geometry', (
   expect(projection.readBounds('missing')).toBeNull()
 })
 
-it('reads only the changed position and retains admitted member geometry for position publications', async () => {
+it('consumes applied computed position details without rereading a snapshot and retains geometry', async () => {
   const { defaultMember, MemberKeys } = await import('../../domain/member.js')
   const { name, position: initialPosition, ...data } = defaultMember
-  let position = initialPosition
+  const position = initialPosition
   const computed = vi.fn((_id: string, fields?: readonly string[]) =>
     Object.fromEntries(
       (fields ?? Object.keys(data)).map((key) => [
@@ -125,16 +133,26 @@ it('reads only the changed position and retains admitted member geometry for pos
   }
 
   computed.mockClear()
-  position = [2, 3, 4]
-  projection.applyPropertyChanges([
-    { action: PROPS_ACTIONS.UPDATE_PROPERTY, id: 'property', key: 'position' }
-  ] as PropsChange[])
-  expect(computed).toHaveBeenCalledExactlyOnceWith('member', ['position'])
+  const applied = [2, 3, 4]
+
+  projection.applyComputedChanges([
+    {
+      type: EventTypes.UPDATE_COMPUTED_DATA,
+      payload: {
+        owner: 'computed',
+        id: 'member',
+        key: 'position',
+        before: position,
+        after: applied
+      }
+    }
+  ])
+  expect(computed).not.toHaveBeenCalled()
   expect(projection.rows.get('member')?.member.geometry).toBe(
     before.member.geometry
   )
   expect(projection.rows.get('member')?.shape).toBe(before.shape)
-  expect(projection.rows.get('member')?.member.position).toEqual(position)
+  expect(projection.rows.get('member')?.member.position).toEqual(applied)
   expect(projection.triangleCount).toBe(12)
 })
 
@@ -169,4 +187,77 @@ it('metadata visibility and lock changes do not read member geometry', async () 
   expect(projection.reads).toBe(0)
   expect(projection.hierarchy.isLocked('member')).toBe(true)
   expect(projection.hierarchy.isVisible('member')).toBe(false)
+})
+
+it('coalesces member fields once and reads only patched records from computed state', async () => {
+  const { defaultMember, MemberKeys } = await import('../../domain/member.js')
+  let values = { ...defaultMember }
+  const read = vi.fn((_id: string, fields: readonly string[]) =>
+    Object.fromEntries(
+      fields.map((key) => [key, values[key as keyof typeof values]])
+    )
+  )
+  const projection = new ModelProjection({
+    getElementData: () => ({
+      name: defaultMember.name,
+      type: MemberKeys.component
+    }),
+
+    getElementComputedData: read
+  } as unknown as Core)
+
+  projection.refresh(['a', 'b'])
+  const sibling = projection.rows.get('b')
+  const notices = projection.notifications
+  const reads = projection.reads
+  const builds = projection.preparation.builds
+  const before = values.fill
+
+  values = { ...values, fill: { ...before, color: '#123456' } }
+  read.mockClear()
+  projection.applyComputedChanges([
+    {
+      type: EventTypes.UPDATE_COMPUTED_DATA,
+      payload: {
+        id: 'a',
+        owner: 'computed',
+        key: 'position',
+        before: [0, 0, 0],
+        after: [1, 2, 3]
+      }
+    },
+    {
+      type: EventTypes.UPDATE_COMPUTED_DATA,
+      payload: {
+        id: 'a',
+        changes: [
+          {
+            owner: 'computed',
+            key: 'position',
+            before: [1, 2, 3],
+            after: [3, 2, 1]
+          }
+        ]
+      }
+    },
+    {
+      type: EventTypes.UPDATE_COMPUTED_DATA_PATCH,
+      payload: {
+        id: 'a',
+        patch: {
+          records: {
+            fill: { set: { color: { before: before.color, after: '#123456' } } }
+          }
+        }
+      }
+    }
+  ] as never)
+  expect(read).toHaveBeenCalledExactlyOnceWith('a', ['fill'])
+  expect(projection.reads - reads).toBe(1)
+  expect(projection.notifications - notices).toBe(1)
+  expect(projection.preparation.builds - builds).toBe(0)
+  expect(projection.rows.get('a')?.member.position).toEqual([3, 2, 1])
+  expect(projection.rows.get('a')?.member.fill.color).toBe('#123456')
+  expect(projection.rows.get('b')).toBe(sibling)
+  projection.dispose()
 })

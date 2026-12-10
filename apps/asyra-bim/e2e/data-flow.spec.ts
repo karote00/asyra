@@ -70,6 +70,10 @@ for (const field of [
               next.fill = { ...next.fill, color: '#123456' }
               break
             case 'geometry':
+              if (next.geometry.kind === 'affine-solid') {
+                throw new Error('Expected primitive fixture')
+              }
+
               next.geometry = { ...next.geometry, height: 7 }
               break
             case 'role':
@@ -187,7 +191,7 @@ test('non-geometric edits retain geometry preparation and selection feedback', a
   expect(result).toEqual({ preparations: 0, draws: 0, shapeRetained: true })
 })
 
-test('normal partial edits read only changed fields and retain unrelated rows', async ({
+test('normal partial edits consume computed detail directly and retain unrelated rows', async ({
   page
 }) => {
   await page.goto('/')
@@ -221,8 +225,7 @@ test('normal partial edits read only changed fields and retain unrelated rows', 
 
   expect(result.siblingRetained).toBe(true)
   expect(result.shapeRetained).toBe(true)
-  expect(result.reads).toHaveLength(1)
-  expect(result.reads[0].fields).toEqual(['position'])
+  expect(result.reads).toEqual([])
 })
 
 test('adding and undoing one member retain unrelated landmark hierarchy', async ({

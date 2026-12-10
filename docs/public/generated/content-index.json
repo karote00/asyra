@@ -449,7 +449,7 @@
       "wordCount": 556
     },
     {
-      "contentSha256": "25d917d4944667747ca0f6048aa0842ee3e98bfa1d8534f7074cad2ff23d5c95",
+      "contentSha256": "45c400a121651082a1e41958ecf69b040b1b05678c913960ec40e67c10ad9b29",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -459,6 +459,10 @@
         {
           "depth": 2,
           "title": "Build one complete data path"
+        },
+        {
+          "depth": 2,
+          "title": "Keep authored data separate from computed presentation"
         },
         {
           "depth": 2,
@@ -562,6 +566,10 @@
         },
         {
           "depth": 3,
+          "title": "Prove computed-only presentation"
+        },
+        {
+          "depth": 3,
           "title": "Practice provenance"
         }
       ],
@@ -573,7 +581,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 5077
+      "wordCount": 5821
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -676,12 +684,16 @@
       "wordCount": 336
     },
     {
-      "contentSha256": "c85a25e7c15df4a75f64794d0468e6d92050ef3b77f2f52083d3021121298012",
+      "contentSha256": "e204ffad01010674120a0101c12e58806fb3ece1d5bd733dd8fb64472b3b84b5",
       "description": "Separate canonical model state, local derived state, projection state, and remote transport state.",
       "headings": [
         {
           "depth": 1,
           "title": "Give every state one canonical owner"
+        },
+        {
+          "depth": 2,
+          "title": "Authored base and effective presentation"
         },
         {
           "depth": 2,
@@ -717,7 +729,7 @@
       "path": "learn/canonical-state.md",
       "section": "Concepts",
       "title": "Give every state one canonical owner",
-      "wordCount": 416
+      "wordCount": 583
     },
     {
       "contentSha256": "d47c6347b43489b2b77ee20fe939364a4922390e52f55b5b3ca30f82563641da",
@@ -837,7 +849,7 @@
       "wordCount": 597
     },
     {
-      "contentSha256": "1283cef149e402742780622fcb020d51509abf9499933597f90d8dbb60cee572",
+      "contentSha256": "25710686554620f64a26f05c9140565fad2495f2399e9c6c5673761ba81c15ee",
       "description": "Keep canonical information independent from render layers and engine providers, then choose the maintained customization path when a provider must change.",
       "headings": [
         {
@@ -882,7 +894,7 @@
       "path": "learn/projection-registration-replacement.md",
       "section": "Concepts",
       "title": "Register projections without changing ownership",
-      "wordCount": 487
+      "wordCount": 606
     },
     {
       "contentSha256": "026197c924a74417b984485dda6427376ba4b871f050ad970668b4a2f230aa37",
@@ -2952,7 +2964,7 @@
       "wordCount": 474
     },
     {
-      "contentSha256": "4f8bc35fd5435934068a2ed81aa578f788edb6d866b2495cf83ba852deb74231",
+      "contentSha256": "df054f56c5451d58709b0297d01ca3c805ba37838b2c1f430c5e5a599e672e1e",
       "description": "Canonical element hierarchy, ordering, component relations, and subtree operations.",
       "headings": [
         {
@@ -3008,7 +3020,7 @@
       "path": "reference/packages/scene-tree.md",
       "section": "Reference",
       "title": "@asyra/scene-tree",
-      "wordCount": 427
+      "wordCount": 491
     },
     {
       "contentSha256": "16deb78d1dcc80cae96cc3bb423c893eac7249d3fc833d1b1b41371622b42916",

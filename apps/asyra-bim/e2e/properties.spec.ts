@@ -90,7 +90,11 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
   await createColumn(page)
   const result = await page.evaluate(async () => {
     const r = window.modelStudio
-    const raw = await r.core.save()
+    const codecPath = '/src/persistence/member-properties.ts'
+    const { toStoredMemberProperties } = await import(
+      /* @vite-ignore */ codecPath
+    )
+    const raw = toStoredMemberProperties(await r.core.save())
     const before = [...r.model.rows.values()][0]
     const props = raw.props as unknown as Record<
       string,
@@ -98,14 +102,14 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
     >
 
     for (const [propertyId, p] of Object.entries(props)) {
-      const { id, type, fill: _fill, ...data } = p
+      const { id, type, fill: _fill, scale: _scale, ...data } = p
 
       props[propertyId] = { id, type, data: { ...data, color: 0x123456 } }
     }
 
     const serialized = JSON.stringify({ version: '1.0.0', core: raw })
 
-    r.actions.load(serialized)
+    await r.actions.load(serialized)
     const migrated = r.model.rows.get(before.id)
 
     if (!migrated) {
@@ -120,10 +124,10 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
     })
     const edited = r.model.rows.get(before.id)
 
-    r.actions.undo()
+    await r.actions.undo()
     const undo = r.model.rows.get(before.id)?.member.fill
 
-    r.actions.redo()
+    await r.actions.redo()
     const redo = r.model.rows.get(before.id)?.member.fill
     const invalid = JSON.parse(serialized)
 
@@ -133,7 +137,7 @@ test('direct properties migrate legacy colors and retain geometry across Fill hi
     let rejected = false
 
     try {
-      r.actions.load(JSON.stringify(invalid))
+      await r.actions.load(JSON.stringify(invalid))
     } catch {
       rejected = true
     }

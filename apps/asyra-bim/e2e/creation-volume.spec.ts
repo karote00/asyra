@@ -21,12 +21,12 @@ for (const tool of ['box', 'cylinder']) {
     await page.mouse.move(box.x + 390, box.y + 325, { steps: 10 })
     const result = await page.evaluate(() => {
       const row = [...window.modelStudio.model.rows.values()][0]
-      const m = row.member.deformation,
+      const m = row.member.scale,
         g = row.member.geometry
       const columns = [
-        [m[0], m[4], m[8]],
-        [m[1], m[5], m[9]],
-        [m[2], m[6], m[10]]
+        [m[0], 0, 0],
+        [0, m[1], 0],
+        [0, 0, m[2]]
       ]
       const lengths = columns.map((v) => Math.hypot(...v))
       const cosines = [
@@ -73,7 +73,7 @@ for (const tool of ['box', 'cylinder']) {
       return {
         cosines,
         edges,
-        volume: Math.abs(volume),
+        volume: Math.abs(volume) * Math.abs(m[0] * m[1] * m[2]),
         expectedVolume:
           edges.reduce((a, b) => a * b, 1) *
           (g.kind === 'round' ? Math.PI / 4 : 1)

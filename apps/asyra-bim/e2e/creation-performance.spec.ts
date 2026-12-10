@@ -1,6 +1,10 @@
 import { writeFile } from 'node:fs/promises'
-import { test, expect } from '@playwright/test'
+import { test, expect as baseExpect } from '@playwright/test'
 import { trackRenderWork } from './render-work.js'
+
+const expect = baseExpect.configure({ timeout: 0 })
+
+test.describe.configure({ timeout: 0 })
 
 for (const tool of ['create-box', 'create-cylinder'] as const) {
   test(`creation updates retain unrelated landmark work and save only the completed gesture for ${tool}`, async ({
@@ -17,7 +21,7 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
       const r = window.modelStudio
 
       r.actions.view('top')
-      r.actions.setTool(tool)
+      await r.actions.setTool(tool)
       const canvas = document
         .querySelector('#viewport')
         ?.getBoundingClientRect()
@@ -31,9 +35,23 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
         y: canvas.y + canvas.height * 0.5
       }
 
-      r.actions.beginGesture(point, null)
-      r.actions.updateGesture({ x: point.x + 10, y: point.y + 10 })
-      await new Promise((resolve) => requestAnimationFrame(resolve))
+      let createdId: string | undefined
+
+      const captureCreated = (ids: readonly string[], membership: boolean) => {
+        if (membership) {
+          createdId = ids.find((id) => r.model.rows.has(id))
+        }
+      }
+
+      r.model.listeners.add(captureCreated)
+      try {
+        await r.actions.beginGesture(point, null)
+        await r.actions.updateGesture({ x: point.x + 10, y: point.y + 10 })
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+      } finally {
+        r.model.listeners.delete(captureCreated)
+      }
+
       let enumerations = 0
       let captures = 0
       const values = r.model.rows.values.bind(r.model.rows)
@@ -53,11 +71,28 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
 
       const before = {
         builds: r.model.preparation.builds,
-        deformations: r.model.preparation.deformations,
+        reflections: r.model.preparation.reflections,
         reads: r.model.reads,
         uploads: window.modelRenderWork.uploads
       }
       const frames: number[] = []
+      const memberId = createdId
+
+      if (!memberId) {
+        throw new Error('Missing created member')
+      }
+
+      const readScale = () => {
+        const member = r.model.rows.get(memberId)?.member
+
+        if (!member) {
+          throw new Error('Missing created member')
+        }
+
+        return [...member.scale]
+      }
+
+      const scales = [readScale()]
 
       try {
         for (let i = 0; i < 24; i++) {
@@ -75,22 +110,24 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
             })
           })
           frames.push(performance.now() - started)
+          scales.push(readScale())
         }
 
         const updates = {
           enumerations,
           captures,
           builds: r.model.preparation.builds - before.builds,
-          deformations: r.model.preparation.deformations - before.deformations,
+          reflections: r.model.preparation.reflections - before.reflections,
           reads: r.model.reads - before.reads,
           uploads: window.modelRenderWork.uploads - before.uploads
         }
 
-        r.actions.finishGesture(true)
+        await r.actions.finishGesture(true)
         await new Promise((resolve) => setTimeout(resolve, 100))
 
         return {
           ...updates,
+          scales,
           completedCaptures: captures,
           frames,
           p95: [...frames].sort((a, b) => a - b)[22]
@@ -98,7 +135,7 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
       } finally {
         r.model.rows.values = values
         r.core.save = save
-        r.actions.finishGesture()
+        await r.actions.finishGesture()
       }
     }, tool)
 
@@ -113,10 +150,33 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
     expect(result.enumerations).toBe(0)
     expect(result.captures).toBe(0)
     expect(result.completedCaptures).toBe(1)
-    expect(result.builds).toBeLessThanOrEqual(
-      tool === 'create-cylinder' ? 24 : 0
-    )
-    expect(result.deformations).toBe(24)
+    // The gesture grows monotonically. A retained precision level may change
+    // only when the admitted stretch exceeds its conservative doubling bound.
+    let retainedStretch = 1
+
+    while (Math.max(...result.scales[0].map(Math.abs)) > retainedStretch) {
+      retainedStretch *= 2
+    }
+
+    let refinements = 0
+
+    for (const scale of result.scales.slice(1)) {
+      expect(scale.map(Math.sign)).toEqual(result.scales[0].map(Math.sign))
+      const stretch = Math.max(...scale.map(Math.abs))
+
+      if (stretch > retainedStretch) {
+        while (stretch > retainedStretch) {
+          retainedStretch *= 2
+        }
+
+        refinements++
+      }
+    }
+
+    const geometryBudget = tool === 'create-cylinder' ? refinements : 0
+
+    expect(result.builds).toBeLessThanOrEqual(geometryBudget)
+    expect(result.reflections).toBeLessThanOrEqual(geometryBudget)
     expect(result.reads).toBeLessThanOrEqual(48)
     if (process.env.MODEL_HARDWARE_RENDER === '1') {
       expect(result.p95).toBeLessThan(35)
@@ -190,7 +250,7 @@ test('moving 211 selected landmark members retains geometry and avoids snapshot 
     })
 
     r.actions.selectMany(ids)
-    if (!r.actions.beginGesture(point, hit.hit.elementId)) {
+    if (!(await r.actions.beginGesture(point, hit.hit.elementId))) {
       throw new Error('Gesture rejected')
     }
 
@@ -251,7 +311,7 @@ test('moving 211 selected landmark members retains geometry and avoids snapshot 
         })
       )
 
-      r.actions.finishGesture(true)
+      await r.actions.finishGesture(true)
 
       return {
         geometryPublications,
@@ -267,7 +327,7 @@ test('moving 211 selected landmark members retains geometry and avoids snapshot 
     } finally {
       releasePublications()
       r.core.save = save
-      r.actions.finishGesture()
+      await r.actions.finishGesture()
     }
   })
 

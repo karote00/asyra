@@ -13,7 +13,7 @@ test('separated surfaces retain front occlusion during distant orbit', async ({
     const panel = (name: string, z: number, color: string) => ({
       name,
       role: 'panel',
-      deformation: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] as const,
+      scale: [1, 1, 1] as const,
       position: [0, 0, z] as [number, number, number],
       rotation: [0, 0, 0, 1] as [number, number, number, number],
       geometry: {
@@ -97,7 +97,7 @@ test('millimetre members can be focused and approached without near-plane clippi
       {
         name: 'Small fastener',
         role: 'fastener',
-        deformation: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0],
+        scale: [1, 1, 1],
         position: [0, 0, 0],
         rotation: [0, 0, 0, 1],
         geometry: {
@@ -265,7 +265,7 @@ test('focusing a millimetre member discards the previous large-scene near distan
     const r = window.modelStudio
     const common = {
       role: 'fastener',
-      deformation: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] as const,
+      scale: [1, 1, 1] as const,
       position: [0, 0, 0] as const,
       rotation: [0, 0, 0, 1] as const,
       fill: { kind: 'solid' as const, color: '#123456', opacity: 1 }
@@ -328,7 +328,7 @@ test('the initial camera preserves surface occlusion before any navigation actio
     const panel = (z: number, color: string) => ({
       name: 'Panel',
       role: 'panel',
-      deformation: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] as const,
+      scale: [1, 1, 1] as const,
       position: [0, 0, z] as const,
       rotation: [0, 0, 0, 1] as const,
       geometry: {

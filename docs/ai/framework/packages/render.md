@@ -77,9 +77,12 @@ remains downstream, engine-neutral, and unaware of property meaning. The
 registered strategy alone decides whether and how a custom field affects
 drawing; Render adds no inferred mapping or fallback geometry.
 
-A strategy may also declare `directPropertyKeys`. After canonical snapshot
-validation, those keys update the existing Render object without executing the
-strategy again. The capability is strategy-owned and generic; Render does not
+A strategy may also declare `directPropertyKeys` and an optional
+`updateProperty(graphic, key, before, after)` handler. After canonical change
+admission, Render dispatches declared fields to that handler without a complete
+element argument or an initial geometry strategy call. Fields without an opted-in
+handler retain the existing built-in property handling. The capability is
+strategy-owned and generic; Render does not
 hard-code a Vector type branch. The engine-neutral object composes position,
 dimension ratio, rotation, scale, and skew into the same affine transform used
 by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
@@ -183,7 +186,9 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
   route after projection validation. A registered strategy's
   `directPropertyKeys` extends that route for its own transform fields (for the
   official Vector strategy: dimension, scale, and skew), without a geometry
-  strategy call. Other mixed or computed updates coalesce per element and rerun
+  strategy call. A spatial strategy uses `updateProperty` to translate its own
+  position/rotation/geometry fields into engine properties; the shared adapter
+  does not interpret those values. Other mixed or computed updates coalesce per element and rerun
   the unchanged strategy signature once from the final complete snapshot. That
   complete snapshot also synchronizes generic `parentId` and `children`
   hierarchy without reordering unchanged siblings

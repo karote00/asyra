@@ -361,6 +361,21 @@ This helper does not apply transactions, normalize hierarchy or register compone
 
 ## Optional shared spatial foundation
 
+`registerSpatialSceneProjection(core)` from `@asyra/preset/spatial` installs
+the existing canonical Render Scene Tree observer without installing drawing
+tools. Call it during open composition with the 3D profile. The ordinary Scene
+Tree applied-event owner projects property changes once; this installer does not
+add a second PROPS projection. Core runtime cleanup owns channel/subscription
+teardown. Apps register their component render strategies and use
+`updateSpatialMesh(graphic, changedFields)` to forward only supplied fields to
+the retained mesh. They do not maintain a separate main-model render layer.
+
+`registerSpatialMesh` is an optional ordinary component registration. Its
+property owns `descriptor`; `visible` remains canonical Scene Tree metadata.
+Its strategy handles descriptor detail through the registered direct-property
+hook. Apps with field-level schemas can translate position, Fill or geometry
+changes independently through the same hook.
+
 Spatial data types and `RenderEngineCapabilities.SPATIAL` belong to
 `@asyra/render-engine`. `@asyra/preset/spatial-contract` exposes detached,
 immutable descriptor/shape/instance/surface admission and shape equality without
@@ -581,3 +596,47 @@ and dependent bounds; material/shape changes may migrate groups. Buffer growth
 and first allocation are distinct from steady-state changed-slot uploads.
 Retired slots are reusable and batch resources are disposed with their group.
 The retained bounds tree also narrows candidates for exact logical picking.
+
+### Spatial platform environment resources
+
+`EnginePlatform.createEnvironment(driver)` optionally supplies the backend's
+reflection render target. The spatial engine creates it lazily on the first
+positive environment intensity, shares it across materials and releases it once
+on destruction. Intensity, pose and camera updates do not regenerate it. Without
+the factory, the existing WebGL studio environment remains the default; an
+unsupported driver rejects requested reflection rather than silently omitting it.
+This extension does not select another default backend or admit a candidate
+coverage pipeline.
+
+`EnginePlatform.createBatchHost()` optionally returns a unique group and an
+`invalidate()` callback for one opaque instance batch. The batch owner attaches
+its mesh to that group and invalidates only after that batch's slot, material or
+membership changes. Camera motion does not invalidate retained commands. Removing
+the last member detaches the host; capacity growth replaces its mesh within the
+same host. The default path continues to attach ordinary meshes directly to the
+scene. A retained backend must preserve normal opaque ordering, update camera
+bindings and consume changed matrix ranges. Retained meshes disable whole-batch
+frustum culling so camera movement cannot omit members absent from an earlier
+command recording. Picking still uses the original per-member bounds and handles.
+
+### Spatial backend selection
+
+The official 3D composition accepts `spatial.backend: 'webgl' | 'webgpu'`.
+Omission keeps the existing WebGL default; 2D never loads the native backend.
+WebGPU is an explicit startup choice and requires a WebGPU-capable browser.
+Unavailable native initialization rejects startup rather than silently switching
+backends. A custom driver or WebGL bloom cannot be combined with this choice.
+
+The deferred spatial provider owns asynchronous driver preparation, retirement
+and failure cleanup, including retirement before the engine initializes. The
+native platform supplies reflection targets and opaque batch hosts to the same
+Three engine. Materials retain per-material tone mapping, background and overlay
+output. Storage-backed instance matrices consume changed ranges; retained commands
+are invalidated by affected batches only. Shared Render still schedules every
+frame. Camera motion updates camera bindings; an idle App submits no frames.
+
+Backend selection adds no document fields, App renderer, render loop, analytic
+coverage resolver or temporal history. It does not resolve thin-feature aliasing
+by itself. Admission, native lifecycle, handoff parity and complete-App tests are
+owned by `spatial-lighting.test.ts`, `spatial-native-lifecycle.test.ts`,
+`renderer-handoff.spec.ts`, `native-driver.spec.ts` and `instance-editing.spec.ts`.

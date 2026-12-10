@@ -2,9 +2,9 @@ import { iSection } from './i-section.js'
 import {
   deformSolid,
   deformationAmplification,
-  isIdentityDeformation,
-  IdentityDeformation
+  linearAffine
 } from './affine.js'
+import { renderScale } from './scale.js'
 import { profileLoft } from './profile-loft.js'
 import { notchedPrism } from './notched-prism.js'
 import { annularMember } from './ring.js'
@@ -34,7 +34,7 @@ export interface PreparedMember {
 export class GeometryPreparation {
   builds = 0
 
-  deformations = 0
+  reflections = 0
 
   private readonly shapes = new Map<
     string,
@@ -66,8 +66,42 @@ export class GeometryPreparation {
       throw new Error('Geometry preparation is disposed')
     }
 
+    const source =
+      member.geometry.kind === 'affine-solid'
+        ? member.geometry.source
+        : member.geometry
+    const precision =
+      'tolerance' in source
+        ? 2 ** Math.ceil(Math.log2(Math.max(1, ...renderScale(member.scale))))
+        : 1
+    const signs = member.scale.map(Math.sign)
+    const previousSource =
+      previous?.member.geometry.kind === 'affine-solid'
+        ? previous.member.geometry.source
+        : previous?.member.geometry
+    const previousPrecision =
+      previous && previousSource && 'tolerance' in previousSource
+        ? 2 **
+          Math.ceil(
+            Math.log2(Math.max(1, ...renderScale(previous.member.scale)))
+          )
+        : 1
+
+    if (
+      previous &&
+      previous.member.geometry === member.geometry &&
+      precision === previousPrecision &&
+      signs.every((sign, i) => sign === Math.sign(previous.member.scale[i]))
+    ) {
+      return Object.freeze({
+        member,
+        geometryKey: previous.geometryKey,
+        shape: previous.shape
+      })
+    }
+
     const geometryKey = JSON.stringify(
-      [member.geometry, member.deformation],
+      [member.geometry, signs, precision],
       (_key, value) =>
         value && typeof value === 'object' && !Array.isArray(value)
           ? Object.fromEntries(
@@ -91,28 +125,39 @@ export class GeometryPreparation {
       return Object.freeze({ member, geometryKey, shape: retained.shape })
     }
 
-    let shape: SolidMesh
+    const precise = (g: Geometry): Geometry => {
+      if (g.kind === 'affine-solid') {
+        return { ...g, source: precise(g.source) as typeof g.source }
+      }
 
-    if (isIdentityDeformation(member.deformation)) {
-      shape = this.build(member.geometry)
+      return 'tolerance' in g ? { ...g, tolerance: g.tolerance / precision } : g
+    }
+
+    const reflected = signs.some((sign) => sign < 0)
+    let shape = reflected
+      ? this.prepare({ ...member, scale: renderScale(member.scale) }).shape
+      : this.build(precise(member.geometry))
+
+    if (!reflected) {
       this.builds++
-    } else {
-      const amplification = deformationAmplification(member.deformation)
-      const geometry =
-        'tolerance' in member.geometry
-          ? {
-              ...member.geometry,
-              tolerance: member.geometry.tolerance / amplification
-            }
-          : member.geometry
-      const source = this.prepare({
-        ...member,
-        geometry,
-        deformation: IdentityDeformation
-      })
+    }
 
-      shape = deformSolid(source.shape, member.deformation)
-      this.deformations++
+    if (reflected) {
+      shape = deformSolid(shape, [
+        signs[0],
+        0,
+        0,
+        0,
+        0,
+        signs[1],
+        0,
+        0,
+        0,
+        0,
+        signs[2],
+        0
+      ])
+      this.reflections++
     }
 
     // Admission happens before a command can mutate canonical data.
@@ -121,6 +166,7 @@ export class GeometryPreparation {
       shape,
       position: member.position,
       rotation: member.rotation,
+      scale: renderScale(member.scale),
       color: parseInt(member.fill.color.slice(1), 16),
       opacity: member.fill.opacity,
       wireframe: false,
@@ -164,6 +210,17 @@ export class GeometryPreparation {
 
   private build(g: Geometry): SolidMesh {
     switch (g.kind) {
+      case 'affine-solid': {
+        const matrix = linearAffine(g.linear, g.offset)
+        const amplification = deformationAmplification(matrix)
+        const source =
+          'tolerance' in g.source
+            ? { ...g.source, tolerance: g.source.tolerance / amplification }
+            : g.source
+
+        return deformSolid(this.build(source), matrix)
+      }
+
       case 'i-section':
         return iSection(g)
       case 'notched-prism':

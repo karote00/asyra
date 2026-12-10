@@ -28,7 +28,7 @@ async function inspectSurface(page: Page, scale = 0.001) {
     ])
     r.actions.remove([first.id])
     r.actions.select(null)
-    r.actions.setTool('select')
+    await r.actions.setTool('select')
     r.actions.zoom(scale)
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))

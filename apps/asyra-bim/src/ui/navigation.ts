@@ -35,6 +35,7 @@ export function bindNavigation(
         additive: boolean
         hit: string | null
         modeling: boolean
+        accepted?: Promise<boolean>
         plane?: readonly [number, number, number]
       }
     | undefined
@@ -49,14 +50,19 @@ export function bindNavigation(
     releases.push(() => target.removeEventListener(name, fn, options))
   }
 
+  const report = (error: unknown) =>
+    runtime.status(`Not applied - ${String(error)}`)
+
   const cancel = (preserveCreation = false) => {
     const id = drag?.id
 
     drag = undefined
     runtime.actions.endNavigation()
-    if (!preserveCreation) {
-      runtime.actions.finishGesture()
-    }
+    const completion = preserveCreation
+      ? Promise.resolve()
+      : runtime.actions.finishGesture()
+
+    void completion.catch(report)
 
     runtime.actions.marquee(null)
     if (id !== undefined && host.hasPointerCapture(id)) {
@@ -64,10 +70,18 @@ export function bindNavigation(
     }
 
     refreshHover()
+
+    return completion
+  }
+
+  const invokeSettled = (command: string) => {
+    void cancel()
+      .then(() => commands.invoke(command))
+      .catch(report)
   }
 
   const setMode = (value: NavigationMode) => {
-    runtime.actions.setTool(value)
+    void runtime.actions.setTool(value).catch(report)
   }
 
   const area = (x: number, y: number) => {
@@ -181,15 +195,26 @@ export function bindNavigation(
     }
     host.setPointerCapture(e.pointerId)
     if (creationTool(kind)) {
-      try {
-        drag.modeling = runtime.actions.beginGesture(
-          { x: e.clientX, y: e.clientY },
-          null
-        )
-      } catch (error) {
-        runtime.status(`Not applied - ${String(error)}`)
-        cancel()
-      }
+      const current = drag
+
+      current.modeling = true
+      current.accepted = runtime.actions.beginGesture(
+        { x: e.clientX, y: e.clientY },
+        null
+      )
+      void current.accepted
+        .then((accepted) => {
+          if (drag === current && !accepted) {
+            current.modeling = false
+          }
+        })
+        .catch((error) => {
+          if (drag === current) {
+            cancel()
+          }
+
+          report(error)
+        })
     }
   })
   listen(host, 'pointermove', (event) => {
@@ -220,11 +245,27 @@ export function bindNavigation(
       (creationTool(drag.kind) ||
         (drag.kind === 'select' && drag.hit && !drag.additive))
     ) {
-      drag.modeling = runtime.actions.beginGesture(
-        { x: drag.x, y: drag.y },
-        drag.hit,
-        drag.plane
+      const current = drag
+
+      current.modeling = true
+      current.accepted = runtime.actions.beginGesture(
+        { x: current.x, y: current.y },
+        current.hit,
+        current.plane
       )
+      void current.accepted
+        .then((accepted) => {
+          if (drag === current && !accepted) {
+            current.modeling = false
+          }
+        })
+        .catch((error) => {
+          if (drag === current) {
+            cancel()
+          }
+
+          report(error)
+        })
     }
 
     if (!drag.moved && (drag.kind === 'pan' || drag.kind === 'orbit')) {
@@ -236,14 +277,17 @@ export function bindNavigation(
       dy = e.clientY - drag.lastY
 
     if (drag.modeling) {
-      try {
-        runtime.actions.updateGesture({ x: e.clientX, y: e.clientY })
-      } catch (error) {
-        runtime.status(`Not applied - ${String(error)}`)
-        cancel()
+      const current = drag
 
-        return
-      }
+      void runtime.actions
+        .updateGesture({ x: e.clientX, y: e.clientY })
+        .catch((error) => {
+          if (drag === current) {
+            cancel()
+          }
+
+          report(error)
+        })
     } else if (drag.kind === 'select') {
       runtime.actions.marquee(area(e.clientX, e.clientY))
     } else if (drag.kind === 'pan') {
@@ -263,40 +307,37 @@ export function bindNavigation(
     }
 
     if (drag.modeling) {
-      const creating = Boolean(creationTool(drag.kind))
+      const current = drag
+      const creating = Boolean(creationTool(current.kind))
+      const update = runtime.actions.updateGesture(
+        {
+          x: current.moved ? e.clientX : current.x,
+          y: current.moved ? e.clientY : current.y
+        },
+        creating && !current.moved
+      )
+      // Enqueue the final sample and end synchronously; Framework owns their order.
+      const end = runtime.actions.finishGesture(true)
 
-      if (drag.moved || creating) {
-        try {
-          // Every gesture applies its final sample; clicks restore creation defaults.
-          runtime.actions.updateGesture(
-            {
-              x: drag.moved ? e.clientX : drag.x,
-              y: drag.moved ? e.clientY : drag.y
-            },
-            creating && !drag.moved
-          )
-        } catch (error) {
-          runtime.status(`Not applied - ${String(error)}`)
-          cancel()
-
-          return
-        }
-      }
-
-      const completed = Boolean(runtime.actions.createdId())
-
-      runtime.actions.finishGesture(!creating || completed)
-      cancel()
-      if (creating && completed) {
-        setMode('select')
-      }
+      cancel(true)
+      void Promise.all([current.accepted ?? true, update, end])
+        .then(([accepted]) => {
+          if (
+            creating &&
+            accepted &&
+            runtime.core.getUIProperty(ViewKeys.tool) === current.kind
+          ) {
+            setMode('select')
+          }
+        })
+        .catch(report)
 
       return
     }
 
     if (!drag.moved && creationTool(drag.kind)) {
       try {
-        runtime.actions.place({ x: e.clientX, y: e.clientY })
+        void runtime.actions.place({ x: e.clientX, y: e.clientY }).catch(report)
       } catch (error) {
         runtime.status(
           `Not applied - ${error instanceof Error ? error.message : String(error)}`
@@ -491,8 +532,7 @@ export function bindNavigation(
             const command = keyboardCommand(code, m)
 
             if (command) {
-              cancel()
-              commands.invoke(command)
+              invokeSettled(command)
 
               return true
             }
@@ -516,20 +556,18 @@ export function bindNavigation(
             } else if (code === 'KeyO') {
               setMode('orbit')
             } else if (code === 'KeyF') {
-              cancel()
-              commands.invoke('focus')
+              invokeSettled('focus')
             } else if (code === 'Home') {
-              cancel()
-              commands.invoke('fit')
+              invokeSettled('fit')
             } else if (code === 'Escape') {
               cancel()
               if (creationTool(mode)) {
                 setMode('select')
               }
 
-              commands.invoke('cancel-selection')
+              invokeSettled('cancel-selection')
             } else if (code === 'Delete' || code === 'Backspace') {
-              commands.invoke('delete')
+              invokeSettled('delete')
             } else if (code === 'Slash') {
               commands.invoke('help')
             } else if (

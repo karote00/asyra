@@ -1,4 +1,4 @@
-import { IdentityDeformation } from '../geometry/affine.js'
+import { IdentityScale } from '../geometry/scale.js'
 import { solidFill } from '../domain/fill.js'
 import { admitMember, type Geometry, type Member } from '../domain/member.js'
 import type { Point } from '../geometry/solids.js'
@@ -37,7 +37,7 @@ export function member(
   return admitMember({
     name,
     role,
-    deformation: IdentityDeformation,
+    scale: IdentityScale,
     geometry: authoredParameters(geometry),
     position,
     rotation: identity,
@@ -115,6 +115,10 @@ export function beam(
   role: string
 ): Member {
   const aligned = between(name, a, b, Math.min(width, depth) / 2, color, role)
+
+  if (aligned.geometry.kind !== 'round') {
+    throw new Error('Expected aligned round member')
+  }
 
   return admitMember({
     ...aligned,

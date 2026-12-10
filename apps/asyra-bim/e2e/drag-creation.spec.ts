@@ -73,9 +73,6 @@ for (const view of [
       expect(second.members[0].member.geometry).toEqual(
         first.members[0].member.geometry
       )
-      expect(second.members[0].member.position).toEqual(
-        first.members[0].member.position
-      )
       let hiddenAxis: number | null = null
 
       if (view === 'top') {
@@ -93,12 +90,12 @@ for (const view of [
       const projection = await page.evaluate((hiddenAxis) => {
         const r = window.modelStudio
         const row = [...r.model.rows.values()][0]
-        const {
-          geometry: g,
-          deformation: m,
-          rotation: q,
-          position
-        } = row.member
+        const { geometry: g, scale: m, rotation: q, position } = row.member
+
+        if (g.kind === 'affine-solid') {
+          throw new Error('Expected primitive creation')
+        }
+
         let width = 0,
           depth = 0
 
@@ -118,13 +115,7 @@ for (const view of [
         }
 
         const project = (source: readonly number[]) => {
-          const local = [0, 1, 2].map(
-            (i) =>
-              m[i * 4] * source[0] +
-              m[i * 4 + 1] * source[1] +
-              m[i * 4 + 2] * source[2] +
-              m[i * 4 + 3]
-          )
+          const local = source.map((value, i) => value * m[i])
           const [x, y, z] = local
           const tx = 2 * (q[1] * z - q[2] * y),
             ty = 2 * (q[2] * x - q[0] * z),

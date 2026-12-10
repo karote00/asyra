@@ -114,10 +114,12 @@ test('autosave restores a completed edit without a save button', async ({
   )
   await expect
     .poll(() =>
-      page.evaluate(
-        () =>
-          [...window.modelStudio.model.rows.values()][0]?.member.geometry.height
-      )
+      page.evaluate(() => {
+        const geometry = [...window.modelStudio.model.rows.values()][0]?.member
+          .geometry
+
+        return geometry && 'height' in geometry ? geometry.height : undefined
+      })
     )
     .toBe(9.25)
   await expect(page.locator('#save')).toHaveCount(0)
@@ -353,7 +355,11 @@ test('autosave imported documents cannot acknowledge a failed local write', asyn
   await createColumn(page)
   await expect(page.locator('#saved')).toHaveText('Saved')
   const serialized = await page.evaluate(async () => {
-    const raw = await window.modelStudio.core.save()
+    const codecPath = '/src/persistence/member-properties.ts'
+    const { toStoredMemberProperties } = await import(
+      /* @vite-ignore */ codecPath
+    )
+    const raw = toStoredMemberProperties(await window.modelStudio.core.save())
     const property = Object.values(raw.props)[0] as unknown as {
       position: number[]
       data: Record<string, unknown>
@@ -361,7 +367,7 @@ test('autosave imported documents cannot acknowledge a failed local write', asyn
 
     property.position[0] = 44
     const record = property as unknown as Record<string, unknown>
-    const { id, type, ...data } = record
+    const { id, type, scale: _scale, ...data } = record
 
     ;(raw.props as unknown as Record<string, unknown>)[String(id)] = {
       id,

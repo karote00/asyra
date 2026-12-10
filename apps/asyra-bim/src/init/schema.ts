@@ -4,37 +4,36 @@ import {
   MemberKeys,
   memberPropertyFields,
   memberPropertyAdmission,
-  defaultMember
+  defaultMember,
+  type MemberPropertyField
 } from '../domain/member.js'
+import { MemberPropertyOwners } from '../domain/member-properties.js'
 
-const { name: _name, ...defaults } = defaultMember
-export const memberSchema: PropertySchema = {
-  type: MemberKeys.property,
-  fields: memberPropertyFields.map((key) => ({
+export const memberPropertySchemas = Object.fromEntries(
+  memberPropertyFields.map((key) => [
     key,
-    kind: (
-      {
-        role: 'string',
-        geometry: 'object',
-        position: 'array',
-        rotation: 'array',
-        fill: 'object',
-        deformation: 'array'
-      } as const
-    )[key],
-    defaultValue: defaults[key],
+    {
+      type: MemberPropertyOwners[key].type,
+      fields: [
+        {
+          key,
+          kind: MemberPropertyOwners[key].kind,
+          defaultValue: defaultMember[key],
 
-    validate(value: unknown) {
-      try {
-        memberPropertyAdmission[key](value)
+          validate(value: unknown) {
+            try {
+              memberPropertyAdmission[key](value)
 
-        return true
-      } catch {
-        return false
-      }
+              return true
+            } catch {
+              return false
+            }
+          }
+        }
+      ]
     }
-  }))
-}
+  ])
+) as Record<MemberPropertyField, PropertySchema>
 
 export function registerMemberSchema(core: Core): void {
   core.defineComponent({
@@ -44,23 +43,24 @@ export function registerMemberSchema(core: Core): void {
     isContainer: true,
     properties: []
   })
-  core.definePropertyComponent({
-    type: MemberKeys.property,
-    defaults,
-    persistKeys: [...memberPropertyFields],
-    valueKeys: [...memberPropertyFields]
-  })
+  for (const key of memberPropertyFields) {
+    core.definePropertyComponent({
+      type: MemberPropertyOwners[key].type,
+      defaults: { [key]: defaultMember[key] },
+      persistKeys: [key],
+      valueKeys: [key]
+    })
+  }
+
   core.defineComponent({
     type: MemberKeys.component,
     idPrefix: MemberKeys.component,
     namePrefix: 'Member',
-    properties: [
-      {
-        name: MemberKeys.slot,
-        type: MemberKeys.property,
-        alias: [...memberPropertyFields],
-        schema: memberSchema
-      }
-    ]
+    properties: memberPropertyFields.map((key) => ({
+      name: MemberPropertyOwners[key].slot,
+      type: MemberPropertyOwners[key].type,
+      alias: [key],
+      schema: memberPropertySchemas[key]
+    }))
   })
 }

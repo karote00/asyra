@@ -357,6 +357,26 @@ export class RenderLayer {
       return
     }
 
+    const elementType = (
+      element as SceneElement & {
+        __renderElementType?: string
+      }
+    ).__renderElementType
+    const directStrategy = elementType
+      ? this.strategies.get(elementType)
+      : undefined
+
+    if (
+      !data &&
+      element instanceof RenderGraphics &&
+      directStrategy?.updateProperty &&
+      directStrategy.directPropertyKeys?.includes(key)
+    ) {
+      directStrategy.updateProperty(element, key, before, after)
+
+      return
+    }
+
     // For other properties, use strategy if available and it's a Graphics object
     const strategy = data
       ? this.strategies.get(data.type) || defaultStrategy

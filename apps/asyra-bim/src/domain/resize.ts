@@ -1,5 +1,5 @@
 import { admitPosition, type Member } from './member.js'
-import { admitDeformation, affinePoint } from '../geometry/affine.js'
+import { admitScale, renderScale, scalePoint } from '../geometry/scale.js'
 import type { Point, SolidMesh } from '../geometry/solids.js'
 
 export type ResizeFrame = readonly [Point, Point, Point]
@@ -27,12 +27,25 @@ export function createResize(
   anchor: Point,
   frame: ResizeFrame
 ) {
+  const objectFrame = objectResizeFrame(member)
+
+  if (
+    frame.some((axis, i) =>
+      axis.some((v, j) => Math.abs(v - objectFrame[i][j]) > 1e-10)
+    )
+  ) {
+    throw new Error('Resize requires the member object frame')
+  }
+
   const min = [Infinity, Infinity, Infinity]
   const max = [-Infinity, -Infinity, -Infinity]
 
   for (let i = 0; i < shape.positions.length; i += 3) {
     const p = rotatePoint(
-      shape.positions.slice(i, i + 3) as unknown as Point,
+      scalePoint(
+        shape.positions.slice(i, i + 3) as unknown as Point,
+        renderScale(member.scale)
+      ),
       member.rotation
     )
 
@@ -46,10 +59,7 @@ export function createResize(
 
   if (member.geometry.kind === 'round') {
     const geometry = member.geometry
-    const origin = rotatePoint(
-      affinePoint(member.deformation, [0, 0, 0]),
-      member.rotation
-    )
+    const origin = rotatePoint([0, 0, 0], member.rotation)
     const basis = (
       [
         [1, 0, 0],
@@ -58,7 +68,7 @@ export function createResize(
       ] as const
     ).map(
       (p) =>
-        rotatePoint(affinePoint(member.deformation, p), member.rotation).map(
+        rotatePoint(scalePoint(p, member.scale), member.rotation).map(
           (v, i) => v - origin[i]
         ) as unknown as Point
     )
@@ -91,49 +101,19 @@ export function resizeMember(source: ResizeSource, extents: Point): Member {
     throw new Error('Resize extent must be at least 0.001 metres')
   }
 
-  const inverse = [
-    -member.rotation[0],
-    -member.rotation[1],
-    -member.rotation[2],
-    member.rotation[3]
-  ] as const
-
-  const transform = (p: Point): Point => {
-    const world = rotatePoint(
-      affinePoint(member.deformation, p),
-      member.rotation
-    )
-    const projected = frame.map(
-      (axis, i) => (dot(axis, world) - min[i]) * scale[i]
-    )
-
-    return rotatePoint(
-      [0, 1, 2].map((i) =>
-        frame.reduce((s, axis, j) => s + axis[i] * projected[j], 0)
-      ) as unknown as Point,
-      inverse
-    )
-  }
-
-  const origin = transform([0, 0, 0])
-  const columns = (
-    [
-      [1, 0, 0],
-      [0, 1, 0],
-      [0, 0, 1]
-    ] as const
-  ).map((p) => transform(p).map((v, i) => v - origin[i]))
-  const matrix = [0, 1, 2].flatMap((i) => [
-    columns[0][i],
-    columns[1][i],
-    columns[2][i],
-    origin[i]
-  ])
+  const position = anchor.map(
+    (value, axis) =>
+      value -
+      frame.reduce(
+        (offset, direction, i) => offset + direction[axis] * min[i] * scale[i],
+        0
+      )
+  )
 
   return Object.freeze({
     ...member,
-    position: admitPosition(anchor),
-    deformation: admitDeformation(matrix)
+    position: admitPosition(position),
+    scale: admitScale(member.scale.map((value, i) => value * scale[i]))
   })
 }
 

@@ -1,8 +1,21 @@
+import { MemberPropertyOwners } from '../../domain/member-properties.js'
 import { expect, it } from 'vitest'
 import type { CoreRawData } from '@asyra/utils'
-import { serializeDocument, admitDocument } from '../document.js'
-import { defaultMember, MemberKeys } from '../../domain/member.js'
+import {
+  serializeDocument,
+  serializeStoredDocument,
+  admitDocument
+} from '../document.js'
+import {
+  defaultMember,
+  MemberKeys,
+  memberPropertyFields
+} from '../../domain/member.js'
 import { GeometryPreparation } from '../../geometry/prepare.js'
+import {
+  toRuntimeMemberProperties,
+  toStoredMemberProperties
+} from '../member-properties.js'
 import type { ModelProjection } from '../../derived-state/model.js'
 
 const source = () => {
@@ -20,22 +33,22 @@ const source = () => {
           type: MemberKeys.component,
           name,
           parentId: 'w',
-          props: { [MemberKeys.slot]: 'pa' }
+          props: { [MemberKeys.storedSlot]: 'pa' }
         },
         b: {
           id: 'b',
           type: MemberKeys.component,
           name: 'Second',
           parentId: 'w',
-          props: { [MemberKeys.slot]: 'pb' }
+          props: { [MemberKeys.storedSlot]: 'pb' }
         }
       }
     },
     props: {
-      pa: { id: 'pa', type: MemberKeys.property, ...data },
+      pa: { id: 'pa', type: MemberKeys.storedProperty, ...data },
       pb: {
         id: 'pb',
-        type: MemberKeys.property,
+        type: MemberKeys.storedProperty,
         ...data,
         position: [1, 2, 3]
       }
@@ -46,21 +59,150 @@ const source = () => {
 const model = () =>
   ({ preparation: new GeometryPreparation() }) as ModelProjection
 
+it('separates every runtime field owner while preserving the stored graph and identities', () => {
+  const encoded = serializeStoredDocument(source())
+  const loaded = admitDocument(encoded, model()).core
+
+  expect(Object.keys(loaded.props)).toHaveLength(12)
+  expect(loaded.props.pa).not.toHaveProperty('position')
+  expect(Object.keys(loaded.sceneTree.elements.a.props ?? {})).toHaveLength(6)
+  const owned = new Set<string>()
+
+  for (const id of ['a', 'b']) {
+    const ids = Object.values(loaded.sceneTree.elements[id].props ?? {})
+    const fields = ids.flatMap((propertyId) => {
+      expect(owned.has(propertyId)).toBe(false)
+      owned.add(propertyId)
+      const keys = Object.keys(loaded.props[propertyId]).filter(
+        (key) => key !== 'id' && key !== 'type'
+      )
+
+      expect(keys).toHaveLength(1)
+
+      return keys
+    })
+
+    expect(fields.sort()).toEqual([...memberPropertyFields].sort())
+  }
+
+  expect(JSON.parse(serializeDocument(loaded))).toEqual(JSON.parse(encoded))
+})
+
+it('allocates independent position owners without colliding with stored IDs or mutating either graph', () => {
+  const stored = source()
+  const second = stored.props.pb
+
+  delete stored.props.pb
+  stored.props['pa:position'] = { ...second, id: 'pa:position' }
+  stored.sceneTree.elements.b.props = { [MemberKeys.storedSlot]: 'pa:position' }
+  const original = structuredClone(stored)
+  const runtime = toRuntimeMemberProperties(stored)
+  const firstId =
+    runtime.sceneTree.elements.a.props?.[MemberPropertyOwners.position.slot]
+  const secondId =
+    runtime.sceneTree.elements.b.props?.[MemberPropertyOwners.position.slot]
+
+  expect(firstId).toBe('pa:position:1')
+  expect(secondId).toBe('pa:position:position')
+  expect(runtime.props['pa:position:1']).toEqual({
+    id: firstId,
+    type: MemberPropertyOwners.position.type,
+    position: defaultMember.position
+  })
+  expect(runtime.props['pa:position:position']).toEqual({
+    id: secondId,
+    type: MemberPropertyOwners.position.type,
+    position: [1, 2, 3]
+  })
+  expect(stored).toEqual(original)
+  const loaded = structuredClone(runtime)
+
+  expect(toStoredMemberProperties(runtime)).toEqual(original)
+  expect(runtime).toEqual(loaded)
+})
+
+it.each(memberPropertyFields)(
+  'rejects invalid runtime ownership for %s without changing the graph',
+  (field) => {
+    for (const fault of [
+      'missing',
+      'shared',
+      'type',
+      'identity',
+      'extra-field'
+    ] as const) {
+      const runtime = toRuntimeMemberProperties(source())
+      const slot = MemberPropertyOwners[field].slot
+      const ownerId = runtime.sceneTree.elements.a.props?.[slot]
+
+      if (!ownerId) {
+        throw new Error('Missing test owner')
+      }
+
+      if (fault === 'missing') {
+        Reflect.deleteProperty(runtime.props, ownerId)
+      } else if (fault === 'shared') {
+        runtime.sceneTree.elements.b.props = {
+          ...runtime.sceneTree.elements.b.props,
+          [slot]: ownerId
+        }
+      } else if (fault === 'type') {
+        runtime.props[ownerId].type = MemberKeys.storedProperty
+      } else if (fault === 'identity') {
+        runtime.props[ownerId].id = 'incorrect-id'
+      } else {
+        Object.assign(runtime.props[ownerId], { unrelated: true })
+      }
+
+      const before = structuredClone(runtime)
+
+      expect(() => toStoredMemberProperties(runtime)).toThrow(
+        /runtime member property/
+      )
+      expect(runtime).toEqual(before)
+    }
+  }
+)
+
+it('rejects orphan properties and unexpected runtime relations before producing a stored graph', () => {
+  for (const fault of ['orphan', 'relation'] as const) {
+    const runtime = toRuntimeMemberProperties(source())
+
+    if (fault === 'orphan') {
+      runtime.props.orphan = { ...runtime.props.pa, id: 'orphan' }
+    } else {
+      runtime.sceneTree.elements.a.props = {
+        ...runtime.sceneTree.elements.a.props,
+        extra: 'pa'
+      }
+    }
+
+    const before = structuredClone(runtime)
+
+    expect(() => toStoredMemberProperties(runtime)).toThrow(
+      /runtime member property/
+    )
+    expect(runtime).toEqual(before)
+  }
+})
+
 it('deduplicates only serialized geometry and restores identities, poses and source values', () => {
   const raw = source(),
     before = JSON.stringify(raw)
-  const encoded = serializeDocument(raw),
+  const encoded = serializeStoredDocument(raw),
     envelope = JSON.parse(encoded)
 
   expect(envelope.geometryTable).toHaveLength(1)
   expect(envelope.core.props.pa.geometry).toBe(0)
   expect(envelope.core.props.pb.geometry).toBe(0)
   expect(JSON.stringify(raw)).toBe(before)
-  expect(admitDocument(encoded, model()).core).toEqual(raw)
+  expect(admitDocument(encoded, model()).core).toEqual(
+    toRuntimeMemberProperties(raw)
+  )
 })
 it('rejects invalid geometry references before applying a document', () => {
   for (const reference of [-1, 1, 0.5, '0', null]) {
-    const envelope = JSON.parse(serializeDocument(source()))
+    const envelope = JSON.parse(serializeStoredDocument(source()))
 
     envelope.core.props.pa.geometry = reference
     expect(() => admitDocument(JSON.stringify(envelope), model())).toThrow(
@@ -76,7 +218,7 @@ it('admits the prior uncompressed solid-fill document at the migration boundary'
   for (const [propertyId, property] of Object.entries(
     legacy.props as Record<string, Record<string, unknown>>
   )) {
-    const { id, type, ...data } = property
+    const { id, type, scale: _scale, ...data } = property
 
     legacy.props[propertyId] = { id, type, data }
   }
@@ -84,7 +226,7 @@ it('admits the prior uncompressed solid-fill document at the migration boundary'
   expect(
     admitDocument(JSON.stringify({ version: '2.0.0', core: legacy }), model())
       .core
-  ).toEqual(raw)
+  ).toEqual(toRuntimeMemberProperties(raw))
 })
 
 it('round-trips nested organizational groups without changing member poses', () => {
@@ -108,10 +250,12 @@ it('round-trips nested organizational groups without changing member poses', () 
   }
   raw.sceneTree.elements.a.parentId = 'h'
   raw.sceneTree.elements.b.parentId = 'h'
-  const admitted = admitDocument(serializeDocument(raw), model())
+  const admitted = admitDocument(serializeStoredDocument(raw), model())
 
   expect(admitted.prepared.size).toBe(2)
-  expect(admitted.core.sceneTree.elements).toEqual(raw.sceneTree.elements)
+  expect(admitted.core.sceneTree.elements).toEqual(
+    toRuntimeMemberProperties(raw).sceneTree.elements
+  )
   expect(admitted.prepared.get('b')?.member.position).toEqual([1, 2, 3])
 })
 
@@ -127,7 +271,7 @@ it('rejects cyclic groups, missing parents and children of non-container members
       props: {},
       children: []
     }
-    expect(() => admitDocument(serializeDocument(raw), model())).toThrow(
+    expect(() => admitDocument(serializeStoredDocument(raw), model())).toThrow(
       /hierarchy/
     )
   }
@@ -135,18 +279,20 @@ it('rejects cyclic groups, missing parents and children of non-container members
 
 it('migrates v3 positions while preserving edited geometry and canonical identities', () => {
   const raw = source()
-  const envelope = JSON.parse(serializeDocument(raw))
+  const envelope = JSON.parse(serializeStoredDocument(raw))
 
   envelope.version = '3.0.0'
   for (const [propertyId, property] of Object.entries(
     envelope.core.props as Record<string, Record<string, unknown>>
   )) {
-    const { id, type, ...data } = property
+    const { id, type, scale: _scale, ...data } = property
 
     envelope.core.props[propertyId] = { id, type, data }
   }
 
-  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(raw)
+  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(
+    toRuntimeMemberProperties(raw)
+  )
   envelope.core.props.pa.data.position = [0, Infinity, 0]
   expect(() => admitDocument(JSON.stringify(envelope), model())).toThrow(
     /position/
@@ -155,53 +301,69 @@ it('migrates v3 positions while preserving edited geometry and canonical identit
 
 it('migrates independent v4 positions and rejects legacy definition fields that shadow property metadata', () => {
   const raw = source()
-  const envelope = JSON.parse(serializeDocument(raw))
+  const envelope = JSON.parse(serializeStoredDocument(raw))
 
   envelope.version = '4.0.0'
   for (const [key, property] of Object.entries(
     envelope.core.props as Record<string, Record<string, unknown>>
   )) {
-    const { id, type, position, ...data } = property
+    const { id, type, position, scale: _scale, ...data } = property
 
     envelope.core.props[key] = { id, type, position, data }
   }
 
-  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(raw)
+  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(
+    toRuntimeMemberProperties(raw)
+  )
   envelope.core.props.pa.data.id = 'pa'
   expect(() => admitDocument(JSON.stringify(envelope), model())).toThrow()
 })
 
 it('migrates version five identity only at the document boundary', () => {
   const raw = source()
-  const envelope = JSON.parse(serializeDocument(raw))
+  const envelope = JSON.parse(serializeStoredDocument(raw))
 
   envelope.version = '5.0.0'
   for (const property of Object.values(envelope.core.props) as Record<
     string,
     unknown
   >[]) {
-    delete property.deformation
+    delete property.scale
   }
 
-  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(raw)
+  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(
+    toRuntimeMemberProperties(raw)
+  )
   envelope.version = MemberKeys.version
   expect(() => admitDocument(JSON.stringify(envelope), model())).toThrow()
 })
 
-it('round-trips nonuniform deformation and rejects singular stored transforms', () => {
+it('round-trips nonuniform scale and rejects singular stored transforms', () => {
   const raw = source()
   const property = raw.props?.pa as unknown as Record<string, unknown>
 
-  property.deformation = [2, 0.5, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0]
-  expect(admitDocument(serializeDocument(raw), model()).core).toEqual(raw)
-  property.deformation = [0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 0]
-  expect(() => admitDocument(serializeDocument(raw), model())).toThrow()
+  property.scale = [2, 3, 4]
+  expect(admitDocument(serializeStoredDocument(raw), model()).core).toEqual(
+    toRuntimeMemberProperties(raw)
+  )
+  property.scale = [0, 3, 4]
+  expect(() => admitDocument(serializeStoredDocument(raw), model())).toThrow()
 })
 
 it('preserves version six geometry and affine poses when admitting the component-capable format', () => {
   const raw = source()
-  const envelope = JSON.parse(serializeDocument(raw))
+  const envelope = JSON.parse(serializeStoredDocument(raw))
 
   envelope.version = '6.0.0'
-  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(raw)
+  for (const property of Object.values(envelope.core.props) as Record<
+    string,
+    unknown
+  >[]) {
+    delete property.scale
+    property.deformation = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]
+  }
+
+  expect(admitDocument(JSON.stringify(envelope), model()).core).toEqual(
+    toRuntimeMemberProperties(raw)
+  )
 })

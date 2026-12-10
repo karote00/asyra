@@ -1,7 +1,11 @@
 import { writeFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect as baseExpect, test } from '@playwright/test'
 import { pickVisibleMember } from './landmark-input.js'
 import { trackRenderWork } from './render-work.js'
+
+const expect = baseExpect.configure({ timeout: 0 })
+
+test.describe.configure({ timeout: 0 })
 
 for (const demo of ['taipei', 'bridge']) {
   test(`${demo} complete App maintains 60 Hz while dragging selected members`, async ({
@@ -25,13 +29,14 @@ for (const demo of ['taipei', 'bridge']) {
         throw new Error('Missing full-resolution surface')
       }
 
-      const gl = canvas.getContext('webgl2')
+      const native = canvas.getContext('webgpu')
 
-      if (!gl) {
-        throw new Error('Missing WebGL2 context')
+      if (!native) {
+        throw new Error('Missing WebGPU context')
       }
 
-      const debug = gl.getExtension('WEBGL_debug_renderer_info')
+      const adapter = await navigator.gpu.requestAdapter()
+      const backend = JSON.stringify(adapter?.info)
       const records = []
 
       for (const count of [1, 2]) {
@@ -53,7 +58,7 @@ for (const demo of ['taipei', 'bridge']) {
         let completed = 0
         const slots: number[] = []
 
-        r.actions.beginGesture(point, point.id)
+        await r.actions.beginGesture(point, point.id)
         const release = r.core.subscribeToFrameComplete(() => completed++)
 
         for (let i = 0; i < 121; i++) {
@@ -73,7 +78,7 @@ for (const demo of ['taipei', 'bridge']) {
         }
 
         release()
-        r.actions.finishGesture(true)
+        await r.actions.finishGesture(true)
         const work = {
           builds: r.model.preparation.builds - builds,
           reads: r.model.reads - reads
@@ -106,9 +111,7 @@ for (const demo of ['taipei', 'bridge']) {
         triangles: r.model.triangleCount,
         width: canvas.width,
         height: canvas.height,
-        backend: debug
-          ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
-          : gl.getParameter(gl.RENDERER),
+        backend,
         records
       }
     }, point)

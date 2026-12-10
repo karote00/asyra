@@ -1,12 +1,19 @@
+import { renderScale } from '../geometry/scale.js'
 import { MemberBoundsFields, MemberSpatialFields } from '../domain/member.js'
 import { HierarchyProjection } from './hierarchy.js'
-import { EventTypes, subscribeToEventBatches, type Core } from '@asyra/core'
 import {
-  SharedDataChannelNames,
-  SCENE_TREE_ACTIONS,
-  type PropsChange,
-  type SceneTreeChange
-} from '@asyra/utils'
+  EventTypes,
+  subscribeToEventBatches,
+  type Core,
+  type AllEvent
+} from '@asyra/core'
+import {
+  subscribeToAppliedEventBatches,
+  type UpdateComputedDataEvent,
+  type UpdateComputedDataBatchEvent,
+  type UpdateComputedDataPatchEvent
+} from '@asyra/reactive-events'
+import { SCENE_TREE_ACTIONS, type SceneTreeChange } from '@asyra/utils'
 import { readSpatialDescriptor } from '@asyra/preset/spatial-contract'
 import {
   SpatialBoundsOwner,
@@ -58,6 +65,10 @@ export class ModelProjection {
 
   private sceneSubscription?: ReturnType<typeof subscribeToEventBatches>
 
+  private computedSubscription?: ReturnType<
+    typeof subscribeToAppliedEventBatches
+  >
+
   private disposed = false
 
   readonly hierarchy: HierarchyProjection
@@ -68,16 +79,17 @@ export class ModelProjection {
 
   read(
     id: string,
-    changedFields?: ReadonlySet<keyof Member>
+    changedFields?: ReadonlySet<keyof Member>,
+    applied?: Partial<Member>
   ): Member | undefined {
     this.reads++
     const previous = changedFields ? this.rows.get(id) : undefined
 
     if (previous && changedFields) {
       const keys = memberPropertyFields.filter((key) => changedFields.has(key))
-      const values = keys.length
-        ? this.core.getElementComputedData(id, keys)
-        : {}
+      const values =
+        applied ??
+        (keys.length ? this.core.getElementComputedData(id, keys) : {})
 
       if (!values) {
         return undefined
@@ -144,7 +156,8 @@ export class ModelProjection {
 
   refresh(
     ids?: Iterable<string>,
-    requested?: ReadonlyMap<string, ReadonlySet<keyof Member>>
+    requested?: ReadonlyMap<string, ReadonlySet<keyof Member>>,
+    applied?: ReadonlyMap<string, Partial<Member>>
   ): void {
     if (this.disposed) {
       return
@@ -168,7 +181,7 @@ export class ModelProjection {
     const detail = new Map<string, ReadonlySet<keyof Member>>()
 
     for (const id of targets) {
-      const member = this.read(id, requested?.get(id)),
+      const member = this.read(id, requested?.get(id), applied?.get(id)),
         old = this.rows.get(id)
 
       if (!member) {
@@ -202,7 +215,7 @@ export class ModelProjection {
 
       const pending = this.prepared.get(id)
       const receipt =
-        old && !fields.has('geometry') && !fields.has('deformation')
+        old && !fields.has('geometry') && !fields.has('scale')
           ? { member, shape: old.shape, geometryKey: old.geometryKey }
           : this.preparation.prepare(member, pending ?? old)
 
@@ -216,6 +229,7 @@ export class ModelProjection {
             shape: receipt.shape,
             position: member.position,
             rotation: member.rotation,
+            scale: renderScale(member.scale),
             color: parseInt(member.fill.color.slice(1), 16),
             opacity: member.fill.opacity,
             wireframe: false,
@@ -259,14 +273,9 @@ export class ModelProjection {
       throw new Error('Model projection is already connected or disposed')
     }
 
-    this.core.registerDataChannelObserver<PropsChange>({
-      name: 'model.properties',
-      channel: SharedDataChannelNames.PROPS,
-
-      onBatch: (changes) => {
-        if (!this.disposed) {
-          this.applyPropertyChanges(changes)
-        }
+    this.computedSubscription = subscribeToAppliedEventBatches((events) => {
+      if (!this.disposed) {
+        this.applyComputedChanges(events)
       }
     })
     const { projectionOwner } = this.core.getPresetDependencies().sceneTree
@@ -302,47 +311,90 @@ export class ModelProjection {
     this.connected = true
   }
 
-  applyPropertyChanges(changes: readonly PropsChange[]): void {
-    const properties = new Map<string, Set<keyof Member> | undefined>()
+  applyComputedChanges(events: readonly AllEvent[]): void {
+    const fields = new Map<string, Set<keyof Member>>()
+    const applied = new Map<string, Partial<Member>>()
 
-    for (const change of changes) {
-      if ('id' in change) {
-        if (
-          'key' in change &&
-          memberPropertyFields.includes(change.key as MemberPropertyField)
-        ) {
-          if (!properties.has(change.id)) {
-            properties.set(change.id, new Set())
-          }
+    for (const event of events) {
+      if (
+        event.type !== EventTypes.UPDATE_COMPUTED_DATA &&
+        event.type !== EventTypes.UPDATE_COMPUTED_DATA_PATCH
+      ) {
+        continue
+      }
 
-          properties.get(change.id)?.add(change.key as MemberPropertyField)
+      const payload = (
+        event as
+          | UpdateComputedDataEvent
+          | UpdateComputedDataBatchEvent
+          | UpdateComputedDataPatchEvent
+      ).payload
+
+      // Add/load owns row initialization. Never seed a partial member from an update.
+      if (!this.rows.has(payload.id)) {
+        continue
+      }
+
+      const keys = fields.get(payload.id) ?? new Set<keyof Member>()
+      const values = applied.get(payload.id) ?? {}
+
+      const accept = (key: string, after: unknown, replacement: boolean) => {
+        if (!memberPropertyFields.includes(key as MemberPropertyField)) {
+          return
+        }
+
+        keys.add(key as MemberPropertyField)
+        if (replacement) {
+          Object.assign(values, { [key]: after })
         } else {
-          properties.set(change.id, undefined)
+          Reflect.deleteProperty(values, key)
         }
+      }
+
+      if ('key' in payload) {
+        if (payload.owner !== 'computed') {
+          continue
+        }
+
+        accept(payload.key, payload.after, true)
+      } else if ('changes' in payload) {
+        if (payload.changes.some((change) => change.owner !== 'computed')) {
+          continue
+        }
+
+        payload.changes.forEach(({ key, after }) => accept(key, after, true))
       } else {
-        change.data.forEach((value) => properties.set(value.id, undefined))
-        if (change.parentId) {
-          properties.set(change.parentId, undefined)
-        }
+        Object.entries(payload.patch.values ?? {}).forEach(([key, value]) =>
+          accept(key, value.after, true)
+        )
+        Object.keys(payload.patch.records ?? {}).forEach((key) =>
+          accept(key, undefined, false)
+        )
+      }
+
+      if (keys.size) {
+        fields.set(payload.id, keys)
+        applied.set(payload.id, values)
       }
     }
 
-    const fields = new Map<string, ReadonlySet<keyof Member>>()
-    const ids = new Set<string>()
+    for (const [id, keys] of fields) {
+      const values = applied.get(id)
 
-    for (const [propertyId, keys] of properties) {
-      for (const id of this.core.getPropertyOwnerElementIds([propertyId], {
-        includeRetired: true
-      })) {
-        ids.add(id)
-        if (keys) {
-          fields.set(id, new Set([...(fields.get(id) ?? []), ...keys]))
-        }
+      if (!values) {
+        throw new Error('Missing applied computed fields')
+      }
+
+      const patched = [...keys].filter((key) => !Object.hasOwn(values, key))
+
+      if (patched.length) {
+        Object.assign(values, this.core.getElementComputedData(id, patched))
       }
     }
 
-    this.core.projectLocalComputedDataFromPropertyIds([...properties.keys()])
-    this.refresh(ids, fields)
+    if (fields.size) {
+      this.refresh(fields.keys(), fields, applied)
+    }
   }
 
   applySceneChanges(changes: readonly SceneTreeChange[]): void {
@@ -386,7 +438,8 @@ export class ModelProjection {
     if (this.connected) {
       this.sceneSubscription?.unsubscribe()
       this.sceneSubscription = undefined
-      this.core.unregisterDataChannelObserver('model.properties')
+      this.computedSubscription?.unsubscribe()
+      this.computedSubscription = undefined
       this.connected = false
     }
 

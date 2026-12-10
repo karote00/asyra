@@ -19,7 +19,7 @@ test('face-view resize tracks pointer distance independently of retained depth a
 
   const read = () =>
     page.evaluate(
-      () => [...window.modelStudio.model.rows.values()][0].member.deformation
+      () => [...window.modelStudio.model.rows.values()][0].member.scale
     )
 
   await page.mouse.move(box.x + 310, box.y + 290, { steps: 5 })
@@ -29,7 +29,7 @@ test('face-view resize tracks pointer distance independently of retained depth a
   const second = await read()
 
   expect(second[0]).toBeCloseTo(first[0] * 2, 8)
-  expect(second[5]).toBeCloseTo(first[5] * 2, 8)
-  expect(second[10]).toBe(first[10])
+  expect(second[1]).toBeCloseTo(first[1] * 2, 8)
+  expect(second[2]).toBe(first[2])
   await page.mouse.up()
 })

@@ -1,6 +1,12 @@
 import type { Core } from '@asyra/core'
+import {
+  SessionCancelPolicies,
+  type SystemContextSnapshotWithDetail
+} from '@asyra/utils'
+import { MemberKeys } from '../domain/member.js'
 import type { ModelProjection } from '../derived-state/model.js'
 import type { createMemberCommands } from '../common-apis/members.js'
+import { readMemberSource } from '../common-apis/member-source.js'
 import { dragPlanePoint } from '../domain/drag.js'
 import {
   creationTool,
@@ -50,20 +56,11 @@ export function modelingGesture(
     created?: string
   } | null = null
 
-  const finish = (commit = false) => {
-    if (!gesture) {
-      return
-    }
-
+  const finish = () => {
     gesture = null
-    if (commit) {
-      commands.endEdit()
-    } else {
-      commands.cancelEdit()
-    }
   }
 
-  return {
+  const operations = {
     beginGesture(
       point: { x: number; y: number },
       hitId: string | null,
@@ -103,12 +100,8 @@ export function modelingGesture(
 
         const ids = state.ids.includes(hit.id) ? state.ids : [hit.id]
 
-        for (const id of ids) {
-          const row = model.rows.get(id)
-
-          if (row) {
-            positions.set(id, row.member.position)
-          }
+        for (const [id, member] of readMemberSource(core, ids, ['position'])) {
+          positions.set(id, member.position)
         }
 
         const surface =
@@ -151,7 +144,11 @@ export function modelingGesture(
         return false
       }
 
-      commands.beginEdit()
+      core.configureSharedDeliverySequence({
+        mode: 'atomic',
+        batchPublications: false,
+        slices: []
+      })
       gesture = {
         normal,
         offset,
@@ -201,9 +198,7 @@ export function modelingGesture(
           preview('The pointer ray does not intersect the construction plane.')
         }
 
-        finish()
-
-        return
+        throw new Error('The pointer ray does not intersect the gesture plane')
       }
 
       try {
@@ -221,10 +216,17 @@ export function modelingGesture(
             : resizeMember(g.resize, sizing.extents)
 
           if (g.created) {
-            commands.edit(g.created, {
-              position: member.position,
-              deformation: member.deformation
-            })
+            commands.edit(
+              g.created,
+              {
+                position: member.position,
+                scale: member.scale
+              },
+              {
+                sharedDelivery: 'immediate',
+                history: { mode: 'replace-latest', key: 'model.create:resize' }
+              }
+            )
           } else {
             g.created = commands.add([member])[0]
             select([g.created])
@@ -256,5 +258,83 @@ export function modelingGesture(
     },
 
     finishGesture: finish
+  }
+
+  const manager = core.getSessionManager()
+
+  interface Detail {
+    point?: { x: number; y: number }
+    hitId?: string | null
+    plane?: Point
+    click?: boolean
+  }
+
+  const detail = (snapshot: SystemContextSnapshotWithDetail) =>
+    snapshot.detail?.modeling as Detail | undefined
+
+  const snapshot = (
+    modeling: Detail = {}
+  ): SystemContextSnapshotWithDetail => ({
+    ...core.getSystemContextSnapshot(),
+    detail: { modeling }
+  })
+
+  core.defineFeature(MemberKeys.gesture, MemberKeys.gesture, {
+    priority: 8,
+    exclusive: true,
+    cancelPolicy: SessionCancelPolicies.ROLLBACK,
+    session: {
+      onStart(input) {
+        const intent = detail(input)
+
+        return intent?.point &&
+          operations.beginGesture(
+            intent.point,
+            intent.hitId ?? null,
+            intent.plane
+          )
+          ? gesture
+          : null
+      },
+
+      onUpdate(input) {
+        const intent = detail(input)
+
+        if (intent?.point) {
+          operations.updateGesture(intent.point, intent.click)
+        }
+      },
+
+      onEnd: finish,
+
+      onCancel: () => {
+        finish()
+
+        return SessionCancelPolicies.ROLLBACK
+      }
+    }
+  })
+
+  return {
+    beginGesture: (
+      point: { x: number; y: number },
+      hitId: string | null,
+      plane?: Point
+    ) =>
+      manager.handleStart(
+        MemberKeys.gesture,
+        snapshot({ point, hitId, plane })
+      ),
+
+    updateGesture: (point: { x: number; y: number }, click = false) =>
+      manager.handleUpdate(MemberKeys.gesture, snapshot({ point, click })),
+
+    finishGesture: (commit = false) =>
+      commit
+        ? manager.handleEnd(MemberKeys.gesture, snapshot())
+        : manager.cancelActiveSessions(snapshot()),
+
+    hasCreationPoint: operations.hasCreationPoint,
+    createdId: operations.createdId
   }
 }

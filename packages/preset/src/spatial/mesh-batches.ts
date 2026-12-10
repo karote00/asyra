@@ -1,6 +1,13 @@
 import * as THREE from 'three'
+import { installTriangleDepth } from './triangle-depth.js'
 import type { SpatialDescriptor } from './spatial-contract.js'
 type MeshData = Extract<SpatialDescriptor, { kind: 'mesh' }>
+
+/** Backend command storage for one opaque batch, separate from its logical members. */
+export interface SpatialBatchHost {
+  object: THREE.Group
+  invalidate(): void
+}
 
 /** Slot bounds have a retained reduction tree; a placement edit touches one leaf. */
 class SlotBounds {
@@ -59,6 +66,7 @@ class SlotBounds {
   }
 }
 interface Batch {
+  host?: SpatialBatchHost
   key: string
   mesh: THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>
   slots: Map<object, number>
@@ -103,7 +111,10 @@ export class MeshBatches {
 
   private readonly bounds = new THREE.Box3()
 
-  constructor(private readonly scene: THREE.Scene) {}
+  constructor(
+    private readonly scene: THREE.Scene,
+    private readonly createHost?: () => SpatialBatchHost
+  ) {}
 
   private key(data: MeshData): string {
     let shape = this.shapes.get(data.shape)
@@ -154,6 +165,7 @@ export class MeshBatches {
       let batch = this.groups.get(key)
 
       if (!batch) {
+        const host = this.createHost?.()
         const geometry = source.geometry.clone()
 
         geometry.computeBoundingBox()
@@ -167,15 +179,19 @@ export class MeshBatches {
           1
         )
 
+        installTriangleDepth(mesh.material)
         mesh.instanceMatrix.onUpload(() =>
           mesh.instanceMatrix.clearUpdateRanges()
         )
         mesh.count = 0
         mesh.matrixAutoUpdate = false
         mesh.matrixWorldAutoUpdate = false
+        // A retained command must include members that become visible on camera motion.
+        mesh.frustumCulled = !host
         mesh.castShadow = source.castShadow
         mesh.receiveShadow = source.receiveShadow
         batch = {
+          host,
           key,
           mesh,
           slots: new Map(),
@@ -186,7 +202,14 @@ export class MeshBatches {
           bounds: new SlotBounds()
         }
         this.groups.set(key, batch)
-        this.scene.add(mesh)
+        if (host) {
+          host.object.matrixAutoUpdate = false
+          host.object.matrixWorldAutoUpdate = false
+          host.object.add(mesh)
+          this.scene.add(host.object)
+        } else {
+          this.scene.add(mesh)
+        }
       }
 
       const slot = batch.free.pop() ?? batch.extent++
@@ -230,6 +253,7 @@ export class MeshBatches {
     this.bounds.copy(batch.mesh.geometry.boundingBox).applyMatrix4(matrix)
     batch.bounds.set(slot, shown ? this.bounds : this.empty)
     this.refreshBounds(batch)
+    batch.host?.invalidate()
   }
 
   private refreshBounds(batch: Batch) {
@@ -252,6 +276,7 @@ export class MeshBatches {
     next.instanceMatrix.onUpload(() => next.instanceMatrix.clearUpdateRanges())
     next.matrixAutoUpdate = false
     next.matrixWorldAutoUpdate = false
+    next.frustumCulled = !batch.host
     next.castShadow = old.castShadow
     next.receiveShadow = old.receiveShadow
     next.instanceMatrix.array.set(old.instanceMatrix.array)
@@ -259,7 +284,7 @@ export class MeshBatches {
     old.dispose()
     batch.mesh = next
     batch.bounds.grow(batch.capacity)
-    this.scene.add(next)
+    ;(batch.host?.object ?? this.scene).add(next)
   }
 
   remove(handle: object) {
@@ -277,6 +302,7 @@ export class MeshBatches {
     if (!batch.slots.size) {
       this.groups.delete(batch.key)
       batch.mesh.removeFromParent()
+      batch.host?.object.removeFromParent()
       batch.mesh.dispose()
       batch.mesh.geometry.dispose()
       batch.mesh.material.dispose()
@@ -290,6 +316,7 @@ export class MeshBatches {
     batch.mesh.instanceMatrix.needsUpdate = true
     batch.bounds.set(slot, this.empty)
     this.refreshBounds(batch)
+    batch.host?.invalidate()
   }
 
   has(handle: object) {

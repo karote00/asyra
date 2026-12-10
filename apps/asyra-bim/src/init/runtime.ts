@@ -1,4 +1,8 @@
-import { createMemberPresentation } from '../render-layers/member-presentation.js'
+import {
+  createMemberRenderStrategy,
+  createMemberGroupRenderStrategy
+} from '../render-layers/member-strategy.js'
+import { registerSpatialSceneProjection } from '@asyra/preset/spatial'
 import {
   createHierarchyCommands,
   selectedRoots
@@ -111,7 +115,6 @@ export async function startModel(
   const invalidate = () => render.requestRender()
 
   const layer = new SpatialLayer(invalidate)
-  const presentation = createMemberPresentation(model, invalidate)
 
   const rawSelectionIds = () => [
     ...(core.getSelection(ViewKeys.selection)?.getSelectedIds() ?? [])
@@ -138,6 +141,8 @@ export async function startModel(
     camera = cameraForInspection(camera)
     core.setUIProperty(ViewKeys.camera, camera)
   }
+
+  let cancelGesture: (() => Promise<void>) | undefined
 
   let starting: Promise<void> | undefined
   let documents: ReturnType<typeof createDocumentStorage> | undefined
@@ -171,10 +176,9 @@ export async function startModel(
       .forEach((fn) => fn())
     cleanup = (async () => {
       await starting?.catch(() => undefined)
+      await cancelGesture?.()
       await documents?.settled()
       core.unregisterRenderLayer(layer.registration.name)
-      core.unregisterRenderLayer(presentation.registration.name)
-      presentation.dispose()
       feedback.dispose()
       layer.dispose()
       bounds.dispose()
@@ -188,6 +192,14 @@ export async function startModel(
 
   try {
     registerMemberSchema(core)
+    core.registerRenderStrategy(
+      MemberKeys.component,
+      createMemberRenderStrategy(model)
+    )
+    core.registerRenderStrategy(
+      MemberKeys.group,
+      createMemberGroupRenderStrategy(model)
+    )
     for (const channel of [
       SharedDataChannelNames.SCENE_TREE,
       SharedDataChannelNames.PROPS,
@@ -233,11 +245,11 @@ export async function startModel(
     applyPreset(core, {
       profile: PresetProfiles['3D'],
       defaults: [],
-      spatial: { batchMeshes: true }
+      spatial: { backend: 'webgpu', batchMeshes: true }
     })
     model.connect()
+    registerSpatialSceneProjection(core)
     core.registerRenderLayer(layer.registration)
-    core.registerRenderLayer(presentation.registration)
     core.registerRenderLayer(feedback.registration)
 
     const projectFlags = (
@@ -492,7 +504,7 @@ export async function startModel(
       (message) => core.setUIProperty(ViewKeys.status, message)
     )
 
-    releases.push(() => gesture.finishGesture())
+    cancelGesture = () => gesture.finishGesture()
     const navigation = cameraNavigation(
       core,
       host,
@@ -505,9 +517,9 @@ export async function startModel(
 
     releases.push(navigation.endNavigation)
 
-    const setTool = (tool: ModelTool) => {
+    const setTool = async (tool: ModelTool) => {
       navigation.endNavigation()
-      gesture.finishGesture()
+      await gesture.finishGesture()
 
       if (!['select', 'pan', 'orbit'].includes(tool) && !creationTool(tool)) {
         throw new Error('Unknown modeling tool')
@@ -554,7 +566,7 @@ export async function startModel(
 
         setTool,
 
-        place(point: { x: number; y: number }) {
+        async place(point: { x: number; y: number }) {
           const tool = creationTool(
             core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select'
           )
@@ -564,7 +576,7 @@ export async function startModel(
           }
 
           if (!gesture.hasCreationPoint()) {
-            if (!gesture.beginGesture(point, null)) {
+            if (!(await gesture.beginGesture(point, null))) {
               core.setUIProperty(
                 ViewKeys.status,
                 'The ray does not meet the construction plane'
@@ -574,24 +586,24 @@ export async function startModel(
             }
           }
 
-          gesture.updateGesture(point, true)
+          await gesture.updateGesture(point, true)
           const id = gesture.createdId()
 
           if (!id) {
             return null
           }
 
-          gesture.finishGesture(true)
-          setTool('select')
+          await gesture.finishGesture(true)
+          await setTool('select')
           core.setUIProperty(ViewKeys.status, 'Member created')
 
           return id
         },
 
-        createComponent(request: ComponentRequest) {
+        async createComponent(request: ComponentRequest) {
           const member = componentMember(request)
 
-          setTool('select')
+          await setTool('select')
           const ids = commands.add([member])
 
           selectMany(ids)
@@ -665,13 +677,13 @@ export async function startModel(
         fit,
 
         async undo() {
-          gesture.finishGesture()
+          await gesture.finishGesture()
           commands.endEdit()
           await undoWithRenderPolicy({ mode: 'atomic' })
         },
 
         async redo() {
-          gesture.finishGesture()
+          await gesture.finishGesture()
           commands.endEdit()
           await redoWithRenderPolicy({ mode: 'atomic' })
         },
@@ -679,7 +691,7 @@ export async function startModel(
         save: () => documentStorage.save(),
 
         async reopen() {
-          gesture.finishGesture()
+          await gesture.finishGesture()
           commands.endEdit()
           await documentStorage.settled()
           loading = true
@@ -690,8 +702,8 @@ export async function startModel(
           }
         },
 
-        load(value: string) {
-          gesture.finishGesture()
+        async load(value: string) {
+          await gesture.finishGesture()
           loading = true
           try {
             commands.endEdit()
@@ -754,7 +766,7 @@ export async function startModel(
     core.setUIProperty(ViewKeys.ready, true)
     core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
     if (initialDocument !== undefined) {
-      feature.api.load(initialDocument)
+      await feature.api.load(initialDocument)
     } else if (storage.getItem(MemberKeys.storage)) {
       try {
         await feature.api.reopen()

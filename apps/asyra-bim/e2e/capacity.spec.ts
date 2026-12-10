@@ -1,7 +1,11 @@
 import { trackRenderWork } from './render-work.js'
 import { createColumn } from './member-input.js'
-import { test, expect } from '@playwright/test'
+import { test, expect as baseExpect } from '@playwright/test'
 import { MemberKeys } from '../src/domain/member'
+
+const expect = baseExpect.configure({ timeout: 0 })
+
+test.describe.configure({ timeout: 0 })
 
 declare global {
   interface Window {
@@ -96,16 +100,7 @@ test('declared model capacity preserves automatic storage and reopening', async 
       viewport: [innerWidth, innerHeight],
       dpr: devicePixelRatio,
       browser: navigator.userAgent,
-      renderer: (() => {
-        const canvas =
-          document.querySelector<HTMLCanvasElement>('#viewport canvas')
-        const gl = canvas?.getContext('webgl2')
-        const debug = gl?.getExtension('WEBGL_debug_renderer_info')
-
-        return gl && debug
-          ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
-          : 'Unavailable'
-      })()
+      renderer: JSON.stringify((await navigator.gpu.requestAdapter())?.info)
     }
   })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { CreationTools } from '../tools.js'
-import { createResize, resizeMember } from '../resize.js'
+import { createResize, resizeMember, rotatePoint } from '../resize.js'
 import { GeometryPreparation } from '../../geometry/prepare.js'
 
 const frame = [
@@ -29,15 +29,17 @@ describe('shared anchored resize', () => {
       const world = [] as number[][]
 
       for (let i = 0; i < mesh.positions.length; i += 3) {
-        const [x, y, z] = mesh.positions.slice(i, i + 3)
+        const [x, y, z] = mesh.positions
+          .slice(i, i + 3)
+          .map((v, j) => v * Math.abs(member.scale[j]))
         const tx = 2 * (q[1] * z - q[2] * y),
           ty = 2 * (q[2] * x - q[0] * z),
           tz = 2 * (q[0] * y - q[1] * x)
 
         world.push([
-          x + q[3] * tx + q[1] * tz - q[2] * ty + 2,
-          y + q[3] * ty + q[2] * tx - q[0] * tz + 3,
-          z + q[3] * tz + q[0] * ty - q[1] * tx + 4
+          x + q[3] * tx + q[1] * tz - q[2] * ty + member.position[0],
+          y + q[3] * ty + q[2] * tx - q[0] * tz + member.position[1],
+          z + q[3] * tz + q[0] * ty - q[1] * tx + member.position[2]
         ])
       }
 
@@ -52,38 +54,32 @@ describe('shared anchored resize', () => {
 
       const reverse = resizeMember(source, [-5, 2, 0.1])
 
-      expect(reverse.position).toEqual(member.position)
+      expect(
+        rotatePoint(
+          [-0.5 * reverse.scale[0], 0, -0.5 * reverse.scale[2]],
+          reverse.rotation
+        ).map((v, i) => v + reverse.position[i])
+      ).toEqual([2, 3, 4])
       expect(reverse.geometry).toEqual(member.geometry)
     })
   }
 })
 
-it('resizes all three world extents from an oblique frame without accumulating', () => {
+it('rejects a non-object frame instead of generating shear during resize', () => {
   const tool = CreationTools[0]
-  const preparation = new GeometryPreparation()
-  const basis = [
-    [Math.SQRT1_2, 0, -Math.SQRT1_2],
-    [-0.5, Math.SQRT1_2, -0.5],
-    [0.5, Math.SQRT1_2, 0.5]
-  ] as const
-  const source = createResize(
-    tool.member,
-    preparation.prepare(tool.member).shape,
-    [0, 0, 0],
-    basis
-  )
-  const a = preparation.prepare(resizeMember(source, [2, 3, 0.1])).shape
-  const b = preparation.prepare(resizeMember(source, [4, 7, 0.1])).shape
 
-  for (let axis = 0; axis < 3; axis++) {
-    const extent = (values: readonly number[]) => {
-      const selected = values.filter((_, i) => i % 3 === axis)
-
-      return Math.max(...selected) - Math.min(...selected)
-    }
-
-    expect(extent(b.positions)).toBeGreaterThan(extent(a.positions))
-  }
+  expect(() =>
+    createResize(
+      tool.member,
+      new GeometryPreparation().prepare(tool.member).shape,
+      [0, 0, 0],
+      [
+        [Math.SQRT1_2, 0, -Math.SQRT1_2],
+        [0, 1, 0],
+        [Math.SQRT1_2, 0, Math.SQRT1_2]
+      ]
+    )
+  ).toThrow(/object frame/)
 })
 
 it('accepts a different extent policy without replacing the source or resize operation', () => {
@@ -110,7 +106,61 @@ it('accepts a different extent policy without replacing the source or resize ope
 
   expect(free.geometry).toBe(member.geometry)
   expect(constrainedResult.geometry).toBe(member.geometry)
-  expect(free.position).toEqual(constrainedResult.position)
-  expect(free.deformation[0]).not.toEqual(constrainedResult.deformation[0])
-  expect(free.deformation[5]).toEqual(constrainedResult.deformation[5])
+  expect(free.rotation).toEqual(constrainedResult.rotation)
+  expect(free.scale[0]).not.toEqual(constrainedResult.scale[0])
+  expect(free.scale[1]).toEqual(constrainedResult.scale[1])
+})
+
+it('keeps the grabbed world corner fixed for rotated and reflected members', () => {
+  const rotations = [
+    [Math.sin(0.4), 0, 0, Math.cos(0.4)],
+    [0, Math.sin(0.6), 0, Math.cos(0.6)],
+    [0.2, -0.3, 0.4, Math.sqrt(0.71)]
+  ] as const
+
+  for (const rotation of rotations) {
+    const member = {
+      ...CreationTools[0].member,
+      rotation,
+      scale: [-2, 3, 0.5] as const
+    }
+    const owner = new GeometryPreparation()
+    const axes = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1]
+    ].map((axis) =>
+      rotatePoint(axis as [number, number, number], rotation)
+    ) as unknown as readonly [
+      readonly [number, number, number],
+      readonly [number, number, number],
+      readonly [number, number, number]
+    ]
+    const anchor = [4, 7, 8] as const
+    const source = createResize(
+      member,
+      owner.prepare(member).shape,
+      anchor,
+      axes
+    )
+    const extents = [-2, 5, 3] as const
+    const result = resizeMember(source, extents)
+
+    const world = (p: readonly number[]) =>
+      rotatePoint(
+        p.map((v, i) => v * result.scale[i]) as [number, number, number],
+        result.rotation
+      ).map((v, i) => v + result.position[i])
+
+    world([0.5, 0, -0.5]).forEach((v, i) => expect(v).toBeCloseTo(anchor[i], 9))
+    const opposite = anchor.map(
+      (v, i) => v + axes.reduce((sum, axis, j) => sum + axis[i] * extents[j], 0)
+    )
+
+    world([-0.5, 1, 0.5]).forEach((v, i) =>
+      expect(v).toBeCloseTo(opposite[i], 9)
+    )
+    expect(result.geometry).toBe(member.geometry)
+    expect(result.rotation).toBe(member.rotation)
+  }
 })

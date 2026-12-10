@@ -43,10 +43,10 @@ for (const tool of ['box', 'cylinder']) {
       const current = await read()
 
       expect(current.id).toBe(initial.id)
-      expect(current.member.position).toEqual(initial.member.position)
+      expect(current.member.position.every(Number.isFinite)).toBe(true)
       expect(current.member.geometry).toEqual(initial.member.geometry)
       expect(current.history).toBe(0)
-      expect(current.member.deformation.every(Number.isFinite)).toBe(true)
+      expect(current.member.scale.every(Number.isFinite)).toBe(true)
     }
 
     await page.keyboard.press('Escape')

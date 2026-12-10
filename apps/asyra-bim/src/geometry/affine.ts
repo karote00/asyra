@@ -133,3 +133,39 @@ export function deformSolid(source: SolidMesh, m: Affine): SolidMesh {
     indices: Object.freeze(indices)
   })
 }
+
+/** Fixed rest geometry transform; this is not an editable member pose. */
+export function linearAffine(value: unknown, offset: unknown): Affine {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 9 ||
+    !Array.from(value).every((n) => typeof n === 'number' && Number.isFinite(n))
+  ) {
+    throw new Error('Invalid affine solid linear transform')
+  }
+
+  if (
+    !Array.isArray(offset) ||
+    offset.length !== 3 ||
+    !Array.from(offset).every(
+      (n) => typeof n === 'number' && Number.isFinite(n)
+    )
+  ) {
+    throw new Error('Invalid affine solid offset')
+  }
+
+  return [
+    value[0],
+    value[1],
+    value[2],
+    offset[0],
+    value[3],
+    value[4],
+    value[5],
+    offset[1],
+    value[6],
+    value[7],
+    value[8],
+    offset[2]
+  ]
+}

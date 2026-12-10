@@ -1,6 +1,6 @@
 import { EntityTypes, IDTypes, id, type CoreRawData } from '@asyra/utils'
 import { MemberKeys, type Member } from '../domain/member.js'
-import { serializeDocument } from '../persistence/document.js'
+import { serializeStoredDocument } from '../persistence/document.js'
 import { landmarkGroups } from './hierarchy.js'
 
 /** Build a detached document; loading owns validation, replacement and history reset. */
@@ -82,17 +82,17 @@ export function landmarkDocument(
       parentId: parent,
       visible: true,
       lock: false,
-      props: { [MemberKeys.slot]: property }
+      props: { [MemberKeys.storedSlot]: property }
     }
     append(parent, element)
     properties[property] = {
       id: property,
-      type: MemberKeys.property,
+      type: MemberKeys.storedProperty,
       ...data
     }
   })
 
-  return serializeDocument({
+  return serializeStoredDocument({
     version: '1.0.0',
     props: properties,
     sceneTree: { workspace, workspaceList: [workspace], elements }

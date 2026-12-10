@@ -55,34 +55,30 @@ replacement, camera mutation, setup panel or per-tool event branch is allowed.
 Round Member geometry has one radius, so independent local X/Z resize needs a
 separate canonical transform. Preserve the source primitive and its orthogonal
 axes during creation. Do not shear or flatten it to fit the camera plane, or
-replace it with a camera-facing primitive. General affine storage remains valid
-for previously authored members and other explicitly defined transform owners.
+replace it with a camera-facing primitive. Previously authored affine shapes remain valid through explicit file migration.
 
-Add an App-owned affine deformation field with identity default, separate from
-base geometry, position, rotation and Fill. It maps base local geometry to resized
-local geometry; the existing pose then maps to world coordinates. Preserve the
-base template as source and derive every live result from that source, never
-compound the previously resized output. One generic composition maps the base
-geometry envelope into the frozen resize-frame envelope. Matrices are internal
-model data, not a new user-facing parameter panel.
+The current member model uses independent position, rotation and signed scale
+owners, alongside geometry, Fill and role. Scale is a three-number nonzero vector;
+nonuniform resize needs no general affine pose. Each result derives from the
+original member and frozen object frame, never from the previous preview.
+The member origin moves as required to keep the grabbed world corner fixed.
+The camera plane resolves pointer input; it is not a shear/resize frame.
 
-Use finite nonsingular affine admission, declared element ordering, bounds and
-precision limits. Version the document and migrate supported older documents to
-identity only in the existing migration owner. Runtime writes require the new
-contract; no per-consumer missing-field compatibility. Identity preserves every
-existing landmark and property-edit result. Duplicate, Undo and import/export
-retain the deformation. Properties must not silently present untransformed base
-sizes as final sizes; expose effective dimensions through the normal inspector
-and route their edits through the same resize owner where applicable.
+Version 8 stores scale. Versions 1-7 migrate only at file admission: decompose
+representable affine matrices and absorb their local translation into position.
+Retain genuine shear or an offset outside the position contract as fixed
+`affine-solid` rest geometry, preserving source parameters, normals and winding.
+Ordinary writes reject deformation fields. Duplicate, Undo and reopening retain
+all canonical values. The inspector exposes effective extents for resized or
+fixed affine geometry, without matrix controls.
 
-The public spatial descriptor supports positive TRS, not arbitrary affine shear.
-The App's geometry preparation owner therefore applies the admitted deformation
-to its immutable source mesh and inverse-transpose normals, preserving winding
-under reflections. Render, picking, bounds and selection consume the same prepared
-solid. Do not add raw engine mutation or a second display-only mesh. Reuse source
-topology when valid; curve tessellation must still satisfy world-space tolerance
-under amplification. Refine only when transformed approximation error requires
-it. Measure preparation counts and retained memory before adding any new cache.
+Use the existing spatial descriptor's positive scale for rendering, bounds and
+picking. Negative scale signs are represented by retained reflected geometry and
+absolute native scale, preserving outward normals and winding. Positive scale
+changes reuse the immutable mesh. Curved source precision uses conservative
+power-of-two scale levels; regenerate only when required by world-space error.
+All consumers share that canonical prepared shape and native scale. No raw
+engine mutations, render-only geometry, Framework changes or second pose owner.
 
 ## Flow and lifetime
 
@@ -93,14 +89,14 @@ entry. Persistence consumes the completed publication, not pointer moves.
 
 The shared resize operation accepts original geometry/envelope, fixed anchor,
 frame and signed extents produced by the pointer rule; returns admitted
-deformation/pose. Future modifier policies substitute those extent values. Tool identity
+position/scale while retaining rotation and geometry. Future modifier policies substitute those extent values. Tool identity
 is absent from its calculation. A creation adapter supplies tool defaults; a
 future handle adapter can supply an existing member using the same operation.
 Only the active member's changed fields and dependent projections update.
 
 ## Executable acceptance
 
-1. Pure rule tests: arbitrary oblique bases, reverse drags, crossing zero, near
+1. Pure rule tests: rotated object bases, reverse drags, crossing zero, near
    minimum extents, independent U/V growth, unchanged source data, finite output,
    and future rule substitution without changing identity/transaction lifecycle.
    Assert actual transformed corner coordinates and their screen projection;
@@ -109,8 +105,8 @@ Only the active member's changed fields and dependent projections update.
    rule. Round resize can become elliptical; never expands from the center.
    Analytic transformed points/bounds, normals, winding and curve-error limits
    must agree with the shared prepared mesh used by rendering and picking.
-3. Schema/history/storage: invalid deformation rejects atomically; supported
-   old documents migrate to identity; new documents round-trip the affine field.
+3. Schema/history/storage: invalid scale rejects atomically; supported old
+   documents preserve their world shape; new documents round-trip explicit TRS.
    Click resets exact defaults on the preview ID. Drag produces one Undo; Escape,
    cancel, blur and replacement restore the prior document and produce no commit.
 4. Normal-input E2E: both geometry tools, empty and landmark contexts, oblique/front/top/

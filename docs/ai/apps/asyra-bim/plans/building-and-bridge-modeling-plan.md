@@ -3348,3 +3348,2154 @@ Security audit passes with recorded transitive-only findings; no dependency
 changes are made. The full-App Task 32 60-Hz evidence remains the performance
 baseline. Sampling experiment sources and failing visual admissions remain local
 for the next task and are excluded from this completed checkpoint.
+
+
+### Task 33 - Residual raster coverage after incremental batching
+
+Checkpoint `331bc314b` is pushed to the existing PR without merging. Recheck
+current formal subpixel and dense exposed-face cases before attributing the
+remaining failures to Task 29 causes. This task preserves the accepted 3D
+detail-change/instance path, original geometry and complete-App 60-Hz baseline.
+
+Depth Step Execution Card: the owner under investigation is concrete spatial
+raster coverage/depth, not Core state, shared Render scheduling or 2D. First
+reuse current production reproductions, then test spatial sample distribution
+and depth/visibility controls against independent source-space area and ray
+oracles. Research/experimental changes are bounded to Preset test fixtures, BIM
+E2E, and this plan/spec/flow. Production correction is admitted only after the
+first failing owner is demonstrated and the concrete change is discussed if
+it requires a new Framework/Preset capability. No new dependency or backend,
+geometry inflation, hidden detail, post-blur, stale-history blending or reduced
+frame threshold. No abandoned candidate may be installed just to close this
+task. Formal failing evidence precedes a correction; full-App visual sequences
+and 60-Hz presentation must both pass before declaring it fixed.
+
+Task 33 current evidence: production remains at the pushed Task 32 checkpoint;
+no raster candidate is admitted. The strengthened full-App subpixel oracle
+checks source bytes and projected source area independently. Across 16 phases,
+the exact projected area stays between 138.9491 and 138.9846 square backing
+pixels, while three frames have zero raster ink. The backend is Apple M3 Max /
+ANGLE Metal with four samples at 1824 x 1750. This localizes that native failure
+to spatial visibility undersampling, not canonical shape mutation or lost detail
+changes. Evidence: task33-source-oracle/sampling-thin-diagonal-ret-0e27e-rage-across-subpixel-phases/phase.json and its failing formal gate.
+The native isolated and landmark exposed-face tests still pass.
+
+A separate spatial-sampling fixture compares ordinary MSAA and Three's 2/4/8/16/32
+scene-sample SSAA, with and without four-sample attachments. It measures exact
+convex projected area, per-pixel error, outside coverage and sharp interiors,
+including first-frame output. All candidates fail at least one retained quality
+criterion. Combining independently jittered pixel footprints with MSAA cannot
+be assumed to preserve the original pixel filter; nonzero ink is not sufficient.
+No spatial candidate is promoted to the App. Evidence: task33-spatial-candidate
+and task33-combined-candidate.
+
+The software-only occlusion controls distinguish ordinary fixed-function depth,
+explicit fragment depth, centroid depth, reversed depth and logarithmic depth.
+The two-mesh fragment/centroid controls remove ten leaking pixels, but those
+results do not transfer to all full-scene views. Reversed centroid depth passes
+the three recorded problematic views, then fails five pixels in another view
+when expanded to 16. Shader compilation failures throw and millions of expected
+front-surface pixels must remain visible, preventing blank-output false passes.
+A source-triangle plane-equation depth control also fails some complete-scene
+views; it is not installed. These results constrain the precision/interpolation
+hypothesis but do not establish one repaired backend root cause. Keep the full
+software occlusion failure open. Evidence: task33-depth-controls, task33-depth-full,
+task33-depth-centroid, task33-depth-all-views and task33-depth-plane.
+
+Investigation stop condition: do not continue toggling depth modes or reinstate
+an old flag after the complete-view counterexamples. No production correction
+has yet passed both quality and whole-App cost. The next implementation requires
+a reviewed visibility/coverage algorithm that addresses the native sample gaps,
+not a depth-only change or an accumulation kernel that spreads history. Any new
+3D provider capability must be discussed before integration; 2D/Core/shared
+Render remain excluded. This task is incomplete, not a visual closeout.
+
+The unchanged complete App was rechecked after these experiments: both landmark
+edit and navigation performance gates pass (four cases), with 120 fully presented
+frames per approximately 2,000 ms for each navigation phase. Evidence:
+task33-retained-performance. This is evidence for the current App, not for any
+rejected candidate. No geometry inflation, detail removal, blurred history,
+production shader replacement or dependency change was made.
+
+Research used to choose bounded controls:
+<a href="https://threejs.org/docs/pages/SSAARenderPass.html" target="_blank" rel="noopener noreferrer">Three.js SSAA render pass</a>
+documents repeated jittered scene draws;
+<a href="https://learn.microsoft.com/en-us/windows/win32/direct3d11/d3d10-graphics-programming-guide-rasterizer-stage-rules" target="_blank" rel="noopener noreferrer">Rasterization and centroid sampling rules</a>
+explain sample coverage and attribute interpolation. These references guide
+hypotheses; the formal local measurements, not the citations, own admission.
+
+Task 33 resumed investigation: re-audit the existing raster fixture before choosing
+another algorithm. The plane-depth control is named reversed but its renderer
+option list omits that mode. Correct this test configuration and assert its
+reported capability; preserve the existing 16-view zero-leak admission. This is
+a test-only evidence correction, not permission to integrate a shader. Then
+inspect actual failing sample locations and triangle depth instead of trying
+additional depth flags. The depth Inspector owner, source invariance, sharpness,
+complete-scene coverage and 60-Hz obligations remain unchanged. Only the existing
+raster/coverage fixtures, their formal tests and this plan/flow are mutable in
+this investigation. Self-review: stale candidate conclusions must be corrected
+before runtime design; native undersampling remains a separate obligation.
+
+Task 33 depth finding: after correcting the missing reversed-depth option, the
+plane control still fails. Evaluating that plane directly at pixel centers also
+fails. The next control measures a mathematical invariant instead of selecting
+a different depth format: a projected triangle wholly in front of the eye has
+a depth within its vertex extrema. The five remaining reverse-centroid leaks
+all violate that invariant. A diagnostic shader marks invalid depth samples
+in yellow; at each original leaking pixel, resolved red equals green and red
+plus blue is 255 within one byte, proving every leaking contribution is marked
+out of range despite MSAA mixing. The foreground remains blue in valid samples.
+Evidence: task33-depth-root (software, 16 views) and task33-depth-root-native
+(native, 16 views), both passing the bounded candidate plus root-cause checks.
+
+The test candidate supplies original triangle corners as derived GPU attributes,
+keeps centroid depth, and bounds it by the triangle's vertex depth interval.
+The ordinary depth buffer is sufficient for the admitted 16-view control; no
+camera alteration, depth bias, reversed projection, source inflation or omission
+is used. Eye-plane crossings retain the legal clip interval instead of dividing
+an invalid vertex range. This identifies a software raster interpolation failure;
+it does not establish that every user-visible native artifact has that cause.
+Separated planes at 0.001/1/1000-metre scales pass with ordinary and rotated/scaled
+instanced meshes; the formal result asserts actual instance counts and unchanged
+source data. Evidence: task33-depth-instanced-verified. Near-plane crossings,
+intersecting surfaces, lifecycle, material variants and whole-App cost remain
+required for production integration. The entire visual task remains incomplete.
+
+Proposed integration boundary, pending the user's requested discussion of
+necessary Preset changes: prepare triangle attributes once with geometry inside
+the 3D provider, reuse them through instance transforms, and install the bounded
+depth calculation with the provider material. Geometry replacement invalidates
+those attributes; camera, selection, transform and Fill changes do not rebuild
+them. Original source data, IDs, picking, shared detail changes, Render scheduling,
+Core and 2D stay unchanged. The complete App must pass selection/edit/Undo plus
+60-Hz presentation and source-space visual checks before this can ship. No
+production file was changed in this resumed investigation; approval is pending.
+
+Native sampling follow-up: exact pixel-footprint box integration was compared
+at square 2/4/8 grids and rectangular 2x3/3x4/4x5/5x7 grids, each with four-sample
+attachments. It eliminates the jitter-kernel outside-footprint error, but still
+fails retained per-pixel coverage thresholds (the 5x7 case fails five of 48
+cases). Square sampling also retains phase-dependent ink changes. These controls
+do not justify an expensive production resolution increase. Evidence:
+task33-box-sampling and task33-box-aspect. The native subpixel gap remains open;
+no new full-App 60-Hz claim is made for any raster candidate.
+
+### Task 34 - Complete 3D raster correction and App verification
+
+The user authorizes necessary 3D Preset changes and explicitly forbids Core,
+shared Render and 2D changes. Push only after full quality, selection, editing,
+Undo and 60-Hz App gates pass; do not merge. Retain source detail and incremental
+changes. Task 33 evidence remains the baseline, not a completion claim.
+
+First owner slice: depth. The existing App surface-sampling landmark regression
+fails before runtime changes (task33-integration-red). Prepare retained triangle
+corner attributes in the 3D geometry owner; install bounded centroid depth in
+the material owner, composing with transmission hooks and shader cache identity.
+Do not change source data, picking identities, geometry during navigation or
+render scheduling. Cover indexed attributes, primitive/triangle meshes, instances,
+material variants, source replacement/disposal and unchanged work for field edits.
+Internal identifiers belong to Preset spatial rendering, with no new persisted
+identity or public API. Naming baseline precedes implementation.
+
+Next owner slice: thin-feature coverage. Continue exact source-area and sharpness
+regressions in the existing raster fixture family; no thicker geometry, hidden
+detail, stale temporal history or blur. A candidate must pass full landmark
+quality and complete-App 60-Hz frames before delivery. Review actual work counts
+and screen output through normal App scheduling, not isolated timing alone.
+Self-review: these two failures have distinct oracles; depth success cannot
+close sampling. Geometry attributes share existing geometry lifetime, not a
+camera-dependent cache. Existing normal material hooks and resource release
+remain required; geometry expansion cost must be measured in the whole App.
+
+Task 34 depth slice result: the production normal-caller surface regression now
+passes both isolated and full Taipei underside cases, with zero speckles in all
+16 complete-scene views. The first integration attempt exposed that instance
+batch material clones discard Three's compile hook; a failing batch program
+regression precedes installing the same material-owned depth policy in that
+clone path. Ninety-five focused Preset consumer tests pass. Both full Apps pass
+instance picking/edit/Undo and 60-Hz navigation/drag gates (six cases). The source
+geometry remains unchanged. Evidence: task34-depth-app-batched,
+task34-depth-consumers, task34-depth-performance. This does not close sampling.
+
+Task 34 sampling iteration: the rejected exact-visibility implementation spent
+126-301 ms rebuilding screen triangles/tiles on CPU and 579-1379 ms in its GPU
+partition loop. Spatial supersampling also fails retained coverage criteria.
+Before integrating any coverage renderer, test a resident world-space hierarchy
+that conservatively queries each pixel footprint, visits nearer nodes first and
+rejects nodes provably behind an already complete foreground pixel. Geometry and
+hierarchy preparation are camera-independent. Reuse the independent visible-area
+oracle and existing exact partition resolver initially; do not assume faster
+candidate selection makes the resolver cheap. Unit tests must prove conservative
+query containment, source retention and no rebuild on camera changes. GPU tests
+must measure query/partition overflow and work as failures, then compare full
+landmark cost and quality. Keep this candidate in Preset test fixtures and BIM
+formal E2E until it passes; renderer material/shading and incremental mutation
+integration remain further required steps. Runtime sampling is unchanged.
+
+Task 34 hierarchy evidence identifies the next exact-coverage owner correction:
+only 5-18 local triangles exhaust 512 polygon clips. The resolver partitions
+pieces even when an occluder has no positive-area intersection. Before changing
+runtime or increasing budgets, add conservative separating-half-plane rejection
+inside the test-only partition owner, plus a full-cover rejection when proven.
+The existing eight-view curved/near-clip GPU regression is red and remains the
+acceptance oracle. Bound edits to the candidate shaders and direct tests; retain
+all original coordinates, pixel-area tolerances and explicit overflow failures.
+Self-review: separation tests are on the current remaining polygon, including
+the relative depth plane, not a center sample or approximate depth order. Thus
+only provably empty intersections bypass partitioning. Re-evaluate small-case
+work before any full-landmark run; passing this does not admit runtime integration.
+
+The separating-plane test reduces curved-fixture overflow from 149-176 pixels
+to 1-5, but GPU work remains 8-15 ms at only 96 by 96. Repeated face access still
+reprojects and near-clips the same source triangle inside every partition loop.
+The next bounded candidate slice moves that computation to one GPU projection
+pass per camera, retaining source geometry and the world hierarchy. Store each
+clipped fan once, then query those results from the existing resolver. Record
+projection GPU time separately and include it in total frame cost; never report
+only the cheaper resolve pass. Files remain test fixtures and their E2E. Existing
+coverage/near-plane oracle and no-hot-CPU-upload assertions are unchanged.
+Self-review: this removes duplicate computation without changing the visibility
+algorithm or its known overflow. Projection output lifetime is the current
+camera and geometry revision. This candidate does not establish incremental
+runtime updates or App material support; those remain admission requirements.
+
+Task 34 exact-coverage replan: projection reuse removes repeated transforms, but
+the current recursive region subtraction still overflows 1-4 pixels and costs
+4.8-12.8 ms at 96 by 96. Do not integrate it or enlarge its work limits. The next
+slice changes the analytic visibility resolver itself, within the same depth /
+coverage owner and source-invariant contract. Evaluate Green's theorem on the
+visible color-region boundary instead of storing recursively split polygons.
+Boundaries comprise the pixel border, triangle edges, and intersecting depth
+planes clipped to both triangles. Split them at visibility events, identify
+left/right visible colors using infinitesimal-side predicates, and integrate
+the color difference. Collinear boundary segments must have one owner; opaque
+coplanar ties retain primitive ID ownership. No screen sample grid, geometry
+inflation, temporal history or coverage threshold is introduced.
+
+Step execution: first add a test-only CPU boundary resolver and permanent unit
+comparisons with the existing independent polygon-subtraction oracle, covering
+holes, adjacent/shared edges, intersecting planes, coplanar ties, many layers,
+subpixel slivers and input order. Only after those pass add its GPU candidate
+and rerun the existing eight-view curved / near-clip E2E before full landmarks.
+The allowlist is Preset raster test fixtures/tests, BIM coverage E2E and this
+plan; runtime and public APIs stay unchanged in this slice. Self-review confirms
+both ordinary silhouette edges and depth-order boundaries are necessary; merely
+integrating source edges would miss intersections. Floating-point predicates
+must account for arithmetic error without discarding positive-area features.
+Guard complexity and fail explicitly on overflow; keep all earlier candidate
+failures as evidence. Final acceptance still includes complete-App material,
+source mutation, selection, Undo and 60-Hz verification before push.
+
+Boundary cross-check exposed an upstream oracle defect: clipping on an existing
+endpoint emitted that endpoint again, sometimes with slightly different rounded
+coordinates. Polygon subtraction then double-counted visible area. A new dense
+independent point-classification regression fails by 0.117 before the fix and
+passes after crossing intersections require strictly opposite signs; boundary
+vertices are already emitted by their own edge. The reference coverage suites
+pass (17 cases). Boundary integration still has a smaller unresolved event case.
+The GPU partition candidate shares the endpoint condition, so verify this same
+canonical clipping correction there before attributing all remaining overflow
+to algorithmic complexity. Preserve previous failures, and rerun impacted GPU
+and oracle cases; do not treat earlier oracle comparisons as final admission.
+
+The CPU boundary solver now matches the independent polygon oracle for all
+144 layered/tilted prefixes, both orders, and 48 positive subpixel-width cases.
+GPU boundary integration has no overflow in the eight general views, but isolated
+errors exceed 0.03. A new boundary-owner invariant independently proves that
+rounded clipped endpoints misclassify the original edge's own inside/outside
+side (8-270 events per frame). Preserve original edge ownership through clipping
+and evaluate that edge's side by its oriented normal; do not inflate a numerical
+epsilon. Shared original endpoints identify the same canonical boundary across
+adjacent triangles. Existing complete-pixel reference comparison remains required
+and prevents an ownership-only assertion from masking other visibility errors.
+GPU costs are still too high: query alone 0.67-1.64 ms at 96 by 96; whole boundary
+candidate 4.57-9.13 ms. No runtime admission or App completion is implied.
+
+Task 34 boundary result: all eight general-mesh GPU quality views now pass,
+including near clipping. The worst per-channel error is 0.00598; source-space
+threshold remains 0.03. Root causes were loss of source/depth-boundary ownership
+and evaluating rounded clipped points on nearly coincident edges. Source-segment
+predicates and adaptive compensated orientation preserve distinct positive-area
+features without a minimum width. CPU oracles agree on the exact GPU input at
+failed pixels. Evidence: task34-boundary-parametric. This is only a small quality
+admission: 8.68-14.25 ms at 96 by 96 is not full-App performance acceptance.
+
+Next bounded performance slice: avoid running analytic visibility on every pixel.
+Within the same raster-test owner, retain the hardware-rendered base color for
+proven interiors. Render a conservative full-pixel occluder depth pass, then mark
+pixels touched by potentially visible source boundaries in stencil. Raster bounds
+may enclose the source footprint, but source geometry, analytical coverage and
+visible thickness stay unchanged. An edge is rejected only behind a proven fully
+covered foreground pixel. The analytic resolver runs only on the marked pixels;
+its output and oracle are unchanged. Pixel center/depth samples alone must never
+be used to cull fine geometry. Numeric uncertainty expands work, not geometry.
+
+Step execution allowlist: new Preset coverage-mask test fixture, existing general
+probe / coverage E2E, and this plan. No runtime integration yet. Reuse source GPU
+buffers across views; measure projection, base/depth/mask passes and analytic
+resolve together. Preserve bounded strips for expensive full-scene work and add
+all pass times before comparing 16.67 ms. First compare the same eight complete
+small images against the independent oracle, then full Taipei and bridge source
+at actual viewport resolution. Only a passing candidate may proceed to normal
+App material, detail-change, identity/edit/Undo and presentation integration.
+Self-review: a partially covered occluder cannot suppress a rear boundary; multiple
+partial faces still reach the exact resolver. Fully covered nearest pixels retain
+base color only when no potentially visible boundary intersects their footprint.
+Stencil is transient camera-derived work, with the existing geometry lifetime and
+explicit disposal. This does not authorize Core/shared Render/2D or App engine
+mutation, and it does not replace the final complete-App 60-Hz gate.
+
+Full-source admission rejects the boundary candidate: the complete Taipei scene
+has 9,125 members and 284,568 triangles at 1824 by 1750. Source retention and
+resource cleanup pass, but the bounded native-GPU run reports invalid context /
+timing before a complete frame. Evidence: task34-masked-taipei. The work mask
+preserves quality in the eight-view fixture but does not materially reduce its
+8.8-19.5 ms cost. Do not rerun broad gates or integrate this resolver unchanged.
+
+Task 34 visibility-work replan: the first unresolved owner is repeated per-edge
+visibility classification and boundary-event construction. Replace that candidate
+resolver with a disjoint region worklist, using triangles as the temporary pixel
+regions. Every split is a source edge or relative depth plane, not a sample grid.
+Each child excludes a source face proven absent or hidden by another face that
+covers that entire child. A fully resolved region contributes its exact area and
+visible color once. Keep candidate bitsets per region so rejected faces never
+return in descendants. Starting with two unit-pixel triangles bounds region
+storage to three vertices; splitting yields at most three positive-area children.
+
+First prove the CPU algorithm against the independent polygon oracle, including
+all existing layered/near-coincident tests, work counts, and invalidation-free
+source ownership. Then implement only its GPU test candidate and compare the same
+general views, isolated fine-feature cases and full-landmark gates. Fixed allowlist:
+Preset coverage test fixtures / tests, BIM coverage E2E and this plan. Retain both
+previous algorithms as evidence until a validated replacement exists. No runtime
+mutation in this slice. Guards remain explicit failures, never omitted detail.
+Self-review: a competitor can be removed only after the current winner covers
+the entire current region and is in front there, or after a separating edge proves
+no intersection. A centroid chooses work order only; it cannot certify visibility.
+Both sides of every split remain in the worklist and total source area must be
+conserved. Relative-depth cuts are required for intersecting surfaces. This stays
+inside the existing analytic-coverage owner and does not expand framework scope.
+
+Region work proof: GPU readback shows 17/16 candidates at the two failed pixels.
+The CPU algorithm on those exact projected inputs also needs 2,583/2,110 regions,
+so the remaining failure is real unnecessary partition work, not merely shader
+translation. The current depth test uses the entire region, even where the other
+triangle does not exist. Add a tight intersection proof before partitioning:
+clip the current region to the competitor footprint and evaluate relative depth
+only on that overlap. An empty or wholly-behind overlap removes the competitor
+without splitting. A new formal work-count test fails (one unnecessary split)
+before this correction. Retained half-plane progress still prevents rounded
+intersection endpoints from restarting an already completed source-edge test.
+Do not raise GPU work limits. The eight-view and full-source admission thresholds
+remain unchanged; runtime sampling is still not admitted.
+
+Task 34 worklist refinement: tight-overlap proofs remove the two GPU overflows,
+but the same eight views still cost 15.35-23.95 ms at 96 by 96. Exact captured
+inputs require 1,292/1,190 regions. The remaining owner duplicates work by fan
+triangulating every clipped region, introducing artificial diagonal partitions.
+Within the same test-only resolver slice, retain convex polygons through splits.
+Each half-plane creates at most two positive-area children; only actual source
+edges or relative-depth planes create region boundaries. Add a failing work-count
+case where one source cut must produce exactly two children, then preserve all
+six native-pixel and independent area/depth/color oracle comparisons. GPU storage
+must have explicit guards and cannot omit a region on overflow. This is not
+runtime admission; first prove reduced work, then measure whole-frame GPU costs.
+Self-review against the depth owner: candidate discovery, source triangles, material
+contract and data-channel lifetimes do not change. The allowlist remains the
+region fixtures/tests, coverage E2E and this plan. No Core/shared Render/2D edits.
+
+Convex region retention passes 12 CPU cases and all eight native quality views.
+Captured-region work falls from 1,292/1,190 to 142/124; GPU cost falls to 7.11-12.73
+ms, still not sufficient. Before another visibility algorithm change, isolate
+resident candidate discovery at complete landmark resolution, independently of
+area resolution. This is a stage-cost diagnostic, not quality or App admission.
+Keep complete source geometry and camera, explicit overflow and GPU timing guards;
+use a bounded reference budget because query output is candidate count, not color.
+Record context loss separately from disjoint timing and identify failed stage /
+strip. Also measure smaller bounded polygon workspace in the existing eight-view
+candidate; overflow remains failure and no runtime fallback is permitted. The
+same depth-owner test-fixture/E2E allowlist and final App gates remain unchanged.
+
+Task 34 query-owner replan: complete native query-only measurement costs 543 ms
+for Taipei and 562 ms for the bridge, before area resolution. The BVH per-pixel
+query also exceeds its work guard. Further region arithmetic tuning alone cannot
+reach 60 Hz. Add formal no-overflow / 16.67 ms query assertions to reproduce this
+first failing stage, then replace only candidate discovery in the test fixture
+with conservative hardware rasterization and deterministic primitive-ID peeling.
+Each projected triangle generates a work bound, never visible replacement geometry.
+Fragment intersection tests retain every positive-area candidate; a face can be
+excluded only behind a proven full-pixel occluder. Each peel returns the next
+source ID, using alternating texture arrays to avoid read/write feedback. A final
+extra layer proves capacity overflow explicitly. Coverage still uses the existing
+exact region solver and independent oracle. No supersampling, temporal history,
+thicker geometry or hidden source faces are introduced.
+
+Step execution scope: a Preset raster-query fixture, probe integration, its CPU
+source-intersection/work regression and existing coverage E2Es. First small eight
+views must preserve full-image reference, near clipping and zero hot source upload;
+then measure query-only full landmarks before expensive full analytic resolution.
+Self-review: query output lifetime is one camera/source revision; source geometry
+buffers remain retained. Include all depth, peeling, copy and resolution costs.
+The finite capacity is an experiment failure guard, not a runtime cap or fallback.
+This replaces the stale BVH-query performance approach inside the depth owner.
+Final normal-App materials, selection/edit/Undo, detail changes and 60-Hz presentation
+remain required, so a fast query alone cannot authorize integration or push.
+
+Raster query passes the eight native quality views but the bridge query still
+costs 133 ms and overflows 41,979 pixels. A focused precision regression shows
+that two widely separated fully overlapping triangles both survive when near is
+0.0001 and their camera distances are 100/101. The current NDC-depth bound loses
+relative precision near 1; its conservative arithmetic margin overwhelms the
+true separation. Use negative reciprocal clip W for perspective candidate-depth
+planes, an affine screen-space quantity with the same visibility ordering and
+relative precision at distance. Retain near/far clipping in homogeneous source
+space. Keep raw depth in the occlusion color attachment; only the hardware depth
+test maps it to [0,1], and any retained full-pixel occluder is a valid exclusion
+proof. This changes test-only raster-query projection, not native raster depth,
+Core/shared Render/2D, geometry or the independent double-precision oracle.
+The new exact candidate-count test must pass before rerunning full query cost.
+
+The focused depth-precision case now passes: preserving reciprocal depth plus a
+logarithmic hardware ordering key retains only the actual full-pixel foreground.
+The eight general views remain within the source-area tolerance. Full-source
+raster query still costs 72/141 ms and overflows 8,798/41,876 pixels (Taipei/bridge).
+This rejects integration. The 32 sequential ID peels repeatedly submit all source
+bounds. Next isolate that repeated submission with four independent ID residue
+channels per peel and hardware MIN blending. Every primitive has exactly one
+channel; the next layer must exceed the previous ID in that channel. Retain the
+same 32 total candidate capacity and explicit per-channel overflow, so extra work
+or collisions remain visible failures. Native precision and all eight full-image
+oracle cases run first; full query cost follows only if those pass. This is the
+same test-only candidate-discovery owner, not a new runtime or sampling contract.
+
+Four-channel peeling preserves the focused precision and eight-view quality gates,
+reducing complete query time to 34/75 ms, still above budget with explicit capacity
+failures. The next repeated-work correction stays in candidate discovery: submit
+one work bound per original source triangle, not three fixed fan instances. Near
+clipping already computes one convex polygon; retain its bounds in the projection
+cache and let one fragment inspect its up to three exact fan triangles. No fan is
+removed; distinct fan IDs and source ownership remain intact. Add a failing
+submitted-instance count assertion before implementation, retain all near-plane
+quality cases, then measure the full query stage again. This changes only test
+projection/query fixtures and their diagnostics. Larger capacity is not a substitute
+for this correction and all prior overflow evidence remains open.
+
+Source-bound submission passes correctness and its instance-count proof but makes
+complete query slower (103/239 ms). The count is not a performance verdict: broad
+axis-aligned bounds invoke the fragment shader far outside long diagonal faces,
+and inspecting all clipped fans there multiplies that work. Do not integrate or
+claim this count as an optimization. The next query-owner correction replaces the
+raster work rectangle with the exact convex Minkowski sum of each projected fan
+and a half-pixel square, plus conservative raster/numeric uncertainty. These are
+work bounds only; the analytic resolver continues to use unchanged source fans.
+A long sliver's work area must scale with its length, not its bounding-box area.
+
+First add a CPU work-bound oracle and tests that independently check all translated
+triangle corners, positive-area pixel intersection containment, orientation and
+long-diagonal work area. Then retain those bounds once in the GPU projection
+cache and rasterize their convex fan. Include projection/cache bandwidth and all
+vertex work in frame measurements; fewer source instances alone cannot pass.
+The allowlist remains Preset coverage fixtures/tests, BIM coverage E2E and this
+plan, under the same depth owner. Source geometry, visible coverage and user-facing
+60-Hz acceptance do not change. Near clipping and all eight native quality views
+remain required before another complete query run.
+
+Tight raster bounds reduce the diagonal fixture from 54,756 to 694 fragment
+invocations with unchanged analytic coverage. The CPU footprint tests and three
+native gates pass. Complete query remains 34/40 ms with capacity failures, so it
+is not admitted. A new grazing-depth regression identifies another false-positive
+owner: evaluating a slanted triangle's depth plane over the whole pixel extends
+beyond the triangle's actual footprint. A triangle entirely behind a full-pixel
+foreground survives at 31 pixels. Retain the original clipped fan's minimum
+reciprocal depth in the existing footprint cache and clamp the conservative near
+bound to that source minimum (including arithmetic uncertainty). This is the
+same source-depth bounding principle already proven for native depth artifacts,
+now applied to query work. It does not discard any potentially visible source
+point or change the coverage resolver. The focused grazing count must turn green
+before general quality and complete-query cost are rerun.
+
+The grazing-depth regression and all four focused native gates pass. Move the
+source-minimum rejection before detailed edge evaluation so fully hidden source
+faces avoid that repeated fragment work. For the raster-query-only timing pass,
+measure one actual full-frame draw: its loop is statically bounded to nine ID
+texture reads and has no visibility partition or hierarchy traversal. Summing 16-row
+flush/readback strips includes repeated GPU submission overhead and is not the
+normal frame execution. Expensive analytic resolvers and the 4,096-node BVH query
+retain their strip guard. Record actual draw count and all preceding projection /
+raster pass costs; no 60-Hz threshold or quality assertion changes.
+
+Task 34 storage-path replan: the corrected raster query still costs 20.47/30.16 ms
+for complete Taipei/bridge before analytic resolution, with 10,774/55,031 overflow
+pixels. Native browser capability evidence confirms writable GPU storage, timestamp
+queries and 32 KiB workgroup memory are available. Do not widen fixed peel capacity
+or integrate the rejected path. Test the same conservative source-fan query using
+one GPU linked-list gather instead of repeated ID peeling. This changes discovery
+storage/execution only, not the exact visibility/coverage contract or source data.
+
+The next bounded slice is test-only: a Preset storage-query shader/probe, extraction
+of the existing source-triangle packing helper for reuse, and BIM candidate E2E.
+One camera/source revision owns projection, conservative footprints, full-pixel
+occluder bounds and candidate lists. Source buffers upload once; later camera
+frames update only camera parameters and transient GPU work. Compact valid fan IDs
+on GPU, draw their existing conservative hulls, and append original face IDs into
+per-pixel lists using storage atomics. Size and report the node allocation, detect
+all overflow explicitly, and dispose every buffer/device. No runtime backend, public
+API, dependency, Core/shared Render/2D or App implementation changes in this slice.
+
+Proof order: retain the current WebGL rejection; test writable-query completeness
+against independently evaluated visible source polygons on the same projected
+inputs, near clipping, depth precision, grazing surfaces and source invariance;
+then measure projection + occlusion + gathering on both complete landmarks. Include
+all passes and uploads, with GPU timestamps and CPU submission measured separately.
+A fast storage query is only stage evidence: exact color/material resolution,
+normal-App selection/edit/Undo, incremental changes and 60-Hz presentation remain
+required before any production integration or push. Self-review: per-pixel lists
+remove the 32-candidate quality cap but replace it with an explicit total-memory
+admission guard, never silent truncation or a fallback image. Existing independent
+coverage oracles remain authoritative. The supported storage algorithm reference is
+<a href="https://diglib.eg.org/server/api/core/bitstreams/e3ac9d3e-4f8b-4717-8d1c-a400f20e700d/content" target="_blank" rel="noopener noreferrer">Real-Time Concurrent Linked List Construction on the GPU</a>;
+the browser's current WGSL atomic rules govern implementation, not old OpenGL APIs.
+
+Storage-query evidence: all eight motion/clipping views and separate precise /
+grazing depth cases pass visible-ID completeness with no duplicates. Two retained
+CPU regressions repair the oracle's framebuffer-product cancellation and axis
+boundary interpolation; neither changes an acceptance tolerance. Complete Taipei
+query costs 10.9-11.5 ms; bridge costs 17.4-19.9 ms. Both have no node overflow,
+but their 2.51/3.69 million references and 497/613 maximum local candidates leave
+insufficient resolution budget. The dominant measured pass is linked-list gather.
+
+Next owner slice replaces the single globally contended per-fragment allocator
+with count / GPU prefix / contiguous scatter. Keep identical conservative face
+admission and independent visible-ID checks; first count each pixel, prefix those
+counts on GPU, then scatter face IDs into disjoint pixel ranges. Retain and measure
+all extra raster / prefix passes and transient storage. Explicit total-capacity
+failure remains required, with no fixed per-pixel truncation. This is still a
+test-only discovery implementation in Preset fixtures and BIM storage-query E2E;
+no runtime integration, source changes or Framework expansion. Compare against the
+retained linked-list rejection and rerun complete cost only after focused proofs.
+Avoid subgroup fragment allocation: WGSL permits helper invocations to participate
+in subgroup operations while their atomic results are indeterminate, so a naive
+subgroup-elected allocator would not be portable.
+
+Prefix discovery preserves all focused correctness cases and removes global
+allocation contention, but complete-query times remain marginal (Taipei about
+10-14 ms, bridge 16-20 ms across repeated views), before color resolution. It is
+not a runtime candidate yet. Read-only prefix access does not materially change
+that outcome. Before another implementation route, capture bounded worst-density
+pixels from the current GPU source records and run the existing independent
+polygon and retained-region resolvers on those exact inputs. This is diagnostic
+complexity evidence, not full-source visibility admission: the returned candidate
+set alone cannot prove that discovery omitted no full-scene source face. Measure
+region counts, plane work, conservation and color agreement to establish whether
+analytic resolution can fit the remaining budget; keep this outside timed passes.
+The same test-only owner/allowlist and all production exclusions remain in effect.
+
+Dense-pixel diagnosis is now permanent in `landmark-pixel-cases.json` and
+`landmark-regions.test.ts`: eight native projected inputs contain 344-613 faces.
+The retained-region exact CPU path conserves area but six cases exceed its 4,096
+work budget (up to 14,927 regions / 4.9 million plane tests). This rejects simply
+porting the current exhaustive partition to storage shaders. No candidate has
+passed whole-App quality/performance admission.
+
+Bounded next slice: test a certified color-integral stopping rule inside the
+existing retained-region CPU candidate. The geometry, clipping, depth ownership
+and source candidates remain identical. A region already proven inside a chosen
+source face excludes background from its possible-color range; otherwise include
+background conservatively. The integrated midpoint of that range has a per-channel
+error bound of half the range times exact region area. Sum those bounds explicitly
+and only admit an approximate terminal when the total remains below the declared
+linear-color error budget. Equal-color, fully covered regions have zero error.
+Never use a feature-size cutoff, drop input faces or modify source geometry.
+
+Test first against the retained dense-work failure, exact region results and the
+independent existing simple-scene polygon oracle. Assert reported bounds, actual
+color error, area conservation, input/order invariance and the unchanged 4,096
+work cap before considering a GPU implementation. This test-only feasibility
+slice does not claim App/PBR support, replace any visual threshold or admit an
+approximate output on an overflow. The bounded integration principle is consistent
+with <a href="https://doi.org/10.1145/192161.192173" target="_blank" rel="noopener noreferrer">Error-bounded antialiased rendering of complex environments</a>;
+this implementation's specific proof and work counts must stand on its tests.
+
+The first bounded integral passes native-order dense cases, but deterministic
+source-ID ordering exposes one 4,411-region failure. The per-region greedy rule
+spends nearly all error budget on early fragments; later regions receive no useful
+budget. Tight overlap proof is shared for a region lifetime and reduces false
+possible colors, but does not close that work failure. Stop tuning local cutoffs.
+Revise only the CPU candidate scheduler: retain bounds for pending disjoint regions,
+process the largest remaining uncertainty first, and stop only when the sum of all
+pending per-channel bounds fits the same 0.0001 budget. All remaining regions then
+contribute their bounded midpoint integral. Deterministic IDs, the 4,096 work cap,
+source-area conservation and independent simple-scene oracles remain unchanged.
+No GPU port or production admission until this revised proof is green.
+
+The priority variant is not admitted despite passing its dense absolute-error
+cases. A new unambiguous 1e-6 / 1e-9 pixel-width regression detects a 50% contrast
+loss: the summed absolute error can be small while losing a large fraction of a
+thin feature's energy. Keep that failure and the original per-feature quality
+requirements. Test the same geometry/color exclusion proofs with a zero color
+error budget before pursuing more approximations. Zero-range terminals are exact
+because every possible visible owner has identical output; no unresolved mixed
+color region may terminate. This is still a constant-color feasibility fixture,
+not a material/PBR promise or runtime integration. Compare dense pixel colors to
+the retained exact baseline, tiny features both against empty background and a
+covering background surface, deterministic input order, work and workspace bounds.
+
+Zero-error color equivalence retains all unambiguous thin contrast and matches
+exact dense-pixel colors, but one case still costs 5,409 regions. Best-first queues
+also retain up to 1,406 pending regions, incompatible with a bounded workgroup
+workspace. The next CPU-only correction returns zero-error evaluation to depth-first
+traversal and adds a 64-region storage gate before any GPU port. Prioritize competing
+surfaces by their actual front-of-chosen intersection area in the current region,
+with stable ID ties, so large visible occluders remove work before small cuts.
+Cache that exact overlap/depth proof for the region lifetime and reuse it for
+color exclusion and subsequent splitting. This changes traversal only; source
+faces, visible integral, zero-error requirement and 4,096 work gate are unchanged.
+
+Zero-error foreground-area ordering now passes all eight dense captures and
+14 retained geometry cases: worst work is 2,239 regions, pending workspace at
+most 25, and every recorded approximation bound is zero. Source order reversal
+produces identical results and arbitrarily thin unambiguous area remains exact.
+The count is still substantial (up to 1.25 million plane tests at a worst pixel),
+so this is not runtime/performance admission.
+
+Next step card - GPU replay of the proven zero-error resolver: allow only a Preset
+storage-region shader/probe and BIM storage-region E2E, plus existing fixture/unit
+strengthening and this plan. Retain 1,024 candidate, 64-region, 512-vertex and
+4,096-work guards with explicit failures. One workgroup owns one pixel's region
+stack, candidate masks, interval proofs and color sum. Parallel lanes perform
+candidate tests/reductions; a single lane changes the disjoint region topology.
+No nonzero color-error terminal is allowed. Camera-relative pixel/depth coordinates
+are an equivalent numeric representation, not displaced source geometry; compare
+both the GPU input representation and original retained source colors. Measure
+all GPU replay work and destroy its resources. Proceed to actual scene discovery /
+resolution integration only after dense replay and the general geometric cases
+pass. This remains an isolated proof, never evidence of complete-App 60 FPS.
+
+Native zero-error GPU replay matches all eight retained colors within 4.3e-7,
+conserves area and avoids overflow, but its 77 ms cost fails even the necessary
+single-stage 16.67 ms ceiling. The same work with 1 / 32 / 64 lanes costs about
+442 / 85 / 77 ms; serial execution is worse, so synchronization alone is not the
+root cost. Keep the new replay cost gate red. Next bounded experiment removes
+repeated by-value polygon argument transfers from interval tests: read the one
+workgroup-owned current polygon directly and borrow local overlap polygons by
+function pointer. Do not change topology, work limits, colors or input records;
+rerun the same 64-lane replay and retain both timing and numeric evidence. No
+full-scene/runtime integration is justified by the existing replay quality pass.
+
+Borrowing interval polygons leaves replay cost near 77 ms, so retain that negative
+result and stop attributing the cost to argument copies without evidence. Review
+of the hot loop finds a missed derived-data owner: triangle edge equations are
+reconstructed repeatedly from corners during every candidate/region test, whereas
+they are invariant for one projected source. Next replay stores each triangle's
+three edge planes, depth plane, constant color and identity once in the same
+64-byte input record. It consumes those planes directly throughout the region
+lifetime. Include preparation cost separately and preserve original-source color
+comparison; a later scene integration must include GPU projection of these fields
+and sparse source invalidation. No new cache key or App update channel is needed.
+The same failing cost gate and geometry/error/workspace gates decide admission.
+
+Precomputed edge planes also leave eight-pixel replay near 78 ms. Retire the
+workgroup-owned sequential region solver as a performance candidate; keep all
+its correctness and failed timing evidence. The first unresolved owner remains
+source visibility integration, not App state or scheduling. The revised bounded
+slice assigns each source face an independent visible-area job. Subtract only
+proved foreground overlap, retain unaffected convex pieces unchanged, and stop
+an occluded face immediately. A depth-ordered candidate traversal may reduce
+work but cannot decide visibility by itself. Sum each face's visible area times
+its color difference from the background, including exact depth-crossing cuts
+and deterministic coplanar ownership. This avoids the pixel-wide sequential
+topology/barrier bottleneck without approximating coverage or merging source IDs.
+
+Step execution scope is Preset face-coverage fixtures/unit tests, a native replay
+probe and BIM E2E, and this plan under the existing depth owner. First retain a
+formal dense-pixel failure of the existing independent subtraction reference.
+Then prove source/order invariance, tiny contrast against empty and covered
+backgrounds, area conservation, all dense captured colors, and bounded per-face
+workspace/work. Compare to the independently implemented retained-region oracle;
+do not alter that oracle to match the candidate. Only a successful GPU cost gate
+permits subsequent complete-scene investigation. All App/material/60-Hz gates
+remain open. Self-review: this tests a different decomposition of the same exact
+visibility integral; no source displacement, detail cutoff, Framework scope
+expansion, or production backend replacement is authorized by this experiment.
+
+Independent face jobs pass the geometric CPU cases and native dense colors, but
+GPU replay costs 151 ms. The independent source decomposition alone does not fix
+the work: source-near ordering creates up to 2,385 intermediate fragments of one
+face. Keep that failure. Before another GPU run, precompute actual foreground
+intersections once for each source job, reject disjoint masks, and process masks
+in decreasing source-overlap area with stable identity ties. Reuse their planes
+throughout that face's fragments. Add a 128-fragment work admission test first;
+this is a necessary algorithm-cost gate, not a change to quality or a 60-Hz claim.
+
+Overlap ordering alone still fails seven dense work cases. The next exact
+algebraic reduction selects an integration baseline only when one source face
+provably covers the entire pixel. Its color replaces clear color in the integral;
+all visible source contributions then use (source color - baseline color).
+Equal-color terms are exactly zero and need no visibility partition, but those
+sources remain in the occluder set and retain identity/geometry. Full-pixel
+coverage is proven geometrically, never from a sample or approximate area.
+Without that proof use the original background and ordinary coverage computation.
+This is constant-color integration research only; spatially varying material
+shading would need its own valid proof before integration. Add a colored-cover
+tiny-feature regression and compare all existing independent color oracles.
+
+The constant baseline closes Taipei work but not bridge: two broad surfaces of
+different colors remain cut into hundreds of fragments by tiny foreground faces.
+Stop repeating order changes. Revise the same exact integral into a bounded base
+partition plus source-detail corrections. Up to eight largest projected source
+faces establish an exact visible polygon partition with background. Every other
+face still computes its visibility against all original sources, then integrates
+its color minus that partition's color over its visible pieces. All base geometry
+and detail sources remain; the eight-face choice changes work decomposition only,
+never output, cutoff, sampling or detail admission. Include depth crossings and
+source identity ties in both stages. Reuse projected polygons/planes and each
+source's foreground overlap list within this pixel lifetime. Keep the 128 per-face
+work, 64 pending-piece, independent color, tiny-contrast and source/order gates;
+add explicit conservation of the base partition and vary the partition size to
+prove output independence. Only then measure the native GPU including partition
+construction and correction reduction. This replaces the failed constant-baseline
+candidate inside the same test-only depth owner and existing final App obligations.
+
+Largest-footprint admission initially wastes base slots on fully hidden surfaces.
+Add an exact per-pixel dominance proof before selecting the base: every vertex of
+the clipped subject must lie inside one foreground cover, including its relative
+depth half-plane and deterministic equal-depth ownership. Convexity certifies the
+entire footprint. This is source visibility rejection, never a size/area cutoff;
+the original source records stay immutable. Add adjacent and equal-depth cases
+to ensure this proof does not remove touching or partially visible triangles.
+
+Eight base sources still leave three bridge work failures after exact zero-color
+terms are excluded within each base region. This invalidates the fixed eight-face
+decomposition, not the color identity. Re-audit confirms each remaining costly job
+is another broad surface, not a thin-detail job. Test a 32-source base partition
+under the unchanged per-source 128-work, 64-stack and GPU 16.67-ms necessary gates.
+Keep base partition construction, source admission, all detailed jobs and reduction
+inside measured cost; increasing the base set must not increase any quality,
+workspace or time allowance. This is a bounded decomposition-size experiment;
+if it still fails work, do not port it or keep increasing its size. Preserve the
+eight-source failure and compare geometry, input-order and partition-size invariance.
+
+The 32-source replay exposes a separate numerical failure before GPU admission:
+base colors and total area agree, but intersecting a source piece with the derived
+partition loses 0.00313 pixel area. Captured polygons contain adjacent vertices
+separated only by rounding. Reconstructing a half-plane from that extremely short
+derived edge amplifies rounding into a false clipping boundary. Preserve original
+source/depth/clip-plane ownership through each subtraction and use those exact
+constraints for later intersections. Do not drop small edges by epsilon or enlarge
+regions. The new per-piece partition-conservation regression must pass in addition
+to colors; the existing bridge work failures remain open independently.
+
+Retaining original half-planes repairs both dense partition-conservation/color
+failures; it does not close work. The 32-source split still exceeds its 128-work
+admission (170-290) and introduces costly baseline construction. Retain the failed
+candidate; stop changing base size or source order. No production path uses it.
+
+Revised depth-owner execution card: partition the pixel's exact integration domain
+into a fixed binary grid and run the already-proven zero-error retained-region
+solver independently for each cell. Sum all exact cell integrals on GPU. This is
+parallel work decomposition, not raster supersampling: every source edge/depth cut
+still contributes analytically within every intersected cell, including features
+smaller than a cell. Cell boundaries partition the original pixel filter exactly;
+they add no image blur, omitted geometry, temporal history or color approximation.
+Use existing storage-region shader/probe plus a dedicated subdivision E2E and
+permanent partition-conservation unit cases. Keep all original numeric, per-cell
+workspace and full-App gates. Record total work as well as the critical-path
+maximum and time all partition groups plus reduction, not CPU readback sums.
+Compare 1/2/4/8 subdivisions against original captured dense pixels and thin,
+intersecting, adjacent and coplanar cases. This replaces the failed base/detail
+decomposition; do not port either candidate without native timing admission.
+
+Exact 2/4/8-axis subdivision retains all dense numeric/area/workspace checks.
+Eight-axis replay falls to 17.69 ms but still fails the same 16.67-ms necessary
+gate. The hot loops still walk every original source ID after most candidates
+have been removed. Compact each popped region's retained candidate bitset once
+into workgroup-owned IDs, then share that list across its source-choice and
+foreground/color phases. Preserve the bitset for branch lifetime/invalidation;
+do not rescan source records to recreate membership. Measure the same eight-axis
+replay, including GPU reduction. This is computation ownership inside the existing
+region step, not another source filter or a wider time allowance.
+
+Compaction leaves eight-axis replay near 17.04 ms, so it is not the missing
+performance result. The measured maximum region count remains 734 while total
+work stays about 18,175 across eight pixels. Extend the same exact-domain
+decomposition to 16/32 axes to measure the tradeoff between critical-path length
+and repeated source admission. Keep source/oracle/color/workspace/time gates
+unchanged and count all groups plus GPU reduction. This is an explicit bounded
+parallelization experiment, not permission for uniform full-frame subdivision;
+complete-scene work distribution and App cost would still need admission.
+
+Sixteen-axis native replay passes its necessary stage gate at 7.41 ms; 32 axes
+cost 10.75 ms because repeated admission overtakes the shorter critical path.
+Both retain dense color/area/workspace checks, but neither is App admission.
+Before scaling source discovery, remove proved hidden candidates once per cell:
+find a triangle covering the entire integration cell, then reject another source
+only when its cell-clipped footprint lies entirely behind that cover's depth
+plane (stable ID for exact coincidence). Retain partial/ambiguous intersections.
+The certified cover and candidate mask belong to the cell lifetime; subsequent
+region branches share that admission. Include this prepass in the same GPU timer
+and rerun dense quality plus small occlusion/near/tiny cases before full scenes.
+
+The cell cover proof retains quality but does not reduce region work; 16-axis
+replay remains about 6.3 ms for eight worst pixels. Complete source distribution
+has 11,410 bridge pixels with at least 64 triangle candidates and discovery alone
+is near the frame budget, so isolated replay does not justify runtime integration.
+Bounded source-ownership diagnosis shows the worst 350-613 candidates belong to
+only 2-13 members. Round anchor bolts contribute up to 192 faces each; Taipei's
+annular pendant contributes 336-350 faces from one 776-triangle mesh. This is
+actual source metadata from the current App, not inferred primitive names.
+
+Before more GPU tuning, test exact projected-footprint union per source owner.
+Preserve all triangle records and IDs. A convex hull is forbidden as a substitute
+for nonconvex or holed geometry. Use independent boundary interval union, first
+prove polygon area against retained triangle visibility at identical source color,
+and preserve annular holes, coplanar adjacency, thin features and source/order
+invariance. Record immutable triangle-to-member ranges from the native capture.
+This test-only source grouping does not establish inter-member depth ordering or
+material support: those remain required before any integration. The fixed mutation
+scope remains Preset coverage fixtures/unit tests, BIM coverage E2E, and this plan;
+Core/shared Render/2D and runtime remain unchanged in this diagnostic slice.
+
+Native per-owner footprint union now passes all 63 captured sources at 1.64 ms.
+The first Float32 replay failed because nearly collinear shared edges were
+classified on different sides. Adaptive compensated orientation, retaining
+subtraction/product residuals, repairs that predicate without a width epsilon.
+Before extending ownership, add native synthetic coverage cases for holes, shared
+edges, duplicate faces, phase shifts and representable tiny positive areas.
+Then establish a source-order certificate from pixel-clipped depth bounds.
+Certified disjoint owner ranges may use exact cumulative footprint unions;
+ambiguous or intersecting owner ranges must return an explicit unresolved result,
+never painter ordering or independent alpha blending. The existing polygon oracle
+remains independent. Measure certificate applicability to all eight original dense
+captures before designing a GPU owner-composition path. This test-only segment
+retains the depth owner, current fixture/unit/E2E allowlist, source invariance,
+work counts and final complete-App gates. No runtime admission is implied.
+
+The native synthetic suite exposed lost coverage at a representable 2^-30 width.
+A reversed pixel-edge parameter and subtracting remaining length from one lost
+half the area. Increasing-coordinate pixel-edge parameters plus direct removed
+interval accumulation preserve the exact source area. All 81 native cases pass.
+
+Whole-owner depth ranges overlap in six of the eight captures (12-28 ambiguous
+pairs in each bridge pixel). A whole-owner painter certificate is therefore not
+a complete solution; do not add or integrate that shortcut. The new interval
+evidence supports a bounded revision of the failed boundary resolver: retain
+source boundaries and genuine different-color depth-intersection boundaries,
+but resolve each boundary using a streaming one-dimensional nearest-depth
+envelope rather than constructing every pairwise boundary event and repeatedly
+classifying both sides. Original and depth-boundary ownership must be retained.
+Compute left/right visible colors from the same source geometry and integrate
+their difference. Coincident boundaries have one stable owner. Same-color depth
+intersections contribute zero and need no boundary job, but their faces remain
+visibility candidates. This changes work decomposition, not source geometry or
+output. Add a CPU envelope candidate and compare the independent polygon oracle
+for intersections, holes, shared edges, thin features and all dense captures.
+Only after correctness/work proof, replay native GPU with construction/reduction
+costs included. No runtime admission; complete-App obligations remain unchanged.
+The fixed slice remains Preset coverage fixtures/tests, BIM coverage E2E and this
+plan, under the existing depth step. This replaces the insufficient owner-order
+proposal; do not repeat the retired global boundary-event algorithm unchanged.
+
+The boundary-local CPU envelope matches independent color in all eight dense
+captures and all synthetic intersections/thin cases. Three bridge sources exceed
+the unchanged 64-interval workspace (65-73 intervals). Split each boundary's
+parameter domain into two exact halves before envelope construction; preserve
+its original endpoints and plane ownership. This is bounded parallel work
+decomposition, not geometry subdivision or sample filtering. Prove color
+invariance against the unsplit result and count total interval work. Native
+replay must construct boundary jobs, resolve both halves and reduce on GPU within
+the measured timer; CPU-prepared jobs cannot establish runtime performance.
+
+Native envelope replay costs about 11.3 ms including source ordering, boundary
+construction and reduction, but two bridge inputs overflow 64 intervals. CPU
+replay of the exact packed inputs stays within 54-60, so this is not evidence
+for simply increasing workspace or splitting again. Compensated depth evaluation
+does not change the failure; remove that ineffective trial. Investigate shared
+edge intersection ownership: reversing an edge recomputes subtraction/product
+rounding and can produce different interval endpoints for one boundary. Use a
+canonical endpoint order for orientation magnitude, then restore the signed
+winding. The existing native overflow/color regression remains the test-first
+gate; rerun footprint native cases because the predicate is shared by both
+test candidates. No production owner changes are involved.
+
+Canonical endpoint order repairs both native overflow cases; all 26 envelope and
+81 footprint cases pass with unchanged workspace and source geometry. Worst
+envelope color error is 4.31e-6. Per-stage timestamps show 0.066 ms source order,
+0.655 ms boundary construction, 11.14 ms envelope resolution and 0.918 ms
+reduction. This is still eight dense pixels, not complete-App admission.
+
+The next bounded performance correction owns duplicate boundary work at job
+construction. Adjacent triangles emit the identical original edge repeatedly,
+then each resolver scans every other boundary independently for both sides and
+both halves. Add a native job-uniqueness regression first. Canonical identical
+endpoint pairs must produce one original edge job; all source triangles remain
+visibility candidates. Keep the general collinear partial-overlap ownership path
+for unequal endpoints and depth-intersection boundaries. Compact valid jobs into
+the same bounded GPU list using stable keys independent of append order; remove
+padded inactive slots from all subsequent scans and reduction. Compare exact
+colors, work, source-order invariance and construction-inclusive timestamps. The
+mutation scope and unresolved full-scene/material/App obligations are unchanged.
+
+Original-edge uniqueness and color gates pass after compaction. The initial job
+assertion also counted depth-intersection duplicates, although this slice's
+contract explicitly retains their general ownership resolution; narrow that
+assertion to original-edge keys. Taipei's prior 442-622 duplicates are original
+edges and now zero. Bridge retains 4-14 depth boundaries for the general path.
+Total replay time remains about 13 ms: fewer jobs alone does not prove faster
+resolution. Preserve that result and do not claim full-scene admission.
+
+The unresolved repeated work is maintaining detailed nearest-depth intervals
+after the last remaining surface color is already known. For constant-color
+integration, process the largest equal-color cohort last, retaining all other
+cohorts' ordinary depth envelopes. Within that terminal cohort, an interval
+already showing the same color needs no further depth subdivision; adjacent
+same-color intervals may merge because no later different color can query their
+retired depth. Earlier cohorts retain exact depth and IDs. Prove this with many
+intersecting but identical-shade surfaces, tiny contrasting foregrounds, existing
+independent dense colors and source-order permutations. Count intervals and GPU
+source grouping/order work. This optimization applies only to proven identical
+shader output, not merely equal material IDs or equal base colors with varying
+lighting. PBR/material integration remains unadmitted. Runtime and final complete
+App requirements are unchanged.
+
+Terminal identical-output retirement passes all CPU and native colors; the 72
+changing nearest surfaces now require one native interval instead of 36. Dense
+workspace falls to 5-28 intervals and replay to 11.34 ms. This remains far from
+full-scene proof. Unsplit CPU replay also passes the same 64-interval gate.
+Next remove repeated ownership queries for each side/half: establish each
+boundary's canonical parameter domains once, retain that result for both
+left/right envelopes, and use one unsplit job where the current native workspace
+proof passes. Add a native count gate before refactoring: an ordered boundary
+pair may undergo canonical ownership comparison at most once. Report ownership
+work separately from depth-envelope work and retain color/overflow/timing gates.
+No geometry or color term is omitted, no workspace is enlarged, and no runtime
+integration is admitted by this small replay.
+
+Canonical domain retention passes the native one-comparison-per-ordered-pair
+gate and unsplit workspace (maximum 49), but replay remains 11.21 ms. The next
+first incorrect work owner is interval mutation: the resolver rebuilds and copies
+its entire private envelope for every candidate, including candidates proved
+fully hidden. Add a permanent hidden-layer regression comparing interval writes
+with two and 72 wholly occluded surfaces on identical geometry. Then replace
+whole-array reconstruction with an in-place disjoint interval pool. Only a
+winning subinterval may replace/split a slot; adjacent intervals with identical
+remaining semantics merge. A two-word visited bitset follows swapped pool slots,
+so newly produced pieces are not processed again for the same source. Keep the
+same 64-slot guard and exact color/source/order proofs, and time all stages.
+This is an internal candidate work correction, not a new source cutoff or runtime
+admission. The declared final App/material requirements remain open.
+
+The sparse interval pool passes both native source orders and reduces the hidden
+layer case from 56/896 writes to 26/26. Dense replay remains approximately 8.8 ms,
+so it is not full-scene admission. The next bounded depth-owner slice examines
+continuous internal edges. Exact opposite edges with identical endpoint depths
+and output colors can have no color jump of their own. Source topology and all
+triangles remain intact. Preserve original edges lacking this certificate,
+nonmanifold edges, silhouettes, holes, different shades and coplanar ID ties.
+Retain genuine inter-surface depth boundaries, including intersections coincident
+with a source edge; otherwise cancellation would remove a real visibility jump.
+
+First add CPU regressions for a subdivided continuous surface, depth/color seams,
+nonmanifold sharing and a contrasting occluder crossing exactly on the shared
+edge. Then retain original per-vertex projected depth in the existing GPU face
+record and capture new evidence without rewriting the immutable earlier pixel
+fixtures. Native projection metadata must agree with its independent CPU input;
+do not infer continuity from approximate affine coefficients. Compare cancellation
+with independent visibility, source permutations and work counts before timing
+the same native dense inputs. The certificate is valid for this projection and
+shader-output cohort only. The source mesh remains its canonical owner; no
+runtime cache, App material substitution or integration is authorized by this
+test-only slice. Scope: Preset coverage fixture/tests, BIM coverage E2E, this plan.
+The Inspector depth route, exact geometry/coverage clauses and eventual complete
+App quality/interaction/60-Hz gates are unchanged. Self-review specifically adds
+edge-coincident intersections and coplanar ties to prevent a topology shortcut
+from concealing an occlusion defect.
+
+Continuity passes 39 CPU cases and 43 native cases in both source orders. The
+new capture revealed a separate numeric distinction: rounded global affine
+coefficients introduce artificial discontinuities of about 1e-5 color. The new
+source oracle reconstructs depth from retained native projected vertices;
+immutable earlier affine fixtures keep their original semantics and gates.
+Native Taipei boundary counts fall to 60-126; bridge still needs 437-512. Combined
+old/new replay costs 7.9-9.3 ms, not App admission. Full discovery remains red
+(bridge 17.04 ms in one frame), so no runtime coverage integration is justified.
+
+Next depth-step slice: add a hidden-intersection work regression, then reject a
+boundary job only when one original triangle covers its entire parameter domain
+on both infinitesimal sides and is provably closer than every incident source
+at both endpoints. Keep uncertain cases, partial covers, coplanar ties and genuine
+visible crossings. Count certificate work and include it in construction timing.
+This is an exact occlusion proof before expensive envelope work, not a source
+removal, geometry change or depth bias. Use conservative floating-point error
+bounds for native certification. Retain all prior color/source-order and thin
+coverage tests. The fixture/unit/E2E mutation boundary, depth owner and final
+complete-App obligations remain unchanged; no new runtime integration is admitted.
+
+Boundary occlusion certification passes all 40 CPU and 44 native cases in both
+orders. Hidden intersections fall from 167 jobs to the four pixel edges; bridge
+vertex captures fall to 148-203 jobs. Construction now costs 1.4-2.4 ms and total
+combined replay remains 8.0-9.2 ms. The first remaining repeated-work boundary is
+whole source fragments: many original faces are completely hidden inside the
+pixel, yet every boundary still examines them. Before per-boundary work, establish
+one conservative admission mask per pixel. Clip each source to that pixel and
+reject it only if one original triangle covers every clipped vertex and is closer
+throughout (or wins exact coplanar depth by stable source ID). This is stronger
+than the earlier full-cell cover proof, which incorrectly required the occluder
+to cover the whole pixel instead of the candidate footprint. Keep all partial,
+ambiguous and positive sliver cases. The source records and IDs remain unchanged;
+only the invocation-owned visibility candidate list is compacted. Prove unchanged
+visible color, tiny contrasts and source order, and count admission plus downstream
+work. Native admission must be inside the measured GPU passes. Reuse the existing
+depth fixture/test scope; no material/backend/runtime or final-App admission.
+
+Per-source pixel admission passes 41 CPU cases and 47 native cases, including
+positive uncovered slivers down to 2^-30. Its 0.3-0.5 ms prepass retains 434-505
+of the 583-613 bridge faces, so it does not remove the main dense-surface cost.
+Combined replay remains about 7.6-10.9 ms. Fix the replay depth origin to the
+lowest stable source ID: reversing input order previously changed the rounded
+packed coordinates, confounding an order-only comparison. This is a harness
+correction; original captures and source geometry are unchanged. Include source
+admission comparisons in the reported total work.
+
+Revisited <a href="https://research.nvidia.com/sites/default/files/pubs/2018-08_Correlation-Aware-Semi-Analytic-Visibility/CorrelationAwareVisibility_AuthorsVersion.pdf" target="_blank" rel="noopener noreferrer">Crassin et al.'s correlation-aware visibility study</a>.
+Its scalar coverage plus sampled spatial distribution reduces resolve storage,
+but uniform-distribution assumptions leave visibility leakage unresolved. This
+does not justify replacing the current exact occlusion gates with approximate
+blending or claiming a deployable performance result.
+
+Next bounded query-owner diagnosis: prove whether closed convex source meshes
+can certify their back-facing surfaces as occluded before raster candidate
+collection. Certify topology and supporting planes generically from unchanged
+source vertices; never classify by object names or primitive labels. Unknown,
+open, nonconvex, inconsistently wound or numerically uncertain meshes retain all
+faces. Disable the certificate whenever the near plane intersects the source
+bounds, preserving interior/cut views. Preserve every projected face record for
+the independent visibility oracle; only the raster discovery list may exclude
+certified hidden faces. Add closed/open/concave/reversed-winding/near-cut cases,
+then measure the same full native scenes including admission and projection.
+Prepare topology once per source geometry; camera-dependent near-plane admission
+belongs once per mesh per view, not once per triangle. Scope remains test-only
+Preset geometry/query fixtures, their unit tests, BIM query E2E and this plan.
+This replaces further tuning of the insufficient one-triangle cover strategy.
+All depth-route source, material, whole-App and no-Core/Render/2D restrictions
+remain unchanged. Self-review requires a genuinely independent all-face oracle
+and conservative clipping admission before any face may leave the query list.
+
+The convex certificate passes six topology tests and reduces complete query cost
+to about 9.5 ms (Taipei) and 12.6-13.7 ms (bridge), including per-mesh admission.
+It is not yet admitted: the independent small-source gate reports false slivers
+and a degenerate projected face. Reconstruct the source oracle from captured
+vertex depths instead of rounded global plane coefficients; that removes the
+cube's false back-face contribution without changing source geometry or gates.
+A new native predicate regression further isolates a genuine shader arithmetic
+failure: the collinear points (34.84264373779297,34.84264373779297),
+(382.96063232421875,382.96063232421875), (16,16) produce determinant -0.000203268.
+The one-ULP neighbors and reversed edge are retained in the same formal test.
+Thus a projection handoff or larger geometry tolerance is not the repair.
+Correct the adaptive orientation's product residual first, using explicit fused
+multiply-add residuals instead of the contraction-sensitive split-product
+expression. Verify the captured predicate, both native envelope orders, footprint
+cases and source query. If residual arithmetic is still unreliable, replan this
+predicate owner before any further culling or runtime integration. Keep all
+canonical/source/color and complete-App requirements unchanged.
+
+The explicit-FMA experiment still loses the adjacent negative representable
+triangle. Replan the predicate owner: WGSL permits reassociation and contraction,
+so error-free floating residual transforms are not a portable exact predicate.
+Use a bounded integer fallback on uncertain determinants. Decode the six original
+Float32 coordinate products into exact signed dyadic integers, accumulate their
+positive/negative parts and round their exact difference back to Float32. The
+fast determinant remains only outside its conservative arithmetic bound. Preserve
+all finite source coordinates and signs, and validate translated, scaled and
+permuted input with an independent CPU integer oracle before downstream replay.
+This is the same test-fixture depth-owner slice, not runtime admission or a larger
+geometry tolerance. Full App/material/performance obligations remain unchanged.
+
+Integer predicate replay passes 553 finite, translated, scaled and permuted cases.
+All six convex/open/concave/cut query cases now pass. Dense envelope correctness
+also passes, but its total native cost rises to 32-37 ms; this candidate remains
+unadmitted. General query still reports tiny missing areas and one 8.87e-5 pixel
+area. Retain seven immutable projected source captures, then diagnose those
+claims with exact rational source-plane clipping. The existing double reference
+uses area cutoffs and rounded plane differences; add a positive tiny-area oracle
+regression before revising reference arithmetic. Exact zero proofs may distinguish
+reference roundoff from genuine source loss; no epsilon may waive a positive
+visible source. This is reference validation in the same test-only depth slice.
+Keep the original native missing-source gate and downstream runtime requirements.
+
+Exact rational clipping proves all seven captured missing-source claims have zero
+visible area, including the 8.87e-5 double result. The revised query oracle checks
+every absent source in each pixel, including areas below the former reference
+cutoff, and all nine native query tests pass. Next reduce the robust predicate's
+workspace only when its decoded exponent span proves a smaller exact accumulator
+is sufficient. Retain the full finite-Float32 path, the independent 553-case
+bit-level oracle and dense color/workspace gates. Do not substitute approximate
+collinearity or loosen performance admission. This is a predicate implementation
+optimization inside the existing test-only depth owner; no runtime admission.
+
+The smaller-workspace path did not reduce measured resolve cost. A certified
+subtraction/two-product specialization then exceeded the native 120-second shader
+compilation gate, so both optimizations are removed. Re-audit the canonical
+caller: clipping and ownership often require only the orientation sign, but were
+requesting its accurately rounded magnitude. Separate the sign filter from the
+intersection magnitude and evaluate the latter only for a true crossing. Exact
+collinearity retains the integer fallback. Add sign results to the independent
+finite-input oracle, preserve every dense reference and time all GPU stages.
+No approximation threshold, source cutoff or runtime integration is introduced.
+
+Sign-only filtering preserves the expanded oracle and dense color gates while
+reducing the replay to about 23 ms. Next first repeated-work owner: left/right
+boundary resolution recomputes the same triangle interval. Add a counter gate
+requiring at most one source-span evaluation per admitted source and boundary.
+Prepare both side-admission bits with the interval once in workgroup-owned
+storage, then consume it for both envelopes. Keep the 64-slot envelope limit,
+finite source guards and original geometry. The shared result lifetime is one
+boundary invocation, so source/view changes cannot reuse stale intervals.
+Use four boundaries per workgroup within the existing 32-KiB storage admission;
+measure the changed dispatch and all stages. No global per-boundary/source buffer,
+extra runtime cache or product integration is authorized by this slice.
+
+Shared source spans pass the once-per-boundary/source work gate and both color
+orders, reducing total replay to 18-19 ms. Profiling still identifies resolve as
+13-15 ms. The dispatch uses maximum boundary capacity for every sample, creating
+mostly empty workgroups that nevertheless initialize shared storage. Add a
+permanent actual-dispatch count gate, then compact boundary workgroups on the
+GPU after construction and dispatch indirectly from that generated schedule.
+Every actual boundary retains its source index and exactly one workgroup slot;
+capacity overflow stays explicit. Include scheduling in timestamps and prove
+dispatched groups equal the sum of per-sample actual boundary groups. This
+schedule is invocation-owned test data, with no cross-frame cache or App path.
+
+Indirect scheduling passes both native orders: 1,314 groups replace 57,669 and
+total dense replay is 11.1-11.6 ms. This still is not complete-scene admission.
+The full query retains 2.01M references/35.2M candidate pairs for Taipei and
+3.33M references/105.5M pairs for the bridge. Discovery alone costs about 9/14 ms.
+Do not extrapolate the small replay to full material presentation.
+
+Next query-owner slice targets a specific conservative-depth limitation: a
+covering sloped triangle currently publishes only its farthest pixel depth.
+A fully hidden parallel face can cross that scalar range and survive even though
+its depth is farther at every common coordinate. Add a native layered tilted
+plane regression first. Retain the covering face identity with the existing
+depth certificate, then compare the two depth planes over the pixel with
+conservative arithmetic bounds. Unknown or ambiguous differences remain. This
+is exact visibility pruning, not geometry omission; prove zero source loss with
+the exact reference, near/precision/grazing cases and actual complete-scene
+timings before any runtime decision. Keep the same test-only Preset query, BIM
+E2E and plan scope. Core/shared Render/2D remain untouched.
+
+Covering-plane comparison passes all ten native query cases, including exact
+source visibility and tilted hidden layers. Complete reference counts improve
+only slightly (Taipei 1.94M; bridge 3.30M), with discovery still 10-13 ms. It is
+not an admitted full pipeline. Dense ownership evidence identifies hundreds of
+triangles from one planar cap or annular rim in a single pixel. Recomputing their
+internal topology per pixel is the next incorrect computation boundary.
+
+Next bounded source-preparation slice: derive connected coplanar patches and
+their oriented boundary edges once from unchanged canonical source coordinates
+and indices. Use exact dyadic plane keys, not an angle or distance tolerance.
+Retain original triangle/vertex identities, holes, disconnected components,
+nonmanifold seams, creases and shading attributes. These patches describe depth
+geometry only; they do not authorize equal-material or constant-shading output.
+A patch projection will require a conservative residual bound for transformed
+vertex depths and consistent near clipping before it may certify coverage.
+First prove source topology, positive tiny creases and source immutability in
+permanent tests, then retain it with prepared geometry and measure complete
+source counts. Do not discard visible source triangles or integrate a runtime
+from the preparation result alone. Scope remains Preset test geometry/query
+fixtures, their unit tests, BIM E2E and this plan; all complete-App gates remain.
+
+The source topology oracle passes planar fans, annular holes, disconnected
+patches, nonmanifold seams, reversed faces and positive creases down to 2^-70.
+A subsequent producer-work regression fails because shared geometry was prepared
+again for each pose. Retain topology by immutable positions/indices identity
+within prepared source lifetime, count actual preparation calls/face predicates,
+and invalidate replacement arrays. Camera projection consumes the retained result
+without topology work. Complete scene census reports patches/edges and preparation
+cost; it does not imply a new visibility or shading certificate.
+
+Integration checkpoint after the user's token-conservation request: stop adding
+alternative candidates. The proven triangle-depth runtime correction is already
+used by the local App; its six complete landmark identity/edit/Undo/navigation
+tests passed at 60 Hz. The analytic coverage candidate remains test-only. Its
+WGSL storage pipeline does not connect directly to the current WebGL Three
+driver, and its constant-output fixture does not implement MeshPhysicalMaterial.
+Earlier integration authorization does not make those missing owners refinements.
+No renderer replacement, material substitution or lower acceptance threshold has
+been applied. A delivery-scope question is pending because shipping only the
+validated depth correction would change the original all-outcomes-before-push
+instruction. Preserve all research evidence; do not push or mark the goal complete
+from partial admission. Current source-topology proofs pass 25 focused tests;
+shared geometry prepares once per immutable positions/indices pair and camera
+projection performs no additional topology work.
+
+Bounded integration execution card: the depth owner first tests the existing
+ThreeEngine with the current WebGL driver and the candidate's required WebGPU
+driver, using its public platform injection and unchanged object/flush/query
+flow. Record actual physical material output, canonical picking, execution of
+the bounded-depth shader and environment reflection. This is a permanent native
+handoff regression in Preset fixtures and BIM E2E, not a backend replacement.
+Do not expand the analytic candidate until the current provider handoff has a
+supported material/depth route. Preserve native failure evidence, source identity,
+all complete-App gates, and the original no-push-until-complete instruction.
+
+Native driver handoff evidence: both drivers retain the source pick and produce
+the same 6,084-pixel physical-material silhouette. The current WebGL route passes;
+the WebGPU substitution changes the requested white background to [227,227,227]
+and rejects environment reflection with the existing provider. It also does not
+invoke the GLSL depth hook. Hook counts are diagnostic, not a correctness oracle:
+an alternative backend may implement equivalent depth without that callback, so
+its final admission needs the original exposed-surface source oracle. The formal
+handoff gate checks the observable background and reflection differences instead.
+No runtime driver or material has been replaced. This preflight does not prove
+thin coverage, arbitrary material parity, full-scene shading cost or App 60 FPS.
+
+Full-source census now runs both unchanged landmarks: Taipei has 284,568 triangles,
+98,473 planar patches and a maximum 322-face patch; the bridge has 446,560
+triangles, 258,754 patches and a maximum 1,068-face patch. Native discovery still
+costs 10-16 ms before color resolution. This does not admit the coverage pipeline.
+Before using source patch boundaries for GPU coverage, correct a concrete topology
+failure: coincident, opposite-facing triangles currently join and cancel every
+boundary edge. Add a failing permanent case, then preserve oriented plane identity
+when joining adjacent faces. Keep ordinary same-facing fans, holes, creases and
+source bytes unchanged. This bounded depth-owner slice changes only planar source
+preparation fixtures, their existing tests and this plan; it does not change
+runtime, canonical geometry, query admission or any visual threshold.
+
+The source-boundary handoff next retains a three-bit boundary mask per original
+triangle in the same topology lifetime. Upload it with immutable source data;
+GPU projection remaps bits when normalizing projected winding. Near/far-clipped
+triangles retain all generated boundaries until their clipping provenance is
+available. Expose these values through the existing native diagnostic readback
+before using them to omit any pixel-local boundary work. First fail and pass fan,
+annular-hole and opposed-face masks plus native front/back/cut-view round trips.
+This is metadata only: query candidate counts, source visibility and color output
+must not change. Scope stays within existing Preset fixtures, BIM source-query
+regressions and this plan. No runtime or shader coverage admission follows from
+the handoff alone.
+
+Boundary handoff passes 26 focused unit cases and all 11 native query cases;
+complete-scene references remain exactly 1,944,653 and 3,301,277, with zero
+overflow and no camera-only source uploads. Retain eight new immutable source
+captures carrying the verified masks, without changing earlier captures.
+
+Next depth-owner slice is a conservative, constant-output optimization in the
+existing envelope fixture. When every admitted source has exactly the same
+output color, a certified interior edge of a connected planar source cannot
+introduce a color discontinuity. Omit its repeated pixel-local edge matching;
+the original outer/hole edges and all source triangles remain. Mixed outputs
+keep the existing visibility calculation. This is not a same-base-color PBR
+certificate. Add actual edge-comparison counters and compare the same native
+captures with and without the source masks, retaining the independent pixel
+color oracle, input-order replay, overflow and timing gates. First demonstrate
+the unchanged implementation repeats interior-edge matching. Do not alter query
+admission, materials, geometry, runtime or final full-App requirements.
+
+The uniform-output path preserves all eight native source captures and both
+input orders, reducing actual matching comparisons from about 5.96M to 4.94M.
+Measured total GPU cost does not improve consistently (5.2-5.6 ms baseline versus
+5.7-7.6 ms candidate); do not claim a frame-rate improvement. The remaining dense
+cases have mixed output. Extend the source-edge certificate only when every
+different-output plane is provably noncoincident with that entire edge. Such
+visibility boundaries are already represented by their original edges or depth
+intersections. Uncertain/coincident planes retain existing matching. Add native
+separated/crossing/coincident foreground and annular-hole source cases first;
+count the new certification comparisons as work, and retain all pixel oracles.
+This remains the same test-only boundary owner and is not a PBR equivalence claim.
+
+The mixed certificate preserves all 13 source cases and both input orders,
+reducing matching plus certification by about 40 percent without a consistent
+GPU-time reduction. The existing 47-case replay and 75 focused units also pass.
+The next bounded depth-owner correction removes the quadratic empty dispatch:
+build original edges separately, reuse color counting to group admitted sources,
+and schedule only distinct-output source pairs on the GPU. Every such pair must
+execute exactly once; uniform outputs schedule zero pair groups. Keep all source
+faces, clipping, depth/visibility predicates, overflow checks and pixel oracles.
+Before implementation, add a failing actual-dispatch gate and independent pair
+counts from admitted source readback. Measure preparation and pair scheduling
+inside native timestamps. Scope is the existing envelope shader/probe, their
+two native E2E consumers and this plan. This changes no production renderer,
+material or App admission; complete-App quality and 60 FPS remain required.
+
+Pair scheduling result: the permanent gate first failed at 50,180 dispatched
+groups versus 1,435 required. All four native replays now pass with exact
+admitted-pair visit counts, zero uniform-output pair groups, both input orders,
+zero overflow and unchanged independent pixel references. The 13-case replay
+executes 91,315 pairs in 1,435 groups; the original 47-case replay executes
+308,751 pairs in 4,842 groups. Maximum color error remains below 0.000004.
+However total GPU time is 6.4-7.5 ms and 13.2-13.5 ms respectively, no reliable
+improvement over the earlier implementation. This is rejected as a performance
+admission, despite reduced dispatch. Evidence is in task34-pair-schedule-red and
+task34-pair-schedule-green. Do not spend another iteration on empty-work counters
+alone or extrapolate these replays to full-scene performance. The current
+analytic path still lacks a complete material/presentation route and sufficient
+whole-frame cost. No additional runtime change or push follows from this result.
+
+Task iteration after the failed dispatch-speed admission: driver inspection
+confirms the existing WebGL material hooks and color-output ownership still do
+not admit a WebGPU replacement. Do not change that production path merely to
+host an unadmitted resolver. The next bounded correction targets canonical
+boundary ownership rather than dispatch counts. Prepared constant-output sources
+already certify coplanar internal edges. Those edges must neither emit output
+boundaries nor claim ownership when an unrelated foreground edge coincides.
+The current matcher nevertheless includes them, then compensates with repeated
+pixel-local certificates. First require zero internal-edge matching/certification
+even for coincident foreground/depth cuts, keeping the independent image oracle,
+holes, both input orders and all previous captures. Exclude certified internal
+edges at both sides of matching; preserve the actual foreground/intersection
+boundaries. The certificate applies only to the already-admitted constant-output
+source path, not PBR base-color equivalence. Scope remains the envelope fixture,
+its two E2E consumers and this plan; no production admission follows from it.
+
+Canonical boundary ownership passes the same four native replays, including
+coincident cuts and holes. Prepared-source matching drops from about 5.96M to
+1.27M with zero internal matching/certification and unchanged pixel references.
+Timings remain inconsistent across separate runs. Inspection finds a verification
+defect: the probe warms only one frame and reports only the following frame.
+Before any further performance decision, strengthen this existing formal probe
+to report 16 consecutive GPU frame samples after eight warm frames, retaining
+all stages inside timestamps and keeping readback outside them. Require the
+actual sample count, finite timings and p95 within the existing 60-Hz replay
+budget. Preserve median stage costs for diagnosis and the last-frame pixel
+oracle. This is a bounded correction to the current probe and its two E2E
+consumers; it is neither a full-App FPS claim nor a runtime integration gate.
+
+The 16-frame replay is stable: source-boundary baseline/candidate medians are
+both approximately 6.4 ms; the 47-case replay is 13.6 ms with p95 below 14.1 ms.
+Reduced comparisons have not delivered a material throughput gain. Apply the
+same verification correction to the existing complete-landmark query gate before
+allocating more implementation effort to resolution. Its bounded probe accepts
+16 measured frames after eight warm frames, retains the current two source views,
+and reads geometry/count evidence only from the last sample. Include counter
+clears between the existing first/last stage timestamps; admission does not read
+those counters and may precede their clear. Keep every source-upload, missing-face,
+overflow and immutable-source assertion. Scope adds only the existing query probe
+and query E2E. These are GPU stage costs at full source/resolution, not presented
+App FPS or successful material integration.
+
+Continuous complete-source evidence now rejects the bridge query's p95 gate:
+17.17 ms in the first view (median 13.04 ms), before color resolution. Taipei
+medians are 9.37 ms with p95 11.21-11.47 ms. All source/overflow checks remain
+unchanged. The next bounded owner fix addresses repeated admission: count and
+scatter both recompute the identical face/pixel visibility predicate. Instrument
+that producer in the small native source gate first and require scatter to make
+zero producer calls. Retain each decision in a transient GPU bitset addressed by
+face ID and a conservative screen rectangle. Prefix rectangle word counts once
+per frame, fail explicitly on total workspace overflow, and reuse the bitset in
+scatter. Preserve original source IDs, conservative admission, current pixel
+prefix output and all completeness oracles. Camera changes clear/rebuild this
+frame-owned result; no source reupload or cross-frame history is introduced.
+Include preparation and clear cost in complete-scene 16-frame timestamps. Scope
+is existing Preset storage-query fixtures and their E2E/plan only; no new backend,
+App runtime, Core, shared Render or 2D mutation. Do not integrate if the full
+source cost/visibility gate fails, and do not infer App 60 FPS from this stage.
+
+The retained-admission experiment preserves all source identities and clipping,
+but fails performance: bridge p95 reaches 20-22 ms. Interleaving bitset words does
+not recover the cost, so stop layout-only tuning. Re-audit the full consumer:
+scatter still rerasterizes every conservative hull even though admission is now
+available. Add a failing actual raster-draw gate (three draws versus two), then
+consume the retained bits directly in a compute scatter. Resolve each nonzero
+word to its source rectangle through existing GPU prefix offsets, enumerate its
+admitted pixels and populate the unchanged per-pixel lists. This removes the
+second geometry rasterization rather than merely caching its arithmetic. Keep
+the 32-MiB explicit workspace guard, source IDs, clipped geometry and full native
+gates; measure all preparation, clearing and scatter work. Same query-owner scope
+only. Reject this route if complete-scene cost still does not improve; no more
+bitmap-layout variants are authorized by this revised slice.
+
+The complete native query gate now passes all 12 cases. Both 16-frame views retain
+exactly 1,944,653 / 3,301,277 references, two raster draws, zero overflow and zero
+camera-only source uploads. Taipei medians are 5.11-5.18 ms and bridge medians
+7.08-7.14 ms; p95 stays below 9.38 ms. This is query-stage improvement only.
+
+Next depth-owner execution card: resume the existing renderer handoff prerequisite
+before further resolver work. The current native regression again fails WebGPU
+background output (227 instead of 255) and requested environment reflection.
+The WebGL provider applies tone mapping to materials; the substituted driver
+applies it to the entire frame, including the background and subsequent overlay
+pass. Environment creation also hardcodes the WebGL PMREM implementation.
+Keep WebGL as the production default. Allow the existing Preset platform injection
+to supply its environment resource factory, retaining the current shared lifetime
+and disposal owner. In the native handoff fixture, use the installed driver's
+material-node extension and PMREM implementation to preserve material tone mapping
+and environment radiance. No source material replacement by flat colors, Core,
+shared Render, 2D, App runtime or default backend change.
+
+Formal gates cover environment factory call/reuse/release, multiple exact canvas
+background colors, unchanged source picking, visible physical-material reflection
+and camera/overlay frame stability on both native drivers. The existing shader
+hook is not a WebGPU depth proof: source-space depth and full-App integration
+remain separate required gates. Scope is Preset spatial environment/platform
+owners, their direct unit tests, renderer-handoff fixture/E2E and current plan/flow.
+Self-review: a backend-specific factory is a platform responsibility; the
+ReflectionEnvironment retains creation count, assignment and retirement. No
+backend inference or fallback is introduced. This repairs the proven handoff
+without claiming that the analytic resolver or App has been admitted.
+
+The handoff slice passes 41 focused unit cases and four native individual/batched
+material cases. Three exact background colors remain stable through repeated
+world/overlay draws; environment reflection visibly changes 4,624 inspected
+pixels and restoring the original material restores the exact image. Production
+WebGL remains unchanged. The scoped Preset build and naming gate pass.
+
+Next depth-owner evidence slice uses the same injected provider with both complete
+landmark descriptors, full backing resolution and real camera poses. Measure one
+GPU interval around the entire provider flush (world, clear and overlay), not
+Three's last-pass timestamp. Retain source geometry and batch matrix versions
+across camera motion; test source picking and one changed-field placement/replay.
+Reuse the exact exposed podium quad and interior-pixel oracle from the existing
+underside regression for 16 rotated complete-scene views. Add no speculative
+WebGPU depth hook: only a reproduced depth failure permits its repair. Scope is
+the existing handoff fixture/E2E and plan. These are full-source provider gates,
+not full-App FPS, analytic coverage or final integration acceptance. The original
+App and all source geometry remain intact.
+
+Full-source provider results retain source picking and exact changed-field replay:
+zero camera attribute updates, one matrix write per edit/replay, and zero underside
+speckles across all 16 complete Taipei views. The GPU interval gate rejects the
+bridge (18.68-22.74 ms p95, approximately 10.5-11.9 ms median). Actual counters
+exclude material conversion or pipeline creation: both are zero on every measured
+camera frame, while 1,720 backend draws are submitted each time. Empty timestamp
+passes had first returned zero; permanent marker-count and positive-time gates
+now reject that invalid measurement. All markers execute real one-invocation work.
+
+Bounded depth-owner replan: test retained draw commands at the existing mesh-batch
+owner. An optional platform factory supplies one backend batch host per opaque
+instance batch. The default still attaches directly to the WebGL scene. A native
+WebGPU BundleGroup can retain each batch's command, with whole-batch frustum
+culling disabled so camera changes cannot omit newly visible members. Geometry
+and per-ID bounds remain unchanged. Only that batch's actual slot/material/count
+change invalidates its host; other hosts and camera-only frames keep their commands.
+Use per-batch invalidation rather than rebuilding a scene-wide bundle for one edit.
+First prove a failing factory/invalidation unit contract; then compare native
+material/edit/replay results, actual draw calls and the same complete-source timing
+and underside gates. Never change Three internals, source shape, Core, shared Render
+or 2D. Scope adds only the necessary Preset batch/platform owner, its direct tests
+and documentation to this handoff slice. Reject admission if real pixel replay,
+source identities or bounded timing fails; no default backend change follows.
+
+Retained commands reduce steady native backend draw submission from 1,720 to four
+output-pass calls; editing/replaying one member submits five calls. The complete
+bridge interval improves to 6.42 ms median / 7.93 ms p95, with unchanged source
+IDs and exact placement replay. However the new whole-image equivalence gate
+fails: Taipei has 220 changed pixels (maximum channel difference 41). Keep the
+strict gate. Installed renderer source shows that ordinary opaque items are
+sorted by projected geometry-center depth and object identity, whereas bundle
+items execute in scene traversal order. Preserve that existing ordering in the
+candidate driver before reusing per-batch commands. This is a backend ordering
+handoff, not a new priority or a fixture-specific geometry/depth exception.
+Retain ordered host records and scene slot membership; rebuild membership only
+on structural changes and update depth keys for camera changes. Recheck exact
+full-source images, source identities, edit/replay and the unchanged cost gate.
+No default renderer switch or analytic integration is admitted by these results.
+
+Restoring ordinary opaque ordering gives exact pixel equality for both complete
+landmarks and all underside views. Their retained-provider p95 intervals are
+6.68 / 10.49 / 6.49 ms. Camera frames submit only four output-pass draws; a
+changed member submits one additional batch command. This remains provider-only
+evidence, not analytic coverage or the complete-App goal.
+
+The next handoff regression traces actual GPU writes, beyond setMatrixAt calls.
+It fails for 128 instances: camera motion uploads 131,072 matrix bytes over
+16 frames; one member edit and replay each upload 8,192 bytes. Installed Three
+uses a uniform-buffer instance binding for this size, which does not inherit
+InstancedBufferAttribute change ranges. In the candidate backend batch host,
+create its supported StorageInstancedBufferAttribute when a batch mesh attaches,
+retaining the same array and logical slot. The first full upload consumes its
+initial dirty ranges; later uploads consume only existing changed ranges. Keep
+this backend preparation outside App, Core, shared Render and 2D. Require zero
+camera matrix bytes and exactly one 64-byte edit/replay range, plus unchanged
+full-source pixel, identity and timing gates. No driver internals or prototype
+flags may be changed to impersonate a storage attribute.
+
+
+### Task 34 - current handoff and full-resolution coverage evidence
+
+The native handoff passes eight cases and 97 direct Preset consumer regressions.
+Its retained-command comparison uses identical storage-backed matrix bindings on
+both sides. Comparing uniform versus storage bindings had changed two bridge
+pixels (maximum channel difference four), independently of command retention.
+The controlled comparison is pixel-identical. Camera matrix writes are zero;
+each edit/replay writes exactly 64 bytes. Taipei / bridge / underside provider
+p95 is 5.70 / 7.21 / 7.93 ms. Preset build, focused lint and naming checks pass.
+This remains provider evidence, not analytic-coverage admission.
+
+The next depth-owner slice adds a test-only simple coverage consumer to the
+existing storage-query fixtures/E2E. It integrates a single clipped face, or sums
+faces of one source only with the existing near-plane-safe convex certificate.
+Constant-color output is also exact when every retained face has identical color
+and one face contains all four pixel corners, checked with robust orientation.
+Other pixels remain explicitly unresolved. Shared color alone, rounded area and
+unproven overlapping area sums are never sufficient. This cannot substitute
+constant colors for physical-material shading. Scope excludes backend integration,
+App runtime, Core, shared Render and 2D.
+
+Missing simple output and missing uniform-overlap classification each failed
+formal native regressions before implementation. Independent polygon visibility
+checks every resolved small-case pixel, including open, reversed, concave,
+near-clipped, overlapping and differently colored sources. The initial complete
+bridge gate failed at 16.84 ms p95: diagnostic per-pixel global atomics themselves
+caused contention. One local histogram per workgroup preserves all counts and
+reduces that stage from 6.82 ms to about 1.84 ms with uniform classification.
+No source, coverage threshold or quality assertion was weakened.
+
+All 18 current native storage-query cases pass. At 1824 by 1750, the simple
+consumer resolves 64,607 nonempty Taipei pixels and 26,605 bridge pixels; 182,031
+and 99,709 respectively still require general overlapping-surface resolution.
+No invalid result or source loss occurs. Full query plus simple-stage p95 is at
+most 7.60 / 11.80 ms; these values do not include the missing general resolution,
+physical shading or App presentation. Do not allocate dense replay workspaces
+across the whole image or mistake these partial results for completed rendering.
+
+The production-default complete App separately passes all eight current checks:
+source identity, sparse edit uploads, Undo, navigation, dragging and planar-depth
+stability. Both landmarks retain the 60-Hz cadence contract on native Apple M3 Max
+rendering. Each of the isolated and complete-Taipei exposed-face sequences has
+zero interior speckles across 16 views. This verifies the integrated depth fix,
+not the unresolved thin-line coverage goal. Artifacts are in the existing project
+test-results directories: task34-handoff-storage-parity, task34-handoff-consumers,
+task34-query-final and task34-app-final. No commit, push or merge closes Task 34;
+general thin-feature overlap, full shaded presentation and joint App quality/FPS
+remain required before push.
+
+
+### Task 35 - Admit the native driver through the existing 3D flow
+
+User direction pauses raster-quality research. Complete the previously validated
+WebGPU driver handoff using the existing Preset deferred initialization, shared
+Render command flow, per-member detail changes and batch owner. App selects the
+backend through official 3D composition; it must not import Three or own a driver.
+Backend selection is startup configuration, never persisted document data. Keep
+the WebGL default for other Preset consumers. No Core, shared Render, 2D, source
+geometry, analytic coverage, dependencies, releases or merges are in scope.
+
+Extract the candidate's material/environment, storage-matrix and retained-command
+behavior into responsibility-sized Preset modules; tests consume those modules.
+Do not copy the experimental resolver or add a continuous render loop. Preserve
+existing material, input, picking, file, history and teardown semantics. Required
+checks: presentation admission, deferred lifecycle, existing native handoff,
+and two complete-App source identity/edit/Undo/navigation cases with idle work
+counts and actual sparse matrix writes. Functional tests use observable state;
+60-Hz performance retains its controlled workload and outer job guard. Generated
+evidence belongs under main tmp/bim-render-integration. Directly affected existing
+GL-specific tests must observe the selected backend without weakening assertions.
+Inspector owners remain commands -> state -> projection -> render -> Preset engine;
+only backend preparation at the last owner and App composition change. Review:
+the existing deferred loader already awaits asynchronous SDK startup and owns
+retirement; no new App queue, render scheduler or source-of-truth is needed.
+
+Task 35 build admission also includes type-only corrections to the existing
+research E2E callbacks and discriminated results in source-boundaries,
+storage-envelope, storage-query and raster-provider. The App TypeScript build
+includes these retained formal files. Their algorithms, workloads and assertions
+remain unchanged; no raster-quality experiment is resumed.
+
+### Task 35 - integrated backend evidence and remaining limit
+
+BIM now uses the production native platform through `applyPreset`; the candidate
+fixture imports the same implementation. Core, shared Render and 2D have no diff.
+Backend admission and native retirement regressions failed before their owner
+changes. The retained loader disposes prepared native resources even when startup
+is cancelled before engine initialization, without another public lifecycle API.
+
+Focused results at `tmp/bim-render-integration` in the main repository:
+
+- 75 unique Preset cases pass across admission, deferred lifecycle, native
+  retirement and existing spatial engine behavior (`unit.log`,
+  `lifecycle-green.log`). Preset build, BIM build/types, focused lint and the
+  19-case naming gate pass. BIM build retains its existing large-chunk warning.
+- `final-native.log`: all 13 cases pass, including both complete-App identity,
+  selection, exact 64-byte single-slot editing, Undo/Redo, removal/replay and
+  reopening; three initial native idle/startup checks; and eight driver handoff
+  cases. Full-source comparison preserves material, background, reflection and
+  retained-command output. App screenshots were inspected after reopen at the
+  `.env` URL `http://127.0.0.1:5186` with both complete models and cleared selection.
+  This review checks integration output only, not fine-line quality completion.
+- `work-final.log`: 13 of 14 affected-consumer cases pass. Both complete models
+  present 120 compositor frames in approximately 2000 ms during orbit, pan and
+  zoom at 1824 by 1750 backing pixels. Single/two-member drag cadence, creation
+  work counts, 10000-member persistence and actual draw counts pass. Idle draws,
+  submissions, uploads, member reads and geometry builds are all zero. A native
+  encoder test proves draw counters include each replayed bundle command rather
+  than substituting queue submissions for draws.
+- One existing 211-member drag timing gate remains failed: initial native p95
+  35.1 ms exceeds the unchanged 35 ms limit. A controlled same-App comparison
+  changes only the official backend startup selection, then restores WebGPU.
+  WebGL p95 is 41.4 ms; WebGPU p95 is 37.4 ms. Both retain exactly 5064 affected
+  reads, zero geometry builds/publications, no in-drag save and one completed
+  save. See `group-drag-comparison.json` and the two group-drag directories.
+  This is not evidence of a native-backend regression, but it also does not
+  establish 60-Hz large-selection dragging. Keep the failure visible.
+
+The user's current direction pauses bug repair. The integration is implemented;
+the overall renderer/performance/quality criteria remain open for large-selection
+dragging and unresolved thin-feature quality. Do not report an all-pass App,
+push a quality closeout, or merge. Navigation necessarily renders changed camera
+views; zero idle work does not eliminate sampling artifacts during navigation.
+
+### Task 36 - Framework-owned multi-member drag and 60-Hz delivery
+
+The user authorizes repairing BIM drag session ownership, no-op updates and the
+211-member full-App bottleneck. Keep native backend, visual fidelity, per-member
+identity, selection, creation defaults, cancel rollback, one-action Undo/Redo and
+autosave behavior. Mutations are limited to BIM Features, input transport,
+commands, projections, their direct tests/consumers and this flow contract. No
+Core, shared Render, 2D, dependency, schema/version, raster-quality or publication
+changes. Any necessary additional owner requires evidence and discussion.
+
+Use the existing Core SessionManager and registered session Feature, following
+Design's canvas/layer session handoffs. Input captures pointer intent; session
+start captures the immutable drag plane and initial positions, update submits
+one changed-position batch, end commits, and cancellation rolls back. Framework
+owns transaction/session ordering, interruption and teardown. Common APIs retain
+canonical validation and immediate gesture-keyed replace-latest history. Async
+start/update/end callers must await completion and preserve pointer cancellation
+and the final sample without an App queue or a second model. Geometry creation
+uses the same lifecycle and retains click defaults and fixed-anchor resizing.
+
+Before production changes, establish formal regressions for active Framework
+session ownership, identical-sample zero work, single computed projection per
+property change, cancellation, final sample and one Undo/Redo. Profile the current
+211-member gesture using existing BrowserDragPhase diagnostics and a separate CPU
+profile. Measure command/owner projection, UI, rendering and presentation stages;
+do not add a global diagnostics service. Snapshot work at completed autosave is
+separate from in-drag work.
+
+The existing Scene Tree event-batch subscriber already projects applied property
+changes. Verify whether BIM's extra projection is redundant before removing it;
+keep current outputs through edit/replay/load and inspect actual owner work
+counts. Preserve immutable source geometry. Run the complete Taipei 101 scene
+with 211 selected members, actual pointer transport and 120 distinct updates in
+2000 ms, compositor completion, no in-drag saves, exact affected reads and no
+geometry builds. Gate 60 Hz without weakening the workload or resolution; include
+zoomed pointer alignment and cancelled/finished creation direct regressions.
+Functional timeouts remain disabled with outer hang guards. Evidence belongs in
+main tmp/bim-drag-session. No full suites, CI monitoring or merge.
+
+Self-review: SessionManager is asynchronous, so API/UI callers must migrate as a
+unit. Avoid holding manual transactions around its handlers. Do not infer the
+211-member CPU bottleneck from sparse GPU uploads or from profiler-enabled FPS.
+Keep stage timing and uninstrumented presentation gates separate. Replan inside
+this scope if formal evidence invalidates the approach; do not patch geometry.
+
+
+Task 36 current evidence and bounded iteration (2026-12-10):
+
+- The registered `model-member-drag` Feature now delegates start/update/end,
+  cancellation and rollback to Core SessionManager. Pointer transport enqueues
+  the final sample before end without an App queue. Creation, document load,
+  Undo/Redo and teardown await the same owner. Common movement commands reject
+  unchanged positions before canonical mutation.
+- The initial projection-removal experiment exposed stale computed reads:
+  immediate PROPS delivery precedes the canonical Scene Tree applied subscriber.
+  ModelProjection now consumes the admitted changed fields at that boundary,
+  retaining unchanged geometry and avoiding a second canonical projection.
+  The formal session test passes active ownership, repeated-sample zero writes,
+  zero extra projection, move output, one Undo/Redo and cancelled movement.
+- Eight projection unit cases and 21 related native-browser lifecycle/zoom cases
+  pass. The latter cover click defaults, creation cancellation through Undo,
+  Escape, blur, pointer capture, tool/dialog/load transitions, grabbed-pixel
+  tracking and zoom factors 1, 0.1 and 0.001. Typecheck, focused lint, naming and
+  the BIM production build pass. The build retains the existing large-chunk
+  advisory. These results do not close the complete modeling flow.
+- Full Taipei 101 contains 9,125 editable members, with 211 selected and a
+  1,824 by 1,750 backing canvas. The current uninstrumented test delivers 120
+  distinct pointer updates in 2,499.9 ms but completes only 60 Render frames.
+  Input/compositor frequency is not distinct model-frame throughput; the 60-FPS
+  gate remains failed. There are exactly 25,320 affected member reads, zero
+  geometry preparations and zero in-drag document captures, with untouched rows
+  and source geometry retained.
+- Separate phase measurement reports 16.39 ms mean canonical write per update
+  (including 1.35 ms App projection) and 8.77 ms Render flush per completed frame
+  (including 6.82 ms backend rendering). CPU sampling identifies canonical
+  snapshot cloning, admission/history and computed projection as substantial
+  cost. Sampling and phase-instrumented runs are not FPS acceptance runs.
+- The new cold-owner regression fails as intended: one position-only movement
+  calls the geometry-containing component's `save` four times and `getValue`
+  once. The current single property component combines position with geometry,
+  deformation, rotation, fill and role. Narrow update payloads alone cannot
+  eliminate this component-level work.
+
+Evidence is retained under main `tmp/bim-drag-session/`: `current-gates/` and
+`current-gates.log`, `owner-red-confirmed.log`, `stages-current/`,
+`current-profile/`, `lifecycle-related.log`, `projection-unit.log`,
+`types-current.log`, `lint-final.log`, `naming-after.log` and `build-current.log`.
+The initial reproduction is in `session-red/`, `cadence-red/` and
+`baseline-profile/`; the same source-space/work oracles remain permanent tests.
+
+At the pre-approval audit, the runtime position-property split proposal was
+withdrawn and schema changes had not started. The later explicit position-owner
+approval below supersedes that restriction. The user requires the same session, canonical change projection,
+Render Scene Tree and engine handoff as Design, with differences limited to
+application schema, spatial engine behavior and required UI/input semantics.
+Component snapshot counts describe upstream mutation/projection work; they do
+not prove that Render receives a snapshot. Preserve that distinction in tests
+and reports.
+
+Bounded replan - canonical rendering handoff (2026-12-10):
+
+1. Add permanent BIM browser regressions for standard projected member identity
+   and for the existing spatial registration through the public Preset/Core
+   composition. Observe canonical computed output, Render property arguments,
+   retained mesh output and Undo. Do not call the spatial presentation helper
+   directly in place of the actual canonical handoff.
+2. Use the public Custom profile with the existing spatial engine and Basic
+   Shapes default only in the isolated composition probe to acquire the same
+   standard scene projection as Design. The 3D profile rejects that default.
+   This is a public composition path, not a proposed BIM dependency on 2D shapes.
+   Verify initial creation and a supported direct field before classifying an
+   update failure.
+3. If the standard spatial handoff works, replace the BIM main-model projection
+   route with that supported route and rerun directly affected identity, edit,
+   selection, lifecycle and 211-member delivery cases. UI projections remain
+   separate readers of only the fields they need.
+4. If the public handoff drops a spatial field, retain the failing regression
+   and identify the first incorrect owner. Do not bypass it with another App
+   renderer, full-element snapshot, schema workaround or private import. Any
+   necessary change to an excluded owner requires user direction.
+
+The mutation scope remains BIM tests, directly relevant App integration and this
+plan/flow evidence. Core, shared Render, 2D, schema, dependencies and publication
+remain excluded. Self-review: checking only the terminal mesh patch previously
+missed the nonstandard App route. The new boundary oracles must precede another
+production iteration; the 60-FPS gate remains failed and is not waived.
+
+Canonical handoff findings (2026-12-10):
+
+- The full-App test confirms that a BIM member exists in the canonical Scene
+  Tree but `core.hasProjectedElement(id)` is false. The custom main-model layer
+  bypasses the standard Render Scene Tree used by Design.
+- The isolated public composition uses the unchanged BIM schema, a registered
+  spatial strategy and the real native engine. A built-in rectangle position
+  control and the BIM member's raw visibility change succeed. Updating the
+  member position produces `[2, 3, 4]` in both the property and canonical computed
+  output. Render receives exactly four arguments: member ID, `position`, the
+  before tuple and the after tuple. There is no complete element argument.
+- The retained mesh nevertheless remains at `[0, 0, 0]`, including after Redo.
+  The first incorrect downstream step is SceneRenderLayer.updateElement: a
+  direct update has no complete data argument, so it reaches the built-in
+  property switch, which has no registered-strategy dispatcher for `position`.
+  RenderStrategyCapabilities declares directPropertyKeys but no corresponding
+  field update handler. A terminal RenderMesh patch test cannot detect this gap.
+- The separate existing `registerSpatialMesh` probe exposes an earlier problem:
+  the property changes, but canonical computed output remains stale. Its
+  descriptor property also projects `visible`, which is a reserved raw Scene
+  Tree key. This is separate from the member-schema handoff above; it does not
+  justify altering BIM's position schema or bypassing canonical projection.
+
+Permanent cases live in `e2e/standard-render.spec.ts` and its public-composition
+fixture. Final failing evidence is in main
+`tmp/bim-drag-session/standard-render-final-red/` and its adjacent log. Initial
+fixture iterations are diagnostic setup evidence only, not proof of an engine
+failure. No production files were changed for this audit.
+
+Proposed next slice, requiring explicit direction because shared Render is
+currently excluded: add a generic registered-strategy direct-field handoff to
+the existing Render path; the spatial strategy translates only that changed
+field into engine properties. Preserve the existing built-in 2D handlers and
+Core. Make the canonical scene projection available to the 3D Preset through
+supported composition, correct its raw/property ownership, then reconnect BIM
+and remove its alternative main-render route. Initial creation/load may supply
+initial complete data; ordinary position edits may not. Require these boundary
+cases to pass before selection/history/lifecycle tests and the unchanged full-App
+211-member 60-FPS gate.
+
+Authorized implementation slice (2026-12-10): the user approves the necessary
+shared Render direct-property handoff, 3D Preset integration and replacement of
+BIM's alternative main-model rendering route. Core and existing 2D behavior
+remain unchanged. Keep Task 36's remaining exclusions, accepted interactions and
+60-FPS requirement. The registered strategy receives only the changed key and
+before/after values; initialization alone receives complete element data. The
+3D Preset exposes installation of the existing shared scene projection with
+ordinary Core lifetime cleanup. BIM owns schema-to-spatial translation and
+retained derived geometry, not its own Render Scene Tree or frame queue.
+
+First prove the shared dispatcher with a focused Render regression and unchanged
+built-in transform behavior. Then connect the App and verify the existing
+standard-render, instance-editing, drag-session and 211-member performance
+cases, including no-op work counts, Undo and selection identity. Build only the
+changed package artifacts required by the real App, run focused type/lint/naming
+checks, and inspect measured owner costs if the same workload remains below
+60 FPS. Do not change Core or silently move performance work into a snapshot
+fallback, schema migration, hidden detail or weaker workload.
+
+Position ownership extension approved (2026-12-10): the user explicitly approves
+an independent BIM runtime position property, following Design's ownership
+boundary. Position remains a three-number vector. The existing version-7 file
+format, element IDs and stored member-property IDs remain unchanged; the App's
+document codec joins/splits runtime owners only at save/load, not during drag.
+Core, 2D and shared Render receive no further expansion. Scope is BIM schema,
+creation/projection direct consumers, the document codec and focused regressions.
+First retain the failing cold-owner work-count test, add a permanent codec
+roundtrip/ownership case and prove its failure, then implement. Verify atomic
+creation, pose edits, invalid-input rejection, cancellation, selection, Undo/Redo,
+save/reopen, duplication and the identical complete-App 211-member 60-FPS gate.
+Review deterministic generated runtime property IDs for collisions; never share
+a mutable position owner across members or copy geometry during pose updates.
+
+Position-owner implementation evidence (2026-12-10):
+
+- Runtime `memberPosition` owns only `position`; `memberData` retains the other
+  fields. The original failing cold-owner test now observes zero geometry-owner
+  snapshots and projections for a pose edit. Canonical computed projection runs
+  once; standard Render receives only the position delta. Session no-ops, Undo,
+  Redo and cancellation pass. Core and existing 2D source remain untouched.
+- The codec splits validated stored data and rejoins detached runtime data at
+  load/save only. Fourteen focused unit cases pass, including legacy files,
+  preserved IDs/format, generated-ID collisions, independent owners, rejection
+  of missing/shared/incorrect owners and unchanged input graphs.
+- Five session/canonical-render browser cases and eleven creation, grouping,
+  duplicate, full-landmark edit/selection/Undo and persistence cases pass. Legacy
+  browser fixtures now explicitly obtain stored data before constructing legacy
+  envelopes. The existing field-cancellation test targets the field, rather than
+  sending Escape to the viewport after Enter has blurred the input. Typecheck,
+  focused lint, naming and the BIM production build pass; the existing bundle
+  size advisory remains. No full suite, CI, push or merge was run for this slice.
+- The initial performance harness scheduled pointer input inside RAF, ahead of
+  Render's callback. A new one-member control reproduced exactly 60 completed
+  frames for 120 inputs despite a 2,000 ms window. Delivering DOM pointer events
+  as browser tasks outside that callback batch resolves this harness artifact:
+  the one-member control now completes 120 frames in 2,000 ms. Do not reinterpret
+  the earlier compositor/input rate as distinct model-frame throughput.
+- The unchanged 9,125-member Taipei scene, 211 selected members and 1,824 by 1,750
+  buffer completes all 120 model frames in 2,433.2 ms, or 49.3 FPS. It retains
+  25,320 affected reads, zero geometry preparations, zero document captures and
+  unchanged sibling rows/shapes. The 60-FPS requirement remains failed. Separate
+  optional phase/CPU sampling measures about 12 ms canonical updates and 7-8 ms
+  backend drawing. Shared Render scheduling is not modified to compensate.
+
+Current evidence is under main `tmp/bim-drag-session/`: `position-owner-green/`,
+`position-unit-final.log`, `position-consumers/` (seven passes and the stale
+field-target failure), `position-persistence/` (four passes),
+`single-frame-control/`, `task-input-cadence/`, `position-cpu/`,
+`frame-scheduling/`, `position-build.log`, `position-lint-final.log`, and
+`naming-position-after.log`. CPU and phase sampling are diagnostic modes, not
+acceptance timing. The source tests retain both low-load control and the complete
+211-member gate. Further 3D traversal optimization requires the pending scope
+direction; no additional Preset runtime optimization has been made in this slice.
+
+Complete property-owner isolation extension (2026-12-10): the user requests all
+BIM property owners to be isolated, not only position and dimensions. This is
+Task 36 App development on the existing feature worktree. Scope is the six
+canonical member fields (position, rotation, deformation, geometry, Fill and
+role), schema registration, atomic creation, property consumers, save/load codec,
+related tests and current contract evidence. Name, visibility, lock and hierarchy
+remain raw Scene Tree concerns; selection, UI context and camera keep their
+existing owners. Core, Preset, shared Render and 2D receive no new changes in this
+slice; the pending backend traversal proposal is separate.
+
+Use one App registry to map each semantic field to its runtime property type,
+relation and schema. Remove the combined runtime member-data registration.
+Preserve the version-7 stored graph and IDs by using the geometry owner's ID as
+the stored member-data identity and joining/splitting only at file boundaries.
+Generate independent property IDs per member, admit all six owners on load,
+and reject missing/shared/incorrect runtime relations on save. Existing editing
+commands keep the supported Core field-update and transaction path.
+
+First extend permanent schema and real-App work-count regressions: for each
+field, only its owner may snapshot/project; Render receives only changed fields;
+unrelated property/UI/geometry work stays zero and sibling identities remain
+stable. Also cover simultaneous resize position/deformation, mixed-field batches,
+no-ops, invalid-input atomicity, Undo/Redo, clone/delete/replay, legacy files,
+collision-safe codec roundtrips and both full landmarks. Run focused tests,
+types/lint/naming/build and the same 211-member performance measurement; preserve
+its failed state if it remains below 60 FPS. No full suite, CI or remote delivery.
+
+Self-review: independent field names are insufficient without independent
+component instances. Geometry remains one semantic parametric definition, Fill
+one solid appearance value, and deformation one affine value; do not duplicate
+derived dimensions or split their constrained internal values arbitrarily.
+Dependent bounds/mesh recomputation is legitimate, but unrelated owners must not
+participate. The new formal counts must distinguish in-transaction edit work from
+the complete durable snapshot taken once when the user action commits.
+
+Complete property-owner isolation results (2026-12-10): the schema registry now
+creates six distinct property types, relations and per-member instances. The
+combined `model-member-data` record exists only at the version-7 persistence
+boundary. Field edits preserve the standard Core alias/update, transaction,
+computed projection and Render detail-change path; no Framework/Preset source
+was changed for this extension. Metadata, selection, camera and UI context keep
+their existing owners.
+
+Before production changes, the schema and codec regressions failed because two
+owners still served six fields. The real-App regression separately demonstrated
+four snapshots and one projection of the mixed owner for each rotation,
+deformation, geometry, Fill or role edit. After isolation, every field touches
+only its own owner, no-op updates do no work, invalid mixed batches mutate
+nothing, and position/deformation resize touches exactly those two owners.
+Metadata/navigation touch no member property owners. Unrelated UI fields,
+geometry, sibling rows and Render payloads retain their expected work bounds.
+
+Current focused validation: 27 unit tests passed across schema, codec and
+publication; the six initial browser cases passed, the ten consumer cases passed,
+and five persistence/lifecycle cases passed. This includes both full landmark
+instance-editing cases, geometry/component creation, grouping, duplication,
+resize, single and mixed edits, Undo/Redo, deletion/recovery, legacy admission,
+save/reopen and failed local-write preservation. Typecheck, scoped ESLint,
+naming (19 checks) and the BIM production build passed. Build retains its
+existing large-chunk advisory. No full local suite or CI was run.
+
+The unchanged 211-member gate still fails: 120 model and compositor frames took
+2,533.2 ms (47.4 FPS), against the required 2,000.2 ms. The full scene remains
+9,125 members at 1,824 by 1,750 backing pixels; 25,320 affected-member reads,
+zero geometry rebuilds, zero in-drag document captures, unchanged sibling rows
+and unchanged shapes. Owner isolation is complete; 60-Hz and raster-quality
+acceptance remain open. This result does not authorize further backend changes.
+
+Evidence under main-repository `tmp/bim-drag-session/`: `all-owners-schema-red.log`,
+`all-owners-codec-red.log`, `all-owners-red/`, `all-owners-green/`,
+`all-owners-consumers/`, `all-owners-persistence/`, `all-owners-performance/`,
+their runner logs, `all-owners-final-unit.log`, `all-owners-typecheck.log`,
+`all-owners-lint.log`, `all-owners-naming-final.log` and `all-owners-build.log`.
+
+### Task 36 continuation - Canonical position, rotation and scale
+
+The 2026-12-10 user request authorizes a BIM-only transform refactor after an
+audit of the available authored landmarks, creation/resize paths and legacy
+file fixtures. Preserve shapes, selection, resize, history and reopening. The
+six property owners become position, rotation, scale, geometry, Fill and role;
+each remains an independent instance with changed-field publications. No
+Framework, Preset, shared Render, Core or 2D edits, new dependency, full suite,
+CI, commit, push or merge belongs to this continuation.
+
+Current discovery: landmark factories use identity deformation. Production
+resize uses the object's orthogonal frame; synthetic tests and version-6/7
+admission also permit shear, reflection and local translation. The existing
+public spatial mesh contract accepts positive scale and sparse scale updates.
+Therefore ordinary resize can use native scale; signed scale must retain mirror
+orientation in prepared geometry because the provider does not admit negative
+scale. Retain outward normals and winding, without changing the provider.
+
+Flow: admit a three-number nonzero signed scale -> independent registered owner
+-> standard Core field changes -> retained geometry preparation only when
+reflection or curve precision requires it -> dependent bounds/UI and sparse
+Render scale update. Freeze the object's frame and original member for resize;
+compute its new origin from the fixed corner, rather than storing a second
+translation in a deformation matrix. Parametric geometry remains unchanged.
+
+Save new data as version 8. At explicit version-1-to-7 admission only, absorb
+matrix translation into position and decompose orthogonal matrix columns into
+rotation and signed scale. A genuinely sheared legacy shape cannot be represented
+by TRS alone: preserve its fixed linear shape transform in a geometry definition,
+with no second pose owner and no ordinary resize path that creates shear. Keep
+the underlying parametric geometry and expose ordinary effective extents rather
+than raw matrix inputs. Do not approximate away shear or reject a previously
+valid model solely to simplify its transform representation.
+
+Establish permanent regressions before production changes: both complete
+landmarks use no extra transform; legacy point/normal/winding preservation,
+rotation/translation/reflection/shear, exact source identity, invalid admission
+atomicity; anchored signed resize at rotated views; independent scale owner and
+Render detail changes; source-mesh retention for ordinary scale with explicit
+curve-precision invalidation; Undo/Redo, duplicate/delete and save/reopen.
+Run only affected geometry/domain/persistence/publication/strategy tests and
+focused browser resize/creation/owner/lifecycle/full-landmark cases, types,
+scoped lint, naming and BIM build. Existing 211-member FPS and raster-quality
+failures remain separate and cannot be relabeled passed by this refactor.
+
+Self-review: native scale must be included in queries, bounds, hit testing and
+extent measurements, not just rendering. Signed resize changes the member origin
+while keeping its grabbed corner fixed; tests must verify world-space points,
+not the old internal origin representation. Curve tessellation must retain its
+world-space tolerance after scaling. Legacy geometry adaptation belongs only to
+explicit file migration and the canonical geometry owner, never a render-only
+fallback or demo-specific path. Unknown versions and malformed transforms reject
+before canonical load and cannot replace the saved/live document.
+
+TRS validation iteration review: source digest checks caught loss of authored
+rounding in a helper; retaining its admitted primitive value restored both
+landmark digests. The existing semantic geometry-key test then caught ordering
+sensitivity introduced during preparation refactoring, and the new malformed
+rest-geometry test caught an implicit default for an explicitly invalid offset.
+Both failures are formal and remain inside the original owner boundary. Restore
+the existing canonical key normalization; require the declared offset rather
+than inferring it. Preserve the native-scale fast path and geometry identity.
+The browser migration fixture must use the complete canonical hierarchy fields
+already produced by the landmark document builder; do not relax Framework load
+validation to accommodate a minimal test graph. Recheck these exact regressions,
+affected preparation tests, native scale work counts and lifecycle checks, then
+close the slice. No new runtime owner or scope expansion is needed.
+
+TRS continuation results (2026-12-11): the permanent pre-change audit found
+identity transforms in all 9,125 Taipei and 6,921 bridge members. Both authored
+geometry/pose digests remain unchanged after excluding the replaced identity
+transform field. Runtime pose is now position, rotation and signed scale, each
+with its own registered property instance. Geometry, Fill and role remain
+separate. Ordinary resize writes position/scale detail changes, retains base
+geometry and uses the existing positive native scale contract. Mirror signs and
+curve precision are the only scale-dependent shape preparation inputs.
+
+Version-8 saves contain scale, never a deformation pose. Explicit version-1-to-7
+admission preserves translation, rotation, reflection, vertices, normals and
+winding. Genuine shear is retained as fixed rest geometry. The same geometry
+representation retains a legacy local offset when absorbing it into position
+would exceed the existing origin bound; no valid old shape is dropped or
+approximated. Current malformed transforms reject before canonical writes.
+
+Validation completed: 66 tests across 12 focused unit files; 17 browser creation,
+anchor, reversal and volume cases; eight final real-App component/owner/resize/
+lifecycle/migration and full-landmark instance cases; two full-Taipei creation
+work-count cases. Typecheck, scoped ESLint, naming (19 checks) and the BIM
+production build passed. ESLint retains one existing test logging warning and
+the build retains the existing chunk-size advisory. The creation work test now
+derives its permitted curve refinements from admitted scale transitions instead
+of an assumed fixed count, and captures the created ID from the model publication
+handoff. This changes the test oracle, not the interaction contract.
+
+Across 24 creation updates, box work was 24 affected-row reads, zero shape builds,
+zero whole-model enumerations and zero document captures; cylinder work was 24
+reads and three required precision refinements. Each completed gesture saved
+once. Observed update p95 was 17.8 ms for Box and 21.7 ms for Cylinder, passing
+the existing 35 ms focused work gate. These figures are not a 60 FPS acceptance
+result. The earlier 211-member 47.4 FPS failure and raster-quality work remain
+open and were not remeasured. No Framework source changed in this continuation;
+no full suite, CI, commit, push or merge was run.
+
+Flow Inspector records the scoped TRS evidence in separate criteria without
+relabeling broader or stale acceptance criteria passed. Evidence under the main
+repository `tmp/bim-drag-session/`: `trs-red.log`, `trs-offset-red.log`,
+`trs-geometry-admission-red.log`, `trs-cache-red.log`, `trs-unit-final.log`,
+`trs-creation.log`, `trs-final-app.log`, `trs-final-app/`, `trs-import-final.log`,
+`trs-creation-work-verified.log`, `trs-creation-work-verified/`,
+`trs-types-final.log`, `trs-lint-final.log`, `trs-work-lint.log`,
+`trs-naming-final.log` and `trs-build.log`.
+
+### Task 36 continuation - Computed presentation guidance
+
+The user authorizes documentation and Asyra Skill changes explaining why
+canonical authored data and independently changeable computed presentation must
+remain separate. Update the existing Framework architecture/essentials/Scene Tree
+contract, public composition and ownership guides, Skill body and generated
+offline references. Preserve current APIs, 2D/3D runtime behavior and all existing
+App changes. This developer-Agent guidance continuation is Inspector-exempt;
+it does not close BIM's unresolved Props-based derived-state integration.
+
+Make canonical edits, computed-only presentation and durable publications
+explicitly distinct routes. Explain optional animation/module composition,
+current-base restoration, presentation-dependent bounds/picking and authored
+Inspector semantics. Define a permanent computed-only consumer test and its
+Props-only negative control without claiming an animation module exists.
+Use the maintained generators, a new unreleased Skill patch version, focused
+bundle/link/example checks, skill validation, naming and bounded diff review.
+No runtime changes, dependencies, full test suite, CI, installation outside the
+repository, publication, push or merge belongs to this continuation.
+
+Documentation continuation completed (2026-12-11): architecture and Skill body
+now distinguish authored base, computed presentation and durable publication,
+including module removal, authored versus evaluated UI and the computed-only
+negative-control proof. Skill 0.1.29 remains unreleased; canonical public guides,
+generated documentation indexes, both plugin manifests and offline references
+are synchronized through the maintained generators. Those indexes reflect the
+current worktree, including previously authorized runtime source changes.
+
+Validation: six focused bundle/relocation/version/link cases and five existing
+executable guide-example cases passed; skill validation, 62 source-document
+links/anchors, naming (19 checks), generated-document and bundle checks passed.
+The scoped diff is whitespace-clean, and all 1,012 pre-existing Framework source
+files match the task-entry hashes. No runtime implementation, host installation,
+full suite or remote operation was performed. This proves documentation and
+packaging consistency; the newly specified BIM computed-only integration test
+and consumer repair remain runtime work, not a completed result here.
+Evidence: main `tmp/bim-drag-session/computed-docs-*.log` and
+`computed-docs-final-review.json`; generated test-copy fixtures were removed.
+
+### Task 36 continuation - Consume computed presentation in BIM
+
+The user authorizes the BIM repair using the updated Skill. Reuse Scene's local
+computed projection and the existing public applied-event batch subscription;
+do not change Framework, shared Render, Preset or 2D. BIM may declare the existing
+workspace reactive-events dependency to consume its public subscription, with
+no third-party dependency. Scope includes the App projection, registration
+ordering, direct authored-data consumers, formal tests, spec and this flow.
+No animation scheduler, new presentation state owner, full suite, CI or push.
+
+Flow: canonical edits -> existing Scene computed resolution, or public local
+computed update/patch -> one applied computed batch -> BIM's retained member
+shape/bounds projection -> existing registered Render strategy and dependent
+UI/selection feedback. Register the App projection before the standard Render
+consumer. Initial add/load establishes complete rows; ordinary updates preserve
+element/field detail, consume replacement values directly and read only fields
+whose record patches require the already-updated computed value. Retire the
+subscription with the runtime. Raw hierarchy/metadata keep their existing route.
+
+Authored operations must read the relevant canonical property targets rather
+than treat computed presentation as a writable base. Preserve explicit edit,
+duplicate, move, resize, Undo and save/load behavior. The existing Inspector is
+an evaluated presentation view; writing a control applies its explicit edit to
+authored data, preserving untouched authored components. No animation frame is
+automatically baked into a document or duplicate.
+
+First add a real-App computed-only regression: position/rotation/scale/geometry/
+Fill and supported record patches update retained output, bounds, picking and
+selected controls; unrelated rows, topology and field consumers do no work.
+Source values, document publication, storage and history stay unchanged. Prove
+base restoration after an authored edit, Undo/Redo and reopening, and no updates
+after disposal. The current Props-only implementation must fail before repair.
+Adapt permanent projection/connection tests to the computed contract, then run
+the focused new cases, owner isolation, resize, lifecycle and both full landmark
+instance cases, types, scoped lint, naming and BIM build. Retain earlier FPS and
+raster failures as unclosed; this slice does not claim 60-Hz acceptance.
+
+Self-review: an ordinary committed observer is too late for live transaction
+feedback; use the existing applied-batch semantic boundary without forcing a
+second projection. Presentation preparation must precede scale/shape strategy
+consumption in the same batch. Source comparison, duplicate and coordinate
+editing must not read presentation values merely because their IDs match.
+Tests must exercise real subscriptions, never call refresh to make output pass.
+
+
+Computed presentation continuation results (2026-12-11): the permanent real-App
+regression first failed because the retained row stayed at `[0, 0, 0]` after a
+public computed-only position change to `[2, 1, 0]`. BIM now subscribes to the
+existing applied computed batch before standard Render registration. Its former
+Props observer and property-owner translation path are removed. Field replacements
+are consumed directly; record patches read only the affected computed field.
+Per-batch coalescing updates a member once, retaining unrelated rows and geometry.
+
+Explicit edits compare the requested canonical owners. Duplication reads source
+members, gestures capture source positions, and Inspector writes preserve untouched
+source vector components. An authored edit equal to the evaluated display still
+creates the intended source/history change. The no-op work oracle now accounts
+for exactly one canonical owner read while still requiring zero additional
+projection, render, UI or geometry updates. This is not a second source cache.
+
+Focused validation passed: 12 unit cases across connection, projection, command
+admission and render strategy; 13 real-App cases across computed presentation,
+owner isolation, lifecycle, resize, pointer tracking and both complete landmarks;
+3 additional creation-work/detail-consumption cases; TypeScript and BIM build;
+scoped ESLint, naming (19 checks), and scoped whitespace review. Both full scenes
+retain every member: Taipei 9,125 and bridge 6,921. A single position edit updates
+one projected row, builds zero shapes, and uploads exactly one 64-byte instance
+matrix; selection, multi-edit, deletion, Undo and Redo pass. Full-App screenshots
+were inspected for retained presentation, not used to close raster-quality gates.
+The 24-frame creation cases enumerate zero unrelated members and capture zero
+documents during the gesture. Round-solid tessellation retains its existing
+precision invalidation behavior.
+
+Test setup corrections are bounded to the current contract: record patches use
+Framework's scheduled Render flush, and a computed member moved outside the old
+camera requires ordinary Fit before a pointer hit test. A run interrupted by
+ESLint's Vite reload was rerun after all source writes stopped. No product fallback,
+manual refresh, forced projection or timing delay was added to conceal a failure.
+
+Evidence is under main repository `tmp/bim-drag-session/`: `computed-app-red.log`,
+`computed-app-unit.log`, `computed-app-functional.log`, `computed-app-work.log`,
+`computed-app-build.log`, `computed-app-lint.log`, `computed-app-naming-after.log`,
+the two corresponding App artifact directories, and `computed-app-review.json`.
+All 1,012 Framework files match the pre-guidance runtime hash baseline. Only this
+computed-presentation criterion is closed; 211-member 60 FPS and raster-quality
+failures remain open and were not remeasured. No Framework/Preset/2D modification,
+full suite, CI, commit, push or merge occurred in this continuation.
+
+
+### Task 36 checkpoint - Publish current integration before performance repair
+
+On 2026-12-11 the user explicitly requested pushing all existing work before
+resuming multi-selection performance repair. Publish the current coherent BIM
+integration, retained raster research tests, TRS owners, computed presentation,
+necessary previously authorized Render/3D integration, and updated guidance.
+This checkpoint preserves the existing source-bound evidence and does not close
+known 211-member FPS or raster-quality failures. Prior focused unit, App, build,
+lint, naming and documentation results remain the validation for their completed
+slices; do not rerun unrelated suites merely to push. Review the staged inventory,
+whitespace, delivery audit and remote ancestry. No merge or release is authorized.

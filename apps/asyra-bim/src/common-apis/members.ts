@@ -12,6 +12,7 @@ import {
   SCENE_TREE_ACTIONS,
   type ElementRawData,
   type MoveHierarchyRequest,
+  type EVENT_OPTIONS,
   type PropertyComponentRawData
 } from '@asyra/utils'
 import {
@@ -29,6 +30,8 @@ import {
   type PreparedMember
 } from '../geometry/prepare.js'
 import type { ModelProjection } from '../derived-state/model.js'
+import { MemberPropertyOwners } from '../domain/member-properties.js'
+import { readMemberSource } from './member-source.js'
 
 export function createMemberCommands(core: Core, model: ModelProjection) {
   const transaction = <T>(work: () => T) =>
@@ -65,14 +68,18 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
       throw new Error('Invalid member name')
     }
 
+    const fields = entries
+      .filter(([key]) => key !== 'name')
+      .map(([key]) => key as MemberPropertyField)
+    const source = readMemberSource(core, [elementId], fields).get(elementId)
     const values = Object.fromEntries(
       entries
         .filter(
           ([key, value]) =>
             key !== 'name' &&
-            value !== previous.member[key as MemberPropertyField] &&
+            value !== source?.[key as MemberPropertyField] &&
             JSON.stringify(value) !==
-              JSON.stringify(previous.member[key as MemberPropertyField])
+              JSON.stringify(source?.[key as MemberPropertyField])
         )
         .map(([key, value]) => [
           key,
@@ -86,7 +93,7 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
 
     let triangleDelta = 0
 
-    if ('geometry' in values || 'deformation' in values) {
+    if ('geometry' in values || 'scale' in values) {
       const member = Object.freeze({
         ...previous.member,
         ...values,
@@ -165,15 +172,30 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
 
     move(positions: ReadonlyMap<string, readonly [number, number, number]>) {
       assertUnlocked([...positions.keys()])
-      const updates = [...positions].map(([elementId, position]) => {
+      const source = readMemberSource(core, [...positions.keys()], ['position'])
+      const updates = [...positions].flatMap(([elementId, position]) => {
         const previous = model.rows.get(elementId)
 
         if (!previous) {
           throw new Error('Member is no longer available')
         }
 
-        return { elementId, values: { position: admitPosition(position) } }
+        const admitted = admitPosition(position)
+
+        if (
+          admitted.every(
+            (value, axis) => value === source.get(elementId)?.position[axis]
+          )
+        ) {
+          return []
+        }
+
+        return [{ elementId, values: { position: admitted } }]
       })
+
+      if (!updates.length) {
+        return
+      }
 
       transaction(() => {
         const result = core.updateElementProperties(updates, {
@@ -217,7 +239,9 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
 
       const identities = prepared.map(() => ({
         element: id(MemberKeys.component),
-        property: id(IDTypes.PROPS)
+        properties: Object.fromEntries(
+          memberPropertyFields.map((key) => [key, id(IDTypes.PROPS)])
+        ) as Record<MemberPropertyField, string>
       }))
       const workspace = parentId ?? core.getCurrentWorkspaceId()
 
@@ -234,13 +258,20 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
             parentId: workspace,
             visible: true,
             lock: false,
-            props: { [MemberKeys.slot]: identities[i].property }
+            props: Object.fromEntries(
+              memberPropertyFields.map((key) => [
+                MemberPropertyOwners[key].slot,
+                identities[i].properties[key]
+              ])
+            )
           })) as unknown as ElementRawData[],
-          admitted.map(({ name: _name, ...data }, i) => ({
-            id: identities[i].property,
-            type: MemberKeys.property,
-            ...data
-          })) as unknown as PropertyComponentRawData[],
+          admitted.flatMap((member, i) =>
+            memberPropertyFields.map((key) => ({
+              id: identities[i].properties[key],
+              type: MemberPropertyOwners[key].type,
+              [key]: member[key]
+            }))
+          ) as unknown as PropertyComponentRawData[],
           workspace,
           undefined,
           { sharedDelivery: 'immediate' }
@@ -250,11 +281,18 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
       return Object.freeze(identities.map((value) => value.element))
     },
 
-    edit(elementId: string, input: Partial<Member>): void {
-      commands.editMany([{ id: elementId, values: input }])
+    edit(
+      elementId: string,
+      input: Partial<Member>,
+      options?: EVENT_OPTIONS
+    ): void {
+      commands.editMany([{ id: elementId, values: input }], options)
     },
 
-    editMany(updates: readonly { id: string; values: Partial<Member> }[]) {
+    editMany(
+      updates: readonly { id: string; values: Partial<Member> }[],
+      options?: EVENT_OPTIONS
+    ) {
       const ids = updates.map(({ id }) => id)
 
       if (new Set(ids).size !== ids.length) {
@@ -271,9 +309,7 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
       }
 
       if (
-        prepared.some(
-          ({ values }) => 'geometry' in values || 'deformation' in values
-        )
+        prepared.some(({ values }) => 'geometry' in values || 'scale' in values)
       ) {
         assertModelSize(
           model.rows.size,
@@ -308,15 +344,16 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
 
         const result = core.updateElementProperties(
           properties,
-          editing
-            ? {
-                sharedDelivery: 'immediate',
-                history: {
-                  mode: 'replace-latest',
-                  key: 'model.fill-picker:value'
+          options ??
+            (editing
+              ? {
+                  sharedDelivery: 'immediate',
+                  history: {
+                    mode: 'replace-latest',
+                    key: 'model.fill-picker:value'
+                  }
                 }
-              }
-            : undefined
+              : undefined)
         )
 
         if (result.acceptedIds.length !== properties.length) {

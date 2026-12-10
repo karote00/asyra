@@ -7,6 +7,9 @@ import { createMemberCommands } from '../members.js'
 it('admits the combined triangle delta before any canonical batch write', () => {
   const write = vi.fn()
   const core = {
+    readElementPropertyTargets: (targets: unknown[]) =>
+      targets.map(() => ({ effective: { geometry: defaultMember.geometry } })),
+
     updateElementProperties: write,
     applyElementDataChanges: write
   } as unknown as Core

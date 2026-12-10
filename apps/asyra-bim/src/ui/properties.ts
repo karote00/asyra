@@ -2,14 +2,19 @@ import { ViewKeys } from '../init/view-keys.js'
 import type { InspectorValue } from '../derived-state/ui.js'
 import { bindPropertyInput } from './property-input.js'
 import { rotationDegrees, rotationFromDegrees } from '../domain/rotation.js'
-import { isIdentityDeformation } from '../geometry/affine.js'
-import { createResize, resizeMember } from '../domain/resize.js'
+import { isIdentityScale } from '../geometry/scale.js'
+import {
+  createResize,
+  resizeMember,
+  objectResizeFrame
+} from '../domain/resize.js'
 import type { Point } from '../geometry/solids.js'
 import { bindFillPicker } from './fill-picker.js'
-import { type Member } from '../domain/member.js'
+import { type Member, type MemberPropertyField } from '../domain/member.js'
 import type { ModelRuntime } from '../init/runtime.js'
+import { readMemberSource } from '../common-apis/member-source.js'
 
-/** Local text drafts; canonical values always come from the current projection. */
+/** Display evaluated values; explicit edits preserve untouched authored components. */
 export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   const fields = form.querySelector<HTMLElement>('#fields')
 
@@ -45,11 +50,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
         m,
         runtime.model.preparation.prepare(m).shape,
         m.position,
-        [
-          [1, 0, 0],
-          [0, 1, 0],
-          [0, 0, 1]
-        ]
+        objectResizeFrame(m)
       )
       dimensionSources.set(m, dimensionSource)
     }
@@ -78,7 +79,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
         changes &&
         !changes.has(property) &&
         !(
-          property === 'deformation' &&
+          property === 'scale' &&
           (changes.has('geometry') || changes.has('rotation'))
         )
       ) {
@@ -113,12 +114,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     const control = controls.get(input.name),
       member = current()
 
-    if (
-      !control ||
-      !member ||
-      !memberId ||
-      (input.placeholder !== 'Mixed' && value === control.read(member))
-    ) {
+    if (!control || !member || !memberId) {
       return true
     }
 
@@ -128,14 +124,24 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       }
 
       committing = true
+      const authored = readMemberSource(
+        runtime.core,
+        memberIds,
+        control.property === 'scale'
+          ? ['position', 'rotation', 'scale', 'geometry']
+          : [control.property as MemberPropertyField]
+      )
+
       runtime.actions.editMany(
         memberIds.map((id) => {
-          const current = runtime.model.rows.get(id)?.member
+          const presented = runtime.model.rows.get(id)?.member
+          const source = authored.get(id)
 
-          if (!current) {
+          if (!presented || !source) {
             throw new Error('Member is unavailable')
           }
 
+          const current = { ...presented, ...source }
           const next = control.write(current, value)
 
           return {
@@ -194,7 +200,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     const axisLabels: Partial<Record<keyof Member, string>> = {
       position: 'Position',
       rotation: 'Rotation',
-      deformation: 'Extent'
+      scale: 'Extent'
     }
     const control = bindPropertyInput(
       host,
@@ -216,9 +222,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     const release = runtime.ui.observeField(
       name,
       new Set<keyof Member>(
-        property === 'deformation'
-          ? ['deformation', 'geometry', 'rotation']
-          : [property]
+        property === 'scale' ? ['scale', 'geometry', 'rotation'] : [property]
       ),
       read,
       (value) => {
@@ -288,7 +292,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       !selectionChanged &&
       id === memberId &&
       kind ===
-        `${member.role}:${member.geometry.kind}:${isIdentityDeformation(member.deformation)}`
+        `${member.role}:${member.geometry.kind}:${isIdentityScale(member.scale) && member.geometry.kind !== 'affine-solid'}`
     ) {
       sync(member, changes)
 
@@ -298,7 +302,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     picker?.dispose()
     picker = undefined
     memberId = id
-    kind = `${member.role}:${member.geometry.kind}:${isIdentityDeformation(member.deformation)}`
+    kind = `${member.role}:${member.geometry.kind}:${isIdentityScale(member.scale) && member.geometry.kind !== 'affine-solid'}`
     controls.forEach((control) => control.dispose())
     fields.replaceChildren()
     controls.clear()
@@ -318,14 +322,21 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
         true
       )
     )
-    if (memberIds.length === 1 || !isIdentityDeformation(member.deformation)) {
+    if (
+      memberIds.length === 1 ||
+      !isIdentityScale(member.scale) ||
+      member.geometry.kind === 'affine-solid'
+    ) {
       section('Dimensions')
     }
 
-    if (!isIdentityDeformation(member.deformation)) {
+    if (
+      !isIdentityScale(member.scale) ||
+      member.geometry.kind === 'affine-solid'
+    ) {
       ;['X', 'Y', 'Z'].forEach((axis, index) =>
         field(
-          'deformation',
+          'scale',
           axis,
           `extent-${index}`,
           (m) => String(source(m).size[index]),
@@ -349,7 +360,8 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
       if (
         key === 'kind' ||
         memberIds.length > 1 ||
-        !isIdentityDeformation(member.deformation)
+        !isIdentityScale(member.scale) ||
+        member.geometry.kind === 'affine-solid'
       ) {
         continue
       }

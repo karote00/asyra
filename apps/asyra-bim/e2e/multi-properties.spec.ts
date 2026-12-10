@@ -129,7 +129,7 @@ test('multi-selection dimension fields reuse one derived envelope per member', a
     const ids = r.actions.add(
       Array.from({ length: 20 }, () => ({
         ...original,
-        deformation: [2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] as const
+        scale: [2, 1, 1] as const
       }))
     )
 

@@ -137,10 +137,14 @@ and updates the geometry criterion. It does not accept the remaining App flow.
 
 The next bounded checkpoint owns semantic validation and public Core schema
 registration in `apps/asyra-bim/src/init/schema.ts`.
-A member has one Scene Tree name; Props owns role, geometry, position, rotation
-and solid Fill in a single validated `data` field. Names are never duplicated in
-Props. The neutral persisted component and property identities are `model-member`
-and `model-member-data`; the slot is `memberData`. Document v2 migrates the prior local v1 numeric RGB format only at admission.
+A member has one Scene Tree name. Runtime Props registers six independent
+property instances: position, rotation, scale, geometry, solid Fill and
+role. Each relation aliases only its own semantic field and has its own schema;
+names are never duplicated in Props. The stored component and property
+identities remain `model-member` and `model-member-data`, with the `memberData`
+slot. That combined record exists only in the file codec, not in runtime
+registration or ordinary updates. Document v2 migrates the prior local v1
+numeric RGB format only at admission.
 
 The command route admits detached immutable input before entering a transaction.
 Malformed tuples, sparse arrays, extra geometry fields, invalid quaternions,
@@ -242,9 +246,28 @@ without rereading coordinate arrays. The permanent test instruments actual sourc
 coordinate reads; shape identity alone is insufficient evidence. Geometry identity
 ignores object field order and includes all semantic values. Full document refresh
 uses Core's child-ID enumeration once, not a full computed snapshot followed by
-another per-member read. Applied scene changes update the projection before the next command consumes it;
-registered property observers resolve owners and project computed values. Public
-commands do not flush presentation, and publications drive automatic storage only.
+another per-member read. Scene owns property-to-computed resolution. BIM consumes
+applied computed batches, including local computed-only updates, before the
+standard Render subscription consumes the same batch. It does not subscribe to
+raw Props to recreate a competing presentation route. Public commands do not
+flush presentation, and durable publications drive automatic storage only.
+
+BIM's retained model rows, shape preparation, bounds, picking, selection feedback
+and evaluated Inspector all follow computed presentation. Replacement changes
+supply their changed fields directly; a record patch reads only its affected
+computed fields. Coalesce an element's fields once per applied batch, preserve
+unrelated rows and shape receipts, and retire both computed and structural
+subscriptions with the runtime. Standard Render retains its existing scheduling
+for record patches; this integration does not replace that Framework contract.
+
+Authored edits compare against the requested canonical property targets, never
+the evaluated row. Drag sessions capture authored positions once at gesture
+start; movement writes only position. Inspector component edits preserve other
+authored components even when the display is animated. Duplication reads authored
+members. Computed-only frames do not publish durable changes, enter Undo history,
+or change saved files; reprojecting the current source restores the latest
+editor values rather than an initial cached snapshot. Permanent cases live in
+`e2e/computed-presentation.spec.ts` and projection/connection unit tests.
 
 The six permanent visual baselines cover both overviews, Taipei's spire and facade
 step, and Danjiang's mast and cable/deck detail. They use the real App, include its
@@ -524,10 +547,11 @@ passing through the actual picked surface point. The grabbed point must follow
 the pointer in screen pixels, including near-horizontal views and multi-selection.
 Creation freezes the current camera frame and its target-depth plane for the gesture.
 
-Document v6 registers position, rotation, geometry, affine deformation, Fill and role independently.
+Document v8 registers position, rotation, scale, geometry, Fill and role independently.
 Applied publications select each affected field through Core and retain all
-unaffected admitted values. Existing v1-v5 files migrate to identity deformation only at file admission,
-retaining semantic geometry, identifiers, hierarchy, colors and poses. Unknown or
+unaffected admitted values. Existing v1-v7 files migrate only at file admission,
+retaining world-space shape, identifiers, hierarchy, colors and authored geometry.
+General legacy shear remains fixed rest geometry rather than a second pose owner. Unknown or
 invalid values reject before load. Document publication identity and terminal
 transaction outcome jointly determine snapshot eligibility, regardless of their
 arrival order. Successful settlement captures once; cancellation discards the
@@ -677,10 +701,58 @@ these criteria. No new product feature is authorized by this research follow-up.
 
 ### Task 32 - Incremental 3D presentation and batching
 
-BIM retains one canonical identity and logical render handle per member. Its
-presentation queue coalesces affected fields by ID. The spatial strategy sends
-only those field values through the existing shared adapter; Three merges them
-against admitted state. Core, Factory, the shared adapter and 2D are unchanged.
+BIM retains one canonical identity and logical render handle per member. The
+standard Render Scene Tree owns projection and frame scheduling, as in Design;
+there is no App main-model presentation queue or custom main-model layer. A
+registered strategy receives only each changed key and its before/after values
+through the shared direct-property handoff. It translates them to sparse spatial
+engine fields. Initial creation/load alone supplies complete member data. Core,
+Factory and existing 2D behavior are unchanged.
+
+The runtime has six independent property owners, defined by one App registry:
+
+| Field | Owned value | Runtime relation |
+| --- | --- | --- |
+| position | Three-number position vector | memberPosition |
+| rotation | Rotation quaternion | memberRotation |
+| scale | Three independent signed scale factors | memberScale |
+| geometry | Parametric geometry definition | memberGeometry |
+| fill | Solid color and opacity | memberFill |
+| role | Semantic classification | memberRole |
+
+Every member has six distinct property instances; duplication creates independent
+owners. A changed field snapshots and projects only its owner. Unchanged fields
+produce no mutation, owner work, UI notification or Render update. Resize writes
+only position and scale when both change, retaining the grabbed world corner
+while the member origin moves. Native positive scale preserves the source mesh;
+negative signs derive retained mirror geometry with correct winding and normals.
+Curve precision uses conservative power-of-two amplification levels and only
+rebuilds when a level changes. Bounds and queries include the native scale. Parametric dimensions stay
+inside geometry, rather than introducing a second authoritative dimension value.
+Name, visibility, lock and hierarchy remain Scene Tree data; selection, camera
+and UI context retain their existing owners and do not write these properties.
+
+Framework sessions own drag updates, rollback and one Undo entry. All fields in
+a batch are admitted before mutation; an invalid field cannot leave other fields
+or members partly edited. UI subscriptions receive only their dependent changes,
+and Render receives the changed key, before value and after value, never a full
+member snapshot during an ordinary update.
+
+The App document codec joins/splits runtime owners only at save/load. Version-8
+files store scale rather than deformation, retaining IDs and property references.
+Version-1-to-7 admission absorbs representable affine poses into position,
+rotation and scale. Genuinely sheared rest shapes, or local offsets that cannot
+be absorbed within the position contract, remain explicit `affine-solid` geometry
+with preserved source parameters, fixed linear transform and offset. Ordinary
+resize creates no affine geometry or shear. Unknown fields and versions reject.
+The geometry
+owner preserves the stored property ID; generated runtime owner IDs are
+collision-safe and never enter the stored file. Save rejects missing, shared,
+misidentified, incorrectly typed or orphan owners and unexpected fields/relations.
+A complete durable snapshot at action commit is separate from in-gesture work.
+Permanent owner-isolation tests measure before that commit boundary and cover
+every field, resize, mixed edits, no-ops, invalid-input atomicity, duplication,
+deletion, Undo/Redo and reopening.
 
 The 3D composition enables optional opaque mesh batching. Equivalent output
 shares an engine-owned instance draw, while selection, editing, history and
@@ -697,3 +769,10 @@ compositor evidence distinguished from render-completion cadence. Compare
 automatic batching with individual rendering without changing source geometry.
 Passing these cases does not establish 40,000-member performance or resolve
 the separately open thin-line sampling problem.
+
+The 211-member drag gate delivers 120 distinct DOM pointer inputs as browser
+tasks, outside Render's animation-frame callback batch. Count 120 completed model
+frames and compositor presentations within 2,000.2 ms at the unchanged 1,824 by
+1,750 backing size and full Taipei scene. A one-member control detects input
+scheduling artifacts; it is not a substitute for the large-selection gate.
+Keep optional CPU sampling/phase diagnostics separate from acceptance timing.

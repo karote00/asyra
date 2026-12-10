@@ -44,11 +44,11 @@
         },
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "56f1be33e5a32cbdc322ccba82d5c5364fa819550ff0b1ff84cb9f01995b7503"
+          "sha256": "d54d6e4c58b20604388830d1974f72fe63505693c3cc8dfd6d891ff69bda9dce"
         },
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
-          "sha256": "52132532ebf9dbd4e3c35bce6d1a136adb895e0f2db1972a70d2c548392658c3"
+          "sha256": "4976df67bd28b1d5190727801f8601469eb0b6686c0b6c13685ae6ffe4160bd7"
         }
       ]
     },
@@ -118,17 +118,17 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "d21ab639acd37a5389597ab2c9c4bfeb3d12db8eb67bc353269ee5c6bd80f0dc"
+          "sha256": "5b3fd8c3f8469d15a8d01a5e5f11487ea43f6504a04a7ea7b236e8ec95e25468"
         }
       ]
     },
     {
       "id": "start/custom-composition",
-      "pageSha256": "25d917d4944667747ca0f6048aa0842ee3e98bfa1d8534f7074cad2ff23d5c95",
+      "pageSha256": "45c400a121651082a1e41958ecf69b040b1b05678c913960ec40e67c10ad9b29",
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
-          "sha256": "52132532ebf9dbd4e3c35bce6d1a136adb895e0f2db1972a70d2c548392658c3"
+          "sha256": "4976df67bd28b1d5190727801f8601469eb0b6686c0b6c13685ae6ffe4160bd7"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -158,7 +158,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/FRAMEWORK_ESSENTIALS.md",
-          "sha256": "56f1be33e5a32cbdc322ccba82d5c5364fa819550ff0b1ff84cb9f01995b7503"
+          "sha256": "d54d6e4c58b20604388830d1974f72fe63505693c3cc8dfd6d891ff69bda9dce"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -182,11 +182,11 @@
     },
     {
       "id": "learn/canonical-state",
-      "pageSha256": "c85a25e7c15df4a75f64794d0468e6d92050ef3b77f2f52083d3021121298012",
+      "pageSha256": "e204ffad01010674120a0101c12e58806fb3ece1d5bd733dd8fb64472b3b84b5",
       "sources": [
         {
           "path": "docs/ai/framework/ARCHITECTURE.md",
-          "sha256": "52132532ebf9dbd4e3c35bce6d1a136adb895e0f2db1972a70d2c548392658c3"
+          "sha256": "4976df67bd28b1d5190727801f8601469eb0b6686c0b6c13685ae6ffe4160bd7"
         },
         {
           "path": "docs/ai/framework/packages/system-context.md",
@@ -228,11 +228,11 @@
     },
     {
       "id": "learn/projection-registration-replacement",
-      "pageSha256": "1283cef149e402742780622fcb020d51509abf9499933597f90d8dbb60cee572",
+      "pageSha256": "25710686554620f64a26f05c9140565fad2495f2399e9c6c5673761ba81c15ee",
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "d135e1a19fedea3a83d4d88e06da4035caff2dd4839752d245bf876aa9ef6651"
+          "sha256": "39a829673f0a23c25274bd87a93080546874a2527e19fbc6b4fe96e7f4c904c2"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -280,7 +280,7 @@
         },
         {
           "path": "docs/ai/framework/packages/scene-tree.md",
-          "sha256": "35d9cd27dd041a88d9a0c7aed9226e3cd3a73d47b43fd6501cf888c69e3de0e5"
+          "sha256": "f6c76103489dc481fd1aabcbe90c011006d0e573dd2cd7ff81bb6538fc86edbd"
         }
       ]
     },
@@ -304,7 +304,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "d135e1a19fedea3a83d4d88e06da4035caff2dd4839752d245bf876aa9ef6651"
+          "sha256": "39a829673f0a23c25274bd87a93080546874a2527e19fbc6b4fe96e7f4c904c2"
         },
         {
           "path": "docs/ai/framework/packages/render-engine.md",
@@ -318,7 +318,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/scene-tree.md",
-          "sha256": "35d9cd27dd041a88d9a0c7aed9226e3cd3a73d47b43fd6501cf888c69e3de0e5"
+          "sha256": "f6c76103489dc481fd1aabcbe90c011006d0e573dd2cd7ff81bb6538fc86edbd"
         },
         {
           "path": "docs/ai/framework/packages/core.md",
@@ -630,7 +630,7 @@
         },
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "d21ab639acd37a5389597ab2c9c4bfeb3d12db8eb67bc353269ee5c6bd80f0dc"
+          "sha256": "5b3fd8c3f8469d15a8d01a5e5f11487ea43f6504a04a7ea7b236e8ec95e25468"
         },
         {
           "path": "docs/ai/framework/specs/preset-3d-foundation.md",
@@ -756,7 +756,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/preset.md",
-          "sha256": "d21ab639acd37a5389597ab2c9c4bfeb3d12db8eb67bc353269ee5c6bd80f0dc"
+          "sha256": "5b3fd8c3f8469d15a8d01a5e5f11487ea43f6504a04a7ea7b236e8ec95e25468"
         },
         {
           "path": "packages/preset/package.json",
@@ -798,7 +798,7 @@
       "sources": [
         {
           "path": "docs/ai/framework/packages/render.md",
-          "sha256": "d135e1a19fedea3a83d4d88e06da4035caff2dd4839752d245bf876aa9ef6651"
+          "sha256": "39a829673f0a23c25274bd87a93080546874a2527e19fbc6b4fe96e7f4c904c2"
         },
         {
           "path": "packages/render/package.json",
@@ -836,11 +836,11 @@
     },
     {
       "id": "reference/packages/scene-tree",
-      "pageSha256": "4f8bc35fd5435934068a2ed81aa578f788edb6d866b2495cf83ba852deb74231",
+      "pageSha256": "df054f56c5451d58709b0297d01ca3c805ba37838b2c1f430c5e5a599e672e1e",
       "sources": [
         {
           "path": "docs/ai/framework/packages/scene-tree.md",
-          "sha256": "35d9cd27dd041a88d9a0c7aed9226e3cd3a73d47b43fd6501cf888c69e3de0e5"
+          "sha256": "f6c76103489dc481fd1aabcbe90c011006d0e573dd2cd7ff81bb6538fc86edbd"
         },
         {
           "path": "packages/scene-tree/package.json",

@@ -3,6 +3,7 @@ import { runTransaction, type Core } from '@asyra/core'
 import { MemberKeys } from '../domain/member.js'
 import type { ModelProjection } from '../derived-state/model.js'
 import type { createMemberCommands } from './members.js'
+import { readAuthoredMembers } from './member-source.js'
 
 /** Hierarchy intent uses selected roots; geometry expansion never changes selection. */
 export function selectedRoots(model: ModelProjection, ids: readonly string[]) {
@@ -146,21 +147,22 @@ export function createHierarchyCommands(
 
       const clone = (ids: readonly string[], parent: string): string[] => {
         const leafIds = ids.filter((id) => !model.hierarchy.rows.get(id)?.group)
+        const authored = readAuthoredMembers(core, leafIds)
         const copies = members.add(
           leafIds.map((id) => {
-            const row = model.rows.get(id)
+            const member = authored.get(id)
 
-            if (!row) {
+            if (!member) {
               throw new Error('Member is unavailable')
             }
 
             return {
-              ...row.member,
-              name: `${row.member.name} - copy`,
+              ...member,
+              name: `${member.name} - copy`,
               position: [
-                row.member.position[0] + 2,
-                row.member.position[1],
-                row.member.position[2]
+                member.position[0] + 2,
+                member.position[1],
+                member.position[2]
               ] as const
             }
           }),

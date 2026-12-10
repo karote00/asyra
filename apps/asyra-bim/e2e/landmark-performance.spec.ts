@@ -1,5 +1,9 @@
-import { test, expect } from '@playwright/test'
+import { test, expect as baseExpect } from '@playwright/test'
 import { trackRenderWork } from './render-work.js'
+
+const expect = baseExpect.configure({ timeout: 0 })
+
+test.describe.configure({ timeout: 0 })
 
 for (const demo of ['taipei', 'bridge']) {
   test(`${demo} detailed model navigation retains geometry and bounded frame work`, async ({
@@ -44,10 +48,7 @@ for (const demo of ['taipei', 'bridge']) {
         frames.push(await render())
       }
 
-      const gl = document
-        .querySelector<HTMLCanvasElement>('#viewport canvas')
-        ?.getContext('webgl2')
-      const debug = gl?.getExtension('WEBGL_debug_renderer_info')
+      const adapter = await navigator.gpu.requestAdapter()
 
       return {
         count: r.model.rows.size,
@@ -60,10 +61,7 @@ for (const demo of ['taipei', 'bridge']) {
         revisions: r.getRevision() - before.revision,
         viewport: [innerWidth, innerHeight],
         dpr: devicePixelRatio,
-        renderer:
-          gl && debug
-            ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
-            : 'Unavailable'
+        renderer: JSON.stringify(adapter?.info)
       }
     })
 

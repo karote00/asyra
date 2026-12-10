@@ -1,6 +1,7 @@
 import { createColumn } from './member-input.js'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import type { ModelRuntime } from '../src/init/runtime'
+import type { CoreRawData } from '@asyra/utils'
 
 declare global {
   interface Window {
@@ -89,7 +90,10 @@ test('normal member editing, atomic history, invalid draft and saved reopen', as
   await page.locator('[name="geometry-height"]').fill('6.125')
   await page.keyboard.press('Enter')
   await expect(page.locator('#status')).toHaveText('Member updated')
-  expect((await state(page)).members[0].geometry.height).toBe(6.125)
+  expect((await state(page)).members[0].geometry).toHaveProperty(
+    'height',
+    6.125
+  )
   await page.click('#undo')
   await expect(page.locator('[name="geometry-height"]')).toHaveValue('3')
   await page.click('#redo')
@@ -100,7 +104,7 @@ test('normal member editing, atomic history, invalid draft and saved reopen', as
   await page.keyboard.press('Enter')
   await expect(page.locator('#status')).toContainText('Not applied')
   expect((await state(page)).members).toEqual(before.members)
-  await page.keyboard.press('Escape')
+  await page.locator('[name="geometry-height"]').press('Escape')
   await expect(page.locator('[name="geometry-height"]')).toHaveValue('6.125')
   await expect(page.locator('#saved')).toHaveText('Saved')
   await page.locator('#viewport').focus()
@@ -277,7 +281,13 @@ test('invalid files and quota errors preserve the live and saved documents', asy
   }
 
   const invalid = await page.evaluate(async () => {
-    const core = await window.modelStudio.core.save()
+    const codecPath = '/src/persistence/member-properties.ts'
+    const { toStoredMemberProperties } = await import(
+      /* @vite-ignore */ codecPath
+    )
+    const core: CoreRawData = toStoredMemberProperties(
+      await window.modelStudio.core.save()
+    )
     const property = Object.values(core.props).find(
       (v) => v.type === 'model-member-data'
     ) as unknown as { geometry: { height: number } }

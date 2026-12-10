@@ -93,6 +93,7 @@ __metadata:
     "@asyra/core": "workspace:*"
     "@asyra/design-system": "workspace:*"
     "@asyra/preset": "workspace:*"
+    "@asyra/reactive-events": "workspace:*"
     "@asyra/utils": "workspace:*"
     "@playwright/test": "npm:^1.62.1"
     "@tailwindcss/vite": "npm:^4.3.3"

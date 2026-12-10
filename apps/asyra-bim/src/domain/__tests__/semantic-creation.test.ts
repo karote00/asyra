@@ -24,13 +24,17 @@ describe('creation defaults and shared object-axis policy', () => {
       expect(seed.geometry).toEqual(tool.member.geometry)
       expect(restored.geometry).toEqual(tool.member.geometry)
       expect(restored.rotation).toEqual(tool.member.rotation)
-      expect(restored.deformation).toEqual(tool.member.deformation)
+      expect(restored.scale).toEqual(tool.member.scale)
       const first = resizeMember(source, [2, 5, 3])
 
       resizeMember(source, [-9, -3, 4])
       expect(resizeMember(source, [2, 5, 3])).toEqual(first)
-      expect(first.position).toEqual([3, 4, 5])
-      expect(first.deformation).not.toEqual(seed.deformation)
+      expect([
+        first.position[0] - 0.5 * first.scale[0],
+        first.position[1],
+        first.position[2] - 0.5 * first.scale[2]
+      ]).toEqual([3, 4, 5])
+      expect(first.scale).not.toEqual(seed.scale)
     })
   }
 })

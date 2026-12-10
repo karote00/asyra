@@ -1,5 +1,12 @@
 # Asyra Skill releases
 
+## 0.1.29 - Unreleased
+
+- Explain authored Props versus independently changeable computed presentation directly in the Skill, including why optional animation must preserve tool data.
+- Require presented geometry, bounds, picking and feedback to consume computed detail; raw metadata and authored-value controls retain their own source semantics.
+- Define a computed-only integration proof, Props-only negative control and current-base restoration without requiring an animation implementation.
+- Synchronize the architecture and public guides; packaging validation does not claim BIM runtime compliance or measured agent improvement.
+
 ## 0.1.28 - Unreleased
 
 - Select channel, derived UI, definition lifetime, narrow consumer, render-delta and computation proofs from actual product needs.

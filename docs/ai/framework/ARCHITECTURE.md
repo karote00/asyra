@@ -32,8 +32,13 @@ flowchart LR
   feature --> api[Common API]
   api --> state[Canonical state and transaction]
   restore[Validated load, replay or remote apply] --> state
-  state --> detail[Applied state changes and local computed detail]
-  detail --> projection[Owner-scoped read projections]
+  state --> resolve[Scene-owned property resolution]
+  resolve --> computed[Local computed presentation values]
+  module[Optional animation or presentation module] --> computed
+  computed --> detail[Computed field and record changes]
+  detail --> projection[Presentation-dependent read projections]
+  state --> structure[Raw metadata and structural changes]
+  structure --> projection
   projection --> render[Render stores and registered layers]
   projection --> ui[UI properties and consuming views]
   render --> scheduler[Render-owned frame scheduling]
@@ -48,6 +53,47 @@ every subsystem. Commands change authoritative state. Observers consume the
 actual state changes; Render knows what presentation changed, not which user
 operation happened or what product action should run next. Load, Undo/Redo and
 remote apply converge on the same projections without replaying product intent.
+
+### Authored state and computed presentation are separate boundaries
+
+Canonical Props preserve the editor's authored values. Local computed data
+contains the effective values presented now. Scene Tree normally resolves Props
+and their relations into computed values; optional animation or other local
+presentation modules can change computed values without changing those Props.
+An authored edit may change the base through its normal Feature/Core route;
+"base" does not mean an immutable copy of the file's initial values.
+
+This separation lets the same editor operate with or without an animation
+module. Presentation consumers cannot depend on a Props event accompanying each
+computed change. Render, displayed geometry, displayed bounds, picking and
+selection feedback consume relevant computed detail through the supported
+projection route. Raw names, hierarchy and other non-computed state retain their
+own owners. An Inspector editing authored values may intentionally show the
+base; distinguish it from controls reporting the currently presented value.
+Authored animation tracks or module settings may have their own canonical
+owners; evaluating a frame does not edit the tool's authored base.
+
+Module removal retires its callbacks and reprojects the current authored base
+through the existing owner. It must not write the last presented frame into
+Props or restore a stale startup snapshot. Multiple modules need an explicit
+composition and retirement policy; this boundary does not claim a released
+animation scheduler or a generic modifier stack already exists.
+
+Canonical property changes and local computed changes both preserve detail,
+but their sources are not interchangeable. Scene Tree owns property ancestry,
+relations and effective-value projection. App presentation code must not repeat
+that resolution from the global property change stream or infer presentation
+updates from the active tool. Computed-only changes produce no canonical Props
+write, document history entry, shared document publication or durable snapshot.
+These ownership rules apply equally to 2D and 3D.
+
+For an App that consumes computed presentation, verify a supported local computed
+update with unchanged Props: rendered output and relevant bounds/picking/feedback
+change, unrelated work stays absent, and saved authored values and Undo/Redo
+state remain unchanged. Reproject the current base and verify restoration. A
+Props-only subscriber must fail this oracle. A real animation module is not
+required for this test, and a canonical-edit-only test cannot prove this boundary.
+See [the consumer proof](../../public/start/custom-composition.md#prove-computed-only-presentation).
 
 | Concern | Authoritative owner | What the boundary preserves |
 | --- | --- | --- |

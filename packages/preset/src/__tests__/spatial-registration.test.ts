@@ -10,6 +10,27 @@ import {
   SPATIAL_MESH_SCHEMA
 } from '../spatial.js'
 import { readSpatialDescriptor } from '../spatial-contract.js'
+it('keeps raw scene visibility out of property projection', () => {
+  const dispose = registerSpatialMesh(core)
+
+  try {
+    const Constructor = core.getPropertyComponent(SPATIAL_MESH_PROPERTY)
+
+    if (!Constructor) {
+      throw new Error('Missing spatial property definition')
+    }
+
+    const property = new Constructor({
+      id: 'spatial-owner',
+      type: SPATIAL_MESH_PROPERTY
+    })
+
+    expect(property.getValue()).not.toHaveProperty('visible')
+    expect(property.save()).not.toHaveProperty('visible')
+  } finally {
+    dispose()
+  }
+})
 it('registers only on explicit request, rejects duplicate installation and cleans ordinary Core relations', () => {
   expect(core.getPropertySchema(SPATIAL_MESH_PROPERTY)).toBeUndefined()
   const dispose = registerSpatialMesh(core)
@@ -120,11 +141,10 @@ it('rejects invalid runtime property writes and restores defaults on invalid loa
     instance.load({
       id: 'spatial-prop',
       type: SPATIAL_MESH_PROPERTY,
-      descriptor: { invalid: true },
-      visible: 'invalid'
+      descriptor: { invalid: true }
     } as never)
     expect(instance.get('descriptor')).toEqual(before)
-    expect(instance.get('visible')).toBe(true)
+    expect(instance.getValue()).not.toHaveProperty('visible')
   } finally {
     cleanup()
   }

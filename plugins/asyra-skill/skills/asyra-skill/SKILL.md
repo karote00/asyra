@@ -168,7 +168,9 @@ supply package names or an architecture design you can establish yourself.
 4. Assign each concern to Framework mechanics, optional Preset defaults,
    App domain or backend policy. Reuse the existing owner and supported public
    API. For document-changing intent in an Asyra Core composition, follow the
-   Feature, App/Core API and intended transaction route. Views read canonical data; incomplete UI drafts remain local.
+   Feature, App/Core API and intended transaction route. Presented values come
+   from computed data; authored-value controls keep their explicit base semantics.
+   Incomplete UI drafts remain local.
    For the Asyra-owned slice, apply the whole-App boundaries below and consult
    the architecture guide for their rationale. Preserve an existing product's owner contracts; do not turn
    a feature request into an unrequested architecture migration.
@@ -179,8 +181,8 @@ supply package names or an architecture design you can establish yourself.
    a UI overview is insufficient. Define the supported interaction set and a
    representative workload with work-count, visual and durability evidence.
    Do not call a small demonstration a completed editor or a scale proof.
-   Follow the guide's [two change routes](references/docs/public/start/custom-composition.md#understand-the-two-change-routes): applied state/detail drives projections and
-   Render scheduling; completed publications drive durability. Render does not
+   Follow the guide's [two change routes](references/docs/public/start/custom-composition.md#understand-the-two-change-routes): computed detail drives presented values,
+   raw metadata/hierarchy retain their own route, and publications drive durability. Render does not
    dispatch product behavior. Do not copy artificial redraw counters from Starter
    or another App as a substitute for the required state binding. Existing rules
    do not prove the implementation followed them; verify the actual caller path.
@@ -255,8 +257,11 @@ Input / UI / automation
   -> registered Feature: intent, priority, interaction lifetime
   -> App common API: domain admission and the smallest canonical mutation
   -> Core facade -> Scene Tree / Props / Selection owners
-                       |-> applied detail -> dependent projections -> UI / Render
+                       |-> Scene property resolution -> local computed values
+                           -> computed detail -> presentation projections / Render
+                       |-> raw metadata / hierarchy -> their dependent projections
                        |-> document publication -> App durability / transport
+Optional animation / presentation module -> local computed values
 Undo / Redo -> Factory replay -> the same canonical change consumers
 ```
 
@@ -268,6 +273,41 @@ It does not directly modify a mesh, tree row or canvas to make the edit visible.
 Render consumes projected data and schedules frames; it must not know whether
 a change came from dragging, Inspector input, automation, load or Undo.
 This is why fixing only the pointer handler cannot repair a broken replay path.
+
+### Keep authored data and computed presentation separate
+
+Canonical Props hold values authored by editor tools. Local computed data holds
+the effective values presented now. Scene Tree resolves Props and relations into
+computed values; optional animation or presentation modules can change computed
+data alone. Their frames must not overwrite the authored base, enter document
+Undo or be persisted as tool data. This separation lets the same tool work with
+or without those modules, in both 2D and 3D.
+Authored tracks/settings may have their own canonical owners; evaluating a frame
+does not edit the tool's base.
+
+Render and derivatives of displayed state, including geometry, bounds, picking
+and selection feedback, consume computed field/record changes through the
+installed projection owner. A small raw Props payload is not a substitute:
+Props-only observers miss computed-only frames and App property-to-element
+translation duplicates Scene's resolution. Preserve detail without rereading a
+full element. Raw hierarchy/metadata and authored-value Inspectors retain their
+declared source; evaluated-value UI follows computed data.
+
+On module removal, retire its updates and reproject the current authored base.
+Do not write the last frame into Props or restore a stale startup snapshot.
+Multiple modules need an explicit composition/lifetime policy when implemented;
+do not invent or claim an existing animation scheduler. Check installed Core
+exports for the supported local computed update, patch and source reprojection
+APIs. A plain editor needs no animation feature to preserve this boundary.
+
+Before accepting an App-owned presentation integration, establish a permanent
+computed-only regression through the public API and normal consumers. With Props
+unchanged, change a supported computed field and verify displayed output and
+dependent interaction, bounded work, unchanged authored/save/history state, then
+restoration to the current base after an authored edit. A Props-only subscriber
+must fail that same oracle. Cover patches/no-ops used by the product and teardown;
+never manually refresh consumers to make the test pass. Reuse maintained SDK
+proof for an unchanged embed. See the [integration procedure](references/docs/public/start/custom-composition.md#prove-computed-only-presentation).
 
 ### Preserve the meaning and size of a change
 
@@ -292,8 +332,8 @@ and replay must obey the same field dependencies as ordinary edits.
 
 ### A projection is a maintained view, not another editable model
 
-Initialize a projection from admitted canonical state at load. Subsequently,
-consume affected fields/identities from the public observation path and retain
+Initialize a projection from its declared source at load; presented values use
+computed state. Subsequently, consume affected fields/identities from that source and retain
 unaffected values and object identities. In a custom composition, explicitly
 install the needed projection subscriptions: defining a component or property
 alone does not install every Preset behavior.
@@ -397,9 +437,10 @@ Make these decisions yourself from the request and installed composition:
 - **Narrow consumers:** separate hierarchy, row fields and selection. Pass/read
   only dependencies the control needs and retain unrelated identities. A selector
   that hides a whole-model scan is not sufficient.
-- **Render detail:** carry entity/owner/field patches to the projection; do not
-  rebuild a full element for a field edit. Include real dependent objects. Render
-  observes changed state independently of which gesture or replay produced it.
+- **Computed presentation:** carry computed entity/field patches to presented
+  geometry and dependent interaction; do not reconstruct them from Props or
+  rebuild a full element. Prove computed-only updates and current-base restoration
+  without changing authored/save/history state. Include real dependents.
 - **Computation:** establish producer, inputs, reuse lifetime, invalidation and
   release. Count original reads/builds, not just React renders or helper calls.
 

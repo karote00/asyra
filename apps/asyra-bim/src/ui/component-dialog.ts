@@ -31,7 +31,7 @@ export function bindComponentDialog(
       (f) => !f.sections || f.sections.includes(section)
     )
 
-    const submit = (event: FormEvent<HTMLFormElement>) => {
+    const submit = async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault()
       if (retired) {
         return
@@ -49,7 +49,7 @@ export function bindComponentDialog(
       )
 
       try {
-        runtime.actions.createComponent({ kind, values })
+        await runtime.actions.createComponent({ kind, values })
         close()
         runtime.status(`${definition.label} created`)
       } catch (cause) {

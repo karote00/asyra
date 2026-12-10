@@ -31,9 +31,17 @@ see the [complete data-driven contract](ARCHITECTURE.md#complete-data-driven-con
   external command source enters through a feature.
 - Features call framework APIs.
 - State changes are transaction-bounded.
-- Render/UI consume applied state and local computed detail as derived output;
-  committed document publications separately drive durability. Render owns frame
-  scheduling and does not interpret product actions.
+- Authored Props and local computed presentation are distinct. Scene resolves
+  Props into computed values; optional animation/presentation modules may update
+  computed values alone, preserving authored data. Module removal restores the
+  current base through projection, not by writing a presented frame into Props.
+- Render and presentation-dependent UI, bounds and picking consume computed
+  detail, including changes with no Props event. Raw metadata/hierarchy and
+  authored-value controls retain their own source semantics. Committed document
+  publications separately drive durability. Render owns frame scheduling and
+  does not interpret product actions. Verify computed-only updates and base
+  restoration without changing authored data, history or persistence; see
+  [the architecture rationale](ARCHITECTURE.md#authored-state-and-computed-presentation-are-separate-boundaries).
 - Load, undo/redo replay, and future remote synchronization are state-apply
   paths, not new product intents; they use migration/validation/apply contracts
   instead of inventing parallel feature decisions.

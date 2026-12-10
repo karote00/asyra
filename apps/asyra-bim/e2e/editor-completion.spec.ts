@@ -175,7 +175,7 @@ for (const interruption of [
           } else {
             const r = window.modelStudio
 
-            r.actions.load(savedDocument)
+            await r.actions.load(savedDocument)
           }
         },
         { kind: interruption, savedDocument }

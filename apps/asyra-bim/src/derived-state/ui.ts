@@ -1,6 +1,6 @@
 import type { Core } from '@asyra/core'
 import type { Member } from '../domain/member.js'
-import { isIdentityDeformation } from '../geometry/affine.js'
+import { isIdentityScale } from '../geometry/scale.js'
 import { ViewKeys } from '../init/view-keys.js'
 import type { HierarchyRow } from './hierarchy.js'
 import type { ModelProjection } from './model.js'
@@ -70,7 +70,7 @@ export class ModelUIProjection {
     this.core.setUIProperty(ViewKeys.inspectorLayout, {
       ids: [...this.selected.keys()],
       kind: member
-        ? `${member.role}:${member.geometry.kind}:${isIdentityDeformation(member.deformation)}`
+        ? `${member.role}:${member.geometry.kind}:${isIdentityScale(member.scale) && member.geometry.kind !== 'affine-solid'}`
         : ''
     })
   }
@@ -267,7 +267,7 @@ export class ModelUIProjection {
           (!!changed &&
             (changed.has('role') ||
               changed.has('geometry') ||
-              changed.has('deformation')))
+              changed.has('scale')))
         fill ||= !member || !!changed?.has('fill')
       }
     }

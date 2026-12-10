@@ -20,7 +20,7 @@ for (const view of ['perspective', 'front', 'bottom'] as const) {
 
         r.actions.orbit(0.32, view === 'front' ? 0.001 : 0.14)
       })
-      r.actions.setTool('select')
+      await r.actions.setTool('select')
       const row = [...r.model.rows.values()][0]
       const center = row.bounds.min.map(
         (v, i) => (v + row.bounds.max[i]) / 2

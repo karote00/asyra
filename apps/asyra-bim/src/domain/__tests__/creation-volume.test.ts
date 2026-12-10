@@ -37,9 +37,9 @@ it('resolves all three object dimensions from an oblique pointer displacement', 
   expect(result.extents).toEqual([4, 2, -6])
   const member = resizeMember(input, result.extents)
 
-  expect(member.deformation[0]).toBe(8)
-  expect(member.deformation[5]).toBeCloseTo(2 / 3)
-  expect(member.deformation[10]).toBe(-12)
+  expect(member.scale[0]).toBe(8)
+  expect(member.scale[1]).toBeCloseTo(2 / 3)
+  expect(member.scale[2]).toBe(-12)
 })
 
 it('retains a face-view default depth away from the camera instead of a 0.1 sheet', () => {
@@ -67,5 +67,11 @@ it('retains a sign through the zero dead zone without moving the source anchor',
   ])
 
   expect(zero.extents).toEqual([-0.001, 0.001, -0.001])
-  expect(resizeMember(input, zero.extents).position).toEqual(input.anchor)
+  const resized = resizeMember(input, zero.extents)
+
+  expect([
+    -0.25 * resized.scale[0] + resized.position[0],
+    resized.position[1],
+    -0.25 * resized.scale[2] + resized.position[2]
+  ]).toEqual(input.anchor)
 })

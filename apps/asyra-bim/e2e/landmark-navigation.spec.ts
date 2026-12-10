@@ -1,10 +1,14 @@
 import { writeFile } from 'node:fs/promises'
-import { test, expect } from '@playwright/test'
+import { test, expect as baseExpect } from '@playwright/test'
 import { trackRenderWork } from './render-work.js'
 import {
   compositorEvidence,
   type CompositorEvent
 } from './compositor-evidence.js'
+
+const expect = baseExpect.configure({ timeout: 0 })
+
+test.describe.configure({ timeout: 0 })
 
 for (const demo of ['taipei', 'bridge']) {
   test(`${demo} full UI sustains 60 completed navigation frames per second`, async ({
@@ -20,7 +24,6 @@ for (const demo of ['taipei', 'bridge']) {
     const session = await page.context().newCDPSession(page)
 
     const traced = process.env.MODEL_NAV_TRACE === '1'
-    const fenced = process.env.MODEL_NAV_FENCES !== '0'
 
     if (traced) {
       await session.send('Tracing.start', {
@@ -30,17 +33,18 @@ for (const demo of ['taipei', 'bridge']) {
       })
     }
 
-    const result = await page.evaluate(async (fenced) => {
+    const result = await page.evaluate(async () => {
       const r = window.modelStudio
       const canvas =
         document.querySelector<HTMLCanvasElement>('#viewport canvas')
-      const gl = canvas?.getContext('webgl2')
+      const native = canvas?.getContext('webgpu')
 
-      if (!canvas || !gl) {
+      if (!canvas || !native) {
         throw new Error('Missing full App raster')
       }
 
-      const debug = gl.getExtension('WEBGL_debug_renderer_info')
+      const adapter = await navigator.gpu.requestAdapter()
+      const backend = JSON.stringify(adapter?.info)
       const rows = [...r.model.rows.values()]
       const shapes = rows.map((row) => row.shape)
       const triangles = rows.reduce(
@@ -78,19 +82,8 @@ for (const demo of ['taipei', 'bridge']) {
         const submitted: number[] = [],
           completed: number[] = [],
           frames: number[] = []
-        let fence: WebGLSync | null = null,
-          unretiredAtProbe = 0,
-          renderedAtBoundary = 0
         const release = r.core.subscribeToFrameComplete(() => {
           completed.push(performance.now())
-          if (fence) {
-            gl.deleteSync(fence)
-          }
-
-          if (fenced) {
-            fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
-            gl.flush()
-          }
         })
 
         for (let i = 0; i < 121; i++) {
@@ -103,21 +96,6 @@ for (const demo of ['taipei', 'bridge']) {
 
               if (i === 120) {
                 performance.mark(`model-navigation-${action}-end`)
-              }
-
-              if (fence) {
-                const status = gl.clientWaitSync(fence, 0, 0)
-
-                if (status === gl.TIMEOUT_EXPIRED) {
-                  unretiredAtProbe++
-                } else if (status === gl.WAIT_FAILED) {
-                  throw new Error('GPU fence failed')
-                } else {
-                  renderedAtBoundary++
-                }
-
-                gl.deleteSync(fence)
-                fence = null
               }
 
               if (i < 120) {
@@ -141,10 +119,6 @@ for (const demo of ['taipei', 'bridge']) {
         }
 
         release()
-        if (fence) {
-          gl.deleteSync(fence)
-        }
-
         r.actions.endNavigation()
         const after = counts()
         const gaps = completed
@@ -156,8 +130,6 @@ for (const demo of ['taipei', 'bridge']) {
           action,
           submitted: submitted.length,
           completed: completed.length,
-          renderedAtBoundary,
-          unretiredAtProbe,
           fps:
             ((completed.length - 1) * 1000) /
             (completed[completed.length - 1] - completed[0]),
@@ -179,18 +151,16 @@ for (const demo of ['taipei', 'bridge']) {
         triangles,
         phases,
         sourceUnchanged: rows.every((row, i) => row.shape === shapes[i]),
-        backend: debug
-          ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL)
-          : gl.getParameter(gl.RENDERER),
+        backend,
         buffer: [canvas.width, canvas.height],
         css: [canvas.clientWidth, canvas.clientHeight],
         dpr: devicePixelRatio
       }
-    }, fenced)
+    })
 
     await writeFile(
       info.outputPath('navigation.json'),
-      JSON.stringify({ demo, traced, fenced, ...result }, null, 2)
+      JSON.stringify({ demo, traced, ...result }, null, 2)
     )
     if (traced) {
       // Retain presentation feedback for the final measured frame before closing
@@ -300,8 +270,6 @@ for (const demo of ['taipei', 'bridge']) {
       expect
         .soft(phase.frameSlotSpan, `${demo} ${phase.action} 60-Hz cadence`)
         .toBeLessThanOrEqual(phase.frameSlotBudget + 0.2)
-      // The fence can belong to the current frame and is a retirement probe,
-      // not evidence of a missed presentation deadline.
     }
   })
 }

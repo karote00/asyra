@@ -1,9 +1,6 @@
+import { admitDeformation, linearAffine } from '../geometry/affine.js'
 import { admitISection, type ISection } from '../geometry/i-section.js'
-import {
-  IdentityDeformation,
-  admitDeformation,
-  type Affine
-} from '../geometry/affine.js'
+import { IdentityScale, admitScale, type Scale } from '../geometry/scale.js'
 import {
   profileResolution,
   type ProfileLoft
@@ -21,14 +18,15 @@ import { loftResolution, type EllipticLoft } from '../geometry/loft.js'
 export const MemberKeys = Object.freeze({
   component: 'model-member',
   group: 'model-group',
-  property: 'model-member-data',
-  slot: 'memberData',
+  storedProperty: 'model-member-data',
+  storedSlot: 'memberData',
   feature: 'model-member-commands',
-  version: '7.0.0',
+  gesture: 'model-member-drag',
+  version: '8.0.0',
   storage: 'building-model.document.v1'
 })
 
-export type Geometry =
+export type PrimitiveGeometry =
   | ({ readonly kind: 'i-section' } & ISection)
   | {
       readonly kind: 'notched-prism'
@@ -81,8 +79,16 @@ export type Geometry =
     }
   | ({ readonly kind: 'loft' } & EllipticLoft)
   | ({ readonly kind: 'profile-loft' } & ProfileLoft)
+export type Geometry =
+  | PrimitiveGeometry
+  | {
+      readonly kind: 'affine-solid'
+      readonly source: PrimitiveGeometry
+      readonly linear: readonly number[]
+      readonly offset: readonly [number, number, number]
+    }
 export interface MemberData {
-  readonly deformation: Affine
+  readonly scale: Scale
   readonly role: string
   readonly geometry: Geometry
   readonly position: readonly [number, number, number]
@@ -115,6 +121,15 @@ export function admitGeometry(value: unknown): Geometry {
   }
 
   switch (value.kind) {
+    case 'affine-solid':
+      fields(value, ['kind', 'source', 'linear', 'offset'])
+      if (!record(value.source) || value.source.kind === 'affine-solid') {
+        throw new Error('Invalid affine solid source')
+      }
+
+      admitGeometry(value.source)
+      admitDeformation(linearAffine(value.linear, value.offset))
+      break
     case 'i-section':
       fields(value, ['kind', 'width', 'depth', 'height', 'web', 'flange'])
       admitISection(value as unknown as ISection)
@@ -253,7 +268,7 @@ export function admitMember(value: unknown): Member {
     'position',
     'rotation',
     'fill',
-    'deformation'
+    'scale'
   ])
   if (
     typeof value.name !== 'string' ||
@@ -281,12 +296,12 @@ export function admitMember(value: unknown): Member {
     rotation,
     geometry,
     fill,
-    deformation: admitDeformation(value.deformation)
+    scale: admitScale(value.scale)
   }) as unknown as Member
 }
 
 export const defaultMember: Member = admitMember({
-  deformation: IdentityDeformation,
+  scale: IdentityScale,
   name: 'Column',
   role: 'column',
   geometry: {
@@ -308,14 +323,7 @@ export function admitMemberData(value: unknown): MemberData {
     throw new Error('Expected member data')
   }
 
-  fields(value, [
-    'role',
-    'geometry',
-    'position',
-    'rotation',
-    'fill',
-    'deformation'
-  ])
+  fields(value, ['role', 'geometry', 'position', 'rotation', 'fill', 'scale'])
   const { name: _name, ...data } = admitMember({ ...value, name: 'Member' })
 
   return Object.freeze(data)
@@ -340,7 +348,7 @@ export const memberPropertyFields = [
   'geometry',
   'position',
   'rotation',
-  'deformation',
+  'scale',
   'fill'
 ] as const
 
@@ -372,14 +380,14 @@ export const memberPropertyAdmission = {
   geometry: admitGeometry,
   position: admitPosition,
   rotation: admitRotation,
-  deformation: admitDeformation,
+  scale: admitScale,
   fill: admitFill
 } as const
 
 /** Canonical field dependencies shared by projection and spatial publication. */
 export const MemberBoundsFields = [
   'geometry',
-  'deformation',
+  'scale',
   'position',
   'rotation'
 ] as const

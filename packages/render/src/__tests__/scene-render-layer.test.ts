@@ -11,6 +11,55 @@ afterEach(() => {
 })
 
 describe('scene RenderLayer hierarchy projection', () => {
+  it('dispatches declared direct fields without a snapshot and preserves built-in updates', () => {
+    const updateProperty = vi.fn()
+    const strategy = Object.assign(vi.fn(), {
+      directPropertyKeys: ['position', 'rotation'],
+      updateProperty
+    })
+
+    renderStrategyRegistry.register(NESTED_TEST_TYPE, strategy)
+    const layer = new RenderLayer()
+
+    layer.switchWorkspace({ label: 'workspace', x: 0, y: 0 })
+    const element = layer.addElement({
+      id: 'direct-member',
+      type: NESTED_TEST_TYPE,
+      parentId: 'workspace',
+      name: 'Direct member',
+      visible: true,
+      lock: false,
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+      rotation: 0
+    } as RenderElementData)
+
+    if (!element) {
+      throw new Error('Missing registered render element')
+    }
+
+    strategy.mockClear()
+    layer.updateElement('direct-member', 'position', [0, 0, 0], [2, 3, 4])
+    layer.updateElement('direct-member', 'rotation', [0, 0, 0, 1], [0, 1, 0, 0])
+    expect(updateProperty.mock.calls).toEqual([
+      [element, 'position', [0, 0, 0], [2, 3, 4]],
+      [element, 'rotation', [0, 0, 0, 1], [0, 1, 0, 0]]
+    ])
+    expect(strategy).not.toHaveBeenCalled()
+    layer.updateElement('direct-member', 'x', 0, 5)
+    layer.updateElement('direct-member', 'visible', true, false)
+    expect(element.x).toBe(5)
+    expect(element.visible).toBe(false)
+    expect(updateProperty).toHaveBeenCalledTimes(2)
+
+    renderStrategyRegistry.unregister(NESTED_TEST_TYPE)
+    layer.updateElement('direct-member', 'rotation', 0, 0.5)
+    expect(element.rotation).toBe(0.5)
+    expect(updateProperty).toHaveBeenCalledTimes(2)
+  })
+
   it('places a nested element before invoking its render strategy', () => {
     const observedParentLabels: (string | null)[] = []
 

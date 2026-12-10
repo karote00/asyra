@@ -1,5 +1,6 @@
 import {
   SpatialFields,
+  SpatialFieldKeys,
   spatialFieldProperties,
   type SpatialField
 } from './field-properties.js'
@@ -46,20 +47,13 @@ export const SPATIAL_MESH_SCHEMA: PropertySchema = {
           return false
         }
       }
-    },
-    {
-      key: 'visible',
-      kind: 'boolean',
-      defaultValue: true,
-
-      validate: (value) => typeof value === 'boolean'
     }
   ]
 }
 export const SPATIAL_MESH_PROPERTY_DEFINITION: PropertyComponentDefinition = {
   type: SPATIAL_MESH_PROPERTY,
   registration: SPATIAL_MODEL_REGISTRATION,
-  defaults: { descriptor, visible: true }
+  defaults: { descriptor }
 }
 export const SPATIAL_MESH_COMPONENT_DEFINITION: ComponentDefinition = {
   type: SPATIAL_MESH_COMPONENT,
@@ -70,14 +64,31 @@ export const SPATIAL_MESH_COMPONENT_DEFINITION: ComponentDefinition = {
     {
       name: 'spatial',
       type: SPATIAL_MESH_PROPERTY,
-      alias: ['descriptor', 'visible']
+      alias: ['descriptor']
     }
   ]
 }
-const meshes = new WeakMap<
-  object,
-  { mesh: RenderMesh; descriptor: SpatialMesh }
->()
+const meshes = new WeakMap<object, RenderMesh>()
+
+/** A retained mesh accepts only the supplied fields; no descriptor snapshot is assembled. */
+export function updateSpatialMesh(
+  graphic: RenderGraphics,
+  changes: Partial<SpatialMesh>
+): void {
+  const mesh = meshes.get(graphic)
+
+  if (!mesh) {
+    throw new Error('Spatial mesh must be initialized before field updates')
+  }
+
+  const fields = SpatialFields.filter((field) =>
+    Object.prototype.hasOwnProperty.call(changes, field)
+  )
+
+  if (fields.length) {
+    mesh.update(spatialFieldProperties(changes as SpatialMesh, fields))
+  }
+}
 
 export const presentSpatialMesh = (
   graphic: RenderGraphics,
@@ -94,27 +105,24 @@ export const presentSpatialMesh = (
     throw new Error('Invalid spatial mesh model')
   }
 
-  let state = meshes.get(graphic)
+  const state = meshes.get(graphic)
 
   if (!state) {
     const mesh = new RenderMesh(spatialFieldProperties(accepted))
 
     mesh.projectionIdentity = { visualId: data.id, elementId: data.id }
     graphic.addChild(mesh)
-    state = { mesh, descriptor: accepted }
-    meshes.set(graphic, state)
-  } else if (state.descriptor !== accepted) {
-    const before = state.descriptor as unknown as Record<string, unknown>
+    meshes.set(graphic, mesh)
+  } else {
+    const before = state.getEngineProperties()
     const after = accepted as unknown as Record<string, unknown>
     const fields = (data.changedFields ?? SpatialFields).filter(
-      (field) => before[field] !== after[field]
+      (field) => before[SpatialFieldKeys[field]] !== after[field]
     )
 
     if (fields.length) {
-      state.mesh.update(spatialFieldProperties(accepted, fields))
+      state.update(spatialFieldProperties(accepted, fields))
     }
-
-    state.descriptor = accepted
   }
 
   graphic.visible = data.visible
@@ -127,5 +135,18 @@ export const SPATIAL_MESH_RENDER_STRATEGY: EngineNeutralRenderStrategy<{
 }> = presentSpatialMesh
 
 Object.assign(SPATIAL_MESH_RENDER_STRATEGY, {
-  directPropertyKeys: ['descriptor', 'visible']
+  directPropertyKeys: ['descriptor'],
+
+  updateProperty: (
+    graphic: RenderGraphics,
+    _key: string,
+    _before: unknown,
+    after: unknown
+  ) => {
+    presentSpatialMesh(graphic, {
+      id: graphic.label,
+      descriptor: after as SpatialMesh,
+      visible: graphic.visible
+    })
+  }
 })

@@ -34,12 +34,16 @@ to decide whether and where this composition is appropriate.
 
 ```text
 Product intent -> Feature -> App API -> canonical owner transaction
-                                      |-> local projections -> UI / Render
+                                      |-> Scene property resolution
+                                          -> local computed values
+                                             -> computed detail -> presentation
                                       |-> document SharedPublication
                                           -> App persistence / transport queue
                                           -> acknowledgement / recovery
 
-Load / accepted remote change -> validation / canonical apply -> projections
+Optional animation/presentation module -> local computed values
+Raw metadata / hierarchy changes -> their own dependent projections
+Load / accepted remote change -> validation / canonical apply -> the same paths
 Undo / Redo -> owner replay -> ordinary projection and publication paths
 ```
 
@@ -52,7 +56,7 @@ Assign each boundary before writing UI:
 | Action grouping       | Existing transaction/session boundary; one completed action owns its intended Undo entry.                     |
 | Changed document data | Factory publication exposed through Core; do not inspect private History or diff snapshots.                   |
 | Storage and network   | One App document-session owner; ordered delivery, acknowledgement, retry and recovery.                        |
-| UI and rendering      | Read projections scoped to relevant fields/entities; transient camera and input text stay local.              |
+| UI and rendering      | Computed detail for presented values; raw metadata/hierarchy and authored-value controls retain their source. |
 | Expensive computation | One producer with explicit semantic inputs, output lifetime and invalidation.                                 |
 | Replacement           | App lifecycle coordinates public Core teardown and a fresh runtime; old work cannot write into the successor. |
 
@@ -73,6 +77,49 @@ reads or preparation. Consume owner-issued prepared artifacts through their
 declared apply boundary instead of rebuilding them per element or consumer.
 Keep all-or-nothing admission and real rollback; bulk performance cannot justify
 applying an invalid prefix.
+
+## Keep authored data separate from computed presentation
+
+Canonical Props are the values authored by editor tools. Local computed data is
+the effective state presented now. Scene Tree normally resolves property values
+and relations into computed values. Animation or another optional presentation
+module can change computed data alone, leaving the authored base intact. The
+base may still change through ordinary editor commands; it is not a frozen copy
+of the initially loaded file.
+
+This is why computed changes are a required observation boundary for presented
+element values. A Props-only observer misses an animation frame with no source
+edit. Reconstructing element values from raw property changes repeats Scene's
+relation/effective-value work and creates a second ordering dependency. Keep
+that resolution in Framework and consume its computed field/record detail.
+Computed detail is still incremental; consuming it does not require a full
+element read, full-scene snapshot or unconditional geometry rebuild.
+
+Render and presentation-dependent geometry, bounds, picking and selection
+feedback must agree on the current computed state. Otherwise an object can move
+on screen while its hit target or selection box stays at the authored location.
+Raw names, hierarchy and non-computed state keep their own observation route.
+An Inspector that edits authored values may intentionally display the base;
+declare that meaning rather than silently mixing it with evaluated values.
+
+Use the selected Preset's computed projection bindings and the installed Core
+public APIs. Current source exposes `updateLocalComputedData(...)`,
+`patchLocalComputedData(...)` and
+`projectLocalComputedDataFromPropertyIds(...)`; check installed exports before
+using them. Computed writes stay local and produce no canonical property write,
+document history entry or shared document publication. Persist authored data,
+not the transient presented frame.
+Authoring animation tracks or module settings may use their own canonical
+owners and normal history; evaluating a frame is a separate local operation.
+
+When a module is removed, retire its updates and restore affected computed
+fields from the current canonical base through the supported projection owner.
+Do not copy the last frame into Props or restore an obsolete startup value.
+Multiple modules require an explicit ordering and retirement policy at their
+composition owner. These are integration requirements, not a claim that a
+complete animation scheduler or generic modifier stack is already available.
+The same boundary applies to 2D and 3D. A plain editor needs no animation UI or
+timer, but its presentation consumers must preserve this extension boundary.
 
 ## Let transactions define completed actions
 
@@ -188,6 +235,9 @@ Preset's applied scene/computed event subscribers preserve IDs, owners, changed
 fields and record patches into Render stores. UI subscribers use their own
 relevant fields. Committed document publications feed persistence/transport.
 These routes share authoritative state; they are not interchangeable events.
+Computed-only module updates enter the local presentation route without a
+canonical change or durable publication. For presented element fields, observing
+small Props payloads is not a substitute for observing computed detail.
 
 Render observes presentation state, applies meaningful deltas to retained objects,
 marks the affected work dirty and owns frame scheduling. It does not need to know
@@ -677,6 +727,7 @@ reuse must never hide stale output. Retire cached resources with their owner.
 | Definition replacement | Allowed composition, retired old sources and new binding | Updating a normal value by redefining, or retaining the old subject |
 | Large list/field UI | Stable unrelated snapshots plus bounded upstream work and narrow notifications | Whole-document scan hidden behind a selector or memo wrapper |
 | Incremental Render | Correct dependent output and changed-field payload/work | Full-element geometry payload for a position-only change |
+| Computed presentation | Computed-only updates change output and dependent interaction while authored data/history stay unchanged; restore the current base | A consumer listens only to Props, writes presentation back to Props, or restores a stale base |
 | Reused preparation | Correct results before/after relevant invalidation and release | Faster output obtained by failing to invalidate a changed shape |
 
 Choose counts from the real dependency graph, not fixed universal numbers. State
@@ -689,7 +740,39 @@ In a consumer project, keep these assertions in its existing test runner. Bind
 its own gestures/commands to the same proof; do not mandate Design's shortcuts.
 Test both correct and output-correct-but-expensive implementations to establish
 that the oracle detects the problem. A simple static UI may need only its normal
-functional/lifecycle tests, not all six families or a new diagnostic subsystem.
+functional/lifecycle tests, not every family or a new diagnostic subsystem.
+
+### Prove computed-only presentation
+
+For an App that owns consumers of computed element values, add a permanent
+integration case through the installed public API and normal subscriptions:
+
+1. Create an admitted element and an unrelated sibling. Record authored values,
+   saved document content, document publication count and available history
+   state using the product's supported observations.
+2. Change only a supported computed field through the local computed API. Do
+   not invoke the edit Feature, change Props, manually refresh App projections
+   or call the render engine. Exercise record patches when the consumer uses
+   them, and verify no-op updates through the same supported route.
+3. Verify visible output and the relevant bounds, picking, selection feedback
+   and evaluated-value UI follow that change. Authored-value controls retain
+   their declared base semantics. Unrelated rows/shapes stay unchanged; measure
+   work at the producer and downstream consumers.
+4. Verify authored Props and saved document values are unchanged, no document
+   publication or history entry was added, and the pre-existing Undo/Redo path
+   still behaves correctly. A computed update is not an editor command.
+5. After a supported authored edit, retire the simulated module and reproject
+   the current base. Verify restoration to the edited base, not the initial
+   value, and that retired callbacks cannot overwrite it. Verify a real
+   module's ordering/lifetime only when that module belongs to the product.
+
+Use a Props-only subscription as a negative control: the same observable test
+must fail when a relevant presentation consumer misses computed-only changes.
+This detects the architectural error without implementing animation. Keep the
+case in the consuming App's normal test entrypoint. A generic helper test or
+passing canonical-edit/Undo tests cannot establish the full consumer handoff.
+For an unchanged embedded SDK, use its maintained proof instead of building a
+parallel App projection or adding an animation feature to satisfy this guide.
 The maintained executable excerpts test consumer algorithms, not Framework APIs;
 actual installed-package integration and independent agent effectiveness remain
 separate evidence.

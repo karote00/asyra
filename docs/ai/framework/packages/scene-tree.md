@@ -47,6 +47,23 @@ projections, not canonical persistence or collaboration records.
 
 ### Canonical Source and Local Computed Projection
 
+Computed data is the independently changeable presentation boundary, not merely
+a cache that Apps may bypass by observing Props. Canonical Props retain authored
+tool values; Scene resolves them into effective element values. An optional
+animation module can instead update computed position or other presentation
+fields while preserving the authored base. Removing that module restores the
+current base through projection, so the same tool remains usable without it.
+This is equally necessary for 2D and 3D consumers.
+
+Render and App derivatives of the displayed state, including geometry, bounds,
+picking and selection feedback, observe relevant computed changes. An App must
+not reconstruct this stream from raw property events or require a simultaneous
+canonical change. Authored-value inspectors and raw hierarchy/metadata consumers
+retain their declared source. A computed-only integration test must update the
+displayed state while leaving Props, saved authored data and document history
+unchanged, then restore the current base. This contract reserves module
+composition; it does not assert a complete animation module is implemented.
+
 - Local property actions, remote property application, Undo, Redo, and load
   establish canonical Props values first. Element setup snapshots those values;
   later `UPDATE_PROPERTY` evidence is projected through one Scene-owned ordinary

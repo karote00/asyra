@@ -97,6 +97,15 @@ it('retains admitted shape receipts so downstream pose projections do not reread
 
   expect(coordinateReads).toBe(0)
   expect(descriptor.kind === 'mesh' && descriptor.shape).toBe(receipt.shape)
+  for (let i = 1; i <= 20; i++) {
+    expect(
+      owner.prepare({ ...defaultMember, scale: [1 + i / 10, 2, 3] }, receipt)
+        .shape
+    ).toBe(receipt.shape)
+  }
+
+  expect(coordinateReads).toBe(0)
+  expect(owner.builds).toBe(1)
 })
 
 it('prepares identical members once while preserving exact geometry', () => {

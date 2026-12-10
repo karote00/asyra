@@ -1,4 +1,9 @@
+import { migrateLegacyTransform } from './legacy-transform.js'
 import { IdentityDeformation } from '../geometry/affine.js'
+import {
+  toRuntimeMemberProperties,
+  toStoredMemberProperties
+} from './member-properties.js'
 import { solidFill } from '../domain/fill.js'
 import type { Core } from '@asyra/core'
 import type { CoreRawData } from '@asyra/utils'
@@ -21,13 +26,20 @@ const record = (v: unknown): v is Record<string, unknown> =>
 
 /** Compact detached publication snapshots without changing canonical member data. */
 export function serializeDocument(core: CoreRawData): string {
+  return serializeStoredDocument(toStoredMemberProperties(core))
+}
+
+export function serializeStoredDocument(core: CoreRawData): string {
   const geometryTable: unknown[] = []
   const indices = new Map<string, number>()
   const props = Object.fromEntries(
     Object.entries(core.props ?? {}).map(([id, raw]) => {
       const property = raw as unknown as Record<string, unknown>
 
-      if (property.type !== MemberKeys.property || !record(property.geometry)) {
+      if (
+        property.type !== MemberKeys.storedProperty ||
+        !record(property.geometry)
+      ) {
         return [id, raw]
       }
 
@@ -68,6 +80,7 @@ export function admitDocument(
     !record(envelope) ||
     ![
       MemberKeys.version,
+      '7.0.0',
       '6.0.0',
       '5.0.0',
       '4.0.0',
@@ -100,6 +113,7 @@ export function admitDocument(
 
   if (
     envelope.version !== MemberKeys.version &&
+    envelope.version !== '7.0.0' &&
     envelope.version !== '6.0.0' &&
     envelope.version !== '5.0.0'
   ) {
@@ -128,7 +142,9 @@ export function admitDocument(
 
       if (
         Object.keys(data).length !== memberPropertyFields.length ||
-        memberPropertyFields.some((key) => !Object.hasOwn(data, key))
+        memberPropertyFields.some(
+          (key) => !Object.hasOwn(data, key === 'scale' ? 'deformation' : key)
+        )
       ) {
         throw new Error('Unsupported legacy member fields')
       }
@@ -140,7 +156,7 @@ export function admitDocument(
   }
 
   if (
-    [MemberKeys.version, '6.0.0', '5.0.0', '4.0.0', '3.0.0'].includes(
+    [MemberKeys.version, '7.0.0', '6.0.0', '5.0.0', '4.0.0', '3.0.0'].includes(
       envelope.version as string
     )
   ) {
@@ -187,6 +203,18 @@ export function admitDocument(
       }
 
       property.deformation = IdentityDeformation
+    }
+  }
+
+  if (envelope.version !== MemberKeys.version) {
+    for (const [propertyId, property] of Object.entries(raw.props)) {
+      if (!record(property)) {
+        throw new Error('Invalid legacy property')
+      }
+
+      const { id, type, ...data } = property
+
+      raw.props[propertyId] = { id, type, ...migrateLegacyTransform(data) }
     }
   }
 
@@ -274,7 +302,7 @@ export function admitDocument(
           throw new Error('Unsupported member graph')
         }
 
-        const propertyId = element.props[MemberKeys.slot]
+        const propertyId = element.props[MemberKeys.storedSlot]
 
         if (typeof propertyId !== 'string' || used.has(propertyId)) {
           throw new Error('Invalid member property relation')
@@ -284,7 +312,7 @@ export function admitDocument(
 
         if (
           !record(property) ||
-          property.type !== MemberKeys.property ||
+          property.type !== MemberKeys.storedProperty ||
           property.id !== propertyId
         ) {
           throw new Error('Missing member data')
@@ -311,7 +339,10 @@ export function admitDocument(
     }
   }
 
-  return { core: raw as unknown as CoreRawData, prepared }
+  return {
+    core: toRuntimeMemberProperties(raw as unknown as CoreRawData),
+    prepared
+  }
 }
 
 export function createDocumentStorage(

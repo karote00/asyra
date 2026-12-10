@@ -1,4 +1,5 @@
-import { MeshBatches } from './mesh-batches.js'
+import { prepareTriangleDepth, installTriangleDepth } from './triangle-depth.js'
+import { MeshBatches, type SpatialBatchHost } from './mesh-batches.js'
 import { spatialFieldInput, SpatialPropertyKeys } from './field-properties.js'
 import { createShadowFrame } from './shadow-frame.js'
 import { TransmissionCapture } from './transmission-capture.js'
@@ -102,6 +103,10 @@ const usesSoftwareRenderer = (driver: GraphicsDriver): boolean => {
 
 export interface EnginePlatform {
   createDriver?: () => GraphicsDriver
+  /** Optional backend environment factory; the engine owns and shares its target. */
+  createEnvironment?: (driver: GraphicsDriver) => THREE.RenderTarget
+  /** Optional backend command host; each batch invalidates only its own host. */
+  createBatchHost?: () => SpatialBatchHost
   requestFrame?: (callback: FrameRequestCallback) => number
   cancelFrame?: (id: number) => void
 }
@@ -132,7 +137,7 @@ interface ObjectRecord {
   children: ObjectRecord[]
 }
 
-const makeGeometry = (shape: SpatialShape): THREE.BufferGeometry => {
+const makeShapeGeometry = (shape: SpatialShape): THREE.BufferGeometry => {
   switch (shape.kind) {
     case 'box':
       return new THREE.BoxGeometry(...shape.size)
@@ -184,6 +189,17 @@ const makeGeometry = (shape: SpatialShape): THREE.BufferGeometry => {
       return geometry
     }
   }
+}
+
+const makeGeometry = (shape: SpatialShape): THREE.BufferGeometry => {
+  const source = makeShapeGeometry(shape)
+  const geometry = prepareTriangleDepth(source)
+
+  if (geometry !== source) {
+    source.dispose()
+  }
+
+  return geometry
 }
 
 const numberProperty = (
@@ -291,7 +307,7 @@ export class ThreeEngine implements RenderEngine {
 
   private bloom?: EmissiveBloom
 
-  private readonly reflections = new ReflectionEnvironment()
+  private readonly reflections: ReflectionEnvironment
 
   private readonly transmissionCapture = new TransmissionCapture()
 
@@ -315,7 +331,16 @@ export class ThreeEngine implements RenderEngine {
     private readonly platform: EnginePlatform = {},
     private readonly options: SpatialEngineOptions = {}
   ) {
-    this.batches = options.batchMeshes ? new MeshBatches(this.scene) : undefined
+    const createEnvironment = platform.createEnvironment
+
+    this.reflections = new ReflectionEnvironment(
+      createEnvironment
+        ? () => createEnvironment(this.requireDriver())
+        : undefined
+    )
+    this.batches = options.batchMeshes
+      ? new MeshBatches(this.scene, platform.createBatchHost)
+      : undefined
     this.camera.position.set(3, 2, 3)
     this.camera.lookAt(0, 0, 0)
     this.screenCamera.position.z = 100
@@ -929,6 +954,7 @@ export class ThreeEngine implements RenderEngine {
         depthWrite: spatial.opacity >= 1
       })
 
+      installTriangleDepth(material)
       this.reflections.apply(
         material,
         spatial.environmentIntensity ?? 0,
@@ -948,6 +974,7 @@ export class ThreeEngine implements RenderEngine {
           spatial.instances.length
         )
 
+        installTriangleDepth(distant.material)
         distant.frustumCulled = false
         content.frustumCulled = false
         content.add(distant)

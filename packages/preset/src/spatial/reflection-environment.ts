@@ -36,11 +36,15 @@ function createStudio(driver: unknown): THREE.WebGLRenderTarget {
 }
 
 export class ReflectionEnvironment {
-  private target?: THREE.WebGLRenderTarget
+  private target?: THREE.RenderTarget
 
   private disposed = false
 
-  constructor(private readonly create = createStudio) {}
+  constructor(
+    private readonly create: (
+      driver: unknown
+    ) => THREE.RenderTarget = createStudio
+  ) {}
 
   apply(
     material: THREE.MeshStandardMaterial,

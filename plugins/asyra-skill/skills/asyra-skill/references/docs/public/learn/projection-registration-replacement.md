@@ -3,7 +3,8 @@
 # Register projections without changing ownership
 
 Canonical information and visual output are separate owners. Render observes
-canonical changes, projects them through registered strategies and layers, and
+local computed changes for presented element values and raw structural/metadata
+changes for their own responsibilities, through registered strategies and layers, and
 delegates engine work through the public render-engine contract. A concrete
 engine never becomes the owner of document geometry, domain meaning, or app
 behavior.
@@ -37,6 +38,14 @@ those steps separate allows the same intent to work through a canvas, another
 UI, automation, collaboration, or an AI action without creating competing
 sources of truth.
 
+Computed values can also change without a canonical edit, for example when an
+optional animation module evaluates a frame. A presentation consumer that only
+observes Props misses that frame. Keep authored data intact and observe computed
+detail for displayed geometry, bounds, picking and feedback. Remove a module by
+retiring its updates and restoring the current base through the projection owner.
+This extension boundary applies to 2D and 3D; it does not imply a ready-made
+animation stack. See [the composition rationale](../start/custom-composition.md#keep-authored-data-separate-from-computed-presentation).
+
 ## Provider boundary
 
 `@asyra/render-engine` defines an engine-neutral provider contract. The
@@ -65,7 +74,10 @@ At the conceptual boundary, verify that:
 
 - canonical create, update, remove, load, replay, undo, and redo remain owned
   outside the concrete engine;
-- projections receive canonical changes rather than inventing a second model;
+- presentation consumers receive computed changes even without a Props event;
+  raw metadata/hierarchy keep their own owner route;
+- computed-only updates preserve authored values, saved data and document
+  history, and module removal restores the current base;
 - interactions return normalized semantic targets before Features interpret
   intent;
 - provider resources do not enter document state or Core contracts; and

@@ -874,7 +874,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       const file = element<HTMLInputElement>('import').files?.[0]
 
       if (file) {
-        actions.load(await file.text())
+        await actions.load(await file.text())
       }
 
       element<HTMLInputElement>('import').value = ''

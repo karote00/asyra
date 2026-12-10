@@ -9,7 +9,8 @@ import type {
 import {
   ThreeEngine,
   createSpatialRenderEngine,
-  type GraphicsDriver
+  type GraphicsDriver,
+  type EnginePlatform
 } from '../spatial-engine.js'
 import {
   SPATIAL_PROPERTY,
@@ -48,7 +49,9 @@ const hit = (engine: ThreeEngine, x = 320, y = 240) => {
 const setup = (
   configureDriver?: (driver: GraphicsDriver) => void,
   resolution = 1,
-  batchMeshes = false
+  batchMeshes = false,
+  createEnvironment?: EnginePlatform['createEnvironment'],
+  createBatchHost?: EnginePlatform['createBatchHost']
 ) => {
   const canvas = document.createElement('canvas')
 
@@ -94,6 +97,9 @@ const setup = (
   const engine = new ThreeEngine(
     {
       createDriver: () => driver,
+
+      createEnvironment,
+      createBatchHost,
 
       requestFrame: (cb) => {
         pending = cb
@@ -1383,4 +1389,191 @@ it('keeps batch membership, bounds and queries correct through flags, material e
   expect(disposed).not.toHaveBeenCalled()
   engine.destroy()
   expect(disposed).toHaveBeenCalledTimes(1)
+})
+
+it('retains exact triangle depth attributes across placement and material edits', () => {
+  const { engine, driver, add } = setup()
+
+  add(camera)
+  const source: Extract<SpatialDescriptor, { kind: 'mesh' }> = {
+    ...(box as Extract<SpatialDescriptor, { kind: 'mesh' }>),
+    shape: {
+      kind: 'triangles',
+      positions: [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0],
+      indices: [0, 1, 2, 0, 2, 3],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1],
+      uvs: [0, 0, 1, 0, 1, 1, 0, 1]
+    }
+  }
+  const sourceBytes = JSON.stringify(source)
+  const handle = add(source)
+
+  engine.execute({ type: 'flush' })
+  const scene = vi.mocked(driver.render).mock.calls[0][0]
+  const mesh = scene.getObjectsByProperty('isMesh', true)[0] as THREE.Mesh
+  const geometry = mesh.geometry
+
+  expect(geometry.getAttribute('triangleCorner0')).toBeDefined()
+  expect(geometry.index).toBeNull()
+  const positions = geometry.getAttribute('position')
+
+  expect(positions.count).toBe(6)
+  for (let triangle = 0; triangle < 2; triangle++) {
+    for (let corner = 0; corner < 3; corner++) {
+      const attribute = geometry.getAttribute(`triangleCorner${corner}`)
+      const point = new THREE.Vector3().fromBufferAttribute(
+        positions,
+        triangle * 3 + corner
+      )
+
+      for (let vertex = 0; vertex < 3; vertex++) {
+        expect(
+          new THREE.Vector3().fromBufferAttribute(
+            attribute,
+            triangle * 3 + vertex
+          )
+        ).toEqual(point)
+      }
+    }
+  }
+
+  expect(geometry.getAttribute('uv').count).toBe(6)
+  expect(geometry.getAttribute('normal').count).toBe(6)
+  const corner = geometry.getAttribute('triangleCorner0')
+  const expand = vi.spyOn(THREE.BufferGeometry.prototype, 'toNonIndexed')
+
+  engine.execute({
+    type: 'update-object',
+    object: handle,
+    properties: {
+      [SPATIAL_PROPERTY]: { ...source, position: [0.1, 0, 0], color: 0xff0000 }
+    }
+  })
+  engine.execute({ type: 'flush' })
+  expect(mesh.geometry).toBe(geometry)
+  expect(mesh.geometry.getAttribute('triangleCorner0')).toBe(corner)
+  expect(expand).not.toHaveBeenCalled()
+  expect(JSON.stringify(source)).toBe(sourceBytes)
+  const release = vi.spyOn(geometry, 'dispose')
+
+  engine.destroy()
+  expect(release).toHaveBeenCalledOnce()
+  expand.mockRestore()
+})
+
+it('preserves the triangle depth program when meshes enter instance batches', () => {
+  const { engine, driver, add } = setup(undefined, 1, true)
+
+  add(camera)
+  add(box)
+  add({ ...box, position: [2, 0, 0] })
+  engine.execute({ type: 'flush' })
+  const scene = vi.mocked(driver.render).mock.calls[0][0]
+  const batch = scene.getObjectsByProperty(
+    'isInstancedMesh',
+    true
+  )[0] as THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>
+
+  expect(batch.count).toBeGreaterThanOrEqual(2)
+  expect(batch.geometry.getAttribute('triangleCorner0')).toBeDefined()
+  const shader = {
+    uniforms: {},
+    vertexShader: THREE.ShaderLib.physical.vertexShader,
+    fragmentShader: THREE.ShaderLib.physical.fragmentShader
+  } as Parameters<THREE.Material['onBeforeCompile']>[0]
+
+  batch.material.onBeforeCompile(shader, {
+    capabilities: { reversedDepthBuffer: false }
+  } as THREE.WebGLRenderer)
+  expect(shader.fragmentShader).toContain(
+    'clamp(triangleClipDepth.x / triangleClipDepth.y'
+  )
+  expect(batch.material.customProgramCacheKey()).toContain('triangle-depth-v1')
+  engine.destroy()
+})
+
+it('uses one platform environment for reflective members and releases it with the engine', () => {
+  const target = new THREE.RenderTarget(8, 8)
+  const release = vi.spyOn(target, 'dispose')
+  const createEnvironment = vi.fn(() => target)
+  const { engine, driver } = setup(undefined, 1, true, createEnvironment)
+
+  expect(createEnvironment).not.toHaveBeenCalled()
+  const first = engine.execute({
+    type: 'create-object',
+    requestId: 'reflective-member',
+    objectType: 'mesh',
+    properties: { [SPATIAL_PROPERTY]: { ...box, environmentIntensity: 1 } }
+  }).object
+
+  if (!first) {
+    throw new Error('Missing reflective source')
+  }
+
+  engine.execute({
+    type: 'create-object',
+    requestId: 'second-reflective-member',
+    objectType: 'mesh',
+    properties: { [SPATIAL_PROPERTY]: { ...box, environmentIntensity: 0.5 } }
+  })
+  for (const environmentIntensity of [0, 0.8, 1.2]) {
+    engine.execute({
+      type: 'update-object',
+      object: first,
+      properties: { [SPATIAL_PROPERTY]: { ...box, environmentIntensity } }
+    })
+  }
+
+  expect(createEnvironment).toHaveBeenCalledOnce()
+  expect(createEnvironment).toHaveBeenCalledWith(driver)
+  expect(release).not.toHaveBeenCalled()
+  engine.destroy()
+  engine.destroy()
+  expect(release).toHaveBeenCalledOnce()
+})
+
+it('invalidates only the changed backend batch host and retains commands during camera motion', () => {
+  const hosts: { object: THREE.Group; invalidate: ReturnType<typeof vi.fn> }[] =
+    []
+
+  const createBatchHost = () => {
+    const host = { object: new THREE.Group(), invalidate: vi.fn() }
+
+    hosts.push(host)
+
+    return host
+  }
+
+  const { engine, add } = setup(undefined, 1, true, undefined, createBatchHost)
+  const view = add(camera)
+  const first = add(box)
+
+  add({ ...box, color: 0xff0000 })
+  engine.execute({ type: 'flush' })
+  expect(hosts).toHaveLength(2)
+  for (const host of hosts) {
+    host.invalidate.mockClear()
+    expect(host.object.parent).not.toBeNull()
+    expect(host.object.children[0].frustumCulled).toBe(false)
+  }
+
+  engine.execute({
+    type: 'update-object',
+    object: view,
+    properties: { 'spatialV0.position': [2, 3, 5] }
+  })
+  engine.execute({ type: 'flush' })
+  expect(hosts.every((host) => host.invalidate.mock.calls.length === 0)).toBe(
+    true
+  )
+  engine.execute({
+    type: 'update-object',
+    object: first,
+    properties: { 'spatialV0.position': [0.1, 0, 0] }
+  })
+  engine.execute({ type: 'flush' })
+  expect(hosts[0].invalidate).toHaveBeenCalledOnce()
+  expect(hosts[1].invalidate).not.toHaveBeenCalled()
+  engine.destroy()
+  expect(hosts.every((host) => host.object.parent === null)).toBe(true)
 })

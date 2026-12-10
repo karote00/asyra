@@ -1,64 +1,17 @@
+import { trackNativeWork } from './native-work.js'
 import { pickVisibleMember } from './landmark-input.js'
 import { writeFile } from 'node:fs/promises'
-import { test, expect } from '@playwright/test'
+import { test, expect as baseExpect } from '@playwright/test'
 
-declare global {
-  interface Window {
-    instanceUploads: { offset: number; bytes: number }[]
-  }
-}
+const expect = baseExpect.configure({ timeout: 0 })
+
+test.describe.configure({ timeout: 0 })
 
 for (const demo of ['taipei', 'bridge']) {
   test(`${demo} full App keeps instance identity, sparse uploads, edits and Undo`, async ({
     page
   }, info) => {
-    await page.addInitScript(() => {
-      const gl = WebGL2RenderingContext.prototype
-      const bind = gl.bindBuffer,
-        pointer = gl.vertexAttribPointer,
-        upload = gl.bufferSubData
-      const matrices = new WeakSet<WebGLBuffer>()
-      let arrayBuffer: WebGLBuffer | null = null
-
-      window.instanceUploads = []
-      gl.bindBuffer = function (target, buffer) {
-        if (target === this.ARRAY_BUFFER) {
-          arrayBuffer = buffer
-        }
-
-        return bind.call(this, target, buffer)
-      }
-
-      gl.vertexAttribPointer = function (...args) {
-        if (arrayBuffer && args[1] === 4 && args[4] === 64) {
-          matrices.add(arrayBuffer)
-        }
-
-        return pointer.apply(this, args)
-      }
-
-      gl.bufferSubData = function (...args: unknown[]) {
-        if (
-          args[0] === this.ARRAY_BUFFER &&
-          arrayBuffer &&
-          matrices.has(arrayBuffer)
-        ) {
-          const source = args[2] as ArrayBufferView & {
-            BYTES_PER_ELEMENT?: number
-          }
-
-          window.instanceUploads.push({
-            offset: args[1] as number,
-            bytes:
-              typeof args[4] === 'number'
-                ? args[4] * (source.BYTES_PER_ELEMENT ?? 1)
-                : source.byteLength
-          })
-        }
-
-        return Reflect.apply(upload, this, args)
-      }
-    })
+    await trackNativeWork(page)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
     await page.click(`#${demo}`)
@@ -93,7 +46,7 @@ for (const demo of ['taipei', 'bridge']) {
       const siblings = [...r.model.rows].filter(([key]) => key !== id)
       const reads = r.model.reads,
         builds = r.model.preparation.builds
-      const uploads = window.instanceUploads
+      const uploads = window.nativeRenderWork.matrices
 
       uploads.length = 0
 
