@@ -1,7 +1,12 @@
+import { srgb, type LinearSampler } from '../material-atlas'
 import { expect, it } from 'vitest'
 import { requiredSpecValue } from '../specification'
 import { throwPillow } from '../pillow'
 import { catalogAsset, placeParts } from '../catalog'
+
+function inSrgb(sample: LinearSampler) {
+  return (...args: Parameters<LinearSampler>) => sample(...args).map(srgb)
+}
 
 it('exposes independently replaceable pillow body and seam materials', () => {
   const parts = throwPillow()
@@ -78,7 +83,9 @@ it('keeps every seam sample within its narrow default-space strip and closes the
 })
 
 it('uses the specified physical wood spacing and a continuous top-to-side normal blend', async () => {
-  const { woodAlbedo, woodGrain, rgb } = await import('../material-atlas')
+  const { createWoodSampler, woodGrain, rgb } =
+    await import('../material-atlas')
+  const woodAlbedo = inSrgb(createWoodSampler())
   const p: [number, number, number] = [0, 0.0055, 0.32]
 
   expect(woodGrain(0, 0.0055)).toBeCloseTo(1, 12)
@@ -198,7 +205,8 @@ it('keeps distinct prepared surfaces separate while batching instances that shar
 })
 
 it('bakes actual cap pixels from physical coordinates and keeps all albedo unlit and opaque', async () => {
-  const { woodAlbedo } = await import('../material-atlas')
+  const { createWoodSampler } = await import('../material-atlas')
+  const woodAlbedo = inSrgb(createWoodSampler())
   const top = catalogAsset('round-coffee-table')[0]
   const surface = requiredSpecValue(top.surface, 'wood surface')
 
@@ -226,7 +234,8 @@ it('bakes actual cap pixels from physical coordinates and keeps all albedo unlit
 })
 
 it('uses linear-space thread contrast, physical coordinates and the documented dominant-normal ties', async () => {
-  const { weaveAlbedo, rgb } = await import('../material-atlas')
+  const { createWeaveSampler, rgb } = await import('../material-atlas')
+  const weaveAlbedo = inSrgb(createWeaveSampler())
   const plain = rgb(0xd4ac57)
 
   expect(weaveAlbedo([0.001, 0.001, 0.001], [0, 1, 0])).toEqual(plain)

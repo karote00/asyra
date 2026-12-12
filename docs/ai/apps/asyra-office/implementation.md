@@ -1,11 +1,9 @@
 # Office rebuild - Technical proposal
 
-Status: the procedural reference-scene preview is implemented. On 2026-10-29 the
-owner requested consolidation of the current building shell, discussion room,
-work room and pantry for PR #361. See the [partial merge checkpoint](plans/office-rebuild-plan.md#merge-checkpoint---2026-10-29).
-The complete Office product remains open; this is not formal plan closeout.
-Provider data remains synthetic, complex deferred assets remain absent and
-navigation performance is not universally certified.
+Status: the furnished preview includes the lounge from PR #404. Its Tasks and
+Logs are synthetic. The [current Office priority](plans/office-rebuild-plan.md#current-priority---direct-human-intervention)
+is human intervention in real agent work. New furniture is paused. The [local Codex delivery](#local-codex-delivery) implements the first
+single-operator slice. Broader scheduler and multi-source capabilities remain proposals.
 
 Read the later named correction sections below as the current recipe for their
 scope. Earlier stage descriptions record superseded construction work, not
@@ -136,21 +134,210 @@ and an explicit storage-error state; verify the owner contract before wiring it.
 Coalesce only intermediate display progress. Logs/tasks consume keyed projections
 and bounded viewport queries; no whole-history clone or per-token scene update.
 
+### Local Codex delivery
+
+- The [runbook](../../../../apps/asyra-office/README.md#local-work-queue)
+  covers the optional host flags and isolated lab. The Vite plugin accepts
+  only local JSON POSTs with the configured Host, Origin and Office header.
+  The browser cannot supply a provider address, RPC method or credential.
+  Connecting grants read access to the whole selected local server. Use a
+  dedicated server and an operator trusted with all its loaded threads.
+- `server/connection.ts` initializes Codex app-server over loopback WebSocket.
+  `source.ts` reads up to 100 loaded thread IDs and the four most recent
+  turn summaries each, in groups of six threads. It discloses the project
+  basename, explicit title, supported status and structured error type.
+  Input matching uses a host-only digest. No raw prompts, output, full paths
+  or raw error messages are written to the action journal. A provider-supplied
+  name may itself be sensitive. Empty threads have no turn to display.
+- These are replaceable work snapshots. They have no provider event sequence
+  and do not enter Preset activity, rewards or the scene. A partial read is
+  flagged. Three consecutive distinct failures need equal input and cause in
+  one thread. A matching current retry inherits that alert. A new output
+  checkpoint resets the three-hour observation window. A gap over 15 seconds,
+  reconnect, waiting flag or new turn restarts observation. Quiet work and
+  unreported sleep remain indistinguishable. Monitoring follows the Office
+  workspace lifetime, including when the work queue is closed. Asset review
+  pages do not subscribe. Token totals require a matching usage notification
+  and stay scoped to the thread. Missing totals and prices remain unknown.
+- The root entry composes the scene with the work queue. The scene receives a
+  React slot for both launchers. Each button places the available count over
+  the upper right of the bell. Positive counts use red and zero uses a muted
+  badge. The accessible name includes "Needs attention" and the same count.
+  The scene owns the camera and demo data. The work queue owns the connection,
+  job IDs and dispatch. Replacing the visualization only requires
+  placing the launcher. The operations module has no renderer dependency.
+  A single `office.operations` Core Feature feeds both launchers and the
+  queue through keyed subscriptions. Rebind on a Core successor after scene
+  startup failure without replaying a request. Each update computes the
+  attention list once. Hide unavailable counts and flag partial counts.
+  The four-second refresh coalesces concurrent reads.
+- Open the queue in a right-hand dialog over the mounted workspace. Review
+  opens above it. Escape or a backdrop click dismisses only the active layer.
+  Camera input stops while a dialog has focus. Neither layer changes the
+  camera, demo filters or URL. The operator reviews a single immutable turn
+  and revision. On confirmation the host rechecks
+  permission and rereads the target on the same connection. The tested
+  provider enforces thread and turn identity. It has no atomic precondition
+  for other metadata. A race can end in completion instead of interruption.
+- In lab mode, `server/sessions.ts` owns a disposable offline app-server and
+  a temporary journal for each session. An externally configured port and
+  lab mode are mutually exclusive. Only an authorized lab operator can
+  reset the current session. The host serializes that request with interrupts
+  and validates two running jobs with one repeated failure before swapping.
+  A stale request cannot replace the new pair. Retiring a session removes
+  only its own test home, processes and journal. The offline child disables
+  plugins at launch to prevent background marketplace writes during removal.
+  All tabs share the lab.
+  The initiating tab returns to Needs attention with an empty search.
+- For real work, `server/journal.ts` commits an intent in `.office-data/history.sqlite`
+  before dispatch. The unique key is the local server port and mode, thread
+  and turn. History shows the newest 100 requests and survives reload and
+  host restart at that address. Do not reuse a port across trust boundaries.
+  No automatic resend occurs, even after a rejected request. Readback can
+  verify an interrupted state without proving who caused it. Missing turns,
+  unloaded threads and unavailable storage cannot produce verified success.
+  Acknowledgements alone remain unresolved. The local journal is private
+  application state and excluded from Vite file serving and Git.
+
+### Direct intervention proposal
+
+The smallest useful proof is an operator stopping the correct running attempt
+from Office while another job continues. Use a local, single-operator connection
+first. Select it by demonstrated control and readback, even if a different
+source provides richer logs. No provider is assumed to implement pause, cancel,
+resume, redirect, model changes, budget enforcement or history replay.
+
+#### Ownership and feasibility
+
+- The existing [Office architecture](../../../../tools/flow-inspector/inspectors/asyra-office-flow-inspector.data.cjs)
+  assigns retained activity to `admit-source` and keyed work to `project-agent`.
+  Reuse [Preset activity](../../../../packages/preset/src/agent-activity.ts)
+  through `@asyra/preset/agent-activity` for its supported events. The six
+  statuses and summary text cannot encode a stop receipt, usage ledger, cause
+  of a failure or a durable task graph. Keep these typed records separate.
+- The [embedded runtime](../../framework/packages/ai-agent-runtime.md) handles
+  invocations it owns. Cancelling a local interaction or disposing a view
+  establishes no outcome for a job running under an external coordinator.
+  Use a supported provider control interface on an authorized host. Keep
+  credentials there. Never turn alert text into executable instructions.
+- The [current admitted scope](../../../../tools/flow-inspector/inspectors/office-rebuild/rebuild.flow.json)
+  covers source control, work review and the operator journey independently
+  of wall and scene work. Future adapters must establish the same handoffs
+  and executable criteria. Stop at feasibility if the source lacks stable targeting or
+  observable control. A jump to its native interface remains a manual handoff.
+
+#### From evidence to an operator decision
+
+1. **Connection adapter** records the authenticated account, project, source,
+   granted operations, target granularity and freshness. Require stable run and
+   attempt identity. Retain parent links, dependencies and ownership only when
+   supported. A task name or current camera target cannot identify a command.
+2. **Source admission** validates sequence, evidence origin and revision before
+   publishing retained work as described above. Keep source time, receipt time,
+   progress checkpoints and liveness distinct. Unknown or interrupted coverage
+   invalidates continuity-based conclusions until reconciled.
+3. **Work projection** updates affected tasks, parent summaries and issue keys
+   once per admitted change. Use explicit failure codes and step identity for
+   repeated errors. A retry is a distinct attempt. Missing causes remain
+   unclassified. Schedule elapsed-time checks for the next due task. A heartbeat
+   alone cannot advance a checkpoint. Waiting on input, a known prerequisite
+   or scheduled sleep has its own reason. Suppress stale-source stall alarms.
+4. **Office UI** subscribes to affected keys. The attention queue exposes the
+   reason, relevant permitted events, time, source, uncertainty, scope and next
+   decision. An explicit Review control opens the action drawer independently
+   of task focus. Include accessible labels and keyboard confirmation. Keep
+   the queue reachable through a failed or absent scene. Passive inspection
+   and deterministic issue detection require no model call.
+5. **Office Feature** handles a human intent through the supported Core route.
+   Bind the proposed action to operator, account, project, connection, run,
+   attempt, expected revision, operation and parameters. Show parent policy,
+   affected children and pending writes where known. For irreversible actions
+   require confirmation of that exact scope. If impact cannot be bounded,
+   block dispatch. Recheck capabilities, authorization and revision at send.
+   A concurrent lead-agent change invalidates stale intent. Never redirect to
+   the newest attempt, another account or the lead agent automatically.
+6. **Host adapter** durably records the intent and its unique request ID before
+   sending it directly to the controlling source. Refuse on storage failure.
+   Serialize conflicting actions per target. Deduplicate repeated clicks and
+   use provider idempotency or conditional writes when supported. If the host
+   cannot guard a target against replacement, keep it read-only. A retry-policy
+   change is a separate explicit action from ending one run.
+7. **Reconciliation** correlates the request with provider receipts and fresh
+   state. Show pending, acknowledged, verified, rejected or unknown separately
+   from work status. Acknowledgement alone cannot close an issue. If a task
+   finishes before cancellation, preserve that completion and report the race.
+   A message receipt proves delivery only. After lost responses or restart,
+   query the original target before offering any further action. Never replay
+   an uncertain write blindly. Preserve unknown causation when another actor
+   could have produced the observed state.
+8. **History and UI** retain the actor, scoped target, permitted reason,
+   timestamps, before/after revisions, outcome and evidence reference. Exclude
+   credentials, private reasoning and raw prompts by default. Acknowledge
+   durable settlement before publishing verified success. A storage outage
+   after send must surface unresolved history. UI undo cannot reverse an
+   external effect. Resume requires a separate supported operation.
+
+#### Direct answers and scheduler holds
+
+For a pending question, bind the answer to its source request ID, revision,
+scope and expiry. Reject an answer after resolution or replacement. Show
+delivery, acceptance and subsequent progress separately. For a retry hold,
+target the scheduler's work item and policy revision. Read back the effective
+policy, show any already dispatched attempts and retain the hold across UI
+reloads. A release must check for intervening edits and preserve unrelated
+policy. Test a competing answer, a queued child at the hold boundary, an
+external policy override and a lost release receipt before enabling these actions.
+
+#### Cost and outcome evidence
+
+Keep a single ledger per source account and billing interval. Deduplicate by
+source record identity. For cumulative snapshots use differences within a
+verified counter epoch. Treat resets and missing intervals explicitly. Keep
+inclusive parent totals separate from child breakdowns and retain any unknown
+remainder. Never add different currencies, subscription quotas or token types
+as if interchangeable. Link usage to the actual attempt and rate version.
+
+Forecast only when remaining units and comparable completed work are known.
+For each work class, multiply remaining units by a disclosed low/high range of
+observed cost per accepted unit including retries. Use remaining effort for
+in-flight units and exclude incurred spend from the additional estimate.
+Report sample size, assumptions, gaps and freshness. Apply the range once per
+unique unit, then show actual spend plus that range. Withhold comparisons
+across incompatible scope or capability. A budget alert cannot promise a cap.
+
+Daily outcomes use the operator's time zone and one stable deliverable identity
+with explicit acceptance authority. Preserve contributors, rejection and reopen
+history. Aggregate useful results separately from tool calls, commits and
+virtual rewards.
+
+#### Cases for the first implementation
+
+- Run two jobs with the same display name. Three matching failures in one
+  sequence yield one review item. Stop its current retry directly and verify
+  the other job advances. A new child retry reopens the issue. Prove no
+  model relay or extra dispatch on duplicate confirmation.
+- Advance the clock three hours with a healthy stream and no progress.
+  Compare ongoing progress, a pending approval, a scheduled wait and a lost
+  stream. Show distinct reasons. Late events must reconcile the issue once.
+- Revoke permission, replace an attempt or complete it during review. Verify
+  zero stale dispatches. Reject synthetic, disconnected and read-only targets.
+  Lose a response after send, restart and reconcile without resending.
+- Run the same journey with no scene actor, keyboard only and a narrow screen.
+  Verify existing task focus, search, camera controls and preview isolation.
+  Measure projection updates and model invocations during a burst.
+- Before expanding scope, prove that inclusive usage of 100 units with 60
+  attributed to a child totals 100, two reviewers of one accepted artifact
+  produce one delivery, intentional overlap triggers no automatic cancellation
+  and absent rates yield no price prediction.
+
 ## Office interaction
 
 ### Current interior composition
 
-The live app currently selects `INTERIOR_REVIEW_STAGE = 'structure'`. This
-intentional authoring stage renders the foundation, one finished floor, stepped
-walls, coplanar cream/green partitions, the flush white pantry floor band and the
-complete entrance assembly. The owner-approved entrance includes the fixed left
-panel, operable right leaf, frame, gaps and hardware at one uniform scene scale.
-Interior furniture, decorative finishes,
-wall art and indoor actors are omitted from the submitted scene at composition time. Exterior objects and exterior actors are unchanged. The UI
-labels this state `Structure review - one floor`. Furnished authoring data and
-its outstanding visual failures are retained for the next stage; it is not an
-approved room layout. The active goal is the entire building structure only;
-furniture work requires a later, separately selected task. The rejected furnished composition path has been removed; factory defaults now match the live structural stage.
+The default stage is `room-furnishings`. The explicit `structure` stage
+retains the unfurnished inspection view. The following dated construction
+records describe the original structural milestone. Later room approvals and
+the lounge inventory supersede those omissions.
 
 #### Rejected objects - admission before room work
 
@@ -521,7 +708,7 @@ reward and rendering ownership. The retired source is not an authority. Its
 static contract test checks structure and links, not runtime correctness.
 
 The [current public flow document](../../../../tools/flow-inspector/inspectors/office-rebuild/rebuild.flow.json)
-records the bounded wall slice and its unfulfilled technical/manual criteria.
+covers wall and scene work. Direct intervention awaits its own admission.
 Full-office integration remains unaccepted. The supported flow-file admission
 path is available; no Factory-specific dynamic evidence is claimed. Before each
 later slice, review its exact owner boundary and executable product cases.
@@ -529,8 +716,8 @@ later slice, review its exact owner boundary and executable product cases.
 The principal unresolved proofs are textured/skinned asset delivery, profile
 fit/rigging, bounded durable source history and full task feed, exact persistence
 and economy atomicity, live-provider capabilities and target-device budgets.
-The owner subsequently authorized implementation. The bounded first slice below
-is active; later asset subgroups still require their visual review checkpoints.
+The wall slice below records the original milestone. Future asset work retains
+its visual review checkpoints when resumed.
 
 ## Stage 1 - Wall asset harness
 
@@ -624,6 +811,34 @@ does not enter live membership, rewards or activity archives. Camera-only change
 reuse mesh artifacts; UI filters cannot rebuild geometry. Source/destination units
 are explicit; local asset Z-up converts once to renderer Y-up. The existing official
 3D provider owns actual rendering, soft directional shadows, textures and disposal.
+
+The Office Vite plugin constructs one static scene per build or development
+source generation. The current catalog, Blender assets, furniture recipes,
+instance transforms, distant geometry and authored surfaces feed the same
+mesh builder. The content-addressed asset retains floating-point precision,
+indices and shared texture bytes. Concurrent page requests share preparation.
+An edit to a tracked source invalidates it before the next document load.
+Actor and place metadata remain available to the UI independently of geometry.
+Live work data never enters the scene asset.
+
+The Office entry starts a worker to fetch and inflate the asset in parallel
+with artwork decoding and label creation. Asset review pages skip this preload.
+Each surface and mesh passes the public Preset admission checks. The host gives
+the shell a paint opportunity, starts one session, submits the complete frame
+and waits for runtime startup before signaling readiness. Removing the host
+cancels scheduled work or disposes the pending session on resolution.
+`scene-data.test.ts` compares every decoded entry and print against the catalog.
+`scene-plugin.test.ts` checks invalidation and shared work. The hardware-only
+`e2e/startup.spec.ts` measures navigation through ready plus two animation
+frames and then verifies the tea point camera with one scene download.
+
+The solid builder indexes snapped points once per subtraction and queries
+each split edge with the original distance tolerance. Position and normal
+transforms share one rotation per append. Wood and weave prepare color values
+once per recipe and retain all 16 subpixel samples per texel. Printed labels
+sample their artwork directly. Only labels using text draw to a text canvas.
+Focused startup tests cover work counts, session retirement, liquid cut topology
+and the full default tabletop and pillow pixel buffers.
 
 Product cases: default view includes work/pantry/lounge/shared-table zones, complete
 door set, furniture, people, planted sidewalks, street, park seating,

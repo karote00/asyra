@@ -2,11 +2,8 @@ import core from '@asyra/core'
 import { bindCameraKeyboard } from '../ui/camera-keyboard'
 import { applyPreset, PresetProfiles } from '@asyra/preset'
 import { SpatialLayer } from '@asyra/preset/spatial'
-import { createReferenceScene, buildSpatialMeshes } from './reference-scene'
+import { loadScene } from './load-scene'
 import { createSceneController, overviewCamera } from './controller'
-import { createSurfaces, labelMeshes } from './surfaces'
-import { prepareArtwork } from './artwork'
-import { INTERIOR_REVIEW_STAGE } from './office-interior'
 let ownerCore = core,
   active = false
 const FRAME_REVISION = 'reference-scene.frame-revision'
@@ -88,12 +85,8 @@ export async function startReferenceScene(host: HTMLElement) {
       height: Math.max(1, host.clientHeight)
     })
 
-    const scene = createReferenceScene(INTERIOR_REVIEW_STAGE),
-      artwork = await prepareArtwork(scene.labels),
-      meshes = [
-        ...buildSpatialMeshes(scene, createSurfaces()),
-        ...labelMeshes(scene.labels, artwork)
-      ]
+    const scene = await loadScene()
+    const meshes = scene.meshes
 
     layer.submit({
       camera: overviewCamera(size().width / size().height),
@@ -157,7 +150,7 @@ export async function startReferenceScene(host: HTMLElement) {
       subscribe: controller.subscribe,
       dispose,
       stats: {
-        assemblies: scene.assemblies.length,
+        assemblies: scene.assemblies,
         draws: meshes.length,
         triangles
       }

@@ -1,4 +1,4 @@
-import workPosterUrl from './reference/work-poster.svg?url'
+import { prints } from './print-sources'
 import { requiredSpecValue } from '../assets/specification'
 import { addLoungeFurnishings } from './lounge-furnishings'
 import { addPantryFurnishings } from './pantry-furnishings'
@@ -73,7 +73,7 @@ export function addWorkFurnishings(c: OfficeComposer, deskTop: number) {
     90
   )
   c.labels[c.labels.length - 1].artwork = {
-    source: workPosterUrl,
+    source: prints.workPoster,
     resolution: 512,
     corners: [
       [0, 0],

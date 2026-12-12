@@ -109,6 +109,7 @@
         "dist/**"
       ],
       "dependsOn": [
+        "@asyra/ai-agent-runtime#build:ai-agent-runtime",
         "@asyra/core#build:core",
         "@asyra/preset#build:preset",
         "@asyra/render#build:render",

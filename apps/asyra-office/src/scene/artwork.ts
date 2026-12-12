@@ -13,35 +13,37 @@ export interface ArtworkPixels {
 
 /** Decode each authored source once during scene preparation, never in a camera update. */
 export async function prepareArtwork(
-  labels: readonly { artwork?: ArtworkRegion }[]
+  labels: readonly { artwork?: Pick<ArtworkRegion, 'source'> }[]
 ) {
   const result = new Map<string, ArtworkPixels>()
   const sources = new Set(
     labels.flatMap((l) => (l.artwork ? [l.artwork.source] : []))
   )
 
-  for (const source of sources) {
-    const image = new Image()
+  await Promise.all(
+    [...sources].map(async (source) => {
+      const image = new Image()
 
-    image.src = source
-    await image.decode()
-    const canvas = document.createElement('canvas')
+      image.src = source
+      await image.decode()
+      const canvas = document.createElement('canvas')
 
-    canvas.width = image.naturalWidth
-    canvas.height = image.naturalHeight
-    const context = canvas.getContext('2d')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const context = canvas.getContext('2d')
 
-    if (!context || !canvas.width || !canvas.height) {
-      throw new Error('Artwork source cannot be decoded')
-    }
+      if (!context || !canvas.width || !canvas.height) {
+        throw new Error('Artwork source cannot be decoded')
+      }
 
-    context.drawImage(image, 0, 0)
-    result.set(source, {
-      width: canvas.width,
-      height: canvas.height,
-      data: context.getImageData(0, 0, canvas.width, canvas.height).data
+      context.drawImage(image, 0, 0)
+      result.set(source, {
+        width: canvas.width,
+        height: canvas.height,
+        data: context.getImageData(0, 0, canvas.width, canvas.height).data
+      })
     })
-  }
+  )
 
   return result
 }
@@ -71,38 +73,45 @@ export function sampleArtwork(
     throw new Error('Invalid artwork resolution')
   }
 
-  const albedo: number[] = [],
-    normals: number[] = []
+  const albedo = new Array<number>(size * size * 4)
+  const normals = new Array<number>(albedo.length)
+  const [tl, tr, br, bl] = corners
+  const { data, width, height } = source
 
   for (let y = 0; y < size; y++) {
+    const v = y / (size - 1)
+
     for (let x = 0; x < size; x++) {
-      const u = x / (size - 1),
-        v = y / (size - 1)
-      const p = [0, 1].map(
-        (axis) =>
-          (1 - v) * ((1 - u) * corners[0][axis] + u * corners[1][axis]) +
-          v * ((1 - u) * corners[3][axis] + u * corners[2][axis])
-      )
-      const x0 = Math.floor(p[0]),
-        y0 = Math.floor(p[1]),
-        x1 = Math.min(x0 + 1, source.width - 1),
-        y1 = Math.min(y0 + 1, source.height - 1),
-        fx = p[0] - x0,
-        fy = p[1] - y0
+      const u = x / (size - 1)
+      const px =
+        (1 - v) * ((1 - u) * tl[0] + u * tr[0]) +
+        v * ((1 - u) * bl[0] + u * br[0])
+      const py =
+        (1 - v) * ((1 - u) * tl[1] + u * tr[1]) +
+        v * ((1 - u) * bl[1] + u * br[1])
+      const x0 = Math.floor(px),
+        y0 = Math.floor(py)
+      const x1 = Math.min(x0 + 1, width - 1),
+        y1 = Math.min(y0 + 1, height - 1)
+      const fx = px - x0,
+        fy = py - y0
+      const a = (y0 * width + x0) * 4,
+        b = (y0 * width + x1) * 4
+      const c = (y1 * width + x0) * 4,
+        d = (y1 * width + x1) * 4
+      const index = (y * size + x) * 4
 
-      for (let channel = 0; channel < 4; channel++) {
-        const at = (xx: number, yy: number) =>
-          source.data[(yy * source.width + xx) * 4 + channel]
-
-        albedo.push(
-          Math.round(
-            (1 - fy) * ((1 - fx) * at(x0, y0) + fx * at(x1, y0)) +
-              fy * ((1 - fx) * at(x0, y1) + fx * at(x1, y1))
-          )
+      for (let k = 0; k < 4; k++) {
+        albedo[index + k] = Math.round(
+          (1 - fy) * ((1 - fx) * data[a + k] + fx * data[b + k]) +
+            fy * ((1 - fx) * data[c + k] + fx * data[d + k])
         )
       }
 
-      normals.push(128, 128, 255, 255)
+      normals[index] = 128
+      normals[index + 1] = 128
+      normals[index + 2] = 255
+      normals[index + 3] = 255
     }
   }
 

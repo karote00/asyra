@@ -63,10 +63,6 @@ export interface OfficeComposer {
 }
 
 /** Compose one source-derived single-storey office. No per-frame layout work. */
-export type InteriorStage =
-  'structure' | 'tables-and-chairs' | 'room-furnishings'
-export const INTERIOR_REVIEW_STAGE: InteriorStage = 'room-furnishings'
-
 export function composeOfficeInterior(composer: OfficeComposer) {
   const { add, block, asset } = composer
   const p = OFFICE_FIT.parameters,
