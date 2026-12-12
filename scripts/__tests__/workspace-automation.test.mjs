@@ -401,13 +401,17 @@ test('PR workflows skip Draft jobs and run when the PR becomes ready', () => {
       assert.ok(events.split(', ').includes(event), `${workflowPath}: ${event}`)
     }
 
-    const jobs = workflow.split('\njobs:\n')[1].split(/(?=^ {2}[\w-]+:\n)/m)
+    for (const [name, job] of Object.entries(yaml.load(workflow).jobs)) {
+      const condition = job.if ?? ''
+      // An unconditional exclusion joined only by AND also excludes all drafts.
+      const excludesPullRequests =
+        condition.startsWith("github.event_name != 'pull_request' &&") &&
+        !condition.includes('||')
 
-    for (const job of jobs.filter((block) => block.trim())) {
-      assert.match(
-        job,
-        /^ {4}if: .*github\.event\.pull_request\.draft == false/m,
-        `${workflowPath}: ${job.split('\n')[0]}`
+      assert.ok(
+        excludesPullRequests ||
+          condition.includes('github.event.pull_request.draft == false'),
+        workflowPath + ' - ' + name
       )
     }
   }

@@ -224,6 +224,17 @@ test('hardware performance proofs run only on a configured trusted main runner',
 
   assert.match(gate.if, /github.ref == 'refs\/heads\/main'/)
   assert.match(gate.if, /github.event_name != 'pull_request'/)
+  assert.ok(
+    gate.if.includes(
+      `contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name)`
+    )
+  )
+  assert.ok(
+    gate.if.includes(
+      `contains(fromJSON('["daily","weekly","release"]'), inputs.cadence)`
+    )
+  )
+  assert.ok(!gate.if.includes('||'))
   assert.match(gate.if, /vars.BIM_GPU_CI == 'true'/)
   assert.ok(gate['runs-on'].includes('self-hosted'))
   assert.equal(gate.env.MODEL_HARDWARE_RENDER, '1')

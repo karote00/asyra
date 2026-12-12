@@ -421,8 +421,9 @@ jobs:
     needs: scope
     if: >-
       github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
-      vars.BIM_GPU_CI == 'true' && (inputs.cadence == 'daily' ||
-      inputs.cadence == 'weekly' || inputs.cadence == 'release')
+      contains(fromJSON('["schedule","workflow_dispatch"]'), github.event_name) &&
+      vars.BIM_GPU_CI == 'true' &&
+      contains(fromJSON('["daily","weekly","release"]'), inputs.cadence)
     runs-on: [self-hosted, bim-gpu]
     timeout-minutes: 30
     env:
