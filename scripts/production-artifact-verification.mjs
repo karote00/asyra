@@ -13,6 +13,10 @@ const verification = {
     task: '@asyra/asyra-design#react:build',
     title: 'Design'
   },
+  'asyra-fieldscope': {
+    task: '@asyra/asyra-fieldscope#react:build',
+    title: 'Asyra FieldScope'
+  },
   'asyra-framework': {
     task: '@asyra/asyra-framework-site#build:asyra-framework-site',
     title: 'Website'
@@ -34,6 +38,18 @@ export function runVerification(mode, input, execute = spawnSync) {
 
   // Canonical order makes one Turbo graph share dependency work across Apps.
   const selected = ARTIFACT_APPS.filter((app) => apps.includes(app.id))
+
+  runArtifactTasks(mode, selected, execute)
+}
+
+// The CI selector and Pages publication have separate admission registries.
+export function runArtifactTasks(mode, selected, execute = spawnSync) {
+  assert.ok(['build', 'test'].includes(mode), 'Unknown verification mode')
+  assert.ok(
+    selected.length &&
+      selected.every(({ id }) => Object.hasOwn(verification, id)),
+    'Missing artifact verification contract'
+  )
   const commands =
     mode === 'build'
       ? [
@@ -47,7 +63,7 @@ export function runVerification(mode, input, execute = spawnSync) {
               '--concurrency=2'
             ]
           ],
-          ...(apps.includes('asyra-design')
+          ...(selected.some(({ id }) => id === 'asyra-design')
             ? [['yarn', ['workspace', '@asyra/asyra-design', 'typecheck']]]
             : [])
         ]

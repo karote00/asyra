@@ -41,7 +41,7 @@ M5 must prove offline startup and the clean-consumer artifact, including its
 exact source commit, dependency notices, and checksums.
 
 The separately authorized [hosted development workbench](../release/HOSTED_PREVIEW.md)
-uses the same browser-local runtime at `asyra-sim.pages.dev`. It needs network
+uses the same browser-local runtime at `sim.asyra.dev`. It needs network
 access to obtain its assets and does not replace these offline delivery gates.
 Its HTTPS origin has separate browser storage from the local candidate.
 

@@ -196,16 +196,20 @@ const isAllowedPublicIdentity = (token, line, filePath) => {
   const escapedToken = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const relativePath = path.relative(repositoryRoot, filePath)
 
-  if (
-    token === repositoryBrand &&
-    [
-      '.github/workflows/site-cloudflare.yml',
-      '.github/__tests__/site-cloudflare.test.mjs'
-    ].includes(relativePath)
-  ) {
+  const siteOwner = [
+    '.github/workflows/site-cloudflare.yml',
+    '.github/__tests__/site-cloudflare.test.mjs'
+  ].includes(relativePath)
+  const appOwner = [
+    'scripts/app-cloudflare.mjs',
+    'scripts/__tests__/app-cloudflare.test.mjs'
+  ].includes(relativePath)
+
+  if (token === repositoryBrand && (siteOwner || appOwner)) {
+    const host = appOwner ? String.raw`(?:design|fieldscope|sim)\.` : ''
     const withoutOrigin = line.replace(
       new RegExp(
-        String.raw`https://${escapedRepositoryBrand}\.dev(?=['"\s\\])`,
+        String.raw`https://${host}${escapedRepositoryBrand}\.dev(?=['"\s\\])`,
         'gu'
       ),
       ''
@@ -326,6 +330,42 @@ const isAllowedPublicIdentity = (token, line, filePath) => {
 
   return false
 }
+
+test('only the three public HTTPS App origins are deployment data', () => {
+  for (const owner of [
+    'scripts/app-cloudflare.mjs',
+    'scripts/__tests__/app-cloudflare.test.mjs'
+  ]) {
+    const file = path.join(repositoryRoot, owner)
+
+    for (const subdomain of ['design', 'fieldscope', 'sim']) {
+      const origin = `https://${subdomain}.${repositoryBrand}.dev`
+
+      assert.ok(
+        isAllowedPublicIdentity(repositoryBrand, `origin: '${origin}'`, file)
+      )
+      for (const line of [
+        `const ${repositoryBrand} = '${origin}'`,
+        `origin: '${origin}.example.org'`,
+        `origin: 'https://other.${repositoryBrand}.dev'`
+      ]) {
+        assert.equal(
+          isAllowedPublicIdentity(repositoryBrand, line, file),
+          false
+        )
+      }
+
+      assert.equal(
+        isAllowedPublicIdentity(
+          repositoryBrand,
+          `origin: '${origin}'`,
+          path.join(repositoryRoot, 'scripts/other.mjs')
+        ),
+        false
+      )
+    }
+  }
+})
 
 test('the official domain is URL data only in its deployment owners', () => {
   const origin = `https://${repositoryBrand}.dev`

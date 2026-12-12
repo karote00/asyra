@@ -1,7 +1,9 @@
 /* global fetch, AbortSignal */
 import assert from 'node:assert/strict'
+import { runArtifactTasks } from './production-artifact-verification.mjs'
 import { parseGlobalHeaders } from './cloudflare-headers.mjs'
 import {
+  appendFile,
   cp,
   mkdir,
   readdir,
@@ -20,22 +22,57 @@ export const DEPLOYMENT_APPS = Object.freeze([
   {
     id: 'asyra-design',
     project: 'asyra-design',
+    workflow: 'design-cloudflare.yml',
+    origin: 'https://design.asyra.dev',
     root: 'apps/asyra-design',
     output: 'apps/asyra-design/dist/frontend'
   },
   {
     id: 'asyra-fieldscope',
     project: 'asyra-fieldscope',
+    workflow: 'fieldscope-cloudflare.yml',
+    origin: 'https://fieldscope.asyra.dev',
     root: 'apps/asyra-fieldscope',
     output: 'apps/asyra-fieldscope/dist/frontend'
   },
   {
     id: 'asyra-sim',
     project: 'asyra-sim',
+    workflow: 'sim-cloudflare.yml',
+    origin: 'https://sim.asyra.dev',
     root: 'apps/asyra-sim',
     output: 'apps/asyra-sim/dist'
   }
 ])
+
+export function deploymentApps(target) {
+  if (target === 'all') {
+    return DEPLOYMENT_APPS
+  }
+
+  const app = DEPLOYMENT_APPS.find(({ id }) => id === target)
+
+  assert.ok(app, 'Unknown deployment App')
+
+  return [app]
+}
+
+export function runDeploymentVerification(mode, target, execute) {
+  runArtifactTasks(mode, deploymentApps(target), execute)
+}
+
+// The last production upload before the workspace rename predates release guidance.
+// Only this immutable predecessor has the original marker and source directory.
+export function deploymentIdentity(id, sourceSha) {
+  if (
+    id === 'asyra-fieldscope' &&
+    sourceSha === 'a65d5be091668f09e9d2fa8bb979c1064d8f9a00'
+  ) {
+    return 'fieldscope'
+  }
+
+  return id
+}
 
 async function inspectFiles(directory) {
   const files = []
@@ -66,10 +103,11 @@ async function inspectFiles(directory) {
 
 export async function prepareApps({
   root = path.resolve(import.meta.dirname, '..'),
+  target,
   sha = process.env.SOURCE_SHA
 } = {}) {
   assert.match(sha ?? '', /^[a-f0-9]{40}$/, 'Expected a full Git commit SHA')
-  for (const app of DEPLOYMENT_APPS) {
+  for (const app of deploymentApps(target)) {
     const source = path.join(root, app.output)
 
     await stat(path.join(source, 'index.html'))
@@ -176,7 +214,12 @@ export async function waitForDeploymentVersion(
     if (response?.status === 200) {
       const version = await response.json()
 
-      assert.equal(version.app, id, 'Unexpected deployed App')
+      const expected =
+        version.sourceSha === sha
+          ? id
+          : deploymentIdentity(id, version.sourceSha)
+
+      assert.equal(version.app, expected, 'Unexpected deployed App')
       if (version.sourceSha === sha) {
         return
       }
@@ -201,10 +244,11 @@ export async function verifyDeployment(id, sha = process.env.SOURCE_SHA) {
 
   assert.ok(app, 'Unknown deployment App')
   assert.match(sha ?? '', /^[a-f0-9]{40}$/, 'Expected a full Git commit SHA')
-  const origin = `https://${app.project}.pages.dev`
+  const { origin } = app
 
   await waitForDeploymentVersion(origin, id, sha)
-  const response = await fetch(origin)
+  const options = { redirect: 'error', cache: 'no-store' }
+  const response = await fetch(origin, options)
 
   assert.equal(response.status, 200)
   const html = await response.text()
@@ -217,11 +261,16 @@ export async function verifyDeployment(id, sha = process.env.SOURCE_SHA) {
     'Missing production script'
   )
   for (const asset of assets) {
-    assert.equal((await fetch(asset)).status, 200, asset)
+    assert.equal(new URL(asset).origin, origin, 'Unexpected asset origin')
+    assert.equal((await fetch(asset, options)).status, 200, asset)
   }
 
   for (const missing of ['/api/ai/action-batch', '/missing-worker.js']) {
-    assert.equal((await fetch(`${origin}${missing}`)).status, 404, missing)
+    assert.equal(
+      (await fetch(`${origin}${missing}`, options)).status,
+      404,
+      missing
+    )
   }
 
   const headers = parseGlobalHeaders(
@@ -242,17 +291,27 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const mode = process.argv[2]
+  const [, , mode, target] = process.argv
 
-  assert.ok(
-    ['prepare', 'ensure-project', 'verify'].includes(mode),
-    'Expected prepare, ensure-project or verify'
-  )
-  if (mode === 'prepare') {
-    await prepareApps()
+  if (mode === 'matrix') {
+    const include = deploymentApps(target).map(({ id, project, origin }) => ({
+      app: id,
+      project,
+      origin
+    }))
+
+    await appendFile(
+      process.env.GITHUB_OUTPUT,
+      `matrix=${JSON.stringify({ include })}\n`
+    )
+  } else if (mode === 'build' || mode === 'test') {
+    runDeploymentVerification(mode, target)
+  } else if (mode === 'prepare') {
+    await prepareApps({ target })
   } else if (mode === 'ensure-project') {
-    await ensureProject(process.argv[3])
+    await ensureProject(target)
   } else {
-    await verifyDeployment(process.argv[3])
+    assert.equal(mode, 'verify', 'Unknown deployment command')
+    await verifyDeployment(target)
   }
 }

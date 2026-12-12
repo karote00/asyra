@@ -265,6 +265,12 @@ test('Cloudflare retries restore a frozen candidate and retain it before mutatio
       mutation > checkpoint
   )
   assert.equal(steps[checkpoint].with.overwrite, undefined)
+  for (const step of steps.filter((step) =>
+    step.with?.name?.startsWith('release-guidance-')
+  )) {
+    assert.equal(step.with['retention-days'], undefined)
+  }
+
   assert.equal(steps[checkpoint].with['if-no-files-found'], 'error')
   assert.ok(
     steps[checkpoint].if.includes(

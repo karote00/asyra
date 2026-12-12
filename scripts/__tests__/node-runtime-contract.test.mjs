@@ -140,7 +140,7 @@ test('Cloudflare workflows use the supported runtime and static build graph', ()
   assert.deepEqual(readJson('apps/asyra-design/package.json').engines, {
     node: supportedNodeRange
   })
-  for (const file of ['app-cloudflare.yml', 'site-cloudflare.yml']) {
+  for (const file of ['cloudflare-app-delivery.yml', 'site-cloudflare.yml']) {
     const workflow = readText(`.github/workflows/${file}`)
 
     assert.match(workflow, /node-version: '24'/)

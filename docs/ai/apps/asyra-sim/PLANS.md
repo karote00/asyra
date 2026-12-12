@@ -9,7 +9,7 @@
 - Normal composition uses `original-part-clearance-v1@1.0.1`. Complete supplied
   geometry is shared by rendering and analysis. Clearance witnesses cannot hide
   later established penetration; historical method evidence is not rewritten.
-- **Hosting:** the permanent product domain is `asyra-sim.pages.dev`.
+- **Hosting:** the permanent product domain is `sim.asyra.dev`.
   Releases are manually approved from `main`; PRs run CI without automatic
   deployment previews. See [Cloudflare App delivery](../../workflows/app-cloudflare.md) and
   [HOSTED_PREVIEW.md](release/HOSTED_PREVIEW.md) for configuration, browser-local

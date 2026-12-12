@@ -423,6 +423,10 @@
         "scripts/app-cloudflare.mjs",
         "scripts/__tests__/fixtures/release-guidance.mjs",
         ".github/workflows/app-cloudflare.yml",
+        ".github/workflows/design-cloudflare.yml",
+        ".github/workflows/fieldscope-cloudflare.yml",
+        ".github/workflows/sim-cloudflare.yml",
+        ".github/workflows/cloudflare-app-delivery.yml",
         ".github/workflows/site-cloudflare.yml"
       ],
       "tests": [
@@ -456,6 +460,10 @@
         "scripts/cloudflare-headers.mjs",
         "scripts/production-artifact*",
         ".github/workflows/app-cloudflare.yml",
+        ".github/workflows/design-cloudflare.yml",
+        ".github/workflows/fieldscope-cloudflare.yml",
+        ".github/workflows/sim-cloudflare.yml",
+        ".github/workflows/cloudflare-app-delivery.yml",
         ".github/workflows/site-cloudflare.yml",
         ".github/workflows/production-artifacts.yml",
         "release-configs/**"

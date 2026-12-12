@@ -1,7 +1,7 @@
 # Hosted Development Workbench
 
 The primary frontend workbench is
-<a href="https://asyra-sim.pages.dev" target="_blank" rel="noopener noreferrer">asyra-sim.pages.dev</a>.
+<a href="https://sim.asyra.dev" target="_blank" rel="noopener noreferrer">sim.asyra.dev</a>.
 [Cloudflare App delivery](../../../workflows/app-cloudflare.md) owns manual
 publication from main, isolated artifacts, production checks and public revision
 verification. Sim remains a browser-local workbench without backend or AI services.
@@ -12,7 +12,8 @@ remain separate. This deployment does not authorize real equipment operation.
 
 ## Cloudflare configuration
 
-The manual App workflow owns Node 24, locked Yarn installation, the Turbo build
+Select **Sim - Cloudflare Pages** to publish only Sim from `main`.
+The shared delivery workflow owns Node 24, locked Yarn installation, the Turbo build
 and publication of `apps/asyra-sim/dist`. `public/_headers` owns the native Pages
 HTTP policy, including same-origin scripts, Workers and connections. Missing
 assets and API routes return real 404s. No backend or cloud solver is deployed.
@@ -48,7 +49,7 @@ From the repository root, run the maintained normal-app collision journey
 against the exact deployment being reviewed:
 
 ```sh
-APP_URL=https://asyra-sim.pages.dev yarn workspace @asyra/asyra-sim test:e2e e2e/__tests__/mixed-pair-feedback.spec.ts
+APP_URL=https://sim.asyra.dev yarn workspace @asyra/asyra-sim test:e2e e2e/__tests__/mixed-pair-feedback.spec.ts
 ```
 
 For a PR deployment, substitute its verified HTTPS origin. Access protection

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL, URL } from 'node:url'
-import { DEPLOYMENT_APPS } from './app-cloudflare.mjs'
+import { DEPLOYMENT_APPS, deploymentIdentity } from './app-cloudflare.mjs'
 import {
   prepareGuidance,
   admitGuidance,
@@ -105,7 +105,7 @@ export async function cloudflareBaseline(
     'Production marker differs from provider baseline'
   )
   if (id !== 'asyra-framework') {
-    assert.equal(version.app, id)
+    assert.equal(version.app, deploymentIdentity(id, sourceSha))
   }
 
   return { id, sourceSha, deploymentId: deployed.id }
@@ -244,11 +244,13 @@ export async function restoreCloudflareGuidance(id, options = {}) {
 
     for (const archive of archives) {
       const run = api(`actions/runs/${archive.workflow_run.id}`)[0]
-      const workflow =
-        id === 'asyra-framework' ? 'site-cloudflare.yml' : 'app-cloudflare.yml'
+      const workflows =
+        id === 'asyra-framework'
+          ? ['site-cloudflare.yml']
+          : ['app-cloudflare.yml', app.workflow]
 
       if (
-        run.path !== `.github/workflows/${workflow}` ||
+        !workflows.some((file) => run.path === `.github/workflows/${file}`) ||
         run.event !== 'workflow_dispatch'
       ) {
         continue
@@ -357,6 +359,16 @@ export async function restoreCloudflareGuidance(id, options = {}) {
   return { retained }
 }
 
+// After upload the provider points at the candidate. A retry must still compare
+// the same source directories against the original verified predecessor.
+export function releaseRoots(id, roots, live, evidence) {
+  const frozen = evidence?.deliveries?.find((item) => item.id === id)?.baseline
+  const baseline = evidence?.sourceSha === live.sourceSha ? frozen : live
+  const previous = deploymentIdentity(id, baseline?.sourceSha)
+
+  return previous === id ? roots : [...roots, `apps/${previous}`]
+}
+
 export async function cloudflareGuidance(mode, id, options = {}) {
   const root = options.root ?? path.resolve(import.meta.dirname, '..')
   const app = delivery(root, id)
@@ -388,11 +400,12 @@ export async function cloudflareGuidance(mode, id, options = {}) {
 
   const artifact = { id, integrity: artifactIntegrity(app.directory) }
   const baseline = await cloudflareBaseline(id, { ...options, root })
+  const roots = releaseRoots(id, app.roots, baseline, evidence)
   const inputs = {
     root,
     owner: `cloudflare/${id}`,
     sourceSha,
-    deliveries: [{ id, roots: app.roots, baseline, artifact }]
+    deliveries: [{ id, roots, baseline, artifact }]
   }
 
   if (mode === 'prepare') {
