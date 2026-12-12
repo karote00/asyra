@@ -83,10 +83,11 @@ function priority(run: Run) {
 const tabs = ['Needs attention', 'All runs', 'History']
 
 export function Operations({ feed }: { feed: Feed }) {
-  const { data, threads, message } = useSyncExternalStore(
+  const { data, threads, message, busy } = useSyncExternalStore(
     feed.subscribe,
     feed.snapshot
   )
+  const [resetting, setResetting] = useState(false)
   const [selected, review] = useState<Run | null>(null)
   const [tab, select] = useState(0)
   const [search, query] = useState('')
@@ -121,13 +122,13 @@ export function Operations({ feed }: { feed: Feed }) {
         <div className="op-title">
           <div>
             <p className="op-eyebrow">
-              {data?.lab ? 'Offline lab - isolated jobs' : 'Local workspace'}
+              {data?.labId ? 'Offline lab - isolated jobs' : 'Local workspace'}
             </p>
             <h1>Work queue</h1>
           </div>
           <div className="op-sync">
             <Clock feed={feed} />
-            <button onClick={feed.refresh}>
+            <button disabled={busy} onClick={feed.refresh}>
               <Icon name="rotate" size={16} />
               Refresh
             </button>
@@ -146,6 +147,34 @@ export function Operations({ feed }: { feed: Feed }) {
               <span>{runs.filter((r) => r.active).length} running</span>
             )}
             <span>{data.allowed ? 'Interrupt enabled' : 'Read only'}</span>
+          </section>
+        )}
+        {data?.labId && data.allowed && (
+          <section className="op-reset">
+            <div>
+              <strong>Test the workflow again</strong>
+              <p>
+                Reset both test jobs and lab history to get one new alert in
+                Needs attention.
+              </p>
+            </div>
+            <button
+              disabled={busy}
+              onClick={async () => {
+                setResetting(true)
+                const ready = await feed.resetLab()
+
+                setResetting(false)
+
+                if (ready) {
+                  review(null)
+                  select(0)
+                  query('')
+                }
+              }}
+            >
+              {resetting ? 'Resetting…' : 'Reset lab'}
+            </button>
           </section>
         )}
         {data?.partial && (

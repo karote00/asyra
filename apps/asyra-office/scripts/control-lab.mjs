@@ -1,7 +1,6 @@
-import console from 'node:console'
 import { createServer } from 'node:http'
-import { mkdir, mkdtemp } from 'node:fs/promises'
-import { join, resolve } from 'node:path'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { once } from 'node:events'
 import process from 'node:process'
@@ -105,6 +104,9 @@ export async function openLab(root, failures = 0) {
   )
   const closed = new Promise((resolve) => child.once('close', resolve))
 
+  const terminate = () => child.kill()
+
+  process.once('exit', terminate)
   child.once('error', () => endpoint.close())
   child.stderr.resume()
   child.stdout.resume()
@@ -116,7 +118,9 @@ export async function openLab(root, failures = 0) {
     endpoint.closeAllConnections()
     endpoint.close()
     await closed
+    process.off('exit', terminate)
     await config.dispose()
+    await rm(directory, { recursive: true, force: true })
   }
 
   try {
@@ -189,6 +193,7 @@ export async function openLab(root, failures = 0) {
     }
 
     return {
+      directory,
       port,
       dispose,
       pid: child.pid,
@@ -201,13 +206,4 @@ export async function openLab(root, failures = 0) {
     await dispose()
     throw error
   }
-}
-
-if (import.meta.main) {
-  const lab = await openLab(resolve(process.argv[2]), 3)
-
-  console.log('Local lab PID', lab.pid)
-  console.log('OFFICE_CODEX_PORT=' + lab.port)
-  process.once('SIGINT', lab.dispose)
-  process.once('SIGTERM', lab.dispose)
 }

@@ -29,7 +29,7 @@ function snapshot(...runs: Run[]): Snapshot {
     connected: true,
     allowed: true,
     checked: 0,
-    lab: true,
+    labId: 'test',
     partial: false,
     storage: true,
     runs,
@@ -42,7 +42,7 @@ it('shares polling, isolates token subscribers and stops when the last consumer 
   const first = row('one')
   const second = row('two')
   const read = vi.fn(async () => snapshot({ ...first }, { ...second }))
-  const api = createFeed({ read, interrupt: vi.fn() })
+  const api = createFeed({ read, interrupt: vi.fn(), resetLab: vi.fn() })
   const list = vi.fn()
   const left = vi.fn()
   const right = vi.fn()
@@ -79,7 +79,8 @@ it('rechecks a target after an in-flight poll and never retargets confirmation',
     read: async () =>
       snapshot({ ...first, revision: 'two', turn: 'replacement' }),
 
-    interrupt
+    interrupt,
+    resetLab: vi.fn()
   })
 
   api.refresh()

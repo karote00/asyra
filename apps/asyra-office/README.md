@@ -64,37 +64,37 @@ Open `/operations.html` on the configured Office origin. This page also works
 without a 3D renderer. Live access requires the local Vite host. The static
 build contains the UI only.
 
-For a no-charge manual test, use two terminals in this checkout. Build the
-declared workspace dependencies first. The lab requires the existing Codex CLI
-(tested with 0.160.0). It starts an isolated app-server, routes model requests
-to an offline loopback endpoint, and leaves two turns running. It never loads
-your normal Codex home or starts a paid model.
+For a no-charge manual test, run the following in this checkout with the
+existing Codex CLI (tested with 0.160.0). Leave `OFFICE_CODEX_PORT` unset.
+The Office host starts an isolated app-server on the first queue read and
+routes model requests to an offline loopback endpoint.
 
 ```sh
 yarn turbo run build:ai-agent-runtime --filter @asyra/ai-agent-runtime
-LAB_DIR="$(git worktree list --porcelain | head -1 | cut -c10-)/tmp/office-direct-control"
-node apps/asyra-office/scripts/control-lab.mjs "$LAB_DIR"
-```
-
-In the second terminal replace `PORT` with the printed port, keeping the lab
-running. Stop an earlier Office server on the same port before starting this one.
-
-```sh
-OFFICE_CODEX_PORT=PORT OFFICE_LAB=1 OFFICE_ALLOW_INTERRUPT=1 yarn start:asyra-office
+OFFICE_LAB=1 OFFICE_ALLOW_INTERRUPT=1 yarn start:asyra-office
 ```
 
 1. **Needs attention** shows one retry after three matching failures. **All runs**
-   shows two running turns. Review the retry and compare the distinct IDs.
-2. Choose **Interrupt turn**, then **Cancel** to check that nothing is sent.
-   Repeat and choose **Confirm interrupt**. Expect **Interruption verified**.
-3. Reload, inspect **History** and confirm the other thread is still running
-   under **All runs**. Stop both terminals with Ctrl+C. Restart the lab and
-   Office with the new port for a fresh pair.
+   shows two running turns. Choose **Review** to see their IDs and error types.
+2. Choose **Interrupt turn**, then **Cancel** or click the backdrop to leave
+   without sending a request. Reopen the review and choose **Interrupt turn**
+   and **Confirm interrupt**. Expect **Interruption verified**.
+3. Reload and inspect **History**. The other turn should still be running under
+   **All runs**. **Needs attention** should now be empty.
+4. Choose **Reset lab** to replace the two test jobs, clear lab history for
+   all connected tabs and return to the original alert. **Refresh** only
+   rereads the current state. Stop the lab host with Ctrl+C.
 
-The standalone protocol check is `node apps/asyra-office/scripts/verify-control.mjs "$LAB_DIR"`.
-For the opt-in keyboard case, use a **fresh** disposable pair and run
-`OFFICE_TEST_LAB_PORT=PORT yarn workspace @asyra/asyra-office test:e2e e2e/operations.spec.ts --output="$LAB_DIR/e2e"`.
-Never set lab variables on a real source.
+To exercise the protocol and keyboard journey separately, use an unused Office
+port for the test host. Never pass lab options to a real source.
+
+```sh
+LAB_DIR="$(git worktree list --porcelain | head -1 | cut -c10-)/tmp/office-direct-control"
+node apps/asyra-office/scripts/verify-control.mjs "$LAB_DIR"
+APP_URL=http://127.0.0.1:52941 OFFICE_TEST_LAB_URL=http://127.0.0.1:52941 \
+  OFFICE_LAB=1 OFFICE_ALLOW_INTERRUPT=1 yarn workspace @asyra/asyra-office \
+  test:e2e e2e/operations.spec.ts --output="$LAB_DIR/e2e"
+```
 
 For real work use a dedicated trusted Codex app-server listening on
 `ws://127.0.0.1:PORT` with a controller already running its work there.

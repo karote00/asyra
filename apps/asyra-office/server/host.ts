@@ -9,14 +9,14 @@ import { loaded, readRun, usage, digest } from './source'
 interface Options {
   port: number
   allowed: () => boolean
-  lab: boolean
+  labId: string | null
   history: () => Journal
   dial?: typeof connect
 }
 export class Refused extends Error {}
 
 export function createHost(options: Options) {
-  const { port, lab, allowed, history, dial = connect } = options
+  const { port, labId, allowed, history, dial = connect } = options
   const source = port ? 'Codex - 127.0.0.1:' + port : null
   const tokens = new Map<string, { turn: string; value: number }>()
   let channel: Awaited<ReturnType<typeof connect>> | undefined
@@ -120,7 +120,7 @@ export function createHost(options: Options) {
   async function collect(): Promise<Snapshot> {
     const state: Snapshot = {
       source,
-      lab,
+      labId,
       connected: false,
       allowed: false,
       checked: Date.now(),

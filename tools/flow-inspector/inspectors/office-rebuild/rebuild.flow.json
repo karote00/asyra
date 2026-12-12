@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 75,
+  "revision": 81,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -210,36 +210,36 @@
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "2fabc8e5d2b55db3abd19b2b01096689418fd9f2038b293e8ba5cda056526d71",
+        "binding": "13220065a4f49f6c319e0b11d6cac8982ac4d1ed807148c0d5f6c7287609df70",
         "actor": "Office focused validation",
-        "executionId": "sha256:53d53717abb66da7bc67a7b62f708e4a5b84b908a94cb953191d339ff46aaee8",
+        "executionId": "sha256:ccd7ae67213b0066457584e193477e3bef75961d1fa00e4cf1c998504ef63010",
         "caseId": "office-source-control",
         "summary": "Codex CLI 0.160.0 - verify-control.mjs opened two isolated offline turns. A mismatched turn was refused. Only the selected turn read back interrupted on a new connection. Its sibling stayed active and the endpoint counted exactly two requests.",
-        "at": "2026-12-12T12:31:29.112Z"
+        "at": "2026-12-12T13:10:34.116Z"
       },
       {
         "nodeId": "work-review",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "db1c559423f0fcb321345f9f33918799b3727b1432b54a63e756d73e7e3004dc",
+        "binding": "9680af16b85ffba5e7ff82dd864e576b5590ee1a3ecdafa29cada446a6fb1829",
         "actor": "Office focused validation",
-        "executionId": "sha256:02502e049e64e04ac07ab56f26624c1d2377258bbedaa76034f29b66ab5f318f",
+        "executionId": "sha256:b56d3b6de1176bd5423f2c318180c6875d5b7856dbbdf18d99fec17b45b4d33d",
         "caseId": "office-work-review",
-        "summary": "Nine host cases cover 100 concurrent reads, repeated failure identity, uninterrupted observation, permission and revision changes, same-origin enforcement, lost receipts, restart and sibling isolation. A real offline retry exposed three typed failures.",
-        "at": "2026-12-12T12:38:19.216Z"
+        "summary": "Host and lab tests cover permission, revision changes, repeated failure and stall detection, duplicate resets, rejecting external targets, preserving a working pair on startup failure and retiring disposable sessions.",
+        "at": "2026-12-12T13:10:34.333Z"
       },
       {
         "nodeId": "operator",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "31b99ff67477e3728c90ff01deb22be87def74d50879b4ce8d188a21cae0fddc",
+        "binding": "7a3223101e137428688bff63a4c5aabb15e6a812b09c0a129c668c0fe7fa88a4",
         "actor": "Office focused validation",
-        "executionId": "sha256:4f1a0e57dabf44c8c7e3d3d67bc9c71e80b15d2735b86c7b88711cd5663f62be",
+        "executionId": "sha256:c704ea7e41956e90195bfa3b6220428f334e8e7a84548e54bb1e79b53371ed40",
         "caseId": "office-operator",
-        "summary": "All three Office operations Playwright cases passed, including backdrop dismissal with focus restoration, no dispatch on dismissal, and keyboard interruption with independent readback. Checked the left backdrop in the in-app browser. The scene and work source were unchanged.",
-        "at": "2026-12-12T12:59:31.001Z"
+        "summary": "Four operations browser tests passed. Checked backdrop dismissal, empty-queue reset, keyboard interruption, surviving sibling and readback after reload, then a fresh lab with new turn IDs, two active turns, one alert and an empty journal. Feed tests, naming and Office build passed.",
+        "at": "2026-12-12T13:10:34.564Z"
       }
     ],
     "notes": [
@@ -262,15 +262,15 @@
       },
       {
         "nodeId": "source-control",
-        "revision": "sha256:53d53717abb66da7bc67a7b62f708e4a5b84b908a94cb953191d339ff46aaee8"
+        "revision": "sha256:ccd7ae67213b0066457584e193477e3bef75961d1fa00e4cf1c998504ef63010"
       },
       {
         "nodeId": "work-review",
-        "revision": "sha256:02502e049e64e04ac07ab56f26624c1d2377258bbedaa76034f29b66ab5f318f"
+        "revision": "sha256:b56d3b6de1176bd5423f2c318180c6875d5b7856dbbdf18d99fec17b45b4d33d"
       },
       {
         "nodeId": "operator",
-        "revision": "sha256:4f1a0e57dabf44c8c7e3d3d67bc9c71e80b15d2735b86c7b88711cd5663f62be"
+        "revision": "sha256:c704ea7e41956e90195bfa3b6220428f334e8e7a84548e54bb1e79b53371ed40"
       }
     ],
     "warnings": []

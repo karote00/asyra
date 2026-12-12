@@ -11,7 +11,7 @@ test('preview and read-only sessions have no dispatch controls', async ({
       json: {
         connected: false,
         source: null,
-        lab: false,
+        labId: null,
         allowed: false,
         partial: false,
         storage: true,
@@ -26,6 +26,51 @@ test('preview and read-only sessions have no dispatch controls', async ({
   await expect(page.locator('canvas')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /interrupt/i })).toHaveCount(0)
   await expect(page.getByText('Read only')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reset lab' })).toHaveCount(0)
+})
+
+test('resetting an empty lab clears the search and returns to the attention queue', async ({
+  page
+}) => {
+  const operations: string[] = []
+  let labId = 'previous'
+
+  await page.route('**' + operationsEndpoint, async (route) => {
+    const body = route.request().postDataJSON()
+
+    if (body.operation !== 'read') {
+      operations.push(body.operation)
+      expect(body).toEqual({ operation: 'resetLab', labId: 'previous' })
+      labId = 'fresh'
+    }
+
+    await route.fulfill({
+      json: {
+        connected: true,
+        source: 'Disposable server',
+        labId,
+        allowed: true,
+        partial: false,
+        storage: true,
+        runs: [],
+        history: [],
+        checked: 1
+      }
+    })
+  })
+  await page.goto('/operations.html')
+  await expect(page.getByText('No work in this view')).toBeVisible()
+  const reset = page.getByRole('button', { name: 'Reset lab' })
+
+  await expect(reset).toBeVisible()
+  await page.getByRole('button', { name: /All runs/ }).click()
+  await page.getByRole('searchbox').fill('old query')
+  await reset.click()
+  await expect(
+    page.getByRole('button', { name: /Needs attention/ })
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('searchbox')).toHaveValue('')
+  expect(operations).toEqual(['resetLab'])
 })
 
 test('the review backdrop dismisses only the drawer and discards unconfirmed intent', async ({
@@ -34,7 +79,7 @@ test('the review backdrop dismisses only the drawer and discards unconfirmed int
   const actions: string[] = []
   const snapshot: Snapshot = {
     source: 'Local test',
-    lab: true,
+    labId: 'test',
     connected: true,
     allowed: true,
     partial: false,
@@ -103,9 +148,9 @@ test('the review backdrop dismisses only the drawer and discards unconfirmed int
 test('keyboard operator interrupts one isolated retry, verifies readback and reloads history', async ({
   page
 }, info) => {
-  const port = process.env.OFFICE_TEST_LAB_PORT
+  const origin = process.env.OFFICE_TEST_LAB_URL
 
-  test.skip(!port, 'Requires a fresh isolated local Codex lab')
+  test.skip(!origin, 'Requires a dedicated disposable Office host')
   let interrupts = 0
 
   await page.setViewportSize({ width: 390, height: 844 })
@@ -119,9 +164,7 @@ test('keyboard operator interrupts one isolated retry, verifies readback and rel
   })
   await page.goto('/operations.html')
   await expect(page.getByText('Offline lab - isolated jobs')).toBeVisible()
-  await expect(
-    page.getByText('Codex - 127.0.0.1:' + port, { exact: true })
-  ).toBeVisible()
+  expect(new URL(page.url()).origin).toBe(origin)
   await expect(page.getByText('2 running')).toBeVisible()
   await expect(page.getByText('3 matching failures')).toBeVisible()
   await expect(page.locator('canvas')).toHaveCount(0)
@@ -162,4 +205,15 @@ test('keyboard operator interrupts one isolated retry, verifies readback and rel
   ).toContainText('Running')
   expect(interrupts).toBe(1)
   await page.screenshot({ path: info.outputPath('after.png') })
+  await page.getByRole('button', { name: 'Reset lab' }).click()
+  await expect(
+    page.getByRole('button', { name: /Needs attention 1/ })
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('2 running')).toBeVisible()
+  await expect(page.getByRole('button', { name: /History 0/ })).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('3 matching failures')).toBeVisible()
+  await review.click()
+  await expect(dialog.locator('dd').nth(1)).not.toHaveText(target)
+  expect(interrupts).toBe(1)
 })

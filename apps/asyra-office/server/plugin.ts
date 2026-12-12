@@ -1,11 +1,9 @@
 import process from 'node:process'
-import { mkdirSync } from 'node:fs'
-import { resolve } from 'node:path'
 import type { IncomingMessage } from 'node:http'
 import type { Plugin } from 'vite'
 import { operationsEndpoint, type Target } from '../src/work/contracts'
-import { createHost, Refused } from './host'
-import { journal } from './journal'
+import { Refused } from './host'
+import { manageSessions, sessionFactory } from './sessions'
 
 export function authorized(req: IncomingMessage, origin: string) {
   return (
@@ -20,7 +18,7 @@ export function authorized(req: IncomingMessage, origin: string) {
   )
 }
 
-async function intent(req: IncomingMessage): Promise<Target | null> {
+async function intent(req: IncomingMessage): Promise<Target | string | null> {
   let raw = ''
 
   for await (const chunk of req) {
@@ -34,6 +32,10 @@ async function intent(req: IncomingMessage): Promise<Target | null> {
 
   if (body.operation === 'read') {
     return null
+  }
+
+  if (body.operation === 'resetLab' && typeof body.labId === 'string') {
+    return body.labId
   }
 
   const { thread, turn, revision } = body
@@ -51,8 +53,14 @@ async function intent(req: IncomingMessage): Promise<Target | null> {
 }
 
 export function operationsPlugin(origin: string): Plugin {
+  let sessions: ReturnType<typeof manageSessions> | undefined
+
   return {
     name: 'office-operations',
+
+    async closeBundle() {
+      await sessions?.close()
+    },
 
     configureServer(server) {
       const port = Number(process.env.OFFICE_CODEX_PORT || 0)
@@ -62,25 +70,15 @@ export function operationsPlugin(origin: string): Plugin {
       }
 
       const lab = process.env.OFFICE_LAB === '1'
-      const host = createHost({
-        port,
-        lab,
 
-        allowed: () => process.env.OFFICE_ALLOW_INTERRUPT === '1',
+      const allowed = () => process.env.OFFICE_ALLOW_INTERRUPT === '1'
 
-        history: () => {
-          const directory = resolve(server.config.root, '.office-data')
+      const host = manageSessions(
+        sessionFactory(server.config.root, port, lab, allowed),
+        allowed
+      )
 
-          mkdirSync(directory, { recursive: true, mode: 0o700 })
-
-          return journal(
-            resolve(directory, 'history.sqlite'),
-            (lab ? 'lab:' : 'local:') + port
-          )
-        }
-      })
-
-      server.httpServer?.once('close', () => void host.close())
+      sessions = host
       server.middlewares.use(operationsEndpoint, async (req, res) => {
         res.setHeader('Cache-Control', 'no-store')
         res.setHeader('Content-Type', 'application/json')
@@ -94,9 +92,15 @@ export function operationsPlugin(origin: string): Plugin {
         try {
           const target = await intent(req)
 
+          if (typeof target === 'string') {
+            res.end(JSON.stringify(await host.reset(target)))
+
+            return
+          }
+
           res.end(
             JSON.stringify(
-              await (target ? host.interrupt(target) : host.snapshot())
+              await (target ? host.interrupt(target) : host.read())
             )
           )
         } catch (error) {

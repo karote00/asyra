@@ -41,7 +41,7 @@ export interface Snapshot {
   source: string | null
   connected: boolean
   allowed: boolean
-  lab: boolean
+  labId: string | null
   checked: number
   partial: boolean
   storage: boolean

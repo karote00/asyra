@@ -7,18 +7,19 @@ import {
   type Target
 } from './contracts'
 
-async function send(target?: Target): Promise<Snapshot> {
+async function send(
+  body:
+    | { operation: 'read' }
+    | ({ operation: 'interrupt' } & Target)
+    | { operation: 'resetLab'; labId: string }
+): Promise<Snapshot> {
   const response = await fetch(operationsEndpoint, {
     method: 'POST',
     credentials: 'same-origin',
     cache: 'no-store',
     signal: AbortSignal.timeout(20000),
     headers: { 'Content-Type': 'application/json', 'X-Office': 'operations' },
-    body: JSON.stringify(
-      target
-        ? { operation: 'interrupt', ...targetOf(target) }
-        : { operation: 'read' }
-    )
+    body: JSON.stringify(body)
   })
 
   if (response.status === 409) {
@@ -42,9 +43,12 @@ export function registerOperations() {
     priority: 10,
     exclusive: true,
     api: {
-      read: () => send(),
+      read: () => send({ operation: 'read' }),
 
-      interrupt: (target: Target) => send(target)
+      interrupt: (target: Target) =>
+        send({ operation: 'interrupt', ...targetOf(target) }),
+
+      resetLab: (labId: string) => send({ operation: 'resetLab', labId })
     }
   })
 
@@ -54,6 +58,7 @@ export function registerOperations() {
 interface Api {
   read: () => Promise<Snapshot>
   interrupt: (target: Target) => Promise<Snapshot>
+  resetLab: (labId: string) => Promise<Snapshot>
 }
 export type Feed = ReturnType<typeof createFeed>
 
@@ -129,7 +134,7 @@ export function createFeed(api: Api) {
       update({
         source: null,
         connected: false,
-        lab: false,
+        labId: null,
         allowed: false,
         partial: false,
         storage: false,
@@ -186,6 +191,35 @@ export function createFeed(api: Api) {
     }
   }
 
+  async function resetLab() {
+    const labId = state.data?.labId
+
+    if (!labId || !state.data?.allowed || state.busy) {
+      return false
+    }
+
+    publish({ busy: true, message: '' })
+    try {
+      await running
+      if (state.data?.labId !== labId || !state.data.allowed) {
+        return false
+      }
+
+      update(await api.resetLab(labId))
+
+      return true
+    } catch {
+      publish({
+        message:
+          'Could not reset the lab. Refresh to check the current session.'
+      })
+
+      return false
+    } finally {
+      publish({ busy: false })
+    }
+  }
+
   function subscribe(listener: () => void) {
     listeners.add(listener)
     if (listeners.size === 1) {
@@ -204,6 +238,7 @@ export function createFeed(api: Api) {
   return {
     refresh,
     interrupt,
+    resetLab,
     subscribe,
 
     snapshot: () => state,

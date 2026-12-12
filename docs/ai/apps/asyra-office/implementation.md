@@ -164,7 +164,15 @@ and bounded viewport queries; no whole-history clone or per-token scene update.
   permission and rereads the target on the same connection. The tested
   provider enforces thread and turn identity. It has no atomic precondition
   for other metadata. A race can end in completion instead of interruption.
-- `server/journal.ts` commits an intent in `.office-data/history.sqlite`
+- In lab mode, `server/sessions.ts` owns a disposable offline app-server and
+  a temporary journal for each session. An externally configured port and
+  lab mode are mutually exclusive. Only an authorized lab operator can
+  reset the current session. The host serializes that request with interrupts
+  and validates two running jobs with one repeated failure before swapping.
+  A stale request cannot replace the new pair. Retiring a session removes
+  only its own test home, processes and journal. All tabs share the lab.
+  The initiating tab returns to Needs attention with an empty search.
+- For real work, `server/journal.ts` commits an intent in `.office-data/history.sqlite`
   before dispatch. The unique key is the local server port and mode, thread
   and turn. History shows the newest 100 requests and survives reload and
   host restart at that address. Do not reuse a port across trust boundaries.

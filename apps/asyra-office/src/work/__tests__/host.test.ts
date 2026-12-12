@@ -103,7 +103,7 @@ function fixture() {
   const open = () => {
     const host = createHost({
       port: 123,
-      lab: false,
+      labId: null,
 
       allowed: () => options.allowed,
 

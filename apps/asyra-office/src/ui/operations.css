@@ -151,6 +151,25 @@
   padding-left: 22px;
   border-left: 1px solid #bdcccf;
 }
+.op-reset {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #e5f3ed;
+  color: var(--green);
+  border: 1px solid #cde8dc;
+  border-radius: 12px;
+  padding: 14px 20px;
+  margin-bottom: 16px;
+}
+.op-reset p {
+  font-size: 13px;
+}
+.op-reset button {
+  color: var(--green);
+}
 .op-panel {
   background: white;
   border: 1px solid var(--line);
