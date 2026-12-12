@@ -4,7 +4,13 @@ import type { SpatialQuaternion, SpatialVector } from '@asyra/render-engine'
 export function assertSpatialPosition(
   value: unknown
 ): asserts value is SpatialVector {
-  if (!finiteTuple(value, 3)) {
+  if (
+    !Array.isArray(value) ||
+    value.length !== 3 ||
+    !Number.isFinite(value[0]) ||
+    !Number.isFinite(value[1]) ||
+    !Number.isFinite(value[2])
+  ) {
     throw new Error('Invalid spatial descriptor or position')
   }
 }

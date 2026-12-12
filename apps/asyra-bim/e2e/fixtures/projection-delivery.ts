@@ -1,4 +1,4 @@
-import { SpatialFieldKeys } from '@asyra/preset/spatial'
+import { SpatialCoordinateKeys } from '@asyra/preset/spatial'
 import {
   EventTypes,
   subscribeToAppliedEventBatches,
@@ -15,7 +15,7 @@ export async function moveAndObserve(point: {
   const { core, model, actions } = window.modelStudio
   const builds = model.preparation.builds
   const eventsByBatch: Record<string, number>[] = []
-  const deliveries = new Map<string, unknown>()
+  const deliveries = new Map<string, Map<string, number>>()
   let positionChanges = 0
   let unexpected = 0
 
@@ -36,12 +36,28 @@ export async function moveAndObserve(point: {
         UpdateComputedDataEvent | UpdateComputedDataBatchEvent
 
       for (const field of 'changes' in payload ? payload.changes : [payload]) {
-        if (field.owner !== 'computed' || field.key !== 'position') {
+        if (
+          field.owner !== 'computed' ||
+          (field.key !== 'x' && field.key !== 'y' && field.key !== 'z') ||
+          typeof field.after !== 'number' ||
+          field.after === field.before
+        ) {
           unexpected++
           continue
         }
 
-        deliveries.set(payload.id, field.after)
+        let axes = deliveries.get(payload.id)
+
+        if (!axes) {
+          axes = new Map()
+          deliveries.set(payload.id, axes)
+        }
+
+        if (axes.has(field.key)) {
+          unexpected++
+        }
+
+        axes.set(field.key, field.after)
         positionChanges++
       }
     }
@@ -69,19 +85,28 @@ export async function moveAndObserve(point: {
     let rendered = 0
 
     for (const id of point.ids) {
-      const position = deliveries.get(id)
+      const axes = deliveries.get(id)
+      const keys = ['x', 'y', 'z'] as const
 
-      if (!position) {
+      if (axes?.size !== keys.length) {
         continue
       }
 
-      if (model.rows.get(id)?.member.position === position) {
+      const position = model.rows.get(id)?.member.position
+
+      if (keys.every((key, i) => position?.[i] === axes.get(key))) {
         retained++
       }
 
       const mesh = render.getElementById(id)?.children[0]
 
-      if (mesh?.getEngineProperties()[SpatialFieldKeys.position] === position) {
+      const engine = mesh?.getEngineProperties()
+
+      if (
+        keys.every(
+          (key) => engine?.[SpatialCoordinateKeys[key]] === axes.get(key)
+        )
+      ) {
         rendered++
       }
     }

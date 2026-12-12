@@ -98,7 +98,9 @@ for (const field of [
       { field, sceneChannel: SharedDataChannelNames.SCENE_TREE }
     )
 
-    expect(result.propertyKeys).toEqual(field === 'name' ? [] : [field])
+    const changed = field === 'position' ? ['x', 'y', 'z'] : [field]
+
+    expect(result.propertyKeys).toEqual(field === 'name' ? [] : changed)
     expect(result.sceneKeys).toEqual(field === 'name' ? ['name'] : [])
   })
 }

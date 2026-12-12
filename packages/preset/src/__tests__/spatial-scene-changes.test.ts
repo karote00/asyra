@@ -4,7 +4,10 @@ import {
   SCENE_TREE_ACTIONS as Actions,
   type SceneTreeChange
 } from '@asyra/utils'
-import { spatialSceneChanges } from '../subscriptions/spatial-scene-changes.js'
+import {
+  spatialSceneChanges,
+  createSpatialSceneReader
+} from '../subscriptions/spatial-scene-changes.js'
 
 const owner = Symbol('spatial projection')
 const field = {
@@ -108,4 +111,36 @@ it('preserves delivery order and both changes when a value returns to its previo
   expect(changes[1]).toBe(metadata)
   expect(changes[2]).toBe(second)
   expect(spatialSceneChanges([], owner)).toEqual([])
+})
+
+it('shares one adaptation in registration order across independent spatial lifetimes', () => {
+  const source = { projectionOwner: owner }
+  const first = createSpatialSceneReader(source)
+  const second = createSpatialSceneReader(source)
+  const foreign = createSpatialSceneReader({ projectionOwner: Symbol() })
+  const events = [
+    { type: EventTypes.UPDATE_COMPUTED_DATA, payload: variants[0] }
+  ] as AllEvent[]
+  const changes = first.read(events)
+
+  expect(second.read(events)).toBe(changes)
+  expect(foreign.read(events)).not.toBe(changes)
+  events.length = 0
+  expect(first.read(events)).toEqual([])
+  expect(second.read(events)).toEqual([])
+  first.unsubscribe()
+  first.unsubscribe()
+  const replacement = createSpatialSceneReader(source)
+
+  events.push({
+    type: EventTypes.UPDATE_COMPUTED_DATA,
+    payload: variants[0]
+  } as AllEvent)
+  const next = second.read(events)
+
+  expect(next).toHaveLength(1)
+  expect(replacement.read(events)).toBe(next)
+  replacement.unsubscribe()
+  second.unsubscribe()
+  foreign.unsubscribe()
 })

@@ -47,7 +47,7 @@ import {
 } from '@asyra/reactive-events'
 import { PresetProfiles } from '../constants.js'
 import { createSpatialUIProjection } from './spatial-ui-source.js'
-import { spatialSceneChanges } from './spatial-scene-changes.js'
+import { createSpatialSceneReader } from './spatial-scene-changes.js'
 import type {
   PresetCoreAPIs,
   PresetDependencies,
@@ -2404,34 +2404,44 @@ export const registerDefaultDataChannelObservers = (
       registerObserver(canonicalPropertyDataChannelObserver)
     }
 
-    const localSceneChangesFromEvents = (events: readonly AllEvent[]) =>
-      profile === PresetProfiles['3D']
-        ? spatialSceneChanges(events, deps.sceneTree.projectionOwner)
-        : events.flatMap((event) => {
-            if (event.type === EventTypes.SCENE_TREE_CHANGED) {
-              const { projectionOwner, changes } = (
-                event as SceneTreeChangedEvent
-              ).payload
+    const sceneReader = () => {
+      if (profile === PresetProfiles['3D']) {
+        const reader = createSpatialSceneReader(deps.sceneTree)
 
-              return projectionOwner === deps.sceneTree.projectionOwner
-                ? changes.filter(
-                    (change) => !isLocalComputedSceneTreeChange(change)
-                  )
-                : []
-            }
+        eventSubscriptions.push(reader)
 
-            const computedEvent = toLocalComputedProjectionEvent(event)
+        return reader.read
+      }
 
-            if (!computedEvent) {
-              return []
-            }
+      return (events: readonly AllEvent[]) =>
+        events.flatMap((event) => {
+          if (event.type === EventTypes.SCENE_TREE_CHANGED) {
+            const { projectionOwner, changes } = (
+              event as SceneTreeChangedEvent
+            ).payload
 
-            const change = toLocalComputedSceneTreeChange(computedEvent)
+            return projectionOwner === deps.sceneTree.projectionOwner
+              ? changes.filter(
+                  (change) => !isLocalComputedSceneTreeChange(change)
+                )
+              : []
+          }
 
-            return change ? [change] : []
-          })
+          const computedEvent = toLocalComputedProjectionEvent(event)
+
+          if (!computedEvent) {
+            return []
+          }
+
+          const change = toLocalComputedSceneTreeChange(computedEvent)
+
+          return change ? [change] : []
+        })
+    }
 
     if (renderSceneEnabled) {
+      const localSceneChangesFromEvents = sceneReader()
+
       eventSubscriptions.push(
         subscribeToAppliedEventBatches((events) => {
           if (!disposed) {
@@ -2446,6 +2456,7 @@ export const registerDefaultDataChannelObservers = (
     }
 
     if (uiContextEnabled) {
+      const localSceneChangesFromEvents = sceneReader()
       const subscribe =
         profile === PresetProfiles['3D']
           ? subscribeToAppliedEventBatches

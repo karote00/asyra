@@ -1,3 +1,5 @@
+import { RenderStrategyRegistry } from '../registries/render-strategy.js'
+import { applyComputedFieldChanges } from '../stores/computed-field-changes.js'
 import { afterEach, expect, it, vi } from 'vitest'
 import { RenderSceneTree } from '../stores/scene-tree.js'
 
@@ -148,4 +150,202 @@ it('updates existing retained fields without redefining their property descripto
   expect(mirror.get('member')).toBe(entry)
   expect(entry.computedDataSnapshot.position).toBe(position)
   expect(entry.renderDataSnapshot.position).toBe(position)
+})
+
+it('hands distinct keys to an opted-in strategy once and preserves ordered repeated fields', () => {
+  const { store, renderer } = fixture()
+  const update = vi.fn()
+  const batch = vi.fn(() => true)
+  const strategy = {
+    directPropertyKeys: ['x', 'y'],
+    directPropertyBatch: { keys: ['x', 'y'], update }
+  }
+
+  const registry = new RenderStrategyRegistry()
+
+  registry.register('vector', Object.assign(vi.fn(), strategy))
+  Object.assign(renderer, { strategies: registry })
+  Object.assign(renderer, { updateElementFields: batch })
+  const changes = [
+    { owner: 'computed' as const, key: 'y', before: 0, after: 1 },
+    { owner: 'computed' as const, key: 'x', before: 0, after: 2 }
+  ]
+
+  store.updateElementBatch('member', changes)
+  expect(batch).toHaveBeenCalledTimes(1)
+  expect(batch).toHaveBeenCalledWith(
+    'member',
+    changes.map(({ key, before, after }) =>
+      expect.objectContaining({ key, before, after })
+    ),
+    update
+  )
+  expect(renderer.updateElement).not.toHaveBeenCalled()
+  store.updateElementBatch('member', [
+    { owner: 'computed', key: 'x', before: 2, after: 8 },
+    { owner: 'computed', key: 'x', before: 8, after: 2 }
+  ])
+  expect(batch).toHaveBeenCalledTimes(1)
+  expect(renderer.updateElement.mock.calls).toEqual([
+    ['member', 'x', 2, 8],
+    ['member', 'x', 8, 2]
+  ])
+})
+
+it('keeps ordinary strategies on the original per-property route', () => {
+  const { store, renderer } = fixture()
+  const changes = [
+    { owner: 'computed' as const, key: 'y', before: 0, after: 1 },
+    { owner: 'computed' as const, key: 'x', before: 0, after: 2 }
+  ]
+
+  store.updateElementBatch('member', changes)
+  expect(renderer.updateElement.mock.calls).toEqual([
+    ['member', 'y', 0, 1],
+    ['member', 'x', 0, 2]
+  ])
+})
+
+it('admits distinct computed fields in place without per-member pending records or replacement evidence', () => {
+  const { mirror } = fixture()
+  const entry = mirror.get('member')
+  const changes = [
+    { owner: 'computed' as const, key: 'x', before: 0, after: 7 },
+    { owner: 'computed' as const, key: 'y', before: 0, after: 8 }
+  ]
+  const create = vi.spyOn(Object, 'create')
+  let result, allocations
+
+  try {
+    result = applyComputedFieldChanges('member', entry, changes, Object.is)
+    allocations = create.mock.calls.length
+  } finally {
+    create.mockRestore()
+  }
+
+  expect(allocations).toBe(0)
+  expect(result?.effectiveChanges).toBe(changes)
+  expect(entry.computedDataSnapshot).toMatchObject({ x: 7, y: 8 })
+  expect(entry.renderDataSnapshot).toMatchObject({ x: 7, y: 8 })
+  expect(entry.rawDataSnapshot.x).toBe(100)
+})
+
+it('rejects an invalid final field before changing any retained state', () => {
+  const { mirror } = fixture()
+  const entry = mirror.get('member')
+
+  expect(
+    applyComputedFieldChanges(
+      'member',
+      entry,
+      [
+        { owner: 'computed', key: 'x', before: 0, after: 3 },
+        { owner: 'computed', key: 'y', before: 9, after: 4 }
+      ],
+      Object.is
+    )
+  ).toBeNull()
+  expect(entry.computedDataSnapshot).toMatchObject({ x: 0, y: 0 })
+  expect(entry.renderDataSnapshot).toMatchObject({ x: 0, y: 0 })
+})
+
+it('resolves direct field eligibility at registration and invalidates it on replacement', () => {
+  const { store, renderer } = fixture()
+  const registry = new RenderStrategyRegistry()
+  const batch = vi.fn(() => true)
+
+  Object.assign(renderer, { strategies: registry, updateElementFields: batch })
+  const direct = ['x', 'y', 'other']
+  const eligible = ['x', 'y']
+  const update = vi.fn()
+
+  registry.register(
+    'vector',
+    Object.assign(vi.fn(), {
+      directPropertyKeys: direct,
+      directPropertyBatch: { keys: eligible, update }
+    })
+  )
+  const declarationReads = vi.spyOn(direct, 'includes')
+  const keySearch = vi.spyOn(eligible, 'indexOf')
+
+  const move = (before: number) =>
+    store.updateElementBatch(
+      'member',
+      ['x', 'y'].map((key) => ({
+        owner: 'computed' as const,
+        key,
+        before,
+        after: before + 1
+      }))
+    )
+
+  for (let i = 0; i < 128; i++) {
+    move(i)
+  }
+
+  expect(batch).toHaveBeenCalledTimes(128)
+  expect(declarationReads).not.toHaveBeenCalled()
+  expect(keySearch).not.toHaveBeenCalled()
+  registry.unregister('vector')
+  registry.register(
+    'vector',
+    Object.assign(vi.fn(), { directPropertyKeys: direct })
+  )
+  move(128)
+  expect(batch).toHaveBeenCalledTimes(128)
+  expect(renderer.updateElement.mock.calls).toEqual([
+    ['member', 'x', 128, 129],
+    ['member', 'y', 128, 129]
+  ])
+})
+
+it('uses one retained entry for validated dispatch and keeps replacement strategies live', () => {
+  const { store, mirror, renderer } = fixture()
+  const registry = new RenderStrategyRegistry()
+  const batch = vi.fn(() => true)
+
+  Object.assign(renderer, { strategies: registry, updateElementFields: batch })
+
+  const register = (update: () => void) =>
+    registry.register(
+      'vector',
+      Object.assign(vi.fn(), {
+        directPropertyKeys: ['x', 'y'],
+        directPropertyBatch: { keys: ['x', 'y'], update }
+      })
+    )
+
+  const first = vi.fn(),
+    next = vi.fn()
+
+  register(first)
+  const read = vi.spyOn(mirror, 'get')
+
+  for (let i = 0; i < 128; i++) {
+    if (i === 64) {
+      registry.unregister('vector')
+      register(next)
+    }
+
+    const changes = ['x', 'y'].map((key) => ({
+      owner: 'computed' as const,
+      key,
+      before: i,
+      after: i + 1
+    }))
+
+    store.updateElementBatch('member', changes)
+    expect(batch).toHaveBeenLastCalledWith(
+      'member',
+      changes,
+      i < 64 ? first : next
+    )
+  }
+
+  expect(read).toHaveBeenCalledTimes(128)
+  expect(mirror.get('member').renderDataSnapshot).toMatchObject({
+    x: 128,
+    y: 128
+  })
 })

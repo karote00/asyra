@@ -1,3 +1,4 @@
+import { coordinateKeys } from '../domain/member-properties.js'
 import type { Core } from '@asyra/core'
 import { FillKinds, parseColor, rgbaToHex } from '@asyra/utils'
 import type { Geometry, Member, MemberPropertyField } from '../domain/member.js'
@@ -13,7 +14,8 @@ import type { createMemberCommands } from './members.js'
 import { readMemberSource } from './member-source.js'
 
 export type MemberField =
-  | { property: 'position' | 'rotation' | 'scale'; axis: number }
+  | { property: 'position'; axis: number }
+  | { property: 'rotation' | 'scale'; axis: number }
   | { property: 'geometry'; path: readonly string[] }
   | { property: 'fill'; key: 'color' | 'opacity' }
   | { property: 'role' }
@@ -100,6 +102,14 @@ export function createPropertyCommands(
         throw new Error('A finite value is required')
       }
 
+      if (field.property === 'position') {
+        const axis = coordinateKeys[field.axis]
+
+        return commands.editMany(
+          ids.map((id) => ({ id, values: { [axis]: value } }))
+        )
+      }
+
       let fields: readonly MemberPropertyField[] =
         field.property === 'scale'
           ? ['position', 'rotation', 'scale', 'geometry']
@@ -130,13 +140,6 @@ export function createPropertyCommands(
             }
 
             switch (field.property) {
-              case 'position':
-                values = {
-                  position: source.position.map((v, i) =>
-                    i === field.axis ? value : v
-                  ) as unknown as Point
-                }
-                break
               case 'rotation': {
                 const angles = rotationDegrees(source.rotation)
 

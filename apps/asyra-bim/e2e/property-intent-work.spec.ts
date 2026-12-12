@@ -30,7 +30,7 @@ test('unchanged authored owner reads retain values without mutation drafts', asy
   expect(result).toEqual({ sameValue: true, sameHistory: true })
 })
 
-test('a property input resolves its authored field once and submits only that owner', async ({
+test('a coordinate input submits only the edited scalar without reading its siblings', async ({
   page
 }) => {
   await page.goto('/')
@@ -41,7 +41,7 @@ test('a property input resolves its authored field once and submits only that ow
     const [id] = r.model.rows.keys()
 
     r.core.updateLocalComputedData([
-      { elementId: id, values: { position: [7, 8, 9] } }
+      { elementId: id, values: { x: 7, y: 8, z: 9 } }
     ])
     const read = r.core.readElementPropertyTargets.bind(r.core)
     const update = r.core.updateElementProperties.bind(r.core)
@@ -86,12 +86,12 @@ test('a property input resolves its authored field once and submits only that ow
     }
   })
 
-  expect(work.edited).toEqual([11, 0, 0])
-  expect(work.undone).toEqual([0, 0, 0])
-  expect(work.redone).toEqual([11, 0, 0])
+  expect(work.edited).toEqual([11, 8, 9])
+  expect(work.undone).toEqual([0, 8, 9])
+  expect(work.redone).toEqual([11, 8, 9])
   expect(work.work).toEqual({
-    requests: [['memberPosition']],
-    writes: [['position']]
+    requests: [],
+    writes: [['x']]
   })
 })
 
@@ -134,6 +134,8 @@ test('a numeric geometry input retains unedited geometry branches', async ({
       return result
     }
   })
+  // Wait for the wall-specific controls. The preceding column also has a height.
+  await expect(page.locator('[name=geometry-thickness]')).toHaveValue('0.2')
   const height = page.locator('[name=geometry-height]')
 
   await height.fill('4')

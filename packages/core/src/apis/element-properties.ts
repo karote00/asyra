@@ -19,7 +19,7 @@ import type {
 export type ElementPropertyRequests = PropertyIntentApplyRequests &
   Pick<
     SceneTree,
-    'resolveElementPropertyTargets' | 'resolveElementPropertyBindings'
+    'resolveElementPropertyTargets' | 'getElementPropertyRelations'
   > &
   Pick<PropsManager, 'prepareOwnerPropertyMutations'>
 
@@ -43,22 +43,36 @@ export const createElementPropertyAPIs = (
 
     const resolvedTargets =
       requests.resolveElementPropertyTargets(targetRequests)
-    const roots = requests.resolveElementPropertyBindings(
-      resolvedTargets.relations.map((relation) => ({
-        elementId: relation.ownerElementId,
-        propertyName: relation.ownerPropertyName,
-        expectedRootId: relation.componentId
-      }))
-    )
     const prepared = requests.prepareOwnerPropertyMutations(
-      resolvedTargets.mutations.map((mutation, index) => ({
-        target: {
-          root: roots[index].relation,
-          sharedRoot: roots[index].shared,
-          path: []
-        },
-        mutation
-      })),
+      resolvedTargets.mutations.map((mutation, index) => {
+        // Target admission already checked the active slot, property and
+        // schema. Use the canonical relation index to check current ownership.
+        const expected = resolvedTargets.relations[index]
+        const owners = requests.getElementPropertyRelations(mutation.propertyId)
+        const root =
+          owners.length === 1
+            ? owners[0]
+            : owners.find(
+                (owner) =>
+                  owner.ownerElementId === expected.ownerElementId &&
+                  owner.ownerPropertyName === expected.ownerPropertyName
+              )
+
+        if (
+          !root ||
+          root.componentId !== expected.componentId ||
+          root.ownerElementType !== expected.ownerElementType ||
+          root.ownerElementId !== expected.ownerElementId ||
+          root.ownerPropertyName !== expected.ownerPropertyName
+        ) {
+          throw new Error('[Core] Missing canonical property relation')
+        }
+
+        return {
+          target: { root, sharedRoot: owners.length > 1, path: [] },
+          mutation
+        }
+      }),
       options
     )
     const changed = applyPreparedPropertyIntent(requests, prepared, options)

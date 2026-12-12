@@ -1,6 +1,11 @@
 import type { CoreRawData } from '@asyra/utils'
 import { MemberKeys, memberPropertyFields } from '../domain/member.js'
-import { MemberPropertyOwners } from '../domain/member-properties.js'
+import {
+  MemberPropertyOwners,
+  ownerValues,
+  positionTuple,
+  coordinateKeys
+} from '../domain/member-properties.js'
 
 /** Split validated stored members once at load; runtime owner IDs never enter the file. */
 export function toRuntimeMemberProperties(core: CoreRawData): CoreRawData {
@@ -34,7 +39,11 @@ export function toRuntimeMemberProperties(core: CoreRawData): CoreRawData {
         }
       }
 
-      props[ownerId] = { id: ownerId, type: owner.type, [key]: property[key] }
+      props[ownerId] = {
+        id: ownerId,
+        type: owner.type,
+        ...ownerValues(key, property[key])
+      }
       relations[owner.slot] = ownerId
     }
 
@@ -88,14 +97,16 @@ export function toStoredMemberProperties(core: CoreRawData): CoreRawData {
         property.id !== ownerId ||
         property.type !== owner.type ||
         owned.has(ownerId) ||
-        Object.keys(property).length !== 3 ||
-        !Object.hasOwn(property, key)
+        Object.keys(property).length !== (key === 'position' ? 5 : 3) ||
+        !(key === 'position'
+          ? coordinateKeys.every((axis) => Object.hasOwn(property, axis))
+          : Object.hasOwn(property, key))
       ) {
         throw new Error('Invalid runtime member property ownership')
       }
 
       owned.add(ownerId)
-      data[key] = property[key]
+      data[key] = key === 'position' ? positionTuple(property) : property[key]
       Reflect.deleteProperty(props, ownerId)
     }
 

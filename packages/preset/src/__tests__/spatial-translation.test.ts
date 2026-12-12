@@ -117,3 +117,97 @@ it.each([
     engine.execute({ type: 'flush' })
   }
 )
+
+it('applies ordered scalar mesh axes without changing other coordinates, including before flush', () => {
+  const fixture = setup(undefined, 1, true)
+
+  fixtures.push(fixture)
+  const { engine, add } = fixture
+
+  add(camera)
+  const input = [1, 2, 3] as const
+  const object = add({ ...box, position: input })
+  const native = engine as unknown as {
+    objects: Map<object, { spatial: { position: readonly number[] } }>
+  }
+
+  const position = () => native.objects.get(object)?.spatial.position
+
+  const update = (properties: Record<string, number>) =>
+    engine.execute({ type: 'update-object', object, properties })
+
+  const bounds = () =>
+    engine.query({ type: 'spatial-bounds', object, space: 'world' })
+
+  engine.execute({ type: 'flush' })
+  update({ 'spatialV0.z': 8 })
+  expect(bounds()).toMatchObject({ bounds: { min: [0.5, 1.5, 7.5] } })
+  const retained = position()
+
+  expect(retained).toEqual([1, 2, 8])
+  update({ 'spatialV0.x': -5 })
+  update({ 'spatialV0.y': 4 })
+  update({ 'spatialV0.x': 1 })
+  expect(position()).toBe(retained)
+  expect(input).toEqual([1, 2, 3])
+  expect(bounds()).toMatchObject({ bounds: { max: [1.5, 4.5, 8.5] } })
+  expect(() => update({ 'spatialV0.x': 10, 'spatialV0.z': NaN })).toThrow()
+  expect(bounds()).toMatchObject({ bounds: { max: [1.5, 4.5, 8.5] } })
+})
+
+it('reads each ordered coordinate once into the native pose and rejects invalid groups atomically', () => {
+  const fixture = setup(undefined, 1, true)
+
+  fixtures.push(fixture)
+  const { engine, add } = fixture
+
+  add(camera)
+  const object = add(box)
+
+  engine.execute({ type: 'flush' })
+  const reads: string[] = []
+
+  const update = (z: number) => {
+    const properties = {
+      get 'spatialV0.y'() {
+        reads.push('y')
+
+        return 3
+      },
+
+      get 'spatialV0.x'() {
+        reads.push('x')
+
+        return 8
+      },
+
+      get 'spatialV0.z'() {
+        reads.push('z')
+
+        return z
+      }
+    }
+
+    engine.execute({ type: 'update-object', object, properties })
+  }
+
+  const bounds = () =>
+    engine.query({ type: 'spatial-bounds', object, space: 'world' })
+
+  const initial = bounds()
+
+  expect(() => update(NaN)).toThrow()
+  expect(bounds()).toEqual(initial)
+  reads.length = 0
+  update(9)
+  expect(reads).toEqual(['y', 'x', 'z'])
+  expect(bounds()).toMatchObject({
+    bounds: { min: [7.5, 2.5, 8.5], max: [8.5, 3.5, 9.5] }
+  })
+  engine.execute({
+    type: 'update-object',
+    object,
+    properties: { 'spatialV0.color': 0x336655 }
+  })
+  expect(bounds()).toMatchObject({ bounds: { min: [7.5, 2.5, 8.5] } })
+})

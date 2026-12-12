@@ -904,6 +904,7 @@ describe('Factory and Scene Tree hierarchy transaction integration', () => {
       propsManager.preparePropertyMutationBatch.bind(propsManager)
     const applyProperties =
       propsManager.applyPreparedPropertyMutationBatch.bind(propsManager)
+    const bindings = vi.spyOn(sceneTree, 'resolveElementPropertyBindings')
     const resolveSpy = vi
       .spyOn(sceneTree, 'resolveElementPropertyTargets')
       .mockImplementation((requests) => {
@@ -957,6 +958,8 @@ describe('Factory and Scene Tree hierarchy transaction integration', () => {
         .getPropertyById(second.props.getPropId('value') as string)
         ?.save()
     ).toMatchObject({ value: 23 })
+    expect(bindings).not.toHaveBeenCalled()
+    bindings.mockRestore()
     expect(resolveSpy).toHaveBeenCalledOnce()
     expect(prepareSpy).toHaveBeenCalledOnce()
     expect(applySpy).toHaveBeenCalledOnce()

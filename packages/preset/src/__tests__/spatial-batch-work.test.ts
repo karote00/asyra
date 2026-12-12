@@ -150,6 +150,10 @@ it('uploads contiguous changed slots together while preserving the exact untouch
 
 it('reduces each affected bounds ancestor once per native synchronization', () => {
   const { engine, objects, batch } = fixture()
+  const pending = (
+    engine as unknown as { translationUpdates: Set<THREE.Object3D> }
+  ).translationUpdates
+  const compare = vi.spyOn(THREE.Matrix4.prototype, 'equals')
   const union = vi.spyOn(THREE.Box3.prototype, 'union')
   const transform = vi.spyOn(THREE.Box3.prototype, 'applyMatrix4')
 
@@ -160,11 +164,16 @@ it('reduces each affected bounds ancestor once per native synchronization', () =
       properties: { 'spatialV0.position': [i * 2, 4, 0] }
     })
   )
+  expect(
+    pending.size,
+    'detached slots need no second hierarchy traversal'
+  ).toBe(0)
   engine.execute({ type: 'flush' })
   expect(
     transform,
     'Translation preserves the admitted linear bounds'
   ).not.toHaveBeenCalled()
+  expect(compare).not.toHaveBeenCalled()
   expect(union.mock.calls.length).toBeLessThanOrEqual(127)
   expect(batch.boundingBox?.min.toArray()).toEqual([-0.5, 3.5, -0.5])
   expect(batch.boundingBox?.max.toArray()).toEqual([254.5, 4.5, 0.5])
@@ -355,4 +364,66 @@ it('retains native linear matrices for position changes and recomposes only chan
   matrix.elements.forEach((value, index) =>
     expect(value).toBeCloseTo(expected.elements[index], 6)
   )
+})
+
+it('rejects a translation with a missing axis before changing the slot', () => {
+  const { engine, objects, batch } = fixture()
+  const position = [7, 8, 9]
+
+  Reflect.deleteProperty(position, '1')
+  expect(() =>
+    engine.execute({
+      type: 'update-object',
+      object: objects[1],
+      properties: { 'spatialV0.position': position }
+    })
+  ).toThrow(/position/)
+  engine.execute({ type: 'flush' })
+  expect(batch.instanceMatrix.updateRanges).toEqual([])
+})
+
+it('applies every coordinate group through Three methods with one upload range per contiguous run', () => {
+  const { engine, objects, batch } = fixture()
+  const visuals = (
+    engine as unknown as { objects: Map<object, { visual: THREE.Object3D }> }
+  ).objects
+  const target = visuals.get(objects[7])?.visual.position
+
+  if (!target) {
+    throw new Error('Missing native position')
+  }
+
+  const set = vi.spyOn(target, 'set')
+  const write = vi.spyOn(batch, 'setMatrixAt')
+  const range = vi.spyOn(batch.instanceMatrix, 'addUpdateRange')
+  const version = batch.instanceMatrix.version
+
+  for (const i of [8, 7, 6, 12, 13]) {
+    engine.execute({
+      type: 'update-object',
+      object: objects[i],
+      properties: {
+        'spatialV0.x': i + 0.25,
+        'spatialV0.z': 6,
+        'spatialV0.y': 4
+      }
+    })
+  }
+
+  engine.execute({ type: 'flush' })
+  expect(write).toHaveBeenCalledTimes(5)
+  expect(range.mock.calls).toEqual([
+    [96, 48],
+    [192, 32]
+  ])
+  expect(set.mock.calls).toEqual([[7.25, 4, 6]])
+  expect(batch.instanceMatrix.version).toBe(version + 1)
+  const matrix = new THREE.Matrix4()
+
+  batch.getMatrixAt(7, matrix)
+  expect(new THREE.Vector3().setFromMatrixPosition(matrix)).toEqual(target)
+  batch.instanceMatrix.onUploadCallback()
+  engine.execute({ type: 'flush' })
+  expect(write).toHaveBeenCalledTimes(5)
+  expect(batch.instanceMatrix.updateRanges).toHaveLength(0)
 })

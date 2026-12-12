@@ -23,7 +23,12 @@ it.each([0, 1, 2])(
           ([, owner]) => owner.slot === target.propertyName
         )?.[0] as keyof Member
 
-        return { effective: { [field]: member[field] } }
+        return {
+          effective:
+            field === 'position'
+              ? { x: 4, y: 5, z: 6 }
+              : { [field]: member[field] }
+        }
       })
     )
     const preparation = new GeometryPreparation()
@@ -83,3 +88,20 @@ it.each([0, 1, 2])(
     preparation.dispose()
   }
 )
+
+it('submits only the edited coordinate without reading the other two', () => {
+  const readElementPropertyTargets = vi.fn()
+  const editMany = vi.fn()
+  const apis = createPropertyCommands(
+    { readElementPropertyTargets } as unknown as Core,
+    {} as MemberGeometry,
+    { editMany }
+  )
+
+  apis.editField(['a', 'b'], { property: 'position', axis: 2 }, '4.125')
+  expect(readElementPropertyTargets).not.toHaveBeenCalled()
+  expect(editMany).toHaveBeenCalledExactlyOnceWith([
+    { id: 'a', values: { z: 4.125 } },
+    { id: 'b', values: { z: 4.125 } }
+  ])
+})

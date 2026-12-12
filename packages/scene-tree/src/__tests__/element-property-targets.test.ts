@@ -155,6 +155,63 @@ describe('SceneTree element-property target resolution', () => {
     expect(propsManagerOwner.changes).toEqual([])
   })
 
+  it('resolves one input signature per batch while validating each live binding and changed keys', () => {
+    const registration = componentRegistry.get(TARGET_ELEMENT_TYPE)
+
+    if (!registration) {
+      throw new Error('Missing registration')
+    }
+
+    const input = componentRegistry.getPropertyInputs(registration)
+    const lookup = vi.spyOn(input, 'get')
+
+    try {
+      const requests = Array.from({ length: 128 }, (_, index) => {
+        const elementId = 'source-' + index
+
+        sceneTree._elements.set(
+          elementId,
+          createElement(elementId, {
+            [PropertyTypes.POSITION]: 'position-1',
+            [PropertyTypes.DIMENSION]: 'dimension-1'
+          })
+        )
+
+        return {
+          kind: 'values' as const,
+          elementId,
+          values: { x: index, y: 1 }
+        }
+      })
+      const resolved = sceneTree.resolveElementPropertyTargets(requests)
+
+      expect(resolved.mutations).toHaveLength(128)
+      expect(lookup).toHaveBeenCalledTimes(2)
+      expect(propsManagerOwner.getPropertyById).toHaveBeenCalledTimes(128)
+      const changed = sceneTree.resolveElementPropertyTargets([
+        requests[0],
+        { ...requests[1], values: { x: 3, width: 5 } }
+      ])
+
+      expect(changed.mutations.map((m) => m.propertyId)).toEqual([
+        'position-1',
+        'position-1',
+        'dimension-1'
+      ])
+      sceneTree._elements.set(
+        requests[1].elementId,
+        createElement(requests[1].elementId, {
+          [PropertyTypes.POSITION]: 'missing'
+        })
+      )
+      expect(() => sceneTree.resolveElementPropertyTargets(requests)).toThrow(
+        'invalid property owner relation'
+      )
+    } finally {
+      lookup.mockRestore()
+    }
+  })
+
   it('resolves repeated single-owner batches without allocating a lookup Map per element', () => {
     const requests = Array.from({ length: 128 }, (_, index) => {
       const elementId = `target-${index}`

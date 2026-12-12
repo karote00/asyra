@@ -4,6 +4,7 @@ import {
   isRecord,
   type ElementPropertyRelation,
   type PropertyComponentRawData,
+  type PropertyComponentInstanceTypes,
   type PropertyLayerEdit,
   type EVENT_OPTIONS
 } from '@asyra/utils'
@@ -970,10 +971,15 @@ export const prepareOwnerPropertyMutations = (
   manager: PropsManager,
   updates: readonly OwnerPropertyMutation[],
   options: EVENT_OPTIONS | undefined,
-  hasOtherOwners: (propertyId: string, parentId: string) => boolean
+  hasOtherOwners: (propertyId: string, parentId: string) => boolean,
+  prepareDirect: (
+    operations: PropertyMutation[],
+    owners: PropertyComponentInstanceTypes[]
+  ) => PreparedPropertyMutationBatch
 ): PreparedPropertyIntentBatch => {
   const intents: PropertyIntent[] = []
   const direct: PropertyMutation[] = []
+  const owners: PropertyComponentInstanceTypes[] = []
 
   for (const { target, mutation } of updates) {
     if (
@@ -1016,6 +1022,7 @@ export const prepareOwnerPropertyMutations = (
     }
 
     if (!isolated) {
+      owners.push(component)
       direct.push(mutation)
       continue
     }
@@ -1032,6 +1039,16 @@ export const prepareOwnerPropertyMutations = (
         set: mutation.set,
         remove: mutation.remove
       })
+    }
+  }
+
+  if (!intents.length) {
+    return {
+      properties: prepareDirect(direct, owners),
+      rootBindings: [],
+      releasedRootPropertyIds: [],
+      retainedExistingPropertyIds: [],
+      createdPropertyIds: []
     }
   }
 

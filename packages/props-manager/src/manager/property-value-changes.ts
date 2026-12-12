@@ -4,6 +4,7 @@ import {
   PROPS_ACTIONS,
   SharedDataChannelNames,
   type PropertyFieldSchema,
+  type PropertyComponentInstanceTypes,
   type UpdatePropertyChange
 } from '@asyra/utils'
 import {
@@ -64,7 +65,8 @@ const fieldHistoryKey = (instance: object, change: UpdatePropertyChange) => {
 /** Ordinary field changes retain values; structural graph operations have their own owner. */
 export function preparePropertyValueChanges(
   manager: PropsManager,
-  request: PropertyMutationBatchRequest
+  request: PropertyMutationBatchRequest,
+  admitted?: readonly PropertyComponentInstanceTypes[]
 ) {
   const contracts = new Map<string, ValueTypeContract>()
 
@@ -96,13 +98,22 @@ export function preparePropertyValueChanges(
     return contract
   }
 
+  const components: ReturnType<PropsManager['getPropertyById']>[] = []
+
   if (
-    !request.operations.every((operation) => {
+    !request.operations.every((operation, index) => {
       if (operation.kind !== 'values') {
         return false
       }
 
-      const component = manager.getPropertyById(operation.propertyId)
+      const component = admitted
+        ? admitted[index]
+        : manager.getPropertyById(operation.propertyId)
+
+      if (!admitted) {
+        components.push(component)
+      }
+
       const relation = component && contractFor(component.get('type')).relation
 
       return (
@@ -116,9 +127,17 @@ export function preparePropertyValueChanges(
 
   const ids = new Set<string>()
   const changes: UpdatePropertyChange[] = []
-  const fields = (
-    request.operations as readonly PropertyValuesMutation[]
-  ).flatMap((operation) => {
+  const fields: UpdatePropertyChange[] = []
+  const writes: Record<string, unknown>[] = []
+  const groups: {
+    instance: PropertyComponentInstanceTypes
+    data: Record<string, unknown>
+    end: number
+  }[] = []
+  const operations = request.operations as readonly PropertyValuesMutation[]
+
+  for (let index = 0; index < operations.length; index++) {
+    const operation = operations[index]
     const { propertyId, values } = operation
 
     if (
@@ -133,7 +152,7 @@ export function preparePropertyValueChanges(
     }
 
     ids.add(propertyId)
-    const instance = manager.getPropertyById(propertyId)
+    const instance = (admitted ?? components)[index]
 
     if (!instance) {
       throw new Error(`[PropsManager] Missing active property "${propertyId}"`)
@@ -162,7 +181,10 @@ export function preparePropertyValueChanges(
       )
     }
 
-    return Object.entries(values).map(([key, after]) => {
+    const start = fields.length
+
+    for (const key of Object.keys(values)) {
+      const after = values[key]
       const field = contract.fields.get(key)
 
       if (
@@ -189,16 +211,17 @@ export function preparePropertyValueChanges(
 
       if (changed) {
         changes.push(change)
+        writes.push(data)
       }
 
-      return {
-        instance,
-        data,
-        change,
-        changed
-      }
-    })
-  })
+      fields.push(change)
+    }
+
+    if (fields.length !== start) {
+      groups.push({ instance, data, end: fields.length })
+    }
+  }
+
   const orderedPropertyIds = [...ids]
   const prepared: PreparedPropertyMutationBatch = {
     kind: 'prepared-property-mutation-batch',
@@ -214,14 +237,6 @@ export function preparePropertyValueChanges(
     shared: request.options?.shared ?? SharedDataChannelNames.PROPS
   }
 
-  const event = (change: UpdatePropertyChange) => ({
-    type: TransactionEventTypes.UPDATE_TRANSACTION,
-    eventName: change.eventName,
-    payload: change,
-    options,
-    canonicalEvidence: { orderedIds: [change.id] }
-  })
-
   const historyOptions =
     changes.length && options.history?.mode === 'replace-latest'
       ? options.history
@@ -230,20 +245,37 @@ export function preparePropertyValueChanges(
   const historyEvents: UpdateTransactionEvent[] = []
   const eventKeys: string[] = []
 
-  for (const { instance, change, changed } of fields) {
-    if (!changed && !historyOptions) {
-      continue
-    }
+  // Changes are ordered by owner. Only the canonical event and its values
+  // vary between aliases. Their ordered target evidence is identical.
+  let cursor = 0
 
-    const accepted = event(change)
+  for (const { instance, end } of groups) {
+    const canonicalEvidence = { orderedIds: [fields[cursor].id] }
 
-    if (changed) {
-      events.push(accepted)
-    }
+    for (; cursor < end; cursor++) {
+      const change = fields[cursor]
+      const changed = changes[events.length] === change
 
-    if (historyOptions) {
-      historyEvents.push(accepted)
-      eventKeys.push(fieldHistoryKey(instance, change))
+      if (!changed && !historyOptions) {
+        continue
+      }
+
+      const accepted: UpdateTransactionEvent = {
+        type: TransactionEventTypes.UPDATE_TRANSACTION,
+        eventName: change.eventName,
+        payload: change,
+        options,
+        canonicalEvidence
+      }
+
+      if (changed) {
+        events.push(accepted)
+      }
+
+      if (historyOptions) {
+        historyEvents.push(accepted)
+        eventKeys.push(fieldHistoryKey(instance, change))
+      }
     }
   }
 
@@ -276,41 +308,51 @@ export function preparePropertyValueChanges(
         }
       }
 
-      for (const { instance, data, change } of fields) {
-        if (
-          manager.getPropertyById(change.id) !== instance ||
-          !arePropertyValuesEqual(data[change.key], change.before)
-        ) {
+      // Each unique operation contributes a contiguous run of fields. Check
+      // its binding again at apply time, and each field's own precondition.
+      let first = 0
+
+      for (const { instance, data, end } of groups) {
+        if (manager.getPropertyById(fields[first].id) !== instance) {
           throw new Error(
             '[PropsManager] Property mutation prepared no longer matches active state'
           )
+        }
+
+        for (; first < end; first++) {
+          const change = fields[first]
+
+          if (!arePropertyValuesEqual(data[change.key], change.before)) {
+            throw new Error(
+              '[PropsManager] Property mutation prepared no longer matches active state'
+            )
+          }
         }
       }
 
       let applied = 0
 
       try {
-        for (const { data, change, changed } of fields) {
-          if (changed) {
-            data[change.key] = change.after
-          }
+        for (; applied < changes.length; applied++) {
+          const change = changes[applied]
 
-          applied++
+          writes[applied][change.key] = change.after
         }
 
         updateTransactionBatch(events)
       } catch (error) {
         if (
-          applied < fields.length ||
+          applied < changes.length ||
           !(isRecord(error) && error.batchAccepted === true)
         ) {
           // A setter can fail after changing the field, before the loop advances.
-          const last = Math.min(applied, fields.length - 1)
+          const last = Math.min(applied, changes.length - 1)
 
           for (let index = last; index >= 0; index--) {
-            const { data, change, changed } = fields[index]
+            const change = changes[index],
+              data = writes[index]
 
-            if (changed && !Object.is(data[change.key], change.before)) {
+            if (!Object.is(data[change.key], change.before)) {
               data[change.key] = change.before
             }
           }

@@ -116,6 +116,11 @@ for (const count of [1, 211, 4512]) {
       expect(point.ids.length).toBe(count)
       const calls = collect(coverage)
 
+      // The authored and computed batches each have one spatial adaptation.
+      expect(
+        calls.find(({ name }) => name === 'spatialSceneChanges')?.calls
+      ).toBe(2)
+
       // A position change must reach the registered strategy directly. Reading
       // selection bounds is legitimate, maintaining another member pose is not.
       expect(
@@ -128,9 +133,7 @@ for (const count of [1, 211, 4512]) {
             (path.endsWith('/spatial/bounds.js') &&
               name === 'updatePlacement') ||
             (path.endsWith('/geometry/prepare.ts') && name === 'prepare') ||
-            (path.endsWith('/member-geometry.ts') &&
-              name.startsWith('get ') &&
-              name !== 'get position') ||
+            (path.endsWith('/member-geometry.ts') && name.startsWith('get ')) ||
             [
               'prepareGraphic',
               'getAllComputedData',
@@ -138,9 +141,18 @@ for (const count of [1, 211, 4512]) {
             ].includes(name)
         )
       ).toEqual([])
-      expect(
-        calls.find(({ name }) => name === 'updateSpatialMesh')?.calls
-      ).toBe(count)
+      for (const [file, name] of [
+        ['spatial/three-engine.js', 'update'],
+        ['spatial/mesh-pose.js', 'applyMeshPose'],
+        ['render-layers/selection-feedback.ts', 'markBounds'],
+        ['spatial/components.js', 'updateSpatialCoordinates']
+      ]) {
+        expect(
+          calls.find((c) => c.path.endsWith(file) && c.name === name)?.calls,
+          name
+        ).toBe(count)
+      }
+
       expect(
         calls.find(
           ({ name, path }) =>
@@ -149,7 +161,7 @@ for (const count of [1, 211, 4512]) {
         )?.calls
       ).toBe(count)
       expect(result).toMatchObject({
-        positionChanges: point.ids.length,
+        positionChanges: point.ids.length * 3,
         distinct: point.ids.length,
         unexpected: 0,
         retained: point.ids.length,
