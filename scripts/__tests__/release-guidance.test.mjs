@@ -630,7 +630,12 @@ test('unchanged npm members use the earlier published source without requiring a
   )
 })
 
-function archivedCloudflareRun(f, candidate, result) {
+function archivedCloudflareRun(
+  f,
+  candidate,
+  result,
+  workflow = 'app-cloudflare.yml'
+) {
   const id = 'asyra-design'
   const name = `release-guidance-${id}-${candidate.sourceSha}`
   const archive = {
@@ -655,7 +660,7 @@ function archivedCloudflareRun(f, candidate, result) {
       if (args[1].endsWith('actions/runs/101')) {
         return JSON.stringify([
           {
-            path: '.github/workflows/app-cloudflare.yml',
+            path: '.github/workflows/' + workflow,
             event: 'workflow_dispatch'
           }
         ])
@@ -728,6 +733,31 @@ test('a fresh Cloudflare runner restores the frozen candidate and failed attempt
   fs.rmSync(path.join(f.root, 'tmp/cloudflare-release-guidance'), {
     recursive: true
   })
+  const wrong = archivedCloudflareRun(
+    f,
+    candidate,
+    result,
+    'sim-cloudflare.yml'
+  )
+
+  await assert.rejects(
+    restoreCloudflareGuidance('asyra-design', wrong.options),
+    /missing original candidate/
+  )
+  const single = archivedCloudflareRun(
+    f,
+    candidate,
+    result,
+    'design-cloudflare.yml'
+  )
+
+  assert.deepEqual(
+    await restoreCloudflareGuidance('asyra-design', {
+      ...single.options,
+      output: path.join(f.root, 'tmp/single-output')
+    }),
+    { retained: true }
+  )
   assert.deepEqual(
     await restoreCloudflareGuidance('asyra-design', archived.options),
     { retained: true }
@@ -1192,4 +1222,64 @@ test('Cloudflare baseline rejects invalid deployment origins and mismatched sour
     }),
     /Production marker differs from provider baseline/
   )
+})
+
+test('Cloudflare migration verifies the exact historical FieldScope deployment without permitting new aliases', async () => {
+  const { cloudflareBaseline } =
+    await import('../cloudflare-release-guidance.mjs')
+  const id = 'asyra-fieldscope'
+  const previous = 'a65d5be091668f09e9d2fa8bb979c1064d8f9a00'
+
+  const read = (sha, app) =>
+    cloudflareBaseline(id, {
+      token: 'test-token',
+      accountId: 'a'.repeat(32),
+
+      request: async (url) =>
+        url.includes('api.cloudflare.com')
+          ? {
+              ok: true,
+
+              json: async () => ({
+                success: true,
+                result: {
+                  name: id,
+                  canonical_deployment: {
+                    id: 'verified-production',
+                    environment: 'production',
+                    url: 'https://abc123.asyra-fieldscope.pages.dev',
+                    latest_stage: { name: 'deploy', status: 'success' },
+                    deployment_trigger: { metadata: { commit_hash: sha } }
+                  }
+                }
+              })
+            }
+          : {
+              status: 200,
+
+              json: async () => ({ sourceSha: sha, app })
+            }
+    })
+
+  assert.equal((await read(previous, 'fieldscope')).id, id)
+  const { releaseRoots } = await import('../cloudflare-release-guidance.mjs')
+  const root = 'apps/asyra-fieldscope'
+  const current = { id, sourceSha: 'd'.repeat(40) }
+  const baseline = { id, sourceSha: previous }
+  const candidate = {
+    sourceSha: current.sourceSha,
+    deliveries: [{ id, baseline }]
+  }
+
+  assert.deepEqual(releaseRoots(id, [root], baseline), [
+    root,
+    'apps/fieldscope'
+  ])
+  assert.deepEqual(releaseRoots(id, [root], current, candidate), [
+    root,
+    'apps/fieldscope'
+  ])
+  assert.deepEqual(releaseRoots(id, [root], current), [root])
+  await assert.rejects(read('a'.repeat(40), 'fieldscope'))
+  await assert.rejects(read(previous, 'asyra-sim'))
 })

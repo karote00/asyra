@@ -135,7 +135,6 @@ jobs:
           name: release-guidance-${{ env.RELEASE_OWNER }}-${{ env.SOURCE_SHA }}
           path: tmp/cloudflare-release-guidance/${{ env.RELEASE_OWNER }}.json
           if-no-files-found: error
-          retention-days: 7
       - name: Require matching release guidance before upload
         if: steps.current.outputs.publish == 'true'
         env:
@@ -182,4 +181,3 @@ jobs:
           name: release-guidance-${{ env.RELEASE_OWNER }}-${{ env.SOURCE_SHA }}-result-${{ github.run_attempt }}
           path: tmp/cloudflare-release-guidance/${{ env.RELEASE_OWNER }}.json.result.json.*.json
           if-no-files-found: ignore
-          retention-days: 7

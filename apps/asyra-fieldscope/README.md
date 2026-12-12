@@ -22,9 +22,9 @@ inspection. All controls operate locally in simulation.
 ## Cloudflare Pages deployment
 
 The App is private and is not published to npm. Use the repository's manual
-**Apps - Cloudflare Pages** workflow on `main`. It installs locked dependencies,
+**FieldScope - Cloudflare Pages** workflow on `main`. It installs locked dependencies,
 builds the App and its dependency graph, verifies the static artifact, and
-publishes `dist/frontend` to `asyra-fieldscope.pages.dev`.
+publishes `dist/frontend` to `fieldscope.asyra.dev`.
 See [Cloudflare App delivery](../../docs/ai/workflows/app-cloudflare.md).
 
 `public/_headers` owns the native Pages response policy. Static delivery does

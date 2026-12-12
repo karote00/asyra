@@ -46,7 +46,8 @@ and the external supervisor's 20-minute deadline and process cleanup unchanged.
 ## Cloudflare Pages
 
 [Cloudflare App delivery](../../workflows/app-cloudflare.md) owns the manual
-production workflow. Build from the repository root using Node 24 and locked
+production workflow. Select **FieldScope - Cloudflare Pages** on `main` for an
+isolated deployment to `fieldscope.asyra.dev`. Build from the repository root using Node 24 and locked
 Yarn dependencies, serve `dist/frontend`, and preserve `public/_headers`.
 Production does not require `APP_URL`; development and E2E do. Pushes and merges
 never deploy. Successful local checks do not prove a public deployment.

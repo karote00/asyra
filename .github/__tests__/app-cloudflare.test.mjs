@@ -11,6 +11,7 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 import process from 'node:process'
 import test from 'node:test'
+import { DEPLOYMENT_APPS } from '../../scripts/app-cloudflare.mjs'
 import { URL } from 'node:url'
 
 const temporaryRoot = path.resolve(import.meta.dirname, '../../tmp')
@@ -19,7 +20,7 @@ mkdirSync(temporaryRoot, { recursive: true })
 const require = createRequire(import.meta.url)
 const { load } = require('js-yaml')
 const source = readFileSync(
-  new URL('../workflows/app-cloudflare.yml', import.meta.url),
+  new URL('../workflows/cloudflare-app-delivery.yml', import.meta.url),
   'utf8'
 )
 const workflow = load(source)
@@ -91,11 +92,15 @@ test('production admission allows only explicit manual dispatch on upstream main
     assert.equal(evaluate({ ...valid, event_name }), false)
   }
 
-  assert.deepEqual(Object.keys(workflow.on), ['workflow_dispatch'])
+  assert.deepEqual(Object.keys(workflow.on), ['workflow_call'])
+  assert.deepEqual(workflow.on.workflow_call.inputs, {
+    target: { required: true, type: 'string' }
+  })
+  assert.equal(workflow.jobs.build.env.TARGET, '${{ inputs.target }}')
   assert.equal(workflow.env.SOURCE_SHA, '${{ github.sha }}')
 })
 
-test('only tested static artifacts reach the three main-only publication jobs', () => {
+test('only tested static artifacts reach selected main-only publication jobs', () => {
   const build = workflow.jobs.build
   const publish = workflow.jobs.publish
 
@@ -118,7 +123,7 @@ test('only tested static artifacts reach the three main-only publication jobs', 
     step.run?.includes('app-cloudflare.mjs prepare')
   )
   const browser = build.steps.findIndex((step) =>
-    step.run?.includes('production-artifacts.browser.test.mjs')
+    step.run?.includes('app-cloudflare.mjs test')
   )
 
   assert.ok(prepare > 0 && browser > prepare)
@@ -127,11 +132,20 @@ test('only tested static artifacts reach the three main-only publication jobs', 
   assert.equal(deploy.if, "steps.current.outputs.publish == 'true'")
   assert.equal(deploy.with.wranglerVersion, '4.149.0')
   assert.match(deploy.with.command, /--branch=main --commit-hash=/)
-  assert.deepEqual(publish.strategy.matrix.include, [
-    { app: 'asyra-design', project: 'asyra-design' },
-    { app: 'asyra-fieldscope', project: 'asyra-fieldscope' },
-    { app: 'asyra-sim', project: 'asyra-sim' }
-  ])
+  assert.equal(
+    publish.strategy.matrix,
+    '${{ fromJSON(needs.build.outputs.matrix) }}'
+  )
+  assert.equal(build.outputs.matrix, '${{ steps.plan.outputs.matrix }}')
+  assert.equal(publish.environment.url, '${{ matrix.origin }}')
+  assert.deepEqual(
+    build.steps
+      .filter((step) => step.run?.startsWith('node scripts/app-cloudflare.mjs'))
+      .map((step) => step.run),
+    ['matrix', 'build', 'prepare', 'test'].map(
+      (mode) => 'node scripts/app-cloudflare.mjs ' + mode + ' "$TARGET"'
+    )
+  )
   assert.ok(
     publish.steps.some((step) =>
       step.run?.includes('app-cloudflare.mjs verify')
@@ -265,6 +279,12 @@ test('Cloudflare retries restore a frozen candidate and retain it before mutatio
       mutation > checkpoint
   )
   assert.equal(steps[checkpoint].with.overwrite, undefined)
+  for (const step of steps.filter((step) =>
+    step.with?.name?.startsWith('release-guidance-')
+  )) {
+    assert.equal(step.with['retention-days'], undefined)
+  }
+
   assert.equal(steps[checkpoint].with['if-no-files-found'], 'error')
   assert.ok(
     steps[checkpoint].if.includes(
@@ -280,4 +300,66 @@ test('Cloudflare retries restore a frozen candidate and retain it before mutatio
       step.with?.name?.includes('-result-${{ github.run_attempt }}')
     )
   )
+})
+
+test('manual Pages entry points pin exactly one target or explicitly select all hosted Apps', () => {
+  for (const [name, target] of [
+    ['app', 'all'],
+    ['design', 'asyra-design'],
+    ['fieldscope', 'asyra-fieldscope'],
+    ['sim', 'asyra-sim']
+  ]) {
+    const file = new URL(
+      '../workflows/' + name + '-cloudflare.yml',
+      import.meta.url
+    )
+    const entry = load(readFileSync(file, 'utf8'))
+
+    assert.deepEqual(entry.on, { workflow_dispatch: null })
+    assert.deepEqual(Object.keys(entry.jobs), ['delivery'])
+    const caller = entry.jobs.delivery
+
+    assert.equal(caller.uses, './.github/workflows/cloudflare-app-delivery.yml')
+    assert.deepEqual(caller.with, { target })
+    const expected = DEPLOYMENT_APPS.filter(
+      (app) => target === 'all' || app.id === target
+    )
+
+    if (target !== 'all') {
+      assert.equal(expected.length, 1)
+      assert.equal(expected[0].workflow, name + '-cloudflare.yml')
+    }
+
+    const directory = mkdtempSync(
+      path.join(temporaryRoot, 'cloudflare-matrix-')
+    )
+    const output = path.join(directory, 'output')
+
+    try {
+      execFileSync(
+        process.execPath,
+        [
+          path.resolve(import.meta.dirname, '../../scripts/app-cloudflare.mjs'),
+          'matrix',
+          caller.with.target
+        ],
+        { env: { ...process.env, GITHUB_OUTPUT: output } }
+      )
+      const matrix = readFileSync(output, 'utf8').trim()
+
+      assert.ok(matrix.startsWith('matrix='))
+      assert.deepEqual(JSON.parse(matrix.slice(7)), {
+        include: expected.map(({ id, project, origin }) => ({
+          app: id,
+          project,
+          origin
+        }))
+      })
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+
+    assert.deepEqual(Object.keys(caller.secrets), ['CLOUDFLARE_API_TOKEN'])
+    assert.deepEqual(entry.permissions, { contents: 'read', actions: 'read' })
+  }
 })

@@ -1,0 +1,16 @@
+name: Sim - Cloudflare Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  delivery:
+    uses: ./.github/workflows/cloudflare-app-delivery.yml
+    with:
+      target: asyra-sim
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

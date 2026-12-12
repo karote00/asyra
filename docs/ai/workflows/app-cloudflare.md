@@ -11,9 +11,9 @@ It does not change App runtime, backend, AI or Inspector behavior.
 
 | App              | Public origin                                                                                                    | Static output                         |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Asyra Design     | <a href="https://asyra-design.pages.dev/?fileId=demo" target="_blank" rel="noopener noreferrer">Open Design</a>  | `apps/asyra-design/dist/frontend`     |
-| Asyra FieldScope | <a href="https://asyra-fieldscope.pages.dev" target="_blank" rel="noopener noreferrer">Open Asyra FieldScope</a> | `apps/asyra-fieldscope/dist/frontend` |
-| Asyra Sim        | <a href="https://asyra-sim.pages.dev" target="_blank" rel="noopener noreferrer">Open Sim</a>                     | `apps/asyra-sim/dist`                 |
+| Asyra Design     | <a href="https://design.asyra.dev/?fileId=demo" target="_blank" rel="noopener noreferrer">Open Design</a>  | `apps/asyra-design/dist/frontend`     |
+| Asyra FieldScope | <a href="https://fieldscope.asyra.dev" target="_blank" rel="noopener noreferrer">Open Asyra FieldScope</a> | `apps/asyra-fieldscope/dist/frontend` |
+| Asyra Sim        | <a href="https://sim.asyra.dev" target="_blank" rel="noopener noreferrer">Open Sim</a>                     | `apps/asyra-sim/dist`                 |
 
 These deployments contain frontend assets only. Editing, local history, browser
 storage and local Workers remain available. They do not host API routes, AI
@@ -36,20 +36,27 @@ existing `site-security-headers.mjs` owner during `build:static`.
 
 ## Manual publication
 
-`.github/workflows/app-cloudflare.yml` runs only through
-**Actions > Apps - Cloudflare Pages > Run workflow** with `main` selected.
-Pushes, merges, schedules and completed CI runs never deploy. A manual run builds
-and deploys all three frontend demos; the website has its own separate manual
-workflow.
+Choose **Actions**, select a manual entry, then use **Run workflow** on `main`.
+Pushes, merges, schedules and completed CI runs never publish.
 
-The run audits dependencies, builds all three Apps in one Turbo graph, prepares
-isolated artifacts, and runs real production browser tests before upload. Only
-its own successful build job permits publication. Forks and non-main runs cannot
-publish. Repository `CI` runs independently and does not start a deployment.
+| GitHub Actions entry | Workflow file | Build, browser proof and publication |
+| --- | --- | --- |
+| Design - Cloudflare Pages | `design-cloudflare.yml` | Design only |
+| FieldScope - Cloudflare Pages | `fieldscope-cloudflare.yml` | FieldScope only |
+| Sim - Cloudflare Pages | `sim-cloudflare.yml` | Sim only |
+| Apps - Cloudflare Pages | `app-cloudflare.yml` | All three hosted Apps |
+| Website - Cloudflare Pages | `site-cloudflare.yml` | Website only |
 
-If this workflow is disabled, first merge the manual-only configuration, then
-choose **Enable workflow**. Enabling alone does not deploy; start a separate
-manual run when publication is wanted.
+The four App entries pin their targets and call
+`.github/workflows/cloudflare-app-delivery.yml` at the same revision. The
+website has its own workflow. To restore a disabled manual entry, enable it
+after the configuration reaches `main`. Enabling an entry does not run it.
+
+The shared workflow checks the upstream repository, event and branch, audits
+dependencies, builds the selected Apps in one Turbo graph and verifies their
+isolated artifacts in Chrome. The same selection produces the publication matrix.
+Unknown or missing targets fail closed. Only the successful build in the same
+run can authorize uploads. The shared concurrency group serializes App runs.
 
 Only publication jobs use the existing `website-production` environment:
 `CLOUDFLARE_API_TOKEN` (Pages Write) and `CLOUDFLARE_ACCOUNT_ID`. Its branch
@@ -57,7 +64,7 @@ policy must remain main-only. Credentials never enter the build or artifacts.
 No additional token or permission is required. The retained environment name
 also serves the primary website workflow.
 
-The helper admits only the three registry identities and rejects changed identity,
+The helper admits only registered App identities and rejects changed identity,
 branch, subdomain or Git integration. Its project-creation path now requires
 matching release guidance before POST; an unestablished first release is an
 explicit coverage gap, not an automatic empty baseline. An API error does not trigger creation.
@@ -66,9 +73,17 @@ verified static directory from the same workflow run. Obsolete main revisions
 are skipped before publication. Per-App jobs report failures independently. Guidance preparation reads the current
 provider deployment ID and confirms the public SHA, then admission rechecks the
 same source, downloaded bytes and online baseline immediately before upload.
+The provider deployment URL identifies the previous upload. Only the verified
+pre-rename FieldScope revision `a65d5be091668f09e9d2fa8bb979c1064d8f9a00`
+uses the historical `fieldscope` marker and source directory. New artifacts and
+public acceptance require `asyra-fieldscope`. Public verification uses the
+custom domains above directly, with redirects rejected.
+
 Before upload, the workflow saves an immutable
 `release-guidance-<app>-<source>` candidate checkpoint. It restores that checkpoint
 on retries, including new runners and later dispatches of the same source.
+Recovery accepts only manual upstream `main` runs of the same App entry or
+the combined entry. Website evidence stays separate.
 Results use separate `-result-<run-attempt>` artifacts. A retained checkpoint is
 not overwritten within the same run; another dispatch saves the identical
 candidate in its own run. Both remain outside the uploaded static files. The
@@ -88,15 +103,17 @@ configuration does not itself grant an agent permission to merge.
 ## Verification and recovery
 
 ```bash
-VITE_COLLABORATION_WS_URL='' yarn turbo run @asyra/asyra-design#react:build @asyra/asyra-fieldscope#react:build @asyra/asyra-sim#react:build --concurrency=2
-yarn workspace @asyra/asyra-design typecheck
-SOURCE_SHA=$(git rev-parse HEAD) node scripts/app-cloudflare.mjs prepare
-APP_ARTIFACT_ROOT=tmp/cloudflare-apps node --test --test-concurrency=1 '--test-name-pattern=^(Design|Sim|Asyra FieldScope) production ' scripts/__tests__/production-artifacts.browser.test.mjs
-APP_PUBLIC_TEST=1 node --test --test-concurrency=1 '--test-name-pattern=^(Design|Sim|Asyra FieldScope) production ' scripts/__tests__/production-artifacts.browser.test.mjs
+export VITE_COLLABORATION_WS_URL=''
+target=asyra-fieldscope
+node scripts/app-cloudflare.mjs build "$target"
+SOURCE_SHA=$(git rev-parse HEAD) node scripts/app-cloudflare.mjs prepare "$target"
+APP_ARTIFACT_ROOT=tmp/cloudflare-apps node scripts/app-cloudflare.mjs test "$target"
+APP_PUBLIC_TEST=1 node scripts/app-cloudflare.mjs test "$target"
 ```
 
-Check GitHub Actions **Apps - Cloudflare Pages**, each publication job's summary,
-and Cloudflare **Workers & Pages** for the corresponding project. A failed build
+Choose `asyra-design`, `asyra-fieldscope`, `asyra-sim` or `all`. Run the public
+check after publication. Check the selected GitHub Actions run, each publication
+summary and the corresponding Cloudflare Pages project. A failed build
 leaves existing deployments intact. A failed public check is not a successful
 release; inspect the project and source marker before retrying. For an operational
 failure, rerun the failed publication job or dispatch the same current `main`:
@@ -116,9 +133,10 @@ source fixes still require the normal PR and release process. Missing or expired
 candidate/results stop publication with a coverage gap, including if an upload
 succeeded without leaving a deployment receipt. Recover retained original evidence
 and verify the deployment; do not regenerate a target-to-target empty summary.
-The workflows retain these operational artifacts for seven days. They are not
-permanent public release history (Task 3); a release after that retention window
-requires recovered verified evidence. Production sources predating the guidance
+Static build archives expire after seven days. Release candidates and results
+use the repository artifact retention policy. Retain original verified evidence
+before expiry for longer release intervals. A missing receipt still requires
+recovery of the original evidence before a new deployment. Production sources predating the guidance
 protocol retain their existing provider/marker baseline checks.
 Bounded readiness reads
 allow initial DNS/edge propagation, including transient 522 responses; they never

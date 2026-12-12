@@ -37,7 +37,7 @@ test('static delivery preserves assets and headers without publishing source or 
 
   const sha = 'a'.repeat(40)
 
-  await prepareApps({ root, sha })
+  await prepareApps({ root, sha, target: 'all' })
   for (const app of DEPLOYMENT_APPS) {
     const output = path.join(root, 'tmp/cloudflare-apps', app.id)
 
@@ -68,7 +68,10 @@ test('static delivery preserves assets and headers without publishing source or 
     path.join(root, DEPLOYMENT_APPS[0].output, '_worker.js'),
     'export default {}'
   )
-  await assert.rejects(prepareApps({ root, sha }), /Forbidden deployment file/)
+  await assert.rejects(
+    prepareApps({ root, sha, target: 'all' }),
+    /Forbidden deployment file/
+  )
 })
 
 test('publication requires an exact source revision', async () => {
@@ -159,6 +162,7 @@ test('project admission validates existing fixed projects and their identity', a
 
 test('public readiness tolerates initial propagation but never accepts a stale revision', async () => {
   const sha = 'b'.repeat(40)
+  const origin = 'https://design.asyra.dev'
   const seen = []
   let waits = 0
   const responses = [
@@ -177,7 +181,7 @@ test('public readiness tolerates initial propagation but never accepts a stale r
   ]
 
   await waitForDeploymentVersion(
-    'https://asyra-design.pages.dev',
+    'https://design.asyra.dev',
     'asyra-design',
     sha,
     {
@@ -199,42 +203,32 @@ test('public readiness tolerates initial propagation but never accepts a stale r
   let calls = 0
 
   await assert.rejects(
-    waitForDeploymentVersion(
-      'https://asyra-design.pages.dev',
-      'asyra-design',
-      sha,
-      {
-        request: async () => {
-          calls++
+    waitForDeploymentVersion(origin, 'asyra-design', sha, {
+      request: async () => {
+        calls++
 
-          return { status: 522 }
-        },
+        return { status: 522 }
+      },
 
-        pause: () => Promise.resolve(),
+      pause: () => Promise.resolve(),
 
-        attempts: 3
-      }
-    ),
+      attempts: 3
+    }),
     /did not become ready/
   )
   assert.equal(calls, 3)
   await assert.rejects(
-    waitForDeploymentVersion(
-      'https://asyra-design.pages.dev',
-      'asyra-design',
-      sha,
-      {
-        request: async () => ({
-          status: 200,
+    waitForDeploymentVersion(origin, 'asyra-design', sha, {
+      request: async () => ({
+        status: 200,
 
-          json: async () => ({ app: 'other', sourceSha: sha })
-        }),
+        json: async () => ({ app: 'other', sourceSha: sha })
+      }),
 
-        pause: () => Promise.resolve(),
+      pause: () => Promise.resolve(),
 
-        attempts: 3
-      }
-    ),
+      attempts: 3
+    }),
     /Unexpected deployed App/
   )
 })
@@ -252,6 +246,7 @@ test('public verification uses the native App policy and rejects a missing secur
   let omitPolicy = false
 
   t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.equal(new URL(url).origin, 'https://sim.asyra.dev')
     const pathname = new URL(url).pathname
 
     if (pathname === '/deployment-version.json') {
@@ -296,4 +291,124 @@ test('direct project creation stops before POST without matching release guidanc
     /Missing release guidance/
   )
   assert.deepEqual(calls, ['GET'])
+})
+
+test('each Pages target stages only its own static files and dispatches its exact build and browser cases', async (t) => {
+  const { deploymentApps, runDeploymentVerification } =
+    await import('../app-cloudflare.mjs')
+  const expected = [
+    ['asyra-design', 'Design'],
+    ['asyra-fieldscope', 'Asyra FieldScope'],
+    ['asyra-sim', 'Sim']
+  ]
+
+  assert.deepEqual(
+    DEPLOYMENT_APPS.map((app) => app.origin),
+    [
+      'https://design.asyra.dev',
+      'https://fieldscope.asyra.dev',
+      'https://sim.asyra.dev'
+    ]
+  )
+  const { readdir } = await import('node:fs/promises')
+  const root = await mkdtemp(
+    path.resolve(import.meta.dirname, '../../tmp/cloudflare-scope-')
+  )
+
+  t.after(() => rm(root, { recursive: true, force: true }))
+  for (const target of [...expected.map(([id]) => id), 'all']) {
+    const apps = deploymentApps(target)
+    const selected = expected.filter(
+      ([id]) => target === 'all' || id === target
+    )
+
+    assert.deepEqual(
+      apps.map(({ id }) => id),
+      selected.map(([id]) => id)
+    )
+    const calls = []
+
+    for (const mode of ['build', 'test']) {
+      runDeploymentVerification(mode, target, (command, args) => {
+        calls.push([command, ...args])
+
+        return { status: 0 }
+      })
+    }
+
+    assert.deepEqual(calls[1], [
+      'yarn',
+      'turbo',
+      'run',
+      ...apps.map(({ id }) => '@asyra/' + id + '#react:build'),
+      '--concurrency=2'
+    ])
+    assert.equal(
+      calls.some((call) => call.includes('typecheck')),
+      apps.some(({ id }) => id === 'asyra-design')
+    )
+    const pattern = calls
+      .at(-1)
+      .find((arg) => arg.startsWith('--test-name-pattern='))
+      .split('=')[1]
+
+    assert.equal(
+      pattern,
+      '^(' + selected.map(([, title]) => title).join('|') + ') production '
+    )
+    if (target === 'all') {
+      continue
+    }
+
+    const [app] = apps
+    const directory = path.join(root, target)
+
+    await mkdir(path.join(directory, app.output), { recursive: true })
+    await writeFile(path.join(directory, app.output, 'index.html'), 'ok')
+    await mkdir(path.join(directory, app.root, 'public'), { recursive: true })
+    await writeFile(
+      path.join(directory, app.root, 'public/_headers'),
+      '# Defaults'
+    )
+    await prepareApps({ root: directory, sha: 'a'.repeat(40), target })
+    assert.deepEqual(
+      await readdir(path.join(directory, 'tmp/cloudflare-apps')),
+      [target]
+    )
+  }
+
+  for (const target of [
+    undefined,
+    '',
+    'unknown',
+    'asyra-framework',
+    '../all'
+  ]) {
+    assert.throws(() => deploymentApps(target), /Unknown deployment/)
+  }
+})
+
+test('a stale pre-rename marker must never satisfy current FieldScope readiness', async () => {
+  const sha = 'd'.repeat(40)
+  const versions = [
+    {
+      app: 'fieldscope',
+      sourceSha: 'a65d5be091668f09e9d2fa8bb979c1064d8f9a00'
+    },
+    { app: 'asyra-fieldscope', sourceSha: sha }
+  ]
+
+  await waitForDeploymentVersion(
+    'https://fieldscope.asyra.dev',
+    'asyra-fieldscope',
+    sha,
+    {
+      request: async () => Response.json(versions.shift()),
+
+      pause: () => Promise.resolve(),
+
+      attempts: 2
+    }
+  )
+  assert.equal(versions.length, 0)
 })

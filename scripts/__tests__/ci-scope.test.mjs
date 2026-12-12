@@ -1285,6 +1285,29 @@ test('document check execution runs the selected formal files and retains exact 
 })
 
 test('Cloudflare workflow selections execute registered GitHub tests and reject arbitrary paths', () => {
+  for (const file of [
+    'design-cloudflare.yml',
+    'fieldscope-cloudflare.yml',
+    'sim-cloudflare.yml',
+    'cloudflare-app-delivery.yml'
+  ]) {
+    const checks = classifyChanges(['.github/workflows/' + file], manifests)
+      .relationshipMap.executionPlan.checks
+
+    assert.ok(
+      checks.repositoryScripts.tests.includes(
+        '.github/__tests__/app-cloudflare.test.mjs'
+      ),
+      file
+    )
+    assert.ok(
+      checks.repositoryScripts.tests.includes(
+        'scripts/__tests__/release-guidance.test.mjs'
+      ),
+      file
+    )
+  }
+
   const { repositoryScripts } = classifyChanges(
     ['.github/workflows/app-cloudflare.yml'],
     manifests

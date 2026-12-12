@@ -40,7 +40,7 @@ async function appServer(id, headers = {}) {
   assert.ok(app)
   if (process.env.APP_PUBLIC_TEST === '1') {
     return {
-      url: `https://${app.project}.pages.dev`,
+      url: app.origin,
 
       close: () => Promise.resolve()
     }
