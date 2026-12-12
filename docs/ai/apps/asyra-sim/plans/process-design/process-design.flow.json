@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-design",
-  "revision": 36,
+  "revision": 39,
   "definition": {
     "title": "Patterned process design",
     "purpose": "Resolve a mask and exposure to measured wafer openings and explain achievable conditions.",
@@ -461,6 +461,69 @@
               "producer": "playwright",
               "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-calibration.spec.ts\",\"title\":\"keeps held-out evidence with the applied field through edits and recovery\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
+          },
+          {
+            "id": "keyboard-473",
+            "kind": "automated",
+            "title": "reaches Projection by keyboard at 473 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"reaches Projection by keyboard at 473 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "keyboard-768",
+            "kind": "automated",
+            "title": "reaches Absorption by keyboard at 768 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"reaches Absorption by keyboard at 768 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "keyboard-1366",
+            "kind": "automated",
+            "title": "reaches Exposure by keyboard at 1366 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"reaches Exposure by keyboard at 1366 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "keyboard-1728",
+            "kind": "automated",
+            "title": "reaches Development by keyboard at 1728 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/lithography-workbench.spec.ts\",\"title\":\"reaches Development by keyboard at 1728 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "transport-320",
+            "kind": "automated",
+            "title": "keeps the wafer and playback controls in place through both journeys at 320 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"keeps the wafer and playback controls in place through both journeys at 320 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "transport-390",
+            "kind": "automated",
+            "title": "keeps the wafer and playback controls in place through both journeys at 390 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"keeps the wafer and playback controls in place through both journeys at 390 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "transport-1366",
+            "kind": "automated",
+            "title": "keeps the wafer and playback controls in place through both journeys at 1366 px",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/wafer-process.spec.ts\",\"title\":\"keeps the wafer and playback controls in place through both journeys at 1366 px\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -537,6 +600,47 @@
             "instructions": "Run the selected Sim workspace test and verify the current handoff.",
             "criterionIds": [
               "calibration"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+            ]
+          },
+          {
+            "id": "keyboard",
+            "kind": "external",
+            "label": "Verify keyboard",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "keyboard-473",
+              "keyboard-768",
+              "keyboard-1366",
+              "keyboard-1728"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx",
+              "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+            ]
+          },
+          {
+            "id": "transport",
+            "kind": "external",
+            "label": "Verify transport",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "transport-320",
+              "transport-390",
+              "transport-1366"
             ],
             "inputs": [
               "apps/asyra-sim/src/ui/pattern",
@@ -758,62 +862,62 @@
         "criterionId": "layout",
         "kind": "automated",
         "status": "passed",
-        "binding": "e4d3a76033b340bffe8691f303f7c3487c5539edc1919bd4e9868982aadf8102",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
         "actor": "playwright",
-        "executionId": "dcb14ab5-4988-474a-b4c3-3cbb4b5c10a4",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
         "caseId": "f769c778e37518d2ba79107de7c59a1334af1ce1a232c529bc86ab3f90557b64",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:14:38.497Z"
+        "at": "2026-12-12T12:54:11.371Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "guidance",
         "kind": "automated",
         "status": "passed",
-        "binding": "e4d3a76033b340bffe8691f303f7c3487c5539edc1919bd4e9868982aadf8102",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
         "actor": "playwright",
-        "executionId": "dcb14ab5-4988-474a-b4c3-3cbb4b5c10a4",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
         "caseId": "210b986e5166f6ef663866f16b35eb9a499b50f2c2d0c4fb5a1e5ed54d163eda",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:14:38.498Z"
+        "at": "2026-12-12T12:54:11.372Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "ec63be6971a195e20e76158b6753f830c01d1e50bc46d8af2e6fb90c8da932c5",
+        "binding": "0200a2cc5cddea378331e50d2f53820315c636ab27da37b3b14726c660ac83d1",
         "actor": "Codex self-review",
-        "summary": "Reviewed the dark desktop and compact phone captures through switching, exposure, etch, Strip, final, mask and wafer. Both Strip frames show the same oxide contour as Result without moving Play. The explanation distinguishes stripping from etching. Verified held-out calibration, search recovery and retained state. User evaluation is separate.",
-        "at": "2026-12-12T12:14:46.062Z"
+        "summary": "Reviewed desktop and compact captures of Process, Strip, mask and wafer. At 320 by 552 the wafer timeline ends at 532 px locally and the compact title is fully visible. Both playback paths preserve all measured anchors at three sizes. At four lithography widths Tab enters the menu, Escape restores focus, and the original link, run action, stage and slider remain keyboard accessible. All eleven browser criteria passed, including calibration and search recovery. User acceptance remains separate.",
+        "at": "2026-12-12T12:54:21.282Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "direction",
         "kind": "automated",
         "status": "passed",
-        "binding": "e4d3a76033b340bffe8691f303f7c3487c5539edc1919bd4e9868982aadf8102",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
         "actor": "playwright",
-        "executionId": "dcb14ab5-4988-474a-b4c3-3cbb4b5c10a4",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
         "caseId": "30f98b7f605abdb52e831f7e93727b7526e1730edf4b2c3dbbecfd37609df66d",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:14:38.498Z"
+        "at": "2026-12-12T12:54:11.372Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "calibration",
         "kind": "automated",
         "status": "passed",
-        "binding": "e4d3a76033b340bffe8691f303f7c3487c5539edc1919bd4e9868982aadf8102",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
         "actor": "playwright",
-        "executionId": "dcb14ab5-4988-474a-b4c3-3cbb4b5c10a4",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
         "caseId": "a73cedd3956607026fe053ac5e34794ad188c2a7a8b3b1bc1d0bb3674d9fe013",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:14:38.498Z"
+        "at": "2026-12-12T12:54:11.372Z"
       },
       {
         "nodeId": "studio",
@@ -840,6 +944,97 @@
         "summary": "Test passed",
         "details": [],
         "at": "2026-12-12T12:12:53.621Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "keyboard-473",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "actor": "playwright",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "caseId": "2b50bc18e823100be712c35f57933062ecefbece99ab913f09995662b0fde332",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T12:54:11.372Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "keyboard-768",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "actor": "playwright",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "caseId": "7b1e1b3474a471d057280b3097f6cb78a149b47d9c882742a05ca94d90619b47",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T12:54:11.372Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "keyboard-1366",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "actor": "playwright",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "caseId": "73beb54c71b956c6442fe1c09f5225d2f6368204bb29b9c52aa5d0c8205de5dc",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T12:54:11.372Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "keyboard-1728",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "actor": "playwright",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "caseId": "39d44d2b9c7ddcf45e81a1844f4592628db4935ff619f9a590fcd7836af93573",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T12:54:11.372Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "transport-320",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "actor": "playwright",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "caseId": "7d40fd3c3eb85ce0221765b65354f2a807c60c4ce0b4fda2725f3004e3634abe",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T12:54:11.372Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "transport-390",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "actor": "playwright",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "caseId": "53d1e2ce0d2f2baa021510d5ecaa430962282b7805a06f5f6bd20d48b4a3c520",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T12:54:11.372Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "transport-1366",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "actor": "playwright",
+        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "caseId": "fa7bae774f52431461f9e6f5b9d8b670c9a2ad9737163eded5e9597061f443a4",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T12:54:11.372Z"
       }
     ],
     "notes": [],

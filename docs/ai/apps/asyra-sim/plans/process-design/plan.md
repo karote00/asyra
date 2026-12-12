@@ -242,3 +242,25 @@ presentation convention shared with wafer playback, not a new material law.
 Verify off-center cuts, the view round trip, both colors through the last
 strip frame and an unchanged oxide mesh. Check compact and wide layouts,
 runtime ownership and the current neutral project type inventory.
+
+### Preserving keyboard and compact playback after integration
+
+The full Sim CI run exposed two gaps in the usability review. The new
+simulation menu precedes the existing wafer link in keyboard order. A
+variable-length explanation above the wafer controls pushes the timeline
+below a 552 px viewport. The focused local tests reproduce both failures.
+
+Keep the shared menu first, with native keyboard access and Escape focus
+return. Extend the lithography workbench keyboard tests to exercise the
+menu and then the original link, action, stage and slider. Place a stable
+explanation of the two playback choices below the wafer transport and use
+the shared compact title on phones. Keep the entire timeline visible and
+preserve all measured positions across both playback journeys. Check the
+wafer workbench and the two browser test files through the usability node
+at all seven existing viewports. Recheck the four linked usability cases,
+the Sim build and the focused delivery gates. This replaces the earlier
+reliance on a single narrow lithography smoke test and two wafer journeys.
+
+Self-review against Interaction and reading, the shared header, wafer
+playback owner and the failing browser assertions found no need to change
+the simulation, camera, framework, shared shortcuts or test thresholds.

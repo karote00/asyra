@@ -514,11 +514,6 @@ function WaferViewer({
           className="m-0 grid min-w-0 content-start gap-2 border-0 px-4 py-3 sm:px-5 lg:gap-3 lg:border-l lg:border-sim-divider lg:p-5"
         >
           <h3 className="hidden text-sm lg:block">Process playback</h3>
-          <p className="text-xs text-sim-secondary">
-            {playback.atEtchStart
-              ? 'Start at the wet etch, or play from wafer preparation.'
-              : 'Use the steps to inspect a stage or replay from the beginning.'}
-          </p>
           <div className="grid grid-cols-[9.5rem_minmax(0,max-content)] items-center gap-2">
             <button
               className="min-h-9 whitespace-nowrap border-sim-accent bg-sim-accent text-white hover:bg-sim-accent-hover"
@@ -588,6 +583,10 @@ function WaferViewer({
               onChange={(e) => playback.seek('etch', Number(e.target.value))}
             />
           </div>
+          <p className="text-xs text-sim-secondary">
+            Play etch starts in the bath. The full process includes wafer
+            preparation and immersion.
+          </p>
           <label className="flex-row items-center gap-2 border-t border-sim-divider pt-2">
             Playback source
             {sourceControl}
@@ -1007,7 +1006,7 @@ export function WaferWorkbench() {
 
   return (
     <div className="min-h-dvh bg-sim-page text-sim-text">
-      <WorkspaceHeader title="Wafer oxide etch">
+      <WorkspaceHeader title="Wafer oxide etch" compactTitle="Wafer etch">
         <nav
           aria-label="Examples"
           className="flex items-center gap-5 max-[520px]:flex-col max-[520px]:items-start max-[520px]:gap-0 max-[520px]:text-xs"
