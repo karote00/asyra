@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-design",
-  "revision": 5,
+  "revision": 8,
   "definition": {
     "title": "Patterned process design",
     "purpose": "Resolve a mask and exposure to measured wafer openings and explain achievable conditions.",
@@ -413,104 +413,104 @@
         "criterionId": "distance",
         "kind": "automated",
         "status": "passed",
-        "binding": "b76b7625c8d34321494b48b034419c1a7628f61b6753d374b6c58b4f82fa7f86",
+        "binding": "b802b1160f8c2f083fe52969d2af76ada96731276d0882b8200ea8baebe57217",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "4afeca0c-2c3b-4c0c-a97c-d8ec110e0fac",
         "caseId": "5a6ac7d28bf5fc6a6ba0457cf46734a6429e5ac76543830e272458da0dea4b63",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T08:27:26.073Z"
       },
       {
         "nodeId": "transfer",
         "criterionId": "material",
         "kind": "automated",
         "status": "passed",
-        "binding": "b76b7625c8d34321494b48b034419c1a7628f61b6753d374b6c58b4f82fa7f86",
+        "binding": "b802b1160f8c2f083fe52969d2af76ada96731276d0882b8200ea8baebe57217",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "4afeca0c-2c3b-4c0c-a97c-d8ec110e0fac",
         "caseId": "44c2a41ee20b33bf9a3234957b837f0c8af37a7a39fc8f99011d8f85701dc0cf",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T08:27:26.074Z"
       },
       {
         "nodeId": "search",
         "criterionId": "exhaustive",
         "kind": "automated",
         "status": "passed",
-        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
         "caseId": "76f0389460e625c750d9073cfe536c33181219480ca621a6c7f1d31bddb23770",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T08:27:30.688Z"
       },
       {
         "nodeId": "search",
         "criterionId": "reuse",
         "kind": "automated",
         "status": "passed",
-        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
         "caseId": "473369b4c349a5ea57f13d2b05c2bf73cea805c720a10c1f3ab8b835170c846a",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T08:27:30.688Z"
       },
       {
         "nodeId": "search",
         "criterionId": "bounds",
         "kind": "automated",
         "status": "passed",
-        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
         "caseId": "cf8df3210e3b03463377d225a1782352878e7e135ba3f165b85193a063a05505",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T08:27:30.688Z"
       },
       {
         "nodeId": "search",
         "criterionId": "linked",
         "kind": "automated",
         "status": "passed",
-        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
         "caseId": "f650489821d72d528650315805dd49c91270b3718f0b863fdc9416ecf5a5f47c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T08:27:30.688Z"
       },
       {
         "nodeId": "worker",
         "criterionId": "budget",
         "kind": "automated",
         "status": "passed",
-        "binding": "3153c6ddba02ee5cf97bb3d9f4cf442b517ce6da900ef8429b1327395676633f",
+        "binding": "66d00e77f11b0b8982ecaf5666cb21b017de940e3f3fb035b6cee75f1179c4d0",
         "actor": "playwright",
-        "executionId": "db25d1f9-a8d6-4aa1-9e7b-96cb406bfa7b",
+        "executionId": "e912548b-d4a4-4106-b2a8-9aa0f755404e",
         "caseId": "ae87fa47c2b943fa2208b0879cb7ad0214f3fb06ecc5e9b2a590308929b23a35",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:48.896Z"
+        "at": "2026-12-12T08:27:35.194Z"
       },
       {
         "nodeId": "search",
         "criterionId": "sensitivity",
         "kind": "automated",
         "status": "passed",
-        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
         "caseId": "c34a190e4a206c768705633a0e0de08b67da0aac49b67e63ab57530984d9773a",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T08:27:30.688Z"
       }
     ],
     "notes": [],
