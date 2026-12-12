@@ -9,6 +9,7 @@ const {
   directory
 } = require('../../flow-files/__tests__/fixtures.cjs')
 const { admitProject, criterionBinding } = require('../../flow-files/api.cjs')
+const { assessCurrentFlows } = require('../current-flows.cjs')
 
 const cli = path.resolve(__dirname, '../current-flows.cjs')
 const workflow = fs.readFileSync(
@@ -49,7 +50,7 @@ function record(doc, run, nodeId = 'review', documents = [doc]) {
   doc.revision++
 }
 
-function checkout(t) {
+function checkout(t, prepare) {
   const root = directory(t)
 
   const git = (...args) =>
@@ -85,6 +86,7 @@ function checkout(t) {
   })
   write('apps/shop/src/cart/price.ts', 1)
   write('apps/shop/order.md', 1)
+  prepare?.(write)
   git('init', '-q')
   git('add', '.')
   const base = git(
@@ -96,7 +98,7 @@ function checkout(t) {
 
   git('update-ref', 'HEAD', base)
 
-  function run(inspect) {
+  function run(inspect, plan = {}) {
     git('add', 'apps')
     const integration = git(
       'commit-tree',
@@ -114,7 +116,15 @@ function checkout(t) {
 
     const scope = {
       identity: { integration },
-      relationshipMap: { executionPlan: { changedPaths } }
+      relationshipMap: {
+        executionPlan: {
+          cadence: 'change',
+          mode: 'incremental',
+          changedPaths,
+          ...plan
+        },
+        workspaceMatrix: [{ directory: 'apps/shop' }]
+      }
     }
 
     write('ci-scope-evidence.json', scope)
@@ -137,13 +147,97 @@ test('every classified CI scope must verify current flow evidence before publica
 
   assert.match(
     scope,
-    /run: node scripts\/ci-scope.mjs\s+[\s\S]*?run: node tools\/flow-inspector\/control-plane\/current-flows.cjs\s+- name: Upload CI scope evidence/
+    /run: node scripts\/ci-scope.mjs\s+[\s\S]*?run: node tools\/flow-inspector\/control-plane\/current-flows.cjs --collect\s+- name: Upload CI scope evidence/
+  )
+  assert.match(
+    scope,
+    /current_flows_result: .*steps\.current_flows\.outputs\.result/
   )
   assert.match(scope, /steps\.current_flows\.outcome == 'success'/)
   assert.match(
     workflow.slice(workflow.indexOf('\n  validate:')),
-    /needs.scope.result/
+    /FLOW_CURRENT_FLOWS_RESULT: .*needs\.scope\.outputs\.current_flows_result/
   )
+})
+
+test('unchanged scheduled inputs select evidence without invalidating the current run identity', (t) => {
+  const { run } = checkout(t)
+
+  assert.deepEqual(run(assessCurrentFlows).checked, [])
+  for (const cadence of ['daily', 'weekly', 'release', 'full']) {
+    const result = run(assessCurrentFlows, {
+      cadence,
+      mode: cadence === 'daily' ? 'incremental' : 'full'
+    })
+
+    assert.deepEqual(
+      result.checked,
+      [{ file, id: 'checkout', status: 'done' }],
+      cadence
+    )
+    assert.deepEqual(result.blockers, [], cadence)
+  }
+})
+
+test('daily uses selected workspace references while full includes unselected owners with stale evidence', (t) => {
+  const feature = document()
+  const external = document()
+
+  external.flowId = 'shop-proof'
+  external.definition.nodes[0].implementationRefs = [
+    'apps/shop/src/cart/price.ts'
+  ]
+  record(external, 1)
+  feature.flowId = 'outside'
+  feature.definition.nodes[0].implementationRefs = ['packages/store/src']
+  record(feature, 1)
+  feature.definition.nodes[0].objective = 'Changed contract'
+  const { run } = checkout(t, (write) => {
+    write('packages/store/src/index.ts', 1)
+    write('contracts/proof.flow.json', feature)
+    write('contracts/shop.flow.json', external)
+  })
+
+  function scheduled(root, scope) {
+    // The scheduled comparison is the checkout itself, including the stale document.
+    assert.deepEqual(scope.relationshipMap.executionPlan.changedPaths, [])
+
+    return assessCurrentFlows(root, scope, scope.identity.integration)
+  }
+
+  const daily = run(scheduled, { cadence: 'daily' })
+  const weekly = run(scheduled, { cadence: 'weekly', mode: 'full' })
+
+  assert.deepEqual(daily.checked.map((f) => f.id).sort(), [
+    'checkout',
+    'shop-proof'
+  ])
+  assert.deepEqual(daily.blockers, [])
+  assert.ok(
+    weekly.blockers.some((b) => b.includes('outside/review/accepted - stale'))
+  )
+})
+
+test('collect reports stale evidence to validate without preventing other regression producers', (t) => {
+  const { run, doc, node, write } = checkout(t)
+
+  function collect(root, scope, base) {
+    const output = path.join(root, scope.identity.integration + '.out')
+    const collected = spawnSync(process.execPath, [cli, '--collect'], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, CI_SCOPE_DIFF_BASE: base, GITHUB_OUTPUT: output }
+    })
+
+    assert.equal(collected.status, 0, collected.stdout + collected.stderr)
+
+    return fs.readFileSync(output, 'utf8').trim()
+  }
+
+  assert.equal(run(collect, { cadence: 'daily' }), 'result=success')
+  node.objective = 'Changed contract'
+  write(file, doc)
+  assert.equal(run(collect), 'result=failure')
 })
 
 test('a changed implementation boundary cannot keep the previous successful evidence', (t) => {
@@ -166,6 +260,11 @@ test('a changed source needs new execution and manual evidence even when the con
 
   assert.equal(unchanged.status, 1)
   assert.match(unchanged.stdout, /checkout\/review\/proof.*reused/)
+  const full = run(assessCurrentFlows, { cadence: 'full', mode: 'full' })
+
+  assert.ok(
+    full.blockers.some((b) => b.includes('checkout/review/proof - reused'))
+  )
   doc.revision++
   write(file, doc)
   assert.equal(run().status, 1)
@@ -252,7 +351,6 @@ test('a re-signed old run cannot satisfy a changed contract', (t) => {
 
 test('the CI reader evaluates each project once per checkout and verifies the integration identity', (t) => {
   const { run, write, doc } = checkout(t)
-  const { assessCurrentFlows } = require('../current-flows.cjs')
   const work = []
 
   const inspect = (root, scope, base) =>

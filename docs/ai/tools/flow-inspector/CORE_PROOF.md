@@ -541,10 +541,13 @@ compiler/toolchain changes and explicit full validation select every workspace.
 Unknown paths fail scope classification and cannot produce a passing total.
 
 Before publishing scope evidence, the scope job runs
-`tools/flow-inspector/control-plane/current-flows.cjs` on the checked-out
-integration revision. A failure prevents a successful scope and blocks
-`validate`. This check runs independently of the Inspector tool's own tests and
-the representative Design cases. It never executes commands from a flow.
+`tools/flow-inspector/control-plane/current-flows.cjs --collect` on the checked-out
+integration revision. The collector reports its result through the scope job
+so other selected tests can still run when evidence is stale. The final
+`validate` check requires an explicit success even when the Inspector tool's
+own tests and the representative Design cases pass. An invalid checkout or
+unreadable project fails collection. Running the command without `--collect`
+exits nonzero on blockers. It never executes commands from a flow.
 
 Each tracked project directory is admitted and evaluated once. Generated App
 templates and authoring examples are excluded. Changes to a flow, its project
@@ -554,6 +557,12 @@ are relative to the configured project root or the repository for unconfigured
 flows. A selected flow must satisfy its current required tasks, dependencies
 and integration. Missing tracked references also block acceptance. Unselected
 flows receive no CI acceptance.
+
+Daily runs also select flows whose document or declared inputs belong to a
+workspace in the daily CI matrix. Weekly, full and release runs select all
+tracked projects, even with an empty change set. The schedule alone does
+not invalidate a current observation. Actual input changes still require
+fresh evidence in every mode.
 
 An empty design with no observations, progress, warnings or declared source
 in either revision is listed as planned while it has no changed mapped inputs

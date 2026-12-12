@@ -313,6 +313,7 @@ function aggregate(
     producerResults: Object.fromEntries(
       [
         'validate',
+        'currentFlows',
         'workspaceValidation',
         'flowInspectorValidation',
         'createAppReadiness',
@@ -831,6 +832,12 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
     )
   }
 
+  if (jobs.currentFlows !== 'success') {
+    blockers.push(
+      'current-flows: missing or unsuccessful Flow Inspector evidence'
+    )
+  }
+
   const flowInspectorSelected =
     admitted && relationshipMap.flowInspectorValidationRequired
 
@@ -959,6 +966,7 @@ function aggregateScope(evidence, identity, jobs, artifactRegistry) {
 
   const failed =
     jobs.validate === 'failure' ||
+    jobs.currentFlows === 'failure' ||
     jobs.e2e === 'failure' ||
     Object.entries(jobs.e2eSuiteResults ?? {}).some(
       ([suite, result]) =>
@@ -1103,6 +1111,7 @@ if (require.main === module) {
 
     const jobs = {
       validate: process.env.FLOW_VALIDATE_RESULT,
+      currentFlows: process.env.FLOW_CURRENT_FLOWS_RESULT,
       e2e: process.env.FLOW_E2E_RESULT,
       designSelected: process.env.FLOW_DESIGN_SELECTED,
       workspaceValidation: process.env.FLOW_WORKSPACE_VALIDATION_RESULT,
