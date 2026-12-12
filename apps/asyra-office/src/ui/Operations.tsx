@@ -1,0 +1,274 @@
+import { useState, useSyncExternalStore } from 'react'
+import { issue, statusName, type Run } from '../work/contracts'
+import type { Feed } from '../work/operations'
+import { HistoryItem, ReviewRun, useRun, stamp } from './ReviewRun'
+import { Icon } from './Icons'
+import './operations.css'
+
+function freshness(connected: boolean, source: string | null) {
+  if (!source) {
+    return 'Not configured'
+  }
+
+  return connected ? 'Connected' : 'Disconnected'
+}
+
+function Clock({ feed }: { feed: Feed }) {
+  const value = useSyncExternalStore(feed.listenTime, feed.checked)
+
+  return <time>Checked {stamp(value)}</time>
+}
+
+function Row({
+  feed,
+  thread,
+  review
+}: {
+  feed: Feed
+  thread: string
+  review: (row: Run) => void
+}) {
+  const row = useRun(feed, thread)
+
+  if (!row) {
+    return null
+  }
+
+  const reason = issue(row)
+
+  return (
+    <li className="op-row">
+      <div className="op-name">
+        <span className={reason ? 'op-flag op-urgent' : 'op-flag'}>
+          <Icon name={reason ? 'bell' : 'tasks'} size={19} />
+        </span>
+        <div>
+          <h3>{row.title}</h3>
+          <p>
+            {row.project} - <code>{thread.slice(-8)}</code>
+          </p>
+        </div>
+      </div>
+      <div>
+        <strong className={reason ? 'op-issue' : ''}>
+          {reason ?? statusName(row.status)}
+        </strong>
+        <p>
+          {reason ? statusName(row.status) : 'Started'} -{' '}
+          {stamp(row.attempts[0].start)}
+        </p>
+      </div>
+      <div className="op-usage">
+        {row.tokens?.toLocaleString('en-US') ?? 'Not reported'}
+      </div>
+      <button onClick={() => review(row)}>
+        Review <Icon name="arrow" size={15} />
+      </button>
+    </li>
+  )
+}
+
+function priority(run: Run) {
+  if (run.wait) {
+    return 0
+  }
+
+  if (run.repeated || run.stalled) {
+    return 1
+  }
+
+  return run.active ? 2 : 3
+}
+
+const tabs = ['Needs attention', 'All runs', 'History']
+
+export function Operations({ feed }: { feed: Feed }) {
+  const { data, threads, message } = useSyncExternalStore(
+    feed.subscribe,
+    feed.snapshot
+  )
+  const [selected, review] = useState<Run | null>(null)
+  const [tab, select] = useState(0)
+  const [search, query] = useState('')
+  const runs = threads.map(feed.run).filter((r): r is Run => !!r)
+  const queue = runs.filter(issue)
+  const records = data?.history ?? []
+  const match = search.toLowerCase().trim()
+  const shown = (tab === 0 ? queue : runs)
+    .filter((r) =>
+      [r.title, r.thread, r.turn, r.project].some((field) =>
+        field.toLowerCase().includes(match)
+      )
+    )
+    .sort((a, b) => priority(a) - priority(b) || a.updated - b.updated)
+  const counts = [queue.length, runs.length, records.length]
+
+  return (
+    <main className="operations">
+      <header className="op-bar">
+        <div>
+          <a href="./">
+            <Icon name="home" size={21} />
+            Agent Office
+          </a>
+          <span>Operations</span>
+          <a href="./">
+            Office preview <Icon name="arrow" size={15} />
+          </a>
+        </div>
+      </header>
+      <div className="op-main">
+        <div className="op-title">
+          <div>
+            <p className="op-eyebrow">
+              {data?.lab ? 'Offline lab - isolated jobs' : 'Local workspace'}
+            </p>
+            <h1>Work queue</h1>
+          </div>
+          <div className="op-sync">
+            <Clock feed={feed} />
+            <button onClick={feed.refresh}>
+              <Icon name="rotate" size={16} />
+              Refresh
+            </button>
+          </div>
+        </div>
+        {message && <p role="alert">{message}</p>}
+        {data && (
+          <section className="op-source" aria-label="Source">
+            <div>
+              <b data-connected={data.connected}>
+                {freshness(data.connected, data.source)}
+              </b>
+              <span>{data.source ?? 'No Codex source'}</span>
+            </div>
+            {data.connected && (
+              <span>{runs.filter((r) => r.active).length} running</span>
+            )}
+            <span>{data.allowed ? 'Interrupt enabled' : 'Read only'}</span>
+          </section>
+        )}
+        {data?.partial && (
+          <p role="alert">
+            Partial coverage. Some loaded threads could not be checked.
+          </p>
+        )}
+        {data?.source && !data.storage && (
+          <p role="alert">History unavailable. Requests cannot be verified.</p>
+        )}
+        <section className="op-panel" aria-label="Work">
+          <div className="op-toolbar">
+            <nav aria-label="Work filters">
+              {tabs.map((name, i) => (
+                <button
+                  key={name}
+                  aria-pressed={i === tab}
+                  onClick={() => {
+                    select(i)
+                    query('')
+                  }}
+                >
+                  {name} <span>{counts[i]}</span>
+                </button>
+              ))}
+            </nav>
+            {tab !== 2 && (
+              <label>
+                <Icon name="search" size={16} />
+                <input
+                  type="search"
+                  aria-label="Search work"
+                  placeholder="Search work or ID"
+                  value={search}
+                  onChange={(e) => query(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
+          {tab === 2 &&
+            records.map((entry) => (
+              <HistoryItem key={entry.id} entry={entry} />
+            ))}
+          {tab === 2 && !records.length && (
+            <div className="op-empty">
+              <h2>No requests yet</h2>
+              <p>Confirmed requests and their source readbacks appear here.</p>
+            </div>
+          )}
+          {tab !== 2 && !!shown.length && (
+            <>
+              <div className="op-head" aria-hidden="true">
+                <span>Work and thread</span>
+                <span>Activity and start time</span>
+                <span>Thread tokens</span>
+                <span />
+              </div>
+              <ul>
+                {shown.map((row) => (
+                  <Row
+                    key={row.thread}
+                    thread={row.thread}
+                    feed={feed}
+                    review={review}
+                  />
+                ))}
+              </ul>
+            </>
+          )}
+          {tab !== 2 && !shown.length && (
+            <div className="op-empty">
+              <Icon name={data?.connected ? 'tasks' : 'logs'} size={29} />
+              {!data && <h2>Checking source…</h2>}
+              {data && !data.source && (
+                <>
+                  <h2>Connect a local Codex server</h2>
+                  <p>
+                    Start Office with OFFICE_CODEX_PORT set to the dedicated
+                    server port. Interrupts are off by default.
+                  </p>
+                </>
+              )}
+              {data?.source && !data.connected && (
+                <>
+                  <h2>Source unavailable</h2>
+                  <p>
+                    Live actions are disabled. Office will reconnect
+                    automatically.
+                  </p>
+                </>
+              )}
+              {data?.connected && (
+                <>
+                  <h2>{match ? 'No matches' : 'No work in this view'}</h2>
+                  <p>
+                    {match
+                      ? 'Try another title, project or ID.'
+                      : 'Available runs are listed under All runs.'}
+                  </p>
+                  {tab === 0 && !!runs.length && (
+                    <button
+                      onClick={() => {
+                        select(1)
+                        query('')
+                      }}
+                    >
+                      View all runs
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </section>
+        <p className="op-help">
+          {tab === 2
+            ? 'Latest 100 requests on this source. An acknowledgement alone does not verify an interruption.'
+            : 'Human requests come first, then repeated failures and three hours without observed progress. Only loaded Codex threads are visible.'}
+        </p>
+      </div>
+      {selected && (
+        <ReviewRun feed={feed} selected={selected} close={() => review(null)} />
+      )}
+    </main>
+  )
+}

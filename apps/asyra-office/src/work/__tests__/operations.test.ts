@@ -1,0 +1,89 @@
+import { expect, it, vi } from 'vitest'
+import { createFeed } from '../operations'
+import type { Run, Snapshot } from '../contracts'
+
+function row(thread: string): Run {
+  return {
+    thread,
+    turn: 'attempt-' + thread,
+    title: 'Same title',
+    project: 'Local',
+    status: 'inProgress',
+    attempts: [],
+    active: true,
+    wait: null,
+    repeated: false,
+    stalled: false,
+    revision: 'one',
+    updated: 1,
+    observedSince: 1,
+    checkpoint: null,
+    parent: null,
+    tokens: null
+  }
+}
+
+function snapshot(...runs: Run[]): Snapshot {
+  return {
+    source: 'test',
+    connected: true,
+    allowed: true,
+    checked: 0,
+    lab: true,
+    partial: false,
+    storage: true,
+    runs,
+    history: []
+  }
+}
+
+it('shares polling, isolates token subscribers and stops when the last consumer leaves', async () => {
+  vi.useFakeTimers()
+  const first = row('one')
+  const second = row('two')
+  const read = vi.fn(async () => snapshot({ ...first }, { ...second }))
+  const api = createFeed({ read, interrupt: vi.fn() })
+  const list = vi.fn()
+  const left = vi.fn()
+  const right = vi.fn()
+  const release = api.subscribe(list)
+  const releaseOther = api.subscribe(vi.fn())
+  const releaseLeft = api.listen(first.thread, left)
+  const releaseRight = api.listen(second.thread, right)
+
+  try {
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(read).toHaveBeenCalledTimes(2)
+    first.tokens = 82
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(list).toHaveBeenCalledTimes(1)
+    expect(left).toHaveBeenCalledTimes(2)
+    expect(right).toHaveBeenCalledTimes(1)
+    expect(api.run('one')?.tokens).toBe(82)
+    release()
+    releaseOther()
+    await vi.advanceTimersByTimeAsync(8000)
+    expect(read).toHaveBeenCalledTimes(3)
+  } finally {
+    releaseLeft()
+    releaseRight()
+    release()
+    releaseOther()
+    vi.useRealTimers()
+  }
+})
+it('rechecks a target after an in-flight poll and never retargets confirmation', async () => {
+  const first = row('one')
+  const interrupt = vi.fn()
+  const api = createFeed({
+    read: async () =>
+      snapshot({ ...first, revision: 'two', turn: 'replacement' }),
+
+    interrupt
+  })
+
+  api.refresh()
+  await api.interrupt(first)
+  expect(interrupt).not.toHaveBeenCalled()
+  expect(api.snapshot().message).toContain('changed')
+})

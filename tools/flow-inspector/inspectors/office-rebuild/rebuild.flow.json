@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 69,
+  "revision": 73,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -222,12 +222,24 @@
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "45b18a25027f42ac7169d2dc5c9a816227c52dca899082971853d4e71b07bd53",
+        "binding": "db1c559423f0fcb321345f9f33918799b3727b1432b54a63e756d73e7e3004dc",
         "actor": "Office focused validation",
-        "executionId": "sha256:e14e76c170b81fa9aee734b432401db2e7bf3fff155ca1cc32a69d3fd3388530",
+        "executionId": "sha256:02502e049e64e04ac07ab56f26624c1d2377258bbedaa76034f29b66ab5f318f",
         "caseId": "office-work-review",
         "summary": "Nine host cases cover 100 concurrent reads, repeated failure identity, uninterrupted observation, permission and revision changes, same-origin enforcement, lost receipts, restart and sibling isolation. A real offline retry exposed three typed failures.",
-        "at": "2026-12-12T12:31:29.698Z"
+        "at": "2026-12-12T12:38:19.216Z"
+      },
+      {
+        "nodeId": "operator",
+        "criterionId": "technical",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "059d007e96923f6b09b998330b25e8b23375091a3e57fb1aa8d31af4f6c90fd6",
+        "actor": "Office focused validation",
+        "executionId": "sha256:46887e65c427895d86c86be5e941f1e5e2db42f6a0014eaad3d9e8168956e828",
+        "caseId": "office-operator",
+        "summary": "Operations and scene browser cases passed at desktop and mobile sizes with the keyboard, isolated offline Codex retries, verified interruption, one surviving sibling and reloaded history. Feed cases covered polling lifetime, keyed notifications and stale selection. Office build and naming passed.",
+        "at": "2026-12-12T12:38:19.409Z"
       }
     ],
     "notes": [
@@ -254,7 +266,11 @@
       },
       {
         "nodeId": "work-review",
-        "revision": "sha256:e14e76c170b81fa9aee734b432401db2e7bf3fff155ca1cc32a69d3fd3388530"
+        "revision": "sha256:02502e049e64e04ac07ab56f26624c1d2377258bbedaa76034f29b66ab5f318f"
+      },
+      {
+        "nodeId": "operator",
+        "revision": "sha256:46887e65c427895d86c86be5e941f1e5e2db42f6a0014eaad3d9e8168956e828"
       }
     ],
     "warnings": []

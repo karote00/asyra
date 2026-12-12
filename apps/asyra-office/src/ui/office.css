@@ -852,3 +852,27 @@
     display: none;
   }
 }
+.office-queue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #b3ebd2;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 12px;
+}
+.office-queue:hover {
+  text-decoration: underline;
+}
+.task-queue {
+  padding: 10px 12px 0;
+}
+@media (max-width: 820px) {
+  .office-queue span {
+    display: none;
+  }
+  .office-header .search {
+    flex: 1;
+    min-width: 0;
+  }
+}

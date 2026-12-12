@@ -124,6 +124,14 @@ export function OfficeScene() {
           to make good things happen.
         </span>
         <div className="header-spacer" />
+        <a
+          href="operations.html"
+          aria-label="Needs attention"
+          className="office-queue"
+        >
+          <Icon name="bell" size={17} />
+          <span>Needs attention</span>
+        </a>
         <div className="search">
           <Icon name="search" size={16} />
           <input
@@ -338,6 +346,10 @@ export function OfficeScene() {
           </div>
           {right === 'Tasks' ? (
             <>
+              <a href="operations.html" className="office-queue task-queue">
+                <Icon name="bell" size={15} />
+                Needs attention
+              </a>
               <div className="task-filters">
                 {['Not started', 'In progress', 'Done', 'Blocked'].map(
                   (status) => (
