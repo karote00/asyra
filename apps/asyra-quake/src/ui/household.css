@@ -1,0 +1,188 @@
+.desk.home {
+  grid-template-areas: 'city city household' 'floor response household';
+  grid-template-columns: 1fr 1fr minmax(384px, 32%);
+  grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr);
+}
+.home :is(.orbital, .section, .relay) {
+  display: none;
+}
+.household {
+  grid-area: household;
+}
+.sheet {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 15px 18px 18px;
+  line-height: 1.65;
+}
+.sheet progress {
+  width: 100%;
+  height: 10px;
+  margin: 6px 0 0;
+}
+.sheet h3 {
+  margin: 12px 0 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.sheet .check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0;
+  cursor: pointer;
+}
+.sheet input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.sheet p {
+  margin: 6px 0;
+  font-size: 12px;
+}
+.sheet select {
+  max-width: 60%;
+  font-size: 12px;
+}
+.sheet .row {
+  margin-top: 7px;
+}
+.suggest {
+  font-size: 12px;
+  background: #1a3741;
+  border-left: 3px solid var(--mint);
+  padding: 10px;
+  margin-top: 14px;
+}
+.suggest b {
+  color: var(--mint);
+}
+.suggest p {
+  margin-bottom: 0;
+}
+.buttons {
+  padding: 11px;
+  border-top: 1px solid var(--line);
+}
+.buttons button {
+  flex: 1;
+  border: 1px solid #416171;
+  padding: 9px;
+}
+.study {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+}
+.study .row {
+  margin: 0 0 5px;
+}
+.study button.end,
+.receipt {
+  padding: 4px 7px;
+  border: 1px solid #3a5769;
+  color: #a8dce7;
+  font-size: 11px;
+}
+.study .pair {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 78px 1fr 42px;
+  padding: 3px;
+  text-align: left;
+  font-size: 12px;
+  gap: 8px;
+}
+.pair b {
+  text-align: right;
+}
+.pair[aria-pressed='true'] {
+  background: #22384a;
+}
+.pair .track {
+  display: block;
+  height: 6px;
+  background: #263b49;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.pair i {
+  background: var(--gold);
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+}
+.pair + .pair i {
+  background: var(--mint);
+}
+.study .dim {
+  margin-top: 5px;
+}
+.study p {
+  color: #b6cbdf;
+}
+.sheet details {
+  margin: 6px 0;
+  font-size: 12px;
+}
+.sheet summary {
+  color: var(--mint);
+  cursor: pointer;
+}
+.sheet ul {
+  padding-left: 22px;
+}
+.sheet li + li {
+  margin-top: 5px;
+}
+.journey {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 9px;
+}
+.journey p {
+  color: var(--dim);
+}
+.journey button {
+  width: 100%;
+  font-size: 12px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.5;
+  padding: 5px 7px;
+}
+.journey button[aria-pressed='true'] {
+  background: #233b4b;
+}
+.journey .end {
+  text-align: right;
+}
+.contents {
+  display: flex;
+  gap: 6px;
+  padding: 6px 11px;
+  border-bottom: 1px solid var(--line);
+}
+.contents button {
+  flex: 1;
+  background: #1b3041;
+  padding: 5px 3px;
+  color: #cce4ee;
+  font-size: 12px;
+}
+.record {
+  border: 1px solid #3a5363;
+  border-radius: 5px;
+  padding: 7px 9px;
+  margin: 7px 0 12px;
+  font-size: 12px;
+}
+.study .record p {
+  margin: 0;
+}
+.sheet [tabindex] {
+  scroll-margin-top: 12px;
+}

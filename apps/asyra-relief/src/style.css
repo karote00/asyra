@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+@theme {
+  --color-panel: #111b1f;
+  --color-raised: #1b292e;
+  --color-line: #2d3c41;
+  --color-muted: #9eb2b9;
+  --color-mint: #5ee4be;
+  --color-amber: #ffc375;
+  --color-coral: #ff8976;
+  --font-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+@layer base {
+  :root {
+    color-scheme: dark;
+    background: #0d1519;
+    color: #edf5f5;
+  }
+  button:enabled,
+  select {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  :focus-visible {
+    outline: 2px solid #5ee4be;
+    outline-offset: 2px;
+  }
+  option {
+    background: #111b1f;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #41565d transparent;
+  }
+}
+/* Intrinsic layer pixels are projected by the viewport, never by responsive image sizing. */
+[data-raster] canvas {
+  transform-origin: 0 0;
+  max-width: none;
+}
+[data-surface] canvas {
+  display: block;
+  touch-action: none;
+}

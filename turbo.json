@@ -117,6 +117,32 @@
         "@asyra/utils#build:utils"
       ]
     },
+    "@asyra/asyra-quake#react:build": {
+      "cache": false,
+      "outputs": [
+        "dist/**"
+      ],
+      "dependsOn": [
+        "@asyra/core#build:core",
+        "@asyra/preset#build:preset",
+        "@asyra/render-engine#build:render-engine",
+        "@asyra/render-engine-pixi#build:render-engine-pixi",
+        "@asyra/utils#build:utils"
+      ]
+    },
+    "@asyra/asyra-relief#react:build": {
+      "cache": false,
+      "outputs": [
+        "dist/**"
+      ],
+      "dependsOn": [
+        "@asyra/core#build:core",
+        "@asyra/preset#build:preset",
+        "@asyra/render-engine#build:render-engine",
+        "@asyra/render-engine-pixi#build:render-engine-pixi",
+        "@asyra/utils#build:utils"
+      ]
+    },
     "@asyra/asyra-sim#react:build": {
       "cache": false,
       "outputs": [

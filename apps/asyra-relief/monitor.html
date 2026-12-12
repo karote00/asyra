@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <title>Exercise monitor</title>
+    <style>
+      html,
+      body,
+      #surface {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #10191d;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="surface"></div>
+    <script type="module" src="/src/monitor.ts"></script>
+  </body>
+</html>

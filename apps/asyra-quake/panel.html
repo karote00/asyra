@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="data:," />
+    <title>Quake view</title>
+    <style>
+      html {
+        background: #142331;
+        color-scheme: dark;
+      }
+      body {
+        overflow: hidden;
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        color: #d7e6ef;
+        font-size: 11px;
+      }
+      canvas {
+        display: block;
+        position: absolute;
+        inset: 0;
+        touch-action: none;
+      }
+      #field {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        user-select: none;
+      }
+      #labels {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      span {
+        position: absolute;
+        white-space: nowrap;
+        text-shadow: 0 1px 3px #112331;
+        line-height: 1.3;
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="field"></div>
+    <div id="labels"></div>
+    <script type="module" src="/src/panel.ts"></script>
+  </body>
+</html>
