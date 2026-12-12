@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "continuous-harvest",
-  "revision": 50,
+  "revision": 52,
   "definition": {
     "title": "Continuous harvest at one station",
     "purpose": "Verify one operator start through three distinct deposited Yu-Nu tomatoes on the installed stationary harvester.",
@@ -597,37 +597,37 @@
         "status": "passed",
         "binding": "a307eb4136fc934bc0cf147b754b5918f3ad18d4089ef1a8b65bc5c53c396ab4",
         "actor": "playwright",
-        "executionId": "a4dcfef9-69f4-4e1f-bce6-567cfe3e0a8e",
+        "executionId": "b8852ae5-a15f-4ff0-83f7-b01ace698a42",
         "caseId": "1df8c476719063fd1d76ed826f1734ec48846738f393f70c2abf88fbe6d7b19a",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:50:28.958Z"
+        "at": "2026-12-12T15:03:58.630Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "full-basket",
         "kind": "automated",
         "status": "passed",
-        "binding": "521c65fa8dd6892b9ea6879345ff6f0d15b96725d939174155e994d5ebafa382",
+        "binding": "f1948d7f32d403e96e0ac3dc00b50e372e49bd8250240a67cea5ebdd3de32a69",
         "actor": "playwright",
-        "executionId": "441d88a3-7c66-4320-a3a1-f11ca372dd26",
+        "executionId": "f3fce7d5-8d0b-465e-a40d-422cb548c24b",
         "caseId": "b1497acca0e5f0f8d01666e36f400f55aa95dea5bcb6438ae50c1cf3637475e9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:53:48.258Z"
+        "at": "2026-12-12T15:07:44.635Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "three-fruit-run",
         "kind": "automated",
         "status": "passed",
-        "binding": "521c65fa8dd6892b9ea6879345ff6f0d15b96725d939174155e994d5ebafa382",
+        "binding": "f1948d7f32d403e96e0ac3dc00b50e372e49bd8250240a67cea5ebdd3de32a69",
         "actor": "playwright",
-        "executionId": "441d88a3-7c66-4320-a3a1-f11ca372dd26",
+        "executionId": "f3fce7d5-8d0b-465e-a40d-422cb548c24b",
         "caseId": "ea2ccdcf00e5e07bdb66b51f7ee2bca04eac6c4d3fe423a10d497c7d022e37e5",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:53:48.257Z"
+        "at": "2026-12-12T15:07:44.634Z"
       },
       {
         "nodeId": "operator",
@@ -636,11 +636,11 @@
         "status": "passed",
         "binding": "a307eb4136fc934bc0cf147b754b5918f3ad18d4089ef1a8b65bc5c53c396ab4",
         "actor": "playwright",
-        "executionId": "a4dcfef9-69f4-4e1f-bce6-567cfe3e0a8e",
+        "executionId": "b8852ae5-a15f-4ff0-83f7-b01ace698a42",
         "caseId": "405451a249559f53187f7a34fe2c062b9841e9e7ee69d0e9f4c8fd7f96d3259c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:50:28.958Z"
+        "at": "2026-12-12T15:03:58.630Z"
       },
       {
         "nodeId": "operator",
@@ -649,24 +649,24 @@
         "status": "passed",
         "binding": "a307eb4136fc934bc0cf147b754b5918f3ad18d4089ef1a8b65bc5c53c396ab4",
         "actor": "playwright",
-        "executionId": "a4dcfef9-69f4-4e1f-bce6-567cfe3e0a8e",
+        "executionId": "b8852ae5-a15f-4ff0-83f7-b01ace698a42",
         "caseId": "0c142eae4fbf6076a21cf37c24617257f0eb10158ae0ba0758bdfc562f931423",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:50:28.958Z"
+        "at": "2026-12-12T15:03:58.630Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "interrupted-run",
         "kind": "automated",
         "status": "passed",
-        "binding": "521c65fa8dd6892b9ea6879345ff6f0d15b96725d939174155e994d5ebafa382",
+        "binding": "f1948d7f32d403e96e0ac3dc00b50e372e49bd8250240a67cea5ebdd3de32a69",
         "actor": "playwright",
-        "executionId": "441d88a3-7c66-4320-a3a1-f11ca372dd26",
+        "executionId": "f3fce7d5-8d0b-465e-a40d-422cb548c24b",
         "caseId": "640a9eb255354c16e98eff218f1a02b0643a470f0b8e8f471f31eacfde35edf7",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:53:48.258Z"
+        "at": "2026-12-12T15:07:44.635Z"
       },
       {
         "nodeId": "motion",

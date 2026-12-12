@@ -87,14 +87,63 @@ const sources = [
 ]
 
 async function waitForPhase(page: Page, phase: string) {
-  await page
-    .locator(
-      '.run-panel:is([data-phase="' +
-        phase +
-        '"],[data-phase="unavailable"],[data-phase="unverified"],[data-phase="obstructed"],[data-phase="capacity"],[data-phase="done"],[data-phase="insufficient"])'
-    )
-    .waitFor({ timeout: 0 })
-  await expect(panel(page)).toHaveAttribute('data-phase', phase)
+  // A published phase can last one frame. Capture its evidence before
+  // the next animation frame advances the robot on a slow renderer.
+  const frame = await page.waitForFunction(
+    (target) => {
+      const ui = document.querySelector<HTMLElement>('.run-panel')
+
+      if (!ui?.checkVisibility()) {
+        return false
+      }
+
+      const { phase, source, stance, count, retained, fruit } = ui.dataset
+      const terminal = [
+        'unavailable',
+        'unverified',
+        'obstructed',
+        'capacity',
+        'done',
+        'insufficient',
+        'stopped'
+      ]
+
+      if (phase !== target && !terminal.includes(phase ?? '')) {
+        return false
+      }
+
+      return {
+        phase,
+        source,
+        stance,
+        count,
+        retained,
+        fruit,
+        text: ui.innerText
+      }
+    },
+    phase,
+    { polling: 'raf', timeout: 0 }
+  )
+  const observed = await frame.jsonValue()
+
+  await frame.dispose()
+  if (!observed) {
+    throw new Error('Missing harvest console snapshot for ' + phase)
+  }
+
+  expect(observed.phase).toBe(phase)
+
+  return observed
+}
+
+async function waitForCut(page: Page, source: string) {
+  const cut = await waitForPhase(page, 'withdrawBlade')
+
+  expect(cut.source).toBe(source)
+  expect(cut.fruit).toBe('severed')
+
+  return cut
 }
 
 test('Complete a single uninterrupted UI run from zero to three visible deposits with matching plant removals and no manual resets', async ({
@@ -106,16 +155,13 @@ test('Complete a single uninterrupted UI run from zero to three visible deposits
 
   await expect(ui).toHaveAttribute('data-count', '0')
   for (const [index, id] of sources.entries()) {
-    await waitForPhase(page, 'stageBlade')
-    await expect(ui).toHaveAttribute('data-source', id)
-    await expect(ui).toHaveAttribute('data-stance', '25.43,0,17.02')
-    await expect(ui).toHaveAttribute('data-count', String(index))
-    await expect(ui).toHaveAttribute(
-      'data-retained',
-      sources.slice(0, index).join(',')
-    )
-    await waitForPhase(page, 'withdrawBlade')
-    await expect(ui).toHaveAttribute('data-fruit', 'severed')
+    const staged = await waitForPhase(page, 'stageBlade')
+
+    expect(staged.source).toBe(id)
+    expect(staged.stance).toBe('25.43,0,17.02')
+    expect(staged.count).toBe(String(index))
+    expect(staged.retained).toBe(sources.slice(0, index).join(','))
+    await waitForCut(page, id)
     await captureReviewImage(page, info, 'cut-' + index + '.png')
     await waitForPhase(page, 'deposit')
     await page
@@ -144,7 +190,7 @@ test('Hold the detached fruit during pause and revalidate before continuing', as
   const ui = await enter(page, 'nearFull')
 
   await expect(ui.locator('ellipse')).toHaveCount(20)
-  await waitForPhase(page, 'withdrawBlade')
+  await waitForCut(page, sources[0])
   await pause(page)
   await expect(ui).toHaveAttribute('data-fruit', 'severed')
   await expect(ui).toHaveAttribute('data-count', '0')
@@ -209,8 +255,9 @@ test('Recover or defer a blocked source, pause under load, resume and report a t
   await page.getByRole('button', { name: '查看碰撞位置' }).click()
   await captureReviewImage(page, info, 'blocked.png')
   await page.getByRole('button', { name: '整機視角', exact: true }).click()
-  await waitForPhase(page, 'withdrawBlade')
-  await expect(ui).toContainText('已改道')
+  const cut = await waitForCut(page, sources[0])
+
+  expect(cut.text).toContain('已改道')
   await pause(page)
   await expect(ui).toHaveAttribute('data-fruit', 'severed')
   await expect(ui).toHaveAttribute('data-source', sources[0])
