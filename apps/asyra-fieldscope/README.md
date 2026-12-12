@@ -19,6 +19,20 @@ operate the gripper and shears. The default tomato has an obstructed approach.
 The console reports the obstruction and leaves the tomato attached. The arm bench isolates the same wrist and tools for
 inspection. All controls operate locally in simulation.
 
+### Continuous harvest
+
+Open the robot workspace on the default planting and select **Harvest 3 tomatoes**.
+The left pair checks and picks three ripe Yu-Nu tomatoes in one fixed stance.
+The basket view and occupancy diagram show settled fruit. Pause retains the
+current load. Resume rechecks the interrupted movement. Stop preserves the
+visible state until you explicitly end the simulation.
+
+Use **Basket and picking area** before starting to try a nearly full or full
+basket, or the far end of the working area. When no safe deposit remains,
+the console asks for a basket change before cutting. The model assumes a
+single layer of supported fruit. The [installed robot contract](../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#continuous-harvest-acceptance)
+describes the limits of this simulation.
+
 ## Cloudflare Pages deployment
 
 The App is private and is not published to npm. Use the repository's manual

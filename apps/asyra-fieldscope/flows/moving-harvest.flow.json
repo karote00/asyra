@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "projectId": "fieldscope",
+  "flowId": "moving-harvest",
+  "revision": 9,
+  "definition": {
+    "title": "Harvest by zone and place from a fresh scan",
+    "purpose": "Harvest at rest, select observation work by crop, monitor escapes at all fill levels and assess pickup from the stopped stance before an empty exchange.",
+    "nodes": [
+      {
+        "id": "baseline",
+        "title": "Review the stationary limits",
+        "objective": "Separate geometric evidence from operating capability. Compare real mounted endpoints and measure retained mesh occupancy. Identify the actual test mode.",
+        "owner": "FieldScope mounted greenhouse and operator controls",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "area",
+            "title": "Distinguish exhausted single-layer routes from physical tray occupancy",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-review.test.ts\",\"title\":\"Distinguish exhausted single-layer routes from physical tray occupancy\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "tracking",
+            "title": "Track both tools against the same rooted fruit and expose obstructed travel offsets",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-review.test.ts\",\"title\":\"Track both tools against the same rooted fruit and expose obstructed travel offsets\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "presets",
+            "title": "Identify the stationary mode and single-layer presets in both operator languages",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/ui/__tests__/locale.test.tsx\",\"title\":\"Identify the stationary mode and single-layer presets in both operator languages\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#zone-harvest-acceptance",
+          "../../docs/ai/apps/asyra-fieldscope/plans/moving-harvest/plan.md"
+        ],
+        "implementationRefs": [
+          "src/engine/harvest-station.ts",
+          "src/engine/harvester-field.ts",
+          "src/ui/i18n/messages.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "travel",
+        "title": "Harvest each zone at rest before walking",
+        "objective": "Settle in the soil lane. Scan overlapping work areas, harvest the comfortable reach of both tools and re-evaluate marginal fruit from the next stance. Move only after withdrawal and a verified transport pose.",
+        "owner": "FieldScope field selection, mounted motion and travel",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "moving-harvest",
+            "nodeId": "baseline"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "reach",
+            "title": "Show comfortable joint and obstacle margins throughout each pick. Defer a reachable tip that needs a limiting pose.",
+            "kind": "manual"
+          },
+          {
+            "id": "coverage",
+            "title": "Harvest multiple ripe fruit on one plant and more than three in a zone. Advance through an empty area and reconsider overlap without duplicates.",
+            "kind": "manual"
+          },
+          {
+            "id": "walk",
+            "title": "Verify stable feet and zero base travel from approach through withdrawal. Walk to the next zone with empty tools and settle before rescanning.",
+            "kind": "manual"
+          },
+          {
+            "id": "recovery",
+            "title": "Recover on the same fruit and recheck changed geometry after pause without losing camera or inventory.",
+            "kind": "manual"
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#zone-harvest-acceptance",
+          "../../docs/ai/apps/asyra-fieldscope/plans/moving-harvest/plan.md"
+        ],
+        "implementationRefs": [
+          "src/domain/harvester-session.ts",
+          "src/engine/harvester-clearance.ts",
+          "src/engine/harvest-motion.ts",
+          "src/engine/harvester-field.ts",
+          "src/engine/harvest-selection.ts",
+          "src/runtime/continuous-harvest.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "pile",
+        "title": "Select observation and placement checks by crop",
+        "objective": "Apply the current crop condition to internal motion tracking. Verify support and access, recheck the landing when required and retain lightweight escape observation at every height.",
+        "owner": "FieldScope basket and inventory",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "moving-harvest",
+            "nodeId": "baseline"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "clearance",
+            "title": "Sweep mounted transfer and withdrawal against the deeper rim and a dense measured load",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-tray-clearance.test.ts\",\"title\":\"Sweep mounted transfer and withdrawal against the deeper rim and a dense measured load\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "height",
+            "title": "Show that internal tomato tracking stays idle below and exactly at half height and activates above half. Verify actual work counts, a shifted pile and reset after exchange.",
+            "kind": "manual"
+          },
+          {
+            "id": "cucumber",
+            "title": "Check the entire oriented cucumber before every harvest and every release including the first. Reject a clear centre with an obstructed end.",
+            "kind": "manual"
+          },
+          {
+            "id": "condition",
+            "title": "Change crops on the same container and re-evaluate after settlement, travel and replacement. Resolve unreliable height evidence before relying on basic checks.",
+            "kind": "manual"
+          },
+          {
+            "id": "scan",
+            "title": "Observe different mounted containers and reject stale, hidden or unstable surfaces without assuming a preset depth or capacity.",
+            "kind": "manual"
+          },
+          {
+            "id": "volume",
+            "title": "Select different supported pockets for equal-count loads with different topography. Show the selected pocket and risk at the closest escape route.",
+            "kind": "manual"
+          },
+          {
+            "id": "settle",
+            "title": "Reserve before cutting. Move a neighbour into that pocket before release and show a newly checked alternative or a supported hold.",
+            "kind": "manual"
+          },
+          {
+            "id": "disturbance",
+            "title": "Demonstrate a stable upper deposit and reject a path that could eject a neighbour during settling, walking or braking.",
+            "kind": "manual"
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#zone-harvest-acceptance",
+          "../../docs/ai/apps/asyra-fieldscope/plans/moving-harvest/plan.md"
+        ],
+        "implementationRefs": [
+          "src/domain/harvest-basket.ts",
+          "src/engine/harvest-inventory.ts",
+          "src/engine/harvester-body.ts",
+          "src/engine/harvester-clearance.ts",
+          "src/domain/crop-layout.ts",
+          "src/runtime/continuous-harvest.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "exchange",
+        "title": "Detect escapes, assess local pickup and require a new empty container",
+        "objective": "Monitor escapes even when internal tracking is idle. Stop, observe a settled location and verify any pickup from the stopped stance. Preserve the exchange requirement regardless of pickup outcome.",
+        "owner": "FieldScope harvest runtime and controls",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "moving-harvest",
+            "nodeId": "travel"
+          },
+          {
+            "flowId": "moving-harvest",
+            "nodeId": "pile"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "inhibit",
+            "title": "Inhibit cutting before an unsafe deposit and distinguish blocked access from exhausted capacity.",
+            "kind": "manual"
+          },
+          {
+            "id": "shift",
+            "title": "Distinguish internal rolling from temporary occlusion and a true exit. Reobserve and invalidate stale reservations.",
+            "kind": "manual"
+          },
+          {
+            "id": "loss",
+            "title": "Confirm a spill while travelling below half height with internal tracking idle. Stop, record one incident and keep the exchange requirement through pause and pickup.",
+            "kind": "manual"
+          },
+          {
+            "id": "settled",
+            "title": "Track multiple bounces from an initial impact within reach to a resting point five metres away. Skip pickup without any base travel or duplicate loss.",
+            "kind": "manual"
+          },
+          {
+            "id": "pickup",
+            "title": "Verify a stationary recovery with approach, grasp, withdrawal and separate collection. Skip a blocked path, lost track or unavailable destination and show the last reliable location.",
+            "kind": "manual"
+          },
+          {
+            "id": "accounting",
+            "title": "Keep recovered and unrecovered fruit distinct from container contents. Require an empty exchange in both cases and count the original harvest only once.",
+            "kind": "manual"
+          },
+          {
+            "id": "resume",
+            "title": "Reject a nonempty replacement. Verify exchange, attachment, new geometry and a fresh zone scan before resuming with reconciled counts.",
+            "kind": "manual"
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#zone-harvest-acceptance",
+          "../../docs/ai/apps/asyra-fieldscope/plans/moving-harvest/plan.md"
+        ],
+        "implementationRefs": [
+          "src/engine/harvest-selection.ts",
+          "src/runtime/continuous-harvest.ts",
+          "src/ui/continuous-harvest.tsx",
+          "src/engine/harvester-clearance.ts",
+          "src/engine/harvest-inventory.ts"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": [
+      {
+        "id": "time",
+        "title": "Review each ten-second pick budget including planning and recovery. Report zone transitions and end-to-end throughput separately.",
+        "kind": "manual"
+      },
+      {
+        "id": "recording",
+        "title": "Review a multi-zone run with crop-specific checks, a low-fill spill and stationary pickup or deferral. Verify an empty replacement before resumption.",
+        "kind": "manual"
+      }
+    ]
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "baseline",
+        "criterionId": "area",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "55c3ac2830e86996763c6d842422666c4d9c28d2c1774b3a404d2478bb2c8a2b",
+        "actor": "vitest",
+        "executionId": "ef48a234-d5d1-4212-8eaa-f76d562fa221",
+        "caseId": "60bf7247a536cab75c43dd1adcb46b7fad0cf8ef323c83036d91677e143e23b6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:12:25.423Z"
+      },
+      {
+        "nodeId": "baseline",
+        "criterionId": "tracking",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "55c3ac2830e86996763c6d842422666c4d9c28d2c1774b3a404d2478bb2c8a2b",
+        "actor": "vitest",
+        "executionId": "ef48a234-d5d1-4212-8eaa-f76d562fa221",
+        "caseId": "8af2a257eab94751539d0222d084625d058c719d82ac820c590ce41eef9fe883",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:12:25.423Z"
+      },
+      {
+        "nodeId": "baseline",
+        "criterionId": "presets",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "55c3ac2830e86996763c6d842422666c4d9c28d2c1774b3a404d2478bb2c8a2b",
+        "actor": "vitest",
+        "executionId": "ef48a234-d5d1-4212-8eaa-f76d562fa221",
+        "caseId": "ad48129dff07ddb983f33dcfc289b6de8ba6d08a26418b5d0d8938a6238f61b6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:12:25.423Z"
+      },
+      {
+        "nodeId": "pile",
+        "criterionId": "clearance",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "3bf1ca4aee989c6977af75668de0946f688aa6bcaf42b037b47e73ebb4584566",
+        "actor": "vitest",
+        "executionId": "556cdc5e-0a87-4d8e-adc1-4e430c379960",
+        "caseId": "4490f2ef88618e2e6657cc8d14e5c8ae3a694b972307d6b65c6b0339c531d2f5",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:20:52.999Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}

@@ -73,14 +73,13 @@ export function sourcePedicel(fruit: SceneFruit) {
 }
 
 /** Tip over the fruit skin until another retained source surface touches the tray. */
-function restingAngles(
-  fruit: SceneFruit,
-  target: HarvestTarget
-): [number, number] {
+function restingGeometry(fruit: SceneFruit, target: HarvestTarget) {
   const [cx, cy, cz] = fruit.source.center
   const cos = Math.cos(fruit.plant.yaw),
     sin = Math.sin(fruit.plant.yaw)
   const section: [number, number][] = []
+  let radiusXY = Math.max(target.radius, target.halfHeight)
+  let halfDepth = target.radius
 
   for (const part of fruit.model.parts) {
     const shape = part.shape
@@ -110,10 +109,14 @@ function restingAngles(
     for (const id of vertices) {
       const k = 3 * id
 
-      section.push([
-        cos * (shape.positions[k] - cx) + sin * (shape.positions[k + 2] - cz),
-        shape.positions[k + 1] - cy
-      ])
+      const x = shape.positions[k] - cx
+      const z = shape.positions[k + 2] - cz
+      const horizontal = cos * x + sin * z
+      const y = shape.positions[k + 1] - cy
+
+      section.push([horizontal, y])
+      radiusXY = Math.max(radiusXY, Math.hypot(horizontal, y))
+      halfDepth = Math.max(halfDepth, Math.abs(cos * z - sin * x))
     }
   }
 
@@ -143,7 +146,10 @@ function restingAngles(
     return sign * low
   }
 
-  return [firstContact(-1), firstContact(1)]
+  return {
+    restRoll: [firstContact(-1), firstContact(1)] as const,
+    retained: { radiusXY, halfDepth }
+  }
 }
 
 function plantedTarget(fruit: SceneFruit, origin: T.Vector3): HarvestTarget {
@@ -177,7 +183,8 @@ export function selectHarvestStation(
   config: FarmConfiguration,
   view: ViewState,
   fixedStance = false,
-  paired = false
+  paired = false,
+  fixedOrigin?: Point
 ) {
   const site = configurationSite(config)
   const rows = createPlantingRows(config)
@@ -210,22 +217,37 @@ export function selectHarvestStation(
       }
 
       return right - left >= 2 * walkingFootprint.halfWidth
-        ? [{ strip, left, x: (left + right) / 2 }]
+        ? [{ strip, left, right, x: (left + right) / 2 }]
         : []
     })
-  const lane = lanes.find((lane) => lane.strip.bay === tomatoBay) ?? lanes[0]
+  const lane = fixedOrigin
+    ? lanes.find(
+        ({ left, right }) =>
+          fixedOrigin[0] - walkingFootprint.halfWidth >= left &&
+          fixedOrigin[0] + walkingFootprint.halfWidth <= right
+      )
+    : (lanes.find((lane) => lane.strip.bay === tomatoBay) ?? lanes[0])
   const from = walkingFootprint.halfLength
   const until = site.length - walkingFootprint.halfLength
 
-  if (!lane || until <= from) {
+  if (
+    !lane ||
+    until <= from ||
+    (fixedOrigin &&
+      (!paired ||
+        !fixedStance ||
+        !fixedOrigin.every(Number.isFinite) ||
+        fixedOrigin[1] !== 0 ||
+        fixedOrigin[2] < from ||
+        fixedOrigin[2] > until))
+  ) {
     return undefined
   }
 
-  const pairedX = Math.max(
-    lane.left + walkingFootprint.halfWidth,
-    lane.x - 0.14
-  )
-  const pairedZ = Math.min(until, from + 0.2)
+  const pairedX =
+    fixedOrigin?.[0] ??
+    Math.max(lane.left + walkingFootprint.halfWidth, lane.x - 0.14)
+  const pairedZ = fixedOrigin?.[2] ?? Math.min(until, from + 0.2)
   const workingX = paired ? pairedX : lane.x
   const fixedZ = paired ? pairedZ : from
   const nearZ = fixedStance
@@ -297,7 +319,7 @@ export function selectHarvestStation(
     selected,
     target:
       selected && target
-        ? { ...target, restRoll: restingAngles(selected, target) }
+        ? { ...target, ...restingGeometry(selected, target) }
         : null,
     travel: { min: from - origin[2], max: until - origin[2] }
   }
@@ -350,7 +372,7 @@ export function harvestCandidates(
         {
           ...station,
           selected,
-          target: { ...target, restRoll: restingAngles(selected, target) }
+          target: { ...target, ...restingGeometry(selected, target) }
         }
       ]
     })
@@ -393,10 +415,109 @@ function geometry(
   return g
 }
 
-/** Keep the ordinary spatial projection. Split only the selected plant instance. */
+/** The render split and the obstacle tree address the same original triangle offsets. */
+export function removedTriangles(
+  id: string,
+  position: readonly number[],
+  harvested: readonly SceneFruit[]
+) {
+  let removed: Set<number> | undefined
+
+  for (const old of harvested) {
+    if (!position.every((v, i) => v === old.plant.position[i])) {
+      continue
+    }
+
+    const key = old.model.species + '-' + old.model.variant + '-'
+
+    if (!id.startsWith(key)) {
+      continue
+    }
+
+    const source = old.model.parts[Number(id.slice(key.length))]
+
+    for (const span of source?.partitions ?? []) {
+      if (span.fruitId !== old.source.id) {
+        continue
+      }
+
+      removed ??= new Set<number>()
+      for (
+        let i = span.indexStart;
+        i < span.indexStart + span.indexCount;
+        i += 3
+      ) {
+        removed.add(i)
+      }
+    }
+  }
+
+  return removed
+}
+
+function retainPlants(
+  meshes: PreparedScene['meshes'][number][],
+  harvested: readonly SceneFruit[]
+) {
+  if (!harvested.length) {
+    return meshes
+  }
+
+  return meshes.flatMap((item) => {
+    const d = item.descriptor
+    const shape = d.shape
+
+    if (
+      !d.instances ||
+      shape.kind !== 'triangles' ||
+      !item.id.startsWith('tomato-yu-nu-')
+    ) {
+      return [item]
+    }
+
+    const changed: (typeof item)[] = []
+    const others = d.instances.filter((instance, index) => {
+      const removed = removedTriangles(item.id, instance.position, harvested)
+
+      if (!removed) {
+        return true
+      }
+
+      const indices = shape.indices.filter((_, i) => !removed.has(i - (i % 3)))
+
+      if (indices.length) {
+        changed.push({
+          ...item,
+          id: item.id + '-harvested-' + index,
+          descriptor: {
+            ...d,
+            instances: [instance],
+            distant: undefined,
+            shape: { ...shape, indices }
+          }
+        })
+      }
+
+      return false
+    })
+
+    if (!changed.length && others.length === d.instances.length) {
+      return [item]
+    }
+
+    if (others.length) {
+      changed.push({ ...item, descriptor: { ...d, instances: others } })
+    }
+
+    return changed
+  })
+}
+
+/** Preserve instancing except on plants with active or removed partitions. */
 export function separateHarvestFruit(
   scene: PreparedScene,
-  station: HarvestStation
+  station: HarvestStation,
+  harvested: readonly SceneFruit[] = []
 ) {
   const selected = station.selected
   const moving = new T.Group()
@@ -489,10 +610,15 @@ export function separateHarvestFruit(
       }
     }
 
+    const removed = removedTriangles(item.id, plant.position, harvested)
     const fixed: number[] = []
     const carried: number[] = []
 
     for (const span of part.partitions) {
+      if (removed?.has(span.indexStart)) {
+        continue
+      }
+
       const out = span.fruitId === selected.source.id ? carried : fixed
 
       for (
@@ -546,7 +672,7 @@ export function separateHarvestFruit(
   moving.position.set(...(station.target?.center ?? [0, 0, 0]))
 
   return {
-    meshes,
+    meshes: retainPlants(meshes, harvested),
     moving,
     stem,
 

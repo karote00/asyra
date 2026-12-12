@@ -1,12 +1,123 @@
 # Harvest robot product contract
 
+## Installed robot
+
 Opening the greenhouse places one four-legged harvester beside the planted rows. The normal inside camera frames the installed robot and the crop. Four independent three-link arms carry interchangeable shears and padded grippers. The whole-robot console provides walking, individual joint commands, tool exchange and a supported cut on a source fruit. The arm bench isolates the same wrist and tools. The greenhouse configuration, layers and farm coordinate system own the scene in all field views.
 
 The [articulated harvester plan](../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md) and [selected component drawings](../references/robot-components/README.md) define the installation. The field and console use the same assembly. At rest the greenhouse batches repeated visible meshes by geometry and material with their original transforms. The following mathematical studies concern assumptions and potential capabilities beyond manual operation.
 
+The [product roadmap](../PLANS.md) uses the running greenhouse assembly.
+Confirm the [rig](../../../../../apps/asyra-fieldscope/src/engine/harvester-rig.ts),
+[session](../../../../../apps/asyra-fieldscope/src/domain/harvester-session.ts),
+[arm asset](../../../../../apps/asyra-fieldscope/design/arm-study/arm.glb)
+and [mounted assembly tests](../../../../../apps/asyra-fieldscope/src/engine/__tests__/harvester-rig.test.ts)
+before accepting a design or motion change. The four stations are `leftFront`,
+`leftRear`, `rightFront` and `rightRear`. Each has one leg and one arm.
+The default front tools are padded grippers and the rear tools are shears.
+The commissioned single-fruit path uses the left pair, the in-bay soil lane
+and the installed basket. Each tool remains independently exchangeable.
+
+For a proposed research transfer, identify its assumptions about geometry,
+frames, joints, contacts, load and units. Compare them with this assembly and
+recompute affected evidence using the actual mounted parts and greenhouse.
+Reject incompatible station counts, unattached tool geometry, unsupported
+poses or missing source identity. Never import old robot dimensions, saved
+poses, clearance results or stability verdicts as product defaults. A change
+of robot type requires an explicit product decision and a new acceptance scope.
+
+## Continuous harvest acceptance
+
+The [continuous harvest stage](../plans/completed/continuous-harvest/plan.md) provides an
+automatic mode. One start collects three different ripe tomatoes in one
+basket without moving the chassis or resetting the planted scene. Count stable
+deposits, retain partial results, expose the reason for deferral or stop and
+require fresh clearance before resuming. Before cutting, reserve a checked fall and rolling path
+to stable support on the liner. Never stack fruit or risk rolling over the rim.
+When no safe landing remains, keep the crop attached and request a basket
+change. If the load is already detached, stop with support intact on loss of
+clearance. Existing guided controls remain an independent use case.
+
+The default pass uses the commissioned in-bay stance (25.43, 0, 17.02) in
+metres, with the left-front gripper and left-rear shears. Select the lowest
+exposed ripe fruit on the aisle side of each forward plant, far to near.
+The far-only sector ends one upper link ahead of the front shoulder. A
+deferred target stays attached. No repeated attempts on unchanged evidence.
+An exhausted search reports the number actually collected.
+
+Sample elapsed motion through every verified waypoint in the current stage.
+A slow frame must still publish the support, cut, release and withdrawal
+boundaries in order. Exclude planning, pauses and rechecks from elapsed motion.
+
+The operator may start with an empty liner or a single layer of 20 or 21
+previously settled model instances. Identify the fixed stance and single
+layer in the console. Report exhaustion of verified single-layer paths
+without claiming that the tray is physically full. These fixtures are independent of both the pick
+count and the capacity decision. The solver screens a finite set of tray
+goals, checks the solved release, the entire inward roll and the transfer
+with prior fruit present. No stacking or displacement is permitted. There
+is no calibrated impact, rebound or bruising model. The basket diagram
+uses the actual resting centres. The camera remains under operator control.
+
+## Zone harvest acceptance
+
+The [open review](../plans/moving-harvest/plan.md) extends the baseline
+to adjacent zones. Walk between zones. Confirm foot support and a settled
+base and load before scanning. Keep the base still from approach through
+withdrawal. A body length is an initial scan window. Eligibility requires
+comfortable reach by both tools through the whole sequence with measured
+joint and clearance reserve. Reassess local candidates after each pick.
+Finish the reachable ripe set before moving. Reconsider deferred sources
+in overlapping observations and count each deposit once. Target at most
+ten seconds per fruit including planning, retries and settling. Report
+inter-zone time and end-to-end throughput as well.
+
+### Observation by crop
+
+Use the active crop's rule to control detailed observation of motion
+inside the container. Keep lightweight height, mount, clearance and
+escape checks active at every fill level. Use measured load height
+above the liner relative to the usable rim height at that location.
+Fixed dimensions, saved drops and counts cannot establish containment.
+
+- Yu-Nu tomatoes use basic checks through exactly 50 percent. Start
+  real-time internal motion tracking when the load exceeds half height.
+  Check the transition after placement and after movement.
+- Cucumbers require detailed checks before every harvest and immediately
+  before every release, including the first. Check the observed length,
+  diameter, orientation, end clearances and contact with other produce.
+
+Basic checks verify a known clear release region without continually
+tracking individual tomatoes. When detailed checks apply, reserve a
+supported candidate before cutting and validate it from a fresh observation
+before opening. A changed load invalidates the reservation. With either
+rule, hold on uncertainty, tool interference, unstable support or escape risk.
+Reobserve before proceeding and confirm retention after release.
+
+### Escapes and pickup
+
+Monitor the container through walking and braking. A confirmed escape
+inhibits cuts and normal travel immediately. Stop under control, identify
+the loss and require a verified empty replacement even if space remains.
+An internal shift invalidates the old landing without implying loss.
+Resolve occlusion or an ambiguous disappearance by stopping and rescanning.
+Keep the exchange requirement through pause, rescan and restart of the
+operation. A successful pickup does not cancel the exchange.
+
+After stopping, observe the dropped fruit until its position settles.
+Evaluate the full reach, grasp and withdrawal path from the stopped stance.
+Permit pickup only within verified reach with a suitable tool and a separate
+destination. Otherwise skip and flag the location or last sighting for the
+operator. Never chase a bouncing fruit, walk to retrieve it or cross rows.
+Keep the source identity and distinguish recovered and unrecovered items.
+Resume only after verifying the empty replacement and a fresh zone scan.
+
 ## Standalone walking feasibility studies
 
-The active product target is a compact multi-legged walking harvester for the
+The sections below retain research requirements and historical status, including
+references to an active W route within the study. Product work follows the
+[installed robot](#installed-robot) above.
+
+The study target is a compact multi-legged walking harvester for the
 existing Asyra FieldScope farm. Its body is at most 0.80 m wide. That limit applies to
 the body schema, not the complete stowed or moving envelope formed by legs,
 tools, crate and load, and it is never a substitute for current route admission.

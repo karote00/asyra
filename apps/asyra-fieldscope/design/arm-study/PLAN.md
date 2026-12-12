@@ -1,5 +1,11 @@
 # Articulated arm and detachable shears - design study
 
+Use the [FieldScope roadmap](../../../../docs/ai/apps/asyra-fieldscope/PLANS.md)
+to select new work and the [installed robot contract](../../../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot)
+to check mechanical assumptions. The following chronological record preserves
+intermediate failures alongside later results. The [fixed-stance stage record](../../../../docs/ai/apps/asyra-fieldscope/plans/completed/fixed-stance-harvest/plan.md)
+summarizes the accepted operating scope through PR #418.
+
 Base: 9ecf4c9afe8b5d8c5d7badd2cb15342758885b4e. This is a standalone visual asset study for the first manually operated FieldScope arm. The selected three-link arm and scissors in docs/ai/apps/asyra-fieldscope/references/robot-components own the visible silhouettes. The earlier whole-robot render is historical comparison material.
 
 1. Read the two component views. Establish joint centers, a nominal 1.20 m shoulder-to-wrist chain, blade pivot, socket and asymmetric blade profiles. Treat unobserved thickness, joint travel, link-length split and all cutter dimensions as adjustable artistic assumptions.

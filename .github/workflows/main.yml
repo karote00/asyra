@@ -36,6 +36,7 @@ jobs:
     outputs:
       fieldscope_profile_groups: ${{ steps.scope.outputs.fieldscope_profile_groups }}
       fieldscope_profiles_required: ${{ steps.scope.outputs.fieldscope_profiles_required }}
+      fieldscope_harvest_required: ${{ steps.harvest.outputs.required }}
       production_apps: ${{ steps.scope.outputs.production_apps }}
       workspace_matrix: ${{ steps.scope.outputs.workspace_matrix }}
       execution_plan: ${{ steps.scope.outputs.execution_plan }}
@@ -75,6 +76,17 @@ jobs:
           CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           CI_SCOPE_FULL_VALIDATION: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
         run: node scripts/ci-scope.mjs
+      - name: Identify full FieldScope browser selections
+        id: harvest
+        env:
+          WORKSPACE_MATRIX: ${{ steps.scope.outputs.workspace_matrix }}
+        run: |
+          node -e '
+            const full = JSON.parse(process.env.WORKSPACE_MATRIX).some(
+              w => w.directory === "apps/asyra-fieldscope" && w.e2eSelection.mode === "full"
+            )
+            console.log("required=" + full)
+          ' >> "$GITHUB_OUTPUT"
       - name: Upload CI scope evidence
         if: steps.scope.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -194,9 +206,50 @@ jobs:
             npm pack --dry-run --json "./$package_directory" > /dev/null
           done
 
+  fieldscope-harvest:
+    needs: scope
+    if: ${{ needs.scope.outputs.fieldscope_harvest_required == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, robot]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Setup Yarn
+        run: corepack enable && yarn set version 4.3.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --immutable
+      - run: yarn turbo run react:build --filter=@asyra/asyra-fieldscope --concurrency=2
+      - name: Verify the selected robot cases in the planted greenhouse
+        env:
+          FIELDSCOPE_HARVEST_SHARD: ${{ matrix.shard }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/tmp/fieldscope-harvest/report-${{ matrix.shard }}.json
+        run: yarn workspace @asyra/asyra-fieldscope test:e2e:ci
+      - name: Upload continuous harvest results
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fieldscope-harvest-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: tmp/fieldscope-harvest/report-${{ matrix.shard }}.json
+          if-no-files-found: error
+      - name: Preserve harvest diagnostics
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fieldscope-harvest-diagnostics-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: |
+            tmp/fieldscope-harvest/
+            apps/asyra-fieldscope/test-results/
+
   workspace-validation:
     name: ${{ matrix.workspace.directory }}
-    needs: scope
+    needs: [scope, fieldscope-harvest]
     if: ${{ !cancelled() && needs.scope.result == 'success' && needs.scope.outputs.workspace_matrix != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     # Full Simulation needs ~6 min setup and ~27 min serial browser tests plus runner variance.
@@ -231,9 +284,18 @@ jobs:
         with:
           name: ci-scope-evidence
           path: tmp/ci-scope
+      - name: Require continuous harvest evidence for the full FieldScope suite
+        id: harvest-report
+        if: matrix.workspace.directory == 'apps/asyra-fieldscope' && needs.scope.outputs.fieldscope_harvest_required == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: fieldscope-harvest-${{ github.run_attempt }}-*
+          merge-multiple: true
+          path: tmp/fieldscope-harvest
       - name: Build then test the selected workspace
         id: workspace-checks
         env:
+          FIELDSCOPE_HARVEST_DIRECTORY: ${{ steps.harvest-report.outcome == 'success' && format('{0}/tmp/fieldscope-harvest', github.workspace) || '' }}
           VALIDATION_WORKSPACE: ${{ matrix.workspace.name }}
           WORKSPACE_CHECK_RESULTS_DIRECTORY: .ci-workspace-results
           CI_WORKSPACE_MATRIX_ITEM: ${{ toJSON(matrix.workspace) }}

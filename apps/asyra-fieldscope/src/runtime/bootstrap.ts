@@ -1,5 +1,11 @@
 import { orbitSpatialCamera, zoomSpatialCamera } from '@asyra/preset/spatial'
 import { SpatialBoundsOwner } from '@asyra/preset/spatial'
+import {
+  continuousHarvest,
+  type HarvestRun,
+  type RunOptions
+} from './continuous-harvest'
+import { continuousOrigin } from '../engine/harvest-station'
 import { separateLeaf } from '../engine/harvester-leaf'
 import {
   Box3,
@@ -143,7 +149,13 @@ export async function bootstrap(
   let pending: ReturnType<typeof installOperation> | undefined
   let parked: Group | undefined
 
-  const placeHarvester = (): ReturnType<typeof selectHarvestStation> => {
+  const placeHarvester = (
+    continuous?: RunOptions
+  ):
+    | (NonNullable<ReturnType<typeof selectHarvestStation>> & {
+        continuous?: RunOptions
+      })
+    | undefined => {
     pending = undefined
     if (operation) {
       operation.dispose()
@@ -159,7 +171,8 @@ export async function bootstrap(
       config,
       view,
       fixedStance,
-      pairedStance
+      pairedStance,
+      continuous ? continuousOrigin : undefined
     )
 
     installation.visible = !!station
@@ -167,7 +180,7 @@ export async function bootstrap(
       installation.position.set(...station.origin)
     }
 
-    return station
+    return station && { ...station, continuous }
   }
 
   let station = placeHarvester()
@@ -318,7 +331,68 @@ export async function bootstrap(
       ReturnType<ReturnType<typeof clearance.leafDirections>['next']>['value']
     >
 
+    let run: HarvestRun | undefined
+    const retained = new Group()
+
+    function replace(
+      target: typeof active,
+      guard: typeof clearance,
+      next: Session
+    ) {
+      clearIndicator()
+      restoreLeaf()
+      const replacement = separateHarvestFruit(
+        farm,
+        target,
+        run?.inventory.harvested
+      )
+
+      split.stem.removeFromParent()
+      release(split.stem)
+      split.moving.removeFromParent()
+      if (run && session.fruit.placed && active.selected) {
+        split.moving.name = active.selected.id
+        retained.add(split.moving)
+      } else {
+        release(split.moving)
+      }
+
+      split = replacement
+      installation.add(replacement.moving, replacement.stem)
+      active = target
+      clearance = guard
+      session = next
+      submitScene()
+    }
+
     const controller = {
+      get run() {
+        return run
+      },
+
+      focusBasket() {
+        const [x, , z] = source.origin
+
+        publishCamera({
+          ...camera,
+          target: [x, 0.8, z],
+          position: [x - 0.07, 1.44, z + 0.16],
+          fov: 43
+        })
+      },
+
+      get retainedSources() {
+        const deposited = retained.children
+          .map((item) => item.name)
+          .filter(Boolean)
+
+        if (session.fruit.placed && active.selected) {
+          deposited.push(active.selected.id)
+        }
+
+        return deposited
+      },
+
       clearIndicator,
       restoreLeaf,
 
@@ -392,7 +466,7 @@ export async function bootstrap(
       getTarget: () => active,
 
       chooseFruit(id: string) {
-        if (session.fruit.cut || session.fruit.holder !== null) {
+        if (run || session.fruit.cut || session.fruit.holder !== null) {
           return session
         }
 
@@ -404,22 +478,13 @@ export async function bootstrap(
           return session
         }
 
-        clearIndicator()
-        restoreLeaf()
-        const replacement = separateHarvestFruit(farm, target)
+        const fresh = initialSession(target.target)
 
-        split.stem.removeFromParent()
-        release(split.stem)
-        split.moving.removeFromParent()
-        release(split.moving)
-        split = replacement
-        installation.add(replacement.moving, replacement.stem)
-        active = target
-        clearance = createHarvestClearance(farm, active, rig)
-        const fresh = initialSession(active.target)
-
-        session = { ...session, target: fresh.target, fruit: fresh.fruit }
-        submitScene()
+        replace(target, createHarvestClearance(farm, target, rig), {
+          ...session,
+          target: fresh.target,
+          fruit: fresh.fruit
+        })
 
         return session
       },
@@ -543,16 +608,66 @@ export async function bootstrap(
       },
 
       dispose() {
+        run?.stop()
         restoreLeaf()
         clearIndicator()
         for (const object of [
           rig.machine,
+          retained,
           split.moving,
           split.stem,
           cutMarker
         ]) {
           object.removeFromParent()
           release(object)
+        }
+      }
+    }
+
+    if (source.continuous) {
+      run = continuousHarvest(
+        {
+          site: farm,
+          rig,
+          candidates,
+          getSession: controller.getSession,
+
+          isCurrent: () =>
+            !closed && source === station && geometry.isCurrentScene(farm),
+
+          update: controller.update,
+
+          switchSource: (target, live) => {
+            if (active.selected !== target.selected) {
+              replace(target, clearance, live)
+            } else {
+              session = live
+            }
+          },
+
+          contact: (attempt) => {
+            const hit = attempt?.problem?.collision
+
+            if (hit) {
+              controller.showApproach(hit.arm, hit.contact)
+            } else {
+              clearIndicator()
+            }
+          }
+        },
+        source.continuous
+      )
+      installation.add(retained)
+      if (run.initial.length) {
+        const template = separateHarvestFruit(farm, source)
+
+        release(template.stem)
+        for (const item of run.initial) {
+          const fruit = template.moving.clone(true)
+
+          fruit.position.set(...item.center)
+          fruit.rotation.z = item.roll
+          retained.add(fruit)
         }
       }
     }
@@ -1011,20 +1126,20 @@ export async function bootstrap(
         }
       },
 
-      setFixedStance(value: boolean, paired = false) {
+      setFixedStance(value: boolean, paired = false, continuous?: RunOptions) {
         const fruit = operation?.getSession().fruit
 
         if (
-          (value === fixedStance && paired === pairedStance) ||
-          fruit?.cut ||
-          fruit?.holder != null
+          (value === fixedStance && paired === pairedStance && !continuous) ||
+          (!operation?.run?.get().ended &&
+            (fruit?.cut || fruit?.holder != null))
         ) {
           return
         }
 
         fixedStance = value
         pairedStance = value && paired
-        station = placeHarvester()
+        station = placeHarvester(continuous)
         stationListeners.forEach((listener) => listener())
         referenceCamera = cameraPreset('inside', config, station)
         publishCamera(referenceCamera)

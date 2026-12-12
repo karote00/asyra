@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FieldScope - Loaded tray experiment</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f5f6f1;
+        color: #183e35;
+        font:
+          16px/1.48 -apple-system,
+          BlinkMacSystemFont,
+          system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1200px;
+        margin: auto;
+        padding: 30px 32px 50px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      header b {
+        letter-spacing: 0.14em;
+        font-size: 12px;
+      }
+      header span {
+        font-size: 13px;
+        color: #466959;
+      }
+      h1 {
+        font-size: clamp(26px, 3.2vw, 42px);
+        line-height: 1.1;
+        margin: 18px 0 10px;
+        letter-spacing: -0.035em;
+      }
+      p {
+        margin: 8px 0 14px;
+      }
+      button,
+      select {
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        background: white;
+        color: inherit;
+        padding: 10px 15px;
+        border: 1px solid #c9d4cd;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: #265545;
+      }
+      button[aria-pressed='true'],
+      #play {
+        background: #1c533e;
+        color: white;
+        border-color: #1c533e;
+      }
+      #play {
+        min-width: 82px;
+      }
+      nav,
+      .bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      nav {
+        margin: 20px 0 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      article {
+        border-radius: 15px;
+        border: 1px solid #d9e0d8;
+        overflow: hidden;
+        background: white;
+      }
+      h2 {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 18px;
+        line-height: 1.25;
+        gap: 6px;
+        margin: 0;
+        padding: 16px 18px;
+      }
+      output {
+        font-size: 13px;
+        color: #265749;
+        background: #edf4ea;
+        padding: 6px 10px;
+        border-radius: 7px;
+        white-space: nowrap;
+      }
+      output.bad {
+        background: #fdeadf;
+        color: #8a341c;
+      }
+      canvas {
+        width: 100%;
+        height: clamp(226px, 31vw, 390px);
+        display: block;
+        background: radial-gradient(ellipse at 50% 65%, #d2d9d3, #f6f8f4 74%);
+        cursor: grab;
+      }
+      .bar {
+        background: white;
+        border-radius: 12px;
+        padding: 12px;
+        margin: 12px 0;
+        box-shadow: 0 1px 2px #0001;
+      }
+      #scrub {
+        min-width: 94px;
+        flex: 1;
+        accent-color: #1d5c45;
+      }
+      #time {
+        min-width: 59px;
+        font-variant-numeric: tabular-nums;
+        font-weight: bold;
+      }
+      #note {
+        background: #e7efe6;
+        padding: 14px 18px;
+        border-radius: 12px;
+      }
+      small,
+      details {
+        color: #4f675f;
+        font-size: 14px;
+      }
+      details {
+        margin: 14px 0;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 650;
+      }
+      .dot {
+        display: inline-block;
+        vertical-align: -1px;
+        margin-right: 6px;
+        height: 13px;
+        width: 13px;
+        background: #ffcb42;
+        border: 1px solid #bf8a18;
+        border-radius: 50%;
+      }
+      @media (max-width: 740px) {
+        main {
+          padding: 14px;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 6px;
+        }
+        h2 {
+          padding: 9px 11px;
+          font-size: 16px;
+        }
+        canvas {
+          height: 220px;
+        }
+        button,
+        select {
+          padding: 8px;
+        }
+        nav,
+        .bar {
+          gap: 5px;
+        }
+        nav {
+          margin: 12px 0;
+        }
+        #scrub {
+          order: -1;
+          flex-basis: 75%;
+        }
+        #time {
+          order: -1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <b>FIELDSCOPE &nbsp; - &nbsp; P1 REVIEW</b
+        ><span
+          >Offline rigid-body study &nbsp; - &nbsp; 231 prior tomatoes</span
+        >
+      </header>
+      <h1>Will the next tomato stay in the tray?</h1>
+      <p>
+        <span class="dot"></span>The incoming fruit is highlighted in gold. Both
+        trials use the same loading sequence and a 320 × 340 mm liner.
+      </p>
+      <nav>
+        <button data-case="0">Corner stress test</button
+        ><button data-case="1">Centre release</button
+        ><button data-case="2">Offset release</button
+        ><button id="top">Top view</button
+        ><button id="angle">Reset views</button>
+      </nav>
+      <div class="grid">
+        <article id="panel0">
+          <h2>44 mm - original<output></output></h2>
+          <canvas aria-label="Original tray"></canvas>
+        </article>
+        <article id="panel1">
+          <h2>80 mm - candidate<output></output></h2>
+          <canvas aria-label="Deeper tray"></canvas>
+        </article>
+      </div>
+      <div class="bar">
+        <button id="start">Start frame</button><button id="play">Play</button
+        ><input
+          aria-label="Time in seconds"
+          id="scrub"
+          type="range"
+          min="0"
+          max="6.5"
+          step=".001"
+        /><span id="time"></span><button id="jump">0.40 s</button
+        ><select aria-label="Playback speed" id="rate">
+          <option value=".25">0.25×</option>
+          <option value=".5">0.5×</option>
+          <option value="1">1×</option>
+        </select>
+      </div>
+      <p id="note"></p>
+      <small
+        >Drag either tray to orbit. Scroll to zoom. The playhead starts at the
+        first exit. Choose Start frame to replay the drop.</small
+      >
+      <details open>
+        <summary>What the experiment measures</summary>
+        <p>
+          The two loads settle independently under gravity. Each release starts
+          107 mm above the liner. A longitudinal acceleration of 0.75 m/s² acts
+          from 1.00 to 1.25 s and reverses until 1.50 s. Observation continues
+          for another five seconds. The original corner drop also escaped in a
+          separate trial without acceleration. The no-addition controls retained
+          all 231 fruit.
+        </p>
+        <p>
+          Rapier 0.12.0 uses convex hulls of three original fruit skins with a
+          120 Hz step. Playback samples 24 frames per second. Exit means the
+          centre crosses the outer wall or falls below the liner. The trajectory
+          after exit has no ground contact model. Friction 0.48 and restitution
+          0.08 are experimental inputs. The model excludes calyx, stem,
+          bruising, chassis oscillation and physical latch forces. The tray is
+          transparent for inspection.
+        </p>
+        <p>
+          The corner is a challenge outside the commissioned release set. The
+          experiment isolates pile behaviour. No robot motion is simulated in
+          this replay. The offset arm clearance test is separate. These results
+          cannot certify a physical capacity or authorize a cut.
+        </p>
+      </details>
+    </main>
+    <script type="application/json" id="data">
+      DATAHERE
+    </script>
+    <script>
+      CODEHERE
+    </script>
+  </body>
+</html>

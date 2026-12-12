@@ -10,7 +10,7 @@ Completed configuration edits, Undo, and Redo replace the site projection once. 
 
 Crop variants and placements are domain outputs. The renderer consumes completed instance transforms and triangle meshes; it must not decide crop species, spacing, ripeness, or water shape. Camera fitting consumes the bounds of actual instance transforms without expanding every plant's vertices.
 
-There is no framework package modification, robot controller, server, collision engine, or crop damage solver in this app's current architecture.
+The harvester evaluates geometric clearance for bounded simulated motions. Hardware control, a backend service and a calibrated crop damage solver remain outside this composition.
 
 SceneTree owns the canonical structured settings element and its transaction history. SpatialLayer owns derived 3D output; retained projections are neither editable state nor a second SceneTree. This composition follows the public custom-composition guide rather than copying the design app's 2D schema.
 
@@ -18,12 +18,10 @@ UI language is owned by `ui/i18n/locale.tsx` and its typed message catalogs. Its
 
 ## Harvest feasibility domain
 
-The four `domain/harvest-*.ts` modules provide deterministic lane, crate/load,
-energy and hazard assessments. They consume existing farm layout/planting-row
-owners and explicit observations; they do not create a second farm model,
-generate crop meshes, drive animation, mutate Core or command hardware. M1 remains pure; M2 composes its lane and energy reports into the robot workspace. Reports are necessary engineering screens,
-not physical clearance or safety certificates. The [harvest owner flow](/docs/ai/apps/asyra-fieldscope/plans/harvest-robot/inspector-flow.md)
-owns the boundaries for subsequent mission composition and projection.
+Lane, crate/load, energy and hazard assessments are engineering studies.
+The [historical owner flow](plans/harvest-robot/inspector-flow.md) documents
+their assumptions. Transfer to the [installed assembly](specs/harvest-robot.md#installed-robot)
+requires new evidence with the current mounting, geometry and load.
 
 ## Articulated harvester
 
@@ -40,6 +38,18 @@ reads perform no generation or assessment. Source meshes are taken before layer
 visibility, so hidden crop/net/structure geometry remains available to future
 observation and collision consumers. Source partitions reference original shared
 vertex indices and assign each triangle once; rendered botanical output remains
-unchanged. Scene retirement and teardown invalidate the handoff. Simulation,
-working-arm articulation and fruit disposition projection remain subsequent M3
-owner steps; scene metadata does not imply perception or successful harvesting.
+unchanged. Scene retirement and teardown invalidate the handoff. The single-fruit session projects the selected source through support, cutting,
+transport and deposit. In [continuous harvest](plans/completed/continuous-harvest/plan.md),
+the operation owns a finite source queue and one inventory. Only a verified
+release at stable support commits a deposit. Projection and clearance use
+the same per-instance triangle offsets to retain the remnant and exclude
+earlier cut partitions. The next search consumes the previous terminal pose
+and occupied liner. The field remains the immutable source of truth for the
+planting. Plant metadata is simulator input and provides no sensor measurement.
+
+The run schedules bounded clearance work and movement on the existing display
+clock. It restores the visible joints before yielding and publishes changes to
+the operator panel independently of the camera. A stopped or retired operation
+cannot schedule later motion. Resume checks the active operation, load, pose
+and mounted assembly and rechecks the interrupted swept segment. The operator
+can explicitly leave the simulation to begin a new run.
