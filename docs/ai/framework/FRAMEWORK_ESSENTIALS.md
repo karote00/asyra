@@ -118,6 +118,9 @@ The framework guarantees:
 - confirm ownership boundary first (framework vs app)
 - run ownership triage: user customization vs preset default vs framework runtime owner
 - if placed in preset, confirm it is optional default wiring that helps users start quickly
+- before moving App behavior into Preset, review the
+  [Feature evaluation criteria](rules/extension-patterns.md#evaluating-app-features-for-preset)
+  with the developers who will use it
 - keep engine selection in composition and engine execution behind the
   abstract contract
 - keep runtime flow deterministic

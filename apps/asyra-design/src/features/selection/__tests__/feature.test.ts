@@ -9,7 +9,10 @@ const mocks = vi.hoisted(() => ({
       definition: {
         api?: Record<string, unknown>
         session?: {
-          onStart?: (snapshot: unknown) => unknown
+          onStart: (snapshot: unknown) => unknown
+          onUpdate: (snapshot: unknown, state: unknown) => void
+          onEnd: (snapshot: unknown, state: unknown) => void
+          onCancel: () => void
         }
       }
     ) => ({
@@ -18,6 +21,8 @@ const mocks = vi.hoisted(() => ({
     })
   ),
   getElementIdAtClientPos: vi.fn(),
+  getElementIdsInBounds: vi.fn<() => string[]>(),
+  getSelectedIds: vi.fn<() => string[]>(),
   getMousePosInWorkspace: vi.fn(),
   getPathEditingMode: vi.fn(),
   isElementLocked: vi.fn(),
@@ -35,15 +40,17 @@ vi.mock('@asyra/core', async (importOriginal) => ({
 vi.mock('../../../common-apis', () => ({
   elementApis: {
     getElementIdAtClientPos: mocks.getElementIdAtClientPos,
-    getElementIdsInBounds: vi.fn(() => []),
+    getElementIdsInBounds: mocks.getElementIdsInBounds,
     getMousePosInWorkspace: mocks.getMousePosInWorkspace,
-    hasMovedBeyondThreshold: vi.fn(),
+
+    hasMovedBeyondThreshold: () => true,
+
     isElementLocked: mocks.isElementLocked,
     isElementVisible: mocks.isElementVisible
   },
   selectionApis: {
     clearSelection: vi.fn(),
-    getSelectedIds: vi.fn(() => []),
+    getSelectedIds: mocks.getSelectedIds,
     selectElements: mocks.selectElements,
     toggleSelection: vi.fn()
   },
@@ -84,6 +91,8 @@ if (!selectionSession) {
 describe('selection canvas hierarchy target handoff', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.resolveAtClientPos.mockReturnValue(null)
+    mocks.getSelectedIds.mockReturnValue([])
     mocks.getPathEditingMode.mockReturnValue(false)
     mocks.getMousePosInWorkspace.mockReturnValue({ x: 10, y: 20 })
     mocks.isElementLocked.mockReturnValue(false)
@@ -93,7 +102,7 @@ describe('selection canvas hierarchy target handoff', () => {
   it('selects the shared resolved target without using the legacy raw fallback', () => {
     mocks.resolveAtClientPos.mockReturnValue('group-1')
 
-    expect(selectionSession.onStart?.(startSnapshot as never)).toEqual({
+    expect(selectionSession.onStart(startSnapshot)).toEqual({
       mode: 'click'
     })
     expect(mocks.resolveAtClientPos).toHaveBeenCalledWith(startSnapshot)
@@ -104,10 +113,72 @@ describe('selection canvas hierarchy target handoff', () => {
   it('does not select a rejected cross-parent raw hit', () => {
     mocks.resolveAtClientPos.mockReturnValue(null)
 
-    expect(selectionSession.onStart?.(startSnapshot as never)).toMatchObject({
+    expect(selectionSession.onStart(startSnapshot)).toMatchObject({
       mode: 'area'
     })
     expect(mocks.selectElements).not.toHaveBeenCalled()
     expect(mocks.getElementIdAtClientPos).not.toHaveBeenCalled()
+  })
+
+  it('toggles live and final hits against one snapshot and excludes locked and hidden IDs', () => {
+    mocks.getSelectedIds.mockReturnValue(['keep', 'toggle'])
+    mocks.getElementIdsInBounds.mockReturnValue([
+      'toggle',
+      'new',
+      'locked',
+      'hidden'
+    ])
+    mocks.isElementLocked.mockImplementation((id) => id === 'locked')
+    mocks.isElementVisible.mockImplementation((id) => id !== 'hidden')
+    const state = selectionSession.onStart({ ...startSnapshot, keyShift: true })
+    const drag = { ...startSnapshot, mouseDragging: true }
+
+    mocks.getMousePosInWorkspace.mockReturnValue({ x: 2, y: 4 })
+    selectionSession.onUpdate(drag, state)
+    selectionSession.onUpdate(drag, state)
+    expect(mocks.getElementIdsInBounds).toHaveBeenCalledWith({
+      x: 2,
+      y: 4,
+      width: 8,
+      height: 16
+    })
+    for (const call of [1, 2]) {
+      expect(mocks.selectElements).toHaveBeenNthCalledWith(
+        call,
+        ['keep', 'new'],
+        {
+          undoable: false,
+          sharedDelivery: 'immediate'
+        }
+      )
+    }
+
+    mocks.getElementIdsInBounds.mockReturnValue(['last'])
+    selectionSession.onEnd(drag, state)
+    expect(mocks.selectElements).toHaveBeenLastCalledWith([
+      'keep',
+      'toggle',
+      'last'
+    ])
+    expect(mocks.getSelectedIds).toHaveBeenCalledOnce()
+    expect(mocks.getElementIdsInBounds).toHaveBeenCalledTimes(3)
+    expect(mocks.runTransaction).toHaveBeenCalledOnce()
+  })
+
+  it('clears a cancelled preview and starts a fresh replacement gesture', () => {
+    mocks.getSelectedIds.mockReturnValue(['original'])
+    mocks.getElementIdsInBounds.mockReturnValue(['hit'])
+    const state = selectionSession.onStart({ ...startSnapshot, keyShift: true })
+
+    selectionSession.onUpdate({ ...startSnapshot, mouseDragging: true }, state)
+    mocks.clearAreaSelection.mockClear()
+    selectionSession.onCancel()
+    expect(mocks.clearAreaSelection).toHaveBeenCalledOnce()
+    expect(mocks.runTransaction).not.toHaveBeenCalled()
+    const next = selectionSession.onStart(startSnapshot)
+
+    selectionSession.onUpdate({ ...startSnapshot, mouseDragging: true }, next)
+    selectionSession.onEnd(startSnapshot, next)
+    expect(mocks.selectElements).toHaveBeenLastCalledWith(['hit'])
   })
 })

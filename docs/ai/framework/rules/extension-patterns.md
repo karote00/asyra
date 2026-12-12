@@ -46,6 +46,33 @@ Avoid:
 - `detach` removes the relation and preserves its source registration;
   `unregister-source` recursively unregisters and cleans the source owner.
 
+## Evaluating App Features for Preset
+
+Before moving App behavior into Preset, review the complete Feature with the
+developers who will use it. Duplicate code alone is insufficient. Identify what
+Core and existing utilities already provide and which decisions belong to each
+App. Compare real use cases across the affected Apps.
+
+1. **Default use.** Show the smallest working example and the App code and
+   setup it removes. Developers should get a usable Feature without rebuilding
+   its lifecycle.
+2. **Customization.** Show how to change one condition and how to replace the
+   whole policy through public APIs. Document limitations and the setup each
+   option requires.
+3. **Consistent behavior.** Trace a policy change from input through preview,
+   commit, cancellation and history where applicable. Keep related decisions
+   together. For example, a selection modifier can affect eligible hits, the
+   preview and the final selection. A shared set operation alone leaves those
+   decisions with the App.
+4. **Composition and opt-out.** Show how the default works alongside another
+   Feature and how an App can omit or unregister it and use Framework directly.
+   Verify cleanup and independent behavior in both configurations.
+
+Keep the behavior in the App if the default saves little work, splits related
+conditions across owners or requires knowledge of internal execution order.
+Discuss unresolved tradeoffs with the developers before extraction. For an
+accepted proposal, test the default and customized paths in the affected Apps.
+
 ## Feature and Capability Isolation
 
 - New app behavior should enter through feature, component, property, schema, render layer, or event registration.
