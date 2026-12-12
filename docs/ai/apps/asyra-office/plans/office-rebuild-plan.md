@@ -3,7 +3,8 @@
 Status: active product replan, 2026-12-12. The owner has prioritized direct
 human supervision of real agent work and paused furniture additions. This
 revision supersedes the model-first sequence and dated implementation orders
-below. The furnished preview and local Codex work queue are separate entries.
+below. The Office shell embeds the local Codex work queue alongside the
+furnished preview. The presentation may change independently of supervision.
 Product slug: `asyra-office`; display name: `Asyra Office`.
 
 ## Current priority - direct human intervention
@@ -46,7 +47,10 @@ later stages. The work queue's History is separate from synthetic scene Logs.
    clearly labeled preview. Connect one source and show scope, freshness,
    granted actions and missing data. A read-only connection is useful for
    inspection. The first release requires a proven direct action.
-2. Open **Needs attention** from the top bar or the Tasks filter. Show one
+2. Open **Needs attention** from the top bar or Tasks without leaving the
+   Office. Both entries reflect the same monitored source. The queue must
+   remain usable if rendering fails. Returning from review preserves queue
+   filters, and closing the queue restores the scene view and focus. Show one
    issue per cause with project, affected work, last verified progress,
    current exposure where known and the decision needed. Put requests for
    human input and ongoing waste first. Group related retries and dependent
@@ -756,7 +760,7 @@ separate decision to proceed. The first usable release ends at stage 1.
 | Stage | Work | Exit evidence |
 | --- | --- | --- |
 | 0 - Prove direct control | Evaluate one authorized source using a disposable job. Verify identity, retained progress, failure details, supported stop semantics, permissions and readback. Review the [technical handoffs](../implementation.md#direct-intervention-proposal) and admit the selected Inspector flow and cases before production. | Observe a real transition on the selected attempt and a refusal with zero effect. Record unsupported capabilities. A log reader alone cannot pass. |
-| 1 - Interrupt a problem | Connect one real source, show the attention queue for repeated failure and stalled work, expose available usage, review evidence, stop one selected attempt directly and reconcile after reload. | Reproduce the [operator journey](#first-operator-journey) with two concurrent jobs. Verify the correct target, no duplicate send, no relay, no action on its sibling, honest unknown outcomes and durable history. |
+| 1 - Interrupt a problem | Connect one real source, embed the attention queue in Office for repeated failure and stalled work, expose available usage, review evidence, stop one selected attempt directly and reconcile after reload. | Reproduce the [operator journey](#first-operator-journey) with two concurrent jobs. Verify the correct target, no duplicate send, no relay, no action on its sibling, honest unknown outcomes and durable history. Use the operations and scene browser cases to check both launchers, keyboard and mobile use, unchanged camera and canvas, and interruption without WebGL. |
 | 2 - Manage daily work | Add usage attribution, overlap review, accepted-output summaries, direct answers, verified scheduler holds and scope corrections where supported. | Demonstrate the first four and sixth [decisions](#seven-decisions-the-product-must-support), including a stale answer, a changed retry policy, deliberate overlap, missing quota and shared outputs. |
 | 3 - Compare sources and cost | Add a second independently verified adapter, cost ranges, eligible model choices and explicit budget policies. | Exercise all seven decisions across mixed capabilities, reconcile totals and compare forecasts with actuals. Verify a read-only source cannot receive commands. |
 | 4 - Supervise at scale | Add dependency views, team summaries, scoped bulk actions and spatial drill-down. | Exercise 10, 100 and 1,000 simulated workers separately from real concurrency. Find one blocked task, act safely during churn and verify partial failures, backpressure, navigation and resource use. |

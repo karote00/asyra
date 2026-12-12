@@ -31,9 +31,6 @@ export default defineConfig(({ command }) => {
           }
         }
       : {}),
-    build: {
-      target: 'es2022',
-      rollupOptions: { input: ['index.html', 'operations.html'] }
-    }
+    build: { target: 'es2022' }
   }
 })

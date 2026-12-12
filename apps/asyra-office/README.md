@@ -54,15 +54,23 @@ no animation loop runs while idle. Search,
 text editing, IME and browser modifier shortcuts retain their normal behavior.
 The Street trees place opens a close inspection view. Narrow layouts expose both
 panels through drawers.
-The scene's people, tasks, logs and laptop activity remain synthetic. Its
-**Needs attention** links open the separate local work queue. Office cannot
-start jobs or change retry policies.
+The 3D scene's people, tasks, logs and laptop activity remain synthetic.
+The work queue uses only the configured source. Office cannot start jobs or
+change retry policies.
 
 ## Local work queue
 
-Open `/operations.html` on the configured Office origin. This page also works
-without a 3D renderer. Live access requires the local Vite host. The static
-build contains the UI only.
+Open `/` and select **Needs attention** in the header (the bell on small
+screens) or under **Tasks**. Both show the same alert count. A plus sign
+means partial coverage. A missing count means the source is not ready or
+unavailable. Monitoring continues while the panel is closed. Asset review
+does not connect to the source.
+
+The queue opens over the Office, including when 3D initialization fails.
+Choose **Review** for details. Press Escape, click outside the active panel
+or use its close button to return one level. Closing the queue keeps the
+camera and demo filters in place. Live access requires the local Vite host.
+The static build contains the UI only.
 
 For a no-charge manual test, run the following in this checkout with the
 existing Codex CLI (tested with 0.160.0). Leave `OFFICE_CODEX_PORT` unset.
@@ -79,8 +87,9 @@ OFFICE_LAB=1 OFFICE_ALLOW_INTERRUPT=1 yarn start:asyra-office
 2. Choose **Interrupt turn**, then **Cancel** or click the backdrop to leave
    without sending a request. Reopen the review and choose **Interrupt turn**
    and **Confirm interrupt**. Expect **Interruption verified**.
-3. Reload and inspect **History**. The other turn should still be running under
-   **All runs**. **Needs attention** should now be empty.
+3. Reload, reopen **Needs attention** and inspect **History**. The other turn
+   should still be running under **All runs**. **Needs attention** should now
+   be empty.
 4. Choose **Reset lab** to replace the two test jobs, clear lab history for
    all connected tabs and return to the original alert. **Refresh** only
    rereads the current state. Stop the lab host with Ctrl+C.

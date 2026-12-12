@@ -88,3 +88,39 @@ it('rechecks a target after an in-flight poll and never retargets confirmation',
   expect(interrupt).not.toHaveBeenCalled()
   expect(api.snapshot().message).toContain('changed')
 })
+
+it('shares one attention list with the launchers and queue until a work revision changes', async () => {
+  vi.useFakeTimers()
+  const first = { ...row('one'), repeated: true }
+  const read = vi.fn(async () => snapshot({ ...first }, row('two')))
+  const feed = createFeed({ read, interrupt: vi.fn(), resetLab: vi.fn() })
+  const offHeader = feed.subscribe(vi.fn())
+  const offTasks = feed.subscribe(vi.fn())
+
+  try {
+    expect(feed.attentionCount()).toBeNull()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(feed.attentionCount()).toBe(1)
+    const list = feed.snapshot().attention
+
+    expect(list).toEqual(['one'])
+    const close = feed.subscribe(vi.fn())
+
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(feed.snapshot().attention).toBe(list)
+    close()
+    first.repeated = false
+    first.revision = 'changed'
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(read).toHaveBeenCalledTimes(3)
+    expect(feed.snapshot().attention).toEqual([])
+    expect(feed.attentionCount()).toBe(0)
+    read.mockResolvedValueOnce({ ...snapshot(), connected: false })
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(feed.attentionCount()).toBeNull()
+  } finally {
+    offHeader()
+    offTasks()
+    vi.useRealTimers()
+  }
+})

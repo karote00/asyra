@@ -1,5 +1,11 @@
 import { INTERIOR_REVIEW_STAGE } from '../scene/office-interior'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import { startReferenceScene, type SceneRuntime } from '../scene/runtime'
 import { ACTORS, PLACES } from '../scene/reference-scene'
 import { DEMO_TASKS, DEMO_LOGS } from '../scene/controller'
@@ -25,7 +31,7 @@ function Avatar({ name, index = 0 }: { name: string; index?: number }) {
   )
 }
 
-export function OfficeScene() {
+export function OfficeScene({ attention }: { attention: ReactNode }) {
   const host = useRef<HTMLDivElement>(null),
     [runtime, setRuntime] = useState<SceneRuntime | null>(null),
     [error, setError] = useState(''),
@@ -78,6 +84,8 @@ export function OfficeScene() {
     }
   }
 
+  const waitingStatus = error ? 'Scene unavailable' : 'Preparing demo scene'
+
   const focus = (id: string) => act(() => runtime?.focusPlace(id)),
     follow = (id: string) => act(() => runtime?.follow(id))
 
@@ -124,14 +132,7 @@ export function OfficeScene() {
           to make good things happen.
         </span>
         <div className="header-spacer" />
-        <a
-          href="operations.html"
-          aria-label="Needs attention"
-          className="office-queue"
-        >
-          <Icon name="bell" size={17} />
-          <span>Needs attention</span>
-        </a>
+        {attention}
         <div className="search">
           <Icon name="search" size={16} />
           <input
@@ -284,7 +285,7 @@ export function OfficeScene() {
                 : 'Room furnishings review'}
             </span>
             <span role="status" aria-label="Scene status">
-              {runtime ? 'Demo scene ready' : 'Preparing demo scene'}
+              {runtime ? 'Demo scene ready' : waitingStatus}
             </span>
             <span className="caption-divider" />
             {runtime && <ViewLabel runtime={runtime} />}
@@ -346,10 +347,7 @@ export function OfficeScene() {
           </div>
           {right === 'Tasks' ? (
             <>
-              <a href="operations.html" className="office-queue task-queue">
-                <Icon name="bell" size={15} />
-                Needs attention
-              </a>
+              <div className="task-queue">{attention}</div>
               <div className="task-filters">
                 {['Not started', 'In progress', 'Done', 'Blocked'].map(
                   (status) => (

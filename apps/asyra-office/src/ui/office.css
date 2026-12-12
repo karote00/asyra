@@ -861,6 +861,18 @@
   font-weight: 600;
   font-size: 12px;
 }
+.office-queue b {
+  border-radius: 10px;
+  min-width: 20px;
+  padding: 1px 6px;
+  background: #294457;
+  color: #e0f3ff;
+  font-variant-numeric: tabular-nums;
+}
+.office-queue b[data-urgent='true'] {
+  background: #ffd696;
+  color: #512f10;
+}
 .office-queue:hover {
   text-decoration: underline;
 }
@@ -868,7 +880,7 @@
   padding: 10px 12px 0;
 }
 @media (max-width: 820px) {
-  .office-queue span {
+  .office-header .office-queue span {
     display: none;
   }
   .office-header .search {

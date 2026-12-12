@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 81,
+  "revision": 85,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -140,7 +140,7 @@
       {
         "id": "operator",
         "title": "Intervene directly",
-        "objective": "Use the attention queue and inspect one target, confirm once, and see verified status and history without a working renderer.",
+        "objective": "Open the shared queue in Office from the header or Tasks without replacing the scene. Inspect one target, confirm once, and see verified status and history even without a working renderer.",
         "owner": "Asyra Office",
         "required": true,
         "applicable": true,
@@ -166,7 +166,10 @@
         ],
         "implementationRefs": [
           "apps/asyra-office/src/ui/",
-          "apps/asyra-office/e2e/operations.spec.ts"
+          "apps/asyra-office/src/main.tsx",
+          "apps/asyra-office/src/work/operations.ts",
+          "apps/asyra-office/e2e/operations.spec.ts",
+          "apps/asyra-office/e2e/scene.spec.ts"
         ],
         "actions": []
       }
@@ -222,24 +225,24 @@
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "9680af16b85ffba5e7ff82dd864e576b5590ee1a3ecdafa29cada446a6fb1829",
+        "binding": "fad690b5ae02f8a705319e625c79c521d45c2f13122fc7fff6961827e4a9d72d",
         "actor": "Office focused validation",
-        "executionId": "sha256:b56d3b6de1176bd5423f2c318180c6875d5b7856dbbdf18d99fec17b45b4d33d",
+        "executionId": "sha256:409ad9d91259939704203238ac28de7e1e933bdd59cad4e1d60125839fad6327",
         "caseId": "office-work-review",
-        "summary": "Host and lab tests cover permission, revision changes, repeated failure and stall detection, duplicate resets, rejecting external targets, preserving a working pair on startup failure and retiring disposable sessions.",
-        "at": "2026-12-12T13:10:34.333Z"
+        "summary": "Thirteen host and lab cases passed for permissions, revision changes, repeated failure, observation gaps, lost receipts, sibling isolation, rejecting external targets, disposable resets and recovery from startup failure.",
+        "at": "2026-12-12T13:34:41.105Z"
       },
       {
         "nodeId": "operator",
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "7a3223101e137428688bff63a4c5aabb15e6a812b09c0a129c668c0fe7fa88a4",
+        "binding": "52156df1683130f3a73d569664b3c6e66246a4302fe2a4336c0a8c0cf7586fae",
         "actor": "Office focused validation",
-        "executionId": "sha256:c704ea7e41956e90195bfa3b6220428f334e8e7a84548e54bb1e79b53371ed40",
+        "executionId": "sha256:70024cc808b6be4b2cab3153437ed4e079f3eeca9ec354cc2a824b87e9f036ce",
         "caseId": "office-operator",
-        "summary": "Four operations browser tests passed. Checked backdrop dismissal, empty-queue reset, keyboard interruption, surviving sibling and readback after reload, then a fresh lab with new turn IDs, two active turns, one alert and an empty journal. Feed tests, naming and Office build passed.",
-        "at": "2026-12-12T13:10:34.564Z"
+        "summary": "Five queue browser cases and two scene cases passed. Both launchers keep the same canvas, camera and task filter. Verified independent dismissal and focus, read-only state, lab reset and one keyboard interruption with sibling and reload checks after WebGL startup failure. Twelve feed and keyboard tests, naming, scoped lint and Office build passed.",
+        "at": "2026-12-12T13:34:41.306Z"
       }
     ],
     "notes": [
@@ -266,11 +269,11 @@
       },
       {
         "nodeId": "work-review",
-        "revision": "sha256:b56d3b6de1176bd5423f2c318180c6875d5b7856dbbdf18d99fec17b45b4d33d"
+        "revision": "sha256:409ad9d91259939704203238ac28de7e1e933bdd59cad4e1d60125839fad6327"
       },
       {
         "nodeId": "operator",
-        "revision": "sha256:c704ea7e41956e90195bfa3b6220428f334e8e7a84548e54bb1e79b53371ed40"
+        "revision": "sha256:70024cc808b6be4b2cab3153437ed4e079f3eeca9ec354cc2a824b87e9f036ce"
       }
     ],
     "warnings": []

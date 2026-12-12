@@ -155,12 +155,24 @@ and bounded viewport queries; no whole-history clone or per-token scene update.
   one thread. A matching current retry inherits that alert. A new output
   checkpoint resets the three-hour observation window. A gap over 15 seconds,
   reconnect, waiting flag or new turn restarts observation. Quiet work and
-  unreported sleep remain indistinguishable. Monitoring runs while the queue
-  is open and polling. Token totals require a matching usage notification
+  unreported sleep remain indistinguishable. Monitoring follows the Office
+  workspace lifetime, including when the work queue is closed. Asset review
+  pages do not subscribe. Token totals require a matching usage notification
   and stay scoped to the thread. Missing totals and prices remain unknown.
-- `operations.html` uses a separate Core Feature and keyed subscriptions.
-  The four-second refresh coalesces concurrent reads. The operator reviews
-  a single immutable turn and revision. On confirmation the host rechecks
+- The root entry composes the scene with the work queue. The scene receives a
+  React slot for both launchers. It owns the camera and demo data, never the
+  connection, job IDs or dispatch. Replacing the visualization only requires
+  placing the launcher. The operations module has no renderer dependency.
+  A single `office.operations` Core Feature feeds both launchers and the
+  queue through keyed subscriptions. Rebind on a Core successor after scene
+  startup failure without replaying a request. Each update computes the
+  attention list once. Hide unavailable counts and flag partial counts.
+  The four-second refresh coalesces concurrent reads.
+- Open the queue in a right-hand dialog over the mounted workspace. Review
+  opens above it. Escape or a backdrop click dismisses only the active layer.
+  Camera input stops while a dialog has focus. Neither layer changes the
+  camera, demo filters or URL. The operator reviews a single immutable turn
+  and revision. On confirmation the host rechecks
   permission and rereads the target on the same connection. The tested
   provider enforces thread and turn identity. It has no atomic precondition
   for other metadata. A race can end in completion instead of interruption.

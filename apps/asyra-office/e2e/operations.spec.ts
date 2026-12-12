@@ -1,6 +1,35 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import process from 'node:process'
 import { operationsEndpoint, type Snapshot } from '../src/work/contracts'
+
+const headerButton = (page: Page) =>
+  page
+    .locator('.office-header')
+    .getByRole('button', { name: /Needs attention/ })
+
+async function disableWebGL(page: Page) {
+  await page.addInitScript(() => {
+    const prototype = HTMLCanvasElement.prototype
+
+    prototype.getContext = new Proxy(prototype.getContext, {
+      apply(get, canvas, args) {
+        return String(args[0]).includes('webgl')
+          ? null
+          : Reflect.apply(get, canvas, args)
+      }
+    })
+  })
+}
+
+async function openQueue(page: Page, visit = true) {
+  if (visit) {
+    await disableWebGL(page)
+    await page.goto('/')
+  }
+
+  await headerButton(page).click()
+  await expect(page.getByRole('dialog', { name: 'Work queue' })).toBeVisible()
+}
 
 test('preview and read-only sessions have no dispatch controls', async ({
   page
@@ -21,9 +50,8 @@ test('preview and read-only sessions have no dispatch controls', async ({
       }
     })
   })
-  await page.goto('/operations.html')
+  await openQueue(page)
   await expect(page.getByText('Connect a local Codex server')).toBeVisible()
-  await expect(page.locator('canvas')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /interrupt/i })).toHaveCount(0)
   await expect(page.getByText('Read only')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reset lab' })).toHaveCount(0)
@@ -58,18 +86,22 @@ test('resetting an empty lab clears the search and returns to the attention queu
       }
     })
   })
-  await page.goto('/operations.html')
+  await openQueue(page)
   await expect(page.getByText('No work in this view')).toBeVisible()
   const reset = page.getByRole('button', { name: 'Reset lab' })
 
   await expect(reset).toBeVisible()
   await page.getByRole('button', { name: /All runs/ }).click()
-  await page.getByRole('searchbox').fill('old query')
+  await page.getByRole('searchbox', { name: 'Search work' }).fill('old query')
   await reset.click()
   await expect(
-    page.getByRole('button', { name: /Needs attention/ })
+    page
+      .getByRole('navigation', { name: 'Work filters' })
+      .getByRole('button', { name: /Needs attention/ })
   ).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('searchbox')).toHaveValue('')
+  await expect(
+    page.getByRole('searchbox', { name: 'Search work' })
+  ).toHaveValue('')
   expect(operations).toEqual(['resetLab'])
 })
 
@@ -114,9 +146,9 @@ test('the review backdrop dismisses only the drawer and discards unconfirmed int
     actions.push(route.request().postDataJSON().operation)
     await route.fulfill({ json: snapshot })
   })
-  await page.goto('/operations.html')
+  await openQueue(page)
   const review = page.getByRole('button', { name: 'Review', exact: true })
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog', { name: 'Review candidate' })
   const start = dialog.getByRole('button', { name: 'Interrupt turn…' })
 
   await review.click()
@@ -133,7 +165,8 @@ test('the review backdrop dismisses only the drawer and discards unconfirmed int
     dialog.getByRole('button', { name: 'Confirm interrupt' })
   ).toBeVisible()
   await page.mouse.click(40, 200)
-  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('dialog.op-drawer')).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Work queue' })).toBeVisible()
   await expect(review).toBeFocused()
   await review.click()
   await expect(start).toBeVisible()
@@ -162,12 +195,22 @@ test('keyboard operator interrupts one isolated retry, verifies readback and rel
       interrupts++
     }
   })
-  await page.goto('/operations.html')
+  // The operator must retain live control after the renderer fails to start.
+  await disableWebGL(page)
+  await page.goto('/')
+  await page.locator('.scene-error').waitFor()
+  await expect(headerButton(page)).toHaveAccessibleName('Needs attention 1')
+  await headerButton(page).focus()
+  await page.keyboard.press('Enter')
   await expect(page.getByText('Offline lab - isolated jobs')).toBeVisible()
   expect(new URL(page.url()).origin).toBe(origin)
   await expect(page.getByText('2 running')).toBeVisible()
   await expect(page.getByText('3 matching failures')).toBeVisible()
-  await expect(page.locator('canvas')).toHaveCount(0)
+  const queue = page.getByRole('dialog', { name: 'Work queue' })
+
+  expect(await queue.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true
+  )
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth)
   ).toBeLessThanOrEqual(390)
@@ -176,7 +219,7 @@ test('keyboard operator interrupts one isolated retry, verifies readback and rel
 
   await review.focus()
   await page.keyboard.press('Enter')
-  const dialog = page.getByRole('dialog')
+  const dialog = page.getByRole('dialog', { name: 'Review the release notes' })
 
   await expect(dialog.getByText('invalid_request_error')).toHaveCount(3)
   const target = await dialog.locator('dd').nth(1).innerText()
@@ -194,7 +237,10 @@ test('keyboard operator interrupts one isolated retry, verifies readback and rel
   await expect(dialog.getByText('Interruption verified')).toBeVisible()
   await expect(dialog.getByText('1 running')).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(headerButton(page)).toHaveAccessibleName('Needs attention 0')
   await page.reload()
+  await openQueue(page, false)
   await page.getByRole('button', { name: /History/ }).click()
   await expect(page.getByText('Interruption verified')).toBeVisible()
   await expect(page.getByText(target, { exact: true })).toBeVisible()
@@ -207,13 +253,59 @@ test('keyboard operator interrupts one isolated retry, verifies readback and rel
   await page.screenshot({ path: info.outputPath('after.png') })
   await page.getByRole('button', { name: 'Reset lab' }).click()
   await expect(
-    page.getByRole('button', { name: /Needs attention 1/ })
+    queue.getByRole('button', { name: /Needs attention 1/ })
   ).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('2 running')).toBeVisible()
   await expect(page.getByRole('button', { name: /History 0/ })).toBeVisible()
   await page.reload()
+  await openQueue(page, false)
   await expect(page.getByText('3 matching failures')).toBeVisible()
   await review.click()
   await expect(dialog.locator('dd').nth(1)).not.toHaveText(target)
   expect(interrupts).toBe(1)
+})
+
+test('both launchers share one in-scene queue and preserve the current canvas and task filter', async ({
+  page
+}, info) => {
+  const errors: string[] = []
+
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('/')
+  await expect(headerButton(page)).toBeVisible()
+  await page
+    .getByLabel('Scene status')
+    .filter({ hasText: /^Demo scene ready$/ })
+    .waitFor()
+  await page
+    .getByRole('button', { name: 'Tea point Coffee, chats, ideas' })
+    .click()
+  await page.getByRole('button', { name: 'Blocked 1' }).click()
+  const canvas = await page
+    .getByLabel('Office 3D scene')
+    .locator('canvas')
+    .elementHandle()
+  const tasks = page
+    .getByLabel('Work context', { exact: true })
+    .getByRole('button', { name: /Needs attention/ })
+  const panel = page.getByRole('dialog', { name: 'Work queue' })
+
+  await expect(tasks).toHaveAccessibleName(
+    (await headerButton(page).getAttribute('aria-label')) ?? ''
+  )
+  await tasks.click()
+  await expect(panel).toBeVisible()
+  await expect(page).toHaveURL('/')
+  await page.screenshot({ path: info.outputPath('office-queue.png') })
+  await page.keyboard.press('ArrowUp')
+  await page.mouse.click(42, 200)
+  await expect(panel).toHaveCount(0)
+  await expect(tasks).toBeFocused()
+  await expect(page.getByLabel('Current view')).toHaveText('Tea point')
+  await headerButton(page).click()
+  await panel.getByRole('button', { name: 'Close work queue' }).click()
+  await expect(headerButton(page)).toBeFocused()
+  await expect(page.getByTestId('task-row')).toHaveCount(1)
+  expect(await canvas.evaluate((el) => el.isConnected)).toBe(true)
+  expect(errors).toEqual([])
 })

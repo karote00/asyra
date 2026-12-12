@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { issue, statusName, type Run } from '../work/contracts'
 import type { Feed } from '../work/operations'
 import { HistoryItem, ReviewRun, useRun, stamp } from './ReviewRun'
@@ -59,7 +59,7 @@ function Row({
         </p>
       </div>
       <div className="op-usage">
-        {row.tokens?.toLocaleString('en-US') ?? 'Not reported'}
+        Thread tokens - {row.tokens?.toLocaleString('en-US') ?? 'Not reported'}
       </div>
       <button onClick={() => review(row)}>
         Review <Icon name="arrow" size={15} />
@@ -82,8 +82,47 @@ function priority(run: Run) {
 
 const tabs = ['Needs attention', 'All runs', 'History']
 
-export function Operations({ feed }: { feed: Feed }) {
-  const { data, threads, message, busy } = useSyncExternalStore(
+export function AttentionButton({
+  feed,
+  open
+}: {
+  feed: Feed
+  open: () => void
+}) {
+  const count = useSyncExternalStore(feed.subscribe, feed.attentionCount)
+  const partial = useSyncExternalStore(
+    feed.subscribe,
+    () => feed.snapshot().data?.partial
+  )
+  const label = count === null ? '' : String(count) + (partial ? '+' : '')
+
+  return (
+    <button
+      className="office-queue"
+      aria-label={label ? 'Needs attention ' + label : 'Needs attention'}
+      aria-haspopup="dialog"
+      title="Open work queue"
+      onClick={open}
+    >
+      <Icon name="bell" size={17} />
+      <span>Needs attention</span>
+      {label && <b data-urgent={!!count}>{label}</b>}
+    </button>
+  )
+}
+
+export function Operations({ feed, close }: { feed: Feed; close: () => void }) {
+  const panel = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const el = panel.current
+
+    el?.showModal()
+
+    return () => el?.close()
+  }, [])
+
+  const { data, threads, attention, message, busy } = useSyncExternalStore(
     feed.subscribe,
     feed.snapshot
   )
@@ -92,47 +131,52 @@ export function Operations({ feed }: { feed: Feed }) {
   const [tab, select] = useState(0)
   const [search, query] = useState('')
   const runs = threads.map(feed.run).filter((r): r is Run => !!r)
-  const queue = runs.filter(issue)
+  const queue =
+    tab === 0 ? attention.map(feed.run).filter((r): r is Run => !!r) : runs
   const records = data?.history ?? []
   const match = search.toLowerCase().trim()
-  const shown = (tab === 0 ? queue : runs)
+  const shown = queue
     .filter((r) =>
       [r.title, r.thread, r.turn, r.project].some((field) =>
         field.toLowerCase().includes(match)
       )
     )
     .sort((a, b) => priority(a) - priority(b) || a.updated - b.updated)
-  const counts = [queue.length, runs.length, records.length]
+  const counts = [attention.length, runs.length, records.length]
 
   return (
-    <main className="operations">
+    <dialog
+      ref={panel}
+      className="operations"
+      aria-labelledby="op-title"
+      closedby="any"
+      onClose={(event) => {
+        if (event.target === event.currentTarget) {
+          close()
+        }
+      }}
+    >
       <header className="op-bar">
         <div>
-          <a href="./">
-            <Icon name="home" size={21} />
-            Agent Office
-          </a>
-          <span>Operations</span>
-          <a href="./">
-            Office preview <Icon name="arrow" size={15} />
-          </a>
+          <p className="op-eyebrow">
+            {data?.labId ? 'Offline lab - isolated jobs' : 'Local workspace'}
+          </p>
+          <h2 id="op-title">Work queue</h2>
         </div>
+        <button
+          aria-label="Close work queue"
+          onClick={() => panel.current?.close()}
+        >
+          <Icon name="close" size={19} />
+        </button>
       </header>
       <div className="op-main">
-        <div className="op-title">
-          <div>
-            <p className="op-eyebrow">
-              {data?.labId ? 'Offline lab - isolated jobs' : 'Local workspace'}
-            </p>
-            <h1>Work queue</h1>
-          </div>
-          <div className="op-sync">
-            <Clock feed={feed} />
-            <button disabled={busy} onClick={feed.refresh}>
-              <Icon name="rotate" size={16} />
-              Refresh
-            </button>
-          </div>
+        <div className="op-sync">
+          <Clock feed={feed} />
+          <button disabled={busy} onClick={feed.refresh}>
+            <Icon name="rotate" size={16} />
+            Refresh
+          </button>
         </div>
         {message && <p role="alert">{message}</p>}
         {data && (
@@ -225,24 +269,16 @@ export function Operations({ feed }: { feed: Feed }) {
             </div>
           )}
           {tab !== 2 && !!shown.length && (
-            <>
-              <div className="op-head" aria-hidden="true">
-                <span>Work and thread</span>
-                <span>Activity and start time</span>
-                <span>Thread tokens</span>
-                <span />
-              </div>
-              <ul>
-                {shown.map((row) => (
-                  <Row
-                    key={row.thread}
-                    thread={row.thread}
-                    feed={feed}
-                    review={review}
-                  />
-                ))}
-              </ul>
-            </>
+            <ul>
+              {shown.map((row) => (
+                <Row
+                  key={row.thread}
+                  thread={row.thread}
+                  feed={feed}
+                  review={review}
+                />
+              ))}
+            </ul>
           )}
           {tab !== 2 && !shown.length && (
             <div className="op-empty">
@@ -298,6 +334,6 @@ export function Operations({ feed }: { feed: Feed }) {
       {selected && (
         <ReviewRun feed={feed} selected={selected} close={() => review(null)} />
       )}
-    </main>
+    </dialog>
   )
 }

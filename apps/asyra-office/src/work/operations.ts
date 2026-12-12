@@ -1,5 +1,6 @@
 import core from '@asyra/core'
 import {
+  issue,
   operationsEndpoint,
   targetOf,
   type Run,
@@ -38,7 +39,7 @@ async function send(
   return response.json()
 }
 
-export function registerOperations() {
+function defineOperations() {
   const { api } = core.defineFeature('office.operations', undefined, {
     priority: 10,
     exclusive: true,
@@ -52,7 +53,29 @@ export function registerOperations() {
     }
   })
 
-  return createFeed(api)
+  return { owner: core, api }
+}
+
+export function registerOperations() {
+  let feature = defineOperations()
+
+  // Scene teardown can retire the shared Core. Bind the next request to
+  // its successor without replaying any command from the previous lifetime.
+  function current() {
+    if (feature.owner !== core) {
+      feature = defineOperations()
+    }
+
+    return feature.api
+  }
+
+  return createFeed({
+    read: () => current().read(),
+
+    interrupt: (target) => current().interrupt(target),
+
+    resetLab: (labId) => current().resetLab(labId)
+  })
 }
 
 interface Api {
@@ -70,9 +93,10 @@ export function createFeed(api: Api) {
   let state: {
     data?: Omit<Snapshot, 'runs' | 'checked'>
     threads: string[]
+    attention: string[]
     message: string
     busy: boolean
-  } = { threads: [], message: '', busy: false }
+  } = { threads: [], attention: [], message: '', busy: false }
   let checked = 0
   let running: Promise<void> | undefined
   let timer: number | undefined
@@ -109,14 +133,18 @@ export function createFeed(api: Api) {
       }
     }
 
-    const threads = [...rows.keys()]
+    if (reorder || rows.size !== previous.size) {
+      const attention: string[] = []
 
-    if (
-      reorder ||
-      rows.size !== previous.size ||
-      JSON.stringify(data) !== JSON.stringify(state.data)
-    ) {
-      publish({ data, threads })
+      for (const run of rows.values()) {
+        if (issue(run)) {
+          attention.push(run.thread)
+        }
+      }
+
+      publish({ data, threads: [...rows.keys()], attention })
+    } else if (JSON.stringify(data) !== JSON.stringify(state.data)) {
+      publish({ data })
     }
 
     changed.forEach((key) => rowListeners.get(key)?.forEach((fn) => fn()))
@@ -242,6 +270,9 @@ export function createFeed(api: Api) {
     subscribe,
 
     snapshot: () => state,
+
+    attentionCount: () =>
+      state.data?.connected ? state.attention.length : null,
 
     checked: () => checked,
 
