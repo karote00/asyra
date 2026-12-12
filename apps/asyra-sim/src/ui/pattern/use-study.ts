@@ -110,23 +110,23 @@ export function useStudy(
     },
     [runner]
   )
-  const edit = useCallback(
-    (change: Partial<PatternStudy>) => {
+  const commitChange = useCallback(
+    async (change: Partial<PatternStudy>) => {
       if (request.current) {
-        return
+        throw Error('Wait for the search to finish before editing.')
       }
 
       const source = runtime.patternView.getSnapshot().recipe
 
       if (!source) {
-        return
+        throw Error('The selected study is no longer available.')
       }
 
       const next = { ...source, ...change }
       const min = grid(next.columns).pitch * 2
 
       if (next.toleranceUm < min || next.widthUm < min) {
-        return warn(
+        throw Error(
           'Width and tolerance must each be at least ' +
             min +
             ' µm at this resolution. Increase the grid density or choose a wider tolerance.'
@@ -134,13 +134,13 @@ export function useStudy(
       }
 
       if (trialCount(next) > 1000) {
-        return warn(
+        throw Error(
           'Use fewer time or light settings. A search supports up to 1,000 combinations.'
         )
       }
 
       if (!validStudy(next)) {
-        return warn(
+        throw Error(
           'Change not applied. Check mask boundaries, unique times and equipment limits.'
         )
       }
@@ -160,11 +160,16 @@ export function useStudy(
 
         return { id: '', index: (pair * trialCount(next)) / variants }
       })
-      void runtime.features.edit
-        .editPattern(next)
-        .catch((e) => warn(message(e)))
+      await runtime.features.edit.editPattern(next)
     },
     [runtime]
+  )
+
+  const edit = useCallback(
+    (change: Partial<PatternStudy>) => {
+      void commitChange(change).catch((e) => warn(message(e)))
+    },
+    [commitChange]
   )
 
   const run = async (source = study) => {
@@ -211,6 +216,7 @@ export function useStudy(
   return {
     study,
     edit,
+    commitChange,
     warn,
     warning,
     detail,

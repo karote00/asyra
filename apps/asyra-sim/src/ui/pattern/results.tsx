@@ -82,6 +82,9 @@ function Report({ studio: t, run }: { studio: Studio; run: StudyRun }) {
   return (
     <>
       <p role="status">{summary}</p>
+      <p className="ps-rate-source">
+        Rate source - {source.substrate.rateSource}
+      </p>
       {first && (
         <>
           <label>

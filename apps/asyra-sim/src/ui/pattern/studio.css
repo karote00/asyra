@@ -1,9 +1,8 @@
 .ps-studio {
   display: grid;
-  grid-template: 'tools side' 56px 'scene side' minmax(
-      310px,
-      1fr
-    ) 'transport side' auto / minmax(0, 1fr) clamp(320px, 26%, 382px);
+  grid-template:
+    'tools side' 56px 'scene side' minmax(310px, 1fr)
+    'transport side' auto / minmax(0, 1fr) clamp(320px, 26%, 382px);
   height: calc(100dvh - 64px);
   min-height: 615px;
   background: var(--sim-surface);
@@ -321,6 +320,34 @@
   overflow-wrap: anywhere;
   font-size: 11px;
 }
+.ps-calibration {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+}
+.ps-calibration,
+.ps-rate-source {
+  overflow-wrap: anywhere;
+}
+.ps-calibration :is(section, fieldset, section .grid) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ps-calibration table {
+  table-layout: fixed;
+  font-size: 11px;
+}
+.ps-calibration th {
+  font-size: 11px;
+}
+.ps-calibration table :is(th, td) {
+  padding: 7px 2px;
+}
+.ps-calibration table tr > :first-child {
+  width: 28%;
+}
+.ps-calibration table tr > :nth-child(2) {
+  width: 15%;
+}
 .ps-pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
@@ -377,11 +404,9 @@
   .ps-studio {
     height: auto;
     min-height: 0;
-    grid-template: 'tools' 52px 'scene' clamp(
-        295px,
-        43dvh,
-        520px
-      ) 'transport' auto 'side' auto / minmax(0, 1fr);
+    grid-template:
+      'tools' 52px 'scene' clamp(295px, 43dvh, 520px)
+      'transport' auto 'side' auto / minmax(0, 1fr);
   }
   .ps-side {
     border-top: 1px solid var(--sim-divider);

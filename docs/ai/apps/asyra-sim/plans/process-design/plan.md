@@ -192,17 +192,41 @@ The allocation bound and encoded size were unchanged. These measurements
 exclude display, user interaction, browser startup and physical validation.
 
 To reproduce the studio journey from the repository root, run
-`yarn workspace @asyra/asyra-sim exec playwright test e2e/__tests__/pattern-studio.spec.ts`.
+`yarn workspace @asyra/asyra-sim exec playwright test e2e/__tests__/pattern-studio.spec.ts e2e/__tests__/pattern-calibration.spec.ts`.
 The test captures setup, wet etch, result, selection by die and cut at
 1728 × 905 and 390 × 844, plus mask and comparison views. The local review
 used the main checkout's `tmp/sim-process-design/` directory. The current
-captures are under `studio-e2e-results` and `visual-end-results`. The
+captures are under `map-studio-results` and `map-visual-results`. The
 320 × 568 optical page is recorded in `current320.png`.
 
 All six development nodes passed on the rebased app. The targeted checks
-include 12 new Vitest cases, four new browser cases, 18 numerical and
-delivery regressions, 28 runtime and storage cases, and six existing example
+include 12 new Vitest cases, six new browser cases, 18 numerical and
+delivery regressions, 28 runtime and storage cases, and eight existing example
 journeys. The naming, browser inventory, plan admission, scoped lint,
 type check and Sim production build passed. The build reports large chunks.
 The dependency audit reports indirect findings only. No new dependency was
 added. Whole-feature user acceptance and PR checks are still pending.
+
+### Calibration and wafer coordinate handoff
+
+Two browser regressions failed after the initial review. A die at positive
+20 mm Y was drawn below the center and an invalid replacement CSV retained
+the previous error summary. Check the shared wafer measurement editor and
+its report, then bind the applied field to the active Core study. Preserve
+separate pending and applied data, the reference, reserved wafer, lateral
+and oxide errors and the route back to manual rates. Keep local mask Y down
+in micrometres and display wafer Y up in millimetres. Test mean and
+directional rates at mirrored sites and confirm the applied result survives
+search, history and reload. Recheck the original wafer calibration, the
+studio and compact layouts. No solver, project format or package change.
+
+The calibration tests now pass. In the 100 mm synthetic example with wafer B
+reserved, five sites determine the fit and two independent checks give an
+oxide RMS error of 2.00 nm and a lateral RMS error of 1.58 nm. At 350.00 s,
+the die at (-20, 20) mm has 7.41 nm of oxide at the probe. At (20, -20) mm
+silicon is exposed. The scene, report and imported study agree. Chrome
+captures at 1380 and 390 px are in the calibration test output directory.
+The two existing wafer map journeys also passed after sharing the editor.
+Use Recipe, Calibrate from a wafer map, Load synthetic example, Analyze
+measurements and Apply field to recipe to inspect the same fitted field.
+Use Result and Wafer to compare dies. The example is synthetic.

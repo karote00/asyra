@@ -7,7 +7,7 @@ import {
   type MeasurementMap,
   type MeasurementReport
 } from '../../analysis/wafer/measurement-map'
-import type { WaferRecipe } from '../../analysis/wafer/process'
+import type { WaferSubstrate } from '../../analysis/wafer/process'
 import { downloadText } from '../projects/download-project'
 
 const exampleCsv = [
@@ -96,7 +96,7 @@ function Results({
 }
 
 interface StudyProps {
-  recipe: WaferRecipe
+  recipe: WaferSubstrate
   apply: (reference: string, input: MeasurementMap) => Promise<void>
   disabled: boolean
 }

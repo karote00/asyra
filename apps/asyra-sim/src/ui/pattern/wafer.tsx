@@ -58,7 +58,7 @@ export function Wafer({
           <g key={i}>
             <rect
               x={s.x - size / 2}
-              y={s.y - size / 2}
+              y={-s.y - size / 2}
               width={size}
               height={size}
               fill={values[i].loss === oxideNm ? '#90dbb7' : '#54b7d0'}
@@ -71,7 +71,7 @@ export function Wafer({
                 Die ({s.x}, {s.y}) - {fmt(values[i].loss)} nm removed
               </title>
             </rect>
-            <use href={'#' + mask} x={s.x} y={s.y} pointerEvents="none" />
+            <use href={'#' + mask} x={s.x} y={-s.y} pointerEvents="none" />
           </g>
         ))}
       </svg>
@@ -80,8 +80,8 @@ export function Wafer({
           {sites.length} dies on Ø {diameterMm} mm
         </strong>
         <p>
-          Mask enlarged per die. At the probe, blue retains oxide and green
-          exposes silicon.
+          Wafer +Y points up. Mask enlarged per die. At the probe, blue retains
+          oxide and green exposes silicon.
         </p>
         <label>
           Inspect die

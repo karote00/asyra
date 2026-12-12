@@ -1,124 +1,12 @@
-import { useState } from 'react'
-import {
-  measurementHeader,
-  measurementByteLimit,
-  resolveMeasurementMap
-} from '../../analysis/wafer/measurement-map'
+import { resolveMeasurementMap } from '../../analysis/wafer/measurement-map'
+import { MeasurementStudy } from '../wafer/measurement-study'
 import type { OpticalHead } from '../../analysis/lithography/model'
 import { trialAt, trialCount } from '../../analysis/pattern/study'
 import { grid, type Resolution } from '../../analysis/pattern/mask'
 import { formatMeasurement as fmt } from '../../presentation/format-measurement'
 import { colors } from '../../render-app/pattern-frame'
-import { Field, Times, type Editor } from './controls'
+import { Field, Times } from './controls'
 import type { Studio } from './use-study'
-
-function Calibration({ study, edit, warn }: Editor) {
-  const s = study.substrate
-  const [csv, setCsv] = useState(s.measurementMap?.csv ?? '')
-  const [holdout, setHoldout] = useState(s.measurementMap?.holdoutWafer ?? '')
-  const report = s.measurementMap
-    ? resolveMeasurementMap(s.measurementMap, s.diameterMm)
-    : null
-
-  return (
-    <details>
-      <summary>Calibrate with measurements</summary>
-      <p>Use separate fit and check wafers. CSV header</p>
-      <code>{measurementHeader}</code>
-      <label>
-        Measurement CSV
-        <input
-          type="file"
-          accept=".csv,text/csv"
-          onChange={async (e) => {
-            const file = e.target.files?.[0]
-
-            if (!file) {
-              return
-            }
-
-            if (file.size > measurementByteLimit) {
-              return warn('Choose a CSV under 1 MiB.')
-            }
-
-            try {
-              setCsv(await file.text())
-            } catch {
-              warn('Could not read measurement file.')
-            }
-          }}
-        />
-      </label>
-      <label>
-        Measurements
-        <textarea value={csv} onChange={(e) => setCsv(e.target.value)} />
-      </label>
-      <label>
-        Check wafer
-        <input value={holdout} onChange={(e) => setHoldout(e.target.value)} />
-      </label>
-      <button
-        onClick={() => {
-          try {
-            const measurementMap = { csv, holdoutWafer: holdout.trim() }
-            const { field } = resolveMeasurementMap(
-              measurementMap,
-              s.diameterMm
-            )
-
-            edit({
-              substrate: {
-                ...s,
-                centerRate: field.centerRate,
-                edgeRate: field.edgeRate,
-                measurementMap,
-                rateSource: 'User measurements'
-              }
-            })
-          } catch (error) {
-            warn(
-              error instanceof Error
-                ? error.message
-                : 'Invalid calibration file'
-            )
-          }
-        }}
-      >
-        Fit rates
-      </button>
-      {report && (
-        <>
-          <p>
-            {report.fitCount} fit points - {report.checks.length} checks
-          </p>
-          <p>
-            Bias {fmt(report.thickness.bias)} nm. RMS{' '}
-            {fmt(report.thickness.rms)} nm. Maximum error{' '}
-            {fmt(report.thickness.maxAbs)} nm.
-          </p>
-          <details>
-            <summary>Point residuals</summary>
-            {report.checks.map((p, i) => (
-              <p key={i}>
-                {p.wafer} ({p.x}, {p.y}) - {fmt(p.residualNm)} nm
-              </p>
-            ))}
-          </details>
-          <button
-            onClick={() => {
-              const substrate = { ...s, rateSource: 'Engineering assumption' }
-
-              delete substrate.measurementMap
-              edit({ substrate })
-            }}
-          >
-            Use manual rates
-          </button>
-        </>
-      )}
-    </details>
-  )
-}
 
 function Equipment({ studio: t }: { studio: Studio }) {
   const { study, edit, head, setHead } = t
@@ -344,7 +232,43 @@ export function Recipe({ studio: t }: { studio: Studio }) {
           )}
         </div>
       </details>
-      <Calibration study={study} edit={edit} warn={warn} />
+      <div className="ps-calibration">
+        <MeasurementStudy
+          recipe={s}
+          disabled={t.busy}
+          apply={async (reference, measurementMap) => {
+            const { field } = resolveMeasurementMap(
+              measurementMap,
+              s.diameterMm
+            )
+
+            await t.commitChange({
+              substrate: {
+                ...s,
+                centerRate: field.centerRate,
+                edgeRate: field.edgeRate,
+                rateSource: reference.trim(),
+                measurementMap
+              }
+            })
+          }}
+        />
+        {s.measurementMap && (
+          <>
+            <p>Applied wafer map - {s.rateSource}</p>
+            <button
+              onClick={() => {
+                const substrate = { ...s, rateSource: 'Engineering assumption' }
+
+                delete substrate.measurementMap
+                edit({ substrate })
+              }}
+            >
+              Use manual rates
+            </button>
+          </>
+        )}
+      </div>
       <details>
         <summary>Model and limits</summary>
         <p>
