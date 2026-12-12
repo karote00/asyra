@@ -41,7 +41,8 @@ export function installRegisteredViews(
   core: Core,
   readRuns: () => readonly RunRecord[],
   loadIssues: readonly ModelLoadIssue[],
-  opticalChange?: (recipe: boolean, runs: boolean, wafer: boolean) => void
+  opticalChange?: (recipe: boolean, runs: boolean, wafer: boolean) => void,
+  patternChange?: (input: boolean, runs: boolean) => void
 ) {
   let disposed = false
 
@@ -277,6 +278,8 @@ export function installRegisteredViews(
       experiments = false,
       runs = false,
       membership = false
+    let patternInput = false,
+      patternResults = false
     let opticalRecipe = false,
       opticalRuns = false,
       wafer = false
@@ -299,6 +302,14 @@ export function installRegisteredViews(
 
         if (element.type === ComponentTypes.OPTICAL_RESULT) {
           opticalRuns = true
+        }
+
+        if (element.type === ComponentTypes.PATTERN) {
+          patternInput = true
+        }
+
+        if (element.type === ComponentTypes.PATTERN_RESULT) {
+          patternResults = true
         }
 
         if (element.type === ComponentTypes.WAFER) {
@@ -335,6 +346,7 @@ export function installRegisteredViews(
       }
     }
 
+    patternChange?.(patternInput, patternResults)
     opticalChange?.(opticalRecipe, opticalRuns, wafer)
     refresh(workcell, experiments, runs, membership)
   })

@@ -229,6 +229,14 @@ test('keeps the start action, head labels and playback in reach from the narrow 
   const start = page.getByRole('button', { name: 'Run lithography' })
 
   await expect(start).toBeInViewport({ ratio: 1, timeout: 1200 })
+  await expect(
+    page.getByRole('button', { name: 'Undo', exact: true })
+  ).toBeInViewport({ ratio: 1 })
+  const title = page.locator('.sim-examples summary span:visible').first()
+
+  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true
+  )
   const head = page.getByRole('button', { name: 'Move head 1' }).locator('text')
   const pixels = await head.evaluate(
     (el) =>

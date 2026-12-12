@@ -514,6 +514,11 @@ function WaferViewer({
           className="m-0 grid min-w-0 content-start gap-2 border-0 px-4 py-3 sm:px-5 lg:gap-3 lg:border-l lg:border-sim-divider lg:p-5"
         >
           <h3 className="hidden text-sm lg:block">Process playback</h3>
+          <p className="text-xs text-sim-secondary">
+            {playback.atEtchStart
+              ? 'Start at the wet etch, or play from wafer preparation.'
+              : 'Use the steps to inspect a stage or replay from the beginning.'}
+          </p>
           <div className="grid grid-cols-[9.5rem_minmax(0,max-content)] items-center gap-2">
             <button
               className="min-h-9 whitespace-nowrap border-sim-accent bg-sim-accent text-white hover:bg-sim-accent-hover"

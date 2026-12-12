@@ -93,7 +93,57 @@ function simple(vertices: Point[], pitch: number) {
   return Math.abs(area) >= 2 * pitch ** 2
 }
 
-function validShape(shape: unknown, pitch: number): shape is Aperture {
+// The admission test and rasterizer must agree even on oblique slivers.
+// A scan line includes the left edge of each interval and excludes the right.
+function rasterPolygon(vertices: Point[], pitch: number, mask?: Uint8Array) {
+  const columns = field.width / pitch
+  const rows = field.height / pitch
+
+  if (!Number.isInteger(rows) || rows < 1 || rows > 128) {
+    return false
+  }
+
+  let resolved = false
+
+  const firstCenter = (x: number) => Math.ceil(x / pitch + columns / 2 - 0.5)
+
+  for (let row = 0; row < rows; row++) {
+    const y = (row + 0.5 - rows / 2) * pitch
+    const crossings: number[] = []
+
+    for (let i = 0, j = vertices.length - 1; i < vertices.length; j = i++) {
+      const a = vertices[i],
+        b = vertices[j]
+
+      if (a.y > y !== b.y > y) {
+        crossings.push(a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y))
+      }
+    }
+
+    crossings.sort((a, b) => a - b)
+    for (let i = 0; i < crossings.length; i += 2) {
+      const left = firstCenter(crossings[i])
+      const right = firstCenter(crossings[i + 1])
+
+      if (left < right) {
+        if (!mask) {
+          return true
+        }
+
+        resolved = true
+        mask.fill(1, row * columns + left, row * columns + right)
+      }
+    }
+  }
+
+  return resolved
+}
+
+function validShape(
+  shape: unknown,
+  pitch: number,
+  mask?: Uint8Array
+): shape is Aperture {
   if (!isPlainRecord(shape)) {
     return false
   }
@@ -102,7 +152,8 @@ function validShape(shape: unknown, pitch: number): shape is Aperture {
     return (
       hasExactOwnKeys(shape, ['kind', 'vertices']) &&
       Array.isArray(shape.vertices) &&
-      simple(shape.vertices, pitch)
+      simple(shape.vertices, pitch) &&
+      rasterPolygon(shape.vertices, pitch, mask)
     )
   }
 
@@ -133,58 +184,55 @@ function validShape(shape: unknown, pitch: number): shape is Aperture {
   )
 }
 
-export function validMask(
+function resolveMask(
   shapes: unknown,
-  pitch: number
+  pitch: number,
+  mask?: Uint8Array
 ): shapes is Aperture[] {
   return (
     Array.isArray(shapes) &&
     shapes.length > 0 &&
     shapes.length <= 32 &&
-    Array.from(shapes).every((s) => validShape(s, pitch))
+    Array.from(shapes).every((s) => validShape(s, pitch, mask))
   )
 }
 
-function contains(shape: Aperture, x: number, y: number) {
+export function validMask(
+  shapes: unknown,
+  pitch: number
+): shapes is Aperture[] {
+  return resolveMask(shapes, pitch)
+}
+
+function contains(
+  shape: Exclude<Aperture, { kind: 'polygon' }>,
+  x: number,
+  y: number
+) {
   if (shape.kind === 'circle') {
     return (x - shape.x) ** 2 + (y - shape.y) ** 2 <= shape.radius ** 2
   }
 
-  if (shape.kind === 'rectangle') {
-    return (
-      Math.abs(x - shape.x) < shape.width / 2 &&
-      Math.abs(y - shape.y) < shape.height / 2
-    )
-  }
-
-  let inside = false
-  const points = shape.vertices
-
-  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
-    const a = points[i],
-      b = points[j]
-
-    if (
-      a.y > y !== b.y > y &&
-      x < a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y)
-    ) {
-      inside = !inside
-    }
-  }
-
-  return inside
+  return (
+    Math.abs(x - shape.x) < shape.width / 2 &&
+    Math.abs(y - shape.y) < shape.height / 2
+  )
 }
 
 export function sampleMask(layout: Grid, shapes: Aperture[]) {
   const { pitch, columns, rows } = layout
 
-  if (!validMask(shapes, pitch)) {
+  const values = new Uint8Array(layout.size)
+
+  if (!resolveMask(shapes, pitch, values)) {
     throw Error('Invalid or unresolved mask geometry')
   }
 
-  const values = new Uint8Array(layout.size)
-
   for (const shape of shapes) {
+    if (shape.kind === 'polygon') {
+      continue
+    }
+
     let hits = 0
 
     for (let y = 0; y < rows; y++) {

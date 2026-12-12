@@ -47,6 +47,16 @@ it('samples separated, circular, notched and overlapping apertures with strict a
   for (const bad of [
     { ...circle, radius: 0.04 },
     { ...line, x: 4 },
+    // All three edges are long and the area exceeds one cell, but the
+    // aperture lies entirely between two rows of sample centers.
+    {
+      kind: 'polygon',
+      vertices: [
+        { x: -2, y: 0 },
+        { x: 2, y: 0 },
+        { x: 0, y: 0.03 }
+      ]
+    },
     {
       kind: 'polygon',
       vertices: [
@@ -66,6 +76,23 @@ it('samples separated, circular, notched and overlapping apertures with strict a
     }
   ]) {
     expect(validMask([bad], layout.pitch)).toBe(false)
+  }
+
+  const triangle: Aperture = {
+    kind: 'polygon',
+    vertices: [
+      { x: -1, y: -1 },
+      { x: 1, y: -1 },
+      { x: -1, y: 1 }
+    ]
+  }
+  const triangleCells = sampleMask(layout, [triangle])
+
+  for (let i = 0; i < layout.size; i++) {
+    const x = (i % 64) - 32,
+      y = Math.floor(i / 64) - 16
+
+    expect(triangleCells[i]).toBe(Number(x >= -8 && y >= -8 && x + y + 1 < 0))
   }
 
   expect(validIllumination({ ...light, phase: 181 })).toBe(false)

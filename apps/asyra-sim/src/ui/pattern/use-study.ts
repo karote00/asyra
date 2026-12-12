@@ -1,0 +1,245 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
+import { StudyRunner } from '../../analysis/pattern/runner'
+import {
+  inspectTrial,
+  rank,
+  type StudyRun
+} from '../../analysis/pattern/search'
+import {
+  validStudy,
+  trialCount,
+  type PatternStudy
+} from '../../analysis/pattern/study'
+import { grid } from '../../analysis/pattern/mask'
+import type { Inspection } from '../../analysis/pattern/sample'
+import type { SimRuntime } from '../../init/bootstrap'
+import { useHistoryShortcuts } from '../shared/history-shortcuts'
+
+export type View = 'Process' | 'Mask' | 'Section' | 'Wafer'
+export type Panel = 'Recipe' | 'Search' | 'Results'
+export type Studio = ReturnType<typeof useStudy>
+
+function message(error: unknown) {
+  return error instanceof Error ? error.message : 'The study could not run.'
+}
+
+function useInspection(source: PatternStudy, index: number) {
+  const previous = useRef<Inspection | undefined>(undefined)
+  const result = useMemo(
+    () => inspectTrial(source, index, previous.current),
+    [source, index]
+  )
+
+  useEffect(() => {
+    previous.current = result
+  }, [result])
+
+  return result
+}
+
+export function useStudy(
+  runtime: SimRuntime,
+  study: PatternStudy,
+  runs: readonly StudyRun[]
+) {
+  const [view, setView] = useState<View>('Process')
+  const [panel, setPanel] = useState<Panel>('Recipe')
+  const [warning, warn] = useState('')
+  const [choice, choose] = useState({ id: '', index: 0 })
+  const [siteId, selectSite] = useState('')
+  const [head, setHead] = useState(0)
+  const [runner] = useState(() => new StudyRunner())
+  const request = useRef<AbortController | null>(null)
+  const [count, progress] = useState<number | null>(null)
+  const busy = count !== null
+  const active = runs.find((r) => r.id === choice.id)
+  const current = active?.source ?? study
+  const index =
+    choice.index < trialCount(current) && (!choice.id || active)
+      ? choice.index
+      : 0
+  const detail = useInspection(current, index)
+  const site = useMemo(() => {
+    const pos = detail.sites.findIndex((s) => [s.x, s.y].join() === siteId)
+
+    return pos < 0
+      ? Math.max(
+          0,
+          detail.sites.findIndex((s) => !s.x && !s.y)
+        )
+      : pos
+  }, [detail, siteId])
+
+  const select = (i: number) => {
+    const s = detail.sites[i]
+
+    selectSite([s.x, s.y].join())
+  }
+
+  // Creating a new study has a Core transaction. Restored studies start
+  // with an empty history. Each runtime generation mounts its own editor.
+  const [initialDepth] = useState(() => runtime.getHistoryDepth())
+  const canUndo = !busy && runtime.getHistoryDepth() > initialDepth
+  const history = useCallback(
+    (dir: 'undo' | 'redo') => {
+      if (busy || (dir === 'undo' && !canUndo)) {
+        return
+      }
+
+      warn('')
+      choose({ id: '', index: 0 })
+      void runtime.features.history[dir]().catch((error) =>
+        warn(message(error))
+      )
+    },
+    [busy, canUndo, runtime]
+  )
+
+  useHistoryShortcuts(!busy, history)
+  useEffect(
+    () => () => {
+      request.current = null
+      runner.dispose()
+    },
+    [runner]
+  )
+  const edit = useCallback(
+    (change: Partial<PatternStudy>) => {
+      if (request.current) {
+        return
+      }
+
+      const source = runtime.patternView.getSnapshot().recipe
+
+      if (!source) {
+        return
+      }
+
+      const next = { ...source, ...change }
+      const min = grid(next.columns).pitch * 2
+
+      if (next.toleranceUm < min || next.widthUm < min) {
+        return warn(
+          'Width and tolerance must each be at least ' +
+            min +
+            ' µm at this resolution. Increase the grid density or choose a wider tolerance.'
+        )
+      }
+
+      if (trialCount(next) > 1000) {
+        return warn(
+          'Use fewer time or light settings. A search supports up to 1,000 combinations.'
+        )
+      }
+
+      if (!validStudy(next)) {
+        return warn(
+          'Change not applied. Check mask boundaries, unique times and equipment limits.'
+        )
+      }
+
+      warn('')
+      choose((prior) => {
+        const variants = next.sources.length
+        const previousPair = prior.id
+          ? 0
+          : Math.floor(
+              (prior.index * source.sources.length) / trialCount(source)
+            )
+        const pair =
+          variants > source.sources.length
+            ? variants - 1
+            : Math.min(previousPair, variants - 1)
+
+        return { id: '', index: (pair * trialCount(next)) / variants }
+      })
+      void runtime.features.edit
+        .editPattern(next)
+        .catch((e) => warn(message(e)))
+    },
+    [runtime]
+  )
+
+  const run = async (source = study) => {
+    if (request.current) {
+      return
+    }
+
+    const controller = new AbortController()
+
+    request.current = controller
+    warn('')
+    progress(0)
+    try {
+      const result = await runner.run(source, controller.signal, (n) => {
+        if (request.current === controller && (n % 10 === 0 || n === 1)) {
+          progress(n)
+        }
+      })
+
+      if (request.current !== controller) {
+        return
+      }
+
+      await runtime.features.edit.retainPattern(result)
+      if (request.current !== controller) {
+        return
+      }
+
+      choose({ id: result.id, index: rank(result).best ?? 0 })
+      setPanel('Results')
+      setView('Process')
+    } catch (e) {
+      if (request.current === controller) {
+        warn(message(e))
+      }
+    } finally {
+      if (request.current === controller) {
+        request.current = null
+        progress(null)
+      }
+    }
+  }
+
+  return {
+    study,
+    edit,
+    warn,
+    warning,
+    detail,
+    active,
+    index,
+    choose,
+    site,
+    select,
+    view,
+    setView,
+    panel,
+    setPanel,
+    head,
+    setHead,
+    runs,
+    run,
+    busy,
+    count,
+
+    cancel: () => request.current?.abort(),
+
+    history,
+    canUndo,
+    runtime
+  }
+}
+
+export function usePattern(runtime: SimRuntime) {
+  const { getSnapshot, subscribe } = runtime.patternView
+
+  return useSyncExternalStore(subscribe, getSnapshot)
+}

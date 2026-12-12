@@ -106,3 +106,103 @@ transport stable through stage and result changes. Verify at both sizes
 plus a wide desktop. Include keyboard focus, dark and light presentation,
 reduced motion, the meaning of empty searches and the next action on
 interrupted or unresolved studies. Preserve the direct route to each example.
+
+### Part 2 implementation boundary
+
+Rebased onto ac1281660 after PR 417. Design applies Preset during composition.
+BIM registers its own spatial model. Sim already composes a CUSTOM Core with
+Preset SpatialLayer, ThreeEngine, camera controls and native picking. Preserve
+that single composition and use its real host. A nanometre material field is
+not a generic BIM object. Sim owns mask subgeometry, line equipment and mesh
+generation. Put the bounded mask and equipment in a registered Core property,
+one edit transaction per gesture and one child per saved search. Version 5
+uses existing project controls, session and storage. Inspect before recovery.
+Use a registered view, native field controls, Preset camera navigation,
+framework geometry utilities and the Simulation playback clock.
+
+On the studio route use one graphite scene with a fixed stage caption,
+transport and a single adjacent inspector. Use the existing Sim type and
+teal accents. Keep trial selection separate from authoring. Show a plan view
+for physical mask gestures and a persistent camera for process inspection.
+Use one panel at a time. Keep the specimen and transport above the inspector
+on compact screens. Provide consistent navigation across the existing
+examples. No change to other packages, legacy project meanings or solvers.
+Gates are the studio and usability cases plus the directly affected example,
+project, build, naming, lint and visual checks. Remote CI and user review
+remain separate.
+
+### Admission review
+
+The first real Core round trip rejected the workspace container, then a
+non-container report. Only containers own child membership. Inspect the
+workspace-to-root link and the exact set of result children on the study.
+Validate each leaf by its parent, identity, component and referenced property.
+Keep rejection of foreign or corrupted evidence. Use the studio test to
+verify actual save, load, undo and redo before starting the UI slice.
+
+### Playback and compact layout review
+
+The first journey found a valid search but a blocked initial preview.
+Preview the known clearing trial first without changing the set of tested
+times. The current export, import and cancellation journeys pass. The stage
+test detects two active steps at the end and the narrow capture shows a
+legend covering the heads. Reserve space for the camera and legend, make
+the endpoint exclusive and verify the rendered positions on the actual
+viewport. Keep the same tests, widths and stage meaning. Check the neighboring
+workbenches with their existing playback and linked navigation tests.
+
+### Final interaction review
+
+The restored Core history starts at zero. Bind the undo floor to each runtime
+generation, keep the selected illumination through edits and reject apertures
+that miss every sample center before accepting them. Check both edit paths,
+unresolved shapes and application of a stored candidate after reimport.
+Two narrow layout attempts still left the title clipped. At 320 px the
+secondary wafer link used 88 px while the 71 px title received 70 px.
+Reserve the link's actual wrapped content width and remove duplicate headings
+at phone width. Keep the title, link, action and undo control accessible and
+verify with the same full-visibility assertions. Apply stage selection
+immediately so seek cannot show a previous stage during a color transition.
+
+### Local verification and review handoff
+
+Start the Sim development server from this checkout using
+`yarn workspace @asyra/asyra-sim dev`. Open `/?example=pattern`.
+The existing default wafer experiment and the optical and mechanical
+examples remain available. The menu in the header selects the experiment.
+
+1. Play the default design with Pause at each step. Read the cause under
+   each stage. Seek to wet etch and switch between the section and wafer.
+   The 100 mm example has 57 sites. The enlarged mask is a location aid.
+   The map color reports oxide clearance at the selected probe on each die.
+2. In Mask, draw an opening, move the probe and undo. In Recipe, move a
+   light, change the oxide thickness and inspect the model limits.
+   A plan-view SVG uses framework geometry and Core selection and edit
+   transactions. Preset owns the spatial scene and camera. These views
+   share the same sampled field.
+3. Search the original 27 recipes. Five meet the example limits. Compare
+   candidates, then apply one and repeat. Only neighbors actually tested
+   count toward sensitivity. Export a project, import, reopen and inspect
+   the saved metrics. The single-recipe repeat has no sampled neighbors.
+
+The independent numerical and search checks passed again after the polygon
+admission fix. The final 1,000-trial reference Worker run on the same machine
+took 49.00 ms cold, 6.70 ms after changing etch times and 0.20 ms to cancel.
+The allocation bound and encoded size were unchanged. These measurements
+exclude display, user interaction, browser startup and physical validation.
+
+To reproduce the studio journey from the repository root, run
+`yarn workspace @asyra/asyra-sim exec playwright test e2e/__tests__/pattern-studio.spec.ts`.
+The test captures setup, wet etch, result, selection by die and cut at
+1728 × 905 and 390 × 844, plus mask and comparison views. The local review
+used the main checkout's `tmp/sim-process-design/` directory. The current
+captures are under `studio-e2e-results` and `visual-end-results`. The
+320 × 568 optical page is recorded in `current320.png`.
+
+All six development nodes passed on the rebased app. The targeted checks
+include 12 new Vitest cases, four new browser cases, 18 numerical and
+delivery regressions, 28 runtime and storage cases, and six existing example
+journeys. The naming, browser inventory, plan admission, scoped lint,
+type check and Sim production build passed. The build reports large chunks.
+The dependency audit reports indirect findings only. No new dependency was
+added. Whole-feature user acceptance and PR checks are still pending.

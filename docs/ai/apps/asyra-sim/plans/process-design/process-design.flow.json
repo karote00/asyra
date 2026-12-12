@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-design",
-  "revision": 8,
+  "revision": 24,
   "definition": {
     "title": "Patterned process design",
     "purpose": "Resolve a mask and exposure to measured wafer openings and explain achievable conditions.",
@@ -307,15 +307,76 @@
             "id": "review",
             "title": "After PR 417, edit masks and equipment through public Framework transactions. Run, replay and inspect the linked materials without solving on camera changes. Verify rollback and durable history.",
             "kind": "manual"
+          },
+          {
+            "id": "frame",
+            "kind": "automated",
+            "title": "replays contact geometry and validates study ownership through history and project admission",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"replays contact geometry and validates study ownership through history and project admission\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "journey",
+            "kind": "automated",
+            "title": "draws a mask, changes equipment, searches and reopens retained comparisons",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-studio.spec.ts\",\"title\":\"draws a mask, changes equipment, searches and reopens retained comparisons\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
           "docs/ai/apps/asyra-sim/specs/process-design.md"
         ],
         "implementationRefs": [
-          "apps/asyra-sim/src/ui"
+          "apps/asyra-sim/src/ui/pattern",
+          "apps/asyra-sim/src/render-app/pattern-frame.ts",
+          "apps/asyra-sim/src/common-apis/pattern.ts",
+          "apps/asyra-sim/src/init/pattern-view.ts",
+          "apps/asyra-sim/src/init/bootstrap.ts",
+          "apps/asyra-sim/src/storage/pattern-evidence.ts",
+          "apps/asyra-sim/src/features/edit-workcell.ts"
         ],
-        "actions": []
+        "actions": [
+          {
+            "id": "frame",
+            "kind": "external",
+            "label": "Verify frame",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "frame"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/render-app/pattern-frame.ts",
+              "apps/asyra-sim/src/common-apis/pattern.ts",
+              "apps/asyra-sim/src/init/pattern-view.ts",
+              "apps/asyra-sim/src/init/bootstrap.ts",
+              "apps/asyra-sim/src/storage/pattern-evidence.ts",
+              "apps/asyra-sim/src/features/edit-workcell.ts"
+            ]
+          },
+          {
+            "id": "journey",
+            "kind": "external",
+            "label": "Verify journey",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "journey"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/render-app/pattern-frame.ts",
+              "apps/asyra-sim/src/common-apis/pattern.ts",
+              "apps/asyra-sim/src/init/pattern-view.ts",
+              "apps/asyra-sim/src/init/bootstrap.ts",
+              "apps/asyra-sim/src/storage/pattern-evidence.ts",
+              "apps/asyra-sim/src/features/edit-workcell.ts"
+            ]
+          }
+        ]
       },
       {
         "id": "usability",
@@ -335,15 +396,70 @@
             "id": "review",
             "title": "Check desktop and compact first use, stage meaning, stable controls and readouts, keyboard access, themes, no-solution guidance and return from comparison. Preserve all original routes.",
             "kind": "manual"
+          },
+          {
+            "id": "layout",
+            "kind": "automated",
+            "title": "keeps stage, playback and next actions stable on compact and wide screens",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-studio.spec.ts\",\"title\":\"keeps stage, playback and next actions stable on compact and wide screens\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "guidance",
+            "kind": "automated",
+            "title": "explains unresolved, interrupted and infeasible searches without losing the design",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-studio.spec.ts\",\"title\":\"explains unresolved, interrupted and infeasible searches without losing the design\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
           "docs/ai/apps/asyra-sim/specs/process-design.md"
         ],
         "implementationRefs": [
-          "apps/asyra-sim/src/ui"
+          "apps/asyra-sim/src/ui/pattern",
+          "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+          "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+          "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+          "apps/asyra-sim/src/main.tsx"
         ],
-        "actions": []
+        "actions": [
+          {
+            "id": "layout",
+            "kind": "external",
+            "label": "Verify layout",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "layout"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx"
+            ]
+          },
+          {
+            "id": "guidance",
+            "kind": "external",
+            "label": "Verify guidance",
+            "instructions": "Run the selected Sim workspace test and verify the current handoff.",
+            "criterionIds": [
+              "guidance"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/ui/pattern",
+              "apps/asyra-sim/src/ui/wafer/workbench.tsx",
+              "apps/asyra-sim/src/ui/lithography/workbench.tsx",
+              "apps/asyra-sim/src/ui/shell/workspace-header.tsx",
+              "apps/asyra-sim/src/main.tsx"
+            ]
+          }
+        ]
       }
     ],
     "criteria": [
@@ -363,11 +479,11 @@
         "status": "passed",
         "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "89a6917e-fff6-48db-adb1-f5ff6dbd6097",
         "caseId": "b13918e73d762b068b6dfc3fc6c46114ca9492a74dd71beeeaadadee03d3823d",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.484Z"
+        "at": "2026-12-12T10:58:17.863Z"
       },
       {
         "nodeId": "image",
@@ -376,11 +492,11 @@
         "status": "passed",
         "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "89a6917e-fff6-48db-adb1-f5ff6dbd6097",
         "caseId": "0c261cf36756ea283e5ab6f777dbaa70f54568d7a1989aafa6d0825fa9f040fb",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T10:58:17.864Z"
       },
       {
         "nodeId": "image",
@@ -389,11 +505,11 @@
         "status": "passed",
         "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "89a6917e-fff6-48db-adb1-f5ff6dbd6097",
         "caseId": "abda6f9da0c9588b2666c8fdbc11fbd9dd1a3c7f5598b4c6e7cb262792b78450",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T10:58:17.864Z"
       },
       {
         "nodeId": "image",
@@ -402,115 +518,187 @@
         "status": "passed",
         "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
         "actor": "vitest",
-        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "executionId": "89a6917e-fff6-48db-adb1-f5ff6dbd6097",
         "caseId": "ec9b10383e1613c49cdbed737135942e48740877df0b88a0ed8578166b09e118",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:24:33.485Z"
+        "at": "2026-12-12T10:58:17.864Z"
       },
       {
         "nodeId": "transfer",
         "criterionId": "distance",
         "kind": "automated",
         "status": "passed",
-        "binding": "b802b1160f8c2f083fe52969d2af76ada96731276d0882b8200ea8baebe57217",
+        "binding": "b21f5bbfdde6157e145b4b9d1ba4c777b8e2b4d537584e9a6c904c9b518d9f28",
         "actor": "vitest",
-        "executionId": "4afeca0c-2c3b-4c0c-a97c-d8ec110e0fac",
+        "executionId": "03362478-27c0-4898-b325-c463bd9889a1",
         "caseId": "5a6ac7d28bf5fc6a6ba0457cf46734a6429e5ac76543830e272458da0dea4b63",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:27:26.073Z"
+        "at": "2026-12-12T10:58:19.240Z"
       },
       {
         "nodeId": "transfer",
         "criterionId": "material",
         "kind": "automated",
         "status": "passed",
-        "binding": "b802b1160f8c2f083fe52969d2af76ada96731276d0882b8200ea8baebe57217",
+        "binding": "b21f5bbfdde6157e145b4b9d1ba4c777b8e2b4d537584e9a6c904c9b518d9f28",
         "actor": "vitest",
-        "executionId": "4afeca0c-2c3b-4c0c-a97c-d8ec110e0fac",
+        "executionId": "03362478-27c0-4898-b325-c463bd9889a1",
         "caseId": "44c2a41ee20b33bf9a3234957b837f0c8af37a7a39fc8f99011d8f85701dc0cf",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:27:26.074Z"
+        "at": "2026-12-12T10:58:19.241Z"
       },
       {
         "nodeId": "search",
         "criterionId": "exhaustive",
         "kind": "automated",
         "status": "passed",
-        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
+        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
         "actor": "vitest",
-        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
+        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
         "caseId": "76f0389460e625c750d9073cfe536c33181219480ca621a6c7f1d31bddb23770",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:27:30.688Z"
+        "at": "2026-12-12T10:58:20.775Z"
       },
       {
         "nodeId": "search",
         "criterionId": "reuse",
         "kind": "automated",
         "status": "passed",
-        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
+        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
         "actor": "vitest",
-        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
+        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
         "caseId": "473369b4c349a5ea57f13d2b05c2bf73cea805c720a10c1f3ab8b835170c846a",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:27:30.688Z"
+        "at": "2026-12-12T10:58:20.776Z"
       },
       {
         "nodeId": "search",
         "criterionId": "bounds",
         "kind": "automated",
         "status": "passed",
-        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
+        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
         "actor": "vitest",
-        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
+        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
         "caseId": "cf8df3210e3b03463377d225a1782352878e7e135ba3f165b85193a063a05505",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:27:30.688Z"
+        "at": "2026-12-12T10:58:20.776Z"
       },
       {
         "nodeId": "search",
         "criterionId": "linked",
         "kind": "automated",
         "status": "passed",
-        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
+        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
         "actor": "vitest",
-        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
+        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
         "caseId": "f650489821d72d528650315805dd49c91270b3718f0b863fdc9416ecf5a5f47c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:27:30.688Z"
+        "at": "2026-12-12T10:58:20.776Z"
       },
       {
         "nodeId": "worker",
         "criterionId": "budget",
         "kind": "automated",
         "status": "passed",
-        "binding": "66d00e77f11b0b8982ecaf5666cb21b017de940e3f3fb035b6cee75f1179c4d0",
+        "binding": "9c4a54eeec65678439e53a9b19249c115bc11bd4edc23754ca0a8185663a93c3",
         "actor": "playwright",
-        "executionId": "e912548b-d4a4-4106-b2a8-9aa0f755404e",
+        "executionId": "a136145a-0714-44b3-9561-cc4ac0a81657",
         "caseId": "ae87fa47c2b943fa2208b0879cb7ad0214f3fb06ecc5e9b2a590308929b23a35",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:27:35.194Z"
+        "at": "2026-12-12T10:58:48.499Z"
       },
       {
         "nodeId": "search",
         "criterionId": "sensitivity",
         "kind": "automated",
         "status": "passed",
-        "binding": "63df0b78ac81fa2c579309709cb282413a7be923366727f88f3e6278e5a79c1b",
+        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
         "actor": "vitest",
-        "executionId": "8dd84edc-d56d-409c-a7cc-eaab1130fde1",
+        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
         "caseId": "c34a190e4a206c768705633a0e0de08b67da0aac49b67e63ab57530984d9773a",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T08:27:30.688Z"
+        "at": "2026-12-12T10:58:20.776Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "frame",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b998432f19996384d2fbb72040653e6c4bb38dd78581edcf0c596f7de5b7d6d1",
+        "actor": "vitest",
+        "executionId": "19a16b8b-6aa8-4971-b81b-318315907f92",
+        "caseId": "e039b0fb42948d22874ee0d8500a5d1a092acba7a45f8da612b7a0e725bac827",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T11:02:21.262Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "journey",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b998432f19996384d2fbb72040653e6c4bb38dd78581edcf0c596f7de5b7d6d1",
+        "actor": "playwright",
+        "executionId": "60edf2ad-5407-4fd9-8d83-74b9214d03c3",
+        "caseId": "905ba42d3c33b5d9f20dd8277d897ed33117aefa29aa5321786e6d7345a3c038",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T11:03:05.064Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "2c039fa73d11cc29109e11cb0e1e71e8e3bc0ec9716f15e4b80c2453271b071e",
+        "actor": "Codex self-review",
+        "summary": "Agent review of the rebased Core runtime and final browser run. The mask contains the extra drawn opening. A drag corresponds to one undo. Pair edits persist, the 490 nm trial now shows Result alone immediately on selection, and the 27 trial comparison restores after file import. Applying the selected candidate, playing through all stages and running one recipe reproduced the measurements with neighborhood untested. Camera work reused solved geometry. Corrupt evidence was rejected. User acceptance is separate.",
+        "at": "2026-12-12T11:03:26.070Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "layout",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "555ccaf6396e7468b42d1c5acfbece6d1459ec67b2832838f728d082bafcb3b3",
+        "actor": "playwright",
+        "executionId": "2af2f247-0a9a-4d90-b035-52f5108f71d5",
+        "caseId": "f769c778e37518d2ba79107de7c59a1334af1ce1a232c529bc86ab3f90557b64",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T11:03:47.765Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "guidance",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "555ccaf6396e7468b42d1c5acfbece6d1459ec67b2832838f728d082bafcb3b3",
+        "actor": "playwright",
+        "executionId": "2af2f247-0a9a-4d90-b035-52f5108f71d5",
+        "caseId": "210b986e5166f6ef663866f16b35eb9a499b50f2c2d0c4fb5a1e5ed54d163eda",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T11:03:47.766Z"
+      },
+      {
+        "nodeId": "usability",
+        "criterionId": "review",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "bcd006728da0c0e94387f8a091d607e7f06c2ab06cfc3909c9b6d800eff69f68",
+        "actor": "Codex self-review",
+        "summary": "Codex visual and interaction review at 1728 × 905 and 390 × 844. Inspected the mask, beam and stage alignment, live measurement labels, selected die, section, results and side-by-side metrics. Exclusive selection now follows seeks immediately and the transport remains fixed. Verified menu focus and Escape, both themes, assisted playback, interruption, infeasible and unresolved targets, and return to design. Inspected the original wafer and optical pages including the optical title and full Undo button at 320 px. The six targeted existing journeys pass. This review does not represent user acceptance.",
+        "at": "2026-12-12T11:03:58.842Z"
       }
     ],
     "notes": [],

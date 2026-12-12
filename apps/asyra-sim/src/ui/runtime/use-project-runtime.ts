@@ -30,7 +30,7 @@ export function useProjectId(session?: ProjectSession) {
 export function useProjectRuntime(
   host: HTMLElement | null,
   onRuntime: (runtime: SimRuntime | null) => void,
-  example: 'robot' | 'etching' | 'wafer' | 'lithography' = 'robot'
+  example: 'robot' | 'etching' | 'wafer' | 'lithography' | 'pattern' = 'robot'
 ) {
   const [resources, setResources] = useState<{
     controller: RuntimeController
@@ -96,7 +96,7 @@ export function useProjectRuntime(
           runtime.publicationEntry(publication, session.getKnownResources())
         )
 
-        if (example !== 'lithography') {
+        if (example !== 'lithography' && example !== 'pattern') {
           setRevision((value) => value + 1)
         }
       })

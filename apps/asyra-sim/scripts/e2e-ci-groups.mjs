@@ -112,6 +112,10 @@ export const CI_E2E_GROUPS = [
     ]
   },
   {
+    name: 'pattern-studio',
+    files: ['e2e/__tests__/pattern-studio.spec.ts']
+  },
+  {
     name: 'lithography-process',
     files: [
       'e2e/__tests__/optical-placement.spec.ts',

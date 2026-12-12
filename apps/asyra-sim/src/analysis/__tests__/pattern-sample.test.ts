@@ -30,7 +30,15 @@ it('preserves the mask, development front and oxide at every stage boundary', ()
   const transfer = vi.spyOn(material, 'openingDistance')
 
   try {
-    const detail = inspectTrial(source, 26)
+    const detail = inspectTrial(
+      {
+        ...source,
+        exposureSeconds: [4],
+        developmentSeconds: [5],
+        etchSeconds: [350]
+      },
+      0
+    )
     const center = detail.sites.findIndex((s) => !s.x && !s.y)
 
     const at = (x: number, y: number) => probeIndex(detail.layout, { x, y })

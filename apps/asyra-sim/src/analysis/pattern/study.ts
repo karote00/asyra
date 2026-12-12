@@ -54,9 +54,9 @@ export const defaultStudy: PatternStudy = {
   sources: [
     { heads: structuredClone(opticalDefaults.heads), phase: 0, coherent: true }
   ],
-  exposureSeconds: [2, 3, 4],
-  developmentSeconds: [3, 4, 5],
-  etchSeconds: [300, 325, 350],
+  exposureSeconds: [3, 2, 4],
+  developmentSeconds: [5, 3, 4],
+  etchSeconds: [350, 300, 325],
   probe: { x: -0.625, y: 0 },
   widthUm: 0.875,
   toleranceUm: 0.25,

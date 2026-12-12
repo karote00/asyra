@@ -25,8 +25,12 @@ function OpticalHeader({
   openLinked?: () => Promise<void>
 }) {
   return (
-    <WorkspaceHeader title="Interference lithography">
+    <WorkspaceHeader
+      title="Interference lithography"
+      compactTitle="Lithography"
+    >
       <a
+        className="max-[560px]:w-min"
         href={linkedHref ?? '?example=wafer'}
         onClick={(event) => {
           if (
@@ -174,8 +178,10 @@ function Experiment({
             </Inspection>
           </div>
           <aside className="contents lg:block lg:space-y-4 lg:rounded-lg lg:border lg:border-sim-divider lg:bg-sim-surface lg:p-4">
-            <div className="order-first sticky top-0 z-10 flex min-h-12 items-center gap-2 rounded-lg border border-sim-divider bg-sim-surface px-3 py-2 lg:static lg:min-h-0 lg:border-0 lg:p-0">
-              <strong className="mr-auto text-sm lg:hidden">Lithography</strong>
+            <div className="order-first sticky top-0 z-10 flex min-h-12 items-center justify-between gap-2 rounded-lg border border-sim-divider bg-sim-surface px-3 py-2 lg:static lg:min-h-0 lg:border-0 lg:p-0">
+              <strong className="mr-auto text-sm max-[389px]:hidden lg:hidden">
+                Lithography
+              </strong>
               {reviewing && run ? (
                 <button
                   className="whitespace-nowrap bg-sim-accent px-2.5 font-semibold text-white hover:bg-sim-accent-hover"
@@ -186,10 +192,11 @@ function Experiment({
               ) : (
                 <button
                   disabled={busy}
-                  className="whitespace-nowrap bg-sim-accent px-2.5 font-semibold text-white hover:bg-sim-accent-hover"
+                  className="whitespace-nowrap px-2.5 font-semibold"
+                  title="Calculate and save a new exposure for comparison"
                   onClick={() => void execute()}
                 >
-                  {busy ? 'Running…' : 'Run lithography'}
+                  {busy ? 'Running…' : 'Run lithography and save'}
                 </button>
               )}
               {busy ? (

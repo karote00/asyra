@@ -1,4 +1,4 @@
-import { opticalId, waferId, sectionId } from '../constants'
+import { patternId, opticalId, waferId, sectionId } from '../constants'
 import { inspectEtchingDocument } from './etching-evidence'
 import type { JournalEntry, PreparedPublication } from './publication-journal'
 import type { ModelLoadIssue } from '../common-apis/document'
@@ -176,6 +176,10 @@ function projectVersion({ document }: ProjectSnapshot) {
     record(document.sceneTree) &&
     record(document.sceneTree.elements)
   ) {
+    if (Object.hasOwn(document.sceneTree.elements, patternId)) {
+      return 5
+    }
+
     if (Object.hasOwn(document.sceneTree.elements, opticalId)) {
       return 4
     }
@@ -247,7 +251,10 @@ export function decodeProject(text: string): ProjectSnapshot {
     (value.format !== StorageFormats.PROJECT &&
       value.format !== LEGACY_PROJECT_FORMAT) ||
     (value.version !== 1 &&
-      ((value.version !== 2 && value.version !== 3 && value.version !== 4) ||
+      ((value.version !== 2 &&
+        value.version !== 3 &&
+        value.version !== 4 &&
+        value.version !== 5) ||
         value.format !== StorageFormats.PROJECT))
   ) {
     throw new Error('Unsupported Asyra Sim project format or version')
