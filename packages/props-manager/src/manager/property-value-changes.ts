@@ -271,7 +271,7 @@ export function preparePropertyValueChanges(
             contract.schemaRegistration
         ) {
           throw new Error(
-            '[PropsManager] Property mutation prepared no longer matches active state'
+            `[PropsManager] Property registration changed for "${type}"`
           )
         }
       }
@@ -287,18 +287,32 @@ export function preparePropertyValueChanges(
         }
       }
 
-      for (const { data, change, changed } of fields) {
-        if (changed) {
-          data[change.key] = change.after
-        }
-      }
+      let applied = 0
 
       try {
+        for (const { data, change, changed } of fields) {
+          if (changed) {
+            data[change.key] = change.after
+          }
+
+          applied++
+        }
+
         updateTransactionBatch(events)
       } catch (error) {
-        if (!(isRecord(error) && error.batchAccepted === true)) {
-          for (const { data, change } of fields) {
-            data[change.key] = change.before
+        if (
+          applied < fields.length ||
+          !(isRecord(error) && error.batchAccepted === true)
+        ) {
+          // A setter can fail after changing the field, before the loop advances.
+          const last = Math.min(applied, fields.length - 1)
+
+          for (let index = last; index >= 0; index--) {
+            const { data, change, changed } = fields[index]
+
+            if (changed && !Object.is(data[change.key], change.before)) {
+              data[change.key] = change.before
+            }
           }
         }
 

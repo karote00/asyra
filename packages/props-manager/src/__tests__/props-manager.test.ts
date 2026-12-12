@@ -8091,60 +8091,75 @@ describe('PropsManager', () => {
     expect(propsManager.changes).toEqual([])
   })
 
-  it('restores the entire prepared property batch when apply fails after a prefix', () => {
-    const first = createProperty({
-      id: 'rollback-position-a',
-      type: PropertyTypes.POSITION,
-      x: 1,
-      y: 2,
-      xUnit: Unit.PX,
-      yUnit: Unit.PX
-    }) as PropertyComponentInstanceTypes
-    const second = createProperty({
-      id: 'rollback-position-b',
-      type: PropertyTypes.POSITION,
-      x: 3,
-      y: 4,
-      xUnit: Unit.PX,
-      yUnit: Unit.PX
-    }) as PropertyComponentInstanceTypes
+  it.each([false, true])(
+    'restores the entire prepared property batch when apply fails after a prefix - partial write %s',
+    (partial) => {
+      const first = createProperty({
+        id: 'rollback-position-a',
+        type: PropertyTypes.POSITION,
+        x: 1,
+        y: 2,
+        xUnit: Unit.PX,
+        yUnit: Unit.PX
+      }) as PropertyComponentInstanceTypes
+      const second = createProperty({
+        id: 'rollback-position-b',
+        type: PropertyTypes.POSITION,
+        x: 3,
+        y: 4,
+        xUnit: Unit.PX,
+        yUnit: Unit.PX
+      }) as PropertyComponentInstanceTypes
 
-    propsManager.addToMap(first)
-    propsManager.addToMap(second)
-    const before = propsManager.save()
-    const prepared = propsManager.preparePropertyMutationBatch({
-      operations: [
-        {
-          kind: 'values',
-          propertyId: 'rollback-position-a',
-          values: { x: 10 }
-        },
-        {
-          kind: 'values',
-          propertyId: 'rollback-position-b',
-          values: { y: 20 }
+      propsManager.addToMap(first)
+      propsManager.addToMap(second)
+      const before = propsManager.save()
+      const prepared = propsManager.preparePropertyMutationBatch({
+        operations: [
+          {
+            kind: 'values',
+            propertyId: 'rollback-position-a',
+            values: { x: 10 }
+          },
+          {
+            kind: 'values',
+            propertyId: 'rollback-position-b',
+            values: { y: 20 }
+          }
+        ]
+      })
+      const target = (second as unknown as { data: { y: number } }).data
+      let y = target.y
+
+      Object.defineProperty(target, 'y', {
+        configurable: true,
+
+        get: () => y,
+
+        set: (value: number) => {
+          if (value === 20) {
+            expect(first.save()).toMatchObject({ x: 10 })
+            if (partial) {
+              y = value
+            }
+
+            throw new Error('injected apply failure')
+          }
+
+          y = value
         }
-      ]
-    })
-    const originalLoad = second.load.bind(second)
+      })
+      const { events, subscription } = captureUpdateTransactionEvents()
 
-    second.load = vi.fn((data: PropertyComponentRawData) => {
-      if ((data as unknown as Record<string, unknown>).y === 20) {
-        throw new Error('injected apply failure')
-      }
-
-      originalLoad(data)
-    })
-    const { events, subscription } = captureUpdateTransactionEvents()
-
-    expect(() =>
-      propsManager.applyPreparedPropertyMutationBatch(prepared)
-    ).toThrow('injected apply failure')
-    expect(propsManager.save()).toEqual(before)
-    expect(propsManager.changes).toEqual([])
-    expect(events).toEqual([])
-    subscription.unsubscribe()
-  })
+      expect(() =>
+        propsManager.applyPreparedPropertyMutationBatch(prepared)
+      ).toThrow('injected apply failure')
+      expect(propsManager.save()).toEqual(before)
+      expect(propsManager.changes).toEqual([])
+      expect(events).toEqual([])
+      subscription.unsubscribe()
+    }
+  )
 
   it('groups relation-backed lifecycle evidence as ADD then UPDATE then REMOVE atomically', () => {
     const childType = 'mutation-record-child'

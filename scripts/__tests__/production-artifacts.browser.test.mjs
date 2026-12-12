@@ -53,7 +53,7 @@ async function appServer(id, headers = {}) {
   return serveArtifact(directory, headers)
 }
 
-async function browserPage(t, url, closeServer) {
+async function browserPage(t, url, closeServer, { webgpu = false } = {}) {
   let browser
   let page
 
@@ -72,9 +72,20 @@ async function browserPage(t, url, closeServer) {
       await closeServer()
     }
   })
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+
+  if (webgpu && process.platform === 'linux') {
+    args.push(
+      '--enable-unsafe-webgpu',
+      '--enable-features=Vulkan',
+      '--use-vulkan=swiftshader',
+      '--disable-vulkan-surface'
+    )
+  }
+
   browser = await chromium.launch({
     channel: 'chrome',
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+    args: webgpu && process.platform !== 'linux' ? [] : args
   })
   page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
@@ -441,34 +452,48 @@ test(
       await readFile(path.join(root, 'apps/asyra-bim/public/_headers'), 'utf8')
     )
     const server = await appServer('asyra-bim', headers)
-    const page = await browserPage(t, server.url, server.close)
+    const page = await browserPage(t, server.url, server.close, {
+      webgpu: true
+    })
 
+    // Use the artifact job's outer deadline. Model replacement mounts a new
+    // application, so wait for the selected document and its actual tree.
+    const check = expect.configure({ timeout: 0 })
+    const startup = page
+      .locator('#status')
+      .or(page.getByText(/^Unable to start model:/))
+
+    await check(startup).toHaveText(/^(Ready|Unable to start model:)/)
+    assert.match(await startup.textContent(), /^Ready/)
     await page.locator('#taipei').click()
-    await expect(page.locator('#members')).toContainText('Taipei')
+    await check(page.locator('#members')).toContainText('Taipei')
+    await check(page.locator('#count')).toHaveText('9125')
     const count = await page.locator('#count').textContent()
 
-    assert.ok(Number(count) > 500)
-    await expect(page.locator('#saved')).toHaveText(/Saved/)
+    await check(page.locator('#saved')).toHaveText(/Saved/)
     await page.reload()
-    await expect(page.locator('#count')).toHaveText(count)
+    await check(page.locator('#count')).toHaveText(count)
+    await check(page.locator('#status')).toContainText('Ready')
     await page.locator('#bridge').click()
-    await expect(page.locator('#members')).toContainText('Danjiang')
-    await expect(page.locator('#count')).not.toHaveText(count)
+    await check(page.locator('#members')).toContainText('Danjiang')
+    await check(page.locator('#count')).toHaveText('6921')
     const bridgeCount = await page.locator('#count').textContent()
 
     await page.locator('#undo').click()
-    await expect(page.locator('#count')).toHaveText(bridgeCount)
-    await page.locator('#create-column').click()
-    await page.locator('#viewport').click()
+    await check(page.locator('#count')).toHaveText(bridgeCount)
+    await page.locator('#component-column').click()
+    await page
+      .getByRole('button', { name: 'Create component', exact: true })
+      .click()
     const editedCount = String(Number(bridgeCount) + 1)
 
-    await expect(page.locator('#count')).toHaveText(editedCount)
+    await check(page.locator('#count')).toHaveText(editedCount)
     await page.locator('#undo').click()
-    await expect(page.locator('#count')).toHaveText(bridgeCount)
+    await check(page.locator('#count')).toHaveText(bridgeCount)
     await page.locator('#redo').click()
-    await expect(page.locator('#count')).toHaveText(editedCount)
-    await expect(page.locator('#saved')).toHaveText('Saved')
+    await check(page.locator('#count')).toHaveText(editedCount)
+    await check(page.locator('#saved')).toHaveText('Saved')
     await page.reload()
-    await expect(page.locator('#count')).toHaveText(editedCount)
+    await check(page.locator('#count')).toHaveText(editedCount)
   }
 )

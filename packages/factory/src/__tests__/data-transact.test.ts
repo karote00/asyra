@@ -74,27 +74,37 @@ const runWithOwnedTransact = <T>(
     callback
   )
 
-interface MutatingSharedSinkFixture {
+interface RecordingSharedSinkFixture {
   sink: Pick<SharedDataChannelRegistry, 'pushBatchToSharedChannel'>
   received: (readonly unknown[])[]
   restore?: () => void
 }
 
-const createMutatingSharedPush =
+const createRecordingSharedPush =
   (
     received: (readonly unknown[])[]
   ): SharedDataChannelRegistry['pushBatchToSharedChannel'] =>
   (_name, changes) => {
     received.push(changes)
-    Reflect.set((changes[0] as { after: { value: number } }).after, 'value', 99)
 
     return true
   }
 
-const mutatingSharedSinkFixtures: readonly [
+const recordingSharedSinkFixtures: readonly [
   string,
-  () => MutatingSharedSinkFixture
+  () => RecordingSharedSinkFixture
 ][] = [
+  [
+    'structural implementation',
+    () => {
+      const received: (readonly unknown[])[] = []
+
+      return {
+        sink: { pushBatchToSharedChannel: createRecordingSharedPush(received) },
+        received
+      }
+    }
+  ],
   [
     'prototype override',
     () => {
@@ -104,7 +114,7 @@ const mutatingSharedSinkFixtures: readonly [
         SharedDataChannelRegistry.prototype.pushBatchToSharedChannel
 
       SharedDataChannelRegistry.prototype.pushBatchToSharedChannel =
-        createMutatingSharedPush(received)
+        createRecordingSharedPush(received)
 
       return {
         sink,
@@ -123,7 +133,7 @@ const mutatingSharedSinkFixtures: readonly [
       const received: (readonly unknown[])[] = []
       const sink = new SharedDataChannelRegistry()
 
-      sink.pushBatchToSharedChannel = createMutatingSharedPush(received)
+      sink.pushBatchToSharedChannel = createRecordingSharedPush(received)
 
       return { sink, received }
     }
@@ -132,9 +142,9 @@ const mutatingSharedSinkFixtures: readonly [
     'registry subclass',
     () => {
       const received: (readonly unknown[])[] = []
-      const push = createMutatingSharedPush(received)
+      const push = createRecordingSharedPush(received)
 
-      class MutatingSharedDataChannelRegistry extends SharedDataChannelRegistry {
+      class RecordingSharedDataChannelRegistry extends SharedDataChannelRegistry {
         override pushBatchToSharedChannel(
           name: string,
           changes: readonly unknown[]
@@ -144,7 +154,7 @@ const mutatingSharedSinkFixtures: readonly [
       }
 
       return {
-        sink: new MutatingSharedDataChannelRegistry(),
+        sink: new RecordingSharedDataChannelRegistry(),
         received
       }
     }
@@ -153,7 +163,7 @@ const mutatingSharedSinkFixtures: readonly [
     'registry Proxy',
     () => {
       const received: (readonly unknown[])[] = []
-      const push = createMutatingSharedPush(received)
+      const push = createRecordingSharedPush(received)
       const target = new SharedDataChannelRegistry()
 
       return {
@@ -378,7 +388,7 @@ describe('DataTransact user action completion', () => {
     })
   })
 
-  it('flushes the mutation-time shared snapshot after caller payload mutation', () => {
+  it('delivers shared values by reference at transaction end', () => {
     const pushBatchToSharedChannel = vi.fn().mockReturnValue(true)
     const transact = new DataTransact({ pushBatchToSharedChannel })
     const payload = {
@@ -394,9 +404,10 @@ describe('DataTransact user action completion', () => {
       payload: payload as unknown as UpdateTransactionEvent['payload'],
       options: { shared: SharedDataChannelNames.SCENE_TREE }
     })
-    payload.before.value = 40
-    payload.after.value = 41
+    expect(pushBatchToSharedChannel).not.toHaveBeenCalled()
     transact.end()
+    expect(pushBatchToSharedChannel.mock.calls[0][1][0]).toBe(payload)
+    expect(Object.isFrozen(payload.after)).toBe(false)
 
     expect(pushBatchToSharedChannel).toHaveBeenCalledWith(
       SharedDataChannelNames.SCENE_TREE,
@@ -404,20 +415,20 @@ describe('DataTransact user action completion', () => {
     )
   })
 
-  it('materializes accessor payloads in the mutation-time shared snapshot', () => {
+  it('delivers accessor payloads without eagerly materializing their values', () => {
     const pushBatchToSharedChannel = vi.fn().mockReturnValue(true)
     const transact = new DataTransact({ pushBatchToSharedChannel })
-    let before = 0
-    let after = 1
+    const before = { value: 0 }
+    const after = { value: 1 }
     const payload = {
-      id: 'test.accessor-shared-snapshot',
+      id: 'test.accessor-shared',
 
       get before() {
-        return { value: before }
+        return before
       },
 
       get after() {
-        return { value: after }
+        return after
       }
     }
 
@@ -428,9 +439,13 @@ describe('DataTransact user action completion', () => {
       payload: payload as unknown as UpdateTransactionEvent['payload'],
       options: { shared: SharedDataChannelNames.SCENE_TREE }
     })
-    before = 40
-    after = 41
     transact.end()
+    const observed = pushBatchToSharedChannel.mock.calls[0][1][0]
+
+    expect(observed).toBe(payload)
+    expect(Object.getOwnPropertyDescriptor(observed, 'after')?.get).toBe(
+      Object.getOwnPropertyDescriptor(payload, 'after')?.get
+    )
 
     expect(pushBatchToSharedChannel).toHaveBeenCalledWith(
       SharedDataChannelNames.SCENE_TREE,
@@ -438,7 +453,7 @@ describe('DataTransact user action completion', () => {
     )
   })
 
-  it('rolls back a frozen payload through a mutable detached journal clone', () => {
+  it('rolls back a frozen payload without modifying the original', () => {
     const transact = new DataTransact()
     const observed: unknown[] = []
     const subscription = subscribeToEvents((event) => {
@@ -469,7 +484,7 @@ describe('DataTransact user action completion', () => {
     subscription.unsubscribe()
   })
 
-  it('compensates the mutation-time immediate snapshot after caller payload mutation', () => {
+  it('compensates immediate values by swapping the original references', () => {
     const pushBatchToSharedChannel = vi.fn().mockReturnValue(true)
     const transact = new DataTransact({ pushBatchToSharedChannel })
     const rolledBack: unknown[] = []
@@ -494,9 +509,14 @@ describe('DataTransact user action completion', () => {
           sharedDelivery: 'immediate'
         }
       })
-      payload.before.value = 40
-      payload.after.value = 41
+      expect(pushBatchToSharedChannel.mock.calls[0][1][0].after).toBe(
+        payload.after
+      )
       transact.end({ outcome: 'rollback' })
+      const compensation = pushBatchToSharedChannel.mock.calls[1][1][0]
+
+      expect(compensation.before).toBe(payload.after)
+      expect(compensation.after).toBe(payload.before)
     } finally {
       subscription.unsubscribe()
     }
@@ -522,69 +542,12 @@ describe('DataTransact user action completion', () => {
     )
   })
 
-  it('keeps the owned journal and delivered batch immutable against structural sink mutation', () => {
-    const pushBatchToSharedChannel = vi.fn(
-      (_name: string, changes: readonly unknown[]) => {
-        const payload = changes[0] as {
-          after: { value: number }
-        }
-
-        Reflect.set(payload.after, 'value', 99)
-
-        return true
-      }
-    )
-    const transact = new DataTransact({ pushBatchToSharedChannel })
-    const rolledBack: unknown[] = []
-    const subscription = subscribeToSynchronousEvent<TestCanonicalUpdateEvent>(
-      EventTypes.UPDATE_PROPERTY,
-      (event) => rolledBack.push(event.payload)
-    )
-
-    try {
-      transact.start()
-      transact.update({
-        type: TransactionEventTypes.UPDATE_TRANSACTION,
-        eventName: EventTypes.UPDATE_PROPERTY,
-        payload: {
-          id: 'structural-sink-mutation',
-          before: { value: 0 },
-          after: { value: 1 }
-        } as unknown as UpdateTransactionEvent['payload'],
-        options: {
-          shared: SharedDataChannelNames.SCENE_TREE,
-          sharedDelivery: 'immediate'
-        }
-      })
-      transact.end({ outcome: 'rollback' })
-    } finally {
-      subscription.unsubscribe()
-    }
-
-    const deliveredBatch = pushBatchToSharedChannel.mock.calls[0]?.[1] as
-      readonly unknown[] | undefined
-
-    expect(deliveredBatch).toHaveLength(1)
-    expect(Object.isFrozen(deliveredBatch)).toBe(true)
-    expect(
-      (
-        deliveredBatch?.[0] as {
-          after: { value: number }
-        }
-      ).after.value
-    ).toBe(1)
-    expect(rolledBack).toEqual([
-      expect.objectContaining({
-        before: { value: 1 },
-        after: { value: 0 }
-      })
-    ])
-  })
-
-  it.each(mutatingSharedSinkFixtures)(
-    'keeps the owned journal and delivered batch immutable through a shared sink %s',
+  it.each(recordingSharedSinkFixtures)(
+    'preserves forward and compensation value identity through a shared sink %s',
     (_name, createFixture) => {
       const { sink, received, restore } = createFixture()
+      const before = { value: 0 }
+      const after = { value: 1 }
       const transact = new DataTransact(sink)
       const rolledBack: unknown[] = []
       const subscription =
@@ -599,9 +562,9 @@ describe('DataTransact user action completion', () => {
           type: TransactionEventTypes.UPDATE_TRANSACTION,
           eventName: EventTypes.UPDATE_PROPERTY,
           payload: {
-            id: 'untrusted-shared-sink-mutation',
-            before: { value: 0 },
-            after: { value: 1 }
+            id: 'shared-sink-handoff',
+            before,
+            after
           } as unknown as UpdateTransactionEvent['payload'],
           options: {
             shared: SharedDataChannelNames.SCENE_TREE,
@@ -614,15 +577,20 @@ describe('DataTransact user action completion', () => {
         restore?.()
       }
 
-      expect(received).not.toHaveLength(0)
-      expect(Object.isFrozen(received[0])).toBe(true)
-      expect(
-        (
-          received[0]?.[0] as {
-            after: { value: number }
-          }
-        ).after.value
-      ).toBe(1)
+      expect(received).toHaveLength(2)
+      for (const [batch, previous, next] of [
+        [received[0], before, after],
+        [received[1], after, before]
+      ] as const) {
+        expect(batch).toHaveLength(1)
+        const change = batch[0] as TestCanonicalUpdateEvent['payload']
+
+        expect(change.before).toBe(previous)
+        expect(change.after).toBe(next)
+      }
+
+      expect(Object.isFrozen(before)).toBe(false)
+      expect(Object.isFrozen(after)).toBe(false)
       expect(rolledBack).toEqual([
         expect.objectContaining({
           before: { value: 1 },

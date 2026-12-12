@@ -29,7 +29,9 @@ const mocks = vi.hoisted(() => {
   return { owner, preset: vi.fn(), unregisterInput }
 })
 
-vi.mock('@asyra/core', () => ({
+vi.mock('@asyra/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@asyra/core')>()),
+
   default: mocks.owner,
   keyMap: {
     keys: {

@@ -7771,6 +7771,7 @@ class PropsManager {
       this.validatedOrdinaryPropertyCreationArtifacts = new WeakMap()
       this.validatedActivePropertyArtifacts = new WeakMap()
       this.validatedPropertyMutationArtifacts = new WeakMap()
+      this.preparedValueChanges = new WeakMap()
     } finally {
       this.resettingRuntime = false
     }

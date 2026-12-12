@@ -83,11 +83,17 @@ export function resolveFaces(
     throw new Error('Invalid base partition size')
   }
 
-  const baseline = [...prepared]
-    .sort(
-      (a, b) => polygonArea(b.polygon) - polygonArea(a.polygon) || a.id - b.id
-    )
+  // Favor broad projected spans near the front. Sorting by area alone can
+  // leave a long foreground face to be split by hundreds of smaller masks.
+  // Near rank is deterministic and independent of the camera's depth units.
+  const baseline = prepared
+    .map((face, rank) => ({
+      face,
+      priority: Math.sqrt(polygonArea(face.polygon)) / (rank + 1)
+    }))
+    .sort((a, b) => b.priority - a.priority || a.face.id - b.face.id)
     .slice(0, baseLimit)
+    .map(({ face }) => face)
   const baseIds = new Set(baseline.map((face) => face.id))
   const color = [0, 0, 0]
   let coverage = 0,

@@ -2,6 +2,32 @@ import { expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { taipei101, danjiangBridge } from '../landmarks.js'
 
+// The authored data stays untouched. Quantize only the audit encoding to
+// one nanometre for metre values to absorb platform-specific trig rounding.
+const transformDigest = (data: unknown) => {
+  const encoded = JSON.stringify(data, (_key, value: unknown) => {
+    if (typeof value !== 'number') {
+      return value
+    }
+
+    if (!Number.isFinite(value)) {
+      throw new Error('Non-finite authored value')
+    }
+
+    return Number(value.toFixed(9))
+  })
+
+  return createHash('sha256').update(encoded).digest('hex')
+}
+
+it('ignores last-bit trigonometric noise but detects small changes to authored values', () => {
+  const digest = transformDigest([1, 0, 0])
+
+  expect(transformDigest([1 + Number.EPSILON, 0, 0])).toBe(digest)
+  expect(transformDigest([1 + 1e-8, 0, 0])).not.toBe(digest)
+  expect(() => transformDigest([NaN])).toThrow('Non-finite')
+})
+
 it.each([
   ['taipei', taipei101, 9125],
   ['bridge', danjiangBridge, 6921]
@@ -25,11 +51,9 @@ it.each([
     })
   )
 
-  expect(
-    createHash('sha256').update(JSON.stringify(authored)).digest('hex')
-  ).toBe(
+  expect(transformDigest(authored)).toBe(
     name === 'taipei'
-      ? '038ea4db8539a5af14225fe1f87420d886beee3e4042e53cc8817b13f957b0b5'
-      : '1b8780e70b38fff1ba0664e2047ad41029a30521a7dfc795da896495f4cee184'
+      ? 'd469babbf253f9a7718b0bd69864511bbe2a1b4ba02c96670179b314cc414eb5'
+      : '412dfffd47e7d20e2fc18c6fb610b0b847416e1220bf53eccb3138768244c463'
   )
 })

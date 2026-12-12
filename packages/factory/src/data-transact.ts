@@ -3131,7 +3131,13 @@ class DataTransact {
     const result = customInverter(event)
     const events = Array.isArray(result) ? result : [result]
 
-    if (!events.length || events.some((item) => !isReplayEvent(item))) {
+    if (!events.length) {
+      throw new Error(
+        `Transaction inverter ${event.type} produced no replay event`
+      )
+    }
+
+    if (events.some((item) => !isReplayEvent(item))) {
       throw new Error(
         `Transaction inverter ${event.type} produced an invalid replay event`
       )

@@ -11,6 +11,12 @@ import { PresetApplyError } from '../composition/error.js'
 import { applyPreset } from '../preset.js'
 
 const allDefaults = Object.values(PresetDefaults)
+const unsupportedSpatialDefaults = allDefaults.filter(
+  (id) =>
+    id !== PresetDefaults.INPUT &&
+    id !== PresetDefaults.SELECTION &&
+    id !== PresetDefaults.UI_CONTEXT
+)
 
 const createCore = ({
   compositionOpen = true,
@@ -142,30 +148,38 @@ describe('applyPreset', () => {
     expect(setRenderEngineProvider).not.toHaveBeenCalled()
   })
 
-  it.each([{ selected: [] }, { selected: [PresetDefaults.INPUT] }])(
-    'installs the exact supported 3D defaults %j',
-    ({ selected }) => {
-      const { core, setRenderEngineProvider } = createCore()
-      const result = applyPreset(core, {
-        profile: PresetProfiles['3D'],
-        defaults: selected
-      })
-
-      expect(result).toEqual({
-        profile: PresetProfiles['3D'],
-        presetEngineId: '@asyra/preset/spatial-engine',
-        selectedDefaults: selected,
-        appliedDefaults: selected
-      })
-      expect(defaults.installPresetDefaults).toHaveBeenCalledOnce()
-      expect(setRenderEngineProvider).toHaveBeenCalledOnce()
-      expect(setRenderEngineProvider).not.toHaveBeenCalledWith(
-        createPixiRenderEngine
-      )
+  it.each([
+    { selected: [], applied: [] },
+    { selected: [PresetDefaults.INPUT], applied: [PresetDefaults.INPUT] },
+    {
+      selected: [PresetDefaults.SELECTION],
+      applied: [PresetDefaults.SELECTION]
+    },
+    {
+      selected: [PresetDefaults.UI_CONTEXT],
+      applied: [PresetDefaults.SELECTION, PresetDefaults.UI_CONTEXT]
     }
-  )
+  ])('installs the exact supported 3D defaults %j', ({ selected, applied }) => {
+    const { core, setRenderEngineProvider } = createCore()
+    const result = applyPreset(core, {
+      profile: PresetProfiles['3D'],
+      defaults: selected
+    })
 
-  it.each(allDefaults.filter((id) => id !== PresetDefaults.INPUT))(
+    expect(result).toEqual({
+      profile: PresetProfiles['3D'],
+      presetEngineId: '@asyra/preset/spatial-engine',
+      selectedDefaults: selected,
+      appliedDefaults: applied
+    })
+    expect(defaults.installPresetDefaults).toHaveBeenCalledOnce()
+    expect(setRenderEngineProvider).toHaveBeenCalledOnce()
+    expect(setRenderEngineProvider).not.toHaveBeenCalledWith(
+      createPixiRenderEngine
+    )
+  })
+
+  it.each(unsupportedSpatialDefaults)(
     'rejects incompatible 3D default %s before any mutation',
     (id) => {
       const { core, setRenderEngineProvider } = createCore()
@@ -175,9 +189,6 @@ describe('applyPreset', () => {
 
       expect(error.code).toBe(PRESET_APPLY_ERROR_CODES.INVALID_OPTIONS)
       expect(error.message).toContain(id)
-      if (id === PresetDefaults.UI_CONTEXT) {
-        expect(error.message).toContain(PresetDefaults.SELECTION)
-      }
 
       expect(defaults.installPresetDefaults).not.toHaveBeenCalled()
       expect(setRenderEngineProvider).not.toHaveBeenCalled()
@@ -191,7 +202,7 @@ describe('applyPreset', () => {
     )
 
     expect(error.code).toBe(PRESET_APPLY_ERROR_CODES.INVALID_OPTIONS)
-    for (const id of allDefaults.filter((id) => id !== PresetDefaults.INPUT)) {
+    for (const id of unsupportedSpatialDefaults) {
       expect(error.message).toContain(id)
     }
 

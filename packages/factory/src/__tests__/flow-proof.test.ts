@@ -73,12 +73,11 @@ const exercise = async (cancel: boolean) => {
       publicationCount: publications.length
     }
 
-    payload.before.value = 40
-    payload.after.value = 41
     factory.endTransaction({ outcome: cancel ? 'rollback' : 'commit' })
     await Promise.resolve()
 
     return {
+      payload,
       projected,
       replayed,
       publications,
@@ -103,7 +102,11 @@ describe('Factory flow proof', () => {
     })
 
     it('snapshot', () => {
-      expect(deferred.projected[0]).toMatchObject({
+      const change = deferred.projected[0] as typeof deferred.payload
+
+      expect(change.before).toBe(deferred.payload.before)
+      expect(change.after).toBe(deferred.payload.after)
+      expect(change).toMatchObject({
         before: { value: 0 },
         after: { value: 1 }
       })
@@ -135,7 +138,11 @@ describe('Factory flow proof', () => {
     })
 
     it('snapshot', () => {
-      expect(cancelled.projected[0]).toMatchObject({
+      const change = cancelled.projected[0] as typeof cancelled.payload
+
+      expect(change.before).toBe(cancelled.payload.before)
+      expect(change.after).toBe(cancelled.payload.after)
+      expect(change).toMatchObject({
         before: { value: 0 },
         after: { value: 1 }
       })
@@ -143,6 +150,10 @@ describe('Factory flow proof', () => {
 
     it('outcome', () => {
       expect(cancelled.history).toBe(0)
+      const inverse = cancelled.replayed[0] as typeof cancelled.payload
+
+      expect(inverse.before).toBe(cancelled.payload.after)
+      expect(inverse.after).toBe(cancelled.payload.before)
       expect(cancelled.replayed).toEqual([
         expect.objectContaining({ before: { value: 1 }, after: { value: 0 } })
       ])

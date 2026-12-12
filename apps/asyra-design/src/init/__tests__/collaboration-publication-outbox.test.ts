@@ -499,6 +499,29 @@ describe('document publication recovery outbox', () => {
     )
   })
 
+  it('retains transferred Factory data through conflict and generation changes without freezing it', async () => {
+    const outbox = new DocumentPublicationOutbox({
+      fileId: 'file-transferred',
+      storage: {
+        load: async () => [],
+
+        put: async () => undefined,
+
+        delete: async () => undefined
+      }
+    })
+
+    await outbox.initialize()
+    const publication = createPublication('publication-transferred', 4)
+    const record = await outbox.appendFactoryPublication(publication)
+
+    expect(record.publication).toBe(publication)
+    await outbox.bindDocumentGeneration(1)
+    await outbox.retainConflict(publication.publicationId, 'rejected')
+    expect(Object.isFrozen(publication)).toBe(false)
+    expect(Object.isFrozen(publication.slices)).toBe(false)
+  })
+
   it('snapshots mutable publication input before retaining it', async () => {
     const storage: PublicationOutboxStorage = {
       load: vi.fn(async () => []),

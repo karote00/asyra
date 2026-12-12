@@ -72,18 +72,25 @@ const createRecord = (
   appendOrder: number,
   documentGeneration: number | null,
   retainFactoryPublication: boolean,
-  failureReason?: string
+  failureReason?: string,
+  recoveryDocument?: unknown
 ): PendingDocumentPublication =>
   Object.freeze({
     fileId,
     publicationId: publication.publicationId,
     appendOrder,
     documentGeneration,
+    // Factory transfers readonly evidence. Only the outbox envelope belongs to us.
     publication: retainFactoryPublication
       ? publication
       : snapshotPublication(publication),
     status: failureReason === undefined ? 'pending' : 'conflicted',
-    ...(failureReason === undefined ? {} : { failureReason })
+    ...(failureReason === undefined
+      ? {}
+      : { failureReason, preparationFailed: true }),
+    ...(recoveryDocument === undefined
+      ? {}
+      : { recoveryDocument: freezeValue(structuredClone(recoveryDocument)) })
   })
 
 const validateRetainedGeneration = (
@@ -399,7 +406,7 @@ export class DocumentPublicationOutbox {
       if (record.documentGeneration === null) {
         this.records.set(
           record.publicationId,
-          freezeValue({ ...record, documentGeneration })
+          Object.freeze({ ...record, documentGeneration })
         )
         this.unwritten.add(record.publicationId)
       } else {
@@ -438,11 +445,6 @@ export class DocumentPublicationOutbox {
   ): Promise<PendingDocumentPublication> {
     return this.schedule(async () => {
       this.requireInitialized()
-      if (retainFactoryPublication && !Object.isFrozen(publication)) {
-        throw new Error(
-          '[collaboration] Factory publication evidence must be immutable'
-        )
-      }
 
       const existing = this.records.get(publication.publicationId)
 
@@ -456,20 +458,15 @@ export class DocumentPublicationOutbox {
         return existing
       }
 
-      const record = freezeValue({
-        ...createRecord(
-          this.fileId,
-          publication,
-          this.nextAppendOrder++,
-          this.documentGeneration,
-          retainFactoryPublication,
-          failureReason
-        ),
-        ...(failureReason === undefined ? {} : { preparationFailed: true }),
-        ...(recoveryDocument === undefined
-          ? {}
-          : { recoveryDocument: structuredClone(recoveryDocument) })
-      })
+      const record = createRecord(
+        this.fileId,
+        publication,
+        this.nextAppendOrder++,
+        this.documentGeneration,
+        retainFactoryPublication,
+        failureReason,
+        recoveryDocument
+      )
 
       this.records.set(record.publicationId, record)
       this.unwritten.add(record.publicationId)
@@ -551,13 +548,15 @@ export class DocumentPublicationOutbox {
         return false
       }
 
-      const conflicted = freezeValue({
+      const conflicted = Object.freeze({
         ...existing,
         status: 'conflicted' as const,
         failureReason,
         ...(recoveryDocument === undefined
           ? {}
-          : { recoveryDocument: structuredClone(recoveryDocument) })
+          : {
+              recoveryDocument: freezeValue(structuredClone(recoveryDocument))
+            })
       })
 
       this.records.set(publicationId, conflicted)
@@ -662,7 +661,7 @@ export class DocumentPublicationOutbox {
 
             this.records.set(
               record.publicationId,
-              freezeValue({ ...record, appendOrder: this.nextAppendOrder++ })
+              Object.freeze({ ...record, appendOrder: this.nextAppendOrder++ })
             )
           }
 
@@ -706,7 +705,7 @@ export class DocumentPublicationOutbox {
           ...retained
         } = record
 
-        return freezeValue({
+        return Object.freeze({
           ...retained,
           publication,
           status: 'pending' as const
@@ -740,7 +739,10 @@ export class DocumentPublicationOutbox {
 
       this.records.set(
         record.publicationId,
-        freezeValue({ ...record, recoveryDocument: structuredClone(document) })
+        Object.freeze({
+          ...record,
+          recoveryDocument: freezeValue(structuredClone(document))
+        })
       )
       this.unwritten.add(record.publicationId)
       try {

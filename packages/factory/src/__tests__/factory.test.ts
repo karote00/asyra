@@ -524,8 +524,8 @@ describe('Factory', () => {
 
     expect(applied).toBe(true)
     expect(appliedEvents).toEqual([event])
-    expect(appliedEvents[0]).not.toBe(event)
-    expect((appliedEvents[0] as { payload: unknown }).payload).not.toBe(
+    expect(appliedEvents[0]).toBe(event)
+    expect((appliedEvents[0] as { payload: unknown }).payload).toBe(
       (event as unknown as { payload: unknown }).payload
     )
   })
@@ -802,7 +802,7 @@ describe('Factory', () => {
     dispose()
   })
 
-  it('delivers each committed journal snapshot once and in order to every observer', () => {
+  it('delivers each committed journal change once and in order to every observer', () => {
     factory.registerSharedDataChannel(
       SharedDataChannelNames.SCENE_TREE,
       factory.createLocalSharedDataChannel()
@@ -815,6 +815,7 @@ describe('Factory', () => {
       after: number
       evidence: { sequence: number }
     }
+    const submitted: OrderedChange[] = []
     const firstObserverChanges: OrderedChange[] = []
     const secondObserverChanges: OrderedChange[] = []
     const disposeFirst = factory.observeSharedDataChannel<OrderedChange>(
@@ -844,8 +845,7 @@ describe('Factory', () => {
         payload,
         options: { shared: SharedDataChannelNames.SCENE_TREE }
       })
-      payload.after = 100 + sequence
-      payload.evidence.sequence = 100 + sequence
+      submitted.push(payload)
     })
 
     expect(firstObserverChanges).toEqual([])
@@ -865,6 +865,10 @@ describe('Factory', () => {
 
     expect(firstObserverChanges).toEqual(expectedChanges)
     expect(secondObserverChanges).toEqual(expectedChanges)
+    submitted.forEach((change, index) => {
+      expect(firstObserverChanges[index]).toBe(change)
+      expect(secondObserverChanges[index]).toBe(change)
+    })
 
     factory.startTransaction()
     factory.updateTransaction({

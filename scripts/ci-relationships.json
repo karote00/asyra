@@ -253,7 +253,10 @@
         "docs/ai/tools/developer-agent/baselines/*.bundle.json",
         "scripts/developer-agent-bundle.mjs"
       ],
-      "tests": ["scripts/__tests__/developer-agent-bundle.test.mjs"],
+      "tests": [
+        "scripts/__tests__/developer-agent-bundle.test.mjs",
+        "scripts/__tests__/developer-agent-practices.test.mjs"
+      ],
       "requiresFrameworkDeclarations": false
     },
     "plans": {
@@ -645,6 +648,7 @@
     "scripts/__tests__/deps-validate.test.mjs",
     "scripts/__tests__/dependency-consumers.test.mjs",
     "scripts/__tests__/developer-agent-bundle.test.mjs",
+    "scripts/__tests__/developer-agent-practices.test.mjs",
     "scripts/__tests__/display-name-separators.test.mjs",
     "scripts/__tests__/framework-release-artifacts.test.mjs",
     "scripts/__tests__/release-sdk.test.mjs",

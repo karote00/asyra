@@ -2081,7 +2081,14 @@ export class ThreeEngine implements RenderEngine {
       }
     }
 
-    return hits.sort((a, b) => a.distance - b.distance)
+    // The spatial index may enumerate tied candidates in a different order
+    // after compaction. Hierarchy sync already records their submission order.
+    return hits.sort(
+      (a, b) =>
+        a.distance - b.distance ||
+        (this.screenOrder.get(this.owned(a.object).visual) as number) -
+          (this.screenOrder.get(this.owned(b.object).visual) as number)
+    )
   }
 
   private paint(paint: RenderEnginePaint): {

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 710,
+  "revision": 711,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -1589,7 +1589,7 @@
         "details": [
           "detail-values-final2.log: 5 passed; detail-event-consumers.log: 37 passed; detail-history-consumers.log: 20 passed.",
           "detail-final-factory-tests.log: 6 passed; detail-scene-green.log and detail-projection-consumer.log: 19 passed.",
-          "Evidence directory: /Users/asa/Desktop/workspace/asra/tmp/bim-drag-session/. This criterion excludes unresolved spatial admission and the Core context snapshot."
+          "Evidence directory: tmp/bim-drag-session/. This criterion excludes unresolved spatial admission and the Core context snapshot."
         ],
         "at": "2026-12-11T05:06:23.545Z"
       },
