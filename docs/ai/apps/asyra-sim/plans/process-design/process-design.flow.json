@@ -1,0 +1,521 @@
+{
+  "schemaVersion": 1,
+  "projectId": "asyra",
+  "flowId": "sim-process-design",
+  "revision": 5,
+  "definition": {
+    "title": "Patterned process design",
+    "purpose": "Resolve a mask and exposure to measured wafer openings and explain achievable conditions.",
+    "nodes": [
+      {
+        "id": "image",
+        "title": "Image and resist",
+        "objective": "Validate physical dimensions and two static sources. Rasterize the aperture union, form the intensity and integrate the fixed absorption column. Reject invalid polygons, heads and unsupported resolution before solving.",
+        "owner": "Sim pattern optics",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "geometry",
+            "title": "samples separated, circular, notched and overlapping apertures with strict admission",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-image.test.ts\",\"title\":\"samples separated, circular, notched and overlapping apertures with strict admission\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "optics",
+            "title": "checks the separable image against a direct convolution and two-beam limits",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-image.test.ts\",\"title\":\"checks the separable image against a direct convolution and two-beam limits\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "convergence",
+            "title": "refines the mask contour, depth integration and time partition independently",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-image.test.ts\",\"title\":\"refines the mask contour, depth integration and time partition independently\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "contour",
+            "title": "converges to a developed edge from independent continuous illumination and depth integration",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-image.test.ts\",\"title\":\"converges to a developed edge from independent continuous illumination and depth integration\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/pattern/mask.ts",
+          "apps/asyra-sim/src/analysis/pattern/image.ts",
+          "apps/asyra-sim/src/analysis/lithography/optics.ts",
+          "apps/asyra-sim/src/analysis/lithography/model.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Image and resist",
+            "instructions": "Use the registered Vitest cases on the current source through the Sim workspace.",
+            "criterionIds": [
+              "geometry",
+              "optics",
+              "convergence",
+              "contour"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/pattern/mask.ts",
+              "apps/asyra-sim/src/analysis/pattern/image.ts",
+              "apps/asyra-sim/src/analysis/lithography/optics.ts",
+              "apps/asyra-sim/src/analysis/lithography/model.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "transfer",
+        "title": "Develop and etch",
+        "objective": "Transfer only developer-cleared columns. Preserve every opening. Compute sample distances and apply the measured wafer field and oxide law. Derive die extrema and probe widths without displaying unbounded widths.",
+        "owner": "Sim patterned material",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "image"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "distance",
+            "title": "matches exposed square distances through corners, separated fronts and complete blockage",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-transfer.test.ts\",\"title\":\"matches exposed square distances through corners, separated fronts and complete blockage\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "material",
+            "title": "checks residual film, isotropic merging, clipping and held-out wafer measurements",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-transfer.test.ts\",\"title\":\"checks residual film, isotropic merging, clipping and held-out wafer measurements\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/pattern/material.ts",
+          "apps/asyra-sim/src/analysis/wafer/process.ts",
+          "apps/asyra-sim/src/analysis/wafer/measurement-map.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Develop and etch",
+            "instructions": "Use the registered Vitest cases on the current source through the Sim workspace.",
+            "criterionIds": [
+              "distance",
+              "material"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/pattern/material.ts",
+              "apps/asyra-sim/src/analysis/wafer/process.ts",
+              "apps/asyra-sim/src/analysis/wafer/measurement-map.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "search",
+        "title": "Bounded search",
+        "objective": "Validate the search domain and enumerate a bounded Cartesian product. Retain only summaries. Compare both rate bounds, separate infeasibility from incomplete search and resolve ties by input order.",
+        "owner": "Sim study execution",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "transfer"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "exhaustive",
+            "title": "matches independent exhaustive widths and rankings with rate uncertainty",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-search.test.ts\",\"title\":\"matches independent exhaustive widths and rankings with rate uncertainty\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "reuse",
+            "title": "owns each intermediate once and retains completed trials on cancellation",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-search.test.ts\",\"title\":\"owns each intermediate once and retains completed trials on cancellation\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "bounds",
+            "title": "rejects unsupported domains and distinguishes no solution from a deadline",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-search.test.ts\",\"title\":\"rejects unsupported domains and distinguishes no solution from a deadline\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "linked",
+            "title": "preserves the mask, development front and oxide at every stage boundary",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-sample.test.ts\",\"title\":\"preserves the mask, development front and oxide at every stage boundary\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "sensitivity",
+            "kind": "automated",
+            "title": "identifies a unique feasible trial in 1000 combinations and its sampled sensitivity",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-window.test.ts\",\"title\":\"identifies a unique feasible trial in 1000 combinations and its sampled sensitivity\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/pattern/study.ts",
+          "apps/asyra-sim/src/analysis/pattern/search.ts",
+          "apps/asyra-sim/src/analysis/pattern/sample.ts",
+          "apps/asyra-sim/src/analysis/pattern/reuse.ts",
+          "apps/asyra-sim/src/analysis/pattern/sensitivity.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Bounded search",
+            "instructions": "Use the registered Vitest cases on the current source through the Sim workspace.",
+            "criterionIds": [
+              "exhaustive",
+              "reuse",
+              "bounds",
+              "linked",
+              "sensitivity"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/pattern/study.ts",
+              "apps/asyra-sim/src/analysis/pattern/search.ts",
+              "apps/asyra-sim/src/analysis/pattern/sample.ts",
+              "apps/asyra-sim/src/analysis/pattern/reuse.ts",
+              "apps/asyra-sim/src/analysis/pattern/sensitivity.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "worker",
+        "title": "Browser execution",
+        "objective": "Run a fixed 1000-trial study, measure buffers and result bytes. Cancel cooperatively and retire on failure. Refuse conflicting executions and late replies.",
+        "owner": "Sim study Worker",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "search"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "budget",
+            "title": "measures the full study in a browser and verifies cancellation and restart",
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-worker.browser.spec.ts\",\"title\":\"measures the full study in a browser and verifies cancellation and restart\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/analysis/pattern/runner.ts",
+          "apps/asyra-sim/src/analysis/pattern/study.worker.ts",
+          "apps/asyra-sim/src/analysis/process-worker.ts"
+        ],
+        "actions": [
+          {
+            "id": "verify",
+            "kind": "external",
+            "label": "Verify Browser execution",
+            "instructions": "Use the registered Playwright cases on the current source through the Sim workspace.",
+            "criterionIds": [
+              "budget"
+            ],
+            "inputs": [
+              "apps/asyra-sim/src/analysis/pattern/runner.ts",
+              "apps/asyra-sim/src/analysis/pattern/study.worker.ts",
+              "apps/asyra-sim/src/analysis/process-worker.ts",
+              "apps/asyra-sim/src/analysis/pattern/study.ts",
+              "apps/asyra-sim/src/analysis/pattern/search.ts",
+              "apps/asyra-sim/src/analysis/pattern/sample.ts",
+              "apps/asyra-sim/src/analysis/pattern/reuse.ts",
+              "apps/asyra-sim/src/analysis/pattern/sensitivity.ts"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "studio",
+        "title": "Author and inspect",
+        "owner": "Sim workbench",
+        "objective": "After PR 417, edit masks and equipment through public Framework transactions. Run, replay and inspect the linked materials without solving on camera changes. Verify rollback and durable history.",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "worker"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "After PR 417, edit masks and equipment through public Framework transactions. Run, replay and inspect the linked materials without solving on camera changes. Verify rollback and durable history.",
+            "kind": "manual"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/ui"
+        ],
+        "actions": []
+      },
+      {
+        "id": "usability",
+        "title": "Review the process journey",
+        "owner": "Sim workbench",
+        "objective": "Check desktop and compact first use, stage meaning, stable controls and readouts, keyboard access, themes, no-solution guidance and return from comparison. Preserve all original routes.",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "sim-process-design",
+            "nodeId": "studio"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "review",
+            "title": "Check desktop and compact first use, stage meaning, stable controls and readouts, keyboard access, themes, no-solution guidance and return from comparison. Preserve all original routes.",
+            "kind": "manual"
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-sim/specs/process-design.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-sim/src/ui"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": [
+      {
+        "id": "product",
+        "kind": "manual",
+        "title": "User accepts the integrated design, search and project recovery journey after linked evidence and CI review."
+      }
+    ]
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "image",
+        "criterionId": "geometry",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "b13918e73d762b068b6dfc3fc6c46114ca9492a74dd71beeeaadadee03d3823d",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.484Z"
+      },
+      {
+        "nodeId": "image",
+        "criterionId": "optics",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "0c261cf36756ea283e5ab6f777dbaa70f54568d7a1989aafa6d0825fa9f040fb",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      },
+      {
+        "nodeId": "image",
+        "criterionId": "convergence",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "abda6f9da0c9588b2666c8fdbc11fbd9dd1a3c7f5598b4c6e7cb262792b78450",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      },
+      {
+        "nodeId": "image",
+        "criterionId": "contour",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5e703156c772cfc6d0c57e0ee01209696716e98c9c76408934d09fde646cd48d",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "ec9b10383e1613c49cdbed737135942e48740877df0b88a0ed8578166b09e118",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      },
+      {
+        "nodeId": "transfer",
+        "criterionId": "distance",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b76b7625c8d34321494b48b034419c1a7628f61b6753d374b6c58b4f82fa7f86",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "5a6ac7d28bf5fc6a6ba0457cf46734a6429e5ac76543830e272458da0dea4b63",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      },
+      {
+        "nodeId": "transfer",
+        "criterionId": "material",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b76b7625c8d34321494b48b034419c1a7628f61b6753d374b6c58b4f82fa7f86",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "44c2a41ee20b33bf9a3234957b837f0c8af37a7a39fc8f99011d8f85701dc0cf",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "exhaustive",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "76f0389460e625c750d9073cfe536c33181219480ca621a6c7f1d31bddb23770",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "reuse",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "473369b4c349a5ea57f13d2b05c2bf73cea805c720a10c1f3ab8b835170c846a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "bounds",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "cf8df3210e3b03463377d225a1782352878e7e135ba3f165b85193a063a05505",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "linked",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "f650489821d72d528650315805dd49c91270b3718f0b863fdc9416ecf5a5f47c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      },
+      {
+        "nodeId": "worker",
+        "criterionId": "budget",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "3153c6ddba02ee5cf97bb3d9f4cf442b517ce6da900ef8429b1327395676633f",
+        "actor": "playwright",
+        "executionId": "db25d1f9-a8d6-4aa1-9e7b-96cb406bfa7b",
+        "caseId": "ae87fa47c2b943fa2208b0879cb7ad0214f3fb06ecc5e9b2a590308929b23a35",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:48.896Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "sensitivity",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "8700b17c987d520f0a8609a51e7bdef06988daf123611e8b05b92cdae055e613",
+        "actor": "vitest",
+        "executionId": "25075f81-79e6-4d2e-9e35-1a713a14abcf",
+        "caseId": "c34a190e4a206c768705633a0e0de08b67da0aac49b67e63ab57530984d9773a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T08:24:33.485Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}

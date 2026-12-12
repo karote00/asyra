@@ -49,6 +49,10 @@
      inspection and a single-line handoff to the wafer. The process flow tracks
      numerical and browser evidence. User product acceptance remains open.
 
+3. [Patterned process design and search](plans/process-design/plan.md)
+   - Numerical chain and bounded search first. Integrate the studio after the
+     3D Preset work in PR #417 lands. Product review remains open.
+
 ## Completed Work
 
 - [M5 controlled-pilot candidate delivery](plans/completed/m5-controlled-pilot.md)
