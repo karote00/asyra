@@ -7,7 +7,7 @@ Start from the [fixed-stance acceptance record](plans/completed/fixed-stance-har
 and the current greenhouse. The [arm study](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md)
 retains the component design, chronological experiments and single-fruit evidence.
 
-The [stationary run](plans/continuous-harvest/plan.md) is a regression baseline.
+The [stationary run](plans/completed/continuous-harvest/plan.md) is a regression baseline.
 The [zone harvest review](plans/moving-harvest/plan.md) covers walking between
 zones, harvesting at rest, cycle time, crop-specific placement checks and
 recovery of dropped produce within arm reach.
@@ -45,6 +45,8 @@ to those studies. Use their methods only after checking them against the
 numbers do not determine the next product task.
 
 ## Completed
+
+- [Stationary continuous harvest](plans/completed/continuous-harvest/plan.md) - DONE 2026-12-12. Three distinct deposits and a stop when the verified single-layer routes are exhausted. Zone harvest remains open.
 
 - [Fixed-stance approach and coordinated single-fruit harvest](plans/completed/fixed-stance-harvest/plan.md) - recorded 2026-12-12 for PRs #386, #396 and #418. The commissioned pair deposits one planted tomato. The obstructed case remains a required rejection.
 

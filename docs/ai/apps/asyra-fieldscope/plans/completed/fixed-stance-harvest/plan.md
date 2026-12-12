@@ -33,4 +33,4 @@ multi-fruit operation or physical controller acceptance is implied.
 Exit criteria: A real planted source can be supported, severed, retained and
 deposited with both wrist tools still mounted. Independent obstructed, recovery,
 bend and release cases retain passing evidence. Future changes must evaluate
-the current contract again. See the [next proposal](../../continuous-harvest/plan.md).
+the current contract again. See the [next proposal](../continuous-harvest/plan.md).
