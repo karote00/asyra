@@ -2,11 +2,63 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "continuous-harvest",
-  "revision": 1,
+  "revision": 27,
   "definition": {
     "title": "Continuous harvest at one station",
     "purpose": "Verify one operator start through three distinct deposited Yu-Nu tomatoes on the installed stationary harvester.",
     "nodes": [
+      {
+        "id": "basket",
+        "title": "Check landing and roll containment",
+        "objective": "Bound the swept retained crop against the mounted tray, lip and actual settled fruit. No stacking. Return an admissible landing or a refusal without changing the load.",
+        "owner": "FieldScope tray geometry",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "arm-bench",
+            "nodeId": "bench"
+          },
+          {
+            "flowId": "whole-robot",
+            "nodeId": "operation"
+          },
+          {
+            "flowId": "whole-robot",
+            "nodeId": "planted-harvest"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "last-gap",
+            "title": "Reserve the last supported landing in a nearly full basket without displacing fruit",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-basket.test.ts\",\"title\":\"Reserve the last supported landing in a nearly full basket without displacing fruit\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "overflow",
+            "title": "Reject rim escape and occupied rolling paths even when the release point is clear",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-basket.test.ts\",\"title\":\"Reject rim escape and occupied rolling paths even when the release point is clear\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#continuous-harvest-acceptance"
+        ],
+        "implementationRefs": [
+          "src/domain/harvester-session.ts",
+          "src/engine/harvester-field.ts",
+          "src/engine/harvester-clearance.ts",
+          "src/domain/harvest-basket.ts"
+        ],
+        "actions": []
+      },
       {
         "id": "station",
         "title": "Prove one fixed station",
@@ -26,41 +78,59 @@
           {
             "flowId": "whole-robot",
             "nodeId": "planted-harvest"
+          },
+          {
+            "flowId": "continuous-harvest",
+            "nodeId": "basket"
           }
         ],
         "criteria": [
           {
             "id": "assembly",
             "title": "Admit the in-bay four-leg, four-arm assembly with mounted tools and reject incompatible research layouts",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-station.test.ts\",\"title\":\"Admit the in-bay four-leg, four-arm assembly with mounted tools and reject incompatible research layouts\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "ordered-triple",
             "title": "Witness three complete paths from one legal stance with consecutive terminal poses and prior deposits",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-station.test.ts\",\"title\":\"Witness three complete paths from one legal stance with consecutive terminal poses and prior deposits\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "limits",
             "title": "Distinguish actual obstruction, insufficient candidates and bounded search exhaustion",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-station.test.ts\",\"title\":\"Distinguish actual obstruction, insufficient candidates and bounded search exhaustion\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           }
         ],
         "specRefs": [
-          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
-          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#1-prove-one-fixed-station"
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#continuous-harvest-acceptance"
         ],
         "implementationRefs": [
           "src/engine/harvester-field.ts",
           "src/engine/harvester-rig.ts",
           "src/engine/harvester-clearance.ts",
-          "design/arm-study/arm.glb"
+          "design/arm-study/arm.glb",
+          "src/engine/harvest-station.ts",
+          "src/engine/harvest-corridors.ts",
+          "src/engine/harvest-cycle.ts"
         ],
         "actions": []
       },
       {
         "id": "inventory",
         "title": "Retain fruit and basket state",
-        "objective": "Consume the admitted source identities. Retain each plant remnant and carried or deposited fruit in one session. Publish matching geometry and occupancy to the next selection.",
+        "objective": "Consume the admitted source identities. Retain each plant remnant and carried or deposited fruit in one session. Publish matching geometry and occupancy to the next selection. Reserve the swept release and rolling space against actual contents before cutting. Require stable liner support. On loss of space, stop and retain any held load.",
         "owner": "Harvester session and greenhouse projection",
         "required": true,
         "applicable": true,
@@ -74,27 +144,49 @@
           {
             "id": "ownership",
             "title": "Keep one disposition per source through switching, cancellation and repeated completion events",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-inventory.test.ts\",\"title\":\"Keep one disposition per source through switching, cancellation and repeated completion events\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "settled",
             "title": "Count only stable released fruit and exclude held, dropped or unaccounted fruit",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-inventory.test.ts\",\"title\":\"Count only stable released fruit and exclude held, dropped or unaccounted fruit\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "occupancy",
             "title": "Keep prior deposits visible, non-intersecting and present in clearance queries",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-inventory.test.ts\",\"title\":\"Keep prior deposits visible, non-intersecting and present in clearance queries\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "capacity",
+            "title": "Refuse a cut without space and retain the held load if occupancy changes",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-inventory.test.ts\",\"title\":\"Refuse a cut without space and retain the held load if occupancy changes\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           }
         ],
         "specRefs": [
-          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
-          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#2-retain-fruit-and-basket-state"
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#continuous-harvest-acceptance"
         ],
         "implementationRefs": [
           "src/domain/harvester-session.ts",
           "src/runtime/bootstrap.ts",
-          "src/engine/harvester-field.ts"
+          "src/engine/harvester-field.ts",
+          "src/engine/harvest-inventory.ts",
+          "src/domain/harvest-basket.ts"
         ],
         "actions": []
       },
@@ -115,27 +207,40 @@
           {
             "id": "order",
             "title": "Choose distinct eligible ripe sources deterministically without reselecting detached fruit",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-selection.test.ts\",\"title\":\"Choose distinct eligible ripe sources deterministically without reselecting detached fruit\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "recover",
             "title": "Recover the same fruit first, then explain and defer an exhausted target before choosing another",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-selection.test.ts\",\"title\":\"Recover the same fruit first, then explain and defer an exhausted target before choosing another\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "terminate",
             "title": "End no-ripe, all-blocked and incomplete searches without loops or stale motion",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-selection.test.ts\",\"title\":\"End no-ripe, all-blocked and incomplete searches without loops or stale motion\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           }
         ],
         "specRefs": [
-          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
-          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#3-select-and-recover-automatically"
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#continuous-harvest-acceptance"
         ],
         "implementationRefs": [
           "src/engine/harvester-field.ts",
           "src/engine/harvester-clearance.ts",
-          "src/runtime/bootstrap.ts"
+          "src/runtime/bootstrap.ts",
+          "src/engine/harvest-selection.ts",
+          "src/engine/harvest-motion.ts"
         ],
         "actions": []
       },
@@ -156,27 +261,41 @@
           {
             "id": "continuity",
             "title": "Start each pick at the live pose with attached tools and no forced return between picks",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-motion.test.ts\",\"title\":\"Start each pick at the live pose with attached tools and no forced return between picks\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "clearance",
             "title": "Check all mounted parts, planting and occupied basket throughout motion and recheck changed neighbours",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-motion.test.ts\",\"title\":\"Check all mounted parts, planting and occupied basket throughout motion and recheck changed neighbours\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "support",
             "title": "Require support before cutting and preserve the current load on an obstructed transfer",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-motion.test.ts\",\"title\":\"Require support before cutting and preserve the current load on an obstructed transfer\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
           }
         ],
         "specRefs": [
-          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
-          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#4-continue-from-the-actual-pose"
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#continuous-harvest-acceptance"
         ],
         "implementationRefs": [
           "src/engine/harvester-rehearsal.ts",
           "src/engine/harvester-clearance.ts",
-          "src/domain/harvester-session.ts"
+          "src/domain/harvester-session.ts",
+          "src/engine/harvest-motion.ts",
+          "src/engine/harvest-cycle.ts",
+          "src/runtime/continuous-harvest.ts"
         ],
         "actions": []
       },
@@ -197,26 +316,40 @@
           {
             "id": "progress",
             "title": "Show live targets, checks, reasons and stable counts on desktop and narrow screens",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/continuous-harvest.spec.ts\",\"title\":\"Show live targets, checks, reasons and stable counts on desktop and narrow screens\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "pause",
             "title": "Hold the detached fruit during pause and revalidate before continuing",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/continuous-harvest.spec.ts\",\"title\":\"Hold the detached fruit during pause and revalidate before continuing\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+            }
           },
           {
             "id": "cancel",
             "title": "Reject late work after stop or scene changes and retain agreed inventory and camera behavior",
-            "kind": "automated"
+            "kind": "automated",
+            "selector": {
+              "producer": "playwright",
+              "identity": "{\"file\":\"e2e/continuous-harvest.spec.ts\",\"title\":\"Reject late work after stop or scene changes and retain agreed inventory and camera behavior\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+            }
           }
         ],
         "specRefs": [
-          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
-          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#5-give-the-operator-control"
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#continuous-harvest-acceptance"
         ],
         "implementationRefs": [
           "src/ui/harvester.tsx",
-          "src/runtime/bootstrap.ts"
+          "src/runtime/bootstrap.ts",
+          "src/runtime/continuous-harvest.ts",
+          "src/ui/continuous-harvest.tsx",
+          "src/ui/continuous-harvest.css"
         ],
         "actions": []
       }
@@ -225,17 +358,308 @@
       {
         "id": "three-fruit-run",
         "title": "Complete a single uninterrupted UI run from zero to three visible deposits with matching plant removals and no manual resets",
-        "kind": "automated"
+        "kind": "automated",
+        "selector": {
+          "producer": "playwright",
+          "identity": "{\"file\":\"e2e/continuous-harvest.spec.ts\",\"title\":\"Complete a single uninterrupted UI run from zero to three visible deposits with matching plant removals and no manual resets\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+        }
       },
       {
         "id": "interrupted-run",
         "title": "Recover or defer a blocked source, pause under load, resume and report a truthful partial result when no route remains",
-        "kind": "automated"
+        "kind": "automated",
+        "selector": {
+          "producer": "playwright",
+          "identity": "{\"file\":\"e2e/continuous-harvest.spec.ts\",\"title\":\"Recover or defer a blocked source, pause under load, resume and report a truthful partial result when no route remains\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+        }
+      },
+      {
+        "id": "full-basket",
+        "title": "Request a basket change before an unsafe cut and keep all existing fruit contained",
+        "kind": "automated",
+        "selector": {
+          "producer": "playwright",
+          "identity": "{\"file\":\"e2e/continuous-harvest.spec.ts\",\"title\":\"Request a basket change before an unsafe cut and keep all existing fruit contained\",\"project\":\"\",\"config\":\"playwright.arm.config.ts\",\"cwd\":\".\"}"
+        }
       }
     ]
   },
   "current": {
-    "observations": [],
+    "observations": [
+      {
+        "nodeId": "basket",
+        "criterionId": "last-gap",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "2016e6e94b1aec806e05074556ad5053e703550a769e8c136b434d4f5abc01f3",
+        "actor": "vitest",
+        "executionId": "b549c954-5bde-4b5c-a9fe-b9542ab62768",
+        "caseId": "5d7991086e028ee2fa8665b6c866025cf5b5a0c136ceefb568d9e690f56cc37b",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:38:41.834Z"
+      },
+      {
+        "nodeId": "basket",
+        "criterionId": "overflow",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "2016e6e94b1aec806e05074556ad5053e703550a769e8c136b434d4f5abc01f3",
+        "actor": "vitest",
+        "executionId": "b549c954-5bde-4b5c-a9fe-b9542ab62768",
+        "caseId": "3fa5967d224d1e9a216e18ca9a924d8a817a5168fa34d7e05b96a681b5b4e145",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:38:41.834Z"
+      },
+      {
+        "nodeId": "station",
+        "criterionId": "assembly",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a1c4cb6376438b489e705f622849eebcca62805373d1d5c04e594fdf0b176895",
+        "actor": "vitest",
+        "executionId": "034f9f24-0e4d-475f-98f3-5f5eea55b345",
+        "caseId": "220ad2730f249eb5a7d7e466dc2adc2e74acf3894bfed4835fcec16140438a6f",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:45.474Z"
+      },
+      {
+        "nodeId": "station",
+        "criterionId": "ordered-triple",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a1c4cb6376438b489e705f622849eebcca62805373d1d5c04e594fdf0b176895",
+        "actor": "vitest",
+        "executionId": "034f9f24-0e4d-475f-98f3-5f5eea55b345",
+        "caseId": "a679636be35dcabb74850bd82cd774da53aa47f643eac7ecdcace3c0be2cca84",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:45.474Z"
+      },
+      {
+        "nodeId": "station",
+        "criterionId": "limits",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a1c4cb6376438b489e705f622849eebcca62805373d1d5c04e594fdf0b176895",
+        "actor": "vitest",
+        "executionId": "034f9f24-0e4d-475f-98f3-5f5eea55b345",
+        "caseId": "975b88e0662e9db20af444c04014ee8bfc66834e1fe1d3129f1639736b3764c6",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:45.474Z"
+      },
+      {
+        "nodeId": "inventory",
+        "criterionId": "ownership",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5773e2311073524ae0a64b3b1a676df03903fc8b0827d89a2f529b874c60e57f",
+        "actor": "vitest",
+        "executionId": "7104ab0a-f716-4d8a-8d63-31816653a579",
+        "caseId": "39de636ec801d4dbebcda0641fc9b21bdffeb86dff278998d9741ef0cd695c25",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:47.918Z"
+      },
+      {
+        "nodeId": "inventory",
+        "criterionId": "settled",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5773e2311073524ae0a64b3b1a676df03903fc8b0827d89a2f529b874c60e57f",
+        "actor": "vitest",
+        "executionId": "7104ab0a-f716-4d8a-8d63-31816653a579",
+        "caseId": "d2280e6c30f7468340cd73acc5dbda96c8c17b88ff33618cea49038478705560",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:47.918Z"
+      },
+      {
+        "nodeId": "inventory",
+        "criterionId": "occupancy",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5773e2311073524ae0a64b3b1a676df03903fc8b0827d89a2f529b874c60e57f",
+        "actor": "vitest",
+        "executionId": "7104ab0a-f716-4d8a-8d63-31816653a579",
+        "caseId": "c613b78909e96c58f3bbceb53989906a63def18cdfa1f720576e3ccdcfe1507c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:47.918Z"
+      },
+      {
+        "nodeId": "inventory",
+        "criterionId": "capacity",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5773e2311073524ae0a64b3b1a676df03903fc8b0827d89a2f529b874c60e57f",
+        "actor": "vitest",
+        "executionId": "7104ab0a-f716-4d8a-8d63-31816653a579",
+        "caseId": "edc5c03146065af750777d83992ce9f6d8d6da2a7b5ff8970386c549032cb51c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:47.918Z"
+      },
+      {
+        "nodeId": "selection",
+        "criterionId": "order",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ff7a46ebf29b506fbaf778ea6ba3f97421ade4ea4241febde775c533243f3b71",
+        "actor": "vitest",
+        "executionId": "7c456991-8b1a-458c-bcf9-32896e78ba43",
+        "caseId": "3b5b9cfa099c63cf78462af268171b3b22c2b076359d4cf45de75131a999c19c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:50.444Z"
+      },
+      {
+        "nodeId": "selection",
+        "criterionId": "recover",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ff7a46ebf29b506fbaf778ea6ba3f97421ade4ea4241febde775c533243f3b71",
+        "actor": "vitest",
+        "executionId": "7c456991-8b1a-458c-bcf9-32896e78ba43",
+        "caseId": "ab23b460418d57beff00dd4c69caa5f66034313daa79823d895afb76a7397f1c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:50.444Z"
+      },
+      {
+        "nodeId": "selection",
+        "criterionId": "terminate",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ff7a46ebf29b506fbaf778ea6ba3f97421ade4ea4241febde775c533243f3b71",
+        "actor": "vitest",
+        "executionId": "7c456991-8b1a-458c-bcf9-32896e78ba43",
+        "caseId": "016ac9e4a94606000ae2f10f0a9e0a7b0831dc7cff16bc71eb671cc50e44aab9",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:39:50.444Z"
+      },
+      {
+        "nodeId": "motion",
+        "criterionId": "continuity",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f5d8d5933f4d3257add91ba2d58bba70aae793178fd218c79fb138b86f97f9dc",
+        "actor": "vitest",
+        "executionId": "c0847b7a-f430-45e6-a7fc-2de926b8a113",
+        "caseId": "12045332989639c6113a6aad870dfa7d15d551be3f090297d47e936b42e2420d",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:40:10.667Z"
+      },
+      {
+        "nodeId": "motion",
+        "criterionId": "clearance",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f5d8d5933f4d3257add91ba2d58bba70aae793178fd218c79fb138b86f97f9dc",
+        "actor": "vitest",
+        "executionId": "c0847b7a-f430-45e6-a7fc-2de926b8a113",
+        "caseId": "4d68f36e583d040addd3e9534a56a8653c93d767e51374f72128b46ed25da937",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:40:10.667Z"
+      },
+      {
+        "nodeId": "motion",
+        "criterionId": "support",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f5d8d5933f4d3257add91ba2d58bba70aae793178fd218c79fb138b86f97f9dc",
+        "actor": "vitest",
+        "executionId": "c0847b7a-f430-45e6-a7fc-2de926b8a113",
+        "caseId": "f13d0fb1981042cf2d446d58a2afb841a9baf7c226726588fc1c447c4418f9a0",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:40:10.667Z"
+      },
+      {
+        "nodeId": "operator",
+        "criterionId": "progress",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "322e889a7245f9bbe24c2e8932bca3f47d88a1f827fbe1a5bf6d38ca0faa03c8",
+        "actor": "playwright",
+        "executionId": "95afd7ad-2139-4599-9922-d28c71c0d4e6",
+        "caseId": "1df8c476719063fd1d76ed826f1734ec48846738f393f70c2abf88fbe6d7b19a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:40:58.884Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "full-basket",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "e28aea5bec53dea4bac67e70e6ed3b64e3de4ac4655eb3ee01a151ca89778811",
+        "actor": "playwright",
+        "executionId": "d390a787-2575-4f08-9b28-c373aa945096",
+        "caseId": "b1497acca0e5f0f8d01666e36f400f55aa95dea5bcb6438ae50c1cf3637475e9",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:44:06.120Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "three-fruit-run",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "e28aea5bec53dea4bac67e70e6ed3b64e3de4ac4655eb3ee01a151ca89778811",
+        "actor": "playwright",
+        "executionId": "d390a787-2575-4f08-9b28-c373aa945096",
+        "caseId": "ea2ccdcf00e5e07bdb66b51f7ee2bca04eac6c4d3fe423a10d497c7d022e37e5",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:44:06.120Z"
+      },
+      {
+        "nodeId": "operator",
+        "criterionId": "pause",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "322e889a7245f9bbe24c2e8932bca3f47d88a1f827fbe1a5bf6d38ca0faa03c8",
+        "actor": "playwright",
+        "executionId": "95afd7ad-2139-4599-9922-d28c71c0d4e6",
+        "caseId": "405451a249559f53187f7a34fe2c062b9841e9e7ee69d0e9f4c8fd7f96d3259c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:40:58.884Z"
+      },
+      {
+        "nodeId": "operator",
+        "criterionId": "cancel",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "322e889a7245f9bbe24c2e8932bca3f47d88a1f827fbe1a5bf6d38ca0faa03c8",
+        "actor": "playwright",
+        "executionId": "95afd7ad-2139-4599-9922-d28c71c0d4e6",
+        "caseId": "0c142eae4fbf6076a21cf37c24617257f0eb10158ae0ba0758bdfc562f931423",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:40:58.884Z"
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "interrupted-run",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "e28aea5bec53dea4bac67e70e6ed3b64e3de4ac4655eb3ee01a151ca89778811",
+        "actor": "playwright",
+        "executionId": "d390a787-2575-4f08-9b28-c373aa945096",
+        "caseId": "640a9eb255354c16e98eff218f1a02b0643a470f0b8e8f471f31eacfde35edf7",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T09:44:06.120Z"
+      }
+    ],
     "notes": [],
     "progress": [],
     "sources": [],

@@ -32,9 +32,14 @@ import {
   type ArmJoint,
   type Session
 } from '../domain/harvester-session'
-import type { PreparedScene } from '../render-app/site-geometry'
+import type { BasketItem } from '../domain/harvest-basket'
+import type { PreparedScene, SceneFruit } from '../render-app/site-geometry'
 import type { SpatialShape } from './spatial-contract'
-import { sourcePedicel, type HarvestStation } from './harvester-field'
+import {
+  removedTriangles,
+  sourcePedicel,
+  type HarvestStation
+} from './harvester-field'
 import { pedicelTravel, type PedicelBend } from '../domain/harvester-pedicel'
 import type { assembleHarvester } from './harvester-rig'
 
@@ -261,7 +266,8 @@ interface LeafPose {
 function obstacleIndex(
   scene: PreparedScene,
   station: HarvestStation,
-  activeLeaf: () => LeafPose | undefined
+  activeLeaf: () => LeafPose | undefined,
+  harvested: readonly SceneFruit[]
 ) {
   const tube = station.selected && sourcePedicel(station.selected)
   const toPlant = new T.Matrix4().makeRotationY(
@@ -273,6 +279,7 @@ function obstacleIndex(
     inverse: T.Matrix4
     shape: Triangles
     root: Node
+    removed?: Set<number>
     labels?: Map<number, Contact>
     layer: string
     source: string
@@ -386,7 +393,11 @@ function obstacleIndex(
         continue
       }
 
+      const removed =
+        instance && removedTriangles(item.id, instance.position, harvested)
+
       placements.push({
+        removed,
         bounds,
         pose,
         inverse: pose.clone().invert(),
@@ -486,6 +497,11 @@ function obstacleIndex(
             }
 
             const i = node.start + face * 3
+
+            if (obstacle.removed?.has(i)) {
+              continue
+            }
+
             const label = obstacle.labels?.get(i)
 
             if (
@@ -725,11 +741,13 @@ function finishCheck<T>(samples: Generator<void, T>) {
 export function createHarvestClearance(
   scene: PreparedScene,
   station: HarvestStation,
-  rig: ReturnType<typeof assembleHarvester>
+  rig: ReturnType<typeof assembleHarvester>,
+  contents: readonly BasketItem[] = [],
+  harvested: readonly SceneFruit[] = []
 ) {
   let report: ((contact: HarvestContact, arm: number) => void) | undefined
   let leafPose: LeafPose | undefined
-  const field = obstacleIndex(scene, station, () => leafPose)
+  const field = obstacleIndex(scene, station, () => leafPose, harvested)
   const leaves = station.fixedStance ? plantedLeaves(station) : []
   const sourceTube = station.selected && sourcePedicel(station.selected)
   const arms = Array.from({ length: 4 }, (_, i) => {
@@ -789,6 +807,17 @@ export function createHarvestClearance(
   const tray = basket.children.map((part) =>
     new T.Box3().setFromObject(part).applyMatrix4(toMachine)
   )
+
+  for (const item of contents) {
+    const [x, , z] = item.center
+
+    tray.push(
+      new T.Box3(
+        new T.Vector3(x - item.halfWidth, trayHeight, z - item.halfDepth),
+        new T.Vector3(x + item.halfWidth, item.top, z + item.halfDepth)
+      )
+    )
+  }
 
   function occupied(
     session: Session,
@@ -930,14 +959,17 @@ export function createHarvestClearance(
         return 'basket'
       }
 
+      const holder = session.fruit.holder
       const hit = field(
         envelope,
         envelope,
         new T.Matrix4(),
         'fruit',
         true,
-        undefined,
-        undefined,
+        padding === 0 && onContact
+          ? (contact) => onContact(contact, holder)
+          : undefined,
+        session.fruit.holder,
         session.fruit.bend
       )
 
@@ -1882,22 +1914,50 @@ export function createHarvestClearance(
     leafPose = undefined
   }
 
+  function* checked(before: Session, after: Session) {
+    let collision: { arm: number; contact: HarvestContact } | undefined
+    const reason = yield* checkSamples(before, after, (contact, arm) => {
+      collision = { arm, contact }
+    })
+
+    return reason ? { reason, collision } : null
+  }
+
   return {
     check,
+    checked,
     plan,
     toolStroke,
     supportDirections,
 
-    *rehearse(start: Session) {
-      function* checked(before: Session, after: Session) {
-        let collision: { arm: number; contact: HarvestContact } | undefined
-        const reason = yield* checkSamples(before, after, (contact, arm) => {
-          collision = { arm, contact }
-        })
+    // Necessary condition for a trajectory, never a substitute for a swept check.
+    inspectPose(
+      start: Session,
+      candidate: Session,
+      changed: number[],
+      padding = 0
+    ) {
+      let collision: { arm: number; contact: HarvestContact } | undefined
+
+      try {
+        const reason = occupied(
+          candidate,
+          0,
+          changed,
+          padding,
+          null,
+          (contact, arm) => {
+            collision = { arm, contact }
+          }
+        )
 
         return reason ? { reason, collision } : null
+      } finally {
+        rig.update(start)
       }
+    },
 
+    *rehearse(start: Session) {
       const obstruction = leafPose
         ? 'tomatoes'
         : occupied(start, 0, [0, 1, 2, 3])

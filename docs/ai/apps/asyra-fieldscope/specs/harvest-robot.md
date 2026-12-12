@@ -25,14 +25,33 @@ poses or missing source identity. Never import old robot dimensions, saved
 poses, clearance results or stability verdicts as product defaults. A change
 of robot type requires an explicit product decision and a new acceptance scope.
 
-## Proposed continuous harvest
+## Continuous harvest acceptance
 
-The [next stage](../plans/continuous-harvest/plan.md) proposes a distinct
-automatic mode. One start should collect three different ripe tomatoes in one
+The [continuous harvest stage](../plans/continuous-harvest/plan.md) provides an
+automatic mode. One start collects three different ripe tomatoes in one
 basket without moving the chassis or resetting the planted scene. Count stable
 deposits, retain partial results, expose the reason for deferral or stop and
-require fresh clearance before resuming. This behavior is pending feasibility
-and implementation. Existing guided controls remain an independent use case.
+require fresh clearance before resuming. Before cutting, reserve a checked fall and rolling path
+to stable support on the liner. Never stack fruit or risk rolling over the rim.
+When no safe landing remains, keep the crop attached and request a basket
+change. If the load is already detached, stop with support intact on loss of
+clearance. Existing guided controls remain an independent use case.
+
+The default pass uses the commissioned in-bay stance (25.43, 0, 17.02) in
+metres, with the left-front gripper and left-rear shears. Select the lowest
+exposed ripe fruit on the aisle side of each forward plant, far to near.
+The far-only sector ends one upper link ahead of the front shoulder. A
+deferred target stays attached. No repeated attempts on unchanged evidence.
+An exhausted search reports the number actually collected.
+
+The operator may start with an empty liner, a nearly full liner or a full
+liner. The last two use 20 and 21 previously settled model instances to
+exercise the final gap. These fixtures are independent of both the pick
+count and the capacity decision. The solver screens a finite set of tray
+goals, checks the solved release, the entire inward roll and the transfer
+with prior fruit present. No stacking or displacement is permitted. There
+is no calibrated impact, rebound or bruising model. The basket diagram
+uses the actual resting centres. The camera remains under operator control.
 
 ## Standalone walking feasibility studies
 

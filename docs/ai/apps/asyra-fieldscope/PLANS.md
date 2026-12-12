@@ -7,11 +7,11 @@ Start from the [fixed-stance acceptance record](plans/completed/fixed-stance-har
 and the current greenhouse. The [arm study](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md)
 retains the component design, chronological experiments and single-fruit evidence.
 
-**Next proposed goal** - [Continuous harvest at one station](plans/continuous-harvest/plan.md).
+**Active P1 goal** - [Continuous harvest at one station](plans/continuous-harvest/plan.md).
 One start, three distinct ripe Yu-Nu tomatoes in the same basket, no manual
-reset between picks. The first open question is whether one legal station
-admits all three complete routes. The [planned flow](../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
-has no execution evidence yet. Its acceptance is separate from the completed single-fruit flow.
+reset between picks. The [current flow](../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
+covers the station, rolling containment, recovery, controls and integration.
+Keep the guided single-fruit flow independently operable.
 
 ### Proposed sequence
 
@@ -24,7 +24,7 @@ has no execution evidence yet. Its acceptance is separate from the completed sin
 | 5. Crop and tool changes | Repeat a crop-specific cycle with a different tool set and verify attachment, travel and contact constraints. | Prove tomato and cucumber handling independently. |
 | 6. Patrol and logistics | Track coverage, crate load, return, exchange and exact resumption, including hazard stops. | Verify the round through the operator UI and measure decision latency. |
 
-Only stage 1 has a proposed execution contract. Later stages need their own
+Stage 1 includes near-full basket containment and a stop before unsafe cuts. Later stages need their own
 reviewed criteria. Hardware control, crop damage calibration and manufacturing
 are separate from simulator acceptance. Keep the [test-routing work](plans/test-routing.md)
 on the engineering track, outside harvest milestones.

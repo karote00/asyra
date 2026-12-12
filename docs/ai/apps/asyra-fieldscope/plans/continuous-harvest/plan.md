@@ -1,6 +1,6 @@
 # Continuous Yu-Nu harvest at one station
 
-Proposed next goal, 2026-12-12. Implementation has not started. The FieldScope
+Active P1 goal, 2026-12-12. Verify capacity before each cut. The FieldScope
 harvester owner coordinates integration and stage closeout. Start with the
 [installed robot](../../specs/harvest-robot.md#installed-robot) and preserve the
 [single-fruit baseline](../completed/fixed-stance-harvest/plan.md).
@@ -41,6 +41,26 @@ lengths and collision checks intact. No per-fruit route exceptions.
   production behavior. A candidate list or three separate initial-pose successes
   cannot establish sequential feasibility.
 
+### Independent basket geometry prerequisite
+
+Inspector node `basket` supplies the physical occupancy inputs needed for
+`station`. Validate this geometry on the commissioned single-fruit path
+before admitting the ordered-triple experiment. The cut interlock remains
+in `inventory` and the operational full-basket case remains in integration.
+These two geometry checks are independent of whether three approaches can
+be connected. They never confer acceptance on a route.
+
+Use the existing mounted tray and the planted partition vertices, including
+the retained calyx and stem. A conservative swept footprint must contain the
+entire model during fall and roll, maintain a positive gap to the rim and
+settled neighbours and end with the centre supported below the lip. The
+single-layer policy forbids resting on another tomato. Check the actual
+interpolated release, a last gap, a full layer and a near-wall rejection in
+`harvest-basket.test.ts`. Include a nominally clear release that rolls into
+another fruit. Keep the rolling motion and support height with the session.
+The experiment checks geometric containment only. No measured coefficients
+of impact, bruising thresholds or real retention guarantee are available.
+
 ## 1. Prove one fixed station
 
 Inspector node `station`. Use the actual configuration, installed GLB, four legs,
@@ -70,6 +90,26 @@ Prove ownership across target switches, repeated completion events and
 cancellation. Check distinct resting positions against the actual liner,
 rim and previously deposited geometry. Recheck that the scene, collision
 inputs and displayed count agree after each transition.
+
+### Reserve a safe landing before cutting
+
+The basket owner accepts the real liner dimensions, existing fruit envelopes,
+live load and candidate release in tray coordinates. Use one supported layer.
+Do not assume stacked fruit will stay put. Reserve space for the fall, full
+rolling trajectory and resting envelope, including the rim and nearby fruit.
+Check tool clearance against the occupied tray. Reuse the reservation only
+while occupancy and pose still match. Revalidate at release and after pause.
+If clearance is lost after cutting, retain support and report the obstruction.
+Before cutting, exhaust alternative admitted landings. If none is safe, leave
+the next fruit attached, preserve deposits, show the count and request a
+basket change. Do not infer full capacity from the pick count. An unverified
+landing or escaped fruit never counts as a successful deposit. Basket exchange
+and travel stay outside P1.
+
+Cover a last usable gap in a near-full tray, outward roll or impact at a
+nominally clear release, a full tray, and an occupancy change under load.
+Compare intermediate positions, occupied envelopes and final support. Verify
+a near-full run through the operator controls, including no overflow or loss.
 
 ## 3. Select and recover automatically
 
@@ -116,8 +156,8 @@ existing guided harvest independently usable.
 
 ## Integration and acceptance
 
-Use Flow Inspector for current results. Each of the five nodes owns three
-criteria. The two integration criteria cover the whole journey. Inspect progress
+Use Flow Inspector for current results. The five stages and their basket prerequisite own eighteen criteria.
+The three integration criteria cover the whole journey. Inspect progress
 from the repository root without triggering tests.
 
 ```sh
@@ -131,9 +171,13 @@ prerequisite. Keep unrelated accepted steps intact. Invalidate downstream
 results when a dependency changes. A screenshot, commit or CI summary alone
 cannot complete a criterion.
 
-The proposed automated criteria have
-no observations or test selectors yet. Bind each to its real Vitest or
-Playwright case as formal tests are authored, before implementing that behavior.
+The selectors in the flow bind each obligation to a focused Vitest or
+Playwright case. Write and execute the corresponding tests before accepting
+each owner. Selection consumes inventory and reservations, motion consumes
+the selected route, and the console subscribes to the active run. Cancellation
+invalidates outstanding work. Use the current clearance, source partitions,
+rig and camera owners. Retain the existing guided tests and the obstruction,
+leaf, supported bend and coordinated cut regressions.
 Run the owner tests, prerequisite handoff and affected regressions on the same
 source. A completed node permits the next step without an extra operator
 approval. Recheck affected evidence when the inputs or contract change.
@@ -149,6 +193,8 @@ The flow-level `integration` checks require both routes through the ordinary UI.
    Resume from the retained state, then verify a no-route ending reports
    the true count. No duplicate, phantom deposit, forced camera switch or
    uncontrolled continuation is allowed.
+3. Start with an occupied basket. Verify a safe last landing or a refusal
+   before cutting, the visible change request and the retained real load.
 
 Retain the configuration, source revision, test results, per-fruit outcomes
 and visible captures of the sequence, obstruction and final basket. Re-evaluate
@@ -157,3 +203,136 @@ required criteria, integrated behavior and scoped quality checks must pass
 before stage closeout. Preserve historical evidence and record the reviewed
 source and limitations. Later stages and remote operations require their own
 scope.
+
+## Station experiment review
+
+The paired pose at (16.31, 0, 1.06) exposes 78 ripe, clear sources. Screening
+the single-fruit tool angles found one simultaneous support and cut endpoint.
+A full rehearsal of every candidate repeats expensive swept approaches before
+this necessary condition is known. Stop that uninformative scan. The next
+experiment exposes a read-only endpoint query on the same installed clearance
+owner. It must restore the live pose, identify the contacting part and
+obstacle where witnessed and never authorize motion. Use it to reject
+impossible endpoints before testing complete paths. Check the nominal paired
+station and in-lane offsets, bottom-up removal with real remnant stems,
+alternate legal wrist and elbow solutions, then the swept approach,
+extraction and checked delivery of survivors. Do not substitute a clear endpoint
+for an admitted route. Preserve the original clearance, tool and plant models.
+
+### Review of the entry and exit experiment
+
+The next limiting step is a connected approach in the original planting.
+Three adjacent sources in bay 3 at station (25.41, 0, 17.06) pass independent
+endpoint screens. This is insufficient. At the two outside plants, the local
+supported cut and withdrawal sweeps passed for alternate wrist pitches, but
+direct staging from folded collided with the plants. In the middle, a straight
+cutter retreat met the wrist or forearm against foliage, or the supporting arm.
+A legal stance must keep the footprint inside the in-bay soil lane. Exclude
+the 0.90 m end strips even where the plant distribution is favourable.
+
+Keep station ownership and the ordered-triple test. In the experiment helpers
+under the engine tests, search checked joint-space connections from the working
+poses to free space. Use only bounded deterministic proposals. Re-evaluate
+every promising connection with the original adaptive swept check and both
+load states. A sampled direction is only a proposal. Check each source again
+with previous tray positions and the actual terminal joints. If no connection
+is found, preserve the best complete run, the measured rejection and the
+unresolved degrees of freedom. Keep the basket reservation independent of
+candidate count. No change to the installed reach, single-fruit flow, greenhouse
+or required outcome follows from the screen.
+
+### Connected trajectory review
+
+The first bay 3 pose above was rejected by the idle right shoulder against
+foliage. The next in-lane proposal is (25.43, 0, 17.02). Check the entire
+installed robot there, including stationary arms. Use the joint-space search
+to propose reusable approach and exit corridors. Solve endpoints against the
+current source, never key a route by fruit identity. The two tools may occupy
+a shared corridor at different times. Admit only full swept checks including
+the actual attached and detached states. Check a loaded return independently
+of the open-hand approach. The experiment extends the existing tray IK input
+and clearance owner to accept a landing in tray coordinates and the already
+occupied envelopes. The earlier source must remain absent after a cut.
+Test all connections from the prior terminal pose, without a session reset,
+before enabling an automatic mode in the operator workspace.
+
+### Station handoff to inventory
+
+The installed greenhouse test at (25.43, 0, 17.02) passed all three station
+criteria. The rejected pose above witnessed arm 2 at the shoulder. The accepted
+sequence in bay 3 used ripe sources 80/fruit-8, 81/fruit-6 and 82/fruit-8 on
+row 11. The full identities and geometry are pinned in the station test. All
+26, 40 and 46 consecutive segments passed the existing adaptive check.
+The settled centres in tray millimetres were (23.64, 794.27, -120),
+(23.90, 794.09, -40) and (-25.60, 795.86, 40). The final corridor stages the
+cutter before the hand enters their shared volume and reverses that order
+during extraction. These are tested proposals, with endpoints solved from the
+live source. The operating loop must select and check its own route and
+preserve the actual terminal state. The remaining owner is inventory.
+
+### Inventory, selection and motion handoff
+
+The four inventory, three selection and three motion checks admitted the
+operator work. Previous fruit are removed by source triangle offset on the
+affected instance. Remaining stems stay with the plant. A deposit increments
+the count once, after the liner supports the released fruit. Rechecking the
+reservation at the cut, release and resume protects a held load. Changing the
+release pose by 10 mm is sufficient to reject it.
+
+The ordinary pass orders the lowest exposed ripe targets on the aisle side
+of forward plants. Swept checks caught a direct wrist approach against
+foliage. A new approach to the same source passed with 20 preloaded fruit.
+A full layer offered no safe release. The terminal measurements above record
+the first experiment. The final controller resolves centre-line numerical
+noise consistently in both browser and engine, with a new roll assertion.
+All stages use their final contract references and must be re-evaluated
+before acceptance.
+
+### Operator review
+
+The camera can inspect the planted source, arms, collision and tray while
+the controller checks a route. A higher tray view clears the nearby wrist.
+The map differentiates the initial load from settled deposits. The narrow
+layout separates the fruit caption and navigation hint. The operator cases
+check a stopped search after a scene change, a loaded pause, and a restricted
+sector with a truthful partial outcome. The full run uses no per-pick input.
+The original bench and whole-robot tests remain required.
+
+## Acceptance results
+
+On the default four-bay configuration one UI start verified, picked and
+deposited all three commissioned sources. The original planting and tool
+mounts were retained. The reference experiment required 112 swept edges.
+The operational search solved its own endpoints and selected the same
+order without fruit-specific routes. Timing below is from the uncut local
+browser recording and is not a throughput guarantee.
+
+| Original source | Cut completed | Release started | Depth in tray |
+| --- | --- | --- | --- |
+| `plant-3-11-left-80/fruit-8` | 00:30 | 00:37 | -120 mm |
+| `plant-3-11-left-81/fruit-6` | 01:16 | 01:27 | -40 mm |
+| `plant-3-11-left-82/fruit-8` | 02:15 | 02:27 | 40 mm |
+
+| Verification | Accepted result |
+| --- | --- |
+| Basket | The indexed model remained inside the liner over 81 sampled release poses. Neighbour, rim and overflow challenges were rejected. |
+| Station | All three connected paths passed on the installed assembly. A different pose hit the right shoulder. Incompatible research layouts failed admission. |
+| Inventory | Only one stable release per source counted. Duplicate completion, held, settling, displaced and dropped states were rejected. Prior deposits remained visible and occupied. |
+| Selection | Repeatable forward order, retry on the original source, no repeated deferrals, distinct blocked, insufficient and unverified outcomes. |
+| Motion | Retained joints, mounted tools, support before cutting, actual extraction and controlled withdrawal. A changed neighbour and a newly occupied landing blocked motion. |
+| Console | Desktop and narrow views, camera ownership, cancellation, changed scene and pause with a detached load all passed. |
+| Integration | A continuous three-fruit pass, a one-fruit partial run, one last safe space and a pre-cut refusal with a full liner passed. |
+
+The reviewed browser recordings are 1440 by 834 pixels. The full run lasts
+154.72 seconds and the last-space run lasts 49.12 seconds. Both retain the
+outcome for at least five seconds. Local delivery includes both recordings
+and a case-level report. The [formal browser cases](../../../../../../apps/asyra-fieldscope/e2e/continuous-harvest.spec.ts)
+and [flow](../../../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
+keep reproducible checks in the repository.
+
+Focused checks passed across 42 Vitest cases and 20 browser cases, including
+the existing guided flow and manual operation. The Inspector evaluated all
+42 required criteria across three flows. Browser routing, task context and
+closeout tests passed. TypeScript, targeted lint, naming and the production
+build passed. The build reported a large chunk and the audit retained
+transitive dependency advisories with no direct finding.

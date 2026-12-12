@@ -39,6 +39,17 @@ visibility, so hidden crop/net/structure geometry remains available to future
 observation and collision consumers. Source partitions reference original shared
 vertex indices and assign each triangle once; rendered botanical output remains
 unchanged. Scene retirement and teardown invalidate the handoff. The single-fruit session projects the selected source through support, cutting,
-transport and deposit. The [continuous harvest plan](plans/continuous-harvest/plan.md)
-identifies the missing handoff to another target. Plant metadata is simulator
-input and provides no sensor measurement.
+transport and deposit. In [continuous harvest](plans/continuous-harvest/plan.md),
+the operation owns a finite source queue and one inventory. Only a verified
+release at stable support commits a deposit. Projection and clearance use
+the same per-instance triangle offsets to retain the remnant and exclude
+earlier cut partitions. The next search consumes the previous terminal pose
+and occupied liner. The field remains the immutable source of truth for the
+planting. Plant metadata is simulator input and provides no sensor measurement.
+
+The run schedules bounded clearance work and movement on the existing display
+clock. It restores the visible joints before yielding and publishes changes to
+the operator panel independently of the camera. A stopped or retired operation
+cannot schedule later motion. Resume checks the active operation, load, pose
+and mounted assembly and rechecks the interrupted swept segment. The operator
+can explicitly leave the simulation to begin a new run.

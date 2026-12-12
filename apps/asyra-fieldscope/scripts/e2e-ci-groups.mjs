@@ -43,6 +43,10 @@ export const CI_E2E_GROUPS = [
     ]
   },
   {
+    name: 'continuous-harvest',
+    files: ['e2e/continuous-harvest.spec.ts']
+  },
+  {
     name: 'robot-workspace',
     files: [
       'e2e/arm-bench.spec.ts',
