@@ -52,6 +52,7 @@ test('preview and read-only sessions have no dispatch controls', async ({
   })
   await openQueue(page)
   await expect(page.getByText('Connect a local Codex server')).toBeVisible()
+  await expect(headerButton(page)).toHaveText('')
   await expect(page.getByRole('button', { name: /interrupt/i })).toHaveCount(0)
   await expect(page.getByText('Read only')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Reset lab' })).toHaveCount(0)
@@ -105,11 +106,8 @@ test('resetting an empty lab clears the search and returns to the attention queu
   expect(operations).toEqual(['resetLab'])
 })
 
-test('the review backdrop dismisses only the drawer and discards unconfirmed intent', async ({
-  page
-}) => {
-  const actions: string[] = []
-  const snapshot: Snapshot = {
+function reviewSnapshot(): Snapshot {
+  return {
     source: 'Local test',
     labId: 'test',
     connected: true,
@@ -141,6 +139,67 @@ test('the review backdrop dismisses only the drawer and discards unconfirmed int
       }
     ]
   }
+}
+
+test('notification counts sit over the upper right of both bells and stay inside the button', async ({
+  page
+}, info) => {
+  const snapshot = reviewSnapshot()
+
+  snapshot.partial = true
+  snapshot.runs = Array.from({ length: 12 }, (_, i) => ({
+    ...snapshot.runs[0],
+    thread: 'thread-' + i,
+    turn: 'turn-' + i
+  }))
+  await page.route('**' + operationsEndpoint, (route) =>
+    route.fulfill({ json: snapshot })
+  )
+  await disableWebGL(page)
+  await page.goto('/')
+  const tasks = page
+    .getByLabel('Work context', { exact: true })
+    .getByRole('button', { name: 'Needs attention 12+' })
+
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    for (const launcher of width === 1440
+      ? [headerButton(page), tasks]
+      : [headerButton(page)]) {
+      await expect(launcher).toHaveAccessibleName('Needs attention 12+')
+      await expect(launcher).toHaveText('12+')
+      const [button, bell, count] = await Promise.all([
+        launcher.boundingBox(),
+        launcher.locator('svg').boundingBox(),
+        launcher.locator('b').boundingBox()
+      ])
+
+      if (!button || !bell || !count) {
+        throw Error('Missing visible notification button, bell or count')
+      }
+
+      expect(count.x).toBeGreaterThan(bell.x + bell.width / 2)
+      expect(count.x).toBeLessThan(bell.x + bell.width)
+      expect(count.y).toBeLessThan(bell.y)
+      expect(count.y + count.height).toBeGreaterThan(bell.y)
+      expect(count.y + count.height).toBeLessThanOrEqual(
+        bell.y + bell.height / 2
+      )
+      expect(count.y).toBeGreaterThanOrEqual(button.y)
+      expect(count.x + count.width).toBeLessThanOrEqual(button.x + button.width)
+    }
+
+    await page.locator('.office-header').screenshot({
+      path: info.outputPath('header-' + width + '.png')
+    })
+  }
+})
+
+test('the review backdrop dismisses only the drawer and discards unconfirmed intent', async ({
+  page
+}) => {
+  const actions: string[] = []
+  const snapshot = reviewSnapshot()
 
   await page.route('**' + operationsEndpoint, async (route) => {
     actions.push(route.request().postDataJSON().operation)
@@ -239,6 +298,7 @@ test('keyboard operator interrupts one isolated retry, verifies readback and rel
   await page.keyboard.press('Escape')
   await page.keyboard.press('Escape')
   await expect(headerButton(page)).toHaveAccessibleName('Needs attention 0')
+  await expect(headerButton(page)).toHaveText('0')
   await page.reload()
   await openQueue(page, false)
   await page.getByRole('button', { name: /History/ }).click()
@@ -290,9 +350,17 @@ test('both launchers share one in-scene queue and preserve the current canvas an
     .getByRole('button', { name: /Needs attention/ })
   const panel = page.getByRole('dialog', { name: 'Work queue' })
 
-  await expect(tasks).toHaveAccessibleName(
-    (await headerButton(page).getAttribute('aria-label')) ?? ''
-  )
+  const name = await headerButton(page).getAttribute('aria-label')
+
+  expect(name).toMatch(/^Needs attention(?: \d+\+?)?$/)
+  await expect(tasks).toHaveAccessibleName(name ?? '')
+  for (const launcher of [headerButton(page), tasks]) {
+    await expect(launcher.locator('svg')).toBeVisible()
+    await expect(launcher).toHaveText(
+      name?.slice('Needs attention'.length).trim() ?? ''
+    )
+  }
+
   await tasks.click()
   await expect(panel).toBeVisible()
   await expect(page).toHaveURL('/')

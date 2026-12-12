@@ -104,8 +104,7 @@ export function AttentionButton({
       title="Open work queue"
       onClick={open}
     >
-      <Icon name="bell" size={17} />
-      <span>Needs attention</span>
+      <Icon name="bell" size={22} />
       {label && <b data-urgent={!!count}>{label}</b>}
     </button>
   )

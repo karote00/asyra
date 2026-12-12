@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 87,
+  "revision": 88,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -239,10 +239,10 @@
         "status": "passed",
         "binding": "52156df1683130f3a73d569664b3c6e66246a4302fe2a4336c0a8c0cf7586fae",
         "actor": "Office focused validation",
-        "executionId": "sha256:70024cc808b6be4b2cab3153437ed4e079f3eeca9ec354cc2a824b87e9f036ce",
+        "executionId": "sha256:074cf4102d12b3bb7d92c42b30d77076974d74f34c211f763166577c5771f927",
         "caseId": "office-operator",
-        "summary": "Five queue browser cases and two scene cases passed. Both launchers keep the same canvas, camera and task filter. Verified independent dismissal and focus, read-only state, lab reset and one keyboard interruption with sibling and reload checks after WebGL startup failure. Twelve feed and keyboard tests, naming, scoped lint and Office build passed.",
-        "at": "2026-12-12T13:34:41.306Z"
+        "summary": "Six queue browser cases passed with both software and hardware rendering, including accessible upper-right counts, read-only mode, dismissal, and isolated interruption. Three more keyboard interrupt and reset cycles on the same server passed with confirmed readback, a live sibling and fresh history. Both scene cases, 18 focused unit tests, the offline protocol proof, disposal check, lint, naming and Office build passed.",
+        "at": "2026-12-12T16:11:18.693Z"
       }
     ],
     "notes": [

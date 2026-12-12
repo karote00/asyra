@@ -854,35 +854,41 @@
 }
 .office-queue {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 4px;
+  border-radius: 10px;
   color: #b3ebd2;
-  white-space: nowrap;
-  font-weight: 600;
-  font-size: 12px;
+}
+.office-queue:hover {
+  background: #ffffff0c;
 }
 .office-queue b {
+  position: relative;
+  top: -9px;
+  margin-inline-start: -7px;
+  min-width: 18px;
+  padding: 0 4px;
   border-radius: 10px;
-  min-width: 20px;
-  padding: 1px 6px;
-  background: #294457;
-  color: #e0f3ff;
+  background: #394e63;
+  box-shadow: 0 0 0 2px #101d2c;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .office-queue b[data-urgent='true'] {
-  background: #ffd696;
-  color: #512f10;
-}
-.office-queue:hover {
-  text-decoration: underline;
+  background: #d32f45;
 }
 .task-queue {
   padding: 10px 12px 0;
 }
 @media (max-width: 820px) {
-  .office-header .office-queue span {
-    display: none;
-  }
   .office-header .search {
     flex: 1;
     min-width: 0;

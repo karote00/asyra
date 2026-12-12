@@ -84,6 +84,8 @@ export async function openLab(root, failures = 0) {
     'features.shell_tool': false,
     'features.unified_exec': false,
     'features.multi_agent': false,
+    // A marketplace sync can outlive the server and keep writing to its temporary home.
+    'features.plugins': false,
     'features.hooks': false,
     'features.memories': false,
     web_search: 'disabled'

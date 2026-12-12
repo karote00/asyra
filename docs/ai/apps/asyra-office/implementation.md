@@ -160,8 +160,11 @@ and bounded viewport queries; no whole-history clone or per-token scene update.
   pages do not subscribe. Token totals require a matching usage notification
   and stay scoped to the thread. Missing totals and prices remain unknown.
 - The root entry composes the scene with the work queue. The scene receives a
-  React slot for both launchers. It owns the camera and demo data, never the
-  connection, job IDs or dispatch. Replacing the visualization only requires
+  React slot for both launchers. Each button places the available count over
+  the upper right of the bell. Positive counts use red and zero uses a muted
+  badge. The accessible name includes "Needs attention" and the same count.
+  The scene owns the camera and demo data. The work queue owns the connection,
+  job IDs and dispatch. Replacing the visualization only requires
   placing the launcher. The operations module has no renderer dependency.
   A single `office.operations` Core Feature feeds both launchers and the
   queue through keyed subscriptions. Rebind on a Core successor after scene
@@ -182,7 +185,9 @@ and bounded viewport queries; no whole-history clone or per-token scene update.
   reset the current session. The host serializes that request with interrupts
   and validates two running jobs with one repeated failure before swapping.
   A stale request cannot replace the new pair. Retiring a session removes
-  only its own test home, processes and journal. All tabs share the lab.
+  only its own test home, processes and journal. The offline child disables
+  plugins at launch to prevent background marketplace writes during removal.
+  All tabs share the lab.
   The initiating tab returns to Needs attention with an empty search.
 - For real work, `server/journal.ts` commits an intent in `.office-data/history.sqlite`
   before dispatch. The unique key is the local server port and mode, thread

@@ -47,9 +47,9 @@ later stages. The work queue's History is separate from synthetic scene Logs.
    clearly labeled preview. Connect one source and show scope, freshness,
    granted actions and missing data. A read-only connection is useful for
    inspection. The first release requires a proven direct action.
-2. Open **Needs attention** from the top bar or Tasks without leaving the
-   Office. Both entries reflect the same monitored source. The queue must
-   remain usable if rendering fails. Returning from review preserves queue
+2. Select the bell in the top bar or Tasks to open **Needs attention** inside
+   Office. Both bells show the same available count in an upper-right badge.
+   The queue must remain usable if rendering fails. Returning from review preserves queue
    filters, and closing the queue restores the scene view and focus. Show one
    issue per cause with project, affected work, last verified progress,
    current exposure where known and the decision needed. Put requests for
