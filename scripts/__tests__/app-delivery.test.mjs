@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import test from 'node:test'
 
@@ -45,9 +45,33 @@ for (const product of ['asyra-design', 'asyra-whiteboard']) {
   })
 }
 
+test('SDK source roots expose the typed package entry points', () => {
+  for (const product of [
+    'design',
+    'whiteboard',
+    'sdk-components',
+    'simulation'
+  ]) {
+    const root = join('sdk', product)
+    const manifest = JSON.parse(
+      readFileSync(join(root, 'package.json'), 'utf8')
+    )
+    const entries = Object.values(manifest.exports)
+      .filter((target) => target.types)
+      .map(({ types }) =>
+        types.replace(/^\.\/dist\//, '').replace(/\.d\.ts$/, '.ts')
+      )
+    const sources = readdirSync(join(root, 'src'), { withFileTypes: true })
+      .filter((file) => file.isFile() && file.name.endsWith('.ts'))
+      .map((file) => file.name)
+
+    assert.deepEqual(sources.sort(), entries.sort(), product)
+  }
+})
+
 test('provider cleanups belong to their registration even when a host is reused', async () => {
   const { createEditorStore } =
-    await import('../../sdk/sdk-components/src/shared/react-editor.ts')
+    await import('../../sdk/sdk-components/src/shared/react/editor.ts')
   const events = []
   let detached = 0
   const store = createEditorStore({

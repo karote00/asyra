@@ -6,9 +6,9 @@ import {
   type ComponentPropsWithoutRef
 } from 'react'
 import { createCanvas, type ToolSession } from './canvas.js'
-export { createEditorProvider } from './shared/react-editor.js'
-export { createReactAdapter } from './shared/react-adapter.js'
-export { composition } from './shared/react-composition.js'
+export { createEditorProvider } from './shared/react/editor.js'
+export { createReactAdapter } from './shared/react/adapter.js'
+export { composition } from './shared/react/composition.js'
 
 export type CanvasProps<T> = ComponentPropsWithoutRef<'canvas'> & {
   setup?: (

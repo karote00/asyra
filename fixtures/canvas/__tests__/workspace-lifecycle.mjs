@@ -312,7 +312,7 @@ test('packed Design lists registered observations for each live workspace', asyn
     assert.equal(new Set(result.keys).size, result.keys.length)
     const declaration = path.join(
       cwd,
-      'node_modules/@asyra/design/dist/workspace-tools.d.ts'
+      'node_modules/@asyra/design/dist/types/workspace-tools.d.ts'
     )
     const source = ts.createSourceFile(
       declaration,

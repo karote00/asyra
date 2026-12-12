@@ -52,7 +52,7 @@ This inventory follows the maintained app in `apps/asyra-design/src` and the pub
 - Blocking primary-tool selection alone leaves the direct shape APIs, Layers, inspector, context menu, shortcuts and custom actions as independent command paths.
 - The borrowed HTML canvas and attachDesignTools have a separate runtime. They support rectangle drawing, click selection, undo/redo, save and gesture cancellation. The created toolbar is optional. The full workspace shortcut map does not apply to this entry.
 - Removing built-in chrome and disabling editing capabilities are independent decisions. Selection outlines, the drawing surface and the text tool's inline input belong to tool interaction. Existing text, shapes, strokes, gradients, vectors, visibility and hierarchy must survive document loading.
-- Source entry points for review: `features/index.ts`, `constants/feature-names.ts`, `config/key-combinations.ts`, `config/group-command-descriptors.ts`, `controllers/`, `contents/`, `properties/`, `init/init-design.ts`, `render-app/`, `app/design-workspace.tsx`, `workspace.tsx`, `sdk/design/src/actions.js` and `sdk/design/build-inputs/editor.js`.
+- Source entry points for review: `features/index.ts`, `constants/feature-names.ts`, `config/key-combinations.ts`, `config/group-command-descriptors.ts`, `controllers/`, `contents/`, `properties/`, `init/init-design.ts`, `render-app/`, `app/design-workspace.tsx`, `workspace.tsx`, `sdk/design/src/runtime/actions.ts` and `sdk/design/src/runtime/editor.ts`.
 
 ## Tool groups and live feature admission
 
