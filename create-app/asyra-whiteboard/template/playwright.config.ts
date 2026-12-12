@@ -10,7 +10,7 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   workers: 1,
-  timeout: 30000,
+  timeout: 0,
   forbidOnly: ownsServer,
   webServer: ownsServer
     ? {

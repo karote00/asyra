@@ -9,6 +9,8 @@
 | Camera and keyboard navigation | Camera adapters; camera spec |
 | Field commits, Undo, Redo | Runtime and Core; configuration spec |
 | Panels and editor inputs | UI; configuration spec |
+| Harvester plans, tools and acceptance | [Roadmap](PLANS.md), [installed robot](specs/harvest-robot.md#installed-robot) and the App's current Inspector documents |
+| Historical walking and logistics studies | [Research archive](PLANS.md#research-archive) |
 | Deployment or validation | App configuration; workflow |
 
-Read framework contracts when changing their boundaries. Future robot features require a separate product contract before implementation.
+Read framework contracts when changing their boundaries. Review the selected product stage and its flow before implementing new robot behavior.

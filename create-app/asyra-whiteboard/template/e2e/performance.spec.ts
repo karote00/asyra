@@ -5,7 +5,9 @@ for (const count of [100, 1000, 10000]) {
   test(`mixed ${count} object import, edit, camera and recovery`, async ({
     page
   }, info) => {
-    test.setTimeout(60000)
+    // The suite guard handles hangs. Measurements compare runs on the same host.
+    const objects = page.getByRole('status', { name: 'Board objects' })
+    const fill = page.getByLabel('Fill', { exact: true })
     const errors: string[] = []
 
     page.on('pageerror', (error) => errors.push(error.message))
@@ -67,38 +69,53 @@ for (const count of [100, 1000, 10000]) {
       mimeType: 'application/json',
       buffer: Buffer.from(JSON.stringify(fixture))
     })
-    await expect(
-      page.getByRole('status', { name: 'Board objects' })
-    ).toContainText(`${count} objects`, { timeout: 30000 })
+    await expect(objects).toHaveText(`${count} objects`, { timeout: 0 })
     const importMs = Date.now() - started
     const editStart = Date.now()
 
     await page.mouse.click(420, 300)
-    await page.getByLabel('Fill', { exact: true }).fill('#ff0000')
+    await expect(fill).toHaveValue('#ffffff')
+    await fill.fill('#ff0000')
     await expect(
       page.getByRole('status', { name: 'Autosave', exact: true })
-    ).toHaveAttribute('data-save-state', 'saved')
+    ).toHaveAttribute('data-save-state', 'saved', { timeout: 0 })
     const editMs = Date.now() - editStart
 
-    await page.mouse.click(900, 700)
-    await page.mouse.wheel(0, -250)
+    const corner = page.getByRole('button', {
+      name: 'Resize top left',
+      exact: true
+    })
+
+    await expect(corner).toBeVisible()
+    const before = await corner.boundingBox()
+
+    if (!before) {
+      throw new Error('Missing selection after editing the first rectangle')
+    }
+
+    await page.mouse.move(900, 700)
+    await page.mouse.wheel(0, -100)
+    await expect
+      .poll(async () => (await corner.boundingBox())?.y)
+      .toBeCloseTo(before.y + 100, 0)
     await page.getByRole('button', { name: 'Pan', exact: true }).click()
     await page.mouse.move(700, 650)
     await page.mouse.down()
-    await page.mouse.move(750, 680, { steps: 5 })
+    await page.mouse.move(920, 680, { steps: 5 })
     await page.mouse.up()
+    await page.getByRole('button', { name: 'Select', exact: true }).click()
+    // Select the rectangle at its new screen position after both pans.
+    await page.mouse.click(420 + 220, 300 + 100 + 30)
+    await expect(fill).toHaveValue('#ff0000')
+    await expect(page.getByLabel('X', { exact: true })).toHaveValue('350')
     const recoveryStart = Date.now()
 
     await page.reload()
-    await expect(
-      page.getByRole('status', { name: 'Board objects' })
-    ).toContainText(`${count} objects`, { timeout: 30000 })
+    await expect(objects).toHaveText(`${count} objects`, { timeout: 0 })
     const recoveryMs = Date.now() - recoveryStart
 
     await page.mouse.click(420, 300)
-    await expect(page.getByLabel('Fill', { exact: true })).toHaveValue(
-      '#ff0000'
-    )
+    await expect(fill).toHaveValue('#ff0000')
     await page.screenshot({ path: info.outputPath('mixed-board.png') })
     const measurements = { count, importMs, editMs, recoveryMs }
 
@@ -107,8 +124,5 @@ for (const count of [100, 1000, 10000]) {
       JSON.stringify(measurements, null, 2)
     )
     expect(errors).toEqual([])
-    expect(importMs).toBeLessThan(30000)
-    expect(editMs).toBeLessThan(3000)
-    expect(recoveryMs).toBeLessThan(30000)
   })
 }

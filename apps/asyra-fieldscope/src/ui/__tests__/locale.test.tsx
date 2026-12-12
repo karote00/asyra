@@ -42,6 +42,23 @@ it('provides complete bilingual copy with matching interpolation parameters', ()
   }
 })
 
+it('Identify the stationary mode and single-layer presets in both operator languages', () => {
+  for (const [copy, stationary, layer] of [
+    [zhTW, '定點', '單層'],
+    [en, 'Stationary', 'Single layer']
+  ] as const) {
+    expect(copy['run.start']).toContain(stationary)
+    expect(copy['run.nearFull']).toContain(layer)
+    expect(copy['run.nearFull']).toContain('20')
+    expect(copy['run.full']).toContain(layer)
+    expect(copy['run.full']).toContain('21')
+    expect(copy['run.capacity'].toLowerCase()).toContain(layer.toLowerCase())
+    for (const key of ['run.nearFull', 'run.full', 'run.capacity'] as const) {
+      expect(copy[key]).not.toMatch(/滿|\bfull\b/i)
+    }
+  }
+})
+
 it('translates structured validation in either language without changing its bounds', () => {
   let error: unknown
 

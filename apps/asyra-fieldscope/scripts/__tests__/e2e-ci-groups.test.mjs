@@ -244,3 +244,169 @@ test('CI browser temporary sockets fit the Linux path limit after the workspace 
     `Chrome socket exceeds Linux sun_path: ${socket}`
   )
 })
+
+test('the isolated harvest report must contain all current browser criteria from this run', async () => {
+  const { verifiedHarvestRun, harvestShards, harvestShardArgs } =
+    await import('../e2e-ci-groups.mjs')
+  const group = CI_E2E_GROUPS.find((item) => item.name === 'continuous-harvest')
+  const { definition } = JSON.parse(
+    fs.readFileSync(
+      path.join(appRoot, 'flows/continuous-harvest.flow.json'),
+      'utf8'
+    )
+  )
+  const titles = [
+    ...definition.nodes.find((node) => node.id === 'operator').criteria,
+    ...definition.criteria
+  ].map((c) => JSON.parse(c.selector.identity).title)
+  const identity = { sha: 'a'.repeat(40), run: '25', attempt: '1' }
+
+  assert.deepEqual(harvestShards, [1, 2])
+  assert.throws(() => harvestShardArgs(3))
+  const reports = harvestShards.map((shard) => {
+    const args = harvestShardArgs(shard)
+
+    assert.ok(args.includes('--fully-parallel'))
+    assert.ok(args.includes('--workers=1'))
+    assert.ok(args.includes('--shard=' + shard + '/2'))
+    const size = Math.ceil(titles.length / harvestShards.length)
+    const cases = titles.slice((shard - 1) * size, shard * size)
+    const report = mergePlaywrightReports([
+      {
+        group: group.name,
+        exitCode: 0,
+        report: {
+          errors: [],
+          stats: { expected: cases.length },
+          suites: [
+            {
+              file: 'continuous-harvest.spec.ts',
+              specs: cases.map((title) => ({
+                title,
+                ok: true,
+                tests: [{ status: 'expected', results: [{ status: 'passed' }] }]
+              }))
+            }
+          ]
+        }
+      }
+    ])
+
+    report.ci.source = identity
+    report.ci.shard = shard
+
+    return report
+  })
+
+  const run = verifiedHarvestRun(group, reports, identity)
+
+  assert.equal(run.report.stats.expected, titles.length)
+  assert.deepEqual(
+    run.report.suites.flatMap((s) => s.specs.map((c) => c.title)),
+    titles
+  )
+  assert.throws(() => verifiedHarvestRun(group, reports.slice(0, 1), identity))
+  assert.throws(() => verifiedHarvestRun(group, reports.toReversed(), identity))
+  for (const invalidate of [
+    (r) => {
+      r.suites[0].specs[0].title = titles.at(-1)
+    },
+    (r) => {
+      r.ci.source.sha = 'b'.repeat(40)
+    },
+    (r) => {
+      r.ci.source.attempt = '2'
+    },
+    (r) => {
+      delete r.ci.source.run
+    },
+    (r) => {
+      r.errors.push({ message: 'interrupted' })
+    },
+    (r) => {
+      r.suites[0].specs.pop()
+    },
+    (r) => {
+      r.suites[0].specs[0].title = titles[1]
+    },
+    (r) => {
+      r.suites[0].specs[0].tests[0].results[0].status = 'skipped'
+    },
+    (r) => {
+      r.suites[0].file = 'whole-robot.spec.ts'
+    },
+    (r) => {
+      r.ci.groups[0].exitCode = 1
+    },
+    (r) => {
+      r.stats.unexpected = 1
+    }
+  ]) {
+    const invalid = globalThis.structuredClone(reports)
+
+    invalidate(invalid[0])
+    assert.throws(() => verifiedHarvestRun(group, invalid, identity))
+  }
+})
+
+test('the isolated robot worker requires the entire robot file set and its own report', async () => {
+  const { selectBrowserGroups, verifiedHarvestRun } =
+    await import('../e2e-ci-groups.mjs')
+  const group = CI_E2E_GROUPS.find((g) => g.name === 'robot-workspace')
+
+  assert.deepEqual(selectBrowserGroups([], 'robot'), [group])
+  assert.deepEqual(
+    selectBrowserGroups([], '1').map((g) => g.name),
+    ['continuous-harvest']
+  )
+  assert.throws(() => selectBrowserGroups([], 'other'))
+  assert.throws(() => selectBrowserGroups(['e2e/arm-bench.spec.ts'], 'robot'))
+  const source = { sha: 'a'.repeat(40), run: '20', attempt: '1' }
+  const cases = ['arm-bench', 'whole-robot'].flatMap((name) => {
+    const { definition } = JSON.parse(
+      fs.readFileSync(path.join(appRoot, 'flows', name + '.flow.json'), 'utf8')
+    )
+
+    return definition.nodes
+      .flatMap((n) => n.criteria)
+      .filter((c) => c.selector.producer === 'playwright')
+      .map((c) => JSON.parse(c.selector.identity))
+  })
+  const suites = group.files.map((file) => {
+    const titles = cases.filter((c) => c.file === file).map((c) => c.title)
+
+    if (file.includes('robot-layout-')) {
+      titles.push(file)
+    }
+
+    return {
+      file: file.slice(4),
+      specs: titles.map((title) => ({
+        title,
+        ok: true,
+        tests: [{ status: 'expected', results: [{ status: 'passed' }] }]
+      }))
+    }
+  })
+  const report = mergePlaywrightReports([
+    {
+      group: group.name,
+      exitCode: 0,
+      report: { suites, errors: [], stats: { expected: 18 } }
+    }
+  ])
+
+  report.ci.source = source
+  report.ci.shard = 'robot'
+  assert.equal(
+    verifiedHarvestRun(group, [report], source).report.stats.expected,
+    18
+  )
+  report.ci.shard = 1
+  assert.throws(() => verifiedHarvestRun(group, [report], source))
+  report.ci.shard = 'robot'
+  suites.pop()
+  report.suites.pop()
+  report.stats.expected--
+  assert.throws(() => verifiedHarvestRun(group, [report], source))
+})

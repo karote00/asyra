@@ -9,7 +9,9 @@ import {
   CI_E2E_GROUPS,
   selectBrowserGroups,
   collectBrowserSpecFiles,
-  mergePlaywrightReports
+  mergePlaywrightReports,
+  harvestShardArgs,
+  verifiedHarvestRun
 } from './e2e-ci-groups.mjs'
 
 const require = createRequire(import.meta.url)
@@ -73,10 +75,28 @@ function runPlaywright(command, environment) {
 
 const groupRuns = []
 const failedGroups = []
+const source = {
+  sha: process.env.GITHUB_SHA,
+  run: process.env.GITHUB_RUN_ID,
+  attempt: process.env.GITHUB_RUN_ATTEMPT
+}
+const shard = process.env.FIELDSCOPE_HARVEST_SHARD
+const selected = selectBrowserGroups(process.argv.slice(2), shard)
+const directory =
+  process.argv.length === 2 && process.env.FIELDSCOPE_HARVEST_DIRECTORY
 
-for (const [index, group] of selectBrowserGroups(
-  process.argv.slice(2)
-).entries()) {
+for (const [index, group] of selected.entries()) {
+  if (group.shards && directory) {
+    const reports = group.shards.map((id) =>
+      JSON.parse(
+        fs.readFileSync(path.join(directory, `report-${id}.json`), 'utf8')
+      )
+    )
+
+    groupRuns.push(verifiedHarvestRun(group, reports, source))
+    continue
+  }
+
   const remainingTimeout = totalTimeoutMs - (Date.now() - startedAt)
 
   if (remainingTimeout <= 0 || receivedSignal) {
@@ -102,6 +122,9 @@ for (const [index, group] of selectBrowserGroups(
     '--config',
     'playwright.config.ts',
     ...group.files,
+    ...(shard && group.shards.length > 1
+      ? harvestShardArgs(Number(shard))
+      : []),
     `--global-timeout=${remainingTimeout}`,
     '--reporter=line,json'
   ]
@@ -168,6 +191,11 @@ for (const [index, group] of selectBrowserGroups(
 }
 
 const merged = mergePlaywrightReports(groupRuns)
+
+if (shard) {
+  merged.ci.source = source
+  merged.ci.shard = selected[0].shards.find((id) => String(id) === shard)
+}
 
 fs.writeFileSync(reportPath, JSON.stringify(merged, null, 2))
 if (failedGroups.length) {
