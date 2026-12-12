@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
+import { URL } from 'node:url'
 import test from 'node:test'
 
 for (const product of ['asyra-design', 'asyra-whiteboard']) {
@@ -44,6 +47,51 @@ for (const product of ['asyra-design', 'asyra-whiteboard']) {
     }
   })
 }
+
+for (const directory of [
+  'apps/asyra-whiteboard',
+  'create-app/asyra-whiteboard/template',
+  'create-app/starter-app/template'
+]) {
+  test(directory + ' disables Vitest case and hook deadlines', async () => {
+    const { default: config } = await import(
+      new URL(`../../${directory}/vitest.config.ts`, import.meta.url).href
+    )
+
+    assert.equal(config.test.testTimeout, 0)
+    assert.equal(config.test.hookTimeout, 0)
+  })
+}
+
+test('Whiteboard ships the same Playwright cases without a case deadline', () => {
+  const app = 'apps/asyra-whiteboard'
+  const template = 'create-app/asyra-whiteboard/template'
+
+  for (const file of ['playwright.config.ts', 'e2e/performance.spec.ts']) {
+    assert.deepEqual(
+      readFileSync(join(template, file)),
+      readFileSync(join(app, file))
+    )
+  }
+
+  const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
+  const output = execFileSync(
+    process.execPath,
+    [cli, 'test', 'performance.spec.ts', '--list', '--reporter=json'],
+    {
+      cwd: app,
+      encoding: 'utf8',
+      env: { ...process.env, CI: '1', APP_URL: 'http://127.0.0.1:5198' }
+    }
+  )
+  const { config, suites } = JSON.parse(output)
+
+  assert.ok(suites.length > 0)
+  assert.ok(config.projects.length > 0)
+  for (const project of config.projects) {
+    assert.equal(project.timeout, 0)
+  }
+})
 
 test('SDK source roots expose the typed package entry points', () => {
   for (const product of [
