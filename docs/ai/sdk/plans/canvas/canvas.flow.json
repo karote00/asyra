@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "canvas",
-  "revision": 98,
+  "revision": 99,
   "definition": {
     "title": "Canvas SDK",
     "purpose": "Bind a blank host surface and opt into independent product SDKs.",
@@ -39,7 +39,8 @@
           "sdk/design/**",
           "sdk/simulation/**",
           "apps/asyra-design/src/**",
-          "apps/asyra-design/sdk-build.mjs",
+          "sdk/design/build.mjs",
+          "scripts/sdk-editor-package.mjs",
           "packages/feature-system/src/core/feature-registry.ts",
           "packages/feature-system/src/core/feature.ts",
           "packages/persistence/src/providers/**",

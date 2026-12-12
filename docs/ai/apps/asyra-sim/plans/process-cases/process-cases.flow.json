@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-cases",
-  "revision": 102,
+  "revision": 103,
   "definition": {
     "title": "Asyra Sim - self-authored process cases",
     "purpose": "Verify synthetic etching, four-stage lithography and ideal geometric transfer under independently authored models; no real-material accuracy claim.",
@@ -1081,11 +1081,7 @@
       {
         "id": "integrated-evidence",
         "title": "verifies both standalone journeys and replays their linked mask transfer on the same build",
-        "kind": "automated",
-        "selector": {
-          "producer": "playwright",
-          "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/process-integration.spec.ts\",\"title\":\"verifies both standalone journeys and replays their linked mask transfer on the same build\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
-        }
+        "kind": "automated"
       },
       {
         "id": "product-acceptance",

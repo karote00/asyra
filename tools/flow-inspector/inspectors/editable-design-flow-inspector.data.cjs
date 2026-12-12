@@ -206,8 +206,7 @@
           'packages/core/src/apis/scene-tree.ts',
           'packages/core/src/types/scene-tree.ts',
           'packages/core/src/__tests__/scene-tree-api.test.ts',
-          'docs/ai/framework/API_SURFACES.md',
-          '.changeset/selective-computed-observation.md'
+          'docs/ai/framework/API_SURFACES.md'
         ],
         specRefs: ['#context-and-targeted-operations'],
         failureOwnerStepId: 'read-design-fields'

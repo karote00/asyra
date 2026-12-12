@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "whiteboard-sdk",
   "flowId": "whiteboard",
-  "revision": 133,
+  "revision": 134,
   "definition": {
     "title": "Whiteboard SDK v0.1.0",
     "purpose": "Embed the canonical App with typed extensions and verified five-role developer journeys.",
@@ -193,7 +193,8 @@
           "docs/ai/sdk/whiteboard.md"
         ],
         "implementationRefs": [
-          "apps/asyra-whiteboard/sdk-build.mjs",
+          "sdk/whiteboard/build.mjs",
+          "scripts/sdk-editor-package.mjs",
           "sdk/whiteboard/build-inputs/sdk-types.mjs",
           "apps/asyra-whiteboard/package.json",
           "sdk/whiteboard",
@@ -510,7 +511,8 @@
           ],
           "cacheDimensions": [],
           "implementationBoundary": [
-            "apps/asyra-whiteboard/sdk-build.mjs",
+            "sdk/whiteboard/build.mjs",
+            "scripts/sdk-editor-package.mjs",
             "sdk/whiteboard/build-inputs/sdk-types.mjs",
             "apps/asyra-whiteboard/package.json",
             "sdk/whiteboard",

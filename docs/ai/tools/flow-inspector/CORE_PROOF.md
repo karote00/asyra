@@ -540,6 +540,43 @@ actual consumers; CI scripts and workflow metadata select contracts. Global
 compiler/toolchain changes and explicit full validation select every workspace.
 Unknown paths fail scope classification and cannot produce a passing total.
 
+Before publishing scope evidence, the scope job runs
+`tools/flow-inspector/control-plane/current-flows.cjs --collect` on the checked-out
+integration revision. The collector reports its result through the scope job
+so other selected tests can still run when evidence is stale. The final
+`validate` check requires an explicit success even when the Inspector tool's
+own tests and the representative Design cases pass. An invalid checkout or
+unreadable project fails collection. Running the command without `--collect`
+exits nonzero on blockers. It never executes commands from a flow.
+
+Each tracked project directory is admitted and evaluated once. Generated App
+templates and authoring examples are excluded. Changes to a flow, its project
+config, a declared specification, implementation boundary, action input or
+portable test file/config select the flow and its downstream consumers. Paths
+are relative to the configured project root or the repository for unconfigured
+flows. A selected flow must satisfy its current required tasks, dependencies
+and integration. Missing tracked references also block acceptance. Unselected
+flows receive no CI acceptance.
+
+Daily runs also select flows whose document or declared inputs belong to a
+workspace in the daily CI matrix. Weekly, full and release runs select all
+tracked projects, even with an empty change set. The schedule alone does
+not invalidate a current observation. Actual input changes still require
+fresh evidence in every mode.
+
+An empty design with no observations, progress, warnings or declared source
+in either revision is listed as planned while it has no changed mapped inputs
+or only manual criteria. This grants no completion. Dropping prior results
+cannot turn submitted work back into an empty design.
+
+CI reads the comparison base only to reject reuse. A changed input or binding
+requires a new automated execution identity or a fresh manual decision for
+the affected criterion. Editing the document revision or recomputing the
+binding on an old result cannot certify the change. The diagnostic names the
+flow, task and criterion. Rerun the affected producer, then review manual and
+downstream obligations in dependency order. The check cannot infer undeclared
+dependencies or authenticate locally authored observations.
+
 The fixed path-owner map recognizes `.changeset/` release metadata and the
 tracked root documents (`README.md`, `SUPPORT.md`, `SECURITY.md`, `LICENSE`,
 `CHANGELOG.md`, `RELEASE_NOTES.md`, and `AGENTS.md`). These paths use shared

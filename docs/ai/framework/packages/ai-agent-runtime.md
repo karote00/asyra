@@ -237,11 +237,10 @@ Advanced implementation guide: `docs/public/build/ai-actions.md`.
 
 Golden Path: `../golden-paths/compose-ai-agent-runtime.md`.
 
-Product contract:
-`../plans/completed/ai-agent-runtime-plan.md`.
-
-Dedicated Inspector:
-`../plans/ai-agent-runtime-flow-inspector.html`.
+The [current ownership Flow](../plans/ai-agent-runtime-ownership-transfer/ownership-transfer.flow.json)
+tracks host composition and delivery. The
+[retained runtime architecture](../../../../tools/flow-inspector/workspace/workspace.html#inspector=ai-agent-runtime)
+accompanies the [completed runtime plan](../plans/completed/ai-agent-runtime-plan.md).
 
 ### Provider tool activity
 

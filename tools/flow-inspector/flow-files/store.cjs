@@ -2,8 +2,10 @@
 const fs = require('node:fs'),
   path = require('node:path')
 const { admitProject } = require('./schema.cjs')
+const { checkoutInputs, repositoryRoot } = require('./source-inputs.cjs')
 const {
   evaluateProject,
+  reusedEvidence,
   nodeBinding,
   criterionBinding,
   digest
@@ -23,12 +25,15 @@ const freeze = (value) => {
 function openProject(
   directory,
   {
+    checkoutRoot = repositoryRoot(fs.realpathSync(directory)),
+    checkout,
     onWork = () => {
       /* Optional work-count instrumentation. */
     }
   } = {}
 ) {
   const root = fs.realpathSync(directory)
+  const cache = new Map()
   let previous = null,
     ownsLock = false
 
@@ -62,8 +67,20 @@ function openProject(
 
     const signature = JSON.stringify(stamps)
 
+    const current =
+      checkout ??
+      (checkoutRoot && checkoutInputs(checkoutRoot, { cache, onWork }))
+
+    const inputsFor = (docs) =>
+      current?.inputs(path.relative(checkoutRoot, root) || '.', docs)
+
+    let inputs
+
     if (previous?.signature === signature) {
-      return previous.value
+      inputs = inputsFor(previous.value.documents)
+      if (JSON.stringify(inputs) === JSON.stringify(previous.value.inputs)) {
+        return previous.value
+      }
     }
 
     previous = null
@@ -96,10 +113,14 @@ function openProject(
     onWork('admit')
     const project = admitProject(documents)
 
+    inputs ??= inputsFor(documents)
+    project.inputs = inputs
+
     onWork('evaluate')
     const evaluation = evaluateProject(project)
     const value = freeze({
       documents,
+      inputs,
       evaluation,
       files: Object.fromEntries(
         documents.map((doc, i) => [doc.flowId, names[i]])
@@ -138,7 +159,7 @@ function openProject(
         throw new Error('Expected revision required')
       }
 
-      const project = admitProject(loaded.documents)
+      const project = admitProject(loaded.documents, loaded.inputs)
 
       const replace = (collection, value, key) => {
         const index = collection.findIndex((item) => key(item) === key(value))
@@ -153,6 +174,7 @@ function openProject(
       const observation = (value) => {
         if (
           !value ||
+          loaded.inputs?.[flowId + '/' + value.nodeId]?.missing.length ||
           value.binding !==
             criterionBinding(project, flowId, value.nodeId, value.criterionId)
         ) {
@@ -163,6 +185,15 @@ function openProject(
           (o) =>
             o.nodeId === value.nodeId && o.criterionId === value.criterionId
         )
+
+        if (
+          loaded.inputs &&
+          old &&
+          ['passed', 'accepted'].includes(value.status) &&
+          reusedEvidence(old, value)
+        ) {
+          throw new Error('Reused evidence after input or outcome change')
+        }
 
         if (
           old &&

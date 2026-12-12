@@ -322,7 +322,7 @@
       cacheDimensions: [],
       implementationBoundary: [
         'apps/asyra-design/src/ai/actions.ts',
-        'apps/asyra-design/src/init/ai-drawing-progress.ts',
+        'apps/asyra-design/src/init/capabilities/init-ai-drawing-progress.ts',
         'apps/asyra-design/src/render-app',
         'apps/asyra-design/src/ai/__tests__',
         'apps/asyra-design/src/render-app/__tests__'
@@ -1480,7 +1480,7 @@
         'apps/asyra-design/src/init/__tests__',
         'packages/collaboration/src/__tests__',
         'docs/ai/apps/asyra-design/bdd-features',
-        'docs/ai/apps/asyra-design/plans/__tests__'
+        'apps/asyra-design/e2e/ai-drawing-performance.spec.ts'
       ],
       specRefs: [
         '#performance-measurement-contract',

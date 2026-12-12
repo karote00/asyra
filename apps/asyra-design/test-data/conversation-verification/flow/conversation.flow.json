@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "conversation-verification",
   "flowId": "conversation",
-  "revision": 786,
+  "revision": 787,
   "definition": {
     "title": "Spec-derived AI conversation verification",
     "purpose": "Reconcile independently reviewed handoffs against actual execution; passing selected cases never establish complete feature coverage.",
@@ -183,21 +183,30 @@
             }
           },
           {
-            "id": "http-real-contract-state",
-            "title": "carries actual HTTP contracts input correction and canonical settlement through later App turns",
+            "id": "responses-success",
+            "title": "uses provider declarations for correction canonical mutation and named reuse across Responses turns - success",
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"carries actual HTTP contracts input correction and canonical settlement through later App turns\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"uses provider declarations for correction canonical mutation and named reuse across Responses turns - success\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           },
           {
-            "id": "http-disabled-capability",
-            "title": "rejects an unadvertised mutation through the real HTTP provider and preserves public failure history",
+            "id": "responses-restricted",
+            "title": "rejects an unavailable mutation through Responses and continues the same App conversation",
             "kind": "automated",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"rejects an unadvertised mutation through the real HTTP provider and preserves public failure history\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"rejects an unavailable mutation through Responses and continues the same App conversation\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "responses-partial",
+            "title": "uses provider declarations for correction canonical mutation and named reuse across Responses turns - partial",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-design/server/__tests__/conversation-production-handoff.integration.test.ts\",\"title\":\"uses provider declarations for correction canonical mutation and named reuse across Responses turns - partial\",\"cwd\":\"apps/asyra-design\",\"config\":\"apps/asyra-design/vite.config.ts\",\"project\":\"\"}"
             }
           },
           {
@@ -2184,32 +2193,6 @@
         "summary": "Test passed",
         "details": [],
         "at": "2026-11-21T09:41:19.872Z"
-      },
-      {
-        "nodeId": "instructions",
-        "criterionId": "http-real-contract-state",
-        "kind": "automated",
-        "status": "passed",
-        "binding": "37b7e79d7c1b3ae4419edbff65e3e8c40742d82328e02733ed4d320203489c3e",
-        "actor": "vitest",
-        "executionId": "4cff8a07-1225-4e6d-9109-83258e77ae0d",
-        "caseId": "217866053a50c640bcb8b808e703f275703d1b19ccacfe49182f6ed3096726bd",
-        "summary": "Test passed",
-        "details": [],
-        "at": "2026-11-21T09:41:19.877Z"
-      },
-      {
-        "nodeId": "instructions",
-        "criterionId": "http-disabled-capability",
-        "kind": "automated",
-        "status": "passed",
-        "binding": "37b7e79d7c1b3ae4419edbff65e3e8c40742d82328e02733ed4d320203489c3e",
-        "actor": "vitest",
-        "executionId": "4cff8a07-1225-4e6d-9109-83258e77ae0d",
-        "caseId": "c4e73213488b6bf8709ebb66b07d2147ed5eb4a4d9c9c0a29fefff6e4b194223",
-        "summary": "Test passed",
-        "details": [],
-        "at": "2026-11-21T09:41:19.882Z"
       },
       {
         "nodeId": "discovery",

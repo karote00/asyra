@@ -115,6 +115,11 @@ manual run and require passing evidence for the candidate revision before
 releasing affected deliverables. The release selection neither publishes
 anything nor replaces the publisher's artifact checks.
 
+Daily runs check current Flow Inspector evidence for selected workspaces and
+their downstream flows. Weekly, full and release runs check all tracked Flow
+Inspector projects, including when the diff is empty. The final `validate`
+check requires a successful [current evidence check](../tools/flow-inspector/CORE_PROOF.md#final-workflow-aggregation).
+
 Hardware presentation is a separate measurement. To enable it on trusted main
 runs, provision a dedicated self-hosted runner labelled `bim-gpu` with hardware
 WebGPU, runner Chrome and the supported toolchain, then set the repository
