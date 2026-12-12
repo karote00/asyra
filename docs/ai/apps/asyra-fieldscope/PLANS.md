@@ -7,16 +7,17 @@ Start from the [fixed-stance acceptance record](plans/completed/fixed-stance-har
 and the current greenhouse. The [arm study](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md)
 retains the component design, chronological experiments and single-fruit evidence.
 
-The [continuous harvest milestone](plans/completed/continuous-harvest/plan.md) is complete.
-The next proposed stage is coordinated work by the left and right pairs,
-subject to its own acceptance plan. Retain the [continuous flow](../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
-and the existing single-fruit checks as regressions.
+**Active P1 goal** - [Continuous harvest at one station](plans/continuous-harvest/plan.md).
+One start, three distinct ripe Yu-Nu tomatoes in the same basket, no manual
+reset between picks. The [current flow](../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
+covers the station, rolling containment, recovery, controls and integration.
+Keep the guided single-fruit flow independently operable.
 
 ### Proposed sequence
 
 | Stage | Observable outcome | Boundary |
 | --- | --- | --- |
-| 1. Continuous harvest (completed) | One stationary left pair selects, supports, cuts and deposits three distinct tomatoes, handling an obstructed alternative. | One fixed stance, simulated plant metadata and a single supported tray layer. |
+| 1. Continuous harvest | One stationary left pair selects, supports, cuts and deposits three distinct tomatoes, handling an obstructed alternative. | Verify feasibility first. Use simulated plant metadata. |
 | 2. Four-arm coordination | Left and right pairs harvest independently and overlap safe intervals. Shared conflicts serialize only affected actions. | Check the combined paths, loads and basket occupancy. |
 | 3. Travel between stations | Finish local work, travel along a valid in-bay soil lane and resume from another admitted stance. | Recheck foot support, balance, load, whole-body clearance and interrupted travel. |
 | 4. Visual observation | Select fruit and cut sites from calibrated observations. Request another view or defer on insufficient evidence. | Keep simulator truth separate from the perception input. |
@@ -38,8 +39,6 @@ to those studies. Use their methods only after checking them against the
 numbers do not determine the next product task.
 
 ## Completed
-
-- [Continuous harvest at one station](plans/completed/continuous-harvest/plan.md) - DONE 2026-12-12. Three distinct deposits and a checked stop before unsafe cutting.
 
 - [Fixed-stance approach and coordinated single-fruit harvest](plans/completed/fixed-stance-harvest/plan.md) - recorded 2026-12-12 for PRs #386, #396 and #418. The commissioned pair deposits one planted tomato. The obstructed case remains a required rejection.
 

@@ -348,3 +348,65 @@ test('the isolated harvest report must contain all current browser criteria from
     assert.throws(() => verifiedHarvestRun(group, invalid, identity))
   }
 })
+
+test('the isolated robot worker requires the entire robot file set and its own report', async () => {
+  const { selectBrowserGroups, verifiedHarvestRun } =
+    await import('../e2e-ci-groups.mjs')
+  const group = CI_E2E_GROUPS.find((g) => g.name === 'robot-workspace')
+
+  assert.deepEqual(selectBrowserGroups([], 'robot'), [group])
+  assert.deepEqual(
+    selectBrowserGroups([], '1').map((g) => g.name),
+    ['continuous-harvest']
+  )
+  assert.throws(() => selectBrowserGroups([], 'other'))
+  assert.throws(() => selectBrowserGroups(['e2e/arm-bench.spec.ts'], 'robot'))
+  const source = { sha: 'a'.repeat(40), run: '20', attempt: '1' }
+  const cases = ['arm-bench', 'whole-robot'].flatMap((name) => {
+    const { definition } = JSON.parse(
+      fs.readFileSync(path.join(appRoot, 'flows', name + '.flow.json'), 'utf8')
+    )
+
+    return definition.nodes
+      .flatMap((n) => n.criteria)
+      .filter((c) => c.selector.producer === 'playwright')
+      .map((c) => JSON.parse(c.selector.identity))
+  })
+  const suites = group.files.map((file) => {
+    const titles = cases.filter((c) => c.file === file).map((c) => c.title)
+
+    if (file.includes('robot-layout-')) {
+      titles.push(file)
+    }
+
+    return {
+      file: file.slice(4),
+      specs: titles.map((title) => ({
+        title,
+        ok: true,
+        tests: [{ status: 'expected', results: [{ status: 'passed' }] }]
+      }))
+    }
+  })
+  const report = mergePlaywrightReports([
+    {
+      group: group.name,
+      exitCode: 0,
+      report: { suites, errors: [], stats: { expected: 18 } }
+    }
+  ])
+
+  report.ci.source = source
+  report.ci.shard = 'robot'
+  assert.equal(
+    verifiedHarvestRun(group, [report], source).report.stats.expected,
+    18
+  )
+  report.ci.shard = 1
+  assert.throws(() => verifiedHarvestRun(group, [report], source))
+  report.ci.shard = 'robot'
+  suites.pop()
+  report.suites.pop()
+  report.stats.expected--
+  assert.throws(() => verifiedHarvestRun(group, [report], source))
+})

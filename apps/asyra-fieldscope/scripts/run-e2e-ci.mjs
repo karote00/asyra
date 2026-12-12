@@ -10,7 +10,6 @@ import {
   selectBrowserGroups,
   collectBrowserSpecFiles,
   mergePlaywrightReports,
-  harvestShards,
   harvestShardArgs,
   verifiedHarvestRun
 } from './e2e-ci-groups.mjs'
@@ -81,21 +80,14 @@ const source = {
   run: process.env.GITHUB_RUN_ID,
   attempt: process.env.GITHUB_RUN_ATTEMPT
 }
-const selected = selectBrowserGroups(process.argv.slice(2))
+const shard = process.env.FIELDSCOPE_HARVEST_SHARD
+const selected = selectBrowserGroups(process.argv.slice(2), shard)
 const directory =
   process.argv.length === 2 && process.env.FIELDSCOPE_HARVEST_DIRECTORY
-const shard = process.env.FIELDSCOPE_HARVEST_SHARD
-
-if (
-  shard &&
-  (selected.length !== 1 || selected[0].name !== 'continuous-harvest')
-) {
-  throw new Error('Harvest shards require the isolated harvest group')
-}
 
 for (const [index, group] of selected.entries()) {
-  if (group.name === 'continuous-harvest' && directory) {
-    const reports = harvestShards.map((id) =>
+  if (group.shards && directory) {
+    const reports = group.shards.map((id) =>
       JSON.parse(
         fs.readFileSync(path.join(directory, `report-${id}.json`), 'utf8')
       )
@@ -130,7 +122,9 @@ for (const [index, group] of selected.entries()) {
     '--config',
     'playwright.config.ts',
     ...group.files,
-    ...(shard ? harvestShardArgs(Number(shard)) : []),
+    ...(shard && group.shards.length > 1
+      ? harvestShardArgs(Number(shard))
+      : []),
     `--global-timeout=${remainingTimeout}`,
     '--reporter=line,json'
   ]
@@ -200,7 +194,7 @@ const merged = mergePlaywrightReports(groupRuns)
 
 if (shard) {
   merged.ci.source = source
-  merged.ci.shard = Number(shard)
+  merged.ci.shard = selected[0].shards.find((id) => String(id) === shard)
 }
 
 fs.writeFileSync(reportPath, JSON.stringify(merged, null, 2))

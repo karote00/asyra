@@ -214,7 +214,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, robot]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -227,11 +227,11 @@ jobs:
           cache: yarn
       - run: yarn install --immutable
       - run: yarn turbo run react:build --filter=@asyra/asyra-fieldscope --concurrency=2
-      - name: Verify the continuous harvest in the planted greenhouse
+      - name: Verify the selected robot cases in the planted greenhouse
         env:
           FIELDSCOPE_HARVEST_SHARD: ${{ matrix.shard }}
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/tmp/fieldscope-harvest/report-${{ matrix.shard }}.json
-        run: yarn workspace @asyra/asyra-fieldscope test:e2e:ci e2e/continuous-harvest.spec.ts
+        run: yarn workspace @asyra/asyra-fieldscope test:e2e:ci
       - name: Upload continuous harvest results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

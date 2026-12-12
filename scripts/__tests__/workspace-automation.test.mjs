@@ -1897,15 +1897,15 @@ test('full FieldScope validation isolates the continuous harvest suite and requi
   }
 
   assert.match(producer.if, /fieldscope_harvest_required == 'true'/)
-  assert.deepEqual(producer.strategy.matrix.shard, [1, 2])
+  assert.deepEqual(producer.strategy.matrix.shard, [1, 2, 'robot'])
   assert.equal(producer.strategy['fail-fast'], false)
   const run = producer.steps.find((s) => s.env?.FIELDSCOPE_HARVEST_SHARD)
 
   assert.match(run.env.FIELDSCOPE_HARVEST_SHARD, /matrix.shard/)
   assert.match(run.env.PLAYWRIGHT_JSON_OUTPUT_FILE, /matrix.shard/)
   assert.ok(
-    producer.steps.some((s) =>
-      s.run?.includes('test:e2e:ci e2e/continuous-harvest.spec.ts')
+    producer.steps.some(
+      (s) => s.run === 'yarn workspace @asyra/asyra-fieldscope test:e2e:ci'
     )
   )
   assert.ok(workspace.needs.includes('fieldscope-harvest'))

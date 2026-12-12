@@ -2,6 +2,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { URL } from 'node:url'
 
+export const harvestShards = [1, 2]
+
 export const CI_E2E_GROUPS = [
   {
     name: 'scene-configuration',
@@ -45,10 +47,14 @@ export const CI_E2E_GROUPS = [
   },
   {
     name: 'continuous-harvest',
+    shards: harvestShards,
+    flows: ['continuous-harvest'],
     files: ['e2e/continuous-harvest.spec.ts']
   },
   {
     name: 'robot-workspace',
+    shards: ['robot'],
+    flows: ['arm-bench', 'whole-robot'],
     files: [
       'e2e/arm-bench.spec.ts',
       'e2e/whole-robot.spec.ts',
@@ -154,7 +160,19 @@ export function mergePlaywrightReports(groupRuns) {
   }
 }
 
-export function selectBrowserGroups(inputs) {
+export function selectBrowserGroups(inputs, shard) {
+  if (shard) {
+    const matches = CI_E2E_GROUPS.filter((group) =>
+      group.shards?.some((id) => String(id) === shard)
+    )
+
+    if (inputs.length || matches.length !== 1) {
+      throw new Error('Invalid isolated robot browser selection')
+    }
+
+    return matches
+  }
+
   const files = inputs.map((file) =>
     file.replace(/^apps\/asyra-fieldscope\//, '')
   )
@@ -179,8 +197,6 @@ export function selectBrowserGroups(inputs) {
   })).filter((group) => group.files.length)
 }
 
-export const harvestShards = [1, 2]
-
 export function harvestShardArgs(shard) {
   if (!harvestShards.includes(shard)) {
     throw new Error('Invalid continuous harvest shard')
@@ -196,12 +212,10 @@ export function harvestShardArgs(shard) {
 
 function checkHarvestReport(group, report, source, shard, seen) {
   const receipt = report?.ci
-  const [suite] = report?.suites ?? []
+  const suites = report?.suites ?? []
   const stats = report?.stats
 
   if (
-    group.name !== 'continuous-harvest' ||
-    group.files.length !== 1 ||
     !['sha', 'run', 'attempt'].every(
       (key) => source[key] && source[key] === receipt?.source?.[key]
     ) ||
@@ -210,8 +224,12 @@ function checkHarvestReport(group, report, source, shard, seen) {
     receipt.groups[0].group !== group.name ||
     receipt.groups[0].exitCode !== 0 ||
     report.errors?.length !== 0 ||
-    report.suites?.length !== 1 ||
-    'e2e/' + suite.file !== group.files[0] ||
+    suites.length !== group.files.length ||
+    !group.files.every((file) =>
+      suites.some(
+        (suite) => 'e2e/' + suite.file === file && suite.specs?.length
+      )
+    ) ||
     stats?.skipped !== 0 ||
     stats?.unexpected !== 0 ||
     stats?.flaky !== 0
@@ -219,27 +237,33 @@ function checkHarvestReport(group, report, source, shard, seen) {
     throw new Error('Invalid continuous harvest browser report')
   }
 
-  if (!stats.expected || stats.expected !== suite.specs?.length) {
+  if (
+    !stats.expected ||
+    stats.expected !== suites.reduce((n, s) => n + s.specs.length, 0)
+  ) {
     throw new Error('Missing harvest browser outcomes')
   }
 
-  for (const spec of suite.specs) {
-    const [test] = spec.tests
+  for (const suite of suites) {
+    for (const spec of suite.specs) {
+      const [test] = spec.tests
+      const key = JSON.stringify(['e2e/' + suite.file, spec.title])
 
-    if (
-      !spec.ok ||
-      seen.has(spec.title) ||
-      spec.tests.length !== 1 ||
-      test.status !== 'expected' ||
-      test.results.length !== 1 ||
-      test.results[0].status !== 'passed'
-    ) {
-      throw new Error(
-        'Duplicate or unsuccessful harvest browser case: ' + spec.title
-      )
+      if (
+        !spec.ok ||
+        seen.has(key) ||
+        spec.tests.length !== 1 ||
+        test.status !== 'expected' ||
+        test.results.length !== 1 ||
+        test.results[0].status !== 'passed'
+      ) {
+        throw new Error(
+          'Duplicate or unsuccessful harvest browser case: ' + spec.title
+        )
+      }
+
+      seen.add(key)
     }
-
-    seen.add(spec.title)
   }
 
   return { group: group.name, exitCode: 0, report }
@@ -247,30 +271,29 @@ function checkHarvestReport(group, report, source, shard, seen) {
 
 // Only merge complete, non-overlapping evidence from this checkout and invocation.
 export function verifiedHarvestRun(group, reports, source) {
-  if (reports.length !== harvestShards.length) {
+  if (!group.shards || reports.length !== group.shards.length) {
     throw new Error('Incomplete harvest browser shards')
   }
 
   const seen = new Set()
-  const runs = harvestShards.map((shard, i) =>
+  const runs = group.shards.map((shard, i) =>
     checkHarvestReport(group, reports[i], source, shard, seen)
   )
-  const contract = new URL(
-    '../flows/continuous-harvest.flow.json',
-    import.meta.url
-  )
-  const { definition } = JSON.parse(fs.readFileSync(contract, 'utf8'))
   const expected = new Set(
-    [
-      ...definition.nodes.flatMap((node) => node.criteria),
-      ...definition.criteria
-    ]
-      .filter(
-        (c) => c.required !== false && c.selector?.producer === 'playwright'
-      )
-      .map((c) => JSON.parse(c.selector.identity))
-      .filter((c) => c.file === group.files[0])
-      .map((c) => c.title)
+    group.flows.flatMap((name) => {
+      const file = new URL('../flows/' + name + '.flow.json', import.meta.url)
+      const { definition } = JSON.parse(fs.readFileSync(file, 'utf8'))
+
+      return [
+        ...definition.nodes.flatMap((node) => node.criteria),
+        ...(definition.criteria ?? [])
+      ]
+        .filter(
+          (c) => c.required !== false && c.selector?.producer === 'playwright'
+        )
+        .map((c) => JSON.parse(c.selector.identity))
+        .map((c) => JSON.stringify([c.file, c.title]))
+    })
   )
 
   if (!expected.size) {
