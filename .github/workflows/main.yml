@@ -75,8 +75,13 @@ jobs:
           CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           CI_SCOPE_FULL_VALIDATION: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
         run: node scripts/ci-scope.mjs
+      - name: Verify current Flow Inspector evidence
+        id: current_flows
+        env:
+          CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: node tools/flow-inspector/control-plane/current-flows.cjs
       - name: Upload CI scope evidence
-        if: steps.scope.outcome == 'success'
+        if: steps.scope.outcome == 'success' && steps.current_flows.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ci-scope-evidence
