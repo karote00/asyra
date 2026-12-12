@@ -95,6 +95,7 @@ function bindings(project) {
       flowId,
       nodeId,
       definition,
+      inputs: project.inputs?.[key]?.signature,
       source:
         doc.current.sources.find((s) => s.nodeId === nodeId)?.revision ?? null,
       upstream
@@ -110,6 +111,23 @@ function bindings(project) {
 
 const nodeBinding = (project, flowId, nodeId) =>
   bindings(project)(flowId, nodeId)
+
+function reusedEvidence(
+  previous,
+  observation,
+  expectedBinding = observation.binding
+) {
+  if (
+    previous.binding === expectedBinding &&
+    previous.status === observation.status
+  ) {
+    return false
+  }
+
+  return observation.kind === 'automated'
+    ? previous.executionId === observation.executionId
+    : !(Date.parse(observation.at) > Date.parse(previous.at))
+}
 
 function criterionBinding(project, flowId, nodeId, criterionId, base) {
   const signature = base ?? nodeBinding(project, flowId, nodeId)
@@ -153,6 +171,7 @@ function evaluateProject(project) {
       node = project.nodes.get(key)?.node
     const criteria = node?.criteria ?? doc.definition.criteria
     const signature = binding(flowId, nodeId)
+    const missing = project.inputs?.[key]?.missing ?? []
     const dependencies =
       node?.dependsOn ??
       doc.definition.nodes
@@ -176,7 +195,7 @@ function evaluateProject(project) {
 
       if (observed) {
         status = observed.status
-        if (observed.binding !== expectedBinding) {
+        if (observed.binding !== expectedBinding || missing.length) {
           status = 'stale'
         }
       }
@@ -191,6 +210,7 @@ function evaluateProject(project) {
     })
     const progress = doc.current.progress.find((p) => p.nodeId === nodeId)
     const blockers = [
+      ...missing.map((ref) => 'Missing input ' + ref),
       ...(progress?.status === 'blocked'
         ? [progress.reason ?? 'Task is explicitly blocked']
         : []),
@@ -206,6 +226,7 @@ function evaluateProject(project) {
         .map((n) => 'Prerequisite ' + n.id + ' - ' + n.status)
     ]
     const blocked =
+      missing.length > 0 ||
       progress?.status === 'blocked' ||
       (node && node.applicable === null) ||
       upstream.some(
@@ -272,6 +293,7 @@ function evaluateProject(project) {
         binding: signature,
         status,
         blockers,
+        missingInputs: missing,
         failureOwner:
           doc.definition.architecture?.steps.find((s) => s.id === nodeId)
             ?.failureOwnerStepId ?? nodeId,
@@ -400,6 +422,7 @@ function gateSummary(snapshot, manualPolicy = 'required') {
 
     if (
       result.context.warnings.length ||
+      result.context.missingInputs.length ||
       entry?.node.applicable === null ||
       doc.current.progress.some(
         (p) => p.nodeId === nodeId && p.status === 'blocked'
@@ -454,6 +477,7 @@ function gateSummary(snapshot, manualPolicy = 'required') {
 
 module.exports = {
   digest,
+  reusedEvidence,
   nodeBinding,
   criterionBinding,
   evaluateProject,

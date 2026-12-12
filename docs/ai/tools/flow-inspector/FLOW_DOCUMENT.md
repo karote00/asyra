@@ -18,6 +18,18 @@ be used by an ordinary node. Node bindings include its own definition, declared
 source revision and prerequisite bindings/current acceptance; they exclude notes,
 progress and unrelated nodes.
 
+For repository Flows, the Asyra checkout reader binds each result to the
+current paths and contents of declared specifications, implementation references,
+architecture boundaries, action inputs, portable test files and configurations.
+Integration selectors participate in the same checks. A referenced Flow file
+contributes its definition so writing results cannot invalidate the run itself.
+Local reads include pending source edits. CI uses tracked inputs in the candidate
+checkout and checks the binding even on a scheduled run with an empty diff.
+Missing inputs block acceptance. An observation lacking the current binding
+requires a new execution or manual decision. Reading never refreshes evidence.
+Producers use the evaluated bindings or pass `snapshot.inputs` alongside
+`snapshot.documents` to `admitProject`.
+
 The definition contains title, purpose, nodes, flow-level criteria and optional
 full schema-v2 architecture. Each node declares objective, owner, dependency
 references, requiredness, applicability, criteria, references and actions.
@@ -37,8 +49,9 @@ invalidate that signature. Dependency acceptance/reopen changes invalidate
 consumers. Flow-level acceptance binds to required nodes and integration criteria.
 A stale failure remains visible as stale evidence, never as a passing result.
 A manual criterion also binds to current automated evidence on the same node;
-a changed automated outcome requires renewed human review. No verdict depends
-on source scanning, referenced report content or old runs.
+a changed automated outcome requires renewed human review. The evaluator uses
+only the admitted documents and the supplied current input identities. It never
+reads referenced reports or searches past runs for a pass.
 
 ## Evaluation
 

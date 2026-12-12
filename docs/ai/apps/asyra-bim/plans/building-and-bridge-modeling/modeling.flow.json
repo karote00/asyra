@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "building-modeling",
   "flowId": "modeling",
-  "revision": 711,
+  "revision": 712,
   "definition": {
     "title": "Building and bridge modeling",
     "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
@@ -578,7 +578,6 @@
             "apps/asyra-bim/src/features/",
             "apps/asyra-bim/src/init/schema.ts",
             "apps/asyra-bim/src/init/",
-            "apps/asyra-bim/src/controllers/",
             "apps/asyra-bim/src/ui/navigation.ts"
           ],
           "specRefs": [

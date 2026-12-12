@@ -266,7 +266,7 @@ function architecture(value, nodes, location) {
   }
 }
 
-function admitProject(documents) {
+function admitProject(documents, inputs) {
   if (
     !Array.isArray(documents) ||
     !documents.length ||
@@ -437,7 +437,7 @@ function admitProject(documents) {
     visit(key)
   }
 
-  return { documents, flows, nodes }
+  return { documents, flows, nodes, inputs }
 }
 
 module.exports = { validate, admitProject }

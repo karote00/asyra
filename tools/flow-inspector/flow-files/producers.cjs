@@ -139,7 +139,7 @@ function fromContracts(contracts, projectId) {
 
 function capture(directory) {
   const snapshot = openProject(directory).snapshot(),
-    project = admitProject(snapshot.documents)
+    project = admitProject(snapshot.documents, snapshot.inputs)
 
   return {
     directory: path.resolve(directory),

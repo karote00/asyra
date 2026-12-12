@@ -119,7 +119,6 @@ module.exports = Object.freeze({
         'apps/asyra-framework-site/app/page.tsx',
         'apps/asyra-framework-site/app/atlas/page.tsx',
         'apps/asyra-framework-site/components/site-*.tsx',
-        'apps/asyra-framework-site/components/icons.tsx',
         'apps/asyra-framework-site/__tests__/foundation.test.mjs',
         'package.json',
         'yarn.lock',
@@ -317,7 +316,7 @@ module.exports = Object.freeze({
         'apps/asyra-framework-site/app/styles/foundation.css',
         'apps/asyra-framework-site/components/foundation-*.tsx',
         'apps/asyra-framework-site/components/status-*.tsx',
-        'apps/asyra-framework-site/__tests__/foundations.test.mjs'
+        'apps/asyra-framework-site/__tests__/foundation.test.mjs'
       ],
       specRefs: [
         '#shared-platform-contract',

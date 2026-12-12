@@ -323,3 +323,129 @@ test('ownership integration requires one connected non-Design journey and automa
   assert.ok(proof.selector.producer)
   assert.ok(proof.selector.identity)
 })
+
+test('changes to architecture-only owners and integration inputs reach current flow verification', () => {
+  const integration = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: repository,
+    encoding: 'utf8'
+  }).trim()
+  const cases = new Map([
+    [
+      'modeling',
+      'apps/asyra-bim/src/domain/__tests__/component-creation.test.ts'
+    ],
+    [
+      'whiteboard-sdk',
+      'apps/asyra-whiteboard/src/init/__tests__/environment.test.ts'
+    ],
+    [
+      'design-knowledge-evaluation',
+      'apps/asyra-design/knowledge/design.architectural-illustration.md'
+    ],
+    ['release-update-guidance', 'scripts/framework-release-artifacts.js'],
+    ['conversation', 'apps/asyra-design/e2e/recorded-document-reload.spec.ts'],
+    [
+      'ai-agent-runtime-ownership-transfer',
+      'apps/asyra-design/test-data/conversation-verification/runtime.vitest.config.mjs'
+    ]
+  ])
+  const result = assessCurrentFlows(
+    repository,
+    {
+      identity: { integration },
+      relationshipMap: {
+        executionPlan: {
+          cadence: 'change',
+          mode: 'incremental',
+          changedPaths: [...cases.values()]
+        }
+      }
+    },
+    integration
+  )
+
+  assert.deepEqual(
+    [...cases.keys()].filter(
+      (id) => !result.checked.some((item) => item.id === id)
+    ),
+    []
+  )
+})
+
+test('current flow inputs exist and complete Sim evidence remains mandatory', () => {
+  const integration = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: repository,
+    encoding: 'utf8'
+  }).trim()
+  const result = assessCurrentFlows(
+    repository,
+    {
+      identity: { integration },
+      relationshipMap: {
+        executionPlan: { cadence: 'weekly', mode: 'full', changedPaths: [] }
+      }
+    },
+    integration
+  )
+
+  assert.deepEqual(
+    result.blockers.filter((b) => b.includes(' - missing input ')),
+    []
+  )
+  const sim = readContract(
+    'docs/ai/apps/asyra-sim/plans/process-cases/process-cases.flow.json'
+  )
+
+  assert.ok(
+    sim.criteria.some(
+      (c) =>
+        c.id === 'integrated-evidence' &&
+        c.kind === 'automated' &&
+        c.title.includes('same build')
+    )
+  )
+  assert.ok(
+    sim.criteria.some(
+      (c) => c.id === 'product-acceptance' && c.kind === 'manual'
+    )
+  )
+})
+
+test('knowledge evaluation links to the transaction owner in the shared workspace', () => {
+  const { architecture } = readContract(
+    'apps/asyra-design/test-data/knowledge-evaluation/flow/design-knowledge-evaluation.flow.json'
+  )
+
+  assert.equal(
+    architecture.links.find((link) => link.id === 'transaction-inspector').href,
+    '../workspace/workspace.html#inspector=transaction-atomicity'
+  )
+})
+
+test('architecture specification changes select the direct owners even outside node references', () => {
+  const integration = execFileSync('git', ['rev-parse', 'HEAD'], {
+    cwd: repository,
+    encoding: 'utf8'
+  }).trim()
+  const changedPaths = [
+    'docs/ai/framework/packages/render.md',
+    'docs/ai/framework/packages/input-system.md'
+  ]
+  const result = assessCurrentFlows(
+    repository,
+    {
+      identity: { integration },
+      relationshipMap: {
+        executionPlan: { cadence: 'change', mode: 'incremental', changedPaths }
+      }
+    },
+    integration
+  )
+
+  for (const id of ['modeling', 'whiteboard-sdk']) {
+    assert.ok(
+      result.checked.some((item) => item.id === id),
+      id
+    )
+  }
+})

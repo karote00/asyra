@@ -114,7 +114,7 @@
         'apps/asyra-design/README.md',
         'apps/asyra-design/.env.example',
         'apps/asyra-design/src',
-        'apps/asyra-design/tests',
+        'apps/asyra-design/__tests__',
         'apps/asyra-design/e2e',
         'docs/ai/apps/asyra-design'
       ],
@@ -326,7 +326,7 @@
         'create-app/asyra-design/bin/index.js',
         'create-app/asyra-design/README.md',
         'create-app/asyra-design/LICENSE',
-        'create-app/asyra-design/__tests__',
+        'scripts/__tests__/create-app-cli.test.mjs',
         'tmp/create-app-release-evidence'
       ],
       specRefs: ['#4-verify-synchronization-and-cli-artifact'],
@@ -370,7 +370,7 @@
       cacheDimensions: [],
       implementationBoundary: [
         'create-app/asyra-design/bin/index.js',
-        'create-app/asyra-design/__tests__',
+        'scripts/__tests__/create-app-cli.test.mjs',
         'tmp/create-app-release-evidence/generated-app'
       ],
       specRefs: [

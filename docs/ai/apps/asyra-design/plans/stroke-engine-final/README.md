@@ -1,17 +1,7 @@
 # Stroke Engine Documentation Location
 
-The canonical Stroke Engine specification is:
+The proposal for the deferred Stroke Engine is in
 
 - `docs/ai/apps/asyra-design/specs/stroke-engine/SPEC.md`
 
-The canonical Stroke target data and its Flow Inspector viewer entry are:
-
-- `tools/flow-inspector/inspectors/stroke-flow-inspector.data.cjs`
-- `tools/flow-inspector/inspectors/stroke-flow-inspector.html`
-
-The data file directly defines the complete Stroke target contract. It does not
-import or re-export another Inspector data file. The HTML keeps the established
-viewer shell and embeds a synchronized snapshot of the shared renderer from
-`tools/flow-inspector/viewer.js`, so the viewer remains directly openable.
-
-This file contains no Stroke Engine semantics or execution state.
+There is no active Stroke Engine Inspector or implementation.

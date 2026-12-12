@@ -86,11 +86,8 @@ Never record completed plans here.
   plan above.
 - Deferred profiling candidate, neither active nor queued:
   `plans/vector-gradient-move-120fps-plan.md`.
-- Stroke semantics are owned by
+- Stroke Engine implementation is deferred. The proposed specification is
   `docs/ai/apps/asyra-design/specs/stroke-engine/SPEC.md`.
-- Stroke step, route, artifact, invariant, and acceptance contracts are owned
-  by
-  `tools/flow-inspector/inspectors/stroke-flow-inspector.data.cjs`.
 - This file is routing-only. Do not record or derive product semantics,
   implementation progress, test results, or completion evidence here.
 - Do not consult `plans/completed/**` for the active task.
