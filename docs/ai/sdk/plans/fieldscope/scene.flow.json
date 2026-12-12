@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "projectId": "fieldscope-sdk",
+  "flowId": "scene",
+  "revision": 0,
+  "definition": {
+    "title": "FieldScope scene handoff",
+    "purpose": "Reproduce the greenhouse from a portable configuration and retain the application behavior.",
+    "nodes": [
+      {
+        "id": "scene",
+        "title": "Shared greenhouse geometry",
+        "objective": "Validate configuration, positions, geometry ownership, stable fruit identities, revision reuse and invalidation.",
+        "owner": "Scene SDK",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "replay",
+            "title": "Validate configuration, positions, geometry ownership, stable fruit identities, revision reuse and invalidation.",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "scene-replay"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/fieldscope/plan.md"
+        ],
+        "implementationRefs": [
+          "sdk/fieldscope/src"
+        ],
+        "actions": []
+      },
+      {
+        "id": "consumer",
+        "title": "Application composition",
+        "objective": "The same projections and cameras must drive the existing workspace from package exports. Preserve all operator routes.",
+        "owner": "FieldScope",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "scene",
+            "nodeId": "scene"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "integration",
+            "title": "The same projections and cameras must drive the existing workspace from package exports. Preserve all operator routes.",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "scene-integration"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/sdk/plans/fieldscope/plan.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-fieldscope/src"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": []
+  },
+  "current": {
+    "observations": [],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}
