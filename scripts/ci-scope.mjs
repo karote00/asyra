@@ -1,4 +1,5 @@
 import {
+  partitionLandmarkProofs,
   validationCadence,
   workspaceBrowserSelection,
   designFunctionalFiles,
@@ -1143,6 +1144,8 @@ function classifyChanges(
         }
       }
     )
+  const bimLandmarks = partitionLandmarkProofs(workspaceMatrix)
+
   // A workflow-only change must exercise the profile runner even without an app matrix owner.
   const profileDirectory =
     relationshipPolicy.fieldscopeProfilesWorkspaceDirectory
@@ -1506,6 +1509,7 @@ function classifyChanges(
       ),
       e2e: {
         selected: e2eSuites,
+        bimLandmarks,
         functionalFiles: designFunctionalFiles(
           changedPaths,
           root,
@@ -1722,6 +1726,8 @@ function main() {
         'Workspaces - ' + classification.workspaceMatrix.length,
         'Browser suites - ' + (checks.e2e.selected.join(', ') || 'none'),
         'Design functional files - ' + functional,
+        'BIM instance cases - ' +
+          (checks.e2e.bimLandmarks.join(', ') || 'not selected'),
         'BIM production - ' + checks.productionArtifacts.bim,
         'FieldScope profiles - ' +
           classification.relationshipMap.fieldscopeProfileFiles.length,
@@ -1764,7 +1770,8 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `functional_files=${JSON.stringify(classification.executionPlan.checks.e2e.functionalFiles)}\n` +
+      `bim_landmarks=${JSON.stringify(classification.executionPlan.checks.e2e.bimLandmarks)}\n` +
+        `functional_files=${JSON.stringify(classification.executionPlan.checks.e2e.functionalFiles)}\n` +
         `bim_artifact=${classification.executionPlan.checks.productionArtifacts.bim}\n` +
         `e2e_suites=${JSON.stringify(classification.executionPlan.checks.e2e.selected)}\n`
     )

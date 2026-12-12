@@ -4,7 +4,10 @@ import test from 'node:test'
 import yaml from 'js-yaml'
 import { functionalFilters, verifyFunctionalReport } from '../ci-cadence.mjs'
 import { classifyChanges, readWorkspaceManifests } from '../ci-scope.mjs'
-import { readValidationPlan } from '../validation-checks.mjs'
+import {
+  readValidationPlan,
+  validationCheckCommands
+} from '../validation-checks.mjs'
 
 const manifests = readWorkspaceManifests(process.cwd())
 
@@ -132,7 +135,7 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
     workspace(daily, 'apps/asyra-fieldscope').profileSelection.files
   )
   assert.ok(
-    workspace(daily, bim).e2eSelection.inputs.includes(
+    !workspace(daily, bim).e2eSelection.inputs.includes(
       bim + '/e2e/instance-editing.spec.ts'
     )
   )
@@ -148,6 +151,10 @@ test('daily selects Apps, SDK and Preset and weekly includes Framework and large
     )
   )
   for (const result of [daily, weekly, release]) {
+    assert.deepEqual(result.executionPlan.checks.e2e.bimLandmarks, [
+      'taipei',
+      'bridge'
+    ])
     assert.ok(workspace(result, 'packages/preset'))
     assert.ok(workspace(result, 'sdk/design'))
     assert.equal(
@@ -315,4 +322,66 @@ test('each model receives an independent functional process and must supply its 
   )
   report.suites[0].specs[0].tests[0].results[0].status = 'skipped'
   assert.throws(() => requireModelResult('taipei', report))
+})
+
+test('independent landmark jobs run exactly once per selected model and never in ordinary browser batches', async () => {
+  const { browserInvocations } =
+    await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
+  const file = bim + '/e2e/instance-editing.spec.ts'
+  const own = classify([file])
+  const mixed = classify([file, bim + '/src/ui/studio.ts'])
+
+  assert.deepEqual(own.executionPlan.checks.e2e.bimLandmarks, [
+    'taipei',
+    'bridge'
+  ])
+  assert.equal(workspace(own, bim).e2eSelection.mode, 'not-selected')
+  assert.ok(!workspace(mixed, bim).e2eSelection.inputs.includes(file))
+  assert.ok(
+    workspace(mixed, bim).e2eSelection.inputs.includes(
+      bim + '/e2e/selection.spec.ts'
+    )
+  )
+  assert.deepEqual(
+    classify([bim + '/src/ui/studio.ts']).executionPlan.checks.e2e.bimLandmarks,
+    []
+  )
+  assert.deepEqual(
+    classify([bim + '/src/demos/landmarks.ts']).executionPlan.checks.e2e
+      .bimLandmarks,
+    ['taipei', 'bridge']
+  )
+  const commands = validationCheckCommands(
+    readValidationPlan(own),
+    'unused',
+    process.cwd(),
+    own.identity ?? {}
+  )
+  const proofs = commands.filter((c) => c.id.startsWith('e2e-bim-landmark-'))
+
+  assert.equal(proofs.length, 2)
+  for (const model of ['taipei', 'bridge']) {
+    const args = ['--landmark', model]
+
+    assert.ok(proofs.some((c) => c.args.slice(-2).join(' ') === args.join(' ')))
+    assert.deepEqual(browserInvocations(args), [
+      { files: ['e2e/instance-editing.spec.ts'], model }
+    ])
+  }
+
+  assert.throws(() => browserInvocations(['--landmark', 'other']))
+  const jobs = workflow('main').jobs
+  const gate = jobs['bim-landmarks']
+
+  assert.ok(jobs.validate.needs.includes('bim-landmarks'))
+  assert.equal(
+    gate['timeout-minutes'],
+    jobs['bim-performance']['timeout-minutes']
+  )
+  assert.match(gate.strategy.matrix.model, /needs.scope.outputs.bim_landmarks/)
+  assert.ok(
+    jobs.validate.steps.some((step) =>
+      step.env?.LANDMARK_RESULT?.includes('needs.bim-landmarks.result')
+    )
+  )
 })

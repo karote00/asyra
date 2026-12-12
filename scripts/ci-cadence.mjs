@@ -70,7 +70,7 @@ export function workspaceBrowserSelection(
     const names = [...policy.bimSmoke]
 
     if (cadence === 'daily') {
-      names.push(...policy.bimDaily)
+      names.push(...policy.bimDaily, policy.bimInstance)
     }
 
     for (const input of inputs) {
@@ -88,7 +88,7 @@ export function workspaceBrowserSelection(
       if (mapped) {
         names.push(...mapped)
       } else {
-        names.push(...policy.bimDaily, ...policy.bimLarge)
+        names.push(...policy.bimDaily, ...policy.bimLarge, policy.bimInstance)
       }
     }
 
@@ -125,6 +125,37 @@ export function workspaceBrowserSelection(
     reason: 'affected browser contracts - ' + cadence,
     runner: { command: 'playwright' }
   }
+}
+
+// Persisted landmark documents have their own producer. Never count them in
+// the ordinary workspace receipt or let an empty filter run all browser files.
+export function partitionLandmarkProofs(matrix) {
+  const owner = matrix.find((entry) => entry.directory === bim)
+  const selection = owner?.e2eSelection
+
+  if (!selection || selection.mode === 'not-selected') {
+    return []
+  }
+
+  const file = bim + '/e2e/' + cadencePolicy.bimInstance + '.spec.ts'
+
+  if (selection.mode === 'related') {
+    if (!selection.inputs.includes(file)) {
+      return []
+    }
+
+    const inputs = selection.inputs.filter((input) => input !== file)
+
+    owner.e2eSelection = inputs.length
+      ? { ...selection, inputs }
+      : {
+          mode: 'not-selected',
+          inputs: [],
+          reason: 'dedicated landmark verification'
+        }
+  }
+
+  return cadencePolicy.bimLandmarks
 }
 
 export function bimArtifact(apps, files, cadence) {

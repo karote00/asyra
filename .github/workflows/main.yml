@@ -41,6 +41,7 @@ jobs:
       execution_plan: ${{ steps.scope.outputs.execution_plan }}
       functional_files: ${{ steps.scope.outputs.functional_files }}
       bim_artifact: ${{ steps.scope.outputs.bim_artifact }}
+      bim_landmarks: ${{ steps.scope.outputs.bim_landmarks }}
       e2e_suites: ${{ steps.scope.outputs.e2e_suites }}
       relationship_map_digest: ${{ steps.scope.outputs.relationship_map_digest }}
       framework_declaration_tasks: ${{ steps.scope.outputs.framework_declaration_tasks }}
@@ -417,6 +418,35 @@ jobs:
             test "$FLOW_PRODUCER_RESULT" = skipped
           fi
 
+  bim-landmarks:
+    needs: scope
+    if: ${{ needs.scope.result == 'success' && needs.scope.outputs.bim_landmarks != '[]' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        model: ${{ fromJSON(needs.scope.outputs.bim_landmarks) }}
+    env:
+      BIM_MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+      - run: corepack enable && yarn install --immutable
+      - run: yarn turbo run @asyra/asyra-bim#build:asyra-bim --concurrency=2
+      - name: Verify model edits and cold start
+        run: yarn workspace @asyra/asyra-bim test:e2e:ci --landmark "$BIM_MODEL"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: bim-landmark-${{ matrix.model }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/asyra-bim/test-results/
+          if-no-files-found: error
+
   bim-performance:
     needs: scope
     if: >-
@@ -458,6 +488,7 @@ jobs:
         fieldscope-profile-remaining,
         production-artifacts,
         production-artifact-tests,
+        bim-landmarks,
         bim-performance,
         design-e2e,
         e2e-tests,
@@ -551,6 +582,16 @@ jobs:
           FLOW_DESIGN_EVIDENCE: ${{ needs.design-e2e.outputs.design-evidence }}
           FLOW_COLLABORATION_EVIDENCE: ${{ needs.design-e2e.outputs.collaboration-evidence }}
         run: node tools/flow-inspector/control-plane/workflow-results.cjs aggregate
+      - name: Require all selected model results
+        env:
+          LANDMARKS: ${{ needs.scope.outputs.bim_landmarks }}
+          LANDMARK_RESULT: ${{ needs.bim-landmarks.result }}
+        run: |
+          if [ "$LANDMARKS" = '[]' ]; then
+            test "$LANDMARK_RESULT" = skipped
+          else
+            test "$LANDMARK_RESULT" = success
+          fi
       - name: Report optional hardware validation separately
         env:
           GPU_RESULT: ${{ needs.bim-performance.result }}

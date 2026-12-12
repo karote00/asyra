@@ -13,7 +13,8 @@ const { browserCadence: policy } = JSON.parse(
   )
 )
 
-// Each group gets the existing Playwright global hang guard and one owned server.
+// Each ordinary group has a five-minute guard and one owned server.
+// Cold starts for a complete landmark use the separate artifact job budget.
 export function browserBatches(inputs) {
   const files = inputs.length
     ? inputs.map((file) => file.replace(/^apps\/asyra-bim\//, ''))
@@ -42,12 +43,9 @@ export function browserBatches(inputs) {
       key = 'smoke'
     } else if (
       policy.bimDaily.includes(name) &&
-      ![
-        'instance-editing',
-        'group-disclosure',
-        'landmark-group-hover',
-        'tree-pointer'
-      ].includes(name)
+      !['group-disclosure', 'landmark-group-hover', 'tree-pointer'].includes(
+        name
+      )
     ) {
       key = 'editor'
     }
@@ -63,9 +61,19 @@ export function browserBatches(inputs) {
 }
 
 export function browserInvocations(inputs) {
+  const file = 'e2e/' + policy.bimInstance + '.spec.ts'
+
+  if (inputs[0] === '--landmark') {
+    if (inputs.length !== 2 || !policy.bimLandmarks.includes(inputs[1])) {
+      throw new Error('Unknown BIM landmark')
+    }
+
+    return [{ files: [file], model: inputs[1] }]
+  }
+
   return browserBatches(inputs).flatMap((files) =>
-    files.length === 1 && files[0] === 'e2e/instance-editing.spec.ts'
-      ? ['taipei', 'bridge'].map((model) => ({ files, model }))
+    files.length === 1 && files[0] === file
+      ? policy.bimLandmarks.map((model) => ({ files, model }))
       : [{ files }]
   )
 }
@@ -97,7 +105,12 @@ async function run() {
   for (const [index, { files, model }] of batches.entries()) {
     const directory = path.join(app, 'test-results', 'batch-' + index)
     const filter = model
-      ? ['--grep', model + ' full App keeps instance identity']
+      ? [
+          '--grep',
+          model + ' full App keeps instance identity',
+          '--global-timeout',
+          String(30 * 60 * 1000)
+        ]
       : []
     const result = path.join(directory, 'report.json')
 

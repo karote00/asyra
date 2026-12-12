@@ -138,9 +138,13 @@ scheduled and manual checks. A local full run keeps its explicit full scope.
   App must create, undo, redo and reopen a document. Model and shared changes
   also exercise Taipei and Danjiang. The BIM browser runner splits ordinary
   interactions and model loads into serial groups with separate hang guards.
-  Each landmark instance case has its own browser process and result. Hosted
-  functional checks use a 1024 by 480 viewport with both panels and original
-  model data. The independent layout, visual and hardware contracts keep
+  The full persisted instance cases run as two independent required jobs on
+  selected changes, daily, weekly and full runs. Each owns a 30-minute guard
+  matching the static artifact job. Neither case is charged to the ordinary
+  five-minute browser batches. The local plan runs the same two commands.
+  An independent page reads the edited document from same-origin storage.
+  Hosted functional checks use a 1024 by 480 viewport with both panels and
+  original model data. The independent layout, visual and hardware contracts keep
   their own viewport settings.
   The standard CI inventory is recorded in `browserCadence`. Explicitly edited
   specs are included even outside that inventory. Research and hardware runs

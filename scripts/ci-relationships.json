@@ -46,12 +46,13 @@
       "component-creation",
       "selection"
     ],
+    "bimInstance": "instance-editing",
+    "bimLandmarks": ["taipei", "bridge"],
     "bimDaily": [
       "landmark-group-hover",
       "group-commands",
       "editor-layout",
       "properties-layout",
-      "instance-editing",
       "computed-presentation",
       "owner-isolation",
       "tree-pointer",
