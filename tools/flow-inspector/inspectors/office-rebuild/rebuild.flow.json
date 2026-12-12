@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 65,
+  "revision": 69,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -210,12 +210,24 @@
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "b4c7d2ec46567cb1410cee53595844ea5611ab0189456a8f44f1f0d4febb8282",
+        "binding": "2fabc8e5d2b55db3abd19b2b01096689418fd9f2038b293e8ba5cda056526d71",
         "actor": "Office focused validation",
-        "executionId": "sha256:0a6d221822805ed844e308e6ca3454f08b9fe1adcd851ec8ea9e3f659f22fc22",
+        "executionId": "sha256:53d53717abb66da7bc67a7b62f708e4a5b84b908a94cb953191d339ff46aaee8",
         "caseId": "office-source-control",
         "summary": "Codex CLI 0.160.0 - verify-control.mjs opened two isolated offline turns. A mismatched turn was refused. Only the selected turn read back interrupted on a new connection. Its sibling stayed active and the endpoint counted exactly two requests.",
-        "at": "2026-12-12T12:27:19.226Z"
+        "at": "2026-12-12T12:31:29.112Z"
+      },
+      {
+        "nodeId": "work-review",
+        "criterionId": "technical",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "45b18a25027f42ac7169d2dc5c9a816227c52dca899082971853d4e71b07bd53",
+        "actor": "Office focused validation",
+        "executionId": "sha256:e14e76c170b81fa9aee734b432401db2e7bf3fff155ca1cc32a69d3fd3388530",
+        "caseId": "office-work-review",
+        "summary": "Nine host cases cover 100 concurrent reads, repeated failure identity, uninterrupted observation, permission and revision changes, same-origin enforcement, lost receipts, restart and sibling isolation. A real offline retry exposed three typed failures.",
+        "at": "2026-12-12T12:31:29.698Z"
       }
     ],
     "notes": [
@@ -238,7 +250,11 @@
       },
       {
         "nodeId": "source-control",
-        "revision": "sha256:0a6d221822805ed844e308e6ca3454f08b9fe1adcd851ec8ea9e3f659f22fc22"
+        "revision": "sha256:53d53717abb66da7bc67a7b62f708e4a5b84b908a94cb953191d339ff46aaee8"
+      },
+      {
+        "nodeId": "work-review",
+        "revision": "sha256:e14e76c170b81fa9aee734b432401db2e7bf3fff155ca1cc32a69d3fd3388530"
       }
     ],
     "warnings": []

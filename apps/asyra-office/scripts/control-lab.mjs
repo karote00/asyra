@@ -12,7 +12,7 @@ import {
 import { connect } from '../server/connection.ts'
 
 // Two disposable native turns with an offline streaming endpoint. No model runs.
-export async function openLab(root) {
+export async function openLab(root, failures = 0) {
   await mkdir(root, { recursive: true })
   const directory = await mkdtemp(join(root, 'lab-'))
   const reservation = createServer()
@@ -39,6 +39,20 @@ export async function openLab(root) {
   const endpoint = createServer((req, res) => {
     req.resume()
     requests++
+    if (requests <= failures) {
+      res.writeHead(400, { 'content-type': 'application/json' })
+      res.end(
+        JSON.stringify({
+          error: {
+            type: 'invalid_request_error',
+            message: 'Offline test failure'
+          }
+        })
+      )
+
+      return
+    }
+
     res.writeHead(200, { 'content-type': 'text/event-stream' })
     const response = {
       id: 'local-' + requests,
@@ -134,13 +148,39 @@ export async function openLab(root) {
       })
 
       await owner.request('thread/name/set', { threadId: thread.id, name })
-      await owner.request('turn/start', {
-        threadId: thread.id,
-        input: [{ type: 'text', text: name, text_elements: [] }]
-      })
+
+      const run = () =>
+        owner.request('turn/start', {
+          threadId: thread.id,
+          input: [{ type: 'text', text: name, text_elements: [] }]
+        })
+
+      if (requests === 0) {
+        for (let i = 0; i < failures; i++) {
+          const { turn } = await run()
+
+          while (true) {
+            if (Date.now() > deadline) {
+              throw Error('Failure evidence missing')
+            }
+
+            await delay(80)
+            const { data } = await owner.request('thread/turns/list', {
+              threadId: thread.id,
+              limit: 1
+            })
+
+            if (data[0]?.id === turn.id && data[0].status === 'failed') {
+              break
+            }
+          }
+        }
+      }
+
+      await run()
     }
 
-    while (requests < 2) {
+    while (requests < failures + 2) {
       if (owner.closed || Date.now() > deadline) {
         throw Error('Offline jobs failed to start')
       }
@@ -164,7 +204,7 @@ export async function openLab(root) {
 }
 
 if (import.meta.main) {
-  const lab = await openLab(resolve(process.argv[2]))
+  const lab = await openLab(resolve(process.argv[2]), 3)
 
   console.log('Local lab PID', lab.pid)
   console.log('OFFICE_CODEX_PORT=' + lab.port)
