@@ -91,6 +91,8 @@ describe('project identity migration at the load boundary', () => {
   })
   it('uses only neutral component and property types for new documents', () => {
     expect(Object.values(ComponentTypes)).toEqual([
+      'pattern-study',
+      'pattern-report',
       'optical-experiment',
       'optical-head',
       'optical-result',
@@ -101,6 +103,8 @@ describe('project identity migration at the load boundary', () => {
       ...legacyTypes.map((entry) => entry[1])
     ])
     expect(Object.values(PropertyTypes)).toEqual([
+      'pattern-study-properties',
+      'pattern-report-properties',
       'illumination-properties',
       'emitter-properties',
       'exposure-properties',

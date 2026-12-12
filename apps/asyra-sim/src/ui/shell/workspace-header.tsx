@@ -31,7 +31,7 @@ export function WorkspaceHeader({
           a<span>-</span>
         </span>
 
-        <strong>
+        <strong className="max-[561px]:hidden">
           {'Asyra'.toLowerCase()}
 
           <span>sim</span>
@@ -40,7 +40,7 @@ export function WorkspaceHeader({
 
       <h1 className="sr-only">{title}</h1>
       <details
-        className="sim-examples relative z-20 mr-auto min-w-0"
+        className="sim-examples relative z-20 mr-auto min-w-0 border-0 pt-0"
         onBlur={(event) => {
           if (
             !event.currentTarget.contains(event.relatedTarget as Node | null)
@@ -57,7 +57,8 @@ export function WorkspaceHeader({
       >
         <summary
           aria-label={'Simulations - ' + title}
-          className="cursor-pointer rounded-md border border-sim-border px-3 py-2 text-xs font-semibold text-sim-text flex items-center gap-2"
+          className="m-0 list-none [&>span]:float-none [&>span]:[font:inherit] [&>span]:text-inherit [&::-webkit-details-marker]:hidden
+            max-[561px]:px-1.5 max-[561px]:py-[9px] max-[561px]:gap-1 cursor-pointer rounded-md border border-sim-border px-3 py-2 text-xs font-semibold text-sim-text flex items-center gap-2"
         >
           {compactTitle ? (
             <>
@@ -73,7 +74,7 @@ export function WorkspaceHeader({
         </summary>
         <nav
           aria-label="Simulation library"
-          className="absolute top-full mt-2 w-52 left-0 border border-sim-border rounded-lg bg-sim-surface p-1 shadow-lg grid [&_a]:p-3 [&_a:hover]:bg-sim-hover"
+          className="absolute top-full mt-2 w-52 left-0 max-[561px]:-left-10 border border-sim-border rounded-lg bg-sim-surface p-1 shadow-lg grid [&_a]:p-3 [&_a:hover]:bg-sim-hover"
         >
           <a href="?example=pattern">Process design</a>
           <a href="?example=wafer">Wafer oxide etch</a>

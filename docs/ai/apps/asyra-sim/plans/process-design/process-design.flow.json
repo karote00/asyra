@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-design",
-  "revision": 30,
+  "revision": 36,
   "definition": {
     "title": "Patterned process design",
     "purpose": "Resolve a mask and exposure to measured wafer openings and explain achievable conditions.",
@@ -325,6 +325,24 @@
               "producer": "playwright",
               "identity": "{\"file\":\"apps/asyra-sim/e2e/__tests__/pattern-studio.spec.ts\",\"title\":\"draws a mask, changes equipment, searches and reopens retained comparisons\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/playwright.config.ts\",\"project\":\"\"}"
             }
+          },
+          {
+            "id": "illumination",
+            "kind": "automated",
+            "title": "ends both illumination envelopes at the visible mask boundary for every section",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"ends both illumination envelopes at the visible mask boundary for every section\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "strip",
+            "kind": "automated",
+            "title": "gradually reveals the fixed undercut through both resist colors until the last strip frame",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"gradually reveals the fixed undercut through both resist colors until the last strip frame\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -339,7 +357,8 @@
           "apps/asyra-sim/src/storage/pattern-evidence.ts",
           "apps/asyra-sim/src/features/edit-workcell.ts",
           "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
-          "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+          "apps/asyra-sim/src/ui/wafer/check-sites.tsx",
+          "apps/asyra-sim/src/presentation/remaining-opacity.ts"
         ],
         "actions": [
           {
@@ -348,7 +367,9 @@
             "label": "Verify frame",
             "instructions": "Run the selected Sim workspace test and verify the current handoff.",
             "criterionIds": [
-              "frame"
+              "frame",
+              "illumination",
+              "strip"
             ],
             "inputs": [
               "apps/asyra-sim/src/ui/pattern",
@@ -359,7 +380,8 @@
               "apps/asyra-sim/src/storage/pattern-evidence.ts",
               "apps/asyra-sim/src/features/edit-workcell.ts",
               "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
-              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx",
+              "apps/asyra-sim/src/presentation/remaining-opacity.ts"
             ]
           },
           {
@@ -379,7 +401,8 @@
               "apps/asyra-sim/src/storage/pattern-evidence.ts",
               "apps/asyra-sim/src/features/edit-workcell.ts",
               "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
-              "apps/asyra-sim/src/ui/wafer/check-sites.tsx"
+              "apps/asyra-sim/src/ui/wafer/check-sites.tsx",
+              "apps/asyra-sim/src/presentation/remaining-opacity.ts"
             ]
           }
         ]
@@ -699,98 +722,124 @@
         "criterionId": "frame",
         "kind": "automated",
         "status": "passed",
-        "binding": "bf4ed4118846bfe7d27664ed7afa54eb80be0a2b56cf723f58247bb55b3a0eec",
+        "binding": "fb57fd2eced4719e5615217dda2f486c9fc871a02568fe50885aefd511389cbf",
         "actor": "vitest",
-        "executionId": "43862492-c0a4-4f12-9522-3886d85b3cc2",
+        "executionId": "2ca323fe-fc3c-4dc8-b1d1-96fb541c4dfe",
         "caseId": "e039b0fb42948d22874ee0d8500a5d1a092acba7a45f8da612b7a0e725bac827",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T11:10:54.725Z"
+        "at": "2026-12-12T12:12:53.620Z"
       },
       {
         "nodeId": "studio",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "bf4ed4118846bfe7d27664ed7afa54eb80be0a2b56cf723f58247bb55b3a0eec",
+        "binding": "fb57fd2eced4719e5615217dda2f486c9fc871a02568fe50885aefd511389cbf",
         "actor": "playwright",
-        "executionId": "d8934599-188b-4878-8170-9878e83be79c",
+        "executionId": "3a293279-c985-41fb-9c8f-beef0af41b3a",
         "caseId": "905ba42d3c33b5d9f20dd8277d897ed33117aefa29aa5321786e6d7345a3c038",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T11:11:21.082Z"
+        "at": "2026-12-12T12:13:49.695Z"
       },
       {
         "nodeId": "studio",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "52fc5365d81996e016a308e159411d4443aae096f96054a35d314f13ad685eb7",
+        "binding": "751a0298b1c4cd0d1dd810e251b09bf9ed6cf8a9f18b7d86def65917dd34b481",
         "actor": "Codex self-review",
-        "summary": "Rechecked the Core tests and pattern editing, rollback, paired light changes, 27-candidate import and single recipe repeat after integrating the asynchronous wafer editor. In Chrome I also inspected the same final die after pan, orbit and zoom. The 500.00 nm depth and 23.40 J/m² dose stayed fixed. Reset restored the original specimen image with controls excluded. This is an agent review only.",
-        "at": "2026-12-12T11:11:49.033Z"
+        "summary": "Checked Process and Section against the same mask rows and tested shifted heads, off-center cuts and both colors at six strip fractions. The oxide mesh stays identical. At default and manually rotated zoom the cropped 3D output matched before and after both view round trips. The clock-driven replay crosses Strip and finishes, and the retained recipe survives undo, import and reload. Camera changes reuse the solution.",
+        "at": "2026-12-12T12:13:56.993Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "layout",
         "kind": "automated",
         "status": "passed",
-        "binding": "a1965057cd373bf4e7ed1215791617d5a6a29f4f2508db5e4b61e826ec3dc44a",
+        "binding": "e4d3a76033b340bffe8691f303f7c3487c5539edc1919bd4e9868982aadf8102",
         "actor": "playwright",
-        "executionId": "9b381f43-8353-4374-83fb-517052946603",
+        "executionId": "dcb14ab5-4988-474a-b4c3-3cbb4b5c10a4",
         "caseId": "f769c778e37518d2ba79107de7c59a1334af1ce1a232c529bc86ab3f90557b64",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T11:12:19.940Z"
+        "at": "2026-12-12T12:14:38.497Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "guidance",
         "kind": "automated",
         "status": "passed",
-        "binding": "a1965057cd373bf4e7ed1215791617d5a6a29f4f2508db5e4b61e826ec3dc44a",
+        "binding": "e4d3a76033b340bffe8691f303f7c3487c5539edc1919bd4e9868982aadf8102",
         "actor": "playwright",
-        "executionId": "9b381f43-8353-4374-83fb-517052946603",
+        "executionId": "dcb14ab5-4988-474a-b4c3-3cbb4b5c10a4",
         "caseId": "210b986e5166f6ef663866f16b35eb9a499b50f2c2d0c4fb5a1e5ed54d163eda",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T11:12:19.941Z"
+        "at": "2026-12-12T12:14:38.498Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "3adf46f6bee454f55a43780481c5bd4b30d2a9bd876ff019c0c7260551a7496e",
+        "binding": "ec63be6971a195e20e76158b6753f830c01d1e50bc46d8af2e6fb90c8da932c5",
         "actor": "Codex self-review",
-        "summary": "Inspected the light and dark studio, wafer selection, comparison and held-out map. The negative Y selection is in the lower half, leaving local masks upright. The compact report shows the lot name and independent oxide and lateral errors. Empty, invalid and replaced measurements do not claim a new fit. The retained search restores its source after switching to manual rates. The layout, guidance and two new calibration journeys passed, as did the existing wafer import and mobile checks. This is an agent review, not product acceptance.",
-        "at": "2026-12-12T11:12:29.957Z"
+        "summary": "Reviewed the dark desktop and compact phone captures through switching, exposure, etch, Strip, final, mask and wafer. Both Strip frames show the same oxide contour as Result without moving Play. The explanation distinguishes stripping from etching. Verified held-out calibration, search recovery and retained state. User evaluation is separate.",
+        "at": "2026-12-12T12:14:46.062Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "direction",
         "kind": "automated",
         "status": "passed",
-        "binding": "a1965057cd373bf4e7ed1215791617d5a6a29f4f2508db5e4b61e826ec3dc44a",
+        "binding": "e4d3a76033b340bffe8691f303f7c3487c5539edc1919bd4e9868982aadf8102",
         "actor": "playwright",
-        "executionId": "9b381f43-8353-4374-83fb-517052946603",
+        "executionId": "dcb14ab5-4988-474a-b4c3-3cbb4b5c10a4",
         "caseId": "30f98b7f605abdb52e831f7e93727b7526e1730edf4b2c3dbbecfd37609df66d",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T11:12:19.941Z"
+        "at": "2026-12-12T12:14:38.498Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "calibration",
         "kind": "automated",
         "status": "passed",
-        "binding": "a1965057cd373bf4e7ed1215791617d5a6a29f4f2508db5e4b61e826ec3dc44a",
+        "binding": "e4d3a76033b340bffe8691f303f7c3487c5539edc1919bd4e9868982aadf8102",
         "actor": "playwright",
-        "executionId": "9b381f43-8353-4374-83fb-517052946603",
+        "executionId": "dcb14ab5-4988-474a-b4c3-3cbb4b5c10a4",
         "caseId": "a73cedd3956607026fe053ac5e34794ad188c2a7a8b3b1bc1d0bb3674d9fe013",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T11:12:19.941Z"
+        "at": "2026-12-12T12:14:38.498Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "illumination",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "fb57fd2eced4719e5615217dda2f486c9fc871a02568fe50885aefd511389cbf",
+        "actor": "vitest",
+        "executionId": "2ca323fe-fc3c-4dc8-b1d1-96fb541c4dfe",
+        "caseId": "60f7cbabc78fa9a1b2e696cf4078bebcffdb19025c503df22dd6ca9c82634a5a",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T12:12:53.621Z"
+      },
+      {
+        "nodeId": "studio",
+        "criterionId": "strip",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "fb57fd2eced4719e5615217dda2f486c9fc871a02568fe50885aefd511389cbf",
+        "actor": "vitest",
+        "executionId": "2ca323fe-fc3c-4dc8-b1d1-96fb541c4dfe",
+        "caseId": "abc6ff3f0e44e4a760a20c2208085e7964d7f096fc7cb17d8d7e53ba72346619",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T12:12:53.621Z"
       }
     ],
     "notes": [],

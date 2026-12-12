@@ -82,7 +82,7 @@ function Report({ studio: t, run }: { studio: Studio; run: StudyRun }) {
   return (
     <>
       <p role="status">{summary}</p>
-      <p className="ps-rate-source">
+      <p className="ps-rate-source wrap-anywhere">
         Rate source - {source.substrate.rateSource}
       </p>
       {first && (
@@ -189,7 +189,7 @@ function Report({ studio: t, run }: { studio: Studio; run: StudyRun }) {
 
 export function Results({ studio: t }: { studio: Studio }) {
   return (
-    <div className="ps-fields">
+    <div className="ps-fields m-0 p-0 border-0 flex flex-col gap-3.5 min-w-0">
       <h2>Saved studies</h2>
       {!t.runs.length ? (
         <p>

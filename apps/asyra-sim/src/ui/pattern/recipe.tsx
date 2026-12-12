@@ -35,7 +35,7 @@ function Equipment({ studio: t }: { studio: Studio }) {
         Drag a head in the 3D view or enter its position. Heights are measured
         from the resist.
       </p>
-      <div className="ps-row">
+      <div className="ps-row flex flex-wrap items-center gap-2">
         {['Head A', 'Head B'].map((name, i) => (
           <button
             key={name}
@@ -44,7 +44,7 @@ function Equipment({ studio: t }: { studio: Studio }) {
           >
             <span
               aria-hidden="true"
-              className="ps-head"
+              className="ps-head inline-block size-2.5 rounded-[3px] mr-1.5"
               style={{
                 backgroundColor:
                   '#' +
@@ -57,7 +57,7 @@ function Equipment({ studio: t }: { studio: Studio }) {
           </button>
         ))}
       </div>
-      <div className="ps-pair">
+      <div className="ps-pair grid grid-cols-2 gap-3">
         <Field
           label="Position X (µm)"
           value={emitter.x}
@@ -118,7 +118,7 @@ function Equipment({ studio: t }: { studio: Studio }) {
           ))}
         </select>
       </label>
-      <div className="ps-row">
+      <div className="ps-row flex flex-wrap items-center gap-2">
         <button
           onClick={() => {
             const phase =
@@ -150,7 +150,10 @@ export function Recipe({ studio: t }: { studio: Studio }) {
     edit({ substrate: { ...s, ...values } })
 
   return (
-    <fieldset disabled={t.busy} className="ps-fields">
+    <fieldset
+      disabled={t.busy}
+      className="ps-fields m-0 p-0 border-0 flex flex-col gap-3.5 min-w-0"
+    >
       <h2>Process times</h2>
       <p>
         Preview the first value. Separate alternatives with commas to try them
@@ -178,7 +181,7 @@ export function Recipe({ studio: t }: { studio: Studio }) {
       <details>
         <summary>Wafer and material stack</summary>
         <p>800 nm positive resist on thermal oxide and silicon.</p>
-        <div className="ps-pair">
+        <div className="ps-pair grid grid-cols-2 gap-3">
           <label>
             Diameter (mm)
             <select
@@ -232,7 +235,11 @@ export function Recipe({ studio: t }: { studio: Studio }) {
           )}
         </div>
       </details>
-      <div className="ps-calibration">
+      <div
+        className="ps-calibration grid min-w-0 gap-2.5 wrap-anywhere [&_:is(section,fieldset,section_.grid)]:grid-cols-1
+        [&_table]:table-fixed [&_table_:is(td,th)]:text-[11px] [&_table_:is(td,th)]:py-[7px] [&_table_:is(td,th)]:px-0.5
+        [&_table_tr>:first-child]:w-[28%] [&_table_tr>:nth-child(2)]:w-[15%]"
+      >
         <MeasurementStudy
           recipe={s}
           disabled={t.busy}
@@ -289,13 +296,16 @@ export function Search({ studio: t }: { studio: Studio }) {
   const { study, edit } = t
 
   return (
-    <fieldset className="ps-fields" disabled={t.busy}>
+    <fieldset
+      className="ps-fields m-0 p-0 border-0 flex flex-col gap-3.5 min-w-0"
+      disabled={t.busy}
+    >
       <h2>Target the silicon opening</h2>
       <p>
         Measure the connected width through the crosshair after oxide removal.
         Click the mask to move the probe.
       </p>
-      <div className="ps-pair">
+      <div className="ps-pair grid grid-cols-2 gap-3">
         <Field
           label="Width (µm)"
           value={study.widthUm}

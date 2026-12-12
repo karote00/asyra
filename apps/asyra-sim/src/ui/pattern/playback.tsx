@@ -19,7 +19,7 @@ const captions = [
   'Developer removes soluble resist. Only clear openings let etchant reach oxide.',
   'Etchant removes oxide downward and sideways. The bath time sets when rinsing begins.',
   'Rinsing removes the etchant. The oxide profile is now fixed.',
-  'Stripping removes the remaining resist and reveals the final pattern.'
+  'Removing resist reveals the wider opening etched underneath. The oxide no longer changes.'
 ]
 
 export function Playback({
@@ -45,7 +45,6 @@ export function Playback({
   const [speed, rate] = useState(1)
   const [liquid, toggle] = useState(true)
   const [step, setStep] = useState(false)
-  const [cutaway, cut] = useState(false)
   const stageIndex = boundaries.slice(1).findIndex((v) => time < v)
   const index = stageIndex < 0 ? 4 : stageIndex
   const stage = stages[index]
@@ -121,7 +120,12 @@ export function Playback({
 
   return (
     <>
-      <div className="ps-layer">
+      <div
+        className="ps-layer relative col-start-1 row-start-2 min-w-0 overflow-hidden pointer-events-none text-sim-viewport-text z-[1]
+        [&_button]:pointer-events-auto [&_button]:bg-sim-viewport-bar [&_button]:border-[#496172] [&_button]:text-[#deebf2]
+        [&_button:is(:hover,[aria-pressed=true])]:bg-[#274b50] [&_button:is(:hover,[aria-pressed=true])]:text-[#a4efdf]
+        [&_button:is(:hover,[aria-pressed=true])]:border-[#70c8b6]"
+      >
         <Scene
           studio={t}
           host={host}
@@ -129,7 +133,7 @@ export function Playback({
             stage,
             fraction,
             site,
-            cut: view === 'Section' || cutaway,
+            cut: view === 'Section',
             liquid
           }}
           playing={playing}
@@ -138,7 +142,10 @@ export function Playback({
         {view === 'Wafer' && <Wafer studio={t} seconds={state.etch} />}
         {(view === 'Process' || view === 'Section') && (
           <>
-            <div className="ps-caption">
+            <div
+              className="ps-caption absolute flex gap-3 items-center top-[18px] left-5 text-[12px] [&_strong]:text-[16px] [&_strong]:text-white
+              max-[831px]:top-2.5 max-[831px]:left-3"
+            >
               <strong>{time === end ? 'Final pattern' : stage}</strong>
               <span>
                 {view === 'Section'
@@ -146,19 +153,29 @@ export function Playback({
                   : 'Die (' + state.site.x + ', ' + state.site.y + ') mm'}
               </span>
             </div>
-            <div className="ps-legend">
-              <span>Resist</span>
-              <span>Exposed</span>
-              <span>Oxide</span>
-              <span>Silicon</span>
+            <div
+              className="ps-legend absolute flex gap-3 items-center right-5 top-[22px] text-[12px]
+              [&_span]:before:inline-block [&_span]:before:size-[9px] [&_span]:before:rounded-[3px] [&_span]:before:mr-1.5
+              max-[1051px]:left-5 max-[1051px]:top-[46px] max-[1051px]:text-[11px] max-[1051px]:right-auto
+              max-[831px]:top-9 max-[831px]:left-3"
+            >
+              <span className="before:bg-[#e8ac58]">Resist</span>
+              <span className="before:bg-[#f07540]">Exposed</span>
+              <span className="before:bg-[#70cad2]">Oxide</span>
+              <span className="before:bg-[#556f91]">Silicon</span>
             </div>
           </>
         )}
       </div>
-      <div className="ps-transport">
+      <div className="ps-transport row-start-3 col-start-1 min-w-0 bg-sim-surface px-5 pb-3.5 max-[831px]:px-3 max-[831px]:pb-3">
         {view !== 'Mask' ? (
           <>
-            <div className="ps-readings" aria-label="At measurement point">
+            <div
+              className="ps-readings grid grid-cols-4 gap-1.5 mb-3 py-[13px] border-b border-sim-divider text-[12px] text-sim-secondary
+              [&_b]:text-sim-text [&_b]:font-semibold [&_b]:ml-1 max-[1051px]:[&_b]:block max-[1051px]:[&_b]:mt-[5px]
+              max-[1051px]:[&_b]:ml-0 max-[831px]:text-[11px]"
+              aria-label="At measurement point"
+            >
               <span>
                 Resist <b>{fmt(state.resistUm(probe) * 1000)} nm</b>
               </span>
@@ -176,7 +193,11 @@ export function Playback({
                 Dose <b>{fmt(state.doseAt(probe))} J/m²</b>
               </span>
             </div>
-            <div className="ps-steps">
+            <div
+              className="ps-steps grid grid-cols-6 gap-1.5 max-[1051px]:[&_button]:px-0.5 max-[1051px]:[&_button]:py-1.5
+              max-[831px]:gap-[3px] max-[831px]:grid-cols-[1fr_1.1fr_1.2fr_0.9fr_0.82fr_0.9fr]
+              max-[831px]:[&_button]:text-[11px] max-[366px]:[&_button]:text-[10px]"
+            >
               {stages.map((name, i) => (
                 <button
                   key={name}
@@ -190,12 +211,22 @@ export function Playback({
                 Result
               </button>
             </div>
-            <p className="ps-reason" aria-live="polite">
+            <p
+              className="ps-reason text-[13px] text-sim-secondary leading-[1.4] min-h-[2.8em] my-[11px]
+              max-[831px]:text-[12px] max-[831px]:min-h-[4.2em] max-[831px]:my-2"
+              aria-live="polite"
+            >
               {time === end ? finalMessage : captions[index]}
             </p>
-            <div className="ps-play">
+            <div
+              className="ps-play flex items-center gap-2 [&_input]:accent-sim-accent [&_input]:min-w-12 [&_input]:max-w-[570px] [&_input]:flex-1 [&_input]:p-0
+              [&_button]:w-[94px] [&_select]:w-[68px] [&_output]:text-right [&_output]:w-[142px] [&_output]:text-[12px]
+              max-[831px]:gap-[5px] max-[831px]:[&_button]:w-[75px] max-[831px]:[&_button]:py-1.5 max-[831px]:[&_button]:px-px
+              max-[831px]:[&_select]:w-[58px] max-[831px]:[&_select]:py-1.5 max-[831px]:[&_select]:px-0.5
+              max-[831px]:[&_output]:w-[106px] max-[831px]:[&_output]:text-[11px]"
+            >
               <button
-                className="ps-primary"
+                className="ps-primary border-transparent bg-sim-accent text-white hover:bg-sim-accent-hover"
                 onClick={() => (playing ? pause() : start(time, speed, step))}
               >
                 {playing ? 'Ⅱ  Pause' : action}
@@ -236,7 +267,10 @@ export function Playback({
                   : phase}
               </output>
             </div>
-            <div className="ps-options">
+            <div
+              className="ps-options mt-3 flex gap-[18px] items-center flex-wrap [&_label]:flex-row [&_label]:items-center [&_label]:cursor-pointer
+              max-[831px]:gap-2.5 max-[831px]:[&_label]:text-[11px] max-[366px]:gap-1.5 max-[366px]:[&_label]:text-[10px]"
+            >
               <label>
                 <input
                   type="checkbox"
@@ -261,16 +295,21 @@ export function Playback({
               <label>
                 <input
                   type="checkbox"
-                  checked={cutaway || view === 'Section'}
-                  disabled={view !== 'Process'}
-                  onChange={(e) => cut(e.target.checked)}
+                  checked={view === 'Section'}
+                  disabled={view === 'Wafer'}
+                  onChange={(e) =>
+                    t.setView(e.target.checked ? 'Section' : 'Process')
+                  }
                 />
                 Cutaway
               </label>
             </div>
           </>
         ) : (
-          <div className="ps-reason">
+          <div
+            className="ps-reason text-[13px] text-sim-secondary leading-[1.4] min-h-[2.8em] my-[11px]
+            max-[831px]:text-[12px] max-[831px]:min-h-[4.2em] max-[831px]:my-2"
+          >
             The mask defines where light can reach the resist. Adjust an opening
             or set the probe, then view the process.
           </div>

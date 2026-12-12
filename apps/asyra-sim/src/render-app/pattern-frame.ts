@@ -1,3 +1,5 @@
+import { field } from '../analysis/pattern/mask'
+import { remainingOpacity } from '../presentation/remaining-opacity'
 import type { SpatialFrame, SpatialCamera } from './spatial-layer'
 import {
   readSpatialShape,
@@ -98,7 +100,8 @@ function film(
   rows: number,
   base: number,
   heights: Float64Array,
-  shade: (i: number) => number
+  shade: (i: number) => number,
+  opacity = 1
 ) {
   const { columns, pitch } = detail.layout
   const batches = new Map<number, Layer>()
@@ -167,17 +170,33 @@ function film(
   }
 
   return Array.from(batches, ([color, data]) =>
-    mesh(id + '-' + color, { kind: 'triangles', ...data }, [0, 0, 0], color)
+    mesh(
+      id + '-' + color,
+      { kind: 'triangles', ...data },
+      [0, 0, 0],
+      color,
+      opacity
+    )
   )
+}
+
+function visibleRows({ layout, source }: Inspection, cut: boolean) {
+  return cut
+    ? Math.floor(probeIndex(layout, source.probe) / layout.columns) + 1
+    : layout.rows
 }
 
 export function emitters(
   detail: Inspection,
   heads: readonly OpticalHead[],
-  showLight: boolean
+  cut: boolean
 ) {
   const output: Mesh[] = []
   const top = surface(detail)
+  const halfWidth = field.width / 2
+  const back = -field.height / 2
+  const front = back + visibleRows(detail, cut) * detail.layout.pitch
+  const lensFront = (0.4 * front) / -back
 
   heads.forEach((head, i) => {
     const color = i ? colors.headB : colors.headA
@@ -198,7 +217,7 @@ export function emitters(
         angle
       )
     )
-    if (showLight && head.irradiance > 0) {
+    if (head.irradiance > 0) {
       // Envelope markers are visual guides. Conversion uses the full field.
       const length = Math.hypot(dx, head.height)
       const position: SpatialVector = [
@@ -213,16 +232,65 @@ export function emitters(
       const high = y - Math.cos(angle) * 0.5
 
       for (const factor of [1, 0.5]) {
-        const l = start - 0.23 * factor,
-          r = start + 0.23 * factor
-        const a = landing - optics.waist * factor,
-          b = landing + optics.waist * factor
+        // Clip the same bundle of rays at the lens and the mask. This
+        // changes the illustration only, never the incident dose.
+        const a = Math.max(-halfWidth, landing - optics.waist * factor)
+        const b = Math.min(halfWidth, landing + optics.waist * factor)
+
+        if (a >= b) {
+          continue
+        }
+
+        const l = start + ((a - landing) * 0.23) / optics.waist
+        const r = start + ((b - landing) * 0.23) / optics.waist
         const beam: Layer = { positions: [], indices: [] }
 
-        quad(beam, l, high, 0.4, a, top, 2, b, top, 2, r, high, 0.4)
-        quad(beam, r, high, -0.4, b, top, -2, a, top, -2, l, high, -0.4)
-        quad(beam, l, high, -0.4, a, top, -2, a, top, 2, l, high, 0.4)
-        quad(beam, r, high, 0.4, b, top, 2, b, top, -2, r, high, -0.4)
+        quad(
+          beam,
+          l,
+          high,
+          lensFront,
+          a,
+          top,
+          front,
+          b,
+          top,
+          front,
+          r,
+          high,
+          lensFront
+        )
+        quad(beam, r, high, -0.4, b, top, back, a, top, back, l, high, -0.4)
+        quad(
+          beam,
+          l,
+          high,
+          -0.4,
+          a,
+          top,
+          back,
+          a,
+          top,
+          front,
+          l,
+          high,
+          lensFront
+        )
+        quad(
+          beam,
+          r,
+          high,
+          lensFront,
+          b,
+          top,
+          front,
+          b,
+          top,
+          back,
+          r,
+          high,
+          -0.4
+        )
         output.push(
           mesh(
             'light-' + i + '-' + factor,
@@ -234,9 +302,11 @@ export function emitters(
         )
       }
 
-      output.push(
-        box('axis-' + i, [0.024, length, 0.024], position, color, 0.86, angle)
-      )
+      if (front >= 0 && Math.abs(landing) <= halfWidth) {
+        output.push(
+          box('axis-' + i, [0.024, length, 0.024], position, color, 0.86, angle)
+        )
+      }
     }
   })
 
@@ -255,9 +325,7 @@ export interface ProcessFrame {
 // across time, and rebuild a layer only when its physical state changes.
 export function createPatternProjection(detail: Inspection, cut: boolean) {
   const { source, layout } = detail
-  const rows = cut
-    ? Math.floor(probeIndex(layout, source.probe) / layout.columns) + 1
-    : layout.rows
+  const rows = visibleRows(detail, cut)
   const depth = rows * layout.pitch,
     center = depth / 2 - 2
 
@@ -276,8 +344,9 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
     rows,
     surface(detail),
     maskHeights,
-    () => 0x344555
-  ).map((m) => ({ ...m, descriptor: { ...m.descriptor, opacity: 0.48 } }))
+    () => 0x344555,
+    0.48
+  )
   const oxideHeights = new Float64Array(n),
     resistHeights = new Float64Array(n)
   let oxide: Mesh[] = [],
@@ -311,8 +380,14 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
         }
       }
 
-      resist = film('resist', detail, rows, base, resistHeights, (i) =>
-        state.conversionAt(i) > 0.5 ? colors.exposed : colors.resist
+      resist = film(
+        'resist',
+        detail,
+        rows,
+        base,
+        resistHeights,
+        (i) => (state.conversionAt(i) > 0.5 ? colors.exposed : colors.resist),
+        remainingOpacity(strip, 0, 1)
       )
       lastExposure = state.exposure
       lastDevelopment = state.development

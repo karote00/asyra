@@ -161,14 +161,17 @@ export function Mask({ studio: t }: { studio: Studio }) {
 
   return (
     <div
-      className="ps-mask"
+      className="ps-mask absolute inset-0 pointer-events-auto bg-sim-viewport flex flex-col items-center justify-center gap-3 p-[15px]
+        [&_svg]:flex-1 [&_svg]:min-h-0 [&_svg]:w-full [&_svg]:touch-none [&_svg]:cursor-crosshair [&_[data-aperture]]:cursor-move
+        [&_p]:text-[12px] [&_p]:leading-normal max-[831px]:p-2.5 max-[831px]:[&>div]:gap-1
+        max-[831px]:[&_button]:p-[5px] max-[831px]:[&_button]:text-[11px]"
       onKeyDown={(e) => {
         if (e.key === 'Escape') {
           switchTo('Select')
         }
       }}
     >
-      <div className="ps-row">
+      <div className="ps-row flex flex-wrap items-center gap-2">
         {tools.map((v) => (
           <button key={v} onClick={() => switchTo(v)} aria-pressed={tool === v}>
             {v}
@@ -286,7 +289,7 @@ export function MaskFields({ studio: t }: { studio: Studio }) {
     edit({ apertures: shapes.map((a, i) => (i === index ? shape : a)) })
 
   return (
-    <div className="ps-fields">
+    <div className="ps-fields m-0 p-0 border-0 flex flex-col gap-3.5 min-w-0">
       <h2>Mask openings</h2>
       <p>
         Light passes through colored shapes. The dashed line marks the section.
@@ -303,7 +306,7 @@ export function MaskFields({ studio: t }: { studio: Studio }) {
       </label>
       {s.kind === 'polygon' ? (
         s.vertices.map((v, i) => (
-          <div className="ps-pair" key={i}>
+          <div className="ps-pair grid grid-cols-2 gap-3" key={i}>
             {(['x', 'y'] as const).map((k) => (
               <Field
                 key={k}
@@ -323,7 +326,7 @@ export function MaskFields({ studio: t }: { studio: Studio }) {
           </div>
         ))
       ) : (
-        <div className="ps-pair">
+        <div className="ps-pair grid grid-cols-2 gap-3">
           <Field
             label="Center X (µm)"
             value={s.x}
@@ -361,7 +364,7 @@ export function MaskFields({ studio: t }: { studio: Studio }) {
           )}
         </div>
       )}
-      <div className="ps-row">
+      <div className="ps-row flex flex-wrap items-center gap-2">
         <button
           onClick={() =>
             edit({
@@ -387,7 +390,10 @@ export function MaskFields({ studio: t }: { studio: Studio }) {
         {shapes.length} of 32 openings. Dragging snaps to{' '}
         {grid(study.columns).pitch * 1000} nm cells.
       </p>
-      <button className="ps-primary" onClick={() => t.setView('Process')}>
+      <button
+        className="ps-primary border-transparent bg-sim-accent text-white hover:bg-sim-accent-hover"
+        onClick={() => t.setView('Process')}
+      >
         View process
       </button>
     </div>

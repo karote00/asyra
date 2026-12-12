@@ -230,3 +230,15 @@ The two existing wafer map journeys also passed after sharing the editor.
 Use Recipe, Calibrate from a wafer map, Load synthetic example, Analyze
 measurements and Apply field to recipe to inspect the same fitted field.
 Use Result and Wafer to compare dies. The example is synthetic.
+
+### Process playback review
+
+The section control and the view selector must agree on one cut plane.
+Returning to Process restores the full die without discarding the user's
+camera. Both illumination guides end on the visible mask. Sectioning changes
+only the view. During Strip the unexposed and converted resist become thin
+and fade together so the existing undercut appears continuously. This is a
+presentation convention shared with wafer playback, not a new material law.
+Verify off-center cuts, the view round trip, both colors through the last
+strip frame and an unchanged oxide mesh. Check compact and wide layouts,
+runtime ownership and the current neutral project type inventory.

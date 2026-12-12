@@ -42,6 +42,7 @@ test('draws a mask, changes equipment, searches and reopens retained comparisons
   const errors: string[] = []
 
   page.on('pageerror', (error) => errors.push(error.message))
+  await page.clock.install()
   await open(page)
   await button(page, 'Mask').click()
   await button(page, 'Rectangle').click()
@@ -185,8 +186,21 @@ test('draws a mask, changes equipment, searches and reopens retained comparisons
   await button(page, 'Use this recipe').click()
   await expect(exposure).toHaveValue(metrics[0].replace(' s', ''))
   await page.getByLabel('Playback speed').selectOption('4')
+  // At 4x the 19 second sequence takes 4750 ms. Drive its clock through
+  // both ends of Strip independently of browser rendering speed.
+  await page.clock.pauseAt(
+    new Date((await page.evaluate(() => Date.now())) + 1000)
+  )
   await page.locator('.ps-play button').click()
-  await expect(page.locator('.ps-play output')).toHaveText('Complete')
+  const progress = page.locator('.ps-play output')
+
+  await page.clock.fastForward(4400)
+  await expect(progress).toHaveText('Strip')
+  await page.clock.fastForward(300)
+  await expect(progress).toHaveText('Strip')
+  await page.clock.runFor(100)
+  await expect(progress).toHaveText('Complete')
+  await page.clock.resume()
   await button(page, 'Search').click()
   await button(page, 'Search 1 recipe').click()
   await expect(readings).toHaveText([
@@ -222,6 +236,26 @@ test('keeps stage, playback and next actions stable on compact and wide screens'
       ])
 
     const before = await bounds()
+    const cutaway = page.getByLabel('Cutaway')
+
+    await cutaway.check()
+    for (const name of ['Mask', 'Section', 'Wafer', 'Process']) {
+      await button(page, name).click()
+    }
+
+    expect(await cutaway.isChecked()).toBe(false)
+    await expect(page.locator('.ps-caption')).toContainText('Die (')
+    await cutaway.check()
+    await expect(button(page, 'Section')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    await expect(page.locator('.ps-caption')).toContainText('Section Y')
+    await cutaway.uncheck()
+    await expect(button(page, 'Process')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
     const scene = await page.locator('.ps-host').boundingBox()
     const legend = await page.locator('.ps-legend').boundingBox()
     const camera = await page.locator('.ps-camera').boundingBox()
@@ -264,6 +298,19 @@ test('keeps stage, playback and next actions stable on compact and wide screens'
       )
     ).toBe('0s')
     await page.screenshot({ path: info.outputPath('etch-' + width + '.png') })
+    for (const position of ['17.75', '18.95']) {
+      await page.getByLabel('Process position').fill(position)
+      await expect(button(page, 'Strip')).toHaveAttribute(
+        'aria-current',
+        'step'
+      )
+      await expect(page.locator('.ps-reason')).toContainText('underneath')
+      expect(await bounds()).toEqual(before)
+      await page.screenshot({
+        path: info.outputPath('strip-' + position + '-' + width + '.png')
+      })
+    }
+
     await button(page, 'Result').click()
     await expect(
       page.locator(

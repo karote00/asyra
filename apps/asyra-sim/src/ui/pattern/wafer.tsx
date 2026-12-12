@@ -37,7 +37,13 @@ export function Wafer({
   const widths = values.flatMap((v) => (v.width === null ? [] : [v.width]))
 
   return (
-    <div className="ps-wafer">
+    <div
+      className="ps-wafer absolute inset-0 pointer-events-auto bg-sim-viewport flex items-center justify-center gap-[30px] p-[15px]
+      [&_svg]:h-[95%] [&_svg]:w-3/5 [&_svg]:min-w-0 [&_svg]:cursor-pointer [&>div]:grid [&>div]:gap-2.5 [&>div]:max-w-[220px]
+      [&>div]:min-w-0 [&_label]:text-sim-viewport-text [&_select]:text-sim-text max-[831px]:gap-2 max-[831px]:p-2
+      max-[831px]:text-[11px] max-[831px]:[&_svg]:w-[58%] max-[831px]:[&>div]:max-w-[40%] max-[831px]:[&>div]:gap-1.5
+      max-[831px]:[&_button]:text-[11px] max-[831px]:[&_select]:text-[11px]"
+    >
       <svg
         viewBox={[-r - 2, -r - 2, diameterMm + 4, diameterMm + 4].join(' ')}
         aria-label="Die map"
