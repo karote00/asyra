@@ -101,7 +101,7 @@
         ],
         outputs: ['artifact:activity'],
         conditions: [
-          'Admit whole batches atomically; explicit gaps do not prove streaks or rewards. Requires durable archive proof before execution.'
+          'Admit whole event batches atomically. Gaps do not prove streaks or rewards. Local Codex work snapshots stay separate from archived activity and use validated thread and turn identities.'
         ],
         bypasses: ['No invalid input bypasses this owner.'],
         allowedContributors: ['@asyra/asyra-office'],
@@ -111,7 +111,11 @@
           'independent React document copies'
         ],
         cacheDimensions: [],
-        implementationBoundary: ['apps/asyra-office/src/connections/'],
+        implementationBoundary: [
+          'apps/asyra-office/src/connections/',
+          'apps/asyra-office/server/source.ts',
+          'apps/asyra-office/server/connection.ts'
+        ],
         specRefs: [
           'docs/ai/apps/asyra-office/implementation.md#integration-and-projections'
         ],
@@ -127,7 +131,7 @@
         inputs: ['artifact:activity'],
         outputs: ['artifact:work'],
         conditions: [
-          'Keep full task assignment separate from last activity. Updates notify only affected keys.'
+          'Keep full task assignment separate from last activity. Updates notify only affected keys. Match typed failures on the same input, reset continuity on gaps and reconcile recorded requests by exact turn.'
         ],
         bypasses: ['No invalid input bypasses this owner.'],
         allowedContributors: ['@asyra/asyra-office'],
@@ -137,7 +141,12 @@
           'independent React document copies'
         ],
         cacheDimensions: [],
-        implementationBoundary: ['apps/asyra-office/src/work/'],
+        implementationBoundary: [
+          'apps/asyra-office/src/work/',
+          'apps/asyra-office/server/projection.ts',
+          'apps/asyra-office/server/host.ts',
+          'apps/asyra-office/server/journal.ts'
+        ],
         specRefs: [
           'docs/ai/apps/asyra-office/implementation.md#integration-and-projections'
         ],
@@ -333,6 +342,7 @@
         ],
         outputs: ['artifact:spatial-scene'],
         conditions: [
+          'The separate queue needs only work. The Office Feature confirms one current revision. The host journals before dispatch and checks source readback before verification. Preview work cannot reach control.',
           'Reference composition omits rejected assets instead of retaining placeholders; task click only follows its agent. Manual camera movement preserves ground height and does not rebuild assets. Manual keyboard intent arrives through Core key-combination registration and InputSystem held snapshots; the App never installs raw keydown/keyup listeners. Scene lifetime owns registration/disposal; App camera integration owns velocity and editable-target/modifier admission. Held keys produce elapsed-time movement with smooth start and release; focus loss cancels movement and idle presentation schedules no movement frames. An explicitly synthetic preview supplies frozen layout, actors and work without live membership or rewards. Structural authoring review consumes the owner-approved building construction specification: one shared office floor, individually identified stepped walls, coplanar west dividers, a flush white pantry floor band and the complete fixed-left/operable-right entrance assembly at uniform scale. It omits indoor furnishings, decorations and occupants while preserving exterior geometry. Do not refit approved construction without owner authorization. The owner-authorized four-room expansion moves the rear envelope 1.00 m and intermediate partitions 0.50 m rearward, preserving frontage, widths, heights, thickness and shared elevation. Floors and connected returns extend with the envelope; attachments follow their supports without asset rescaling. The separately authorized rear neighborhood group translates 2.00 m rearward; front and side streets remain fixed. The owner-requested lower-room revision may deepen work and lounge inward from the fixed frontage, preserving wall heights, thickness, stepped topology, common floor, shell outline, complete entrance, camera and exterior. Shared rear partitions and their contiguous returns/floor band follow the revised depth. After owner approval, the tables-and-chairs stage admits the writing desk, round tea table and round coffee table with uniform source-width scaling inside the current owner-directed room bounds; the source-mismatched green work chair is omitted; rejected wraparound tea chairs remain absent; the owner-authorized lounge completion admits background-Blender sofa, armchair and pillows after geometry and app review; structural-only review remains selectable. The owner-authorized room-furnishings stage adds regular code-generated furnishings in work, discussion, pantry and lounge order, using original-reference-relative placement and catalog geometry. Preserve structural-only and tables-and-chairs review stages. Floor/table/wall attachments must be physically grounded; source-mismatched work/discussion chairs and occupants remain omitted pending Blender review. Lounge upholstery consumes named background-Blender mesh parts; pillows have independent scale and lean with seat contact, and chair placement preserves coffee-table clearance; preserve body and seam regions in both exported tiers and prepared surface identity through placement and batching; differently sized wall photographs use cloth suspension and sharp reconstructed prints. Lounge left-wall composition omits the owner-removed display cabinet, plant stool and all attached contents; separate floor flowers remain grounded at their existing position. Scene-owned rug surface preparation creates a dark concentric disc from zero to half the full radius and a finely woven outer annulus, never a crescent or baked lighting. The lounge coffee-table instance uses explicit diameter and height while preserving a circular top and its three supports. The owner-authorized entrance recovery preserves door dimensions, offsets its right edge one facade thickness left of the divider left face and restores the short pier projection into the lounge; the remaining frontage stays open. All other approved structural geometry and exterior remain unchanged. Simulation and work stay separate; hidden presentation does not stop canonical work.'
         ],
         bypasses: ['No invalid input bypasses this owner.'],
@@ -346,10 +356,12 @@
         implementationBoundary: [
           'apps/asyra-office/src/scene/',
           'apps/asyra-office/src/ui/',
-          'apps/asyra-office/src/main.tsx'
+          'apps/asyra-office/src/main.tsx',
+          'apps/asyra-office/src/operations.tsx'
         ],
         specRefs: [
-          'docs/ai/apps/asyra-office/implementation.md#office-interaction'
+          'docs/ai/apps/asyra-office/implementation.md#office-interaction',
+          'docs/ai/apps/asyra-office/implementation.md#local-codex-delivery'
         ],
         failureOwnerStepId: 'compose-office'
       },

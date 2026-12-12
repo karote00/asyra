@@ -3,7 +3,7 @@
 Status: active product replan, 2026-12-12. The owner has prioritized direct
 human supervision of real agent work and paused furniture additions. This
 revision supersedes the model-first sequence and dated implementation orders
-below. Current delivery is the furnished preview. Live operations are planned.
+below. The furnished preview and local Codex work queue are separate entries.
 Product slug: `asyra-office`; display name: `Asyra Office`.
 
 ## Current priority - direct human intervention
@@ -22,8 +22,23 @@ expansion and character production. Preserve the visual acceptance work for a
 later owner decision. Scene completion and an available desk are no longer
 prerequisites for connecting or controlling work.
 
-Start with the [delivery sequence](#delivery-sequence-and-acceptance).
-The first decision is whether one real connection supports verified control.
+### Local delivery checkpoint
+
+Stages 0 and 1 of the [delivery sequence](#delivery-sequence-and-acceptance)
+are implemented for a single dedicated local Codex app-server. The protocol
+proof demonstrated rejection of a mismatched turn and independent readback
+of one interruption while the sibling remained active. The keyboard test
+reproduced three failures and an active retry, verified one dispatch and
+reloaded the receipt. See the [manual test](../../../../../apps/asyra-office/README.md#local-work-queue)
+and [limits](../implementation.md#local-codex-delivery). Owner acceptance
+is pending. The wider plan remains open.
+
+The first source exposes matching inputs and typed errors, observable output
+changes, approval and input flags, and only the usage reported to this
+connection. It cannot prove scheduled waits, account balances, scheduler
+intent, or dependent outputs. Direct answers, retry policies, overlap,
+outcomes, cost estimates, additional sources and large-scale work stay in
+later stages. The work queue's History is separate from synthetic scene Logs.
 
 ### First operator journey
 

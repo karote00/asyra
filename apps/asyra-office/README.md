@@ -3,7 +3,7 @@
 A procedural office and neighborhood preview following the approved Office image
 and the [product plan](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md).
 The furnished preview combines procedural assets and Blender-authored lounge
-seating. The [next priority](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md#current-priority---direct-human-intervention)
+seating. The [current priority](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md#current-priority---direct-human-intervention)
 is direct supervision of real agent work. New furniture is paused. The current
 preview uses synthetic activity and cannot control external jobs.
 
@@ -54,9 +54,56 @@ no animation loop runs while idle. Search,
 text editing, IME and browser modifier shortcuts retain their normal behavior.
 The Street trees place opens a close inspection view. Narrow layouts expose both
 panels through drawers.
-All displayed people, tasks, logs and laptop activity are explicitly synthetic.
-There are no live provider adapters, task execution, rewards, editable layouts,
-wardrobe persistence, animation or saved document mutations yet.
+The scene's people, tasks, logs and laptop activity remain synthetic. Its
+**Needs attention** links open the separate local work queue. Office cannot
+start jobs or change retry policies.
+
+## Local work queue
+
+Open `/operations.html` on the configured Office origin. This page also works
+without a 3D renderer. Live access requires the local Vite host. The static
+build contains the UI only.
+
+For a no-charge manual test, use two terminals in this checkout. Build the
+declared workspace dependencies first. The lab requires the existing Codex CLI
+(tested with 0.160.0). It starts an isolated app-server, routes model requests
+to an offline loopback endpoint, and leaves two turns running. It never loads
+your normal Codex home or starts a paid model.
+
+```sh
+yarn turbo run build:ai-agent-runtime --filter @asyra/ai-agent-runtime
+LAB_DIR="$(git worktree list --porcelain | head -1 | cut -c10-)/tmp/office-direct-control"
+node apps/asyra-office/scripts/control-lab.mjs "$LAB_DIR"
+```
+
+In the second terminal replace `PORT` with the printed port, keeping the lab
+running. Stop an earlier Office server on the same port before starting this one.
+
+```sh
+OFFICE_CODEX_PORT=PORT OFFICE_LAB=1 OFFICE_ALLOW_INTERRUPT=1 yarn start:asyra-office
+```
+
+1. **Needs attention** shows one retry after three matching failures. **All runs**
+   shows two running turns. Review the retry and compare the distinct IDs.
+2. Choose **Interrupt turn**, then **Cancel** to check that nothing is sent.
+   Repeat and choose **Confirm interrupt**. Expect **Interruption verified**.
+3. Reload, inspect **History** and confirm the other thread is still running
+   under **All runs**. Stop both terminals with Ctrl+C. Restart the lab and
+   Office with the new port for a fresh pair.
+
+The standalone protocol check is `node apps/asyra-office/scripts/verify-control.mjs "$LAB_DIR"`.
+For the opt-in keyboard case, use a **fresh** disposable pair and run
+`OFFICE_TEST_LAB_PORT=PORT yarn workspace @asyra/asyra-office test:e2e e2e/operations.spec.ts --output="$LAB_DIR/e2e"`.
+Never set lab variables on a real source.
+
+For real work use a dedicated trusted Codex app-server listening on
+`ws://127.0.0.1:PORT` with a controller already running its work there.
+Set only `OFFICE_CODEX_PORT` when starting Office for read-only inspection.
+Add `OFFICE_ALLOW_INTERRUPT=1` only to authorize the local operator to stop
+any eligible loaded turn on that server. Restart Office to change permissions.
+Keep both services private on a single-user machine. A loopback port is not
+account authentication. Desktop sessions on other servers are outside scope.
+See [source coverage and history](../../docs/ai/apps/asyra-office/implementation.md#local-codex-delivery).
 
 ## Construction and review limits
 

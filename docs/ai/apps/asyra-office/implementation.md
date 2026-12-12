@@ -1,10 +1,9 @@
 # Office rebuild - Technical proposal
 
-Status: the furnished preview includes the lounge from PR #404. Tasks and logs
-are synthetic. The [current Office priority](plans/office-rebuild-plan.md#current-priority---direct-human-intervention)
-is human intervention in real agent work. New furniture is paused. The following
-proposal defines the next feasibility review. Live adapters, operator controls
-and durable operation history have yet to be delivered.
+Status: the furnished preview includes the lounge from PR #404. Its Tasks and
+Logs are synthetic. The [current Office priority](plans/office-rebuild-plan.md#current-priority---direct-human-intervention)
+is human intervention in real agent work. New furniture is paused. The [local Codex delivery](#local-codex-delivery) implements the first
+single-operator slice. Broader scheduler and multi-source capabilities remain proposals.
 
 Read the later named correction sections below as the current recipe for their
 scope. Earlier stage descriptions record superseded construction work, not
@@ -135,6 +134,46 @@ and an explicit storage-error state; verify the owner contract before wiring it.
 Coalesce only intermediate display progress. Logs/tasks consume keyed projections
 and bounded viewport queries; no whole-history clone or per-token scene update.
 
+### Local Codex delivery
+
+- The [runbook](../../../../apps/asyra-office/README.md#local-work-queue)
+  covers the optional host flags and isolated lab. The Vite plugin accepts
+  only local JSON POSTs with the configured Host, Origin and Office header.
+  The browser cannot supply a provider address, RPC method or credential.
+  Connecting grants read access to the whole selected local server. Use a
+  dedicated server and an operator trusted with all its loaded threads.
+- `server/connection.ts` initializes Codex app-server over loopback WebSocket.
+  `source.ts` reads up to 100 loaded thread IDs and the four most recent
+  turn summaries each, in groups of six threads. It discloses the project
+  basename, explicit title, supported status and structured error type.
+  Input matching uses a host-only digest. No raw prompts, output, full paths
+  or raw error messages are written to the action journal. A provider-supplied
+  name may itself be sensitive. Empty threads have no turn to display.
+- These are replaceable work snapshots. They have no provider event sequence
+  and do not enter Preset activity, rewards or the scene. A partial read is
+  flagged. Three consecutive distinct failures need equal input and cause in
+  one thread. A matching current retry inherits that alert. A new output
+  checkpoint resets the three-hour observation window. A gap over 15 seconds,
+  reconnect, waiting flag or new turn restarts observation. Quiet work and
+  unreported sleep remain indistinguishable. Monitoring runs while the queue
+  is open and polling. Token totals require a matching usage notification
+  and stay scoped to the thread. Missing totals and prices remain unknown.
+- `operations.html` uses a separate Core Feature and keyed subscriptions.
+  The four-second refresh coalesces concurrent reads. The operator reviews
+  a single immutable turn and revision. On confirmation the host rechecks
+  permission and rereads the target on the same connection. The tested
+  provider enforces thread and turn identity. It has no atomic precondition
+  for other metadata. A race can end in completion instead of interruption.
+- `server/journal.ts` commits an intent in `.office-data/history.sqlite`
+  before dispatch. The unique key is the local server port and mode, thread
+  and turn. History shows the newest 100 requests and survives reload and
+  host restart at that address. Do not reuse a port across trust boundaries.
+  No automatic resend occurs, even after a rejected request. Readback can
+  verify an interrupted state without proving who caused it. Missing turns,
+  unloaded threads and unavailable storage cannot produce verified success.
+  Acknowledgements alone remain unresolved. The local journal is private
+  application state and excluded from Vite file serving and Git.
+
 ### Direct intervention proposal
 
 The smallest useful proof is an operator stopping the correct running attempt
@@ -157,10 +196,9 @@ resume, redirect, model changes, budget enforcement or history replay.
   Use a supported provider control interface on an authorized host. Keep
   credentials there. Never turn alert text into executable instructions.
 - The [current admitted scope](../../../../tools/flow-inspector/inspectors/office-rebuild/rebuild.flow.json)
-  covers wall and scene work. Before product implementation, add and review
-  the selected admission, issue, intent, dispatch and reconciliation handoffs
-  with executable cases and required criteria. This proposal grants no runtime
-  capability. Stop at feasibility if the source lacks stable targeting or
+  covers source control, work review and the operator journey independently
+  of wall and scene work. Future adapters must establish the same handoffs
+  and executable criteria. Stop at feasibility if the source lacks stable targeting or
   observable control. A jump to its native interface remains a manual handoff.
 
 #### From evidence to an operator decision
