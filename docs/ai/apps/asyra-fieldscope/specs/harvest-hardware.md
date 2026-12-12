@@ -1,6 +1,6 @@
 # Harvester hardware concept
 
-The selected components are the [chassis, arm, scissors, enveloping gripper and leg](../references/robot-components/README.md). The App assembles four articulated legs and four articulated arms around the long sides of the chassis. Each wrist accepts a removable tool. The gripper closes around the fruit. A second arm positions the scissors at the pedicel. A supported cut leaves the fruit in the gripper until placement on the deck.
+The selected components are the [chassis, arm, scissors, enveloping gripper and leg](../references/robot-components/README.md). The App assembles four articulated legs and four articulated arms around the long sides of the chassis. Each wrist accepts a removable tool. The gripper closes around the fruit. A second arm positions the scissors at the pedicel. A supported cut leaves the fruit in the gripper until release into the mounted basket. The [installed robot contract](harvest-robot.md#installed-robot) governs transfer of research assumptions.
 
 The dimensions, joint limits and tool travel in the [manual simulator](../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md) are kinematic design inputs. Joint torque, tool loads, retention, stability and crop damage require physical measurements.
 

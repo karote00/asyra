@@ -1,5 +1,10 @@
 # Harvest robot and crate logistics
 
+> **Research record.** Preserve the original M and W studies below. Their
+> active, next and pending labels describe the research sequence. For current
+> work use the [product roadmap](../../PLANS.md) and the
+> [four-legged installation](../../specs/harvest-robot.md#installed-robot).
+
 Historical engineering study. The current greenhouse installation and its equipment are defined in the [articulated harvester plan](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md).
 
 Status: IN PROGRESS - W3A WALKING RUNTIME COMPOSITION IMPLEMENTED

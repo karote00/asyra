@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "projectId": "fieldscope",
+  "flowId": "continuous-harvest",
+  "revision": 1,
+  "definition": {
+    "title": "Continuous harvest at one station",
+    "purpose": "Verify one operator start through three distinct deposited Yu-Nu tomatoes on the installed stationary harvester.",
+    "nodes": [
+      {
+        "id": "station",
+        "title": "Prove one fixed station",
+        "objective": "Use the original planted scene and installed assembly to witness a bounded ordered sequence. Retain the stance, three source identities, occupied basket poses and terminal joints. Report unresolved geometry before advancing.",
+        "owner": "Field geometry and mounted clearance",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "arm-bench",
+            "nodeId": "bench"
+          },
+          {
+            "flowId": "whole-robot",
+            "nodeId": "operation"
+          },
+          {
+            "flowId": "whole-robot",
+            "nodeId": "planted-harvest"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "assembly",
+            "title": "Admit the in-bay four-leg, four-arm assembly with mounted tools and reject incompatible research layouts",
+            "kind": "automated"
+          },
+          {
+            "id": "ordered-triple",
+            "title": "Witness three complete paths from one legal stance with consecutive terminal poses and prior deposits",
+            "kind": "automated"
+          },
+          {
+            "id": "limits",
+            "title": "Distinguish actual obstruction, insufficient candidates and bounded search exhaustion",
+            "kind": "automated"
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
+          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#1-prove-one-fixed-station"
+        ],
+        "implementationRefs": [
+          "src/engine/harvester-field.ts",
+          "src/engine/harvester-rig.ts",
+          "src/engine/harvester-clearance.ts",
+          "design/arm-study/arm.glb"
+        ],
+        "actions": []
+      },
+      {
+        "id": "inventory",
+        "title": "Retain fruit and basket state",
+        "objective": "Consume the admitted source identities. Retain each plant remnant and carried or deposited fruit in one session. Publish matching geometry and occupancy to the next selection.",
+        "owner": "Harvester session and greenhouse projection",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "continuous-harvest",
+            "nodeId": "station"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "ownership",
+            "title": "Keep one disposition per source through switching, cancellation and repeated completion events",
+            "kind": "automated"
+          },
+          {
+            "id": "settled",
+            "title": "Count only stable released fruit and exclude held, dropped or unaccounted fruit",
+            "kind": "automated"
+          },
+          {
+            "id": "occupancy",
+            "title": "Keep prior deposits visible, non-intersecting and present in clearance queries",
+            "kind": "automated"
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
+          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#2-retain-fruit-and-basket-state"
+        ],
+        "implementationRefs": [
+          "src/domain/harvester-session.ts",
+          "src/runtime/bootstrap.ts",
+          "src/engine/harvester-field.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "selection",
+        "title": "Select and recover automatically",
+        "objective": "Choose the next eligible source from live inventory. Try a checked same-target recovery before skipping from an unloaded state. Return a reason and actual count when the search ends.",
+        "owner": "Candidate selection and clearance",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "continuous-harvest",
+            "nodeId": "inventory"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "order",
+            "title": "Choose distinct eligible ripe sources deterministically without reselecting detached fruit",
+            "kind": "automated"
+          },
+          {
+            "id": "recover",
+            "title": "Recover the same fruit first, then explain and defer an exhausted target before choosing another",
+            "kind": "automated"
+          },
+          {
+            "id": "terminate",
+            "title": "End no-ripe, all-blocked and incomplete searches without loops or stale motion",
+            "kind": "automated"
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
+          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#3-select-and-recover-automatically"
+        ],
+        "implementationRefs": [
+          "src/engine/harvester-field.ts",
+          "src/engine/harvester-clearance.ts",
+          "src/runtime/bootstrap.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "motion",
+        "title": "Continue from the actual pose",
+        "objective": "Consume the selected fruit, real terminal joints and occupied basket. Check synchronized intervals through deposit and withdrawal and return the new pose and load state. Hold unresolved loaded motion.",
+        "owner": "Coordinated rehearsal and motion admission",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "continuous-harvest",
+            "nodeId": "selection"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "continuity",
+            "title": "Start each pick at the live pose with attached tools and no forced return between picks",
+            "kind": "automated"
+          },
+          {
+            "id": "clearance",
+            "title": "Check all mounted parts, planting and occupied basket throughout motion and recheck changed neighbours",
+            "kind": "automated"
+          },
+          {
+            "id": "support",
+            "title": "Require support before cutting and preserve the current load on an obstructed transfer",
+            "kind": "automated"
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
+          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#4-continue-from-the-actual-pose"
+        ],
+        "implementationRefs": [
+          "src/engine/harvester-rehearsal.ts",
+          "src/engine/harvester-clearance.ts",
+          "src/domain/harvester-session.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "operator",
+        "title": "Give the operator control",
+        "objective": "Start the automatic loop once. Keep progress, count and reasons visible while preserving camera control. Stop, pause and resume against the current station, load and scene.",
+        "owner": "Greenhouse runtime and console",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "continuous-harvest",
+            "nodeId": "motion"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "progress",
+            "title": "Show live targets, checks, reasons and stable counts on desktop and narrow screens",
+            "kind": "automated"
+          },
+          {
+            "id": "pause",
+            "title": "Hold the detached fruit during pause and revalidate before continuing",
+            "kind": "automated"
+          },
+          {
+            "id": "cancel",
+            "title": "Reject late work after stop or scene changes and retain agreed inventory and camera behavior",
+            "kind": "automated"
+          }
+        ],
+        "specRefs": [
+          "../../docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md#installed-robot",
+          "../../docs/ai/apps/asyra-fieldscope/plans/continuous-harvest/plan.md#5-give-the-operator-control"
+        ],
+        "implementationRefs": [
+          "src/ui/harvester.tsx",
+          "src/runtime/bootstrap.ts"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": [
+      {
+        "id": "three-fruit-run",
+        "title": "Complete a single uninterrupted UI run from zero to three visible deposits with matching plant removals and no manual resets",
+        "kind": "automated"
+      },
+      {
+        "id": "interrupted-run",
+        "title": "Recover or defer a blocked source, pause under load, resume and report a truthful partial result when no route remains",
+        "kind": "automated"
+      }
+    ]
+  },
+  "current": {
+    "observations": [],
+    "notes": [],
+    "progress": [],
+    "sources": [],
+    "warnings": []
+  }
+}

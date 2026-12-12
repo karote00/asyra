@@ -1,12 +1,46 @@
 # Harvest robot product contract
 
+## Installed robot
+
 Opening the greenhouse places one four-legged harvester beside the planted rows. The normal inside camera frames the installed robot and the crop. Four independent three-link arms carry interchangeable shears and padded grippers. The whole-robot console provides walking, individual joint commands, tool exchange and a supported cut on a source fruit. The arm bench isolates the same wrist and tools. The greenhouse configuration, layers and farm coordinate system own the scene in all field views.
 
 The [articulated harvester plan](../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md) and [selected component drawings](../references/robot-components/README.md) define the installation. The field and console use the same assembly. At rest the greenhouse batches repeated visible meshes by geometry and material with their original transforms. The following mathematical studies concern assumptions and potential capabilities beyond manual operation.
 
+The [product roadmap](../PLANS.md) uses the running greenhouse assembly.
+Confirm the [rig](../../../../../apps/asyra-fieldscope/src/engine/harvester-rig.ts),
+[session](../../../../../apps/asyra-fieldscope/src/domain/harvester-session.ts),
+[arm asset](../../../../../apps/asyra-fieldscope/design/arm-study/arm.glb)
+and [mounted assembly tests](../../../../../apps/asyra-fieldscope/src/engine/__tests__/harvester-rig.test.ts)
+before accepting a design or motion change. The four stations are `leftFront`,
+`leftRear`, `rightFront` and `rightRear`. Each has one leg and one arm.
+The default front tools are padded grippers and the rear tools are shears.
+The commissioned single-fruit path uses the left pair, the in-bay soil lane
+and the installed basket. Each tool remains independently exchangeable.
+
+For a proposed research transfer, identify its assumptions about geometry,
+frames, joints, contacts, load and units. Compare them with this assembly and
+recompute affected evidence using the actual mounted parts and greenhouse.
+Reject incompatible station counts, unattached tool geometry, unsupported
+poses or missing source identity. Never import old robot dimensions, saved
+poses, clearance results or stability verdicts as product defaults. A change
+of robot type requires an explicit product decision and a new acceptance scope.
+
+## Proposed continuous harvest
+
+The [next stage](../plans/continuous-harvest/plan.md) proposes a distinct
+automatic mode. One start should collect three different ripe tomatoes in one
+basket without moving the chassis or resetting the planted scene. Count stable
+deposits, retain partial results, expose the reason for deferral or stop and
+require fresh clearance before resuming. This behavior is pending feasibility
+and implementation. Existing guided controls remain an independent use case.
+
 ## Standalone walking feasibility studies
 
-The active product target is a compact multi-legged walking harvester for the
+The sections below retain research requirements and historical status, including
+references to an active W route within the study. Product work follows the
+[installed robot](#installed-robot) above.
+
+The study target is a compact multi-legged walking harvester for the
 existing Asyra FieldScope farm. Its body is at most 0.80 m wide. That limit applies to
 the body schema, not the complete stowed or moving envelope formed by legs,
 tools, crate and load, and it is never a substitute for current route admission.
