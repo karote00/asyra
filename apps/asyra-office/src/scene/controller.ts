@@ -8,7 +8,7 @@ import {
   type SpatialCamera,
   type SpatialLayer
 } from '@asyra/preset/spatial'
-import { ACTORS, PLACES } from './reference-scene'
+import { ACTORS, PLACES } from './scene-directory'
 import { renderPosition, type Vec } from '../assets/geometry'
 
 export const DEMO_TASKS = [

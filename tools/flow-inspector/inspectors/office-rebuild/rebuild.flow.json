@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 86,
+  "revision": 87,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -256,7 +256,7 @@
         "id": "cold-office-startup",
         "nodeId": "scene",
         "actor": "Codex local validation",
-        "text": "Cold Office startup on Chrome with M3 Max hardware, 1440 by 960 at DPR 1. e2e/startup.spec.ts recorded ready times of 4412, 4430 and 4468 ms after an 11462 ms baseline. Camera navigation, both queue launchers, desktop and mobile scene checks passed. Focused asset tests preserve the liquid cut geometry and full default wood and weave pixel buffers. This evidence covers startup only. Whole-scene review remains separate."
+        "text": "Cold Office navigation in five fresh Chrome contexts per server, M3 Max hardware at 1440 by 960 and DPR 1. Development ready median 1845 ms (1830 to 1878), local production preview 1809 ms (1783 to 1965). The hardware startup test checks actual WebGL, ready plus two frames, one scene request and a tea point camera switch. All catalog entries and prints round-trip exactly. Both queue launchers, wall preview and desktop and mobile navigation passed. Startup evidence only. Whole-scene visual acceptance remains separate."
       }
     ],
     "progress": [],

@@ -1,7 +1,6 @@
+import { prints } from './print-sources'
 import { requiredSpecValue } from '../assets/specification'
 import { wallClock } from '../assets/clock'
-import discussionPosterUrl from './reference/discussion-poster.svg?url'
-import discussionNoteUrl from './reference/discussion-note.svg?url'
 import {
   discussionPerfume,
   discussionStorage,
@@ -49,7 +48,7 @@ export function addDiscussionFurnishings(c: OfficeComposer, tableTop: number) {
     90
   )
   c.labels[c.labels.length - 1].artwork = {
-    source: discussionPosterUrl,
+    source: prints.discussionPoster,
     resolution: 512,
     corners: [
       [0, 0],
@@ -84,7 +83,7 @@ export function addDiscussionFurnishings(c: OfficeComposer, tableTop: number) {
     [consoleX - consoleWidth / 2 + noteWidth / 2, rear - 0.016, 2.26]
   )
   c.labels[c.labels.length - 1].artwork = {
-    source: discussionNoteUrl,
+    source: prints.discussionNote,
     resolution: 512,
     corners: [
       [0, 0],

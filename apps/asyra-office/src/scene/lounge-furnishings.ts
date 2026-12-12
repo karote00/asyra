@@ -1,5 +1,5 @@
+import { prints } from './print-sources'
 import spec from '../../../../assets/asyra-office/models/lounge-furnishings/lounge-furnishings-spec.json'
-import photoAtlas from '../../../../assets/asyra-office/models/lounge-furnishings/review/lounge-photo-atlas.png?url'
 import { requiredSpecValue } from '../assets/specification'
 import { catalogAsset } from '../assets/catalog'
 import { append, emptyMesh, type Vec } from '../assets/geometry'
@@ -27,7 +27,7 @@ function photograph(tile: number, aspect: number): ArtworkRegion {
     y = row * size + (size - height) / 2
 
   return {
-    source: photoAtlas,
+    source: prints.photoAtlas,
     resolution: spec.artwork.resolution,
     corners: [
       [x, y],

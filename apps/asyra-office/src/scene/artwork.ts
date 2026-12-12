@@ -13,35 +13,37 @@ export interface ArtworkPixels {
 
 /** Decode each authored source once during scene preparation, never in a camera update. */
 export async function prepareArtwork(
-  labels: readonly { artwork?: ArtworkRegion }[]
+  labels: readonly { artwork?: Pick<ArtworkRegion, 'source'> }[]
 ) {
   const result = new Map<string, ArtworkPixels>()
   const sources = new Set(
     labels.flatMap((l) => (l.artwork ? [l.artwork.source] : []))
   )
 
-  for (const source of sources) {
-    const image = new Image()
+  await Promise.all(
+    [...sources].map(async (source) => {
+      const image = new Image()
 
-    image.src = source
-    await image.decode()
-    const canvas = document.createElement('canvas')
+      image.src = source
+      await image.decode()
+      const canvas = document.createElement('canvas')
 
-    canvas.width = image.naturalWidth
-    canvas.height = image.naturalHeight
-    const context = canvas.getContext('2d')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const context = canvas.getContext('2d')
 
-    if (!context || !canvas.width || !canvas.height) {
-      throw new Error('Artwork source cannot be decoded')
-    }
+      if (!context || !canvas.width || !canvas.height) {
+        throw new Error('Artwork source cannot be decoded')
+      }
 
-    context.drawImage(image, 0, 0)
-    result.set(source, {
-      width: canvas.width,
-      height: canvas.height,
-      data: context.getImageData(0, 0, canvas.width, canvas.height).data
+      context.drawImage(image, 0, 0)
+      result.set(source, {
+        width: canvas.width,
+        height: canvas.height,
+        data: context.getImageData(0, 0, canvas.width, canvas.height).data
+      })
     })
-  }
+  )
 
   return result
 }

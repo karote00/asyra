@@ -209,9 +209,19 @@ OFFICE_HARDWARE_REVIEW=1 yarn workspace @asyra/asyra-office test:e2e e2e/startup
 ```
 
 Each run opens a fresh Chrome context at 1440 by 960 with DPR 1. The test records
-first content paint, the first indexed draw, the actual WebGL renderer and
-elapsed time through the ready signal plus two animation frames in
-`startup.json`. Use `startup.cpuprofile` to locate CPU cost. The local targets
-are first content within 1.5 seconds and readiness within 5 seconds. The test
-also checks navigation to the tea point. Ordinary CI checks deterministic
-construction work and equivalent output without a hardware timing threshold.
+first content paint, the first indexed draw, the actual WebGL renderer, the
+in-page presentation mark (ready plus two frames) and elapsed navigation
+time at the driver in `startup.json`. Use `startup.cpuprofile` to locate CPU
+cost. Local targets are first content below 1.5 seconds and driver readiness
+below 2 seconds. The test then checks navigation to the tea point without a
+second scene download. Ordinary CI checks deterministic construction work
+and equivalent output without a hardware timing threshold.
+
+Start the development server or build and serve the production bundle before
+measuring navigation. Vite prepares static scene data once during startup or
+build. A development scene source edit triggers fresh preparation on the
+next page request. The browser downloads a content-addressed asset (about
+27 MB compressed, 116 MB decoded), inflates it in a worker and renders the
+full scene using the 3D Preset. Keep the binary with the rest of the build.
+Serve it as ordinary binary data without declaring its internal gzip stream
+as HTTP content encoding. Budget for transfer time on remote connections.

@@ -1,4 +1,3 @@
-import { INTERIOR_REVIEW_STAGE } from '../scene/office-interior'
 import {
   type ReactNode,
   useEffect,
@@ -7,7 +6,7 @@ import {
   useSyncExternalStore
 } from 'react'
 import { startReferenceScene, type SceneRuntime } from '../scene/runtime'
-import { ACTORS, PLACES } from '../scene/reference-scene'
+import { ACTORS, PLACES, INTERIOR_REVIEW_STAGE } from '../scene/scene-directory'
 import { DEMO_TASKS, DEMO_LOGS } from '../scene/controller'
 import { Icon } from './Icons'
 

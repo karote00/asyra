@@ -807,12 +807,25 @@ reuse mesh artifacts; UI filters cannot rebuild geometry. Source/destination uni
 are explicit; local asset Z-up converts once to renderer Y-up. The existing official
 3D provider owns actual rendering, soft directional shadows, textures and disposal.
 
-Cold navigation keeps the work queue independent of scene construction. The
-first frame gives the shell a paint opportunity. The next starts one scene
-session. Removing the host cancels scheduled work or disposes the pending
-session on resolution. The ready signal still requires successful runtime
-startup. `e2e/startup.spec.ts` measures navigation through ready and two frames
-on local hardware and exercises a camera change.
+The Office Vite plugin constructs one static scene per build or development
+source generation. The current catalog, Blender assets, furniture recipes,
+instance transforms, distant geometry and authored surfaces feed the same
+mesh builder. The content-addressed asset retains floating-point precision,
+indices and shared texture bytes. Concurrent page requests share preparation.
+An edit to a tracked source invalidates it before the next document load.
+Actor and place metadata remain available to the UI independently of geometry.
+Live work data never enters the scene asset.
+
+The Office entry starts a worker to fetch and inflate the asset in parallel
+with artwork decoding and label creation. Asset review pages skip this preload.
+Each surface and mesh passes the public Preset admission checks. The host gives
+the shell a paint opportunity, starts one session, submits the complete frame
+and waits for runtime startup before signaling readiness. Removing the host
+cancels scheduled work or disposes the pending session on resolution.
+`scene-data.test.ts` compares every decoded entry and print against the catalog.
+`scene-plugin.test.ts` checks invalidation and shared work. The hardware-only
+`e2e/startup.spec.ts` measures navigation through ready plus two animation
+frames and then verifies the tea point camera with one scene download.
 
 The solid builder indexes snapped points once per subtraction and queries
 each split edge with the original distance tolerance. Position and normal

@@ -754,12 +754,18 @@ one machine's elapsed-time number.
 
 Cold navigation is measured separately from steady-state navigation. The
 hardware-only startup case uses a fresh Chrome context at 1440 by 960, DPR 1.
-On the local M3 Max fixture with the work queue enabled, ready time went from
-11.462 s to a median of 4.430 s over three new runs (4.412 to 4.468 s). The
-first content paint was 0.244 s. Track first content below 1.5 s and scene
-readiness below 5 s as local regression targets. The camera must also respond.
-These measurements do not establish a device-independent budget or final visual
-acceptance.
+The local M3 Max fixture previously measured 11.462 s and then a median
+of 4.430 s with the work queue enabled. After moving static assembly to
+Vite, five fresh navigations on the running development server measured
+1.830 to 1.878 s (median 1.845 s). Five local production preview runs
+measured 1.783 to 1.965 s (median 1.809 s). First content appeared at
+0.476 to 0.484 s in development and 0.140 to 0.144 s in preview.
+The test observes the ready signal and two animation frames directly in
+the page to avoid locator polling delay. The driver still checks elapsed
+navigation time below 2 s, first content below 1.5 s and camera response
+after timing. One scene request serves both views. These figures exclude
+server startup, remote delivery and provider latency. Visual acceptance
+of the entire scene remains separate.
 
 ## Delivery sequence and acceptance
 

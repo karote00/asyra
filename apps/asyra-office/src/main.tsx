@@ -1,10 +1,6 @@
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { AssetPreview } from './preview/AssetPreview'
-import {
-  REVIEW_ASSETS,
-  type ReviewAsset
-} from './preview/vegetation-controller'
+import type { ReviewAsset } from './preview/vegetation-controller'
 import { OfficeScene } from './ui/OfficeScene'
 import { AttentionButton, Operations } from './ui/Operations'
 import { registerOperations, type Feed } from './work/operations'
@@ -33,11 +29,20 @@ function Office({ feed }: { feed: Feed }) {
 const review = new URLSearchParams(location.search).get('review')
 let content
 
-if (review === 'wall') {
-  content = <AssetPreview />
-} else if (review && Object.hasOwn(REVIEW_ASSETS, review)) {
-  content = <AssetPreview asset={review as ReviewAsset} />
-} else {
+if (review) {
+  const [{ AssetPreview }, { REVIEW_ASSETS }] = await Promise.all([
+    import('./preview/AssetPreview'),
+    import('./preview/vegetation-controller')
+  ])
+
+  if (review === 'wall') {
+    content = <AssetPreview />
+  } else if (Object.hasOwn(REVIEW_ASSETS, review)) {
+    content = <AssetPreview asset={review as ReviewAsset} />
+  }
+}
+
+if (!content) {
   content = <Office feed={registerOperations()} />
 }
 
