@@ -92,7 +92,10 @@ async function browserPage(t, url, closeServer, { webgpu = false } = {}) {
     args: webgpu && process.platform !== 'linux' ? [] : args
   })
   page = await browser.newPage({
-    viewport: { width: 1440, height: 1000 },
+    viewport:
+      webgpu && process.env.BIM_ARTIFACT === 'landmarks'
+        ? { width: 1024, height: 480 }
+        : { width: 1440, height: 1000 },
     deviceScaleFactor:
       process.env.APP_ARTIFACT_ROOT || process.env.APP_PUBLIC_TEST ? 0.5 : 1
   })

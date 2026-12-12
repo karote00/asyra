@@ -279,3 +279,40 @@ test('BIM browser batches partition the maintained inventory and isolate model l
     browserBatches(['e2e/selection.spec.ts', 'e2e/selection.spec.ts'])
   )
 })
+
+test('each model receives an independent functional process and must supply its own passing observation', async () => {
+  const { browserInvocations, requireModelResult } =
+    await import('../../apps/asyra-bim/scripts/run-e2e-ci.mjs')
+  const file = 'e2e/instance-editing.spec.ts'
+  const invocations = browserInvocations([file])
+
+  assert.deepEqual(invocations, [
+    { files: [file], model: 'taipei' },
+    { files: [file], model: 'bridge' }
+  ])
+  assert.deepEqual(browserInvocations(['e2e/selection.spec.ts']), [
+    { files: ['e2e/selection.spec.ts'] }
+  ])
+  const report = {
+    suites: [
+      {
+        specs: [
+          {
+            title: 'taipei full App keeps instance identity',
+            tests: [{ results: [{ status: 'passed' }] }]
+          }
+        ]
+      }
+    ]
+  }
+
+  assert.doesNotThrow(() => requireModelResult('taipei', report))
+  assert.throws(() => requireModelResult('bridge', report))
+  assert.throws(() =>
+    requireModelResult('taipei', {
+      suites: [...report.suites, ...report.suites]
+    })
+  )
+  report.suites[0].specs[0].tests[0].results[0].status = 'skipped'
+  assert.throws(() => requireModelResult('taipei', report))
+})

@@ -62,8 +62,30 @@ export function browserBatches(inputs) {
   return [...groups.values()]
 }
 
+export function browserInvocations(inputs) {
+  return browserBatches(inputs).flatMap((files) =>
+    files.length === 1 && files[0] === 'e2e/instance-editing.spec.ts'
+      ? ['taipei', 'bridge'].map((model) => ({ files, model }))
+      : [{ files }]
+  )
+}
+
+export function requireModelResult(model, report) {
+  const specs = report.suites.flatMap((suite) => suite.specs)
+
+  if (
+    specs.length !== 1 ||
+    !specs[0].title.startsWith(model + ' full App keeps instance identity') ||
+    specs[0].tests.length !== 1 ||
+    specs[0].tests[0].results.length !== 1 ||
+    specs[0].tests[0].results[0].status !== 'passed'
+  ) {
+    throw new Error('Missing or ambiguous instance result - ' + model)
+  }
+}
+
 async function run() {
-  const batches = browserBatches(process.argv.slice(2))
+  const batches = browserInvocations(process.argv.slice(2))
   const cli = createRequire(import.meta.url).resolve('@playwright/test/cli')
   const target = path.resolve(
     process.env.PLAYWRIGHT_JSON_OUTPUT_FILE ??
@@ -72,8 +94,11 @@ async function run() {
   const report = { suites: [], errors: [] }
 
   mkdirSync(path.dirname(target), { recursive: true })
-  for (const [index, files] of batches.entries()) {
+  for (const [index, { files, model }] of batches.entries()) {
     const directory = path.join(app, 'test-results', 'batch-' + index)
+    const filter = model
+      ? ['--grep', model + ' full App keeps instance identity']
+      : []
     const result = path.join(directory, 'report.json')
 
     process.stdout.write('BIM browser group ' + files.join(', ') + '\n')
@@ -85,7 +110,8 @@ async function run() {
         '--config',
         'playwright.ci.config.ts',
         '--output',
-        directory
+        directory,
+        ...filter
       ],
       {
         cwd: app,
@@ -125,6 +151,10 @@ async function run() {
       !current.stats.expected
     ) {
       throw new Error('Incomplete browser report - ' + files.join(', '))
+    }
+
+    if (model) {
+      requireModelResult(model, current)
     }
 
     report.suites.push(...current.suites)

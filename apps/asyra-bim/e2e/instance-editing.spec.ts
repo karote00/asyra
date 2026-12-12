@@ -11,6 +11,20 @@ for (const demo of ['taipei', 'bridge']) {
   test(`${demo} full App keeps instance identity, sparse uploads, edits and Undo`, async ({
     page
   }, info) => {
+    const report = (state: string) => {
+      process.stdout.write(demo + ' - ' + state + '\n')
+
+      return info.attach(state, { body: demo, contentType: 'text/plain' })
+    }
+
+    if (
+      process.env.BIM_BROWSER_FILES &&
+      process.env.MODEL_HARDWARE_RENDER !== '1'
+    ) {
+      // Functional workload only. Keep both panels and the real 3D viewport.
+      await page.setViewportSize({ width: 1024, height: 480 })
+    }
+
     await trackNativeWork(page)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
@@ -18,6 +32,7 @@ for (const demo of ['taipei', 'bridge']) {
     await expect(page.locator('#status')).toContainText(
       'public-source reconstruction'
     )
+    await report('landmark-ready')
     const target = await pickVisibleMember(page)
 
     await page.mouse.click(target.x, target.y)
@@ -172,7 +187,9 @@ for (const demo of ['taipei', 'bridge']) {
     // Navigation commits before WebGPU finishes draining the outgoing document.
     // Verify readiness and the actual persisted member in the new document.
     await expect(page.locator('#saved')).toHaveText('Saved')
+    await report('saved')
     await page.reload({ waitUntil: 'commit' })
+    await report('reload-committed')
     const status = page
       .locator('#status')
       .or(page.getByText(/^Unable to start model:/))
@@ -188,6 +205,7 @@ for (const demo of ['taipei', 'bridge']) {
         target.id
       )
     ).toEqual(evidence.after)
+    await report('persisted-member-verified')
     // CI captures failure diagnostics through Playwright. A success image is
     // useful for local inspection, but is not an assertion on GPU readback.
     if (!process.env.BIM_BROWSER_FILES) {
