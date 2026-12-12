@@ -1,4 +1,5 @@
-import { it, expect } from 'vitest'
+import { it, expect, vi } from 'vitest'
+import { continuousHarvest } from '../../runtime/continuous-harvest'
 import { initialSession } from '../../domain/harvester-session'
 import { initialLayer, landingOptions } from '../../domain/harvest-basket'
 import { HarvestInventory } from '../harvest-inventory'
@@ -141,4 +142,98 @@ it('Require support before cutting and preserve the current load on an obstructe
   expect(run.preview(scene.sources[1], load)).toBeUndefined()
   expect(load.fruit.holder).toBe(0)
   expect(run.count).toBe(0)
+})
+
+it('Advance every checked waypoint on a slow display without skipping support, cutting or settlement', async () => {
+  const { site, rig, candidates, sources } = await greenhouse
+  let live = initialSession(sources[0].target)
+  let nextFrame: FrameRequestCallback | undefined
+  let time = 1
+
+  const frame = (interval: number) => {
+    const run = requireGeometry(nextFrame)
+
+    nextFrame = undefined
+    time += interval
+    run(time)
+  }
+
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    nextFrame = cb
+
+    return 1
+  })
+  vi.stubGlobal('cancelAnimationFrame', () => {
+    nextFrame = undefined
+  })
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => time)
+
+  try {
+    const run = continuousHarvest(
+      {
+        site,
+        rig,
+        candidates,
+
+        getSession: () => live,
+
+        isCurrent: () => true,
+
+        switchSource: (_, session) => {
+          live = session
+        },
+
+        update: (session) => {
+          live = session
+          rig.update(live)
+        },
+
+        contact: vi.fn()
+      },
+      { load: 'empty', zone: 'far' }
+    )
+    const permits = vi.spyOn(run.inventory, 'permits')
+
+    run.start()
+    frame(1)
+    expect(run.get().last?.phase).toBe('retry')
+    frame(9000)
+    expect(run.get().phase).toBe('stageBlade')
+    frame(0)
+    permits.mockClear()
+    frame(2100)
+    expect(run.get().phase).toBe('support')
+    expect(permits).toHaveBeenCalledTimes(3)
+    expect(live.fruit.cut).toBe(false)
+    frame(2100)
+    expect(run.get().phase).toBe('sever')
+    expect(live.fruit.holder).toBe(0)
+    frame(6000)
+    expect(run.get().phase).toBe('withdrawBlade')
+    expect(live.fruit.cut).toBe(true)
+    run.pause()
+    expect(nextFrame).toBeUndefined()
+    run.resume()
+    frame(60000)
+    expect(run.get().phase).toBe('withdrawBlade')
+    expect(live.fruit.holder).toBe(0)
+    frame(0)
+    frame(6000)
+    expect(run.get().phase).toBe('carry')
+    frame(9000)
+    expect(run.get().phase).toBe('deposit')
+    expect(run.inventory.count).toBe(0)
+    frame(2100)
+    expect(run.inventory.count).toBe(1)
+    expect(live.fruit.placed).toBe(true)
+    expect(run.get().phase).toBe('deposit')
+    frame(2100)
+    expect(run.get().phase).toBe('checking')
+    frame(1000)
+    expect(run.get().phase).toBe('insufficient')
+    expect(run.inventory.count).toBe(1)
+  } finally {
+    clock.mockRestore()
+    vi.unstubAllGlobals()
+  }
 })

@@ -244,3 +244,79 @@ test('CI browser temporary sockets fit the Linux path limit after the workspace 
     `Chrome socket exceeds Linux sun_path: ${socket}`
   )
 })
+
+test('the isolated harvest report must contain all current browser criteria from this run', async () => {
+  const { verifiedHarvestRun } = await import('../e2e-ci-groups.mjs')
+  const group = CI_E2E_GROUPS.find((item) => item.name === 'continuous-harvest')
+  const { definition } = JSON.parse(
+    fs.readFileSync(
+      path.join(appRoot, 'flows/continuous-harvest.flow.json'),
+      'utf8'
+    )
+  )
+  const titles = [
+    ...definition.nodes.find((node) => node.id === 'operator').criteria,
+    ...definition.criteria
+  ].map((c) => JSON.parse(c.selector.identity).title)
+  const identity = { sha: 'a'.repeat(40), run: '25', attempt: '1' }
+  const report = mergePlaywrightReports([
+    {
+      group: group.name,
+      exitCode: 0,
+      report: {
+        errors: [],
+        stats: { expected: titles.length },
+        suites: [
+          {
+            file: 'continuous-harvest.spec.ts',
+            specs: titles.map((title) => ({
+              title,
+              ok: true,
+              tests: [{ status: 'expected', results: [{ status: 'passed' }] }]
+            }))
+          }
+        ]
+      }
+    }
+  ])
+
+  report.ci.source = identity
+  assert.equal(verifiedHarvestRun(group, report, identity).report, report)
+  for (const invalidate of [
+    (r) => {
+      r.ci.source.sha = 'b'.repeat(40)
+    },
+    (r) => {
+      r.ci.source.attempt = '2'
+    },
+    (r) => {
+      delete r.ci.source.run
+    },
+    (r) => {
+      r.errors.push({ message: 'interrupted' })
+    },
+    (r) => {
+      r.suites[0].specs.pop()
+    },
+    (r) => {
+      r.suites[0].specs[0].title = titles[1]
+    },
+    (r) => {
+      r.suites[0].specs[0].tests[0].results[0].status = 'skipped'
+    },
+    (r) => {
+      r.suites[0].file = 'whole-robot.spec.ts'
+    },
+    (r) => {
+      r.ci.groups[0].exitCode = 1
+    },
+    (r) => {
+      r.stats.unexpected = 1
+    }
+  ]) {
+    const invalid = globalThis.structuredClone(report)
+
+    invalidate(invalid)
+    assert.throws(() => verifiedHarvestRun(group, invalid, identity))
+  }
+})

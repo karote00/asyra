@@ -9,7 +9,8 @@ import {
   CI_E2E_GROUPS,
   selectBrowserGroups,
   collectBrowserSpecFiles,
-  mergePlaywrightReports
+  mergePlaywrightReports,
+  verifiedHarvestRun
 } from './e2e-ci-groups.mjs'
 
 const require = createRequire(import.meta.url)
@@ -73,10 +74,29 @@ function runPlaywright(command, environment) {
 
 const groupRuns = []
 const failedGroups = []
+const source = {
+  sha: process.env.GITHUB_SHA,
+  run: process.env.GITHUB_RUN_ID,
+  attempt: process.env.GITHUB_RUN_ATTEMPT
+}
+const harvestReport = process.env.FIELDSCOPE_HARVEST_REPORT
+const harvest =
+  harvestReport && process.argv.length === 2
+    ? JSON.parse(fs.readFileSync(harvestReport, 'utf8'))
+    : null
 
 for (const [index, group] of selectBrowserGroups(
   process.argv.slice(2)
 ).entries()) {
+  if (
+    group.name === 'continuous-harvest' &&
+    harvestReport &&
+    process.argv.length === 2
+  ) {
+    groupRuns.push(verifiedHarvestRun(group, harvest, source))
+    continue
+  }
+
   const remainingTimeout = totalTimeoutMs - (Date.now() - startedAt)
 
   if (remainingTimeout <= 0 || receivedSignal) {
@@ -168,6 +188,17 @@ for (const [index, group] of selectBrowserGroups(
 }
 
 const merged = mergePlaywrightReports(groupRuns)
+
+if (groupRuns.length === 1 && groupRuns[0].group === 'continuous-harvest') {
+  merged.ci.source = source
+  if (source.run && !failedGroups.length) {
+    verifiedHarvestRun(
+      CI_E2E_GROUPS.find((g) => g.name === groupRuns[0].group),
+      merged,
+      source
+    )
+  }
+}
 
 fs.writeFileSync(reportPath, JSON.stringify(merged, null, 2))
 if (failedGroups.length) {

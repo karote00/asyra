@@ -1,7 +1,10 @@
 import { initialLayer, type BasketLoad } from '../domain/harvest-basket'
 import type { Session } from '../domain/harvester-session'
 import type { PreparedScene } from '../render-app/site-geometry'
-import { sampleHarvestPath } from '../engine/harvester-clearance'
+import {
+  harvestSegmentMs,
+  sampleHarvestPath
+} from '../engine/harvester-clearance'
 import { HarvestInventory, type Candidate } from '../engine/harvest-inventory'
 import {
   attemptRoute,
@@ -249,43 +252,58 @@ export function continuousHarvest(port: Port, options: RunOptions) {
       return
     }
 
-    if (!pose.fruit.placed && !transitionAllowed(inventory, pose, segment.to)) {
-      return finish('unavailable')
-    }
-
+    // Consume verified edges in order, even if the display is slower than
+    // one edge. Publish once per frame and always stop at a phase boundary.
     elapsed += delta
-    const sample = sampleHarvestPath(segment.from, [segment.to], elapsed)
+    while (segments.length) {
+      const edge = segments[0]
 
-    pose = sample.pose
-    port.update(pose)
-    if (sample.done) {
-      elapsed = 0
-      segments.shift()
-      if (
-        !segment.from.fruit.placed &&
-        pose.fruit.placed &&
-        !inventory.settle(pose)
-      ) {
+      if (!pose.fruit.placed && !transitionAllowed(inventory, pose, edge.to)) {
+        port.update(pose)
+
         return finish('unavailable')
       }
 
-      if (!segments.length) {
-        if (inventory.count === 3) {
-          return finish('done')
+      const sample = sampleHarvestPath(edge.from, [edge.to], elapsed)
+
+      pose = sample.pose
+      if (!sample.done) {
+        break
+      }
+
+      elapsed -= harvestSegmentMs
+      segments.shift()
+      const settled = !edge.from.fruit.placed && pose.fruit.placed
+
+      if (settled || segments[0]?.stage !== segment.stage) {
+        elapsed = 0
+        if (settled && !inventory.settle(pose)) {
+          port.update(pose)
+
+          return finish('unavailable')
         }
 
-        route = undefined
-        search = startSearch()
-        publish({
-          phase: 'checking',
-          step: 0,
-          total: 0,
-          source: undefined,
-          last: undefined
-        })
-
-        return
+        break
       }
+    }
+
+    port.update(pose)
+    if (!segments.length) {
+      if (inventory.count === 3) {
+        return finish('done')
+      }
+
+      route = undefined
+      search = startSearch()
+      publish({
+        phase: 'checking',
+        step: 0,
+        total: 0,
+        source: undefined,
+        last: undefined
+      })
+
+      return
     }
 
     publish({
@@ -304,9 +322,9 @@ export function continuousHarvest(port: Port, options: RunOptions) {
       return finish('unavailable')
     }
 
-    const delta = previous ? Math.min(80, time - previous) : 0
+    const delta = previous ? Math.max(0, time - previous) : 0
 
-    previous = time
+    previous = route && !review ? time : 0
     if (route) {
       move(delta)
     } else {

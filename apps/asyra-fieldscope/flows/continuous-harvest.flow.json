@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "fieldscope",
   "flowId": "continuous-harvest",
-  "revision": 27,
+  "revision": 42,
   "definition": {
     "title": "Continuous harvest at one station",
     "purpose": "Verify one operator start through three distinct deposited Yu-Nu tomatoes on the installed stationary harvester.",
@@ -247,7 +247,7 @@
       {
         "id": "motion",
         "title": "Continue from the actual pose",
-        "objective": "Consume the selected fruit, real terminal joints and occupied basket. Check synchronized intervals through deposit and withdrawal and return the new pose and load state. Hold unresolved loaded motion.",
+        "objective": "Consume the selected fruit, real terminal joints and occupied basket. Check synchronized intervals through deposit and withdrawal and return the new pose and load state. Hold unresolved loaded motion. Advance by active elapsed time within a stage and publish safety boundaries even on slow frames.",
         "owner": "Coordinated rehearsal and motion admission",
         "required": true,
         "applicable": true,
@@ -283,6 +283,15 @@
             "selector": {
               "producer": "vitest",
               "identity": "{\"file\":\"src/engine/__tests__/harvest-motion.test.ts\",\"title\":\"Require support before cutting and preserve the current load on an obstructed transfer\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
+            }
+          },
+          {
+            "id": "slow-frame",
+            "title": "Advance every checked waypoint on a slow display without skipping support, cutting or settlement",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"src/engine/__tests__/harvest-motion.test.ts\",\"title\":\"Advance every checked waypoint on a slow display without skipping support, cutting or settlement\",\"project\":\"\",\"config\":\"vitest.config.ts\",\"cwd\":\".\"}"
             }
           }
         ],
@@ -391,273 +400,286 @@
         "criterionId": "last-gap",
         "kind": "automated",
         "status": "passed",
-        "binding": "2016e6e94b1aec806e05074556ad5053e703550a769e8c136b434d4f5abc01f3",
+        "binding": "e89edd46b7919b10c199454950ed429d53375596f6b8261ca53959a81a86950c",
         "actor": "vitest",
-        "executionId": "b549c954-5bde-4b5c-a9fe-b9542ab62768",
+        "executionId": "7acb5b36-08c9-49c4-a02b-51a56da88632",
         "caseId": "5d7991086e028ee2fa8665b6c866025cf5b5a0c136ceefb568d9e690f56cc37b",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:38:41.834Z"
+        "at": "2026-12-12T10:36:55.818Z"
       },
       {
         "nodeId": "basket",
         "criterionId": "overflow",
         "kind": "automated",
         "status": "passed",
-        "binding": "2016e6e94b1aec806e05074556ad5053e703550a769e8c136b434d4f5abc01f3",
+        "binding": "e89edd46b7919b10c199454950ed429d53375596f6b8261ca53959a81a86950c",
         "actor": "vitest",
-        "executionId": "b549c954-5bde-4b5c-a9fe-b9542ab62768",
+        "executionId": "7acb5b36-08c9-49c4-a02b-51a56da88632",
         "caseId": "3fa5967d224d1e9a216e18ca9a924d8a817a5168fa34d7e05b96a681b5b4e145",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:38:41.834Z"
+        "at": "2026-12-12T10:36:55.818Z"
       },
       {
         "nodeId": "station",
         "criterionId": "assembly",
         "kind": "automated",
         "status": "passed",
-        "binding": "a1c4cb6376438b489e705f622849eebcca62805373d1d5c04e594fdf0b176895",
+        "binding": "330440fce931c2e8e2bff76cf5b1c2ce96a9eeae0d6b468cd7d41a5502a4e647",
         "actor": "vitest",
-        "executionId": "034f9f24-0e4d-475f-98f3-5f5eea55b345",
+        "executionId": "409dbeea-69f8-460a-8bfa-e14a2c247c24",
         "caseId": "220ad2730f249eb5a7d7e466dc2adc2e74acf3894bfed4835fcec16140438a6f",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:45.474Z"
+        "at": "2026-12-12T10:38:00.329Z"
       },
       {
         "nodeId": "station",
         "criterionId": "ordered-triple",
         "kind": "automated",
         "status": "passed",
-        "binding": "a1c4cb6376438b489e705f622849eebcca62805373d1d5c04e594fdf0b176895",
+        "binding": "330440fce931c2e8e2bff76cf5b1c2ce96a9eeae0d6b468cd7d41a5502a4e647",
         "actor": "vitest",
-        "executionId": "034f9f24-0e4d-475f-98f3-5f5eea55b345",
+        "executionId": "409dbeea-69f8-460a-8bfa-e14a2c247c24",
         "caseId": "a679636be35dcabb74850bd82cd774da53aa47f643eac7ecdcace3c0be2cca84",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:45.474Z"
+        "at": "2026-12-12T10:38:00.329Z"
       },
       {
         "nodeId": "station",
         "criterionId": "limits",
         "kind": "automated",
         "status": "passed",
-        "binding": "a1c4cb6376438b489e705f622849eebcca62805373d1d5c04e594fdf0b176895",
+        "binding": "330440fce931c2e8e2bff76cf5b1c2ce96a9eeae0d6b468cd7d41a5502a4e647",
         "actor": "vitest",
-        "executionId": "034f9f24-0e4d-475f-98f3-5f5eea55b345",
+        "executionId": "409dbeea-69f8-460a-8bfa-e14a2c247c24",
         "caseId": "975b88e0662e9db20af444c04014ee8bfc66834e1fe1d3129f1639736b3764c6",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:45.474Z"
+        "at": "2026-12-12T10:38:00.329Z"
       },
       {
         "nodeId": "inventory",
         "criterionId": "ownership",
         "kind": "automated",
         "status": "passed",
-        "binding": "5773e2311073524ae0a64b3b1a676df03903fc8b0827d89a2f529b874c60e57f",
+        "binding": "80d0d1f343432ee0cb16a1f4864be5caf3a73ace79e274e516d42f024fd20305",
         "actor": "vitest",
-        "executionId": "7104ab0a-f716-4d8a-8d63-31816653a579",
+        "executionId": "eb43909d-6f69-4605-8b9c-75c2b9dbe265",
         "caseId": "39de636ec801d4dbebcda0641fc9b21bdffeb86dff278998d9741ef0cd695c25",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:47.918Z"
+        "at": "2026-12-12T10:38:03.196Z"
       },
       {
         "nodeId": "inventory",
         "criterionId": "settled",
         "kind": "automated",
         "status": "passed",
-        "binding": "5773e2311073524ae0a64b3b1a676df03903fc8b0827d89a2f529b874c60e57f",
+        "binding": "80d0d1f343432ee0cb16a1f4864be5caf3a73ace79e274e516d42f024fd20305",
         "actor": "vitest",
-        "executionId": "7104ab0a-f716-4d8a-8d63-31816653a579",
+        "executionId": "eb43909d-6f69-4605-8b9c-75c2b9dbe265",
         "caseId": "d2280e6c30f7468340cd73acc5dbda96c8c17b88ff33618cea49038478705560",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:47.918Z"
+        "at": "2026-12-12T10:38:03.196Z"
       },
       {
         "nodeId": "inventory",
         "criterionId": "occupancy",
         "kind": "automated",
         "status": "passed",
-        "binding": "5773e2311073524ae0a64b3b1a676df03903fc8b0827d89a2f529b874c60e57f",
+        "binding": "80d0d1f343432ee0cb16a1f4864be5caf3a73ace79e274e516d42f024fd20305",
         "actor": "vitest",
-        "executionId": "7104ab0a-f716-4d8a-8d63-31816653a579",
+        "executionId": "eb43909d-6f69-4605-8b9c-75c2b9dbe265",
         "caseId": "c613b78909e96c58f3bbceb53989906a63def18cdfa1f720576e3ccdcfe1507c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:47.918Z"
+        "at": "2026-12-12T10:38:03.196Z"
       },
       {
         "nodeId": "inventory",
         "criterionId": "capacity",
         "kind": "automated",
         "status": "passed",
-        "binding": "5773e2311073524ae0a64b3b1a676df03903fc8b0827d89a2f529b874c60e57f",
+        "binding": "80d0d1f343432ee0cb16a1f4864be5caf3a73ace79e274e516d42f024fd20305",
         "actor": "vitest",
-        "executionId": "7104ab0a-f716-4d8a-8d63-31816653a579",
+        "executionId": "eb43909d-6f69-4605-8b9c-75c2b9dbe265",
         "caseId": "edc5c03146065af750777d83992ce9f6d8d6da2a7b5ff8970386c549032cb51c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:47.918Z"
+        "at": "2026-12-12T10:38:03.196Z"
       },
       {
         "nodeId": "selection",
         "criterionId": "order",
         "kind": "automated",
         "status": "passed",
-        "binding": "ff7a46ebf29b506fbaf778ea6ba3f97421ade4ea4241febde775c533243f3b71",
+        "binding": "c1ccf3932a37c2af810ee38b9146ab440e0dd2540f50711c7921184b7b1ea374",
         "actor": "vitest",
-        "executionId": "7c456991-8b1a-458c-bcf9-32896e78ba43",
+        "executionId": "35977c2a-e4cd-4cec-b552-310bb1e3772e",
         "caseId": "3b5b9cfa099c63cf78462af268171b3b22c2b076359d4cf45de75131a999c19c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:50.444Z"
+        "at": "2026-12-12T10:38:06.112Z"
       },
       {
         "nodeId": "selection",
         "criterionId": "recover",
         "kind": "automated",
         "status": "passed",
-        "binding": "ff7a46ebf29b506fbaf778ea6ba3f97421ade4ea4241febde775c533243f3b71",
+        "binding": "c1ccf3932a37c2af810ee38b9146ab440e0dd2540f50711c7921184b7b1ea374",
         "actor": "vitest",
-        "executionId": "7c456991-8b1a-458c-bcf9-32896e78ba43",
+        "executionId": "35977c2a-e4cd-4cec-b552-310bb1e3772e",
         "caseId": "ab23b460418d57beff00dd4c69caa5f66034313daa79823d895afb76a7397f1c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:50.444Z"
+        "at": "2026-12-12T10:38:06.112Z"
       },
       {
         "nodeId": "selection",
         "criterionId": "terminate",
         "kind": "automated",
         "status": "passed",
-        "binding": "ff7a46ebf29b506fbaf778ea6ba3f97421ade4ea4241febde775c533243f3b71",
+        "binding": "c1ccf3932a37c2af810ee38b9146ab440e0dd2540f50711c7921184b7b1ea374",
         "actor": "vitest",
-        "executionId": "7c456991-8b1a-458c-bcf9-32896e78ba43",
+        "executionId": "35977c2a-e4cd-4cec-b552-310bb1e3772e",
         "caseId": "016ac9e4a94606000ae2f10f0a9e0a7b0831dc7cff16bc71eb671cc50e44aab9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:39:50.444Z"
+        "at": "2026-12-12T10:38:06.112Z"
       },
       {
         "nodeId": "motion",
         "criterionId": "continuity",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5d8d5933f4d3257add91ba2d58bba70aae793178fd218c79fb138b86f97f9dc",
+        "binding": "72b57a7d2999719f31aa96625cf1374a6c893b7899d3e2381588802362b4ce44",
         "actor": "vitest",
-        "executionId": "c0847b7a-f430-45e6-a7fc-2de926b8a113",
+        "executionId": "4c7152b9-3730-410a-94a0-c62f8fd431a3",
         "caseId": "12045332989639c6113a6aad870dfa7d15d551be3f090297d47e936b42e2420d",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:40:10.667Z"
+        "at": "2026-12-12T10:38:43.477Z"
       },
       {
         "nodeId": "motion",
         "criterionId": "clearance",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5d8d5933f4d3257add91ba2d58bba70aae793178fd218c79fb138b86f97f9dc",
+        "binding": "72b57a7d2999719f31aa96625cf1374a6c893b7899d3e2381588802362b4ce44",
         "actor": "vitest",
-        "executionId": "c0847b7a-f430-45e6-a7fc-2de926b8a113",
+        "executionId": "4c7152b9-3730-410a-94a0-c62f8fd431a3",
         "caseId": "4d68f36e583d040addd3e9534a56a8653c93d767e51374f72128b46ed25da937",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:40:10.667Z"
+        "at": "2026-12-12T10:38:43.477Z"
       },
       {
         "nodeId": "motion",
         "criterionId": "support",
         "kind": "automated",
         "status": "passed",
-        "binding": "f5d8d5933f4d3257add91ba2d58bba70aae793178fd218c79fb138b86f97f9dc",
+        "binding": "72b57a7d2999719f31aa96625cf1374a6c893b7899d3e2381588802362b4ce44",
         "actor": "vitest",
-        "executionId": "c0847b7a-f430-45e6-a7fc-2de926b8a113",
+        "executionId": "4c7152b9-3730-410a-94a0-c62f8fd431a3",
         "caseId": "f13d0fb1981042cf2d446d58a2afb841a9baf7c226726588fc1c447c4418f9a0",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:40:10.667Z"
+        "at": "2026-12-12T10:38:43.477Z"
       },
       {
         "nodeId": "operator",
         "criterionId": "progress",
         "kind": "automated",
         "status": "passed",
-        "binding": "322e889a7245f9bbe24c2e8932bca3f47d88a1f827fbe1a5bf6d38ca0faa03c8",
+        "binding": "16e6ad3ca297587776980bd6a2665aadf7ee2cb180e0a6b596d5fa198629578b",
         "actor": "playwright",
-        "executionId": "95afd7ad-2139-4599-9922-d28c71c0d4e6",
+        "executionId": "975da31e-7703-4963-bf61-9d0a86523385",
         "caseId": "1df8c476719063fd1d76ed826f1734ec48846738f393f70c2abf88fbe6d7b19a",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:40:58.884Z"
+        "at": "2026-12-12T10:39:36.608Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "full-basket",
         "kind": "automated",
         "status": "passed",
-        "binding": "e28aea5bec53dea4bac67e70e6ed3b64e3de4ac4655eb3ee01a151ca89778811",
+        "binding": "738f6a7072a988959dff1e8bbf885b50cc364f78065a38902aa12d6e68eae06b",
         "actor": "playwright",
-        "executionId": "d390a787-2575-4f08-9b28-c373aa945096",
+        "executionId": "ea4ebe9f-fb89-48c5-808a-d8690fc180cb",
         "caseId": "b1497acca0e5f0f8d01666e36f400f55aa95dea5bcb6438ae50c1cf3637475e9",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:44:06.120Z"
+        "at": "2026-12-12T10:42:41.739Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "three-fruit-run",
         "kind": "automated",
         "status": "passed",
-        "binding": "e28aea5bec53dea4bac67e70e6ed3b64e3de4ac4655eb3ee01a151ca89778811",
+        "binding": "738f6a7072a988959dff1e8bbf885b50cc364f78065a38902aa12d6e68eae06b",
         "actor": "playwright",
-        "executionId": "d390a787-2575-4f08-9b28-c373aa945096",
+        "executionId": "ea4ebe9f-fb89-48c5-808a-d8690fc180cb",
         "caseId": "ea2ccdcf00e5e07bdb66b51f7ee2bca04eac6c4d3fe423a10d497c7d022e37e5",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:44:06.120Z"
+        "at": "2026-12-12T10:42:41.739Z"
       },
       {
         "nodeId": "operator",
         "criterionId": "pause",
         "kind": "automated",
         "status": "passed",
-        "binding": "322e889a7245f9bbe24c2e8932bca3f47d88a1f827fbe1a5bf6d38ca0faa03c8",
+        "binding": "16e6ad3ca297587776980bd6a2665aadf7ee2cb180e0a6b596d5fa198629578b",
         "actor": "playwright",
-        "executionId": "95afd7ad-2139-4599-9922-d28c71c0d4e6",
+        "executionId": "975da31e-7703-4963-bf61-9d0a86523385",
         "caseId": "405451a249559f53187f7a34fe2c062b9841e9e7ee69d0e9f4c8fd7f96d3259c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:40:58.884Z"
+        "at": "2026-12-12T10:39:36.608Z"
       },
       {
         "nodeId": "operator",
         "criterionId": "cancel",
         "kind": "automated",
         "status": "passed",
-        "binding": "322e889a7245f9bbe24c2e8932bca3f47d88a1f827fbe1a5bf6d38ca0faa03c8",
+        "binding": "16e6ad3ca297587776980bd6a2665aadf7ee2cb180e0a6b596d5fa198629578b",
         "actor": "playwright",
-        "executionId": "95afd7ad-2139-4599-9922-d28c71c0d4e6",
+        "executionId": "975da31e-7703-4963-bf61-9d0a86523385",
         "caseId": "0c142eae4fbf6076a21cf37c24617257f0eb10158ae0ba0758bdfc562f931423",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:40:58.884Z"
+        "at": "2026-12-12T10:39:36.608Z"
       },
       {
         "nodeId": "integration",
         "criterionId": "interrupted-run",
         "kind": "automated",
         "status": "passed",
-        "binding": "e28aea5bec53dea4bac67e70e6ed3b64e3de4ac4655eb3ee01a151ca89778811",
+        "binding": "738f6a7072a988959dff1e8bbf885b50cc364f78065a38902aa12d6e68eae06b",
         "actor": "playwright",
-        "executionId": "d390a787-2575-4f08-9b28-c373aa945096",
+        "executionId": "ea4ebe9f-fb89-48c5-808a-d8690fc180cb",
         "caseId": "640a9eb255354c16e98eff218f1a02b0643a470f0b8e8f471f31eacfde35edf7",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T09:44:06.120Z"
+        "at": "2026-12-12T10:42:41.739Z"
+      },
+      {
+        "nodeId": "motion",
+        "criterionId": "slow-frame",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "72b57a7d2999719f31aa96625cf1374a6c893b7899d3e2381588802362b4ce44",
+        "actor": "vitest",
+        "executionId": "4c7152b9-3730-410a-94a0-c62f8fd431a3",
+        "caseId": "f4d44864203349fbfb853e1968365fe9c44ea6eb7bfe85bd56be292b454c6025",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T10:38:43.477Z"
       }
     ],
     "notes": [],

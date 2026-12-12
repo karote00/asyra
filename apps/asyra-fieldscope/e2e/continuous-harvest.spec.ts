@@ -43,6 +43,11 @@ test('Show live targets, checks, reasons and stable counts on desktop and narrow
 
     await expect(ui).toHaveAttribute('data-phase', 'checking')
     await expect(ui.getByRole('progressbar')).toBeVisible({ timeout: 0 })
+    await ui
+      .locator('[data-attempt=retry]')
+      .or(page.locator('.run-panel:not([data-phase="checking"])'))
+      .first()
+      .waitFor({ timeout: 0 })
     await expect(ui).toContainText('直接路徑受阻')
     await expect(ui).toContainText('本次已入箱 0 / 3')
     await expect(ui).toHaveAttribute('data-source', /fruit-/)
@@ -60,7 +65,7 @@ test('Request a basket change before an unsafe cut and keep all existing fruit c
 }, info) => {
   const ui = await enter(page, 'full')
 
-  await expect(ui).toHaveAttribute('data-phase', 'capacity')
+  await waitForPhase(page, 'capacity')
   await expect(ui).toHaveAttribute('data-fruit', 'attached')
   await expect(ui).toHaveAttribute('data-count', '0')
   await expect(ui.locator('ellipse')).toHaveCount(21)
@@ -107,6 +112,11 @@ test('Complete a single uninterrupted UI run from zero to three visible deposits
     await expect(ui).toHaveAttribute('data-fruit', 'severed')
     await captureReviewImage(page, info, 'cut-' + index + '.png')
     await waitForPhase(page, 'deposit')
+    await page
+      .locator(
+        '.run-panel[data-fruit="placed"],.run-panel:not([data-phase="deposit"])'
+      )
+      .waitFor({ timeout: 0 })
     await expect(ui).toHaveAttribute('data-count', String(index + 1))
     await expect(ui.locator('[data-deposit]')).toHaveCount(index + 1)
     await expect(ui).toHaveAttribute(

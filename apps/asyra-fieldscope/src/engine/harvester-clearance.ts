@@ -640,6 +640,8 @@ function obstacleIndex(
   }
 }
 
+export const harvestSegmentMs = 550
+
 export function interpolateHarvestPose(
   start: Session,
   end: Session,
@@ -671,7 +673,8 @@ export function interpolateHarvestPose(
 
     if (opening === 1 && start.target) {
       const release = start.fruit.position
-      const elapsed = (t - 0.25) * 0.55
+      const duration = harvestSegmentMs / 1000
+      const elapsed = (t - 0.25) * duration
       const surface = end.fruit.placed ? trayHeight : 0
       const distance = Math.max(
         0,
@@ -688,7 +691,10 @@ export function interpolateHarvestPose(
           release[2]
         ]
       } else {
-        const phase = Math.min(1, (elapsed - flight) / (0.75 * 0.55 - flight))
+        const phase = Math.min(
+          1,
+          (elapsed - flight) / (0.75 * duration - flight)
+        )
 
         next.fruit.roll = end.fruit.roll * phase * phase * (3 - 2 * phase)
         next.fruit.position = basketContactPose(
@@ -708,7 +714,7 @@ export function sampleHarvestPath(
   path: readonly Session[],
   elapsedMs: number
 ) {
-  const position = Math.max(0, elapsedMs) / 550
+  const position = Math.max(0, elapsedMs) / harvestSegmentMs
   const index = Math.floor(position)
 
   if (index >= path.length) {

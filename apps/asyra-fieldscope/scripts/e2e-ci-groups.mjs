@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { URL } from 'node:url'
 
 export const CI_E2E_GROUPS = [
   {
@@ -176,4 +177,75 @@ export function selectBrowserGroups(inputs) {
     ...group,
     files: group.files.filter((file) => files.includes(file))
   })).filter((group) => group.files.length)
+}
+
+// A full CI run gives the continuous group its own software-rendering worker.
+// Consume only a complete Playwright result for this checkout and invocation.
+export function verifiedHarvestRun(group, report, source) {
+  const receipt = report?.ci
+  const [suite] = report?.suites ?? []
+  const stats = report?.stats
+
+  if (
+    group.name !== 'continuous-harvest' ||
+    group.files.length !== 1 ||
+    !['sha', 'run', 'attempt'].every(
+      (key) => source[key] && source[key] === receipt?.source?.[key]
+    ) ||
+    receipt.groups?.length !== 1 ||
+    receipt.groups[0].group !== group.name ||
+    receipt.groups[0].exitCode !== 0 ||
+    report.errors?.length !== 0 ||
+    report.suites?.length !== 1 ||
+    'e2e/' + suite.file !== group.files[0] ||
+    stats?.skipped !== 0 ||
+    stats?.unexpected !== 0 ||
+    stats?.flaky !== 0
+  ) {
+    throw new Error('Invalid continuous harvest browser report')
+  }
+
+  const contract = new URL(
+    '../flows/continuous-harvest.flow.json',
+    import.meta.url
+  )
+  const { definition } = JSON.parse(fs.readFileSync(contract, 'utf8'))
+  const expected = new Set(
+    [
+      ...definition.nodes.flatMap((node) => node.criteria),
+      ...definition.criteria
+    ]
+      .filter(
+        (c) => c.required !== false && c.selector?.producer === 'playwright'
+      )
+      .map((c) => JSON.parse(c.selector.identity))
+      .filter((c) => c.file === group.files[0])
+      .map((c) => c.title)
+  )
+
+  if (!expected.size || stats.expected !== suite.specs?.length) {
+    throw new Error('Missing harvest browser outcomes')
+  }
+
+  for (const spec of suite.specs) {
+    const [test] = spec.tests
+
+    if (
+      !spec.ok ||
+      spec.tests.length !== 1 ||
+      test.status !== 'expected' ||
+      test.results.length !== 1 ||
+      test.results[0].status !== 'passed'
+    ) {
+      throw new Error('Unsuccessful harvest browser case: ' + spec.title)
+    }
+
+    expected.delete(spec.title)
+  }
+
+  if (expected.size) {
+    throw new Error('Missing harvest criteria: ' + [...expected].join(', '))
+  }
+
+  return { group: group.name, exitCode: 0, report }
 }

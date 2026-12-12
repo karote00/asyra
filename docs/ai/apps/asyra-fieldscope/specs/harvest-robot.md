@@ -27,7 +27,7 @@ of robot type requires an explicit product decision and a new acceptance scope.
 
 ## Continuous harvest acceptance
 
-The [continuous harvest stage](../plans/completed/continuous-harvest/plan.md) provides an
+The [continuous harvest stage](../plans/continuous-harvest/plan.md) provides an
 automatic mode. One start collects three different ripe tomatoes in one
 basket without moving the chassis or resetting the planted scene. Count stable
 deposits, retain partial results, expose the reason for deferral or stop and
@@ -43,6 +43,10 @@ exposed ripe fruit on the aisle side of each forward plant, far to near.
 The far-only sector ends one upper link ahead of the front shoulder. A
 deferred target stays attached. No repeated attempts on unchanged evidence.
 An exhausted search reports the number actually collected.
+
+Sample elapsed motion through every verified waypoint in the current stage.
+A slow frame must still publish the support, cut, release and withdrawal
+boundaries in order. Exclude planning, pauses and rechecks from elapsed motion.
 
 The operator may start with an empty liner, a nearly full liner or a full
 liner. The last two use 20 and 21 previously settled model instances to

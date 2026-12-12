@@ -2,8 +2,8 @@
 
 Active P1 goal, 2026-12-12. Verify capacity before each cut. The FieldScope
 harvester owner coordinates integration and stage closeout. Start with the
-[installed robot](../../../specs/harvest-robot.md#installed-robot) and preserve the
-[single-fruit baseline](../fixed-stance-harvest/plan.md).
+[installed robot](../../specs/harvest-robot.md#installed-robot) and preserve the
+[single-fruit baseline](../completed/fixed-stance-harvest/plan.md).
 
 ## Goal and scope
 
@@ -17,7 +17,7 @@ and withdrawal. A partial or blocked run reports its actual outcome.
 
 Scope includes the FieldScope session, operating geometry, clearance, scheduling,
 projection, controls, their formal tests and the
-[continuous-harvest flow](../../../../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json).
+[continuous-harvest flow](../../../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json).
 The original guided single-fruit mode remains available. Defer base travel,
 bilateral scheduling, sensor inference, new crops, tool redesign, fleet logistics,
 physical actuation and release operations. Keep the real planting, tools, arm
@@ -25,16 +25,16 @@ lengths and collision checks intact. No per-fruit route exceptions.
 
 ## Entry review
 
-- The [field owner](../../../../../../../apps/asyra-fieldscope/src/engine/harvester-field.ts)
+- The [field owner](../../../../../../apps/asyra-fieldscope/src/engine/harvester-field.ts)
   filters and orders candidate fruit. Ripe, visible metadata alone cannot authorize a cut.
-- The [session](../../../../../../../apps/asyra-fieldscope/src/domain/harvester-session.ts)
-  has one active fruit. [Runtime selection](../../../../../../../apps/asyra-fieldscope/src/runtime/bootstrap.ts)
+- The [session](../../../../../../apps/asyra-fieldscope/src/domain/harvester-session.ts)
+  has one active fruit. [Runtime selection](../../../../../../apps/asyra-fieldscope/src/runtime/bootstrap.ts)
   rejects a switch after a cut or while holding a fruit and replaces the previous
   split mesh. A completed deposit needs its own durable state within the run.
-- The [rehearsal](../../../../../../../apps/asyra-fieldscope/src/engine/harvester-rehearsal.ts)
-  coordinates arms 0 and 1. The [clearance owner](../../../../../../../apps/asyra-fieldscope/src/engine/harvester-clearance.ts)
+- The [rehearsal](../../../../../../apps/asyra-fieldscope/src/engine/harvester-rehearsal.ts)
+  coordinates arms 0 and 1. The [clearance owner](../../../../../../apps/asyra-fieldscope/src/engine/harvester-clearance.ts)
   must see prior deposits and remaining plant geometry for the next route.
-  The [console](../../../../../../../apps/asyra-fieldscope/src/ui/harvester.tsx)
+  The [console](../../../../../../apps/asyra-fieldscope/src/ui/harvester.tsx)
   currently offers restart after deposit. Restart cannot implement continuation.
 - The unresolved condition is a feasible ordered triple. Start with the bounded
   geometry experiment below. Review the result and all handoffs before building
@@ -135,6 +135,9 @@ home between fruits. Retain all other mounted parts as obstacles.
 
 Test intermediate swept clearance, gripper support before closing the shears,
 tool attachment, occupied-basket rejection and a changed neighbouring arm.
+Verify that a delayed frame crosses all elapsed, admitted waypoints in the
+active stage and still presents the next safety boundary. Exclude inactive
+time during a pause, route search or recheck.
 If support, clearance or load disposition becomes uncertain, hold the last
 admitted state and report it. A cut or loaded fruit cannot be skipped or lost
 by switching targets. The latest valid terminal state feeds the next selection.
@@ -156,7 +159,8 @@ existing guided harvest independently usable.
 
 ## Integration and acceptance
 
-Use Flow Inspector for current results. The five stages and their basket prerequisite own eighteen criteria.
+Use Flow Inspector for current results. The five stages and their basket
+prerequisite own nineteen criteria.
 The three integration criteria cover the whole journey. Inspect progress
 from the repository root without triggering tests.
 
@@ -298,7 +302,41 @@ check a stopped search after a scene change, a loaded pause, and a restricted
 sector with a truthful partial outcome. The full run uses no per-pick input.
 The original bench and whole-robot tests remain required.
 
-## Acceptance results
+## CI iteration - 12 December 2026
+
+Reopen operator and motion acceptance after PR #420 run 48959660899.
+The original desktop pass below remains historical evidence. In the hosted
+browser a default five-second text expectation expired at edge one. The
+three-fruit run did not finish in the remaining 653.5 seconds. On the local
+software backend a displayed frame took about 2.1 seconds but advanced by at
+most 80 ms. The prior hosted browser workload in PR #418 already took about
+13 minutes and 15 seconds of its 15-minute suite guard.
+
+1. Motion owns elapsed playback. Use the existing path sampler and consume
+   checked intermediate endpoints at the observed frame time. Never advance
+   past a phase or settlement boundary without publishing it. Do not charge
+   planning, pause or recheck time to motion. Retain all transition checks.
+   Add a controlled slow-frame case against the installed rig before editing
+   the runtime. Verify work and observed poses.
+2. Operator and integration tests wait for the actual recovery indication
+   or a terminal outcome. Check stable counts after placement, independent
+   of host speed. Recheck the six browser cases on the desktop and software
+   backends with the original planting, tools and all existing assertions.
+3. Isolate the continuous browser group on full FieldScope CI selections.
+   Keep the original suite and new suite under separate 15-minute guards,
+   one worker per runner. Use the current selection and merge actual same-run
+   evidence. Fail on missing, incomplete, failed or foreign evidence. Retain
+   the ordinary path for focused tests. Limit scheduling changes to the main
+   workflow, the FieldScope browser runner and their formal tests.
+4. Recheck Inspector motion, operator and integration, existing three-flow
+   status, relevant workflow tests, types, build and lint. Re-record both
+   runs and repeat source review and closeout before pushing to the same PR.
+
+Review confirmed the two independent causes and the existing sampler and
+group report owners. No new motion model, route shortcut, time extension,
+producer exclusion, rendering substitute, new dependency or deployment.
+
+## Initial desktop acceptance
 
 On the default four-bay configuration one UI start verified, picked and
 deposited all three commissioned sources. The original planting and tool
@@ -326,8 +364,8 @@ browser recording and is not a throughput guarantee.
 The reviewed browser recordings are 1440 by 834 pixels. The full run lasts
 154.72 seconds and the last-space run lasts 49.12 seconds. Both retain the
 outcome for at least five seconds. Local delivery includes both recordings
-and a case-level report. The [formal browser cases](../../../../../../../apps/asyra-fieldscope/e2e/continuous-harvest.spec.ts)
-and [flow](../../../../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
+and a case-level report. The [formal browser cases](../../../../../../apps/asyra-fieldscope/e2e/continuous-harvest.spec.ts)
+and [flow](../../../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
 keep reproducible checks in the repository.
 
 Focused checks passed across 42 Vitest cases and 20 browser cases, including
@@ -337,25 +375,48 @@ closeout tests passed. TypeScript, targeted lint, naming and the production
 build passed. The build reported a large chunk and the audit retained
 transitive dependency advisories with no direct finding.
 
-## Closeout
+## Acceptance results
 
-Completed: 2026-12-12
+After the first CI run exposed the display timing problem, the controlled
+2.1-second frame failed on the old player. The corrected player advances
+through three checked entry edges with three permission checks, stops at
+support, transfers after the cut and counts a single stable settlement.
+The six browser cases passed locally on software rendering in 7.6 minutes
+before integration of the updated greenhouse driver from main. Full CI
+selections give this group its own worker. Other matrix jobs wait for the
+producer when selected. The FieldScope consumer checks the integration SHA,
+run and attempt, the Playwright verdicts and all six current criteria before
+merging the real report. Ordinary focused runs execute their selected tests.
 
-Reviewed source: 1eb160c5d0d45ac294680091864e40e997eeb777
+On top of ac1281660, the 17 dependency and App build tasks passed. The
+desktop run repeated all 20 browser cases. Eleven existing robot cases and
+both planted cases used the preview build. The wrist loading fixture
+requires the development server's original asset path. Its URL check
+correctly distinguished that path from the fingerprinted preview asset.
+It passed on the development server used by CI. All six P1 cases passed
+on the production preview. The same checkout passed 44 focused Vitest cases
+including the installation draw check, 9 browser group tests, 12 workflow
+checks, 21 closeout and task-context tests and 20 naming checks.
+Targeted lint and type checking passed. The build retained a large chunk
+warning and the audit reported only transitive findings.
 
-Outcome: One start harvested three distinct ripe fruit at one admitted
-stance. The browser retained all three sources after gripper withdrawal.
-A separate 20-fruit preload accepted one more and left the next tomato
-attached. The 21-fruit preload admitted no cut. Operator pause preserved
-a severed load through resume and an exhausted sector finished with one deposit.
-See the [acceptance results](#acceptance-results) and [current flow](../../../../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json).
+The three Inspector flows have 43 required passing criteria. P1 accounts
+for 22, including the slow display case. The geometry and refusal results
+above held. The new uncut preview recordings are 1440 by 834. The
+three-pick recording lasts 156.80 seconds. In the 46.32-second near-full
+recording the tray gained one fruit at the last supported position. At
+00:40 the operator saw the change request while the next fruit remained
+attached. Both recordings retain the final state for at least six seconds.
 
-Decision: Accept P1 for the commissioned stationary simulation. Keep
-four-arm coordination, travel, field sensing, crate exchange and hardware
-validation separate. The conservative single layer does not predict impacts,
-stacking stability or fruit damage on real equipment.
+| Source on the original planting | Cut completed | Release began | Stable depth |
+| --- | --- | --- | --- |
+| `plant-3-11-left-80/fruit-8` | 00:34 | 00:41 | -120 mm |
+| `plant-3-11-left-81/fruit-6` | 01:20 | 01:30 | -40 mm |
+| `plant-3-11-left-82/fruit-8` | 02:17 | 02:29 | 40 mm |
 
-Exit criteria: All 21 continuous-harvest criteria and the 21 required
-bench and whole-robot criteria passed with current results. Scoped technical
-checks and visual review passed. The complete recordings accompany the local
-operator report. This closeout does not authorize merging or deployment.
+The recordings cover simulated handling with a fixed base. No measured
+impact model, physical capacity, automatic crate replacement or motor
+validation is implied. The [operator tests](../../../../../../apps/asyra-fieldscope/e2e/continuous-harvest.spec.ts)
+and [current Inspector criteria](../../../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
+preserve the acceptance path. The local report includes both videos and
+links from timestamps to the observed events.
