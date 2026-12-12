@@ -151,7 +151,13 @@ test('keeps held-out evidence with the applied field through edits and recovery'
     .locator('tbody tr td:nth-child(2)')
   const original = await values.allTextContents()
 
-  expect(original).toHaveLength(10)
+  expect(original).toHaveLength(11)
+  expect(original.slice(0, 4)).toEqual([
+    '3.00 s',
+    '5.00 s',
+    '350.00 s',
+    '358.00 s'
+  ])
   await expect(page.getByTestId('persistence-status')).toContainText(
     'Saved locally'
   )

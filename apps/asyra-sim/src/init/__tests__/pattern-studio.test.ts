@@ -7,6 +7,7 @@ import {
   inspectTrial,
   type StudyRun
 } from '../../analysis/pattern/search'
+import { baseProgram } from '../../analysis/program/catalog'
 import { defaultStudy } from '../../analysis/pattern/study'
 import {
   colors,
@@ -64,6 +65,14 @@ it('replays contact geometry and validates study ownership through history and p
     const before = runtime.getHistoryDepth()
     const source = structuredClone(defaultStudy)
 
+    const invalid = structuredClone(baseProgram)
+
+    invalid.steps.reverse()
+    await expect(
+      runtime.features.edit.editPattern({ ...source, program: invalid })
+    ).rejects.toThrow(/Step 1/)
+    expect(runtime.getHistoryDepth()).toBe(before)
+    expect(view.getSnapshot().recipe).toEqual(defaultStudy)
     source.apertures = [{ kind: 'rectangle', x: 0, y: 0, width: 1, height: 2 }]
     source.exposureSeconds = [4]
     source.developmentSeconds = [5]

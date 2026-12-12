@@ -286,3 +286,49 @@ seeks with the current usability checks. Keep the legacy examples, saved
 evidence, search metrics and framework owners unchanged. Stop at local
 review. Fabrication time, chemistry calibration, swelling, fluid transport
 and dry stripping are outside this model.
+
+## Editable process experiments - 2026-12-13
+
+Roadmap sections 9 and 10 extend the merged patterned study. Keep the existing
+mask, field, history, transaction, Worker, calibration, motion and result owners.
+Only Sim source, local extension samples, focused tests, this flow and Sim
+delivery documentation are in scope. No CLI, SDK, external publishing, data
+collection, real equipment connection or change to shared runtime contracts.
+
+1. Resolve trusted versioned equipment, materials, steps, rate solvers and
+   measurement methods in the same App and Worker builds. Admit data only.
+   Keep historical measurements readable when a dependency is absent.
+2. Compile an ordered recipe into cumulative exposure, development and bath
+   durations. Reuse the existing field and transfer solvers, including the
+   selected die. Use synthetic cases with hand-computed travel, interruption,
+   invalid order, unavailable methods and calibration held back from fitting.
+3. Compose the sequence editor, target selection and results in Process design.
+   Commit one valid sequence per Feature. Test history, missing methods,
+   search, inspection, replay, persistence and compact keyboard layout.
+4. Check the M6 local distribution path against a clean source candidate.
+   External numerical review, pilot sign-off and M1 hardware remain open.
+
+### Design review
+
+A fixed five-position presentation would replay the wrong state between two
+etch passes. Compile a timeline once per admitted recipe and pass the same
+cumulative fractions to the scene, wafer and probe. Since illumination and
+the isotropic rate are static, contiguous passes of the same chemistry add.
+Between baths a rinse pauses travel. Changes of chemistry, redevelopment after
+etching and additional layers need new state transitions and remain outside
+this model. A saved identifier cannot authorize code. Step ordering, finite
+outputs and exact versions are checked before execution. Preserve ranked
+evidence and disable dependent execution on missing methods. Existing search
+bounds, Worker cancellation, camera and playback tests remain regression gates.
+
+### Local verification
+
+Reviewed the eight development owners using 20 Vitest and 17 Playwright
+criteria plus two developer reviews. The integrated user decision is pending.
+The application tests use the public edit Feature to reject an invalid
+sequence without changing history. A retained recipe restores its own method
+selection. The production browser checks cover a missing version, a signed
+held-out error that survives reopening, a TSV adapter and narrow controls.
+See the [local extension checks](../../specs/process-extensions.md) and
+[distribution status](../../release/LOCAL_CANDIDATE.md). The developer
+checks do not close the independent M6 or R0 gates.

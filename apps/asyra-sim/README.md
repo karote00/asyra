@@ -35,6 +35,23 @@ settings. Select **Use this recipe** to use those settings for a new run.
 The synthetic resist parameters and ideal 18 µm line transfer support numerical
 experiments. Real process prediction requires material and tool calibration.
 
+Open **Process design** (`?example=pattern`) to draw multiple openings and
+compare the result of a complete exposure, development, etch, rinse and strip.
+**Flow** edits the steps. Change a time percentage, insert a measurement, move
+a pass or remove it, then choose **Apply flow**. The timeline reflects the
+applied sequence. For example, split a 350.00 s etch into two 50% passes,
+each followed by Rinse. Insert Measure between them. The probe then shows
+the oxide after 175.00 s. Undo restores the entire previous sequence.
+
+In **Search**, choose the smallest worst-case width error, shortest active
+time, least lateral removal, narrowest width range or your own time cost.
+Each minute adds the chosen number of nanometers to the width error for the
+custom score. Only feasible settings compete. Compare the sampled neighbors
+and check the prediction errors on reserved measurements before interpreting
+a result. Rates and sample extensions are synthetic unless you supply data.
+See the [process contract](../../docs/ai/apps/asyra-sim/specs/process-design.md)
+and the [local extension guide](../../docs/ai/apps/asyra-sim/specs/process-extensions.md).
+
 Open **Robot arm example** for the six-axis workcell. The directional section
 benchmark remains available at `?example=etching`. Saved project links reopen
 their original experiment. See the [process model and acceptance cases](../../docs/ai/apps/asyra-sim/specs/process-cases-v1.md).

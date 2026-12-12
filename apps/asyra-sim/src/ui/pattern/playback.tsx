@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { PlaybackClock } from '@asyra/simulation'
-import { sampleStage, stages } from '../../analysis/pattern/sample'
+import { atTime, timed } from '../../analysis/program/sequence'
+import type { Phase } from '../../extensions/process'
+import { sampleStage } from '../../analysis/pattern/sample'
 import { probeIndex } from '../../analysis/pattern/material'
 import {
   formatMeasurement as fmt,
@@ -12,15 +14,19 @@ import { Wafer } from './wafer'
 import { Mask } from './mask'
 import type { Studio } from './use-study'
 
-const boundaries = [0, 4, 8, 15, 16.5, 19]
-const end = 19
-const captions = [
-  'Light passes through the mask. Exposed resist becomes soluble.',
-  'Developer removes soluble resist. Only clear openings let etchant reach oxide.',
-  'Etchant removes oxide downward and sideways. The bath time sets when rinsing begins.',
-  'Rinsing removes the etchant. The oxide profile is now fixed.',
-  'Solvent widens the opening in the resist. The etched oxide underneath stays fixed.'
-]
+const captions: Record<Phase, string> = {
+  Coat: 'A uniform layer of positive resist covers the oxide before exposure.',
+  Expose: 'Light passes through the mask. Exposed resist becomes soluble.',
+  Develop:
+    'Developer removes soluble resist. Only clear openings let etchant reach oxide.',
+  'Wet etch':
+    'Etchant removes oxide downward and sideways through the developed openings.',
+  Rinse: 'Rinsing removes the etchant. Oxide removal stops until another bath.',
+  Strip:
+    'Solvent widens the opening in the resist. The etched oxide underneath stays fixed.',
+  Measure:
+    'Read resist, oxide and dose at the probe without changing the sample.'
+}
 
 export function Playback({
   studio: t,
@@ -30,6 +36,7 @@ export function Playback({
   host: HTMLDivElement | null
 }) {
   const { detail, view, site } = t
+  const { boundaries, end, steps } = detail.timeline
   const [clock] = useState(
     () =>
       new PlaybackClock({
@@ -45,29 +52,33 @@ export function Playback({
   const [speed, rate] = useState(1)
   const [liquid, toggle] = useState(true)
   const [step, setStep] = useState(false)
-  const stageIndex = boundaries.slice(1).findIndex((v) => time < v)
-  const index = stageIndex < 0 ? 4 : stageIndex
-  const stage = stages[index]
-  const fraction =
-    (time - boundaries[index]) / (boundaries[index + 1] - boundaries[index])
+  const {
+    index,
+    step: pass,
+    elapsedFraction,
+    fraction,
+    progress
+  } = useMemo(() => atTime(detail.timeline, time), [detail, time])
+  const stage = pass.phase
   const state = useMemo(
-    () => sampleStage(detail, stage, fraction, site),
-    [detail, stage, fraction, site]
+    () => sampleStage(detail, stage, fraction, site, progress),
+    [detail, stage, fraction, site, progress]
   )
   const probe = probeIndex(detail.layout, detail.source.probe)
-  const elapsed = [state.exposure, state.development, state.etch][index]
-  const duration = [
-    detail.recipe.exposure,
-    detail.recipe.development,
-    detail.recipe.etch
-  ][index]
+  const durations: Partial<Record<Phase, number>> = {
+    Expose: detail.time.exposure,
+    Develop: detail.time.development,
+    'Wet etch': detail.time.etch
+  }
+  const duration = durations[stage] ?? 0
+  const elapsed = elapsedFraction * duration
 
   useEffect(() => () => clock.pause(), [clock])
   useEffect(() => {
     clock.pause()
     play(false)
     setTime(t.active ? end : 0)
-  }, [clock, detail, t.active])
+  }, [clock, detail, t.active, end])
   useEffect(() => {
     if (view === 'Mask') {
       clock.pause()
@@ -118,7 +129,8 @@ export function Playback({
   const action = time >= end ? '▶  Replay' : '▶  Play'
   const phase = time === end ? 'Complete' : stage
   const stripping = phase === 'Strip'
-  const stageTitle = stripping ? 'Wet strip' : stage
+  const stageTitle = stripping ? 'Wet strip' : pass.label
+  const showPosition = steps.length !== 5 || steps.some((s) => s.occurrence > 1)
 
   return (
     <>
@@ -134,6 +146,7 @@ export function Playback({
           frame={{
             stage,
             fraction,
+            progress,
             site,
             cut: view === 'Section',
             liquid
@@ -148,6 +161,9 @@ export function Playback({
               className="ps-caption absolute flex gap-3 items-center top-[18px] left-5 text-[12px] [&_strong]:text-[16px] [&_strong]:text-white
               max-[831px]:top-2.5 max-[831px]:left-3"
             >
+              {showPosition && time < end && (
+                <span className="shrink-0">Step {index + 1}</span>
+              )}
               <strong>{time === end ? 'Final pattern' : stageTitle}</strong>
               <span>
                 {view === 'Section'
@@ -199,13 +215,27 @@ export function Playback({
               </span>
             </div>
             <div
+              style={
+                steps.length === 5
+                  ? undefined
+                  : {
+                      gridTemplateColumns:
+                        'repeat(' +
+                        Math.ceil(
+                          (steps.length + 1) / Math.ceil((steps.length + 1) / 5)
+                        ) +
+                        ',minmax(0,1fr))'
+                    }
+              }
               className="ps-steps grid grid-cols-6 gap-1.5 max-[1051px]:[&_button]:px-0.5 max-[1051px]:[&_button]:py-1.5
               max-[831px]:gap-[3px] max-[831px]:grid-cols-[1fr_1.1fr_1.2fr_0.9fr_0.82fr_0.9fr]
               max-[831px]:[&_button]:text-[11px] max-[366px]:[&_button]:text-[10px]"
             >
-              {stages.map((name, i) => (
+              {steps.map(({ label: name }, i) => (
                 <button
-                  key={name}
+                  key={i}
+                  className="min-w-0 truncate"
+                  title={name}
                   aria-current={time < end && i === index ? 'step' : undefined}
                   onClick={() => seek(boundaries[i])}
                 >
@@ -221,7 +251,7 @@ export function Playback({
               max-[831px]:text-[12px] max-[831px]:min-h-[4.2em] max-[831px]:my-2"
               aria-live="polite"
             >
-              {time === end ? finalMessage : captions[index]}
+              {time === end ? finalMessage : captions[stage]}
             </p>
             <div
               className="ps-play flex items-center gap-2 [&_input]:accent-sim-accent [&_input]:min-w-12 [&_input]:max-w-[570px] [&_input]:flex-1 [&_input]:p-0
@@ -264,7 +294,7 @@ export function Playback({
                 onChange={(e) => seek(Number(e.target.value))}
               />
               <output>
-                {index < 3
+                {timed(stage)
                   ? formatSeconds(elapsed) +
                     ' / ' +
                     formatSeconds(duration) +

@@ -1,6 +1,7 @@
 import {
   oxideRemaining,
   waferTravelField,
+  waferSites,
   type WaferSubstrate
 } from '../wafer/process'
 import type { Grid, Point } from './mask'
@@ -101,8 +102,14 @@ export function openingDistance(
   return distance
 }
 
-export function rateEnvelope(substrate: WaferSubstrate, variation: number) {
-  const sites = waferTravelField({ ...substrate, seconds: 60 })
+export function rateEnvelope(
+  substrate: WaferSubstrate,
+  variation: number,
+  rate?: (x: number, y: number) => number
+) {
+  const sites = rate
+    ? waferSites(substrate).map((s) => ({ ...s, travelNm: rate(s.x, s.y) }))
+    : waferTravelField({ ...substrate, seconds: 60 })
 
   if (!sites.length) {
     throw Error('No complete printable dies')

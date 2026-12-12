@@ -186,7 +186,7 @@ export function usePatternScene({
   playing: boolean
 }) {
   const { detail, runtime } = t
-  const { stage, fraction, site, cut, liquid } = frame
+  const { stage, fraction, site, cut, liquid, progress } = frame
   const visible = t.view === 'Process' || t.view === 'Section'
   const [manual, setCamera] = useState<SpatialCamera | null>(null)
   const [aspect, resize] = useState(1.4)
@@ -197,8 +197,15 @@ export function usePatternScene({
   const [reduceMotion] = useState(
     () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   )
-  const approach = reduceMotion ? 0 : Math.max(0, (fraction - 0.76) / 0.24)
-  const p = stage === 'Expose' ? approach : 1
+  const approach = reduceMotion
+    ? 0
+    : Math.max(0, ((progress?.exposure ?? fraction) - 0.76) / 0.24)
+  const p =
+    stage === 'Expose' ||
+    stage === 'Coat' ||
+    (progress && progress.exposure < 1)
+      ? approach
+      : 1
   const automatic = useMemo(
     () =>
       projectSpatialCamera(cameraAt(wide, close, p * p * (3 - 2 * p)), aspect, {
@@ -220,8 +227,8 @@ export function usePatternScene({
     [detail, cut]
   )
   const meshes = useMemo(
-    () => (visible ? project({ stage, fraction, site, liquid }) : []),
-    [project, stage, fraction, site, liquid, visible]
+    () => (visible ? project({ stage, fraction, site, liquid, progress }) : []),
+    [project, stage, fraction, site, liquid, visible, progress]
   )
   const lights = useMemo(
     () => emitters(detail, preview ?? detail.recipe.source.heads, cut),

@@ -251,6 +251,7 @@ export function emitters(
 }
 
 export interface ProcessFrame {
+  progress?: import('../analysis/program/sequence').Progress
   stage: Stage
   fraction: number
   site: number
@@ -295,11 +296,19 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
   let lastTravel = -1,
     lastExposure = -1,
     lastDevelopment = -1,
+    lastCoat = -1,
     lastStrip = -1
 
-  return ({ stage, fraction, site, liquid }: Omit<ProcessFrame, 'cut'>) => {
-    const state = sampleStage(detail, stage, fraction, site)
-    const strip = stage === 'Strip' ? fraction : 0
+  return ({
+    stage,
+    fraction,
+    site,
+    liquid,
+    progress
+  }: Omit<ProcessFrame, 'cut'>) => {
+    const state = sampleStage(detail, stage, fraction, site, progress)
+    const strip = progress?.strip ?? (stage === 'Strip' ? fraction : 0)
+    const coat = progress?.coat ?? 1
 
     const changedOxide = lastTravel !== state.travel
 
@@ -313,6 +322,7 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
     }
 
     const changedResist =
+      lastCoat !== coat ||
       lastDevelopment !== state.development ||
       lastStrip !== strip ||
       (strip > 0 && changedOxide)
@@ -337,6 +347,7 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
       )
       lastExposure = state.exposure
       lastDevelopment = state.development
+      lastCoat = coat
       lastStrip = strip
     }
 

@@ -120,3 +120,19 @@ For repeat studies, retain at most 8 MiB of intermediate arrays per live
 Worker. A changed pattern invalidates all fields. An optical change
 invalidates its downstream layers. Etch-only edits can reuse resident
 illumination, arrival and opening geometry. Discard the cache on interruption.
+
+## Editable experiment
+
+The prepared specimen starts with a wafer and oxide. An optional uniform coat
+builds the existing 800 nm resist. Without this step the input is pre-coated.
+Each timed pass specifies a percentage of its recipe duration. Passes accumulate
+in physical order. A measurement reads the preceding specimen without changing
+it. Rinsing stops the current bath. A subsequent wet etch resumes at the frozen
+travel. Stripping requires a rinse. A readout after strip preserves the result.
+Keep the input grid, field bounds and solver time limits. Search uses total
+effective durations. Feasibility precedes any objective. Ties use input order.
+Report the number of sampled neighbors and signed physical changes. A rate
+envelope is a bound under the selected assumptions, not a confidence level.
+Versions, authored settings and retained trials travel with the local project.
+A missing method blocks recomputation while leaving the numerical record
+available. Private code is installed at build time and never imported from data.

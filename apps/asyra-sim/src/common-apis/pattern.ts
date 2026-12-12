@@ -1,3 +1,6 @@
+import { baseProgram } from '../analysis/program/catalog'
+import { compile } from '../analysis/program/sequence'
+import { resolveMethods } from '../analysis/program/model'
 import { runTransaction, type Core } from '@asyra/core'
 import { ComponentTypes, PropertyFields, patternId } from '../constants'
 import {
@@ -37,6 +40,10 @@ export function editPattern(core: Core, source: PatternStudy) {
     throw Error('Check the mask, resolution and process limits')
   }
 
+  const program = source.program ?? baseProgram
+
+  compile(program, source)
+  resolveMethods(program)
   if (JSON.stringify(readPattern(core)) === JSON.stringify(source)) {
     return
   }
