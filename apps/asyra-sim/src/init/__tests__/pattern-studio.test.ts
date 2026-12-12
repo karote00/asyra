@@ -224,38 +224,146 @@ it('ends both illumination envelopes at the visible mask boundary for every sect
   }
 })
 
-it('gradually reveals the fixed undercut through both resist colors until the last strip frame', () => {
+it('opens the wet resist geometry in process and section before the final frame without changing oxide', () => {
   const detail = inspectTrial(defaultStudy, 0)
+  const site = detail.sites.findIndex((s) => !s.x && !s.y)
+  const base = detail.source.substrate.oxideNm / 1000
 
   for (const cut of [false, true]) {
     const project = createPatternProjection(detail, cut)
 
-    const sample = (fraction: number) =>
-      project({ stage: 'Strip', site: 0, fraction, liquid: true })
+    const sample = (fraction: number, liquid = true) =>
+      project({ stage: 'Strip', fraction, site, liquid })
 
-    const oxide = sample(0).find((m) => m.id.startsWith('oxide-'))
+    const initial = sample(0)
+    const oxide = initial.find((m) => m.id.startsWith('oxide-'))
 
-    expect(oxide).toBeDefined()
-    for (const [fraction, opacity] of [
-      [0, 1],
-      [0.25, 0.84375],
-      [0.5, 0.5],
-      [0.75, 0.15625],
-      [0.98, 0.001184],
-      [1, 0]
-    ]) {
-      const meshes = sample(fraction)
+    const faces = (frame: typeof initial) =>
+      frame.filter((m) => m.id.startsWith('resist-'))
 
-      expect(meshes.find((m) => m.id.startsWith('oxide-'))).toBe(oxide)
-      for (const color of [colors.resist, colors.exposed]) {
-        const skin = meshes.find((m) => m.id === 'resist-' + color)
+    const area = (frame: typeof initial) => {
+      let total = 0
 
-        if (fraction === 1) {
-          expect(skin).toBeUndefined()
-        } else {
-          expect(skin?.descriptor.opacity).toBeCloseTo(opacity, 6)
+      for (const m of faces(frame)) {
+        const { shape } = m.descriptor
+
+        if (shape.kind !== 'triangles') {
+          throw Error('Missing resist geometry')
+        }
+
+        const { positions: p, indices } = shape
+
+        for (let k = 0; k < indices.length; k += 3) {
+          const a = indices[k] * 3,
+            b = indices[k + 1] * 3,
+            c = indices[k + 2] * 3
+          const ny =
+            (p[b + 2] - p[a + 2]) * (p[c] - p[a]) -
+            (p[b] - p[a]) * (p[c + 2] - p[a + 2])
+
+          if (ny > 0) {
+            total += ny / 2
+          }
         }
       }
+
+      return total
     }
+
+    expect(oxide).toBeDefined()
+    expect(
+      faces(initial)
+        .map((m) => m.descriptor.color)
+        .sort()
+    ).toEqual([colors.resist, colors.exposed].sort())
+    const first = sample(0.1)
+    const fringe = sample(0.49)
+    const mid = sample(0.5)
+    const dry = sample(0.5, false)
+    const late = sample(0.98)
+    const final = sample(1)
+
+    expect(area(first)).toBeLessThan(area(initial))
+    expect(area(mid)).toBeLessThan(area(first))
+    expect(area(late)).toBeLessThan(area(mid))
+    expect(area(late)).toBeGreaterThan(0)
+    expect(faces(final)).toHaveLength(0)
+    const overhang = faces(fringe).find((m) =>
+      m.id.startsWith('resist-overhang-')
+    )
+
+    expect(overhang?.descriptor.opacity).toBeLessThan(0.01)
+    expect(faces(mid).every((m) => !m.id.startsWith('resist-overhang-'))).toBe(
+      true
+    )
+    expect(faces(mid)[0].descriptor.opacity).toBe(1)
+    expect(faces(late)[0].descriptor.opacity).toBeLessThan(0.01)
+
+    const bath = (frame: typeof initial) =>
+      frame.find((m) => m.id === 'strip-solvent')
+
+    expect(bath(mid)?.descriptor.opacity).toBeGreaterThan(0)
+    // A closed bath box would draw its bottom over the exposed silicon.
+    const solvent = bath(mid)?.descriptor
+    const shape = solvent?.shape
+
+    if (!solvent || shape?.kind !== 'triangles') {
+      throw Error('Expected a free surface and side walls')
+    }
+
+    expect(shape).toBe(bath(first)?.descriptor.shape)
+    const etchant = project({
+      stage: 'Wet etch',
+      fraction: 1,
+      site,
+      liquid: true
+    }).find((m) => m.id === 'solution')
+
+    expect(etchant?.descriptor.shape).toBe(shape)
+    const { positions, indices } = shape
+
+    for (let k = 0; k < indices.length; k += 3) {
+      const y = indices
+        .slice(k, k + 3)
+        .map((j) => positions[3 * j + 1] + solvent.position[1])
+
+      expect(Math.max(...y)).toBeGreaterThan(0)
+    }
+
+    for (const frame of [initial, dry, final]) {
+      expect(bath(frame)).toBeUndefined()
+    }
+
+    expect(faces(dry)[0]).toBe(faces(mid)[0])
+    for (const frame of [first, mid, dry, late, final]) {
+      expect(frame.find((m) => m.id.startsWith('oxide-'))).toBe(oxide)
+    }
+
+    expect(area(sample(0.1))).toBe(area(first))
+    // Changing the die changes support even at the same strip instant.
+    const edge = project({
+      stage: 'Strip',
+      fraction: 0.1,
+      site: 0,
+      liquid: true
+    })
+
+    const suspended = (frame: typeof initial) =>
+      faces(frame).filter((m) => m.id.startsWith('resist-overhang-'))
+
+    expect(area(suspended(edge))).toBeLessThan(area(suspended(first)))
+    expect(area(suspended(sample(0.1)))).toBe(area(suspended(first)))
+    const wall = faces(first).find((m) => m.descriptor.color === colors.exposed)
+      ?.descriptor.shape
+
+    if (wall?.kind !== 'triangles') {
+      throw Error('Missing overhang')
+    }
+
+    expect(
+      wall.positions.some(
+        (y, i) => i % 3 === 1 && Math.abs(y - (base + 0.076)) < 1e-6
+      )
+    ).toBe(true)
   }
 })

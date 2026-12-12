@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra",
   "flowId": "sim-process-design",
-  "revision": 39,
+  "revision": 50,
   "definition": {
     "title": "Patterned process design",
     "purpose": "Resolve a mask and exposure to measured wafer openings and explain achievable conditions.",
@@ -145,7 +145,7 @@
       {
         "id": "search",
         "title": "Bounded search",
-        "objective": "Validate the search domain and enumerate a bounded Cartesian product. Retain only summaries. Compare both rate bounds, separate infeasibility from incomplete search and resolve ties by input order.",
+        "objective": "Validate the search domain and enumerate a bounded Cartesian product. Retain only summaries. Compare both rate bounds, separate infeasibility from incomplete search and resolve ties by input order. Reuse the developed field for selected inspections and sample wet stripping without changing the trial or oxide.",
         "owner": "Sim study execution",
         "required": true,
         "applicable": true,
@@ -200,6 +200,24 @@
               "producer": "vitest",
               "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-window.test.ts\",\"title\":\"identifies a unique feasible trial in 1000 combinations and its sampled sensitivity\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
+          },
+          {
+            "id": "solvent",
+            "title": "removes wet resist from the top, hole walls and undercut while preserving every oxide cell",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-sample.test.ts\",\"title\":\"removes wet resist from the top, hole walls and undercut while preserving every oxide cell\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
+          },
+          {
+            "id": "reuseFilm",
+            "title": "reuses the developed film for replay and invalidates it with exposure or development",
+            "kind": "automated",
+            "selector": {
+              "producer": "vitest",
+              "identity": "{\"file\":\"apps/asyra-sim/src/analysis/__tests__/pattern-sample.test.ts\",\"title\":\"reuses the developed film for replay and invalidates it with exposure or development\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+            }
           }
         ],
         "specRefs": [
@@ -210,7 +228,8 @@
           "apps/asyra-sim/src/analysis/pattern/search.ts",
           "apps/asyra-sim/src/analysis/pattern/sample.ts",
           "apps/asyra-sim/src/analysis/pattern/reuse.ts",
-          "apps/asyra-sim/src/analysis/pattern/sensitivity.ts"
+          "apps/asyra-sim/src/analysis/pattern/sensitivity.ts",
+          "apps/asyra-sim/src/analysis/pattern/resist.ts"
         ],
         "actions": [
           {
@@ -223,14 +242,17 @@
               "reuse",
               "bounds",
               "linked",
-              "sensitivity"
+              "sensitivity",
+              "solvent",
+              "reuseFilm"
             ],
             "inputs": [
               "apps/asyra-sim/src/analysis/pattern/study.ts",
               "apps/asyra-sim/src/analysis/pattern/search.ts",
               "apps/asyra-sim/src/analysis/pattern/sample.ts",
               "apps/asyra-sim/src/analysis/pattern/reuse.ts",
-              "apps/asyra-sim/src/analysis/pattern/sensitivity.ts"
+              "apps/asyra-sim/src/analysis/pattern/sensitivity.ts",
+              "apps/asyra-sim/src/analysis/pattern/resist.ts"
             ]
           }
         ]
@@ -265,7 +287,8 @@
         "implementationRefs": [
           "apps/asyra-sim/src/analysis/pattern/runner.ts",
           "apps/asyra-sim/src/analysis/pattern/study.worker.ts",
-          "apps/asyra-sim/src/analysis/process-worker.ts"
+          "apps/asyra-sim/src/analysis/process-worker.ts",
+          "apps/asyra-sim/src/analysis/pattern/resist.ts"
         ],
         "actions": [
           {
@@ -284,7 +307,8 @@
               "apps/asyra-sim/src/analysis/pattern/search.ts",
               "apps/asyra-sim/src/analysis/pattern/sample.ts",
               "apps/asyra-sim/src/analysis/pattern/reuse.ts",
-              "apps/asyra-sim/src/analysis/pattern/sensitivity.ts"
+              "apps/asyra-sim/src/analysis/pattern/sensitivity.ts",
+              "apps/asyra-sim/src/analysis/pattern/resist.ts"
             ]
           }
         ]
@@ -293,7 +317,7 @@
         "id": "studio",
         "title": "Author and inspect",
         "owner": "Sim workbench",
-        "objective": "After PR 417, edit masks and equipment through public Framework transactions. Run, replay and inspect the linked materials without solving on camera changes. Verify rollback and durable history.",
+        "objective": "After PR 417, edit masks and equipment through public Framework transactions. Run, replay and inspect the linked materials without solving on camera changes. Verify rollback and durable history. Project both surfaces of the remaining resist and show the distinct stripping liquid.",
         "required": true,
         "applicable": true,
         "dependsOn": [
@@ -305,7 +329,7 @@
         "criteria": [
           {
             "id": "review",
-            "title": "After PR 417, edit masks and equipment through public Framework transactions. Run, replay and inspect the linked materials without solving on camera changes. Verify rollback and durable history.",
+            "title": "After PR 417, edit masks and equipment through public Framework transactions. Run, replay and inspect the linked materials without solving on camera changes. Verify rollback and durable history. Project both surfaces of the remaining resist and show the distinct stripping liquid.",
             "kind": "manual"
           },
           {
@@ -338,10 +362,10 @@
           {
             "id": "strip",
             "kind": "automated",
-            "title": "gradually reveals the fixed undercut through both resist colors until the last strip frame",
+            "title": "opens the wet resist geometry in process and section before the final frame without changing oxide",
             "selector": {
               "producer": "vitest",
-              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"gradually reveals the fixed undercut through both resist colors until the last strip frame\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
+              "identity": "{\"file\":\"apps/asyra-sim/src/init/__tests__/pattern-studio.test.ts\",\"title\":\"opens the wet resist geometry in process and section before the final frame without changing oxide\",\"cwd\":\"apps/asyra-sim\",\"config\":\"apps/asyra-sim/vitest.config.ts\",\"project\":\"\"}"
             }
           }
         ],
@@ -358,7 +382,8 @@
           "apps/asyra-sim/src/features/edit-workcell.ts",
           "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
           "apps/asyra-sim/src/ui/wafer/check-sites.tsx",
-          "apps/asyra-sim/src/presentation/remaining-opacity.ts"
+          "apps/asyra-sim/src/presentation/remaining-opacity.ts",
+          "apps/asyra-sim/src/render-app/film-geometry.ts"
         ],
         "actions": [
           {
@@ -381,7 +406,8 @@
               "apps/asyra-sim/src/features/edit-workcell.ts",
               "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
               "apps/asyra-sim/src/ui/wafer/check-sites.tsx",
-              "apps/asyra-sim/src/presentation/remaining-opacity.ts"
+              "apps/asyra-sim/src/presentation/remaining-opacity.ts",
+              "apps/asyra-sim/src/render-app/film-geometry.ts"
             ]
           },
           {
@@ -402,7 +428,8 @@
               "apps/asyra-sim/src/features/edit-workcell.ts",
               "apps/asyra-sim/src/ui/wafer/measurement-study.tsx",
               "apps/asyra-sim/src/ui/wafer/check-sites.tsx",
-              "apps/asyra-sim/src/presentation/remaining-opacity.ts"
+              "apps/asyra-sim/src/presentation/remaining-opacity.ts",
+              "apps/asyra-sim/src/render-app/film-geometry.ts"
             ]
           }
         ]
@@ -748,293 +775,319 @@
         "criterionId": "exhaustive",
         "kind": "automated",
         "status": "passed",
-        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
         "actor": "vitest",
-        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
         "caseId": "76f0389460e625c750d9073cfe536c33181219480ca621a6c7f1d31bddb23770",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T10:58:20.775Z"
+        "at": "2026-12-12T13:54:42.613Z"
       },
       {
         "nodeId": "search",
         "criterionId": "reuse",
         "kind": "automated",
         "status": "passed",
-        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
         "actor": "vitest",
-        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
         "caseId": "473369b4c349a5ea57f13d2b05c2bf73cea805c720a10c1f3ab8b835170c846a",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T10:58:20.776Z"
+        "at": "2026-12-12T13:54:42.614Z"
       },
       {
         "nodeId": "search",
         "criterionId": "bounds",
         "kind": "automated",
         "status": "passed",
-        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
         "actor": "vitest",
-        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
         "caseId": "cf8df3210e3b03463377d225a1782352878e7e135ba3f165b85193a063a05505",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T10:58:20.776Z"
+        "at": "2026-12-12T13:54:42.614Z"
       },
       {
         "nodeId": "search",
         "criterionId": "linked",
         "kind": "automated",
         "status": "passed",
-        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
         "actor": "vitest",
-        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
         "caseId": "f650489821d72d528650315805dd49c91270b3718f0b863fdc9416ecf5a5f47c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T10:58:20.776Z"
+        "at": "2026-12-12T13:54:42.614Z"
       },
       {
         "nodeId": "worker",
         "criterionId": "budget",
         "kind": "automated",
         "status": "passed",
-        "binding": "9c4a54eeec65678439e53a9b19249c115bc11bd4edc23754ca0a8185663a93c3",
+        "binding": "30abdbb017c8623be84e0ab65dc22144ecd7dbb2721971236c7c0ea0fcee9209",
         "actor": "playwright",
-        "executionId": "a136145a-0714-44b3-9561-cc4ac0a81657",
+        "executionId": "3927eb0b-cc39-47ca-a305-ab836c8cedc6",
         "caseId": "ae87fa47c2b943fa2208b0879cb7ad0214f3fb06ecc5e9b2a590308929b23a35",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T10:58:48.499Z"
+        "at": "2026-12-12T13:55:22.138Z"
       },
       {
         "nodeId": "search",
         "criterionId": "sensitivity",
         "kind": "automated",
         "status": "passed",
-        "binding": "dd95c6581fea7b4c4148145d94110db1975403007752195eea1d98a4441ba7e6",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
         "actor": "vitest",
-        "executionId": "871c0e89-1149-44a7-982f-4fcf28ddfc0c",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
         "caseId": "c34a190e4a206c768705633a0e0de08b67da0aac49b67e63ab57530984d9773a",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T10:58:20.776Z"
+        "at": "2026-12-12T13:54:42.614Z"
       },
       {
         "nodeId": "studio",
         "criterionId": "frame",
         "kind": "automated",
         "status": "passed",
-        "binding": "fb57fd2eced4719e5615217dda2f486c9fc871a02568fe50885aefd511389cbf",
+        "binding": "7b79d38024638295eed663c6315a7b61303896505adcc460fe7ee7f84401b079",
         "actor": "vitest",
-        "executionId": "2ca323fe-fc3c-4dc8-b1d1-96fb541c4dfe",
+        "executionId": "2f41100e-1d3a-4493-afee-9b8a34d839b9",
         "caseId": "e039b0fb42948d22874ee0d8500a5d1a092acba7a45f8da612b7a0e725bac827",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:12:53.620Z"
+        "at": "2026-12-12T14:01:34.416Z"
       },
       {
         "nodeId": "studio",
         "criterionId": "journey",
         "kind": "automated",
         "status": "passed",
-        "binding": "fb57fd2eced4719e5615217dda2f486c9fc871a02568fe50885aefd511389cbf",
+        "binding": "7b79d38024638295eed663c6315a7b61303896505adcc460fe7ee7f84401b079",
         "actor": "playwright",
-        "executionId": "3a293279-c985-41fb-9c8f-beef0af41b3a",
+        "executionId": "38c33f4a-1cfc-43b1-b84a-93bcd2a961ff",
         "caseId": "905ba42d3c33b5d9f20dd8277d897ed33117aefa29aa5321786e6d7345a3c038",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:13:49.695Z"
+        "at": "2026-12-12T14:01:57.517Z"
       },
       {
         "nodeId": "studio",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "751a0298b1c4cd0d1dd810e251b09bf9ed6cf8a9f18b7d86def65917dd34b481",
+        "binding": "da0c8e6e35a6ea9e20239fdc239f57429fd41b1c73f913ec86eebbd1542d44ec",
         "actor": "Codex self-review",
-        "summary": "Checked Process and Section against the same mask rows and tested shifted heads, off-center cuts and both colors at six strip fractions. The oxide mesh stays identical. At default and manually rotated zoom the cropped 3D output matched before and after both view round trips. The clock-driven replay crosses Strip and finishes, and the retained recipe survives undo, import and reload. Camera changes reuse the solution.",
-        "at": "2026-12-12T12:13:56.993Z"
+        "summary": "Compared independent field values, exposed lower faces and triangle footprints through replay and a die change. Both views remove resist before the final fade with the same frozen oxide mesh. Verified the common liquid mesh has no bottom over silicon. Inspected close crops with liquid on and off to confirm the coplanar stripes are gone. Replayed edits, retained recipes and reload in Chrome.",
+        "at": "2026-12-12T14:01:57.672Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "layout",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "f769c778e37518d2ba79107de7c59a1334af1ce1a232c529bc86ab3f90557b64",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.371Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "guidance",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "210b986e5166f6ef663866f16b35eb9a499b50f2c2d0c4fb5a1e5ed54d163eda",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "review",
         "kind": "manual",
         "status": "accepted",
-        "binding": "0200a2cc5cddea378331e50d2f53820315c636ab27da37b3b14726c660ac83d1",
+        "binding": "94607962927a8efbdab30b65a673c6da5fb21807fde2ade7db85928b8a30fc0b",
         "actor": "Codex self-review",
-        "summary": "Reviewed desktop and compact captures of Process, Strip, mask and wafer. At 320 by 552 the wafer timeline ends at 532 px locally and the compact title is fully visible. Both playback paths preserve all measured anchors at three sizes. At four lithography widths Tab enters the menu, Escape restores focus, and the original link, run action, stage and slider remain keyboard accessible. All eleven browser criteria passed, including calibration and search recovery. User acceptance remains separate.",
-        "at": "2026-12-12T12:54:21.282Z"
+        "summary": "Inspected desktop and compact playback, including the solvent legend, hidden liquids, section, probe values and fixed playback controls. Verified both captured 0.5x passes from the final etch through rinse, solvent action and clearance. The overhang thins and retreats before it disappears, without drawing a second face on the silicon. Keyboard, wafer controls, comparison recovery and calibration passed. The user still owns final acceptance.",
+        "at": "2026-12-12T14:02:51.681Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "direction",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "30f98b7f605abdb52e831f7e93727b7526e1730edf4b2c3dbbecfd37609df66d",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "calibration",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "a73cedd3956607026fe053ac5e34794ad188c2a7a8b3b1bc1d0bb3674d9fe013",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "studio",
         "criterionId": "illumination",
         "kind": "automated",
         "status": "passed",
-        "binding": "fb57fd2eced4719e5615217dda2f486c9fc871a02568fe50885aefd511389cbf",
+        "binding": "7b79d38024638295eed663c6315a7b61303896505adcc460fe7ee7f84401b079",
         "actor": "vitest",
-        "executionId": "2ca323fe-fc3c-4dc8-b1d1-96fb541c4dfe",
+        "executionId": "2f41100e-1d3a-4493-afee-9b8a34d839b9",
         "caseId": "60f7cbabc78fa9a1b2e696cf4078bebcffdb19025c503df22dd6ca9c82634a5a",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:12:53.621Z"
+        "at": "2026-12-12T14:01:34.416Z"
       },
       {
         "nodeId": "studio",
         "criterionId": "strip",
         "kind": "automated",
         "status": "passed",
-        "binding": "fb57fd2eced4719e5615217dda2f486c9fc871a02568fe50885aefd511389cbf",
+        "binding": "7b79d38024638295eed663c6315a7b61303896505adcc460fe7ee7f84401b079",
         "actor": "vitest",
-        "executionId": "2ca323fe-fc3c-4dc8-b1d1-96fb541c4dfe",
-        "caseId": "abc6ff3f0e44e4a760a20c2208085e7964d7f096fc7cb17d8d7e53ba72346619",
+        "executionId": "2f41100e-1d3a-4493-afee-9b8a34d839b9",
+        "caseId": "c37da74825c86c10644ddf83584525938f0a53d5ea8b8a790d69ef8c7b22550c",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:12:53.621Z"
+        "at": "2026-12-12T14:01:34.416Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "keyboard-473",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "2b50bc18e823100be712c35f57933062ecefbece99ab913f09995662b0fde332",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "keyboard-768",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "7b1e1b3474a471d057280b3097f6cb78a149b47d9c882742a05ca94d90619b47",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "keyboard-1366",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "73beb54c71b956c6442fe1c09f5225d2f6368204bb29b9c52aa5d0c8205de5dc",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "keyboard-1728",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "39d44d2b9c7ddcf45e81a1844f4592628db4935ff619f9a590fcd7836af93573",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "transport-320",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "7d40fd3c3eb85ce0221765b65354f2a807c60c4ce0b4fda2725f3004e3634abe",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "transport-390",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "53d1e2ce0d2f2baa021510d5ecaa430962282b7805a06f5f6bd20d48b4a3c520",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
       },
       {
         "nodeId": "usability",
         "criterionId": "transport-1366",
         "kind": "automated",
         "status": "passed",
-        "binding": "75123170c7d2fbbf1ab73294e21286b078b19f53cccdf0c4f1ddfa32fd5a5d49",
+        "binding": "bc5921187081c8b1d361467532169b3b2c144c0fb3d9556ba2cada5e97e5ebf2",
         "actor": "playwright",
-        "executionId": "3dc1a99b-6a78-4b84-be23-73994ac9063e",
+        "executionId": "3dda5076-2dac-4d2e-8bc9-2491b9a8720e",
         "caseId": "fa7bae774f52431461f9e6f5b9d8b670c9a2ad9737163eded5e9597061f443a4",
         "summary": "Test passed",
         "details": [],
-        "at": "2026-12-12T12:54:11.372Z"
+        "at": "2026-12-12T14:02:40.580Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "solvent",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
+        "actor": "vitest",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
+        "caseId": "20ef0243cb956f3fb6e8326cb4a067a407b03b956c36ecad01c645c9678e4592",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:54:42.614Z"
+      },
+      {
+        "nodeId": "search",
+        "criterionId": "reuseFilm",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "02dfd89f24a2b764dede38214530dfa39b1ef4bff258b5791a59eae77d800bc3",
+        "actor": "vitest",
+        "executionId": "e0e9329e-5325-4c86-b8f9-b7eeb0c600b5",
+        "caseId": "315ff6bd8614611e2101b74dd5d799d98186ec5f7ec8b097cd7b53b9bea4f48c",
+        "summary": "Test passed",
+        "details": [],
+        "at": "2026-12-12T13:54:42.614Z"
       }
     ],
     "notes": [],

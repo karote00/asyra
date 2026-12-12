@@ -1,6 +1,7 @@
 import { hasExactOwnKeys } from '../../domain/records'
 import { oxideRemaining } from '../wafer/process'
 import { grid } from './mask'
+import { developedFilm } from './resist'
 import { StudyFields } from './reuse'
 import { imageField, breakthrough, depthSteps } from './image'
 import {
@@ -90,6 +91,7 @@ function inspect(
     recipe: ReturnType<typeof trialAt>
     intensity: Float64Array
     history: Float64Array
+    developed: ReturnType<typeof developedFilm>
     arrival: Float64Array
     distance: Float64Array
   }
@@ -113,11 +115,14 @@ function inspect(
     exposed?.history ?? new Float64Array(prepared.layout.size * depthSteps)
   const arrival =
     exposed?.arrival ?? breakthrough(intensity, recipe.exposure, history)
+  const sameDevelopment =
+    exposed?.recipe.development === recipe.development ? exposed : undefined
   const material = transfer(
-    exposed?.recipe.development === recipe.development
-      ? exposed.distance
-      : openingDistance(prepared.layout, arrival, recipe.development)
+    sameDevelopment?.distance ??
+      openingDistance(prepared.layout, arrival, recipe.development)
   )
+  const developed =
+    sameDevelopment?.developed ?? developedFilm(history, recipe.development)
 
   return {
     source,
@@ -128,6 +133,7 @@ function inspect(
     intensity,
     arrival,
     history,
+    developed,
     distance: material.distance,
     trial: measure(prepared, material, recipe.etch)
   }

@@ -284,6 +284,11 @@ export function Recipe({ studio: t }: { studio: Studio }) {
           this field. The bath varies by location, with no transient flow model.
         </p>
         <p>
+          Wet strip removes resist from the top, opening edges and unsupported
+          underside. Playback shows relative progress. The solvent rate is
+          uncalibrated. The oxide stays fixed after rinsing.
+        </p>
+        <p>
           {s.rateSource}. Results are estimates. Validate with measurements
           before fabrication.
         </p>

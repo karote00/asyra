@@ -80,6 +80,27 @@ corners, cuts, zoom, pan, pause, history, export and reopen. Confirm the
 original wafer, lithography and mechanical paths. User review of the entire
 journey is required for final acceptance.
 
+## Wet stripping during inspection
+
+Wet stripping starts at the rinsed profile. This idealized solvent removes
+only resist. Use the maximum developed thickness times the normalized strip
+fraction as the common removal distance d. This is illustrative travel,
+without a calibrated dissolution time. Lower each exposed top by d. Raise
+the underside by d where the etched oxide no longer supports the film.
+For each column with developed height h, the residual vertical span is
+max(0, h - d - underside rise). Use the through-opening distance r and grid
+pitch p for a locally planar wall front. The fraction of the cell still
+covered is clamp(0.5 + (r - d) / p, 0, 1). An intact field has full lateral
+coverage. Multiply the span by this fraction to preserve its volume in
+a single sampled column, based at the receding lower face.
+
+Use these heights for the probe, full die and section. View cuts are never
+solvent entry points. Thin-film fading is a display cue only. Toggling
+liquids cannot change the sample. Rinse and Strip preserve the same oxide
+and silicon opening. Replaying a retained inspection must reproduce the
+same geometry at any fraction without advancing a chemical clock. This
+model omits transport, swelling, delamination and material-specific rates.
+
 ## Interaction and reading
 
 Give the current process and specimen first priority. Keep the next action,

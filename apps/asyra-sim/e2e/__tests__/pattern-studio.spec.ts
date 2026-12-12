@@ -298,13 +298,32 @@ test('keeps stage, playback and next actions stable on compact and wide screens'
       )
     ).toBe('0s')
     await page.screenshot({ path: info.outputPath('etch-' + width + '.png') })
-    for (const position of ['17.75', '18.95']) {
+    for (const position of ['16.75', '17.25', '17.75', '18.95']) {
       await page.getByLabel('Process position').fill(position)
       await expect(button(page, 'Strip')).toHaveAttribute(
         'aria-current',
         'step'
       )
-      await expect(page.locator('.ps-reason')).toContainText('underneath')
+      await expect(page.locator('.ps-caption')).toContainText('Wet strip')
+      await expect(page.locator('.ps-reason')).toContainText('Solvent')
+      if (position === '17.75') {
+        const liquids = page.getByLabel('Show liquids')
+        const readings = await page.locator('.ps-readings').innerText()
+
+        await liquids.uncheck()
+        await expect(liquids).not.toBeChecked()
+        await expect(page.locator('.ps-legend')).not.toContainText('Solvent')
+        expect(await page.locator('.ps-readings').innerText()).toBe(readings)
+        await liquids.check()
+        await expect(page.locator('.ps-legend')).toContainText('Solvent')
+        await button(page, 'Section').click()
+        await page.screenshot({
+          path: info.outputPath('strip-section-' + width + '.png')
+        })
+        await button(page, 'Process').click()
+        expect(await page.locator('.ps-readings').innerText()).toBe(readings)
+      }
+
       expect(await bounds()).toEqual(before)
       await page.screenshot({
         path: info.outputPath('strip-' + position + '-' + width + '.png')

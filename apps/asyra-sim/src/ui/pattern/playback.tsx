@@ -19,7 +19,7 @@ const captions = [
   'Developer removes soluble resist. Only clear openings let etchant reach oxide.',
   'Etchant removes oxide downward and sideways. The bath time sets when rinsing begins.',
   'Rinsing removes the etchant. The oxide profile is now fixed.',
-  'Removing resist reveals the wider opening etched underneath. The oxide no longer changes.'
+  'Solvent widens the opening in the resist. The etched oxide underneath stays fixed.'
 ]
 
 export function Playback({
@@ -117,6 +117,8 @@ export function Playback({
       : 'Silicon is exposed at the probe. Check the wafer for differences between dies.'
   const action = time >= end ? '▶  Replay' : '▶  Play'
   const phase = time === end ? 'Complete' : stage
+  const stripping = phase === 'Strip'
+  const stageTitle = stripping ? 'Wet strip' : stage
 
   return (
     <>
@@ -146,7 +148,7 @@ export function Playback({
               className="ps-caption absolute flex gap-3 items-center top-[18px] left-5 text-[12px] [&_strong]:text-[16px] [&_strong]:text-white
               max-[831px]:top-2.5 max-[831px]:left-3"
             >
-              <strong>{time === end ? 'Final pattern' : stage}</strong>
+              <strong>{time === end ? 'Final pattern' : stageTitle}</strong>
               <span>
                 {view === 'Section'
                   ? 'Section Y ' + fmt(detail.source.probe.y, 3) + ' µm'
@@ -157,12 +159,15 @@ export function Playback({
               className="ps-legend absolute flex gap-3 items-center right-5 top-[22px] text-[12px]
               [&_span]:before:inline-block [&_span]:before:size-[9px] [&_span]:before:rounded-[3px] [&_span]:before:mr-1.5
               max-[1051px]:left-5 max-[1051px]:top-[46px] max-[1051px]:text-[11px] max-[1051px]:right-auto
-              max-[831px]:top-9 max-[831px]:left-3"
+              max-[831px]:top-9 max-[831px]:left-3 max-[366px]:gap-1.5"
             >
               <span className="before:bg-[#e8ac58]">Resist</span>
               <span className="before:bg-[#f07540]">Exposed</span>
               <span className="before:bg-[#70cad2]">Oxide</span>
               <span className="before:bg-[#556f91]">Silicon</span>
+              {stripping && liquid && (
+                <span className="before:bg-[#a78bfa]">Solvent</span>
+              )}
             </div>
           </>
         )}
@@ -290,7 +295,7 @@ export function Playback({
                   checked={liquid}
                   onChange={(e) => toggle(e.target.checked)}
                 />
-                Show etchant
+                Show liquids
               </label>
               <label>
                 <input

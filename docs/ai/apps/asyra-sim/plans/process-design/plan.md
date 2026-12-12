@@ -264,3 +264,25 @@ reliance on a single narrow lithography smoke test and two wafer journeys.
 Self-review against Interaction and reading, the shared header, wafer
 playback owner and the failing browser assertions found no need to change
 the simulation, camera, framework, shared shortcuts or test thresholds.
+
+### Part 3 - Wet resist removal in Process design
+
+Replace the earlier fade-only strip handoff. From a selected inspection,
+reuse developed column heights and through-opening distances. Pass a
+normalized solvent front through the exposed top, the walls of openings
+and the underside over etched oxide. Sample the surviving interval for
+each column on the same die. Feed that geometry to Process and Section
+and the same thickness to the probe. Playback, liquid visibility and
+camera changes do not mutate recipes, rerun search or etch more oxide.
+
+Review against the transfer and reading contracts found that the previous
+strip sample scaled all columns until the last frame. That cannot clear
+a hole wall early. Use independent thickness, side coverage, exposure
+of the lower face, no-opening, reuse and final-clearance checks in the
+linked inspection step. Verify the existing search and Worker bounds, then
+compare triangle coverage and frozen oxide at several instants in both
+views. Inspect narrow and wide playback, the liquid toggle and backward
+seeks with the current usability checks. Keep the legacy examples, saved
+evidence, search metrics and framework owners unchanged. Stop at local
+review. Fabrication time, chemistry calibration, swelling, fluid transport
+and dry stripping are outside this model.

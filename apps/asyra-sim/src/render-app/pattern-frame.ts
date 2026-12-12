@@ -1,3 +1,4 @@
+import { filmGeometry, liquidSurface, quad, type Layer } from './film-geometry'
 import { field } from '../analysis/pattern/mask'
 import { remainingOpacity } from '../presentation/remaining-opacity'
 import type { SpatialFrame, SpatialCamera } from './spatial-layer'
@@ -14,10 +15,6 @@ import {
 } from '../analysis/pattern/sample'
 import { probeIndex } from '../analysis/pattern/material'
 
-interface Layer {
-  positions: number[]
-  indices: number[]
-}
 type Mesh = SpatialFrame['meshes'][number]
 export const colors = {
   resist: 0xe8ac58,
@@ -25,6 +22,7 @@ export const colors = {
   oxide: 0x70cad2,
   silicon: 0x425677,
   bath: 0x579fdf,
+  solvent: 0xa78bfa,
   headA: 0x919fff,
   headB: 0xffc575
 }
@@ -71,29 +69,6 @@ function box(
   return mesh(id, { kind: 'box', size }, position, color, opacity, angle, pick)
 }
 
-// Each column has a horizontal face and only the exposed part of each
-// step wall. Equal adjacent spans share a single top face.
-function quad(
-  batch: Layer,
-  ax: number,
-  ay: number,
-  az: number,
-  bx: number,
-  by: number,
-  bz: number,
-  cx: number,
-  cy: number,
-  cz: number,
-  dx: number,
-  dy: number,
-  dz: number
-) {
-  const n = batch.positions.length / 3
-
-  batch.positions.push(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz)
-  batch.indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
-}
-
 function film(
   id: string,
   detail: Inspection,
@@ -101,83 +76,45 @@ function film(
   base: number,
   heights: Float64Array,
   shade: (i: number) => number,
-  opacity = 1
+  opacity = 1,
+  bottom?: Float64Array,
+  overhangOpacity = opacity
 ) {
-  const { columns, pitch } = detail.layout
-  const batches = new Map<number, Layer>()
+  const { supported, suspended } = filmGeometry(
+    detail.layout,
+    rows,
+    base,
+    heights,
+    shade,
+    bottom
+  )
+  const result: Mesh[] = []
 
-  for (let row = 0; row < rows; row++) {
-    const z = row * pitch - 2,
-      z1 = z + pitch
-
-    for (let x = 0; x < columns;) {
-      const i = row * columns + x,
-        h = heights[i]
-
-      if (h <= 0) {
-        x++
-        continue
-      }
-
-      const color = shade(i)
-      let end = x + 1
-
-      while (
-        end < columns &&
-        heights[row * columns + end] === h &&
-        shade(row * columns + end) === color
-      ) {
-        end++
-      }
-
-      const b = batches.get(color) ?? { positions: [], indices: [] }
-
-      batches.set(color, b)
-      const l = x * pitch - 4,
-        r = end * pitch - 4,
-        y = base + h
-
-      quad(b, l, y, z, l, y, z1, r, y, z1, r, y, z)
-      const left = x === 0 ? 0 : heights[i - 1]
-      const right = end === columns ? 0 : heights[row * columns + end]
-
-      if (left < h) {
-        quad(b, l, base + left, z, l, base + left, z1, l, y, z1, l, y, z)
-      }
-
-      if (right < h) {
-        quad(b, r, base + right, z1, r, base + right, z, r, y, z, r, y, z1)
-      }
-
-      for (let c = x; c < end; c++) {
-        const j = row * columns + c,
-          a = c * pitch - 4,
-          d = a + pitch
-        const back = row === 0 ? 0 : heights[j - columns],
-          front = row === rows - 1 ? 0 : heights[j + columns]
-
-        if (back < h) {
-          quad(b, d, base + back, z, a, base + back, z, a, y, z, d, y, z)
-        }
-
-        if (front < h) {
-          quad(b, a, base + front, z1, d, base + front, z1, d, y, z1, a, y, z1)
-        }
-      }
-
-      x = end
-    }
+  for (const [color, data] of supported) {
+    result.push(
+      mesh(
+        id + '-' + color,
+        { kind: 'triangles', ...data },
+        [0, 0, 0],
+        color,
+        opacity
+      )
+    )
   }
 
-  return Array.from(batches, ([color, data]) =>
-    mesh(
-      id + '-' + color,
-      { kind: 'triangles', ...data },
-      [0, 0, 0],
-      color,
-      opacity
+  for (const [color, data] of suspended) {
+    result.push(
+      mesh(
+        id + '-overhang-' + color,
+        { kind: 'triangles', ...data },
+        [0, 0, 0],
+        color,
+        overhangOpacity
+      )
     )
-  )
+  }
+
+  return result
 }
 
 function visibleRows({ layout, source }: Inspection, cut: boolean) {
@@ -337,6 +274,9 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
     [0, -0.24, center],
     colors.silicon
   )
+  const bathSurface = readSpatialShape(
+    liquidSurface(field.width + 0.04, depth + 0.04, base + 1.02)
+  )
   const maskHeights = Float64Array.from(detail.mask, (v) => (v ? 0 : 0.045))
   const mask = film(
     'mask',
@@ -348,7 +288,8 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
     0.48
   )
   const oxideHeights = new Float64Array(n),
-    resistHeights = new Float64Array(n)
+    resistHeights = new Float64Array(n),
+    resistBottom = new Float64Array(n)
   let oxide: Mesh[] = [],
     resist: Mesh[] = []
   let lastTravel = -1,
@@ -360,7 +301,9 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
     const state = sampleStage(detail, stage, fraction, site)
     const strip = stage === 'Strip' ? fraction : 0
 
-    if (lastTravel !== state.travel) {
+    const changedOxide = lastTravel !== state.travel
+
+    if (changedOxide) {
       for (let i = 0; i < n; i++) {
         oxideHeights[i] = state.oxideNm(i) / 1000
       }
@@ -369,17 +312,18 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
       lastTravel = state.travel
     }
 
-    if (
-      lastExposure !== state.exposure ||
+    const changedResist =
       lastDevelopment !== state.development ||
-      lastStrip !== strip
-    ) {
-      if (lastDevelopment !== state.development || lastStrip !== strip) {
-        for (let i = 0; i < n; i++) {
-          resistHeights[i] = state.resistUm(i)
-        }
+      lastStrip !== strip ||
+      (strip > 0 && changedOxide)
+
+    if (changedResist || lastExposure !== state.exposure) {
+      if (changedResist) {
+        state.fillResist(resistHeights, resistBottom, oxideHeights)
       }
 
+      // Only soften the final thin film. Overhangs lose material on
+      // both faces, so their remaining thickness falls twice as fast.
       resist = film(
         'resist',
         detail,
@@ -387,7 +331,9 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
         base,
         resistHeights,
         (i) => (state.conversionAt(i) > 0.5 ? colors.exposed : colors.resist),
-        remainingOpacity(strip, 0, 1)
+        remainingOpacity(strip, 0.5, 1),
+        resistBottom,
+        remainingOpacity(2 * strip, 0.5, 1)
       )
       lastExposure = state.exposure
       lastDevelopment = state.development
@@ -400,14 +346,23 @@ export function createPatternProjection(detail: Inspection, cut: boolean) {
       result.push(...mask)
     }
 
-    if (liquid && (stage === 'Wet etch' || stage === 'Rinse')) {
+    const stripping = stage === 'Strip' && fraction > 0 && fraction < 1
+
+    if (liquid && (stage === 'Wet etch' || stage === 'Rinse' || stripping)) {
+      // The tint indicates which bath is present, independently of its action.
+      let amount = stage === 'Rinse' ? 1 - fraction : 1
+
+      if (stripping) {
+        amount = 1 - remainingOpacity(Math.min(fraction, 1 - fraction), 0, 0.12)
+      }
+
       result.push(
-        box(
-          'solution',
-          [8.04, base + 1.02, depth + 0.04],
-          [0, (base + 1.02) / 2, center],
-          colors.bath,
-          0.14 * (stage === 'Rinse' ? 1 - fraction : 1)
+        mesh(
+          stripping ? 'strip-solvent' : 'solution',
+          bathSurface,
+          [0, 0, center],
+          stripping ? colors.solvent : colors.bath,
+          0.14 * amount
         )
       )
     }
