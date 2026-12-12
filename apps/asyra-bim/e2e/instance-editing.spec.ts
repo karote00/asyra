@@ -169,14 +169,29 @@ for (const demo of ['taipei', 'bridge']) {
         evidence.removed &&
         evidence.restored
     ).toBe(true)
-    await page.reload()
-    await expect(page.locator('#status')).toContainText('Ready')
+    // Navigation commits before WebGPU finishes draining the outgoing document.
+    // Verify readiness and the actual persisted member in the new document.
+    await expect(page.locator('#saved')).toHaveText('Saved')
+    await page.reload({ waitUntil: 'commit' })
+    const status = page
+      .locator('#status')
+      .or(page.getByText(/^Unable to start model:/))
+
+    await expect(status).toHaveText(/^(Ready|Unable to start model:)/)
+    expect(await status.textContent()).toMatch(/^Ready/)
+    await expect(page.locator('#count')).toHaveText(
+      demo === 'taipei' ? '9125' : '6921'
+    )
     expect(
       await page.evaluate(
         (id) => window.modelStudio.model.rows.get(id)?.member.position,
         target.id
       )
     ).toEqual(evidence.after)
-    await page.screenshot({ path: info.outputPath('full-app.png') })
+    // CI captures failure diagnostics through Playwright. A success image is
+    // useful for local inspection, but is not an assertion on GPU readback.
+    if (!process.env.BIM_BROWSER_FILES) {
+      await page.screenshot({ path: info.outputPath('full-app.png') })
+    }
   })
 }

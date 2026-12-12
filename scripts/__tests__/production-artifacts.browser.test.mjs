@@ -59,7 +59,11 @@ async function browserPage(t, url, closeServer, { webgpu = false } = {}) {
 
   t.after(async () => {
     try {
-      if (page && !page.isClosed()) {
+      // Hosted BIM checks consume the document assertions. Only the separate
+      // delivery and local inspection paths collect the full software GPU image.
+      const capture = !webgpu || !process.env.BIM_ARTIFACT
+
+      if (capture && page && !page.isClosed()) {
         await page.screenshot({
           path: path.join(
             temporary,
