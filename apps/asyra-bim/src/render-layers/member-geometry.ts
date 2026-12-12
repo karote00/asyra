@@ -1,3 +1,4 @@
+import type { MemberCoordinates } from '../domain/member-properties.js'
 import type { Core, RenderGraphics } from '@asyra/core'
 import {
   SpatialBoundsOwner,
@@ -32,7 +33,9 @@ function memberFields(core: Core, id: string): Member {
   }
 
   const fields = element.computed as unknown as {
-    get<K extends keyof Member>(field: K): Member[K]
+    get<K extends keyof (Member & MemberCoordinates)>(
+      field: K
+    ): (Member & MemberCoordinates)[K]
   }
 
   return {
@@ -41,7 +44,7 @@ function memberFields(core: Core, id: string): Member {
     },
 
     get position() {
-      return fields.get('position')
+      return [fields.get('x'), fields.get('y'), fields.get('z')] as const
     },
 
     get rotation() {
@@ -268,6 +271,10 @@ export class MemberGeometry {
     const bounds = this.localBounds(shape, member.scale, [0, 0, 0, 1])
 
     return bounds.max.map((value, axis) => value - bounds.min[axis])
+  }
+
+  linearBoundsFor(graphic: RenderGraphics) {
+    return this.graphics.get(graphic)?.linearBounds
   }
 
   readBounds(target: string | Iterable<string>): SpatialBounds | null {

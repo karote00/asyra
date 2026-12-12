@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 
 /** The user's 2026-12-11 tower marquee, expressed in viewport-local coordinates. */
-export async function selectRecordedArea(page: Page, count?: number) {
+export async function dragRecordedMarquee(page: Page) {
   const bounds = await page.locator('#viewport').boundingBox()
 
   if (!bounds) {
@@ -20,6 +20,13 @@ export async function selectRecordedArea(page: Page, count?: number) {
   await page.mouse.move(start.x, start.y)
   await page.mouse.down()
   await page.mouse.move(end.x, end.y, { steps: 15 })
+
+  return bounds
+}
+
+export async function selectRecordedArea(page: Page, count?: number) {
+  const bounds = await dragRecordedMarquee(page)
+
   await page.evaluate(() => {
     const r = window.modelStudio
     const host = document.querySelector('#viewport')

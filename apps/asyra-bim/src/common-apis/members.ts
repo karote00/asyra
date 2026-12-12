@@ -30,12 +30,20 @@ import {
   type PreparedMember
 } from '../geometry/prepare.js'
 import type { MemberGeometry } from '../render-layers/member-geometry.js'
-import { MemberPropertyOwners } from '../domain/member-properties.js'
+import {
+  MemberPropertyOwners,
+  coordinateKeys,
+  ownerValues,
+  positionFields,
+  type MemberCoordinates
+} from '../domain/member-properties.js'
 
 export interface MemberPositionUpdate {
   readonly elementId: string
-  readonly values: Pick<Member, 'position'>
+  readonly values: Partial<MemberCoordinates>
 }
+
+type MemberEdit = Partial<Member & MemberCoordinates>
 
 export function createMemberCommands(core: Core, model: MemberGeometry) {
   const transaction = <T>(work: () => T) =>
@@ -47,7 +55,7 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
     }
   }
 
-  const prepareEdit = (elementId: string, input: Partial<Member>) => {
+  const prepareEdit = (elementId: string, input: MemberEdit) => {
     if (!model.rows.has(elementId)) {
       throw new Error('Member is no longer available')
     }
@@ -58,6 +66,7 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
       entries.some(
         ([key]) =>
           key !== 'name' &&
+          !coordinateKeys.some((axis) => axis === key) &&
           !memberPropertyFields.includes(key as MemberPropertyField)
       )
     ) {
@@ -88,6 +97,14 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
       entries
         .filter(([key]) => key !== 'name')
         .map(([key, value]) => {
+          if (key === 'x' || key === 'y' || key === 'z') {
+            if ('position' in input) {
+              throw new Error('Ambiguous member coordinates')
+            }
+
+            return [key, value]
+          }
+
           if (key === 'position') {
             assertPosition(value)
 
@@ -99,7 +116,7 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
             memberPropertyAdmission[key as MemberPropertyField](value)
           ]
         })
-    ) as Partial<Member>
+    ) as MemberEdit
 
     if (!rename && !Object.keys(values).length) {
       return
@@ -114,16 +131,34 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
         throw new Error('Missing member geometry')
       }
 
-      const prepared = model.preparation.prepare(
-        {
-          geometry: values.geometry ?? previous.member.geometry,
-          scale: values.scale ?? previous.member.scale
-        },
-        previous.shapeInput
-      )
+      // A complete editor input may carry the current shape unchanged.
+      // Admission still runs. Only a different shape input needs a budget check.
+      if (
+        (input.geometry && input.geometry !== previous.member.geometry) ||
+        (input.scale && input.scale !== previous.member.scale)
+      ) {
+        const prepared = model.preparation.prepare(
+          {
+            geometry: values.geometry ?? previous.member.geometry,
+            scale: values.scale ?? previous.member.scale
+          },
+          previous.shapeInput
+        )
 
-      triangleDelta =
-        (prepared.shape.indices.length - previous.shape.indices.length) / 3
+        triangleDelta =
+          (prepared.shape.indices.length - previous.shape.indices.length) / 3
+      }
+    }
+
+    if (values.position) {
+      const { position, ...others } = values
+
+      return {
+        elementId,
+        rename,
+        values: { ...others, ...positionFields(position) },
+        triangleDelta
+      }
     }
 
     return { elementId, rename, values, triangleDelta }
@@ -278,7 +313,7 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
             memberPropertyFields.map((key) => ({
               id: identities[i].properties[key],
               type: MemberPropertyOwners[key].type,
-              [key]: member[key]
+              ...ownerValues(key, member[key])
             }))
           ) as unknown as PropertyComponentRawData[],
           workspace,
@@ -290,16 +325,12 @@ export function createMemberCommands(core: Core, model: MemberGeometry) {
       return Object.freeze(identities.map((value) => value.element))
     },
 
-    edit(
-      elementId: string,
-      input: Partial<Member>,
-      options?: EVENT_OPTIONS
-    ): void {
+    edit(elementId: string, input: MemberEdit, options?: EVENT_OPTIONS): void {
       commands.editMany([{ id: elementId, values: input }], options)
     },
 
     editMany(
-      updates: readonly { id: string; values: Partial<Member> }[],
+      updates: readonly { id: string; values: MemberEdit }[],
       options?: EVENT_OPTIONS
     ) {
       const ids = updates.map(({ id }) => id)

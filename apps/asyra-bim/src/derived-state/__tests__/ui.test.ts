@@ -10,7 +10,9 @@ const { uiContext } = initialCore.getPresetDependencies()
 
 beforeEach(() => uiContext.registry.resetRuntime())
 
-const setup = (members: Member[]) => {
+const setup = (
+  members: (Member & Partial<Record<'x' | 'y' | 'z', number>>)[]
+) => {
   const ids = members.map((_, index) => String(index))
   const rows = new Map(ids.map((id, i) => [id, { member: members[i] }]))
   const hierarchy = {
@@ -31,6 +33,9 @@ const setup = (members: Member[]) => {
   const context = {
     selectedIds: new Set(ids),
     elements: members.map((member, index) => ({
+      x: 0,
+      y: 0,
+      z: 0,
       ...member,
       id: ids[index]
     })) as never[]
@@ -47,7 +52,9 @@ it('declares parameter-specific UI computations and consumes the supplied comput
   const registration = uiContext.registry.getRegistration(key)
   const reads = vi.spyOn(model.rows, 'get')
   const member = {
-    position: [7, 8, 9],
+    x: 7,
+    y: 8,
+    z: 9,
 
     get geometry() {
       throw new Error('Position does not depend on geometry')
@@ -60,7 +67,7 @@ it('declares parameter-specific UI computations and consumes the supplied comput
   })
   expect(registration?.triggers).toEqual({
     action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
-    key: 'position',
+    key: 'x',
     onSelectionChange: true
   })
   expect(uiContext.get(key)).toBe(7)
@@ -69,18 +76,18 @@ it('declares parameter-specific UI computations and consumes the supplied comput
 
 it('preserves mixed, convergence, selection replacement and empty semantics without App aggregates', () => {
   const { context } = setup([
-    { ...defaultMember, position: [1, 0, 0] },
-    { ...defaultMember, position: [2, 0, 0] }
+    { ...defaultMember, x: 1, y: 0, z: 0 },
+    { ...defaultMember, x: 2, y: 0, z: 0 }
   ])
   const key = inspectorFieldKey('position-0')
 
   expect(uiContext.get(key)).toBe(MIXED_STRING)
-  context.elements[1] = { ...defaultMember, position: [1, 0, 0] } as never
+  context.elements[1] = { ...defaultMember, x: 1, y: 0, z: 0 } as never
   uiContext.recomputeProperties([key], context)
   expect(uiContext.get(key)).toBe(1)
   uiContext.recomputeSelectionProperties({
     selectedIds: new Set(['1']),
-    elements: [{ ...defaultMember, position: [9, 0, 0] }] as never[]
+    elements: [{ ...defaultMember, x: 9, y: 0, z: 0 }] as never[]
   })
   expect(uiContext.get(key)).toBe(9)
   uiContext.recomputeSelectionProperties({
@@ -104,10 +111,10 @@ it('keeps unmodified field subscribers silent and releases the retired consumer'
 
   x.mockClear()
   fill.mockClear()
-  context.elements[0] = { ...defaultMember, position: [3, 0, 0] } as never
+  context.elements[0] = { ...defaultMember, x: 3, y: 0, z: 0 } as never
   const keys = uiContext.registry.getMatchingProperties({
     action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
-    key: 'position'
+    key: 'x'
   } as never)
 
   uiContext.recomputeProperties(keys, context)
@@ -115,7 +122,7 @@ it('keeps unmodified field subscribers silent and releases the retired consumer'
   expect(fill).not.toHaveBeenCalled()
   releaseX()
   releaseFill()
-  context.elements[0] = { ...defaultMember, position: [4, 0, 0] } as never
+  context.elements[0] = { ...defaultMember, x: 4, y: 0, z: 0 } as never
   uiContext.recomputeProperties(keys, context)
   expect(x).toHaveBeenCalledTimes(1)
 })
@@ -123,13 +130,16 @@ it('keeps unmodified field subscribers silent and releases the retired consumer'
 it('consumes the group input expanded by UI Context without reading an App model mirror', () => {
   const { model, ids } = setup([
     defaultMember,
-    { ...defaultMember, position: [4, 0, 0] }
+    { ...defaultMember, x: 4, y: 0, z: 0 }
   ])
 
   model.hierarchy.rows.set('group', { group: true, members: ids } as never)
   uiContext.recomputeSelectionProperties({
     selectedIds: new Set(['group']),
     elements: ids.map((id) => ({
+      x: 0,
+      y: 0,
+      z: 0,
       ...model.rows.get(id)?.member,
       id
     })) as never[]
@@ -164,6 +174,9 @@ it('measures each selected member once when a group and its child overlap', () =
   uiContext.recomputeSelectionProperties({
     selectedIds: new Set(['group', '0']),
     elements: ids.map((id) => ({
+      x: 0,
+      y: 0,
+      z: 0,
       ...model.rows.get(id)?.member,
       id
     })) as never[]

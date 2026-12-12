@@ -208,6 +208,16 @@ const validateComputedDataPatch = (
   validateComputedDataRecordPatches(patch, computedSnapshot)
 }
 
+type ProjectionField = Pick<
+  UpdatePropertyChange,
+  'key' | 'before' | 'after' | 'layer'
+>
+
+const isDirectProjectionField = (change: ProjectionField) =>
+  change.layer === undefined &&
+  change.key !== 'inheritance' &&
+  change.key !== 'sharedSource'
+
 const LOCAL_COMPUTED_RESERVED_KEYS = new Set([
   'id',
   'type',
@@ -1079,7 +1089,14 @@ class SceneTree {
     const relations: ElementPropertyRelation[] = []
     const requestedElementIds = new Set<string>()
 
+    // Input ownership is stable for identical ordered keys on the same
+    // registration. Instance and binding validity are checked independently.
+    let lastInputs: ReadonlyMap<string, PropertyDefinition> | undefined
+    let lastKeys: string[] = []
+    let lastOwner: PropertyDefinition | undefined
+
     interface PropertyTargetAccumulator {
+      kind: 'values'
       readonly propertyId: string
       values: Readonly<Record<string, unknown>>
       records?: {
@@ -1152,6 +1169,75 @@ class SceneTree {
       const definitionsByInputKey =
         componentRegistry.getPropertyInputs(registration)
 
+      const sourceValues = request.values ?? {}
+
+      if (!isRecord(sourceValues)) {
+        throw new Error(
+          `[SceneTree] Element "${request.elementId}" property values must be a record`
+        )
+      }
+
+      const sourceKeys = Object.keys(sourceValues)
+
+      const bindOwner = (
+        definition: PropertyDefinition
+      ): ElementPropertyRelation => {
+        const propertyId = element.props.getPropId(definition.name)
+        const property = propertyId
+          ? this.propsManagerOwner.getPropertyById(propertyId)
+          : undefined
+
+        if (
+          typeof propertyId !== 'string' ||
+          propertyId.length === 0 ||
+          !property ||
+          property.get('id') !== propertyId ||
+          property.get('type') !== definition.type
+        ) {
+          throw new Error(
+            `[SceneTree] Element "${request.elementId}" has an invalid property owner relation for "${definition.name}"`
+          )
+        }
+
+        const relation: ElementPropertyRelation = {
+          ownerElementId: request.elementId,
+          ownerElementType: elementType,
+          ownerPropertyName: definition.name,
+          componentId: propertyId
+        }
+
+        return relation
+      }
+
+      if (
+        request.kind === 'values' &&
+        lastOwner &&
+        lastInputs === definitionsByInputKey &&
+        lastKeys.length === sourceKeys.length
+      ) {
+        let matched = true
+
+        for (let i = 0; i < sourceKeys.length; i++) {
+          if (sourceKeys[i] !== lastKeys[i]) {
+            matched = false
+            break
+          }
+        }
+
+        if (matched) {
+          const relation = bindOwner(lastOwner)
+
+          relations.push(relation)
+          targets.push({
+            kind: 'values',
+            propertyId: relation.componentId,
+            values: sourceValues
+          })
+
+          return
+        }
+      }
+
       interface ResolvedTarget {
         definition: PropertyDefinition
         propertyId: string
@@ -1177,30 +1263,13 @@ class SceneTree {
           return existing
         }
 
-        const propertyId = element.props.getPropId(definition.name)
-        const property = propertyId
-          ? this.propsManagerOwner.getPropertyById(propertyId)
-          : undefined
-
-        if (
-          typeof propertyId !== 'string' ||
-          propertyId.length === 0 ||
-          !property ||
-          property.get('id') !== propertyId ||
-          property.get('type') !== definition.type
-        ) {
-          throw new Error(
-            `[SceneTree] Element "${request.elementId}" has an invalid property owner relation for "${definition.name}"`
-          )
+        const relation = bindOwner(definition)
+        const propertyId = relation.componentId
+        const target: PropertyTargetAccumulator = {
+          kind: 'values',
+          propertyId,
+          values: {}
         }
-
-        const relation: ElementPropertyRelation = {
-          ownerElementId: request.elementId,
-          ownerElementType: elementType,
-          ownerPropertyName: definition.name,
-          componentId: propertyId
-        }
-        const target: PropertyTargetAccumulator = { propertyId, values: {} }
         const resolved = { definition, propertyId, relation, target }
 
         if (!firstResolved) {
@@ -1218,21 +1287,16 @@ class SceneTree {
         return resolved
       }
 
-      const sourceValues = request.values ?? {}
-
-      if (!isRecord(sourceValues)) {
-        throw new Error(
-          `[SceneTree] Element "${request.elementId}" property values must be a record`
-        )
-      }
-
-      const sourceKeys = Object.keys(sourceValues)
-
       sourceKeys.forEach(resolveTarget)
       const singleOwner = resolvedByName ? undefined : firstResolved
 
       if (singleOwner) {
         singleOwner.target.values = sourceValues
+        if (request.kind === 'values') {
+          lastOwner = singleOwner.definition
+          lastKeys = sourceKeys
+          lastInputs = definitionsByInputKey
+        }
       } else {
         sourceKeys.forEach((key) => {
           mergeValue(resolveTarget(key).target, key, sourceValues[key])
@@ -1331,11 +1395,7 @@ class SceneTree {
       const records = target.records
 
       if (!records) {
-        return {
-          kind: 'values' as const,
-          propertyId: target.propertyId,
-          values: target.values
-        }
+        return target
       }
 
       if (hasOwnRecordValue(target.values, records.key)) {
@@ -5961,31 +6021,30 @@ class SceneTree {
       changes: UpdateElementBatchChange['changes']
     }[]
   ): void {
-    prepared.forEach(({ element, changes }) => {
-      changes.forEach(({ key, after }) => {
+    const events: UpdateComputedDataBatchEvent[] = []
+
+    for (const { element, elementId, changes } of prepared) {
+      if (!changes.length) {
+        continue
+      }
+
+      for (const { key, after } of changes) {
         element.updateComputedData(
           key as keyof ComputedAttrs,
           after as ComputedAttrs[keyof ComputedAttrs]
         )
-      })
-    })
+      }
 
-    const events = prepared.flatMap(
-      ({ elementId, changes }): UpdateComputedDataBatchEvent[] =>
-        changes.length === 0
-          ? []
-          : [
-              {
-                type: EventTypes.UPDATE_COMPUTED_DATA,
-                payload: {
-                  action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
-                  eventName: EventTypes.UPDATE_COMPUTED_DATA,
-                  id: elementId,
-                  changes
-                }
-              }
-            ]
-    )
+      events.push({
+        type: EventTypes.UPDATE_COMPUTED_DATA,
+        payload: {
+          action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
+          eventName: EventTypes.UPDATE_COMPUTED_DATA,
+          id: elementId,
+          changes
+        }
+      })
+    }
 
     if (events.length > 0) {
       publishLocalComputedDataEvents(events)
@@ -6151,7 +6210,9 @@ class SceneTree {
   projectLocalComputedDataFromPropertyIds(
     sourcePropertyIds: readonly string[]
   ): void {
-    this.projectPropertyValues(sourcePropertyIds)
+    this.projectPropertyValues(
+      this.propsManagerOwner.resolvePropertyAncestorIds(sourcePropertyIds)
+    )
   }
 
   projectLocalComputedDataFromChanges(
@@ -6160,64 +6221,112 @@ class SceneTree {
       'id' | 'key' | 'before' | 'after' | 'layer'
     >[]
   ): void {
-    const byProperty = new Map<string, (typeof changes)[number][]>()
+    const byProperty = new Map<string, ProjectionField | ProjectionField[]>()
+    let independent = true
 
     for (const change of changes) {
       const previous = byProperty.get(change.id)
 
       if (previous) {
-        previous.push(change)
+        if (Array.isArray(previous)) {
+          previous.push(change)
+        } else {
+          byProperty.set(change.id, [previous, change])
+        }
       } else {
-        byProperty.set(change.id, [change])
+        independent &&= !this.propsManagerOwner.hasProjectionOwners(change.id)
+        byProperty.set(change.id, change)
       }
     }
 
-    this.projectPropertyValues([...byProperty.keys()], byProperty)
+    this.projectPropertyValues(
+      independent
+        ? byProperty.keys()
+        : this.propsManagerOwner.resolvePropertyAncestorIds([
+            ...byProperty.keys()
+          ]),
+      byProperty,
+      independent
+    )
   }
 
   private projectPropertyValues(
-    sourcePropertyIds: readonly string[],
+    propertyIds: Iterable<string>,
     changesByProperty?: ReadonlyMap<
       string,
-      readonly Pick<
-        UpdatePropertyChange,
-        'key' | 'before' | 'after' | 'layer'
-      >[]
-    >
+      ProjectionField | ProjectionField[]
+    >,
+    independent = false
   ): void {
-    const prepared = new Map<
-      string,
-      {
-        element: ElementInstanceTypes
-        elementId: string
-        changes: UpdateElementBatchChange['changes']
-      }
-    >()
+    interface Target {
+      element: ElementInstanceTypes
+      elementId: string
+      changes: UpdateElementBatchChange['changes']
+    }
+    const prepared = new Map<string, Target>()
 
-    for (const propertyId of this.propsManagerOwner.resolvePropertyAncestorIds(
-      sourcePropertyIds
-    )) {
+    const resolveTarget = (elementId: string): Target => {
+      let target = prepared.get(elementId)
+
+      if (!target) {
+        const element = this.getElementById(elementId)
+
+        if (!element || element.get('type') === EntityTypes.WORKSPACE) {
+          throw new Error(
+            `[SceneTree] Local computed values require active element "${elementId}"`
+          )
+        }
+
+        target = { element, elementId, changes: [] }
+        prepared.set(elementId, target)
+      }
+
+      return target
+    }
+
+    const stage = (target: Target, key: string, after: DataTypes) => {
+      const fields = target.changes
+
+      for (let i = fields.length - 1; i >= 0; i--) {
+        if (fields[i].key === key) {
+          const before = fields[i].after
+
+          if (!arePropertyValuesEqual(before, after)) {
+            fields.push({ owner: 'computed', key, before, after })
+          }
+
+          return
+        }
+      }
+
+      const before = target.element.computed.get(
+        key as keyof ComputedAttrs
+      ) as DataTypes
+
+      if (!arePropertyValuesEqual(before, after)) {
+        fields.push({ owner: 'computed', key, before, after })
+      }
+    }
+
+    for (const propertyId of propertyIds) {
+      const active = independent
+        ? this.propsManagerOwner.requireProjectionSource(propertyId)
+        : undefined
       const relations = this.getElementPropertyRelations(propertyId)
 
       if (!relations.length) {
         continue
       }
 
-      const property = this.propsManagerOwner.getPropertyById(propertyId)
+      const property =
+        active ?? this.propsManagerOwner.getPropertyById(propertyId)
 
       if (!property) {
         continue
       }
 
       const changes = changesByProperty?.get(propertyId)
-      const direct =
-        property.projectValueChange &&
-        changes?.every(
-          (change) =>
-            change.layer === undefined &&
-            change.key !== 'inheritance' &&
-            change.key !== 'sharedSource'
-        )
+      let soleTarget: Target | undefined
 
       const accept = (key: string, after: DataTypes | undefined) => {
         if (after === undefined) {
@@ -6230,45 +6339,38 @@ class SceneTree {
           )
         }
 
+        // Resolve only for a visible field. A single property can still
+        // feed many elements, and repeated fields retain their own before.
+        if (relations.length === 1) {
+          soleTarget ??= resolveTarget(relations[0].ownerElementId)
+          stage(soleTarget, key, after)
+
+          return
+        }
+
         for (const relation of relations) {
-          const elementId = relation.ownerElementId
-          let target = prepared.get(elementId)
-
-          if (!target) {
-            const element = this.getElementById(elementId)
-
-            if (!element || element.get('type') === EntityTypes.WORKSPACE) {
-              throw new Error(
-                `[SceneTree] Local computed values require active element "${elementId}"`
-              )
-            }
-
-            target = { element, elementId, changes: [] }
-            prepared.set(elementId, target)
-          }
-
-          let before = target.element.computed.get(
-            key as keyof ComputedAttrs
-          ) as DataTypes
-
-          for (let index = target.changes.length - 1; index >= 0; index--) {
-            if (target.changes[index].key === key) {
-              before = target.changes[index].after
-              break
-            }
-          }
-
-          if (!arePropertyValuesEqual(before, after)) {
-            target.changes.push({ owner: 'computed', key, before, after })
-          }
+          stage(resolveTarget(relation.ownerElementId), key, after)
         }
       }
 
-      if (direct && changes) {
-        for (const change of changes) {
+      if (
+        changes &&
+        property.projectValueChange &&
+        (Array.isArray(changes)
+          ? changes.every(isDirectProjectionField)
+          : isDirectProjectionField(changes))
+      ) {
+        if (Array.isArray(changes)) {
+          for (const change of changes) {
+            accept(
+              change.key,
+              property.projectValueChange(change.key, change.after)
+            )
+          }
+        } else {
           accept(
-            change.key,
-            property.projectValueChange?.(change.key, change.after)
+            changes.key,
+            property.projectValueChange(changes.key, changes.after)
           )
         }
       } else {

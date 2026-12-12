@@ -111,3 +111,54 @@ export function spatialSceneChanges(
 
   return changes
 }
+
+interface ProjectionSource {
+  readonly projectionOwner: symbol
+}
+interface SpatialReaders {
+  order: Set<symbol>
+  batches: WeakMap<readonly AllEvent[], SceneTreeChange[]>
+}
+
+const readers = new WeakMap<ProjectionSource, SpatialReaders>()
+
+/** Keep the bus registrations independent. The first active reader starts a
+ * fresh result on every dispatch, including re-publication of the same array. */
+export function createSpatialSceneReader(source: ProjectionSource) {
+  const group: SpatialReaders = readers.get(source) ?? {
+    order: new Set(),
+    batches: new WeakMap()
+  }
+  const reader = Symbol()
+
+  readers.set(source, group)
+  group.order.add(reader)
+
+  return {
+    read(events: readonly AllEvent[]) {
+      if (group.order.size === 1) {
+        return spatialSceneChanges(events, source.projectionOwner)
+      }
+
+      if (group.order.values().next().value !== reader) {
+        const batch = group.batches.get(events)
+
+        if (batch) {
+          return batch
+        }
+      }
+
+      const changes = spatialSceneChanges(events, source.projectionOwner)
+
+      group.batches.set(events, changes)
+
+      return changes
+    },
+
+    unsubscribe() {
+      if (group.order.delete(reader) && !group.order.size) {
+        readers.delete(source)
+      }
+    }
+  }
+}

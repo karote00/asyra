@@ -1,3 +1,4 @@
+import { coordinateKeys } from './member-properties.js'
 import { admitDeformation, linearAffine } from '../geometry/affine.js'
 import { admitISection, type ISection } from '../geometry/i-section.js'
 import { IdentityScale, admitScale, type Scale } from '../geometry/scale.js'
@@ -329,6 +330,14 @@ export function admitMemberData(value: unknown): MemberData {
   return Object.freeze(data)
 }
 
+export function isMemberCoordinate(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isFinite(value) &&
+    Math.abs(value) <= 10000
+  )
+}
+
 export function assertPosition(
   value: unknown
 ): asserts value is MemberData['position'] {
@@ -336,7 +345,7 @@ export function assertPosition(
     let valid = true
 
     for (let axis = 0; axis < 3; axis++) {
-      valid &&= Number.isFinite(value[axis]) && Math.abs(value[axis]) <= 10000
+      valid &&= isMemberCoordinate(value[axis])
     }
 
     if (valid) {
@@ -400,7 +409,7 @@ export const memberPropertyAdmission = {
 export const MemberBoundsFields = [
   'geometry',
   'scale',
-  'position',
+  ...coordinateKeys,
   'rotation'
 ] as const
 export const MemberSpatialFields = [...MemberBoundsFields, 'fill'] as const

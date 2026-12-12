@@ -187,6 +187,18 @@ interface RenderRuntimeResourceRecord {
 
 const includeAllRegionNodes = (_node: RenderNode): boolean => true
 
+// Match Object.keys(...).length for mesh commands without allocating a
+// second list of fields. Inherited and symbol-only properties do not count.
+function hasMeshFields(fields: RenderEngineObjectProperties): boolean {
+  for (const key in fields) {
+    if (Object.prototype.hasOwnProperty.call(fields, key)) {
+      return true
+    }
+  }
+
+  return false
+}
+
 export class RenderObjectRuntime {
   private readonly regionQueries = new Map<RenderNode, SceneRegionQuery>()
 
@@ -418,7 +430,11 @@ export class RenderObjectRuntime {
     if (handle) {
       const supportedProperties = this.getSupportedProperties(properties)
 
-      if (Object.keys(supportedProperties).length > 0) {
+      if (
+        node instanceof RenderMesh
+          ? hasMeshFields(supportedProperties)
+          : Object.keys(supportedProperties).length > 0
+      ) {
         this.execute(
           {
             type: 'update-object',

@@ -18,6 +18,7 @@ import {
   type ModelTool
 } from '../domain/tools.js'
 import {
+  createMemberPicking,
   nextSelection,
   type SelectionIntent
 } from '../common-apis/selection.js'
@@ -381,32 +382,6 @@ export async function startModel(
       (message) => core.setUIProperty(ViewKeys.status, message)
     )
 
-    const resolveMoveTarget = (point: { x: number; y: number }) => {
-      const picked = core.pickSpatialAtClientPoint(point)
-      const selected =
-        core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
-
-      if (
-        picked?.kind === 'spatial' &&
-        selected.includes(picked.hit.elementId ?? '')
-      ) {
-        return null
-      }
-
-      const rect = host.getBoundingClientRect()
-      const plane = feedback.moveAnchor({
-        x: point.x - rect.left,
-        y: point.y - rect.top
-      })
-      const id = core
-        .getUIProperty<string[]>(ViewKeys.selectedMembers)
-        ?.find(
-          (id) => model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
-        )
-
-      return plane && id ? { id, plane } : null
-    }
-
     const selectArea = (value: Marquee, additive = false) => {
       selectMany([
         ...(additive ? selectionIds() : []),
@@ -421,31 +396,27 @@ export async function startModel(
 
     const gesture = createGestureCommands(core)
 
+    const picking = createMemberPicking(
+      core,
+      () => core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? [],
+      (point) => {
+        const rect = host.getBoundingClientRect()
+
+        return feedback.moveAnchor({
+          x: point.x - rect.left,
+          y: point.y - rect.top
+        })
+      },
+      (id) => model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
+    )
+
     canvasGesture(core, operation, {
       tool: () => core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
 
       rect: () => host.getBoundingClientRect(),
 
-      pick(point, alternateId) {
-        if (alternateId) {
-          const ray = core.getSpatialRayAtClientPoint(point)
-
-          if (
-            ray &&
-            core
-              .raycastSpatial(ray)
-              .some((hit) => hit.elementId === alternateId)
-          ) {
-            return alternateId
-          }
-        }
-
-        const hit = core.pickSpatialAtClientPoint(point)
-
-        return hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
-      },
-
-      moveTarget: resolveMoveTarget,
+      pick: picking.pick,
+      moveTarget: picking.moveTarget,
       select,
       selectArea,
 
@@ -494,7 +465,7 @@ export async function startModel(
         select,
         selectMany,
         hover,
-        resolveMoveTarget,
+        resolveMoveTarget: picking.resolveMoveTarget,
         setTool,
         selectArea,
         fit,

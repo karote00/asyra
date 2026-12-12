@@ -278,13 +278,24 @@ or maintain a member table of evaluated values. The hierarchy listener consumes
 owner-scoped applied scene changes for structure, name, visibility and locks.
 Durable publications drive automatic storage. Commands never flush rendering.
 
-For a translation, the only member field is `position`. The command identifies
-the element and provides the XYZ tuple. Render passes the computed tuple to
-the spatial mesh by reference, preserving each ordered change. Identity,
-routing and transaction evidence stay with their Framework owners. No shape
-preparation, placement publication, element snapshot, rotation, scale, Fill,
-role or name is part of the translation. A position edit in the Inspector
-reads only its authored position. Group selection remains a Core selection.
+Translation uses one `memberPosition` owner with three numeric fields,
+`x`, `y` and `z`. The plural Core command receives one entry per affected
+member. Each entry contains only the axes changed by that pointer sample,
+expressed as absolute coordinates relative to the authored gesture baseline.
+For example, a horizontal drag in front view sends `values: { x: 12 }`.
+A later Y edit leaves X and Z alone, including any computed-only overrides.
+UI Context binds each coordinate input to its own key. An Inspector edit
+submits that key without reading the other two coordinates.
+
+Render forwards every computed field in order. The member strategy opts into
+`directPropertyBatch` for distinct coordinate keys on a single element.
+The 3D adapter namespaces the supplied scalars and updates the retained
+mesh pose once per group. Repeated keys, including reversals, retain their
+ordered individual updates. The engine writes the affected instance slot at
+flush. The translation path excludes shape preparation,
+element snapshots, rotation, scale, Fill, role and name. Domain geometry and
+stored documents keep their existing position tuples. Group selection remains
+a Core selection.
 
 Geometry admission retains the branded shape returned by public spatial
 admission and its local extents on the graphic's lifetime. Shape identity
@@ -297,7 +308,12 @@ Full computed record patches still follow the Framework Render contract.
 
 Authored edits compare against the requested canonical property targets, never
 evaluated presentation. Drag sessions capture authored positions once at gesture
-start; movement writes only position. Inspector component edits preserve other
+start. Each accepted movement writes its changed position fields through
+`updateElementProperties` with immediate shared delivery. The session
+commits one history entry at release or rolls back on cancellation. Delivery
+timing and Undo eligibility do not select a computed-only path.
+`updateLocalComputedData` changes the presentation without writing to the
+Property Component. Inspector component edits preserve other
 authored components even when the display is animated. Duplication reads authored
 members. Computed-only frames do not publish durable changes, enter Undo history,
 or change saved files; reprojecting the current source restores the latest
@@ -829,18 +845,17 @@ Keep optional CPU sampling/phase diagnostics separate from acceptance timing.
 Movement sessions read authored start positions once and retain only the latest
 applied drag-plane point for their lifetime. Identical pointer intent produces
 no command, source-target read, projection or render work. A changed point submits
-only requested positions through the existing plural Core mutation. The command
+only the changed coordinates through the existing plural Core mutation. The command
 admits all positions/locks before writing and relies on the canonical owner for
 value no-ops; it does not repeat source target resolution for each pointer sample.
 Cancellation and session retirement discard this intent state. Ordinary explicit
 Inspector edits still compare against authored owners, never computed presentation.
 
-Within the App, an admitted position intent keeps its reference through the
-movement command. Position schema validation checks values without producing a
-second frozen admission result. Authored targets returned by Core and applied
-computed field values are consumed directly: their consumers must not re-admit,
-deep-clone or freeze them. The registered Render strategy forwards each
-accepted position in order, including A-to-B-to-A within one publication.
+The movement command passes the input batch and each member's values through
+by reference. Schema validation checks each supplied number independently.
+Consumers use the authored targets and applied computed fields directly.
+They must not re-admit, deep-clone or freeze them. The registered Render strategy forwards each
+accepted axis change in order, including A-to-B-to-A within one publication.
 It never updates a second member record, reads triangle indices or prepares
 a replacement shape during translation. File and creation admission stay
 separate from internal position delivery.
@@ -850,4 +865,8 @@ perspective and a 1728 x 882 CSS viewport (2400 x 1594 backing pixels). Native
 marquee input determines the selected IDs; the initial recording-shaped region
 selects 4,512 members. Measure selection completion and first movement separately
 from 120 distinct sustained updates, and verify one Undo/Redo after the gesture.
-This case supplements, rather than replaces, the existing 211-member gate.
+The recorded perspective changes all three coordinates on every sample.
+Verify 541,440 member updates and 1,624,320 scalar changes separately.
+Also verify front-view movement changes X and Y alone. A single-axis
+reversal must preserve the intermediate write and a single gesture history
+entry. Keep the 211-member gate independent of the 4,512-member case.

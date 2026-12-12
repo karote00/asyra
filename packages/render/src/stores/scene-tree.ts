@@ -40,7 +40,7 @@ interface EffectiveTopLevelChange {
 }
 
 interface TopLevelApplyResult {
-  effectiveChanges: EffectiveTopLevelChange[]
+  effectiveChanges: readonly EffectiveTopLevelChange[]
 }
 
 type ChildMembershipAction = 'add' | 'remove'
@@ -458,24 +458,21 @@ class ComputedDataMirror {
 
   applyTopLevelChanges(
     elementId: string,
+    entry: ComputedDataMirrorEntry,
     changes: {
       owner: SceneTreeDataOwner
       key: string
       before: DataTypes
       after: DataTypes
-    }[]
+    }[],
+    distinctKeys: boolean
   ): TopLevelApplyResult | null {
-    const entry = this.get(elementId)
-
-    if (!entry) {
-      return null
-    }
-
     const result = applyComputedFieldChanges(
       elementId,
       entry,
       changes,
-      isDataEqual
+      isDataEqual,
+      distinctKeys
     )
 
     if (result) {
@@ -1827,9 +1824,25 @@ class RenderSceneTree {
     }[],
     _options?: { undoable?: boolean }
   ) {
+    const entry = this.computedDataMirror.get(elementId)
+
+    if (!entry) {
+      return this.resyncElement(elementId)
+    }
+
+    // Registration proves distinct membership for this exact input only.
+    // Re-resolve after shadowing or structural changes alter the effective group.
+    const registry = this.renderer.strategies
+    const type = entry.renderDataSnapshot.type
+    const direct =
+      changes.length > 1 && typeof type === 'string'
+        ? registry?.resolveDirectBatch?.(type, changes)
+        : undefined
     const applyResult = this.computedDataMirror.applyTopLevelChanges(
       elementId,
-      changes
+      entry,
+      changes,
+      direct !== undefined
     )
 
     if (!applyResult) {
@@ -1839,6 +1852,31 @@ class RenderSceneTree {
     const { effectiveChanges } = applyResult
 
     if (effectiveChanges.length === 0) {
+      return this.projectionOutcome(elementId, 'applied')
+    }
+
+    const currentType = entry.renderDataSnapshot.type
+    let update = direct
+
+    if (effectiveChanges !== changes || type !== currentType) {
+      update =
+        effectiveChanges.length > 1 && typeof currentType === 'string'
+          ? registry?.resolveDirectBatch?.(currentType, effectiveChanges)
+          : undefined
+    }
+
+    if (
+      update &&
+      this.renderer.updateElementFields(elementId, effectiveChanges, update)
+    ) {
+      this.recordDirtyChange(
+        elementId,
+        effectiveChanges.length,
+        this.pendingFrameFlush
+      )
+      this.pendingFrameFlush = true
+      this.scheduleFlush()
+
       return this.projectionOutcome(elementId, 'applied')
     }
 

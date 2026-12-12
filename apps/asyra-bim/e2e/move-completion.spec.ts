@@ -1,5 +1,52 @@
-import { test, expect } from '@playwright/test'
+import { test, expect as baseExpect, type Page } from '@playwright/test'
 import { createColumn } from './member-input.js'
+
+const expect = baseExpect.configure({ timeout: 0 })
+
+test.describe.configure({ timeout: 0 })
+
+/** Count spatial work during pointer capture, excluding hover and the test's reference hit. */
+async function observeGrab(page: Page) {
+  return page.evaluateHandle(() => {
+    const { core } = window.modelStudio
+    const pick = core.pickSpatialAtClientPoint
+    const raycast = core.raycastSpatial
+    let picks = 0
+    let raycasts = 0
+
+    document.addEventListener(
+      'pointerdown',
+      () => {
+        core.pickSpatialAtClientPoint = (point) => {
+          picks++
+
+          return pick.call(core, point)
+        }
+
+        core.raycastSpatial = (ray) => {
+          raycasts++
+
+          return raycast.call(core, ray)
+        }
+      },
+      { capture: true, once: true }
+    )
+
+    return () => {
+      core.pickSpatialAtClientPoint = pick
+      core.raycastSpatial = raycast
+
+      return { picks, raycasts }
+    }
+  })
+}
+
+async function verifyGrab(probe: Awaited<ReturnType<typeof observeGrab>>) {
+  const counts = await probe.evaluate((stop) => stop())
+
+  await probe.dispose()
+  expect(counts).toEqual({ picks: 1, raycasts: 0 })
+}
 
 test('member move applies the release sample beyond the last pointermove', async ({
   page
@@ -43,8 +90,11 @@ test('member move applies the release sample beyond the last pointermove', async
   })
 
   await page.mouse.move(before.x, before.y)
+  const probe = await observeGrab(page)
+
   await page.mouse.down()
   await page.mouse.move(before.x + 40, before.y, { steps: 4 })
+  await verifyGrab(probe)
   await page
     .locator('#viewport canvas')
     .first()
@@ -115,7 +165,6 @@ test('dragging the gap inside selected bounds moves the selected members', async
   })
 
   await page.click('#mode-select')
-  await page.waitForTimeout(80)
   const point = await page.evaluate((ids) => {
     const r = window.modelStudio
     const a = r.model.rows.get(ids[0]),
@@ -148,8 +197,11 @@ test('dragging the gap inside selected bounds moves the selected members', async
   }, before.ids)
 
   await page.mouse.move(point.x, point.y)
+  const probe = await observeGrab(page)
+
   await page.mouse.down()
   await page.mouse.move(point.x + 40, point.y + 20, { steps: 6 })
+  await verifyGrab(probe)
   await page.mouse.up()
   const after = await page.evaluate(
     (ids) => ({

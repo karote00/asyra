@@ -13,6 +13,7 @@ import type {
   modelingOperation,
   ModelingState
 } from '../common-apis/modeling-gesture.js'
+import type { MemberHit } from '../common-apis/selection.js'
 
 interface Pointer {
   x: number
@@ -39,7 +40,7 @@ export function canvasGesture(
     tool: () => ModelTool
     rect: () => DOMRect
     pick: (point: Pointer, alternateId?: string | null) => string | null
-    moveTarget: (point: Pointer) => { id: string; plane: Point } | null
+    moveTarget: (point: Pointer, alternateId: string | null) => MemberHit | null
     select: (id: string | null, options: { toggle: boolean }) => void
     selectArea: (value: Marquee, additive: boolean) => void
     marquee: (value: Marquee | null) => void
@@ -123,11 +124,11 @@ export function canvasGesture(
               tool !== 'pan' &&
               !creationTool(tool)
             const target =
-              kind === 'select' && !additive ? ports.moveTarget(point) : null
+              kind === 'select' && !additive
+                ? ports.moveTarget(point, canvas.alternateId)
+                : null
 
-            hit =
-              target?.id ??
-              (kind === 'select' ? ports.pick(point, canvas.alternateId) : null)
+            hit = target?.id ?? null
             plane = target?.plane
             ports.hover(null)
           }

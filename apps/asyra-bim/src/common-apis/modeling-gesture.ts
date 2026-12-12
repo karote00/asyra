@@ -93,15 +93,11 @@ export function modelingOperation(
           positions.set(id, member.position)
         }
 
-        const surface =
-          ray &&
-          core.raycastSpatial(ray).find((value) => value.elementId === hitId)
-
-        if (!surface && !plane) {
-          return null
-        }
-
-        const anchor = plane ?? surface?.point
+        const anchor =
+          plane ??
+          (ray &&
+            core.raycastSpatial(ray).find((value) => value.elementId === hitId)
+              ?.point)
 
         if (!anchor) {
           return null
@@ -223,13 +219,26 @@ export function modelingOperation(
           dz = end[2] - g.start[2]
         const updates: MemberPositionUpdate[] = []
 
+        const moveX = end[0] !== g.latest[0],
+          moveY = end[1] !== g.latest[1],
+          moveZ = end[2] !== g.latest[2]
+
         g.positions.forEach((position, elementId) => {
-          updates.push({
-            elementId,
-            values: {
-              position: [position[0] + dx, position[1] + dy, position[2] + dz]
-            }
-          })
+          const values: MemberPositionUpdate['values'] = {}
+
+          if (moveX) {
+            values.x = position[0] + dx
+          }
+
+          if (moveY) {
+            values.y = position[1] + dy
+          }
+
+          if (moveZ) {
+            values.z = position[2] + dz
+          }
+
+          updates.push({ elementId, values })
         })
         commands.move(updates)
         g.latest = end

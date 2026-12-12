@@ -67,7 +67,7 @@ test('movement hands position changes through owners without snapshot loads or d
   })
   for (const result of results) {
     expect(result.moved && result.sameShape).toBe(true)
-    expect(result.requestedKeys).toEqual(['position'])
+    expect(result.requestedKeys).toEqual(['x', 'y', 'z'])
     expect(result.sharedRoots + result.inheritedRoots).toBe(0)
     expect
       .soft(

@@ -333,3 +333,71 @@ it('does not publish private or unit fields and retains explicit source restorat
   expect(element.computed.get('position' as keyof ComputedAttrs)).toBe(original)
   expect(read).toHaveBeenCalledTimes(1)
 })
+
+it('projects independent fields without traversing a property graph or losing order', () => {
+  const roots = Array.from({ length: 128 }, (_, i) =>
+    create('independent-' + i)
+  )
+  const batches = observe()
+  const traverse = vi.spyOn(propsManager, 'resolvePropertyAncestorIds')
+  const probe = vi.spyOn(propsManager._components, 'has')
+  const resolve = vi.spyOn(propsManager._components, 'get')
+  const next = roots.map((_, index) => [index + 1, 0, 0])
+
+  try {
+    sceneTree.projectLocalComputedDataFromChanges(
+      roots.map(({ propertyId }, i) => ({
+        id: propertyId,
+        key: 'position',
+        before: [0, 0, 0],
+        after: next[i]
+      }))
+    )
+    expect(batches).toHaveLength(1)
+    expect(batches[0].map((e) => e.id)).toEqual(
+      roots.map(({ element }) => element.get('id'))
+    )
+    batches[0].forEach(({ changes }, i) =>
+      expect(changes[0].after).toBe(next[i])
+    )
+    expect(traverse).not.toHaveBeenCalled()
+    expect(resolve).toHaveBeenCalledTimes(roots.length)
+    expect(probe).not.toHaveBeenCalled()
+  } finally {
+    traverse.mockRestore()
+  }
+})
+
+it('resolves the sole projection target once while preserving interleaved fields and reversals', () => {
+  const { propertyId } = create('multiple-fields')
+  const [binding] = sceneTree.getElementPropertyRelations(propertyId)
+  const read = vi.fn(() => binding.ownerElementId)
+
+  vi.spyOn(sceneTree, 'getElementPropertyRelations').mockReturnValue([
+    {
+      ...binding,
+
+      get ownerElementId() {
+        return read()
+      }
+    }
+  ])
+  const batches = observe()
+  const start = [0, 0, 0],
+    next = [5, 6, 7],
+    rotation = [0, 0, 1, 0]
+
+  sceneTree.projectLocalComputedDataFromChanges([
+    { id: propertyId, key: 'position', before: start, after: next },
+    { id: propertyId, key: 'rotation', before: [0, 0, 0, 1], after: rotation },
+    { id: propertyId, key: 'position', before: next, after: start }
+  ])
+  expect(
+    batches[0][0].changes.map(({ key, before, after }) => [key, before, after])
+  ).toEqual([
+    ['position', start, next],
+    ['rotation', [0, 0, 0, 1], rotation],
+    ['position', next, start]
+  ])
+  expect(read).toHaveBeenCalledTimes(1)
+})

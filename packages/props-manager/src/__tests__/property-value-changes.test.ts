@@ -98,11 +98,16 @@ it('resolves one field contract per type for the complete prepared batch', () =>
     propertyId,
     values: { position: [index + 1, 2, 3] }
   }))
+  const lookup = vi.spyOn(manager, 'getPropertyById')
   const prepared = manager.preparePropertyMutationBatch({ operations })
 
+  expect(lookup).toHaveBeenCalledTimes(ids.length)
+  lookup.mockClear()
   expect(reads).toHaveBeenCalledTimes(1)
   const result = manager.applyPreparedPropertyMutationBatch(prepared)
 
+  // Applying still checks identity after the preparation boundary.
+  expect(lookup).toHaveBeenCalledTimes(ids.length)
   expect(result.evidence).toHaveLength(128)
   expect(reads).toHaveBeenCalledTimes(1)
   expect(validate).toHaveBeenCalledTimes(128)
@@ -402,4 +407,123 @@ it('compares admitted numeric field values without generic object traversal whil
       original
     )
   }
+})
+
+it('retains the admitted component within owner preparation and rechecks at application', () => {
+  const lookup = vi.spyOn(manager, 'getPropertyById')
+  const prepared = manager.prepareOwnerPropertyMutations(
+    ['a', 'b'].map((propertyId) => ({
+      target: {
+        root: {
+          ownerElementId: 'member-' + propertyId,
+          ownerElementType: 'member',
+          ownerPropertyName: 'pose',
+          componentId: propertyId
+        },
+        sharedRoot: false,
+        path: []
+      },
+      mutation: { kind: 'values', propertyId, values: { position: [1, 2, 3] } }
+    }))
+  )
+
+  expect(lookup.mock.calls).toEqual([['a'], ['b']])
+  lookup.mockClear()
+  manager.applyPreparedPropertyMutationBatch(prepared.properties)
+  expect(lookup.mock.calls).toEqual([['a'], ['b']])
+})
+
+it('rechecks the component once per target and every value before applying a multi-field batch', () => {
+  const name = 'field-admission'
+  const config = {
+    type: name,
+    defaults: { x: 0, y: 0, z: 0 },
+    persistKeys: ['x', 'y', 'z'],
+    valueKeys: ['x', 'y', 'z']
+  }
+  const Component = createPropertyComponentFromConfig(config)
+
+  registerPropertyComponent(name, Component, undefined, config)
+  const first = new Component({ id: 'one', type: name, ...config.defaults })
+  const last = new Component({ id: 'two', type: name, ...config.defaults })
+
+  manager.registerMany([first, last])
+
+  const prepare = () =>
+    manager.preparePropertyMutationBatch({
+      operations: ['one', 'two'].map((propertyId) => ({
+        kind: 'values',
+        propertyId,
+        values: { x: 1, y: 2, z: 3 }
+      }))
+    })
+
+  const prepared = prepare()
+  const changed = (last as unknown as { data: { z: number } }).data
+
+  changed.z = 7
+  expect(() => manager.applyPreparedPropertyMutationBatch(prepared)).toThrow(
+    'no longer matches'
+  )
+  expect(first.getValue()).toMatchObject(config.defaults)
+  expect(last.getValue()).toMatchObject({ x: 0, y: 0, z: 7 })
+  const retry = prepare()
+  const read = vi.spyOn(manager, 'getPropertyById')
+
+  manager.applyPreparedPropertyMutationBatch(retry)
+  expect(read.mock.calls).toEqual([['one'], ['two']])
+  expect(first.getValue()).toMatchObject({ x: 1, y: 2, z: 3 })
+  expect(last.getValue()).toMatchObject({ x: 1, y: 2, z: 3 })
+})
+
+it('shares the ordered target evidence across fields but never across owners, keeping every event', () => {
+  const name = 'field-evidence'
+  const config = {
+    type: name,
+    defaults: { a: 0, b: 0, c: 0 },
+    persistKeys: ['a', 'b', 'c'],
+    valueKeys: ['a', 'b', 'c']
+  }
+  const Component = createPropertyComponentFromConfig(config)
+
+  registerPropertyComponent(name, Component, undefined, config)
+  manager.registerMany(
+    ['one', 'two'].map(
+      (id) => new Component({ id, type: name, ...config.defaults })
+    )
+  )
+  const batches: (readonly UpdateTransactionEvent[])[] = []
+
+  runWithTransactionOwner(
+    {
+      startTransaction: vi.fn(),
+
+      updateTransactionBatch: (events) => {
+        batches.push(events)
+      },
+
+      endTransaction: vi.fn(),
+      undo: vi.fn(),
+      redo: vi.fn()
+    },
+    () =>
+      manager.updateProperties({
+        operations: ['one', 'two'].map((propertyId) => ({
+          kind: 'values',
+          propertyId,
+          values: { a: 1, b: 2, c: 3 }
+        })),
+        options: { history: { mode: 'replace-latest', key: 'motion' } }
+      })
+  )
+  const events = batches[0]
+
+  expect(events).toHaveLength(6)
+  expect(events.map((event) => event.canonicalEvidence?.orderedIds[0])).toEqual(
+    ['one', 'one', 'one', 'two', 'two', 'two']
+  )
+  expect(new Set(events.map((event) => event.canonicalEvidence)).size).toBe(2)
+  expect(events[0].historyCandidate?.events.map((e) => e.payload)).toEqual(
+    events.map((e) => e.payload)
+  )
 })

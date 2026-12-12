@@ -1,3 +1,4 @@
+import type { DirectFieldChange } from './types/render-strategy.js'
 import { SpatialQueries } from './queries/spatial-query.js'
 import type {
   SpatialVector,
@@ -752,6 +753,37 @@ class Render {
     }))
     this.viewport.projectHierarchy(parentId, childIds)
     this.requestRender()
+  }
+
+  updateElementFields(
+    elementId: string,
+    changes: readonly DirectFieldChange[],
+    update: (
+      graphic: RenderGraphics,
+      changes: readonly DirectFieldChange[]
+    ) => void
+  ): boolean {
+    const graphic = this.viewport.getElementById(elementId)
+
+    if (!(graphic instanceof RenderGraphics)) {
+      return false
+    }
+
+    if (hasCanvasPipelineEvidenceSubscribers(this)) {
+      for (const { key, before, after } of changes) {
+        this.publishElementEvidence('update', elementId, () => ({
+          key,
+          before,
+          after,
+          data: undefined
+        }))
+      }
+    }
+
+    update(graphic, changes)
+    this.requestRender()
+
+    return true
   }
 
   updateElement(

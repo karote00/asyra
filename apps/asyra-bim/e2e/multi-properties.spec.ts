@@ -109,7 +109,7 @@ test('a shared property edit publishes one batch and rejects invalid input befor
   expect(result).toEqual({
     notifications: 1,
     batchCalls: 1,
-    payloadFields: [['position'], ['position'], ['position']],
+    payloadFields: Array.from({ length: 3 }, () => ['x', 'y', 'z']),
     invalidCalls: 0,
     rejected: true,
     invalidPublications: 0

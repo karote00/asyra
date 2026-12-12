@@ -73,7 +73,11 @@ test('compares public property routing while preserving full BIM gesture cancell
 
           return core.updateElementPropertyTargets(
             updates.map(({ elementId, values }) => {
-              if (Object.keys(values).some((key) => key !== 'position')) {
+              if (
+                Object.keys(values).some(
+                  (key) => !['x', 'y', 'z'].includes(key)
+                )
+              ) {
                 throw new Error('This comparison admits position intent only')
               }
 
@@ -143,7 +147,7 @@ test('compares public property routing while preserving full BIM gesture cancell
     core.updateElementProperties = (updates, options) => {
       const invalid = updates.map((update, index) =>
         index === updates.length - 1
-          ? { ...update, values: { position: [Infinity, 0, 0] } }
+          ? { ...update, values: { x: Infinity } }
           : update
       )
 

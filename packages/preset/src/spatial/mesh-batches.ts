@@ -17,6 +17,7 @@ interface Batch {
   slots: Map<object, number>
   handles: Map<number, object>
   free: number[]
+  pendingSlots: number[]
   capacity: number
   extent: number
   bounds: SlotBounds
@@ -59,6 +60,8 @@ export class MeshBatches {
   private readonly bounds = new THREE.Box3()
 
   private readonly linear = new THREE.Matrix4()
+
+  private readonly offset = new THREE.Vector3()
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -143,6 +146,7 @@ export class MeshBatches {
           slots: new Map(),
           handles: new Map(),
           free: [],
+          pendingSlots: [],
           capacity: 1,
           extent: 0,
           bounds: new SlotBounds()
@@ -180,21 +184,34 @@ export class MeshBatches {
   }
 
   /** Pose changes do not re-admit unchanged geometry or appearance. */
-  updatePlacement(handle: object, matrix: THREE.Matrix4, shown: boolean): void {
+  updatePlacement(
+    handle: object,
+    matrix: THREE.Matrix4,
+    shown: boolean,
+    translated = false
+  ): void {
     const placement = this.placements.get(handle)
 
     if (placement) {
-      this.writePlacement(placement, matrix, shown)
+      this.writePlacement(placement, matrix, shown, translated)
     }
   }
 
   private writePlacement(
     placement: Placement,
     matrix: THREE.Matrix4,
-    shown: boolean
+    shown: boolean,
+    translated = false
   ): void {
+    const elements = matrix.elements
+    const previous = placement.matrix.elements
     const changed =
-      placement.shown !== shown || !placement.matrix.equals(matrix)
+      placement.shown !== shown ||
+      (translated
+        ? elements[12] !== previous[12] ||
+          elements[13] !== previous[13] ||
+          elements[14] !== previous[14]
+        : !placement.matrix.equals(matrix))
 
     if (!changed) {
       return
@@ -206,20 +223,18 @@ export class MeshBatches {
       throw new Error('Missing batch geometry bounds')
     }
 
-    const elements = matrix.elements
-    const previous = placement.matrix.elements
-
     if (
       !placement.linearBounds ||
-      elements[0] !== previous[0] ||
-      elements[1] !== previous[1] ||
-      elements[2] !== previous[2] ||
-      elements[4] !== previous[4] ||
-      elements[5] !== previous[5] ||
-      elements[6] !== previous[6] ||
-      elements[8] !== previous[8] ||
-      elements[9] !== previous[9] ||
-      elements[10] !== previous[10]
+      (!translated &&
+        (elements[0] !== previous[0] ||
+          elements[1] !== previous[1] ||
+          elements[2] !== previous[2] ||
+          elements[4] !== previous[4] ||
+          elements[5] !== previous[5] ||
+          elements[6] !== previous[6] ||
+          elements[8] !== previous[8] ||
+          elements[9] !== previous[9] ||
+          elements[10] !== previous[10]))
     ) {
       this.linear.copy(matrix).setPosition(0, 0, 0)
       placement.linearBounds ??= new THREE.Box3()
@@ -228,19 +243,19 @@ export class MeshBatches {
         .applyMatrix4(this.linear)
     }
 
-    placement.matrix.copy(matrix)
+    if (translated) {
+      placement.matrix.setPosition(elements[12], elements[13], elements[14])
+    } else {
+      placement.matrix.copy(matrix)
+    }
+
     placement.shown = shown
 
     batch.mesh.setMatrixAt(slot, shown ? matrix : this.zero)
-    batch.mesh.instanceMatrix.addUpdateRange(slot * 16, 16)
-    batch.mesh.instanceMatrix.needsUpdate = true
-    this.bounds.copy(placement.linearBounds)
-    this.bounds.min.x += elements[12]
-    this.bounds.min.y += elements[13]
-    this.bounds.min.z += elements[14]
-    this.bounds.max.x += elements[12]
-    this.bounds.max.y += elements[13]
-    this.bounds.max.z += elements[14]
+    batch.pendingSlots.push(slot)
+    this.bounds
+      .copy(placement.linearBounds)
+      .translate(this.offset.setFromMatrixPosition(matrix))
     batch.bounds.set(slot, shown ? this.bounds : this.empty)
     this.dirty.add(batch)
   }
@@ -248,27 +263,37 @@ export class MeshBatches {
   /** Finish only derived native work; accepted element changes are not coalesced. */
   flush() {
     for (const batch of this.dirty) {
-      const ranges = batch.mesh.instanceMatrix.updateRanges
+      const slots = batch.pendingSlots
+      const attribute = batch.mesh.instanceMatrix
 
-      ranges.sort((a, b) => a.start - b.start)
-      let last = 0
-
-      for (let index = 1; index < ranges.length; index++) {
-        const previous = ranges[last],
-          next = ranges[index]
-
-        if (next.start <= previous.start + previous.count) {
-          previous.count = Math.max(
-            previous.count,
-            next.start + next.count - previous.start
-          )
-        } else {
-          ranges[++last] = next
+      // Queries can flush native transforms before the preceding ranges have
+      // been consumed. Merge those with the new edits through the public API.
+      for (const { start, count } of attribute.updateRanges) {
+        for (let i = start; i < start + count; i += 16) {
+          slots.push(i / 16)
         }
       }
 
-      if (ranges.length) {
-        ranges.length = last + 1
+      attribute.clearUpdateRanges()
+      slots.sort((a, b) => a - b)
+      let start = slots[0],
+        end = start
+
+      for (let i = 1; i < slots.length; i++) {
+        const slot = slots[i]
+
+        if (slot > end + 1) {
+          attribute.addUpdateRange(start * 16, (end - start + 1) * 16)
+          start = slot
+        }
+
+        end = slot
+      }
+
+      if (slots.length) {
+        attribute.addUpdateRange(start * 16, (end - start + 1) * 16)
+        attribute.needsUpdate = true
+        slots.length = 0
       }
 
       this.refreshBounds(batch)
@@ -301,7 +326,7 @@ export class MeshBatches {
     next.frustumCulled = !batch.host
     next.castShadow = old.castShadow
     next.receiveShadow = old.receiveShadow
-    next.instanceMatrix.array.set(old.instanceMatrix.array)
+    next.instanceMatrix.copyArray(old.instanceMatrix.array)
     old.removeFromParent()
     old.dispose()
     batch.mesh = next
@@ -335,8 +360,7 @@ export class MeshBatches {
 
     batch.free.push(slot)
     batch.mesh.setMatrixAt(slot, this.zero)
-    batch.mesh.instanceMatrix.addUpdateRange(slot * 16, 16)
-    batch.mesh.instanceMatrix.needsUpdate = true
+    batch.pendingSlots.push(slot)
     batch.bounds.set(slot, this.empty)
     this.dirty.add(batch)
   }

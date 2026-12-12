@@ -1,5 +1,8 @@
 import {
   SpatialFields,
+  SpatialCoordinateKeys,
+  SpatialCoordinateUpdate,
+  type SpatialCoordinate,
   SpatialFieldKeys,
   spatialFieldProperties,
   type SpatialField
@@ -42,17 +45,52 @@ export const SPATIAL_MESH_COMPONENT_DEFINITION: ComponentDefinition = {
   )
 }
 
-const meshes = new WeakMap<object, RenderMesh>()
+const meshes = new WeakMap<
+  object,
+  { mesh: RenderMesh; scalarCoordinates: boolean }
+>()
+
+/** Forward one computed coordinate. RenderMesh retains the scalar for reattachment. */
+export function updateSpatialCoordinate(
+  graphic: RenderGraphics,
+  key: SpatialCoordinate,
+  value: number
+) {
+  const state = meshes.get(graphic)
+
+  if (!state?.scalarCoordinates || !Number.isFinite(value)) {
+    throw new Error('Expected an initialized mesh and a finite coordinate')
+  }
+
+  state.mesh.update({ [SpatialCoordinateKeys[key]]: value })
+}
+
+export function updateSpatialCoordinates(
+  graphic: RenderGraphics,
+  changes: readonly { key: string; after: unknown }[]
+) {
+  const state = meshes.get(graphic)
+
+  if (!state?.scalarCoordinates) {
+    throw new Error('Expected an initialized coordinate mesh')
+  }
+
+  state.mesh.update(new SpatialCoordinateUpdate(changes))
+}
 
 /** A retained mesh accepts only the supplied fields; no descriptor snapshot is assembled. */
 export function updateSpatialMesh(
   graphic: RenderGraphics,
   changes: Partial<SpatialMesh>
 ): void {
-  const mesh = meshes.get(graphic)
+  const state = meshes.get(graphic)
 
-  if (!mesh) {
+  if (!state) {
     throw new Error('Spatial mesh must be initialized before field updates')
+  }
+
+  if (state.scalarCoordinates && 'position' in changes) {
+    throw new Error('Expected independent mesh coordinates')
   }
 
   const properties: Record<string, unknown> = {}
@@ -70,7 +108,7 @@ export function updateSpatialMesh(
   }
 
   if (supplied) {
-    mesh.update(properties)
+    state.mesh.update(properties)
   }
 }
 
@@ -81,6 +119,7 @@ export const presentSpatialMesh = (
     descriptor: SpatialMesh
     visible: boolean
     changedFields?: readonly SpatialField[]
+    scalarCoordinates?: boolean
   }
 ) => {
   const accepted = readSpatialDescriptor(data.descriptor)
@@ -89,23 +128,58 @@ export const presentSpatialMesh = (
     throw new Error('Invalid spatial mesh model')
   }
 
+  const properties = (fields: readonly SpatialField[] = SpatialFields) => {
+    if (!data.scalarCoordinates || !fields.includes('position')) {
+      return spatialFieldProperties(accepted, fields)
+    }
+
+    const [x, y, z] = accepted.position
+
+    return {
+      ...spatialFieldProperties(
+        accepted,
+        fields.filter((field) => field !== 'position')
+      ),
+      [SpatialCoordinateKeys.x]: x,
+      [SpatialCoordinateKeys.y]: y,
+      [SpatialCoordinateKeys.z]: z
+    }
+  }
+
   const state = meshes.get(graphic)
 
   if (!state) {
-    const mesh = new RenderMesh(spatialFieldProperties(accepted))
+    const mesh = new RenderMesh(properties())
 
     mesh.projectionIdentity = { visualId: data.id, elementId: data.id }
     graphic.addChild(mesh)
-    meshes.set(graphic, mesh)
+    meshes.set(graphic, {
+      mesh,
+      scalarCoordinates: data.scalarCoordinates === true
+    })
   } else {
-    const before = state.getEngineProperties()
+    if (state.scalarCoordinates !== (data.scalarCoordinates === true)) {
+      throw new Error(
+        'Mesh coordinate representation cannot change during presentation'
+      )
+    }
+
+    const before = state.mesh.getEngineProperties()
     const after = accepted as unknown as Record<string, unknown>
-    const fields = (data.changedFields ?? SpatialFields).filter(
-      (field) => before[SpatialFieldKeys[field]] !== after[field]
-    )
+    const fields = (data.changedFields ?? SpatialFields).filter((field) => {
+      if (field === 'position' && data.scalarCoordinates) {
+        return (
+          before[SpatialCoordinateKeys.x] !== accepted.position[0] ||
+          before[SpatialCoordinateKeys.y] !== accepted.position[1] ||
+          before[SpatialCoordinateKeys.z] !== accepted.position[2]
+        )
+      }
+
+      return before[SpatialFieldKeys[field]] !== after[field]
+    })
 
     if (fields.length) {
-      state.update(spatialFieldProperties(accepted, fields))
+      state.mesh.update(properties(fields))
     }
   }
 

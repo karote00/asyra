@@ -133,9 +133,10 @@ export interface SpatialEngineOptions extends SpatialPresentationOptions {
 }
 
 interface ObjectRecord {
+  coordinates?: [number, number, number]
   handle: RenderEngineObjectHandle
   type: 'container' | 'graphics' | 'mesh'
-  properties: RenderEngineObjectProperties
+  properties: Record<string, unknown>
   spatial?: SpatialDescriptor
   visual: THREE.Group
   content: THREE.Object3D | null
@@ -300,7 +301,10 @@ export class ThreeEngine implements RenderEngine {
 
   private readonly scene = new THREE.Scene()
 
-  private readonly batchUpdates = new Map<ObjectRecord, boolean>()
+  private readonly batchUpdates = new Map<
+    ObjectRecord,
+    'admit' | 'pose' | 'translation'
+  >()
 
   private readonly batches: MeshBatches | undefined
 
@@ -869,14 +873,37 @@ export class ThreeEngine implements RenderEngine {
     patch: RenderEngineObjectProperties
   ): void {
     const pose = !this.options.readDescriptor
-      ? applyMeshPose(record.spatial, record.visual, patch)
+      ? applyMeshPose(record, patch)
       : undefined
 
     if (pose) {
-      Object.assign(record.properties, patch)
       if (pose !== 'unchanged') {
         if (pose === 'translated') {
-          record.visual.matrix.setPosition(record.visual.position)
+          const { visual, content } = record
+
+          visual.matrix.setPosition(visual.position)
+          // Admitted detached slots have no parent transform. Their one native
+          // mesh is identity-local, so both world translations equal the pose.
+          if (
+            this.batches &&
+            !visual.parent &&
+            content instanceof THREE.Mesh &&
+            visual.children.length === 1 &&
+            content.children.length === 0 &&
+            !this.matrixUpdates.has(visual) &&
+            this.batches.has(record.handle)
+          ) {
+            visual.matrixWorld.setPosition(visual.position)
+            content.matrixWorld.setPosition(visual.position)
+            visual.matrixWorldNeedsUpdate =
+              content.matrixWorldNeedsUpdate = false
+            if (!this.batchUpdates.has(record)) {
+              this.batchUpdates.set(record, 'translation')
+            }
+
+            return
+          }
+
           record.visual.matrixWorldNeedsUpdate = true
           if (!this.matrixUpdates.has(record.visual)) {
             this.translationUpdates.add(record.visual)
@@ -887,7 +914,7 @@ export class ThreeEngine implements RenderEngine {
         }
 
         if (this.batches && !this.batchUpdates.has(record)) {
-          this.batchUpdates.set(record, false)
+          this.batchUpdates.set(record, 'pose')
         }
       }
 
@@ -917,7 +944,7 @@ export class ThreeEngine implements RenderEngine {
 
         Object.assign(record.spatial, appearance.values)
         if (appearance.materialChanged && this.batches) {
-          this.batchUpdates.set(record, true)
+          this.batchUpdates.set(record, 'admit')
         }
       }
 
@@ -1236,7 +1263,7 @@ export class ThreeEngine implements RenderEngine {
       spatial?.kind === 'mesh' &&
       (spatial !== previous || transformChanged || content)
     ) {
-      this.batchUpdates.set(record, true)
+      this.batchUpdates.set(record, 'admit')
     }
   }
 
@@ -1504,7 +1531,7 @@ export class ThreeEngine implements RenderEngine {
         ordered.set(parent, children)
         record.visual.visible = shown
         if (this.batches && record.spatial?.kind === 'mesh') {
-          this.batchUpdates.set(record, true)
+          this.batchUpdates.set(record, 'admit')
         }
 
         if (record.spatial?.kind === 'camera') {
@@ -1547,7 +1574,7 @@ export class ThreeEngine implements RenderEngine {
       if (this.batches) {
         for (const record of this.objects.values()) {
           if (record.spatial?.kind === 'mesh' && !attached.has(record.visual)) {
-            this.batchUpdates.set(record, true)
+            this.batchUpdates.set(record, 'admit')
           }
         }
       }
@@ -1582,7 +1609,7 @@ export class ThreeEngine implements RenderEngine {
           record.properties.visible !== false &&
           record.properties.renderable !== false
         if (this.batches && record.spatial?.kind === 'mesh') {
-          this.batchUpdates.set(record, true)
+          this.batchUpdates.set(record, 'admit')
         }
 
         if (record.spatial?.kind === 'camera') {
@@ -1651,7 +1678,7 @@ export class ThreeEngine implements RenderEngine {
       }
     }
 
-    this.translationUpdates.clear()
+    const translationsOnly = this.matrixUpdates.size === 0
 
     for (const object of this.matrixUpdates) {
       let ancestor = object.parent
@@ -1676,7 +1703,7 @@ export class ThreeEngine implements RenderEngine {
 
     this.matrixUpdates.clear()
     if (this.batches) {
-      for (const [record, requiresAdmission] of this.batchUpdates) {
+      for (const [record, update] of this.batchUpdates) {
         if (
           record.spatial?.kind === 'mesh' &&
           record.content instanceof THREE.Mesh
@@ -1684,7 +1711,7 @@ export class ThreeEngine implements RenderEngine {
           const shown =
             record.visual.visible && this.attachedRecords.has(record)
 
-          if (requiresAdmission) {
+          if (update === 'admit') {
             this.batches.set(
               record.handle,
               record.spatial,
@@ -1707,7 +1734,10 @@ export class ThreeEngine implements RenderEngine {
             this.batches.updatePlacement(
               record.handle,
               record.visual.matrixWorld,
-              shown
+              shown,
+              translationsOnly &&
+                (update === 'translation' ||
+                  this.translationUpdates.has(record.visual))
             )
           }
         }
@@ -1716,6 +1746,8 @@ export class ThreeEngine implements RenderEngine {
       this.batchUpdates.clear()
       this.batches.flush()
     }
+
+    this.translationUpdates.clear()
   }
 
   private pickScreen(

@@ -1,6 +1,9 @@
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { expect as baseExpect, test } from './render-test.js'
+import { createDragInput } from './drag-input.js'
+import { captureAreaStart, verifyAreaHistory } from './drag-history.js'
+import { deliveryDragCases, observeDragDelivery } from './drag-delivery.js'
 import { trackNativeWork } from './native-work.js'
 import {
   dragMainThreadWork,
@@ -23,14 +26,19 @@ for (const scenario of [
   { selectedCount: 'area', recorded: true },
   { selectedCount: 1, recorded: true },
   { selectedCount: 211, recorded: true },
+  ...deliveryDragCases,
   ...(process.env.MODEL_DRAG_PANELS === '1' ? panelDragCases : [])
 ] as const) {
   const { selectedCount, recorded } = scenario
   const panels = 'panels' in scenario ? scenario.panels : undefined
   const label =
     recorded && selectedCount !== 'area' ? 'recorded perspective ' : ''
-  const title = panels
-    ? `panel diagnostic - ${panels} - recorded Taipei area drag`
+  const delivery = 'delivery' in scenario ? scenario.delivery : undefined
+  const diagnostic =
+    (delivery && `delivery diagnostic - ${delivery}`) ||
+    (panels && `panel diagnostic - ${panels}`)
+  const title = diagnostic
+    ? `${diagnostic} - recorded Taipei area drag`
     : `${label}${selectedCount} selected Taipei members follow pointer transport at 60 Hz with affected-only work`
 
   test(title, async ({ page }, info) => {
@@ -118,16 +126,13 @@ for (const scenario of [
 
           return { ...point, ids }
         }, selectedCount)
-    const initialPositions =
+    const areaStart =
       selectedCount === 'area'
-        ? await page.evaluate(
-            (ids) =>
-              ids.map(
-                (id) => window.modelStudio.model.rows.get(id)?.member.position
-              ),
-            point.ids
-          )
-        : []
+        ? await captureAreaStart(page, point.ids)
+        : undefined
+    const probe = delivery
+      ? await observeDragDelivery(page, delivery)
+      : undefined
     const trace = await page.context().newCDPSession(page)
     const profile = process.env.MODEL_DRAG_STAGES === '1'
     const owners = process.env.MODEL_DRAG_STAGES === 'owners'
@@ -153,10 +158,12 @@ for (const scenario of [
         (panels ? ',devtools.timeline' : ''),
       transferMode: 'ReturnAsStream'
     })
+    const driver = await createDragInput(page, point)
+
     await page.mouse.move(point.x, point.y)
     await page.mouse.down()
     const result = await page.evaluate(
-      async ({ point, profile, owners, utilsUrl, ownersUrl }) => {
+      async ({ driver, point, profile, owners, utilsUrl, ownersUrl }) => {
         const r = window.modelStudio
         const host = document.querySelector<HTMLElement>('#viewport')
 
@@ -303,26 +310,7 @@ for (const scenario of [
             timeline.push({ name: 'input', at: performance.now(), input })
           }
 
-          // Browsers emit precise PointerEvent metadata before compatibility mouse input.
-          inputCanvas.dispatchEvent(
-            new PointerEvent('pointermove', {
-              pointerId: 1,
-              pointerType: 'mouse',
-              isPrimary: true,
-              bubbles: true,
-              buttons: 1,
-              clientX: point.x + 6 + i * 0.2,
-              clientY: point.y + 3 + i * 0.1
-            })
-          )
-          inputCanvas.dispatchEvent(
-            new MouseEvent('mousemove', {
-              bubbles: true,
-              buttons: 1,
-              clientX: point.x + 6 + i * 0.2,
-              clientY: point.y + 3 + i * 0.1
-            })
-          )
+          driver.move(i)
         }
 
         const beginning = performance.now()
@@ -332,13 +320,9 @@ for (const scenario of [
           first()
         })
 
-        for (let i = 0; i < 8; i++) {
-          move(i)
-          await new Promise(requestAnimationFrame)
-        }
-
-        await new Promise(requestAnimationFrame)
+        await driver.warmup(move)
         const renderUpdates = window.renderCounters.elementUpdates,
+          fieldUpdates = window.renderCounters.fieldUpdates,
           builds = r.model.preparation.builds
         const before = point.ids.map((id) => row(id).member.position)
         const shapes = point.ids.map((id) => row(id).shape)
@@ -362,41 +346,9 @@ for (const scenario of [
           submissions: window.nativeRenderWork.submissions,
           ranges: window.nativeRenderWork.matrices.length
         }
-        const slots: number[] = []
-        const tasks = new MessageChannel()
-
-        const nextInputTask = () =>
-          new Promise<void>((resolve) => {
-            tasks.port1.onmessage = () => resolve()
-            tasks.port2.postMessage(null)
-          })
 
         try {
-          for (let i = 0; i < 121; i++) {
-            await new Promise<void>((resolve) =>
-              requestAnimationFrame((time) => {
-                slots.push(time)
-                if (i === 0) {
-                  performance.mark('multi-drag-start')
-                }
-
-                if (i === 120) {
-                  performance.mark('multi-drag-end')
-                }
-
-                resolve()
-              })
-            )
-            if (i < 120) {
-              // DOM input is a task, not an earlier callback in Render's own RAF
-              // batch. Otherwise even the one-member control coalesces every pair.
-              await nextInputTask()
-              move(i + 8)
-            }
-          }
-
-          await new Promise(requestAnimationFrame)
-          await new Promise(requestAnimationFrame)
+          const span = await driver.measure(move)
           const canvas = host.querySelector('canvas')
 
           if (!canvas) {
@@ -406,8 +358,9 @@ for (const scenario of [
           return {
             firstMovementFrame,
             completed,
-            span: slots[120] - slots[0],
+            span,
             renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
+            fieldUpdates: window.renderCounters.fieldUpdates - fieldUpdates,
             builds: r.model.preparation.builds - builds,
             captures,
             native: {
@@ -440,11 +393,10 @@ for (const scenario of [
           stop()
           restore.forEach((release) => release())
           r.core.save = save
-          tasks.port1.close()
-          tasks.port2.close()
         }
       },
       {
+        driver,
         point,
         profile,
         owners,
@@ -452,6 +404,8 @@ for (const scenario of [
         ownersUrl: '/@fs' + resolve('e2e/drag-owner-phases.ts')
       }
     )
+
+    await driver.dispose()
     const completed = new Promise<{ stream?: string }>((resolve) =>
       trace.once('Tracing.tracingComplete', resolve)
     )
@@ -518,69 +472,20 @@ for (const scenario of [
       )
     )
     await writeFile(info.outputPath('trace.json'), contents)
-    await page.mouse.move(point.x + 6 + 127 * 0.2, point.y + 3 + 127 * 0.1)
+    const endPoint = { x: point.x + 6 + 127 * 0.2, y: point.y + 3 + 127 * 0.1 }
+
+    await page.mouse.move(endPoint.x, endPoint.y)
     await page.mouse.up()
-    if (selectedCount === 'area') {
+    if (areaStart) {
       await writeFile(
         info.outputPath('selection.json'),
         JSON.stringify(point, null, 2)
       )
       await page.screenshot({ path: info.outputPath('moved.png') })
-      const history = await page.evaluate(
-        async ({ ids, initialPositions, origin }) => {
-          const r = window.modelStudio
-
-          const positions = () =>
-            ids.map((id) => r.model.rows.get(id)?.member.position)
-
-          const moved = positions()
-
-          await r.actions.undo()
-          const undone = positions()
-
-          await r.actions.redo()
-          const redo = JSON.stringify(positions()) === JSON.stringify(moved)
-
-          const hit = r.core.pickSpatialAtClientPoint(origin)
-
-          if (
-            hit?.kind !== 'spatial' ||
-            !hit.hit.elementId ||
-            !ids.includes(hit.hit.elementId) ||
-            !(await r.actions.beginGesture(origin, hit.hit.elementId))
-          ) {
-            throw new Error('Full-selection cancellation session did not start')
-          }
-
-          await r.actions.updateGesture({ x: origin.x + 9, y: origin.y - 6 })
-          const changed = positions().every(
-            (position, index) =>
-              JSON.stringify(position) !== JSON.stringify(moved[index])
-          )
-
-          await r.actions.finishGesture(false)
-
-          return {
-            undo: JSON.stringify(undone) === JSON.stringify(initialPositions),
-            redo,
-            cancel:
-              changed && JSON.stringify(positions()) === JSON.stringify(moved)
-          }
-        },
-        {
-          ids: point.ids,
-          initialPositions,
-          origin: { x: point.x + 6 + 127 * 0.2, y: point.y + 3 + 127 * 0.1 }
-        }
-      )
-
-      await writeFile(info.outputPath('history.json'), JSON.stringify(history))
-      expect(history).toEqual({ undo: true, redo: true, cancel: true })
-      expect(result.count).toBe(4512)
-    } else {
-      expect(result.count).toBe(selectedCount)
+      await verifyAreaHistory(page, info, areaStart, endPoint, probe)
     }
 
+    expect(result.count).toBe(selectedCount === 'area' ? 4512 : selectedCount)
     expect(result.members).toBe(9125)
     expect([result.width, result.height]).toEqual(
       recorded ? [2400, 1594] : [1824, 1750]
@@ -589,7 +494,8 @@ for (const scenario of [
     expect(result.builds).toBe(0)
     expect(result.captures).toBe(0)
     expect(result.renderUpdates).toBe(120 * result.count)
-    if (panels) {
+    expect(result.fieldUpdates).toBe(120 * result.count * (recorded ? 3 : 2))
+    if (panels || delivery) {
       expect(result.completed).toBe(120)
       expect(presentation.frames).toBeGreaterThan(0)
     } else if (!profile && !owners) {

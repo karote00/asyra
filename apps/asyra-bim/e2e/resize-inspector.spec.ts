@@ -40,7 +40,7 @@ test('effective extents edit the same canonical resized solid and survive histor
         return {
           values: r.core.getUIProperty('model.inspector-extents'),
           layout: r.core.getUIProperty('model.inspector-layout'),
-          computed: r.core.getElementComputedData(id, ['scale', 'position']),
+          computed: r.core.getElementComputedData(id, ['scale', 'x', 'y', 'z']),
           modelScale: row.member.scale,
           extent: r.model.readObjectExtents(id, row.member)
         }

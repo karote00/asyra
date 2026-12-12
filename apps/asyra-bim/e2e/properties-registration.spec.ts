@@ -30,14 +30,13 @@ test('mounted position controls declare their computation and dependencies to UI
     body: JSON.stringify(definitions),
     contentType: 'application/json'
   })
-  expect(
-    definitions.filter(
-      (definition) =>
-        definition.aggregate &&
-        definition.compute &&
-        definition.trigger?.key === 'position'
-    ).length
-  ).toBeGreaterThan(0)
+  for (const [index, axis] of ['x', 'y', 'z'].entries()) {
+    expect(
+      definitions.find(
+        (definition) => definition.key === 'model.inspector.position-' + index
+      )
+    ).toMatchObject({ aggregate: true, compute: true, trigger: { key: axis } })
+  }
 })
 
 test('tree and selection use the canonical UI Context projections', async ({

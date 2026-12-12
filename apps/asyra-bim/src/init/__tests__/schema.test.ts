@@ -10,7 +10,7 @@ import { defaultMember, memberPropertyFields } from '../../domain/member.js'
 describe('member property schema', () => {
   it('validates a position without freezing a duplicate admission result', () => {
     const freeze = vi.spyOn(Object, 'freeze')
-    const valid = memberPropertySchemas.position.fields[0].validate?.([1, 2, 3])
+    const valid = memberPropertySchemas.position.fields[0].validate?.(1)
     const calls = freeze.mock.calls.length
 
     freeze.mockRestore()
@@ -30,7 +30,9 @@ describe('member property schema', () => {
 
     registerMemberSchema(core)
     expect(properties.map(({ valueKeys }) => valueKeys).sort()).toEqual(
-      memberPropertyFields.map((field) => [field]).sort()
+      memberPropertyFields
+        .map((field) => (field === 'position' ? ['x', 'y', 'z'] : [field]))
+        .sort()
     )
     expect(new Set(properties.map(({ type }) => type)).size).toBe(
       memberPropertyFields.length
@@ -39,7 +41,9 @@ describe('member property schema', () => {
 
     expect(member?.properties).toHaveLength(memberPropertyFields.length)
     for (const relation of member?.properties ?? []) {
-      expect(relation.alias).toHaveLength(1)
+      expect(relation.alias).toHaveLength(
+        relation.name === 'memberPosition' ? 3 : 1
+      )
       expect(relation.schema?.fields.map(({ key }) => key)).toEqual(
         relation.alias
       )
@@ -51,7 +55,9 @@ describe('member property schema', () => {
     )
 
     expect(fields.map((field) => field.key).sort()).toEqual(
-      [...memberPropertyFields].sort()
+      memberPropertyFields
+        .flatMap((key) => (key === 'position' ? ['x', 'y', 'z'] : [key]))
+        .sort()
     )
     expect(
       memberPropertySchemas.geometry.fields.some(
@@ -59,7 +65,7 @@ describe('member property schema', () => {
       )
     ).toBe(false)
     expect(memberPropertySchemas.position.fields.map(({ key }) => key)).toEqual(
-      ['position']
+      ['x', 'y', 'z']
     )
     for (const field of fields) {
       expect(field.validate?.(field.defaultValue)).toBe(true)
@@ -67,13 +73,16 @@ describe('member property schema', () => {
       expect(field.validate?.(defaultMember)).toBe(false)
     }
 
-    const position = memberPropertySchemas.position.fields.find(
-      (field) => field.key === 'position'
-    )
+    for (const field of memberPropertySchemas.position.fields) {
+      expect(field.kind).toBe('number')
+      for (const invalid of [NaN, Infinity, -10001, 10001, [1, 2, 3], '10']) {
+        expect(field.validate?.(invalid)).toBe(false)
+      }
 
-    expect(position?.validate?.([0, Infinity, 0])).toBe(false)
-    expect(position?.validate?.(Array(3))).toBe(false)
-    expect(position?.validate?.([0, 0])).toBe(false)
+      expect(field.validate?.(-10000)).toBe(true)
+      expect(field.validate?.(10000)).toBe(true)
+    }
+
     expect(
       memberPropertySchemas.geometry.fields
         .find((field) => field.key === 'geometry')
