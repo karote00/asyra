@@ -82,9 +82,25 @@ are available. `HYBRID` remains unavailable and fails before mutation. `2D`
 registers the Pixi provider; `3D` registers the deferred spatial provider;
 `CUSTOM` registers no provider. Official profiles reject an existing provider.
 
-For `3D`, pass explicit `defaults: []` or `[PresetDefaults.INPUT]`. Omitted
-defaults still resolve to all eight and reject with `INVALID_OPTIONS`; unsupported
-selected/applied defaults are identified before mutation, never filtered.
+For `3D`, select explicit defaults from `INPUT`, `SELECTION`, and `UI_CONTEXT`,
+or use `defaults: []`. UI Context expands its existing Selection dependency.
+The same default installers own events, channels, System Context, Selection and
+UI definitions. The spatial profile omits the 2D selection overlay and installs
+the canonical scene-to-render projection in the same prerequisite lifetime.
+Its UI installer binds existing computed references and hierarchy IDs to UI
+Context's incremental projection. Preset forwards applied detail; UI Context owns
+selected input lifetime and field dependencies. Neither the App nor Preset
+rebuilds a selected-record array during movement. 2D delivery and group layout
+behavior are unchanged. Scene Tree already projects applied properties in this
+flow, so 3D does not install a duplicate canonical PROPS observer.
+The 3D applied-event adapter retains canonical detail envelopes and their order;
+only public event shapes missing the scene-change envelope require adaptation.
+Element-list projection admits only metadata/hierarchy dependencies, so position,
+rotation and geometry updates do not read list rows. Selected inspector consumers
+still receive those original changes through UI Context's dependencies.
+Apps register product computations, not selection mirrors or recompute queues.
+Omitted defaults still resolve to all eight and reject with `INVALID_OPTIONS`;
+unsupported selected/applied defaults are identified before mutation, never filtered.
 Optional `spatial: { lighting?, softwareShadowFallback?, batchMeshes? }` settings are 3D-only,
 validated and detached before installation. `SpatialLighting` and
 `SpatialPresentationOptions` are neutral types. Apps retain light values, Camera
@@ -343,7 +359,7 @@ explicitGroupElementIds)` receives the caller-resolved official Group target
 - failed apply leaves no stale registration, property, event, selection,
   channel, observer, subscription, layer, or provider;
 - the root entry and 2D composition do not import the optional spatial runtime;
-  reserved 3D/Hybrid profiles remain unavailable.
+  the spatial SDK is deferred until 3D engine initialization; HYBRID remains unavailable.
 
 ## Pure Group bounds entrypoint
 
@@ -363,7 +379,8 @@ This helper does not apply transactions, normalize hierarchy or register compone
 
 `registerSpatialSceneProjection(core)` from `@asyra/preset/spatial` installs
 the existing canonical Render Scene Tree observer without installing drawing
-tools. Call it during open composition with the 3D profile. The ordinary Scene
+tools. Call it during open composition when not using the 3D UI_CONTEXT
+composition, which already installs this projection. Never install it twice. The ordinary Scene
 Tree applied-event owner projects property changes once; this installer does not
 add a second PROPS projection. Core runtime cleanup owns channel/subscription
 teardown. Apps register their component render strategies and use
@@ -371,16 +388,32 @@ teardown. Apps register their component render strategies and use
 the retained mesh. They do not maintain a separate main-model render layer.
 
 `registerSpatialMesh` is an optional ordinary component registration. Its
-property owns `descriptor`; `visible` remains canonical Scene Tree metadata.
-Its strategy handles descriptor detail through the registered direct-property
-hook. Apps with field-level schemas can translate position, Fill or geometry
-changes independently through the same hook.
+independent property owners expose position, rotation, scale, geometry,
+appearance and selectability; `visible` remains canonical Scene Tree metadata.
+Both generic and domain strategies forward only changed fields through the
+registered direct-property hook.
 
 Spatial data types and `RenderEngineCapabilities.SPATIAL` belong to
 `@asyra/render-engine`. `@asyra/preset/spatial-contract` exposes detached,
 immutable descriptor/shape/instance/surface admission and shape equality without
 loading Core, Render, DOM or Three.js. The `spatialV0` property identity is
 unchanged. Only owner-issued receipts bypass repeat numeric scans.
+
+Ordinary retained updates use `updateSpatialDescriptor(previous, fields)`, also
+used by the 3D engine's existing `spatialV0.<field>` input. The shared field
+validator checks supplied values and their semantic dependencies before applying
+anything. Unchanged geometry, instances and material values are not readmitted.
+Pose vectors retain the handed-off value; no clone or freeze is needed for an
+ordinary update. Equal values retain the previous descriptor. A kind transition
+requires complete admission for the new kind. Camera direction/up and near/far,
+texture UVs and distant-instance dependencies remain validated together.
+The validator owns a static field-to-rule index. Sparse updates dispatch only
+matching rules and their declared dependencies, once per rule; they do not scan
+every mesh or camera field. Full admission still runs the complete rule set.
+Native pose and placement-bound detail use the same individual position,
+rotation and scale assertions directly. They do not reconstruct a descriptor
+record or temporary field/rule Sets merely to validate those independent fields;
+all supplied values pass before retained state changes.
 
 `@asyra/preset/spatial-engine` exposes `ThreeEngine`, `createSpatialRenderEngine`,
 its explicit platform/options seam, graphics helpers and texture resource store.
@@ -396,13 +429,24 @@ admits ordered visual records, coalesces model/camera submissions, retains mesh
 identity and skips unchanged descriptors. Explicit visual/entity identity is
 independent of display labels. Camera-only submissions never rewrite meshes.
 `SpatialBoundsOwner` retains local shape extrema only for admitted immutable
-shape receipts within its lifetime. It transforms eight local-bound corners per
-instance and mesh pose on every query; empty input returns `null`. These are
-conservative presentation AABBs, not collision geometry. Disposal clears retained
+shape receipts within its lifetime. It composes the current mesh and instance
+affine transforms, then evaluates center and absolute-matrix extents once per
+placement; permanent tests compare the result with all eight transformed corners.
+It does not transform an intermediate instance AABB, which would overestimate
+rotated nonuniform-scale results. Empty input returns `null`.
+
+`updatePlacement(id, changes)` accepts the
+initial shape/position/rotation and optional scale, then only changed placement
+fields. It retains local geometry and the linear affine basis, so a position
+change does not reprocess rotation, scale, material or a full mesh descriptor.
+All supplied fields and finite resulting extents pass before retained state
+changes. `removePlacement(id)` releases one placement; `dispose()` releases all.
+The existing `measure` path still supports complete mesh/instance inputs.
+Both paths return conservative presentation AABBs, not collision geometry. Disposal clears retained
 state and rejects later use. Apps choose visible inputs, camera policies and
 canonical data; root/2D and pure contract imports do not load the spatial SDK.
-CUSTOM composition explicitly selects its provider; official 3D remains
-unavailable. Apps retain scene composition, stricter validation, lighting,
+CUSTOM composition explicitly selects its provider; official 3D selects the
+deferred spatial provider. Apps retain scene composition, stricter validation, lighting,
 camera choices and interaction policy. Generic lifecycle conformance belongs to
 Preset; App tests retain their rendering and product preservation obligations.
 
@@ -431,6 +475,25 @@ reconciliation may traverse the composition; it is not a steady-query cache.
 Invalid mutations reject before altering admitted state; multiple active cameras
 continue to reject until a valid visibility/hierarchy change resolves them.
 Disposal clears pending invalidation and retained camera membership.
+
+Accepted sparse engine properties update retained field storage without rebuilding
+the complete property bag. Validation precedes any assignment, including mixed
+screen/spatial changes. Native material assignment follows the same changed fields: a position update
+does not reset color, optics, shadows or other material values. A material update
+does not rewrite unchanged transforms. Content replacement alone initializes all
+required material state. Bounds and conversion queries check retained attachment
+membership from hierarchy reconciliation; they do not enumerate the scene for
+each logical object. Detach, reparent and destruction update that membership
+before queries. This engine guarantee does not imply that a caller's ID-to-handle
+resolver is bounded; that separate handoff must also be measured.
+
+Opaque batch synchronization merges adjacent or overlapping dirty matrix ranges
+without uploading untouched gaps. Its retained bounds tree reduces each affected
+ancestor once before a query or flush. Native WebGPU batches retain draw commands
+while their matrix contents change; mesh replacement and instance-count changes
+invalidate the command layout. Bundles remain dynamic so camera and material
+bindings continue to update. These are derived native-work boundaries, not event
+coalescing: every accepted field change remains ordered, including A-to-B-to-A.
 
 The screen graphics bridge consumes independent paths after paint. Immediate
 opposite fill/stroke operations share the just-painted path, in either order;
@@ -495,25 +558,39 @@ Hidden/nonselectable visuals are excluded; opacity alone does not exclude a hit.
 Interactive screen graphics precede scene hits. Bounds reuse owned local geometry
 bounds and apply source-instance/world poses; no input or solver policy is inferred.
 Apps consume the named Render/Core facade and retain action, capture and cancel
-policy. These mechanisms do not activate the reserved `3D` profile.
+policy. These mechanisms operate through the selected spatial provider.
 
 ## Optional spatial content and presentation
 
-`registerSpatialMesh(core)` explicitly registers `SPATIAL_MESH_SCHEMA`,
-`SPATIAL_MESH_PROPERTY_DEFINITION`, `SPATIAL_MESH_COMPONENT_DEFINITION` and
+`registerSpatialMesh(core)` explicitly registers `SPATIAL_MESH_SCHEMAS`,
+`SPATIAL_MESH_PROPERTY_DEFINITIONS`, `SPATIAL_MESH_COMPONENT_DEFINITION` and
 `SPATIAL_MESH_RENDER_STRATEGY` before startup. The exported definitions remain
-customizable through ordinary Core registration. They do not join the Preset
-catalog or install projection channels, a camera, navigation, or a tree UI.
-Compose the normal Core state/projection channels for a canonical document App;
-domain Apps can continue supplying completed `SpatialLayer` submissions.
+customizable through ordinary Core registration. They do not install a camera,
+navigation or tree UI. For an editor, compose the 3D INPUT/UI_CONTEXT defaults
+and use ordinary component registration, Feature sessions and common APIs.
+`SpatialLayer.submit` remains an explicit external presentation input, not an
+alternative canonical document or editor update path.
 
-The `spatial-mesh-data` property contains schema-backed `descriptor` and `visible`
-values. The `spatial-mesh` component exposes them to a strategy retaining one
-mesh child with explicit element/visual identity. Runtime invalid values reject;
-load validation uses declared defaults. Installation failures reverse completed
-registrations and report cleanup failures. The returned cleanup is for open
-composition; Core `resetRuntime` owns successful runtime retirement. No second
-registration or editing runtime is installed.
+`SpatialMeshPropertyOwners` declares separate position, rotation, scale,
+geometry, appearance and selectable properties. Geometry keeps shape, instances,
+distant representation and surface together because they have joint validity
+constraints. Visibility belongs to raw Scene Tree metadata. A position edit
+contains only the position tuple and passes through ordinary computed detail to
+the retained mesh. The adapter retains only input-dependency receipts for its
+native output; it does not create a document snapshot. Geometry and appearance
+updates forward only affected fields, including removals.
+
+Runtime invalid values reject; invalid load uses schema defaults. Installation
+failures reverse completed registrations. The returned cleanup is for open
+composition; Core owns successful runtime retirement. There is no legacy
+`spatial-mesh-data.descriptor` property or automatic migration.
+
+Ray queries consume spatial-index candidates directly and examine the separate
+unbatched mesh set only when needed. They do not walk the complete logical scene
+after the index has already rejected unrelated members. Screen queries retain
+their own candidate set. Instance-detail evaluation visits only meshes that
+actually declare distant instances, and does no work when none exist. Attachment, visibility,
+material batch transitions and destruction preserve hit identity.
 
 Neutral instances require unique stable IDs, normalized local quaternions and
 optional positive scale; mesh scale is applied once after each instance pose.
@@ -585,7 +662,21 @@ policy; they are not inferred from an App name or active tool.
 `changedFields`. `SpatialFieldKeys` maps admitted descriptor fields to independent
 engine object properties. These use the existing shared object update path;
 Three merges the supplied fields into retained spatial state. Full spatial
-descriptor inputs remain explicit snapshots. No separate 3D adapter is required.
+descriptors belong to initial admission or explicit replacement, not ordinary
+field updates. Native position/rotation/scale changes retain that object's
+descriptor and queue only its existing matrix/batch update. They do not recreate
+the descriptor, inspect unchanged geometry/material, or mutate another object's
+shared input. Position-only changes retain native local and world linear matrices,
+updating world translation from current local and parent values without accumulated
+offsets; mesh content has a fixed identity local transform. Pending full pose,
+attachment or content updates supersede translation-only synchronization. Queries
+consume synchronized matrices before picking or bounds observation; retirement
+removes pending work. Actual rotation/scale changes recompose the matrix.
+Placement bounds also retain their
+origin-relative linear extents until shape, rotation or scale changes, applying
+current translations without accumulated offsets. Custom descriptor readers
+retain their admission contract.
+No separate 3D adapter is required.
 
 The 3D-only `batchMeshes` option defaults to false. When enabled, the Three
 provider groups equivalent opaque geometry/material output into internal
@@ -595,7 +686,32 @@ retain their existing rendering paths. A placement edit updates only its slot
 and dependent bounds; material/shape changes may migrate groups. Buffer growth
 and first allocation are distinct from steady-state changed-slot uploads.
 Retired slots are reusable and batch resources are disposed with their group.
+Pose-only changes reuse the admitted placement without rereading geometry or
+appearance fields. Pending geometry/appearance admission takes precedence over
+pose-only updates in either delivery order. The spatial adapter enumerates only
+supplied fields; it does not probe every descriptor field on each update.
+It maps those keys directly to engine properties without constructing filtered
+field lists or entry-pair arrays, retaining the original field values.
 The retained bounds tree also narrows candidates for exact logical picking.
+Each placement retains its origin-relative linear bounds. Position-only changes
+add the current translation without transforming all geometry-box corners again
+or accumulating translated bounds. Rotation/scale changes refresh that linear
+result; shape migration and placement removal retire it with the owning batch.
+After batch admission, the engine removes the redundant logical member Group
+from the native draw scene. Render-pass traversal visits batch output rather than
+every hidden source Mesh. The existing logical attachment index still owns
+visibility, queries and edits; a transition to individual output reattaches the
+Group. Native matrix updates retain their existing owner and world-space meaning.
+`spatial-batch-traversal.test.ts` verifies bounded traversal with pose edits,
+exact picking, material migration, ancestor visibility and detach/reattach.
+The same engine retains empty screen-space graphics wrappers in the logical
+composition without attaching them to the native draw scene. Drawing or clearing
+screen content updates only its native ancestor branch, preserving logical
+visibility, transforms and composition order. It does not readmit world batches
+or scan the full logical hierarchy for each overlay redraw. Structural hierarchy
+changes still rebuild the authoritative attachment/order projection. The native
+traversal regression covers wrapped spatial members, nested graphics, drawing,
+clearing, reordering, visibility and disposal as well as world batching.
 
 ### Spatial platform environment resources
 

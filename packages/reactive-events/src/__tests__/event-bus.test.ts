@@ -559,39 +559,34 @@ describe('Event Bus - Communication Backbone', () => {
       expect(laterSubscriber).not.toHaveBeenCalled()
     })
 
-    it('isolates the ordered batch array from observer mutation', () => {
+    it('delivers the same owner batch to ordered observers without copying or freezing', () => {
       const source = [
-        {
-          type: EventTypes.ADD_ELEMENT,
-          payload: { message: 'immutable-first' }
-        },
-        {
-          type: EventTypes.ADD_ELEMENT,
-          payload: { message: 'immutable-second' }
-        }
+        { type: EventTypes.ADD_ELEMENT, payload: { message: 'first' } },
+        { type: EventTypes.ADD_ELEMENT, payload: { message: 'second' } }
       ] as TestEvent[]
-      const firstSubscription = subscribeToEventBatches((events) => {
-        ;(events as TestEvent[]).reverse()
-      })
-      const laterSubscriber = vi.fn()
-      const laterSubscription = subscribeToEventBatches(laterSubscriber)
+      const first = vi.fn()
+      const second = vi.fn()
+      const firstSubscription = subscribeToEventBatches(first)
+      const secondSubscription = subscribeToEventBatches(second)
+      const freeze = vi.spyOn(Object, 'freeze')
+      let freezes: number
 
       try {
         publishEventsToObservers(source)
+        freezes = freeze.mock.calls.length
       } finally {
+        freeze.mockRestore()
         firstSubscription.unsubscribe()
-        laterSubscription.unsubscribe()
+        secondSubscription.unsubscribe()
       }
 
+      expect(freezes).toBe(0)
+      expect(first.mock.calls[0][0]).toBe(source)
+      expect(second.mock.calls[0][0]).toBe(source)
       expect(source.map(({ payload }) => payload.message)).toEqual([
-        'immutable-first',
-        'immutable-second'
+        'first',
+        'second'
       ])
-      expect(
-        (laterSubscriber.mock.calls[0]?.[0] as readonly TestEvent[])?.map(
-          ({ payload }) => payload.message
-        )
-      ).toEqual(['immutable-first', 'immutable-second'])
     })
   })
 

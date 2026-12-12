@@ -3,6 +3,7 @@ import { admitScale, renderScale, scalePoint } from '../geometry/scale.js'
 import type { Point, SolidMesh } from '../geometry/solids.js'
 
 export type ResizeFrame = readonly [Point, Point, Point]
+type ResizeInput = Pick<Member, 'position' | 'rotation' | 'scale' | 'geometry'>
 
 export const dot = (a: Point, b: Point): number =>
   a.reduce((s, v, i) => s + v * b[i], 0)
@@ -21,8 +22,8 @@ export function rotatePoint(p: Point, q: Member['rotation']): Point {
 }
 
 /** Frozen source and frame: pointer updates never resize the preceding result. */
-export function createResize(
-  member: Member,
+export function createResize<T extends ResizeInput>(
+  member: T,
   shape: SolidMesh,
   anchor: Point,
   frame: ResizeFrame
@@ -90,10 +91,20 @@ export function createResize(
   return { member, anchor, frame, min, size: max.map((v, i) => v - min[i]) }
 }
 
-export type ResizeSource = ReturnType<typeof createResize>
+export type ResizeSource<T extends ResizeInput = Member> = ReturnType<
+  typeof createResize<T>
+>
 
 /** Independent signed extents in the caller-owned frozen resize frame. */
 export function resizeMember(source: ResizeSource, extents: Point): Member {
+  return Object.freeze({ ...source.member, ...resizeValues(source, extents) })
+}
+
+/** A resize intent changes only canonical position and scale. */
+export function resizeValues(
+  source: ResizeSource<ResizeInput>,
+  extents: Point
+): Pick<Member, 'position' | 'scale'> {
   const { member, anchor, frame, min, size } = source
   const scale = extents.map((v, i) => v / size[i])
 
@@ -110,11 +121,10 @@ export function resizeMember(source: ResizeSource, extents: Point): Member {
       )
   )
 
-  return Object.freeze({
-    ...member,
+  return {
     position: admitPosition(position),
     scale: admitScale(member.scale.map((value, i) => value * scale[i]))
-  })
+  }
 }
 
 export function defaultResizeMember(source: ResizeSource): Member {
@@ -129,7 +139,9 @@ export function defaultResizeMember(source: ResizeSource): Member {
 }
 
 /** Geometry axes are independent of the plane used to resolve pointer input. */
-export function objectResizeFrame(member: Member): ResizeFrame {
+export function objectResizeFrame(
+  member: Pick<Member, 'rotation'>
+): ResizeFrame {
   return [
     [1, 0, 0],
     [0, 1, 0],

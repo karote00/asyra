@@ -8,12 +8,62 @@ import {
   type SpatialDescriptor
 } from '../../spatial-contract.js'
 
+export async function probeBatchHostLifetime() {
+  const platform = await createWebGPUPlatform()
+  const host = platform.createBatchHost?.()
+
+  if (!host) {
+    throw new Error('Missing native batch host')
+  }
+
+  const group = host.object as import('three/webgpu').BundleGroup
+  const geometry = new THREE.BoxGeometry()
+  const material = new THREE.MeshBasicMaterial()
+  const mesh = new THREE.InstancedMesh(geometry, material, 4)
+  const successor = new THREE.InstancedMesh(geometry, material, 8)
+
+  try {
+    mesh.count = 2
+    group.add(mesh)
+    host.invalidate()
+    const initial = group.version
+
+    mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(1, 2, 3))
+    mesh.instanceMatrix.needsUpdate = true
+    host.invalidate()
+    const position = group.version
+
+    mesh.count = 3
+    host.invalidate()
+    const count = group.version
+
+    successor.count = 3
+    group.remove(mesh)
+    group.add(successor)
+    host.invalidate()
+
+    return {
+      initial,
+      position,
+      count,
+      replacement: group.version,
+      static: group.static
+    }
+  } finally {
+    geometry.dispose()
+    material.dispose()
+    mesh.dispose()
+    successor.dispose()
+    platform.dispose()
+  }
+}
+
 /** Candidate platform uses the installed driver's own material and environment implementations. */
 async function createHandoffPlatform(
   backend: 'webgl' | 'webgpu',
   retainDraws = false
 ) {
-  const work = { conversions: 0, pipelines: 0, draws: 0 }
+  const work = { conversions: 0, pipelines: 0, draws: 0, bundles: 0 }
   const platform =
     backend === 'webgpu'
       ? await createWebGPUPlatform(retainDraws)
@@ -47,6 +97,14 @@ async function createHandoffPlatform(
     const pipeline = device.createRenderPipeline.bind(device)
     const pipelineAsync = device.createRenderPipelineAsync.bind(device)
     const draw = native.draw.bind(native)
+    const createBundle = device.createRenderBundleEncoder.bind(device)
+
+    device.createRenderBundleEncoder = (descriptor) => {
+      work.bundles++
+
+      return createBundle(descriptor)
+    }
+
     const library = renderer.library as typeof renderer.library & {
       fromMaterial(
         source: THREE.Material
@@ -503,7 +561,8 @@ export async function probeCompleteHandoff(input: {
       frameWork.push({
         conversions: work.conversions - beforeWork.conversions,
         pipelines: work.pipelines - beforeWork.pipelines,
-        draws: work.draws - beforeWork.draws
+        draws: work.draws - beforeWork.draws,
+        bundles: work.bundles - beforeWork.bundles
       })
       if (input.exposedFace) {
         const data = capture()
@@ -638,6 +697,7 @@ export async function probeCompleteHandoff(input: {
     const object = handles[selected.index]
 
     const beforeEditDraws = work.draws
+    const beforeEditBundles = work.bundles
     const beforeEditTransfers = matrixTransfers.length
 
     engine.execute({
@@ -652,11 +712,18 @@ export async function probeCompleteHandoff(input: {
       }
     })
     draw()
+    const edited = capture()
+    const changedPixels = before.reduce(
+      (count, value, index) => count + Number(value !== edited[index]),
+      0
+    )
     const editWrites = matrixWrites.length
     const editMatrixTransfers = matrixTransfers.slice(beforeEditTransfers)
     const beforeReplayTransfers = matrixTransfers.length
     const editDraws = work.draws - beforeEditDraws
     const beforeReplayDraws = work.draws
+    const editBundles = work.bundles - beforeEditBundles
+    const beforeReplayBundles = work.bundles
 
     engine.execute({
       type: 'update-object',
@@ -689,9 +756,12 @@ export async function probeCompleteHandoff(input: {
       cameraMatrixUploadBytes,
       editMatrixTransfers,
       replayMatrixTransfers: matrixTransfers.slice(beforeReplayTransfers),
+      changedPixels,
       editWrites,
       replayWrites: matrixWrites.length - editWrites,
       editDraws,
+      editBundles,
+      replayBundles: work.bundles - beforeReplayBundles,
       replayDraws: work.draws - beforeReplayDraws,
       pickedSource: hit.type === 'hit' && hit.target === object,
       restored,

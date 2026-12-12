@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises'
-import { test, expect as baseExpect } from '@playwright/test'
+import { test, expect as baseExpect } from './render-test.js'
 import { trackRenderWork } from './render-work.js'
 import {
   compositorEvidence,
@@ -59,7 +59,7 @@ for (const demo of ['taipei', 'bridge']) {
       const counts = () => ({
         ...window.modelRenderWork,
         builds: r.model.preparation.builds,
-        reads: r.model.reads,
+        renderUpdates: window.renderCounters.elementUpdates,
         revision: r.getRevision()
       })
 
@@ -140,7 +140,7 @@ for (const demo of ['taipei', 'bridge']) {
           frameSlotBudget: ((frames.length - 1) * 1000) / 60,
           uploads: after.uploads - before.uploads,
           builds: after.builds - before.builds,
-          reads: after.reads - before.reads,
+          renderUpdates: after.renderUpdates - before.renderUpdates,
           revisions: after.revision - before.revision,
           draws: after.draws - before.draws
         })
@@ -262,7 +262,7 @@ for (const demo of ['taipei', 'bridge']) {
         .soft(phase.uploads, `${demo} ${phase.action} geometry uploads`)
         .toBe(0)
       expect.soft(phase.builds).toBe(0)
-      expect.soft(phase.reads).toBe(0)
+      expect.soft(phase.renderUpdates).toBe(0)
       expect.soft(phase.revisions).toBe(0)
       expect
         .soft(phase.completed, `${demo} ${phase.action} rendered updates`)

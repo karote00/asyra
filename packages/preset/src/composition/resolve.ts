@@ -192,7 +192,12 @@ export const resolvePresetRequest = (
 
   if (profile === PresetProfiles['3D']) {
     const incompatible = (ids: readonly PresetDefaultId[]) =>
-      ids.filter((id) => id !== PresetDefaults.INPUT)
+      ids.filter(
+        (id) =>
+          id !== PresetDefaults.INPUT &&
+          id !== PresetDefaults.SELECTION &&
+          id !== PresetDefaults.UI_CONTEXT
+      )
 
     const unsupported = incompatible(appliedDefaults)
 

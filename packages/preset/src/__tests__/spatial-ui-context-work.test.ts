@@ -1,0 +1,298 @@
+import { expect, it, vi } from 'vitest'
+import { BaseSelection } from '@asyra/core'
+import { UIContext } from '@asyra/ui-context'
+import { SCENE_TREE_ACTIONS } from '@asyra/utils'
+import {
+  EventTypes,
+  publishAppliedEventBatch,
+  type AllEvent
+} from '@asyra/reactive-events'
+import {
+  SelectionChannels,
+  SelectionActions,
+  SelectionEventNames
+} from '../selection/channels.js'
+import { registerDefaultDataChannelObservers } from '../subscriptions/data-channel.js'
+import type { PresetCoreAPIs, PresetDependencies } from '../types.js'
+
+it('spatial position UI consumes changed values without reading complete selected records', () => {
+  const uiContext = new UIContext()
+
+  uiContext.registerProperty('elementDataMap', { defaultValue: {} })
+  uiContext.registerProperty('flattenedElementIds', { defaultValue: [] })
+  uiContext.registerProperty('elementSelection', {
+    defaultValue: new Set<string>()
+  })
+  const ids = Array.from({ length: 128 }, (_, i) => `member-${i}`)
+  const selection = new BaseSelection({
+    selectionType: SelectionChannels.ELEMENT,
+    selectAction: SelectionActions.SELECT_ELEMENTS,
+    eventName: SelectionEventNames.SELECT_ELEMENTS
+  })
+  const completeReads = vi.fn()
+  const values = ids.map((id) => ({
+    id,
+    position: [0, 0, 0],
+    geometry: { kind: 'box', width: 1 }
+  }))
+  const elements = new Map(
+    ids.map((id, i) => [
+      id,
+      {
+        get: (key: string) => (key === 'type' ? 'spatial-member' : undefined),
+
+        computed: { data: values[i] },
+
+        getAllComputedData() {
+          completeReads(id)
+
+          return { ...values[i] }
+        }
+      }
+    ])
+  )
+  const core = {
+    getSelection: () => selection,
+
+    registerDataChannelObserver: () => undefined,
+
+    unregisterDataChannelObserver: () => undefined
+  } as unknown as PresetCoreAPIs
+  const dependencies = {
+    uiContext,
+    sceneTree: {
+      projectionOwner: Symbol('spatial UI context'),
+
+      getElementById: vi.fn((id: string) => elements.get(id)),
+
+      getAllElements: () => elements,
+
+      currentWorkspace: undefined
+    }
+  } as unknown as PresetDependencies
+
+  let references: unknown[] = []
+
+  uiContext.registerProperty('spatial-position-x', {
+    defaultValue: 0,
+    aggregate: true,
+    triggers: {
+      action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
+      key: 'position',
+      onSelectionChange: true
+    },
+
+    compute: ({ elements }) => {
+      references = elements
+
+      return (elements[0] as unknown as { position: number[] }).position[0]
+    }
+  })
+  selection.select(ids)
+  const createProjection = vi.spyOn(uiContext, 'createComputedProjection')
+  const dispose = registerDefaultDataChannelObservers(
+    core,
+    dependencies,
+    undefined,
+    { uiContext: true, profile: '3D' }
+  )
+  const projection = createProjection.mock.results[0].value
+  const applyProjection = vi.spyOn(projection, 'apply')
+  const input = references
+  const listReads = vi.fn()
+  const getUIValue = uiContext.get.bind(uiContext)
+
+  uiContext.get = ((key: string) => {
+    if (key === 'elementDataMap' || key === 'flattenedElementIds') {
+      listReads(key)
+    }
+
+    return getUIValue(key)
+  }) as UIContext['get']
+
+  vi.mocked(dependencies.sceneTree.getElementById).mockClear()
+
+  try {
+    for (const kind of ['scalar', 'batch', 'patch'] as const) {
+      const before = values[0].position
+      const after = [before[0] + 3, 0, 0]
+
+      values[0].position = after
+      const field = {
+        owner: 'computed' as const,
+        key: 'position',
+        before,
+        after
+      }
+      let payload: object
+
+      if (kind === 'scalar') {
+        payload = { id: ids[0], ...field }
+      } else if (kind === 'batch') {
+        payload = { id: ids[0], changes: [field] }
+      } else {
+        payload = {
+          id: ids[0],
+          patch: { values: { position: { before, after } } }
+        }
+      }
+
+      publishAppliedEventBatch([
+        {
+          type:
+            kind === 'patch'
+              ? EventTypes.UPDATE_COMPUTED_DATA_PATCH
+              : EventTypes.UPDATE_COMPUTED_DATA,
+          payload
+        } as AllEvent
+      ])
+      expect(uiContext.get('spatial-position-x')).toBe(after[0])
+    }
+
+    const canonical = {
+      action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
+      eventName: EventTypes.UPDATE_COMPUTED_DATA,
+      id: ids[0],
+      changes: [
+        {
+          owner: 'computed' as const,
+          key: 'position',
+          before: values[0].position,
+          after: [12, 0, 0]
+        }
+      ]
+    }
+
+    values[0].position = canonical.changes[0].after
+    publishAppliedEventBatch([
+      { type: EventTypes.UPDATE_COMPUTED_DATA, payload: canonical }
+    ])
+    expect(applyProjection.mock.calls.at(-1)?.[0][0]).toBe(canonical)
+    expect(uiContext.get('spatial-position-x')).toBe(12)
+    expect(
+      listReads,
+      'Position is not an element-list dependency'
+    ).not.toHaveBeenCalled()
+    expect(completeReads.mock.calls.length).toBe(0)
+    expect(dependencies.sceneTree.getElementById).not.toHaveBeenCalled()
+    expect(references).toBe(input)
+    references.forEach((element, i) => expect(element).toBe(values[i]))
+
+    uiContext.set('elementDataMap', {
+      [ids[0]]: { id: ids[0], name: 'Before' }
+    })
+    uiContext.set('flattenedElementIds', [ids[0]])
+    listReads.mockClear()
+    publishAppliedEventBatch([
+      {
+        type: EventTypes.UPDATE_COMPUTED_DATA,
+        payload: {
+          id: ids[0],
+          owner: 'computed',
+          key: 'name',
+          before: 'Before',
+          after: 'After'
+        }
+      }
+    ])
+    expect(listReads).toHaveBeenCalled()
+    expect(
+      uiContext.get<Record<string, { name: string }>>('elementDataMap')?.[
+        ids[0]
+      ].name
+    ).toBe('After')
+  } finally {
+    dispose()
+  }
+})
+
+it.each(['3D', '2D'] as const)(
+  'uses the delivery boundary selected by profile %s',
+  (profile) => {
+    const uiContext = new UIContext()
+    const selection = new BaseSelection({
+      selectionType: SelectionChannels.ELEMENT,
+      selectAction: SelectionActions.SELECT_ELEMENTS,
+      eventName: SelectionEventNames.SELECT_ELEMENTS
+    })
+    const value = { position: [0, 0, 0] }
+    const core = {
+      getSelection: () => selection,
+
+      registerDataChannelObserver: () => undefined,
+
+      unregisterDataChannelObserver: () => undefined
+    } as unknown as PresetCoreAPIs
+    const dependencies = {
+      uiContext,
+      sceneTree: {
+        getElementById: () => ({
+          get: () => 'spatial-member',
+
+          computed: { data: value },
+
+          getAllComputedData: () => value
+        })
+      }
+    } as unknown as PresetDependencies
+
+    uiContext.registerProperty('x', {
+      defaultValue: 0,
+      aggregate: true,
+      triggers: {
+        action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
+        key: 'position',
+        onSelectionChange: true
+      },
+
+      compute: ({ elements }) =>
+        (elements[0] as unknown as typeof value).position[0]
+    })
+    selection.select(['member'])
+    const dispose = registerDefaultDataChannelObservers(
+      core,
+      dependencies,
+      undefined,
+      { uiContext: true, profile: profile }
+    )
+
+    try {
+      for (const x of [3, 7, 0]) {
+        const before = value.position
+
+        value.position = [x, 0, 0]
+        publishAppliedEventBatch([
+          {
+            type: EventTypes.UPDATE_COMPUTED_DATA,
+            payload: {
+              id: 'member',
+              owner: 'computed',
+              key: 'position',
+              before,
+              after: value.position
+            }
+          }
+        ])
+        expect(uiContext.get('x')).toBe(profile === '3D' ? x : 0)
+      }
+
+      dispose()
+      value.position = [9, 0, 0]
+      publishAppliedEventBatch([
+        {
+          type: EventTypes.UPDATE_COMPUTED_DATA,
+          payload: {
+            id: 'member',
+            owner: 'computed',
+            key: 'position',
+            before: [0, 0, 0],
+            after: value.position
+          }
+        }
+      ])
+      expect(uiContext.get('x')).toBe(0)
+    } finally {
+      dispose()
+    }
+  }
+)

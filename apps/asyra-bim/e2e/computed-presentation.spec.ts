@@ -1,4 +1,4 @@
-import { test, expect as baseExpect } from '@playwright/test'
+import { test, expect as baseExpect } from './render-test.js'
 import { SpatialFieldKeys } from '@asyra/preset/spatial'
 import { createColumn } from './member-input.js'
 
@@ -14,7 +14,13 @@ test('computed-only values and record patches update presentation without author
   await createColumn(page)
   const evidence = await page.evaluate(async (keys) => {
     const r = window.modelStudio
-    const [id, original] = [...r.model.rows][0]
+    const [id, initialRow] = [...r.model.rows][0]
+    // Keep the oracle's field references; the presentation row now updates in place.
+    const original = {
+      member: { ...initialRow.member },
+      shape: initialRow.shape
+    }
+    const originalBounds = r.model.readBounds(id)
     const [siblingId] = r.actions.add([
       { ...original.member, position: [30, 0, 0] }
     ])
@@ -29,9 +35,9 @@ test('computed-only values and record patches update presentation without author
     const release = r.core.subscribeToSharedPublication(() => {
       publications++
     })
-    const reads = r.model.reads
+    const renderUpdates = window.renderCounters.elementUpdates
     const builds = r.model.preparation.builds
-    const notices = r.model.notifications
+    const notices = window.renderCounters.uiFlushes
     const position = [2, 1, 0]
     const rotation = [0, Math.sin(0.15), 0, Math.cos(0.15)]
     const scale = [2, 1, 0.5]
@@ -52,12 +58,12 @@ test('computed-only values and record patches update presentation without author
         rotation: transformed?.member.rotation,
         scale: transformed?.member.scale,
         boundsChanged:
-          JSON.stringify(transformed?.bounds) !==
-          JSON.stringify(original.bounds),
+          JSON.stringify(r.model.readBounds(id)) !==
+          JSON.stringify(originalBounds),
         sameShape: transformed?.shape === original.shape,
-        reads: r.model.reads - reads,
+        renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
         builds: r.model.preparation.builds - builds,
-        notifications: r.model.notifications - notices,
+        notifications: window.renderCounters.uiFlushes - notices,
         engineScale: mesh.getEngineProperties()[keys.scale],
         enginePosition: mesh.getEngineProperties()[keys.position]
       }
@@ -68,7 +74,7 @@ test('computed-only values and record patches update presentation without author
       ])
       const noOp =
         same === r.model.rows.get(id) &&
-        r.model.notifications - notices === pose.notifications
+        window.renderCounters.uiFlushes - notices === pose.notifications
 
       r.core.patchLocalComputedData([
         {
@@ -159,7 +165,7 @@ test('computed-only values and record patches update presentation without author
   expect(evidence.pose).toMatchObject({
     boundsChanged: true,
     sameShape: true,
-    reads: 1,
+    renderUpdates: 1,
     builds: 0,
     notifications: 1,
     engineScale: [2, 1, 0.5],
@@ -198,14 +204,14 @@ test('authored edits and duplication do not bake a computed frame and restore th
   const evidence = await page.evaluate(async () => {
     const r = window.modelStudio
     const [id, row] = [...r.model.rows][0]
-    const initial = row.member
+    const initial = { ...row.member }
 
     r.core.updateLocalComputedData([
       { elementId: id, values: { position: [7, 8, 9], scale: [2, 3, 4] } }
     ])
     r.actions.selectMany([id])
     const [copy] = r.actions.duplicate()
-    const copied = r.model.rows.get(copy)?.member
+    const copied = { ...r.model.rows.get(copy)?.member }
 
     await r.actions.undo()
 
@@ -224,13 +230,13 @@ test('authored edits and duplication do not bake a computed frame and restore th
     }
 
     r.core.projectLocalComputedDataFromPropertyIds(Object.values(props))
-    const restoredBase = r.model.rows.get(id)?.member
+    const restoredBase = { ...r.model.rows.get(id)?.member }
 
     await r.actions.undo()
-    const undone = r.model.rows.get(id)?.member
+    const undone = { ...r.model.rows.get(id)?.member }
 
     await r.actions.redo()
-    const redone = r.model.rows.get(id)?.member
+    const redone = { ...r.model.rows.get(id)?.member }
 
     await r.actions.save()
     await r.actions.reopen()

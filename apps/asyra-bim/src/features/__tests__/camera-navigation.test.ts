@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Core } from '@asyra/core'
 import { readSpatialCamera, spatialCameraDistance } from '@asyra/preset/spatial'
-import { cameraNavigation } from '../camera-navigation.js'
+import { cameraNavigation } from '../../common-apis/camera-navigation.js'
 
 describe('camera navigation reference ownership', () => {
   const fixture = () => {

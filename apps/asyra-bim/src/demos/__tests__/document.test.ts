@@ -3,7 +3,7 @@ import { landmarkDocument } from '../document.js'
 import { admitDocument } from '../../persistence/document.js'
 import { defaultMember, MemberKeys } from '../../domain/member.js'
 import { GeometryPreparation } from '../../geometry/prepare.js'
-import type { ModelProjection } from '../../derived-state/model.js'
+import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 
 it('builds a detached loadable document with exact nested memberships and member data', () => {
   const members = [
@@ -17,7 +17,7 @@ it('builds a detached loadable document with exact nested memberships and member
   const serialized = landmarkDocument(members, 'taipei')
   const result = admitDocument(serialized, {
     preparation: new GeometryPreparation()
-  } as ModelProjection)
+  } as MemberGeometry)
 
   expect([...result.prepared.values()].map((row) => row.member)).toEqual(
     members

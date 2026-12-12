@@ -235,7 +235,7 @@ export function admitGeometry(value: unknown): Geometry {
       throw new Error('Unsupported semantic geometry kind')
   }
 
-  return freeze(structuredClone(value)) as unknown as Geometry
+  return value as unknown as Geometry
 }
 
 function freeze<T>(value: T): T {
@@ -329,16 +329,28 @@ export function admitMemberData(value: unknown): MemberData {
   return Object.freeze(data)
 }
 
-export function admitPosition(value: unknown): MemberData['position'] {
-  if (
-    !Array.isArray(value) ||
-    value.length !== 3 ||
-    !Array.from(value).every((n) => Number.isFinite(n) && Math.abs(n) <= 10000)
-  ) {
-    throw new Error(
-      'Member position must be finite local coordinates within 10 km'
-    )
+export function assertPosition(
+  value: unknown
+): asserts value is MemberData['position'] {
+  if (Array.isArray(value) && value.length === 3) {
+    let valid = true
+
+    for (let axis = 0; axis < 3; axis++) {
+      valid &&= Number.isFinite(value[axis]) && Math.abs(value[axis]) <= 10000
+    }
+
+    if (valid) {
+      return
+    }
   }
+
+  throw new Error(
+    'Member position must be finite local coordinates within 10 km'
+  )
+}
+
+export function admitPosition(value: unknown): MemberData['position'] {
+  assertPosition(value)
 
   return freeze([...value]) as unknown as MemberData['position']
 }

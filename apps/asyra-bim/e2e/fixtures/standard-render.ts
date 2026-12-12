@@ -11,11 +11,11 @@ import {
   registerSpatialMesh,
   SPATIAL_MESH_COMPONENT,
   SpatialFieldKeys,
-  type SpatialMesh
+  SpatialMeshPropertyOwners
 } from '@asyra/preset/spatial'
 import { registerMemberSchema } from '../../src/init/schema.js'
 import { MemberKeys } from '../../src/domain/member.js'
-import { ModelProjection } from '../../src/derived-state/model.js'
+import { MemberGeometry } from '../../src/render-layers/member-geometry.js'
 import { createMemberRenderStrategy } from '../../src/render-layers/member-strategy.js'
 
 /** Exercise public composition and canonical delivery, never the strategy directly. */
@@ -28,7 +28,7 @@ export async function probeStandardSpatialRendering(
     throw new Error('Missing canonical rendering test surface')
   }
 
-  const model = new ModelProjection(core)
+  const model = new MemberGeometry(core)
 
   if (kind === 'spatial') {
     registerSpatialMesh(core)
@@ -148,18 +148,13 @@ export async function probeStandardSpatialRendering(
     runTransaction(() => core.updateElementData(id, { visible: true }))
     await frame()
     calls.length = 0
-    const descriptor = core.getElementComputedData(id)
-      ?.descriptor as unknown as SpatialMesh
     const position = [2, 3, 4]
     const receipt = runTransaction(() =>
       core.updateElementProperties(
         [
           {
             elementId: id,
-            values:
-              kind === 'spatial'
-                ? { descriptor: { ...descriptor, position } }
-                : { position }
+            values: { position }
           }
         ],
         { sharedDelivery: 'immediate' }
@@ -170,7 +165,9 @@ export async function probeStandardSpatialRendering(
     const canonical = core.getElementComputedData(id)
     const propertyId =
       core.getElementData(id)?.props?.[
-        kind === 'spatial' ? 'spatial' : MemberPropertyOwners.position.slot
+        kind === 'spatial'
+          ? SpatialMeshPropertyOwners.position.slot
+          : MemberPropertyOwners.position.slot
       ]
     const property = getPropertyComponentAccessor().getPropertyById(
       String(propertyId)
@@ -192,14 +189,8 @@ export async function probeStandardSpatialRendering(
       expected: position,
       receipt,
       controlPosition,
-      canonical:
-        kind === 'spatial'
-          ? (canonical?.descriptor as unknown as SpatialMesh).position
-          : canonical?.position,
-      property:
-        kind === 'spatial'
-          ? (propertyValue?.descriptor as unknown as SpatialMesh).position
-          : propertyValue?.position,
+      canonical: canonical?.position,
+      property: propertyValue?.position,
       visibilityApplied,
       projected: core.hasProjectedElement(id),
       sameMesh: renderer.getElementById(id)?.children[0] === mesh,

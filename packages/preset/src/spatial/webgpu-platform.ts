@@ -24,6 +24,8 @@ export async function createWebGPUPlatform(
     createBatchHost = () => {
       // Compare retained commands with the same GPU matrix representation.
       const object = retainDraws ? new BundleGroup() : new THREE.Group()
+      let commandMesh: THREE.InstancedMesh | undefined
+      let commandCount = -1
 
       if (object instanceof BundleGroup) {
         object.static = false
@@ -60,7 +62,18 @@ export async function createWebGPUPlatform(
 
         invalidate: () => {
           if (object instanceof BundleGroup) {
-            object.needsUpdate = true
+            const mesh = object.children[0]
+
+            if (!(mesh instanceof THREE.InstancedMesh)) {
+              throw new Error('Missing native batch command mesh')
+            }
+
+            // Matrix contents and dynamic bindings do not change recorded draw commands.
+            if (mesh !== commandMesh || mesh.count !== commandCount) {
+              commandMesh = mesh
+              commandCount = mesh.count
+              object.needsUpdate = true
+            }
           }
         }
       }

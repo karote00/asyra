@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type {
   Core,
   PropertyComponentDefinition,
@@ -8,6 +8,15 @@ import { memberPropertySchemas, registerMemberSchema } from '../schema.js'
 import { defaultMember, memberPropertyFields } from '../../domain/member.js'
 
 describe('member property schema', () => {
+  it('validates a position without freezing a duplicate admission result', () => {
+    const freeze = vi.spyOn(Object, 'freeze')
+    const valid = memberPropertySchemas.position.fields[0].validate?.([1, 2, 3])
+    const calls = freeze.mock.calls.length
+
+    freeze.mockRestore()
+    expect(valid).toBe(true)
+    expect(calls).toBe(0)
+  })
   it('registers one independent owner for every semantic field and leaves metadata in Scene Tree', () => {
     const properties: PropertyComponentDefinition[] = []
     const components: ComponentDefinition[] = []

@@ -1,4 +1,8 @@
 import { BehaviorSubject } from 'rxjs'
+import {
+  ComputedProjection,
+  type ComputedProjectionSource
+} from './computed-projection.js'
 import { ComputedAttrs, MIXED_STRING } from '@asyra/utils'
 import * as lodashModule from 'lodash'
 import {
@@ -19,6 +23,12 @@ const { isEqual } = lodash
 
 class UIContext {
   constructor(readonly registry = new PropertyRegistry()) {}
+
+  createComputedProjection(
+    source: ComputedProjectionSource
+  ): ComputedProjection {
+    return new ComputedProjection(this, source)
+  }
 
   registerProperty<
     T extends PropertyValue,

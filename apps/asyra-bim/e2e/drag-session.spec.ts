@@ -1,5 +1,5 @@
 import { resolve } from 'node:path'
-import { expect as baseExpect, test } from '@playwright/test'
+import { expect as baseExpect, test } from './render-test.js'
 import { pickVisibleMember } from './landmark-input.js'
 import { trackNativeWork } from './native-work.js'
 
@@ -39,16 +39,39 @@ test('member drag uses Framework session ownership and skips identical samples b
     r.actions.selectMany([point.id])
     const initial = row().member.position
     const manager = r.core.getSessionManager()
+    const initialHistory = r.core.getUndoHistoryDepth()
+    let commits = 0
+    const releaseHistory = r.core.subscribeToTransactionStatus((status) => {
+      if (status.status === 'committed') {
+        commits++
+      }
+    })
+
+    const history = () => ({
+      commits,
+      depth: r.core.getUndoHistoryDepth() - initialHistory
+    })
+
+    const duringDrag: ReturnType<typeof history>[] = []
     let requests = 0,
       extraProjections = 0
+    const sourceRead = r.core.readElementPropertyTargets.bind(r.core)
+    let sourceReads = 0
+
+    r.core.readElementPropertyTargets = (...args) => {
+      sourceReads++
+
+      return sourceRead(...args)
+    }
+
     const update = r.core.updateElementProperties.bind(r.core)
     const project = r.core.projectLocalComputedDataFromPropertyIds.bind(r.core)
     const { sceneTree } = r.core.getPresetDependencies()
     const canonicalProject =
-      sceneTree.projectLocalComputedDataFromPropertyIds.bind(sceneTree)
+      sceneTree.projectLocalComputedDataFromChanges.bind(sceneTree)
     let canonicalPasses = 0
 
-    sceneTree.projectLocalComputedDataFromPropertyIds = (...args) => {
+    sceneTree.projectLocalComputedDataFromChanges = (...args) => {
       canonicalPasses++
 
       return canonicalProject(...args)
@@ -69,26 +92,40 @@ test('member drag uses Framework session ownership and skips identical samples b
     try {
       const started = await r.actions.beginGesture(point, point.id)
       const active = manager.getAllActiveSessions().size
+
+      duringDrag.push(history())
+      const initialSourceReads = sourceReads
       const next = { x: point.x + 25, y: point.y + 12 }
 
       await r.actions.updateGesture(next)
       await frame()
       const moved = row().member.position
+
+      duringDrag.push(history())
+      await r.actions.updateGesture({ x: next.x + 10, y: next.y + 5 })
+      duringDrag.push(history())
+      await r.actions.updateGesture(next)
+      duringDrag.push(history())
+      await frame()
       const before = {
         requests,
-        reads: r.model.reads,
+        sourceReads,
+        renderUpdates: window.renderCounters.elementUpdates,
         builds: r.model.preparation.builds,
         matrices: window.nativeRenderWork.matrices.length
       }
 
       for (let i = 0; i < 8; i++) {
         await r.actions.updateGesture(next)
+        duringDrag.push(history())
       }
 
       await frame()
       const repeated = {
         requests: requests - before.requests,
-        reads: r.model.reads - before.reads,
+        sourceReads: sourceReads - before.sourceReads,
+        renderUpdates:
+          window.renderCounters.elementUpdates - before.renderUpdates,
         builds: r.model.preparation.builds - before.builds,
         matrices: window.nativeRenderWork.matrices.length - before.matrices
       }
@@ -97,17 +134,22 @@ test('member drag uses Framework session ownership and skips identical samples b
 
       await r.actions.finishGesture(true)
       const ended = manager.getAllActiveSessions().size
+      const releasedHistory = history()
 
       await r.actions.undo()
       const undone = row().member.position
 
       await r.actions.redo()
       const redone = row().member.position
+      const beforeCancel = history()
 
       await r.actions.beginGesture(next, point.id)
       await r.actions.updateGesture({ x: next.x + 15, y: next.y + 5 })
+      const updatingCancel = history()
+
       await r.actions.finishGesture(false)
       const cancelled = row().member.position
+      const cancelledHistory = history()
 
       return {
         started,
@@ -120,22 +162,41 @@ test('member drag uses Framework session ownership and skips identical samples b
         cancelled,
         repeated,
         projections,
-        appliedPasses
+        appliedPasses,
+        duringDrag,
+        releasedHistory,
+        beforeCancel,
+        updatingCancel,
+        cancelledHistory,
+        movementSourceReads: before.sourceReads - initialSourceReads
       }
     } finally {
       await r.actions.finishGesture(false)
+      releaseHistory()
+      r.core.readElementPropertyTargets = sourceRead
       r.core.updateElementProperties = update
       r.core.projectLocalComputedDataFromPropertyIds = project
-      sceneTree.projectLocalComputedDataFromPropertyIds = canonicalProject
+      sceneTree.projectLocalComputedDataFromChanges = canonicalProject
     }
   }, point)
 
   expect.soft(result.active).toBe(1)
-  expect
-    .soft(result.repeated)
-    .toEqual({ requests: 0, reads: 0, builds: 0, matrices: 0 })
+  expect.soft(result.repeated).toEqual({
+    requests: 0,
+    sourceReads: 0,
+    renderUpdates: 0,
+    builds: 0,
+    matrices: 0
+  })
+  expect.soft(result.movementSourceReads).toBe(0)
   expect.soft(result.projections).toBe(0)
-  expect.soft(result.appliedPasses).toBe(1)
+  expect.soft(result.appliedPasses).toBe(3)
+  expect(result.duringDrag).toEqual(
+    Array.from({ length: 12 }, () => ({ commits: 0, depth: 0 }))
+  )
+  expect(result.releasedHistory).toEqual({ commits: 1, depth: 1 })
+  expect(result.updatingCancel).toEqual(result.beforeCancel)
+  expect(result.cancelledHistory).toEqual(result.beforeCancel)
   expect(result.started).toBe(true)
   expect(result.ended).toBe(0)
   expect(result.moved).not.toEqual(result.initial)

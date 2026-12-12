@@ -138,7 +138,7 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
 
 2. Scene Tree delta projection
 
-- `renderSceneTreeStore` owns one derived complete snapshot per live
+- `renderSceneTreeStore` owns retained presentation records per live
   non-workspace element, keyed only by `elementId`; Scene Tree remains the sole
   canonical state owner and the shared data channel owns no snapshot state
 - add and load explicitly merge the element's complete saved and computed data
@@ -161,14 +161,29 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
   final outcome
 - scalar, ordered batch, and record patch updates validate every supplied
   `before` image and require every addressed top-level base to be an own property
-  before atomically installing a new snapshot; record patches require an own
+  before applying any field. Scalar and ordered batch updates assign only supplied
+  fields into the existing raw/computed/render containers; they neither spread
+  complete records nor compose/install a replacement snapshot. Handed-off field
+  values remain unmodified and preserve their references. Ordered A-to-B and
+  B-to-A changes are both delivered, even when the final value is A. Existing
+  writable fields use value assignments; a single-field change validates against
+  retained records without allocating multi-field staging dictionaries.
+  `RenderMesh.update` similarly retains its engine field container and writes
+  only supplied enumerable own fields, including symbol and arbitrary string
+  keys. Each accepted update is forwarded in order without reading unchanged
+  geometry or material values. Its private field dictionary has no prototype,
+  so native field assignment safely supports arbitrary own keys without building
+  a JavaScript key array or per-key descriptor routing on each update. Complete
+  engine properties are composed only for
+  explicit initialization or re-attachment.
+  Record patches retain their separate admission path and require an own
   existing record base and never substitute `{}`. Deep comparison is
   cycle-safe across records and arrays, compares every enumerable own string or
   symbol array property, and preserves sparse-array semantics; an array hole and
   an own `undefined` slot are not equivalent
-- every scalar, batch, and patch candidate is merged with computed-over-raw
+- every scalar, batch, and patch candidate uses computed-over-raw
   precedence and must retain the requested id, a non-empty type, and a
-  non-workspace type before install; an incomplete candidate enters the explicit
+  non-workspace type before apply; an incomplete candidate enters the explicit
   resync route and fails closed if the authoritative snapshot remains incomplete
 - scalar and batch entries carry canonical `raw` or `computed` owner provenance;
   Render validates and updates only that declared slice and never infers owner

@@ -10,7 +10,7 @@ shared-publication infrastructure.
 - active transaction journal and one outer commit boundary
 - rollback, undo, redo, inverse registration, replay handlers, and status
 - commit validators and history stacks
-- shared data-channel registration, delivery timing, and immutable publication
+- shared data-channel registration, delivery timing, and owner-issued publication
   evidence
 
 ## Does not own
@@ -55,7 +55,7 @@ creator's responsibility. Ordinary load does not invoke this boundary.
 
 Canonical packages contribute owner-issued changes. Feature sessions bound one
 intent around Factory. Reactive Events carries typed transaction/replay routes.
-Collaboration transports immutable `SharedPublication`; Persistence remains an
+Collaboration transports owner-issued `SharedPublication`; Persistence remains an
 independent durability owner.
 
 ## Maintained use path

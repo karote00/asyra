@@ -5499,3 +5499,2340 @@ known 211-member FPS or raster-quality failures. Prior focused unit, App, build,
 lint, naming and documentation results remain the validation for their completed
 slices; do not rerun unrelated suites merely to push. Review the staged inventory,
 whitespace, delivery audit and remote ancestry. No merge or release is authorized.
+
+
+### Task 36 continuation - Profile and repair multi-selection work
+
+The user requested the current checkpoint push first, then focused performance
+repair. Checkpoint `2853422ca` is on the task branch remote; this continuation
+starts from that clean source. Scope is BIM movement/session, direct command and
+presentation consumers, their permanent tests and this flow. Read the existing
+3D engine and Design handoffs to identify redundant work; any necessary additional
+Framework/Preset runtime owner must be discussed before mutation. Core, shared
+Render and 2D remain excluded, as do raster-quality experiments, schema changes,
+third-party dependencies, full test suites, CI monitoring and merge.
+
+Fixed discovery: the real 211-member Taipei pointer test, its existing CPU/phase
+instrumentation, Design move-elements session and setElementPositions, BIM source
+read/command/computed/UI/feedback owners, and the 3D driver/batching paths named
+by the profile. First reproduce with existing formal tests, then add deterministic
+work assertions before each repair. Preserve authored/computed separation,
+per-member editability, last pointer sample, session cancellation, one Undo/Redo,
+autosave and existing shape/detail fidelity. The acceptance remains 120 distinct
+updates and Render/compositor frames within 2,000.2 ms on the complete 9,125-member
+scene, at 1,824 x 1,750 backing pixels. Profiled FPS is never acceptance evidence.
+
+Current baseline: 120 distinct model frames in 2,616.6 ms; compositor reports
+46.24 FPS. There are 25,320 affected-row updates, zero geometry builds and zero
+in-gesture document captures. A separate profile reports 12.83 ms canonical write,
+7.84 ms Render flush and 2.01 ms repeated authored target reads per update. The
+App computed projection is 1.27 ms per gesture and UI contribution is small.
+
+First reviewed slice: Feature session retains its admitted authored start positions
+and last applied drag-plane point. Skip identical pointer intent there, as Design
+retains latest positions; changed intent submits the position batch through the
+same Core API. The movement common API validates requested positions and locks,
+then lets the canonical owner detect value no-ops. It must not re-read and clone
+all selected authored targets just to submit those already-computed positions.
+No persistent source cache or computed-as-authored shortcut is introduced.
+Session disposal/cancel retires the last-point state; source restoration and Undo
+continue through normal Framework events. Strengthen drag-session tests to count
+canonical target reads after session start, then run computed-only, owner-isolation,
+movement and creation regressions plus the same full-App timing gate. If App-only
+work remains insufficient, report the measured next owner before expanding scope.
+
+
+App movement slice results: the strengthened session regression first failed on
+one repeated authored target resolution for each changed sample and eight for
+eight identical samples. Session-owned input deduplication and direct position
+intent submission remove those reads without a persistent source mirror. Two
+command unit cases and 13 targeted real-App cases pass, including computed-only
+presentation/source separation, drag cancellation and Undo, owner isolation,
+pointer tracking in three views, and creation work budgets. BIM build/typecheck
+and scoped lint pass. The one-member timing control presents all 120 frames in
+2,000 ms (60 FPS). The first 211-member retest presents 120 frames in 2,416.5 ms
+(49.66 FPS), so the performance criterion remains failed.
+
+The next concrete candidate belongs to 3D Preset. Native batching hides source
+mesh contents but leaves one native Group per source attached to the renderable
+scene; Three still traverses those Groups. Transmission discovery also traverses
+the visible scene each frame. CPU samples place `_projectObject` and visible-tree
+traversal among the main native costs. The existing logical object/handle graph
+already owns identity and queries, so native drawing membership should not force
+all source objects through the rendering walk after batching. Review any exclusion
+at that owner against visibility, reparenting, material eligibility, exact ray
+queries, deletion and teardown; preserve source shape/detail. The user approval
+request is pending before any new Preset runtime or test mutation. Core/shared
+Render/2D remain excluded. Do not declare 60 FPS or overall task completion.
+
+Evidence: main `tmp/bim-drag-session/perf-current-baseline/`,
+`perf-current-profile/`, `perf-source-red/`, `perf-session-green/`,
+`perf-session-timing/`, `perf-app-regressions/`, `perf-single-control/` and the
+matching logs, plus `perf-app-build.log` and `perf-work-unit.log`. The initial
+checkpoint was pushed to PR 417; subsequent performance changes remain local.
+
+### Task 36 continuation - User-recorded area selection and movement
+
+The 2026-12-11 02:21:18 recording selects most tower tiers in the default
+perspective and then moves the selection twice. The fixed 211-member front-view
+benchmark does not represent this workload. Add a permanent real-App pointer
+regression at the recording's 1728 x 882 CSS viewport. Reproduce the marquee at
+normalized canvas coordinates (0.309, 0.355) through (0.700, 0.672); let the actual
+selection determine the count. Measure marquee completion, first movement,
+sustained movement, affected-only work and one Undo/Redo. Preserve full UI,
+geometry and resolution; retain the existing 211-member criterion independently.
+Read the supplied video only, and retain extracted evidence in main repository
+`tmp/bim-drag-session/user-area-video/`.
+
+Bounded discovery extends only to the actual selection, pointer-start and movement
+paths and their named callees. App fixes remain authorized; the prior necessary
+3D Preset request remains pending. Do not interpret another lag report as approval
+for Framework changes. Add failing formal work assertions before any production
+repair. Reuse Framework session, source owners, computed projection and UI Context;
+do not introduce a direct-draw preview or substitute computed data as authored
+state. Full-App 60 FPS remains required; a profile run or a partial App repair does
+not close it. No Core/shared Render/2D changes, full suites, CI monitoring or merge.
+
+The user authorized a separate Design comparison on the preserved Taipei 101
+file. Add a permanent opt-in measurement in Design E2E only; its runtime and 2D
+engine remain unchanged. Load all 18,287 recorded elements through the normal
+document service, keep the complete UI, perform actual canvas marquee and drag,
+and record the selected count, affected position writes, first-frame latency,
+Render completions and compositor evidence. Use the same source checkout and
+browser. Report differing source geometry, selection counts and backing sizes;
+do not present unequal workloads as proof of equal throughput. This is a
+read-only product comparison, not authorization to change shared runtime owners.
+The user reaffirmed that changes must flow once and unidirectionally, without
+intermediate cloning/freezing. Trace the first violated handoff explicitly;
+profiling a clone does not justify it as necessary architecture.
+
+The user stopped Design performance work and redirected all repair to BIM. Stop
+the isolated Design measurement and its owned servers; retain its formal test and
+startup/partial-work evidence without making a Design performance acceptance
+claim. Do not modify Design runtime or pursue its unrelated failures.
+
+The first App-owned violation is position re-admission: the session produces a
+position intent, commands.move clones/freezes it through admitPosition, and the
+computed projection re-admits/clones/freezes the already-applied value. Establish
+identity-preserving handoff regressions before removing those duplicate steps.
+Use non-allocating validation at the explicit command boundary, retain external
+file/creation admission, and consume trusted applied computed values by reference.
+The derived row combines fields but must not deep-clone or freeze their payload.
+Prove invalid command atomicity, computed/source separation, shape preservation,
+Undo/cancel and full-scene measured work. Shared runtime cloning is a separate
+observed violation; no new Framework mutation is authorized by this App repair.
+
+App handoff results: four permanent assertions first detected position identity
+loss in authored reads, movement submission, computed presentation, and schema
+validation's extra freeze. The repaired App retains canonical/computed payload
+references and removes internal row freezing; explicit numeric admission does not
+allocate a duplicate position. All 26 scoped unit cases and 8 real-App cases pass,
+including source/computed separation, cancel, Undo/Redo, independent owners and
+resize. The recorded 4,512-member case preserves all selected movement, untouched
+rows/shapes, zero geometry builds and zero in-drag saves; its one Undo/Redo passes.
+However, 120 frames still take 35,648.6 ms (3.37 compositor FPS), versus 36,981.7 ms
+before this App handoff repair. The small timing improvement does not establish a
+stable speedup or approach the 60 FPS requirement. First movement is 634 ms and
+selection's first frame is 72.2 ms. The renderer criterion remains failed.
+
+The next proposed repair is not the previously suggested native 3D traversal
+optimization. The large-selection CPU trace puts 38,154 ms over 128 updates inside
+canonical writes (298 ms/update), while Render flush averages about 17.9 ms.
+The first remaining shared duplication is SceneTree.resolveElementPropertyTargets:
+it clones each requested value in mergeValue, then clones/freezes the entire
+resolved result. resolveElementPropertyBindings clones/freezes the next handoff;
+PropsManager.preparePropertyMutationBatch creates further snapshots/contracts;
+Reactive Events.detachTransactionEvents clones and deeply freezes the prepared
+transaction events again. These are identified violations of the user's trusted,
+single-direction, single-delivery architecture, not justified safety costs.
+
+Pending authorization proposal: repair only the existing generic value-update
+handoffs in Scene Tree, Props Manager, Reactive Events and their Factory consumer,
+so one owner-generated changes batch is passed without duplicate cloning/freezing.
+Keep canonical before/after evidence for Undo, per-owner changes, one session commit,
+and external input admission. Add formal identity/work-count and history regressions
+before mutation; no BIM-specific alternative write route, direct renderer preview,
+new public API, Core, shared Render, 2D engine or Design runtime changes. Check the
+direct existing consumers of any changed generic handoff. Re-run the full BIM
+4,512-member case after those owner steps pass. No Framework files have changed in
+this continuation, and the user has not yet approved this proposed scope.
+
+Evidence under main `tmp/bim-drag-session/`: `area-baseline/`, `area-profile/`,
+`position-handoff-red.log`, `position-source-red.log`, `position-schema-red.log`,
+`position-handoff-green.log`, `position-handoff-app/`, `area-handoff/` and matching
+logs. Design's isolated servers and comparison process were stopped at the user's
+request; its opt-in formal test is retained but its measurement is not accepted.
+
+The user requested deeper cause investigation before authorizing shared repairs.
+Continue Task 36 with a permanent App-level handoff work regression: use the
+complete Taipei scene and the recorded selection, then count one actual session
+update for 1, 211 and all selected members. Trace position identity, requested and
+loaded fields, save/load calls, structured clones and freezes at existing owner
+boundaries. Sample caller stacks only for the one-member control; instrumentation
+is not FPS evidence. Restore all probes before session cancellation. Inspect only
+the named canonical handoffs and their direct callees. No Framework runtime edits,
+Design measurement, full suites, CI monitoring or new push in this investigation.
+
+The permanent `position-handoff-work.spec.ts` regression now detects the violation
+on the live App route. All three cases actually move the selected member, retain
+its shape and submit only `position`; all shared-root and inherited-root counts
+are zero. The assertions fail on snapshot loads and changed target identity.
+One distinct session update has the following work counts:
+
+| Selected members | Property save calls | Property load calls | structuredClone calls | Object.freeze calls |
+| --- | --- | --- | --- | --- |
+| 1 | 4 | 1 | 16 | 165 |
+| 211 | 844 | 211 | 2,536 | 18,219 |
+| 4,512 | 18,048 | 4,512 | 54,148 | 388,105 |
+
+These count calls, not unique objects or milliseconds. Save means property
+serialization, not persistence to disk. Loaded records contain only `id`, `type`
+and `position`, not the complete BIM member or its geometry. The structured-clone
+count is `12 * selected + 4` in these cases: target-value copies, two resolved
+handoffs, eight preparation copies per owner, one load copy per owner, two
+computed-projection copies per value, a computed-event batch copy and one session
+context snapshot. Reactive Events' recursive descriptor-based transaction clone
+is additional and is not included in structuredClone counts. Freeze counts also
+include metadata, spatial descriptors and development UI objects; they must not
+be described as an equal number of independent payload copies. Instrumented
+counts are not a new FPS result.
+
+The first identity loss is Scene Tree's target resolution. Preparation creates
+original, working and next owner snapshots; history candidates and ordinary
+applied evidence each copy before/after values. Apply serializes again to check
+the preparation, loads the full position owner, then serializes again to compare
+the result. This is the measured four saves and one load per changed owner.
+Reactive Events clones the prepared event batch again because Props Manager's
+frozen events are not issued through its existing detached-owner contract.
+Factory already recognizes the resulting trusted payload; its measured owner
+batch cloning is negligible. Removing Factory wholesale is not a justified fix.
+
+Two further direct handoffs are confirmed. Root binding calls the insertion
+registration-contract capture for every member, reconstructing both six-field
+definition lists even though no registration changed; this accounts for 76,705
+freezes in the 4,512-member binding stage. Computed projection copies each
+property value, copies it again in updateLocalComputedData, then copies/freezes
+the event batch. The App finally receives another position identity. Authored
+and computed ownership must remain separate, but internal handoff duplication
+does not establish that separation. The App's descriptor refresh also invokes
+readSpatialDescriptor for position-only changes and re-admits unchanged rotation,
+scale and material fields. It remains a secondary direct consumer to repair after
+the dominant canonical path; no new geometry is built.
+
+The bounded repair design is to preserve the existing public route and owner
+boundaries, but represent ordinary value mutations with the exact changed keys
+and before/after values instead of full-owner save/load snapshots; reuse the same
+changes for apply, history and projection. Registry contracts belong to their
+registration lifetime. Creation, graph structure changes, inheritance, external
+admission and asynchronous transport retain their own explicit contracts. Do not
+add a BIM-only fast path, merely mark an already-frozen batch as a complete fix,
+or remove validation/Undo semantics without the corresponding owner regressions.
+Framework mutation remains unapproved; this investigation changes only App test
+sources and this task record. The prior full-App 60-FPS criterion remains failed.
+
+Evidence: main `tmp/bim-drag-session/handoff-work-red-valid/` contains the work
+counts, first-member caller stacks and identity trace. The earlier
+`handoff-work-red/` attempt did not start a valid hit-anchored session and is not
+accepted evidence. Scoped ESLint, BIM TypeScript checking and all 19 naming
+checks pass; the new behavior regression intentionally remains red pending repair.
+
+### Task 36 continuation - Apply shared detail changes without data detachment
+
+The user approved the necessary shared value-flow repair. Keep the current Core
+API, Feature session, authored/computed ownership and Render route. Ordinary
+property writes must validate changed fields, retain their before/after changes,
+apply those fields and pass the same values to transaction/history/projection;
+no snapshot, copying or freezing is needed to record this flow. App code uses
+these owners and must not implement another mutation or history pipeline.
+
+Authorized owners are Scene Tree, Props Manager, Reactive Events, their Factory
+consumer, directly affected BIM consumers, formal tests and contract docs. Core,
+shared Render, 2D engine and Design runtime remain untouched. Structural graph
+creation/removal, document import and external transports are separate operations;
+do not silently route ordinary fields through their full-record preparation.
+Review existing shared/inherited property and custom-field behavior when selecting
+the value operation; preserve validation atomicity, registered field semantics,
+one-shot preparation, Undo/Redo and cancellation. Registry reads use their existing
+owner. No BIM-specific property types or special benchmark counts are permitted.
+
+Order: first make the existing failing handoff test and new owner-level work and
+atomicity tests pass; then run direct transaction/projection and BIM regressions;
+finally measure the unchanged complete 4,512-member pointer workload at 60 FPS.
+Record intermediate failures without claiming completion. No full suites, CI
+monitoring, merge or unrelated cleanup. Current discovery is limited to the
+already-profiled value/change path and its direct consumers.
+
+The user additionally authorized correcting misleading guidance in the App
+composition guide, canonical-state/history contracts, relevant owner documents,
+and the developer Skill with its generated references. Document that App code
+uses owner-issued changes without snapshots, copying, freezing or reread/diff.
+Preserve explicit file/transport boundaries as distinct operations. The portable
+delta example must consume supplied values by identity and include negative
+controls for copied values, freezing and broad delivery. This documentation scope
+does not authorize additional runtime owners or a package release.
+
+After canonical handoff repair, the complete 4,512-member run improved from
+3.37 to 11.30 FPS; it remains failed against 60 FPS. Profiling identifies redundant
+App descriptor/bounds preparation and repeated 3D adapter descriptor/material
+work. A proposed App change reused Core spatial bounds queries for feedback/fit.
+Small operation tests passed, but the complete-scene test exposed that each
+3D spatial query enumerates all retained objects in `spatialObject`. The repeated
+queries become quadratic. The run was stopped and this integration was withdrawn;
+no App cache or private-engine shortcut replaces it. Keep the existing bounds
+owner until a supported bounded query is available.
+
+Bounded iteration review: canonical field and transaction owners now retain
+before/after values; this is proven separately from spatial presentation. Do not
+repeat the public-query substitution. The next required review is the existing
+3D Preset's field update/admission and query work. Its descriptor/material update
+alone measured about 20.5 ms per 4,512-member input. An explicit user question
+requests permission to narrow that owner; runtime work there remains pending.
+The unchanged full-App gate remains 60 FPS. Core/shared Render/2D remain excluded.
+
+Current scoped evidence (2026-12-11; no completion claim):
+
+- `tmp/bim-drag-session/detail-values-final2.log`: five value-owner cases,
+  including accepted/rejected handoff failure and replay acknowledgement.
+- `detail-event-consumers.log`: 37 ordered-event/batch/replay cases. Superseded
+  tests that required cloning/freezing now assert same-value identity and
+  ordering; structural admission marker tests remain separate.
+- `detail-history-consumers.log`: 20 journal, staged History, rollback and
+  instance replay cases; `detail-final-factory-tests.log`: six handoff/owner cases.
+- `detail-scene-green.log` and `detail-projection-consumer.log`: 19 target,
+  computed-value and local projection cases.
+- `app-delta-final.log`: ten App projection/feedback cases, including no
+  serialization to rediscover supplied computed changes.
+- `detail-app-final.log`: six computed/gesture cases passed before the required
+  performance case failed; `detail-app-final-rest.log`: ten owner, handoff and
+  camera/document cases passed. These are focused files, not a full local suite.
+- Complete Taipei model: 9,125 members, actual marquee selection of 4,512,
+  canvas 2,400 x 1,594. Latest run: 120 completed updates in 10,449.5 ms,
+  119 compositor frames, 11.39 FPS, first movement frame 250.1 ms. Zero geometry
+  builds/captures; unchanged row and shape identities stable. The 60 FPS
+  criterion remains failed, including the missing compositor frame. Evidence:
+  `detail-app-final/multi-drag-performance-are-2f273--Hz-with-affected-only-work/drag.json`.
+- Canonical movement values retain the same identity from command through
+  target resolution, apply evidence and App presentation. No per-member property
+  save/load or structured cloning remains in those owners. The full App still
+  includes excluded Core context capture and 3D descriptor/bounds freezing;
+  these are explicitly not claimed fixed by the canonical value regression.
+- Documentation example and bundled Skill: five executable practice cases,
+  three standalone-bundle cases, plus generated bundle consistency checks.
+  Core, shared Render, 2D and 3D Preset source were not changed in this slice.
+  No push, merge or CI monitoring was performed.
+
+All paths above resolve under the main repository's task evidence directory.
+The performance investigation remains open, pending the requested 3D Preset
+scope decision. Do not compensate with App-owned mutation/history paths or
+per-object whole-scene query loops.
+
+### Task 36 continuation - Complete 3D field updates and bounded queries
+
+The user approved the necessary 3D Preset repair on 2026-12-11. Scope: spatial
+field admission, native material/transform application, hierarchy-backed spatial
+queries, their formal tests and direct BIM consumers/docs. Keep Core, shared
+Render, 2D providers and their behavior unchanged. Continue using existing
+update-object/detail-change and Feature session contracts; no alternate App
+mutation path, data cache, renderer, quality reduction or input dropping.
+
+The same field validator must serve complete admission and partial updates.
+Partial updates validate the supplied fields plus actual cross-field dependencies,
+retain untouched values/resources, and validate the whole patch before applying.
+Native work follows changed fields: pose edits do not reset material or topology;
+material edits do not rewrite transforms. Attachment membership belongs to the
+existing engine hierarchy synchronization lifetime. Bounds/conversion queries
+use that membership without enumerating the scene per object; reparenting,
+detachment, removal and destruction invalidate it through the same owner.
+
+Regression first: count admission/pose-copy work and native material writes for
+field updates; count scene enumeration across many bounds/conversion queries;
+verify invalid later fields are atomic, full replacement matches partial results,
+mesh/instance/material changes still work, and hierarchy lifecycle rejects stale
+queries. Keep BIM bounds in the existing Preset bounds owner: the shared Render
+ID resolver still enumerates nodes, so replacing each App query with a Core
+query would reintroduce a scene-size multiplier outside this slice's scope.
+Run directly affected operation/selection/Undo/cancel tests and the
+unchanged complete 9,125-member model with 4,512 actual marquee-selected members.
+The acceptance target remains 60 FPS with unchanged quality, per-member editing
+and all 120 presented updates. Profile remaining stages if it fails; do not mark
+completion from unit counts or smaller cases. No full local suites, CI monitoring,
+merge, release or additional runtime owner expansion.
+
+Design review: initial/untrusted geometry admission remains distinct from ordinary
+field updates. A custom descriptor reader retains its explicitly selected policy.
+No-op changes schedule no native transform/material/batch work. Query attachment
+state is derived during existing hierarchy synchronization, not a second App map.
+The engine-level query fix does not prove the excluded Render ID resolver is
+bounded. Do not report that public-query handoff as completed.
+
+Current evidence: 86 focused Preset cases, 10 App projection cases and nine real
+App operation cases pass. The complete area-drag gate still fails at 13.14 FPS
+(120 presented frames, 9,133 ms). Profiling identifies repeated eight-corner
+bounds transforms and descriptor admission among the remaining 3D costs; it also
+identifies upstream canonical/computed work outside this final Preset slice.
+
+Bounded iteration: replace eight-corner bounds transforms with equivalent affine
+center/extent evaluation in `spatial/bounds.ts`, using the existing corner oracle
+for rotated, scaled and instanced meshes. Add a formal arithmetic-work regression
+before editing. Complete partial-admission dependency and kind-transition tests
+in `spatial-detail-admission.test.ts`. Re-run these owner tests, directly affected
+App operations, then the same full-App gate. No scope expansion or acceptance
+threshold change. Self-review: composing instance and mesh matrices before the
+extent calculation is necessary to preserve rotated nonuniform scale; taking
+an intermediate instance AABB would overestimate bounds and is rejected.
+
+Current validation on 2026-12-11:
+
+- 99 distinct focused Preset cases pass, including admission, native material
+  work, attachment lifetime, exact affine bounds and lazy SDK import boundaries.
+  Bounds remain SDK-neutral; the pure spatial entry does not import Three.js.
+- Ten App projection/selection unit cases and ten browser operation cases pass:
+  selection, field edits, resize, authored/computed separation, Undo/Redo,
+  cancellation and reopen. Preset build, BIM typecheck, scoped ESLint and naming
+  checks pass. Core, shared Render and existing 2D runtime files have no diff.
+- The unchanged full scene contains 9,125 members; the recorded marquee selects
+  exactly 4,512. Apple Metal-3 WebGPU reports `fallback: false`. The latest
+  uninstrumented hardware run takes 7,933.1 ms, with 120 Core completions and
+  120 recorded presented frames: 15.13 FPS, not a 60 FPS pass. Canvas stays
+  2400 by 1594, geometry builds and document captures stay zero, unchanged rows
+  and shapes retain identity, and complete-selection Undo/Redo and cancellation pass.
+- CPU-only sampling without the phase wrappers independently reports 14.94 FPS
+  and 120 presented frames. Removing diagnostic wrappers does not close the gap.
+- The strengthened position-handoff regression fails: Scene Tree's applied
+  subscription discards the available changed fields, retains property IDs,
+  then `projectLocalComputedDataFromPropertyIds` reads each property's value.
+  The counts are 1, 211 and 4,512 rereads for the corresponding selection sizes.
+  Existing copied/frozen-value fixes do not eliminate this reread. A request to
+  extend this final Preset-only slice to that Scene Tree handoff is pending;
+  no additional shared-owner runtime modification has been made.
+
+Evidence is retained under the main repository's `tmp/bim-drag-session/`:
+`spatial-final-owners.log`, `spatial-neutral-green.log`, `spatial-storage-green.log`,
+`spatial-app-final-unit.log`, `spatial-storage-operations.log`,
+`spatial-storage-selection.log`, `spatial-complete-hardware/`, `spatial-area-cpu/`
+and `spatial-reread-red/`. The task and FPS criterion remain incomplete. No push,
+CI monitoring, merge or broad local suite was performed for this continuation.
+
+### Task 36 continuation - Forward applied property fields into computed state
+
+The user approved this handoff repair and a push only after the full 4,512-member
+drag passes 60 FPS. The measured starting point is 15.13 FPS. Scope is Scene
+Tree's applied subscription and computed projection, the configured Property
+projection capability needed to honor its existing `valueKeys` semantics, their
+formal tests, direct BIM integration evidence and documentation. Core, shared
+Render, 2D rendering/App behavior and authored/history ownership stay unchanged.
+
+Applied canonical field changes already contain accepted values. Preserve them
+through the Scene reverse relation index; do not collapse them to property IDs,
+re-read full values, copy/freeze payload values, or rebuild element snapshots.
+Configured properties own filtering/projecting their fields, including dynamic
+keys and child-value conversion. Scene must not duplicate that policy. Custom
+derived components and nested/shared relationships retain their existing owner
+projection semantics. Explicit read-current-source restoration/load remains a
+separate API, not the ordinary movement path. Computed before-values come from
+the current computed field, which can differ from the authored base.
+
+Test first: actual applied batches must retain field identity, leave unrelated
+computed presentation fields untouched, perform zero ordinary property rereads,
+and preserve ordering/shared owners, non-projecting fields and explicit source
+restoration. Existing nested-child/load/2D value projection tests remain required.
+Then run the real App handoff regression and affected edit/selection/history/
+cancel/reopen cases, followed by the unchanged complete-scene hardware test.
+Report the modified FPS explicitly. No whole-suite local run, CI monitoring,
+merge or quality/input reduction. If 60 FPS remains red, profile the authorized
+owners and repair demonstrated redundant work rather than claiming completion.
+
+Self-review: raw property keys are not universally computed keys. Reusing the
+configured Property owner's projection rule avoids leaking units/private fields
+or interpreting custom child getters in Scene. A read-only projection capability
+is the minimal adjacent owner change; it neither writes Props nor adds a second
+App data route. No generic source reprojection may overwrite unrelated animation
+fields during an ordinary accepted field change.
+
+Current evidence and bounded iteration:
+
+- Direct projection removes all 1/211/4,512 property rereads, preserves the
+  accepted position reference, and leaves unrelated computed fields intact.
+  Alias indexes now live with component registration and invalidate on redefine.
+  Ordinary App presentation rows retain their owner and receive field assignments.
+- The first complete hardware run after direct projection measured 15.22 FPS.
+  Removing redundant alias preparation and App row reconstruction measured
+  15.93 FPS (120 presented/completed frames in 7,533 ms). This is not a 60-FPS
+  pass. Full-selection Undo, Redo and cancel all restored their expected values.
+- Retaining presentation rows exposed E2E oracles that retained a live row as
+  historical expected data. Preserve field references at each observation in
+  the tests, without adding product snapshots. Recheck authored/computed
+  separation, resize, rejected writes, Undo/Redo/cancel and reopen with the same
+  assertions. Self-review: a mutable row identity alone cannot prove rejection;
+  compare captured values too, including the unaffected sibling.
+- A new real-App regression, `renderer-detail-work.spec.ts`, locates a remaining
+  excluded owner: shared Render's `ComputedDataMirror.applyTopLevelChanges`
+  spreads raw and computed records, then `installSnapshot` composes a complete
+  Render record. One 4,512-member movement replaces each record 4,512 times
+  (13,536 full-record containers). The Scene handoff no longer causes that work.
+  Shared Render source remains unchanged as requested; keep this regression red
+  and request direction before repairing that owner. This finding is not a claim
+  that its repair alone will achieve 60 FPS.
+- Evidence lives under main-repository `tmp/bim-drag-session/`: `computed-direct-*`,
+  `computed-reuse-*`, `computed-retained-fps/`, `computed-retained-stages/`,
+  `computed-final-*` and `renderer-detail-red/`. Stage instrumentation is diagnostic
+  only; its timing is not substituted for the uninstrumented FPS gate.
+- The prior approvals for shared data handoffs and necessary 3D work persist,
+  but this finding does not authorize touching the explicitly excluded shared
+  Render owner. No push, merge, full-suite local tests or CI monitoring.
+
+The user subsequently approved only the demonstrated shared Render field handoff
+repair. Extend mutation scope to `ComputedDataMirror` scalar/batch field application,
+its internal field helper, directly affected formal Render/App tests and docs.
+Core, engine scheduling, 2D engine/App implementation and other Render paths stay
+excluded. Preserve existing owner precedence, invalid-batch atomicity, resync,
+direct strategy dispatch and ordered changes. Prove retained raw/computed/render
+container identity and exact value references before full App measurement.
+
+The user also clarified that A-to-B followed by B-to-A is two real changes.
+Remove the newly introduced net-result coalescing from Scene projection. Its
+regression must require both ordered changes, not suppress them because their
+final value matches the starting value. This is not an observed BIM bottleneck;
+do not introduce more speculative deduplication or reinterpret accepted changes.
+
+Next bounded iteration - retained native pose:
+
+- Shared Render's retained-field regression and ten actual App operation cases
+  pass. The uninstrumented 4,512-member run is 16.22 FPS, still incomplete.
+  CPU sampling identifies `updateSpatialDescriptor` reconstruction at the next
+  authorized 3D boundary; this does not justify dropping accepted changes.
+- Repair only native mesh pose application in Preset, its field validation
+  handoff and focused tests. Initial admission establishes object-owned native
+  state; subsequent position/rotation/scale fields update that state and the
+  existing matrix/batch queues. Do not re-evaluate geometry or material.
+- The formal retained-pose test fails before implementation. Add atomic invalid
+  multi-field and shared-input isolation cases; retain mixed material/pose,
+  spatial query, batching and custom descriptor admission behavior.
+- Self-review: public descriptor inputs may be shared/frozen. Native retained
+  state must be established at object creation, never mutate the shared input.
+  Custom admission callbacks and non-pose updates keep their existing route.
+  This is within the earlier necessary 3D Preset approval, not another shared
+  Render, Core or 2D expansion. Apply the existing spatial-detail-work criterion,
+  then affected App operations and the unchanged full-scene 60-FPS gate.
+
+Retained-pose results and next authorized boundary:
+
+- Forty-six directly affected Preset cases and ten App operation cases pass.
+  The unchanged full-scene run is 16.51 FPS (120 frames in 7,266.3 ms).
+  Native pose now retains its state, but CPU sampling still attributes 261 ms
+  to App calls rebuilding `updateSpatialDescriptor` during 128 input samples.
+- Inspection confirms `ModelRow.descriptor` has only one production consumer: App bounds.
+  Its fill/material data is unrelated to that consumer. Replace this redundant
+  rendering descriptor with a keyed placement/bounds update at the existing
+  `SpatialBoundsOwner`, accepting only shape and pose fields. Initial admission
+  establishes local geometry and affine state; later changes update that owner.
+  Reuse its linear transform for position-only updates. Drop removed placements
+  and dispose all retained state with the existing App lifecycle.
+- This extends the next slice within the already approved BIM presentation and
+  necessary 3D Preset owners: bounds, App model projection, direct tests/docs.
+  Core, shared Render beyond the approved handoff, 2D, input rate, geometry and
+  visual quality stay unchanged. The existing `spatial-detail-work` and
+  `area-drag` criteria apply. Test the current complete-descriptor measurement
+  before implementation; then prove changed fields, retained local/linear work,
+  rejection, removal/reuse and geometric equivalence before App/FPS checks.
+- Self-review: bounds are derived output, not another editable model. Do not
+  make App assemble or validate full rendering input for a bounds query. Keep
+  existing full-descriptor/instance bounds consumers working; the new placement
+  path has an explicit field contract and does not own history or scheduling.
+- Typechecking identifies explicit complete reads in the permanent raster probes.
+  Preserve that current read contract through an on-demand row getter, with no
+  maintained descriptor or field-update work. Also remove a redundant self-assign
+  left after retaining App member rows; the formal setter-count regression fails
+  with two position writes for one accepted change and must require exactly one.
+
+Current continuation evidence:
+
+- Real shared-source A-to-B-to-A transactions and a single ordered computed batch
+  both retain the two accepted changes. The four Scene detail cases pass, as do
+  80 Render cases including ordered 2D updates and existing rejection/resync rules.
+- Native pose tests preserve custom admission and shared-input isolation. The
+  keyed bounds cases prove geometric results, unchanged linear work on translation,
+  atomic invalid/overflow rejection, removal/reuse and disposal. Twelve App
+  projection/UI cases pass, including zero whole-descriptor bounds calls and one
+  presentation position assignment per change. Preset build, BIM typecheck,
+  scoped ESLint and the 19 naming checks pass.
+- Ten actual App operation cases pass on the new bounds/row handoff. The latest
+  uninstrumented complete-scene run measures **17.87 FPS**: 120 presented/completed
+  frames in 6,716.4 ms, 4,512 selected of 9,125 members, canvas 2400 by 1594,
+  zero geometry builds/document captures, retained unaffected rows/shapes and
+  successful full-selection Undo/Redo/cancel. This remains a failed 60-FPS gate.
+- Evidence is under main-repository `tmp/bim-drag-session/`: `ordered-real-writes.log`,
+  `render-tuple-*`, `retained-pose-*`, `bounds-handoff-red.log`, `placement-bounds-*`,
+  `retained-row-writes-red.log`, `retained-row-*`, `placement-operations/`,
+  `placement-final-green.log` and `placement-final-fps/`. The moved-view screenshot
+  was inspected for this operation; it is not a microscopic rendering-quality claim.
+- No push, merge, full local suite or CI monitoring. The performance goal remains
+  active. Further work must use measured owner work, keep accepted changes intact,
+  and preserve the unchanged full-App gate rather than reporting isolated speedups
+  as completion. Core and existing 2D implementation remain untouched.
+
+Next measured 3D batch boundary:
+
+- Current CPU evidence (`placement-current-cpu/`) attributes about 16 ms per
+  input frame to Render's native flush, including 6.5 ms in spatial synchronization.
+  The existing native-work observer now reports its counts in the same full-App
+  test: 474 draws, 4,512 matrix uploads and 8 submissions per presented frame.
+  `native-counts/` measures 18.14 FPS under the unchanged gate.
+- Existing `MeshBatches` owns slot matrices and bounds. It currently appends one
+  GPU range and recomputes all ancestor boxes for every edited slot. Repair this
+  owner and its `ThreeEngine.syncProjection` flush handoff: merge only adjacent
+  or overlapping dirty matrix ranges and reduce each affected bound-tree ancestor
+  once before queries/render. Keep disjoint untouched slots outside uploads.
+- Formal tests first require exact changed ranges, bounded ancestor work, correct
+  raycasts, removal/growth and no stale bounds. Preserve existing host invalidation
+  semantics, logical IDs, shapes, material membership, history and input rate.
+  No event/change coalescing is authorized: GPU transfer ranges are derived work
+  within the existing frame flush, not accepted application changes.
+- Scope is the necessary 3D Preset batch owner and its direct tests/docs plus the
+  existing full-App evidence test. Core, shared Render and 2D stay unchanged.
+  Self-review: queries already synchronize before reading; removal/growth must
+  invalidate pending bounds correctly, and first buffer allocation is separate
+  from steady-state dirty-range uploads. The spatial-detail-work and area-drag
+  gates remain required; no isolated-case completion claim.
+
+Native command retention continuation:
+
+- The batch range/bounds regression passes (41 focused Preset cases). Actual
+  hardware preserves a single changed 64-byte matrix transfer, picking and replay.
+  Full-App uploads fall from 4,512 to 191 per frame, but the unchanged gate remains
+  red at 17.60 FPS. Reduced work is not a complete-App performance pass.
+- Current phase evidence still separates about 28 ms of canonical updates from
+  14 ms of frame work. Native batch invalidation re-records unchanged draw command
+  layouts for position-only changes. The next bounded owner is the existing
+  WebGPU batch host: retain command layout while updating its matrix buffer;
+  invalidate when mesh identity or instance count changes. Keep dynamic camera
+  and material bindings active. Core's lifetime facade was inspected and does
+  not traverse/copy payloads; it is not a repair target.
+- First strengthen the hardware handoff test with zero pose-only command
+  recordings and a visible edited-versus-original pixel assertion, followed by
+  exact replay and source picking. Validate child replacement, instance-count
+  changes, camera output and unchanged materials at this native owner. Scope is
+  webgpu-platform, its existing fixture/tests and current App performance evidence.
+  No source data events, command ordering, geometry, quality or input rate change.
+- Self-review: a static bundle would incorrectly skip dynamic binding work, so
+  retain the existing dynamic bundle. GPU buffer writes must still occur. The
+  current spatial-detail-work and area-drag criteria remain the closure gates.
+
+Current data-routing work boundary:
+
+- Native retained commands pass hardware movement, exact replay, matrix bytes,
+  picking and layout-invalidation tests. The next complete-App CPU run is 17.96
+  FPS. It still spends time resolving the same property owner for each alias,
+  constructing serialized owner keys, and scanning every inspector subscription
+  for each changed member. The Core facade performs no payload traversal and is
+  excluded. Native command retention is valid, but not the dominant remaining cost.
+- Continue within the approved Scene target-resolution and BIM UI projection
+  owners. Unique element requests permit owner lookup by registered property
+  name inside each request; reuse that resolution for all its field aliases,
+  preserve ordered relations and independent intentions for shared sources, and
+  create record-only collections only for record mutations. Avoid stringifying
+  owner identities. UI registration owns a dependency index; on changes inspect
+  only subscribed fields for those keys, including multi-dependency deduplication
+  and unsubscribe/re-registration. Do not inspect every dependency repeatedly.
+- Formal work-count regressions must fail first: one owner resolution for x/y,
+  no serialized target identities, no dependency enumeration on value updates,
+  correct mixed/unmixed output, single evaluation with overlapping dependencies,
+  and cleanup/re-registration. Existing target and UI tests preserve accepted
+  behavior. Source files are SceneTree target resolution, BIM derived-state/ui,
+  their tests and docs; Core, shared Render and native 2D remain unchanged.
+- Self-review: lookup lifetime is one target request, not cached editable state;
+  definition re-registration must remain immediately effective. UI dependency
+  index lifetime is its existing subscription and cannot retain released fields.
+  This is measured handoff work, not changed event semantics or a new scheduler.
+- The same measured selection-overlay path requests individual member bounds.
+  Its App projection currently allocates a fresh aggregate for that one retained
+  result. Reuse the member's existing read-only bounds; keep group/iterable union
+  behavior. Add identity and lookup-count assertions to the existing formal
+  bounds publication case before the small direct-consumer repair.
+
+Sparse native validation routing:
+
+- The current native pose path reads only changed values, but its validator still
+  visits every mesh rule and allocates each rule's key argument list for every
+  position change. Both native poses and keyed App bounds use this validator.
+  Output-only tests did not expose that repeated work.
+- Replace rule scanning with one module-owned field-to-rule index at the existing
+  3D descriptor validator. Full admission runs all applicable rules; sparse
+  admission runs supplied fields plus only declared cross-field dependencies,
+  once per rule. Keep camera direction/clipping, mesh pose/material, surface UV
+  and distant/instance constraints unchanged. No App-side validation or new API.
+- First prove that a position change currently probes unrelated field membership;
+  then require zero such probes, dependency checks, atomic rejection and equivalence
+  with complete admission. Scope is descriptor-validation and direct admission,
+  engine and bounds tests, package docs and existing App performance evidence.
+  Core/shared Render/2D, field values and accepted event order remain unchanged.
+- Self-review: camera position requires direction/up validation; near and far share
+  one range rule; surface depends on shape/distant; distant depends on instances.
+  These dependencies must be indexed together, not skipped as unrelated work.
+
+Current routed-work results and explicit approval boundary:
+
+- Scene owner routing passes 14 focused cases. UI dependency routing, retained
+  bounds queries and feedback pass 15 App cases. Spatial field dispatch passes
+  81 directly affected admission/engine/bounds cases; the additional invalid-field
+  and camera dependency cases pass (21 in the focused admission file). Four Scene
+  computed regressions preserve both accepted A-to-B-to-A changes, including real
+  shared-source transactions. Native command lifetime and matrix-transfer hardware
+  tests pass. Ten real App operation cases passed before strengthening the mesh
+  storage oracle; the unchanged behavioral cases remain valid on this source.
+- Preset/Scene builds, BIM typechecking, focused ESLint and 19 naming checks pass.
+  The final no-CPU/phase-profiling App run measures **19.46 FPS**, with 120
+  completed/presented frames in 6,166.5 ms. All 4,512 selected members move in the
+  unchanged 9,125-member scene at 2400 by 1594. Geometry builds and document
+  captures remain zero; unaffected rows and geometry identities are retained;
+  full-selection Undo/Redo/cancel pass. The moved screenshot was inspected for
+  this operation, not as microscopic rendering-quality closure. No push or merge.
+- Current CPU samples restricted to the actual measured drag interval attribute
+  about 30.72 ms/input to canonical updates, including downstream computed/App/
+  Render work, and 13.27 ms/input to frame work. These inclusive costs overlap;
+  they must not be added as independent functions. Evidence is under the main
+  repository `tmp/bim-drag-session/`: `routed-validation-cpu/owner-costs.json`,
+  `routed-final-fps/`, `routed-operations/`, `routed-ordered-changes.log`,
+  `field-validation-*`, `target-resolution-*`, `ui-dependencies-*`, `ui-bounds-*`,
+  `bundle-native-final/` and `batch-work-*`.
+- A later direct-consumer check identified another complete-container replacement
+  in `RenderMesh.update`, after the already repaired Render Store handoff. A formal
+  mesh regression confirms two accepted pose updates both reach the engine, but
+  unchanged shape fields are read while reconstructing mesh storage. The strengthened
+  full-App test measures raw/computed/render replacements at zero and **4,512 mesh
+  field-container replacements** for one movement. These are field-container
+  copies, not geometry rebuilds. `mesh-field-handoff-red.log` and
+  `mesh-field-app-red/renderer-detail-work-*/renderer-detail-work.json` hold the
+  permanent-test failure evidence; the spatial-detail-work criterion is red again.
+- Runtime changes to `RenderMesh` are not included in the user's last explicit
+  Render Store-only approval. Requested approval for this specific additional
+  owner; do not modify it while approval is pending. Proposed repair: retain its
+  existing property bag, assign only supplied enumerable own fields using the
+  existing own-property utility, preserve arbitrary-key semantics and both ordered
+  updates, and keep full reads only for explicit initialization/re-attachment.
+  Required gates: mesh field work, existing engine-neutral mesh/2D behavior,
+  native pose/history, the strengthened App storage oracle and the same 60-FPS
+  test. Core and existing 2D implementation remain excluded. No new public API,
+  scheduler, model cache, event suppression, geometry or quality change.
+
+RenderMesh approval (2026-12-11): the user explicitly approved the additional
+`RenderMesh.update` field handoff. Execute the proposed retained-field repair
+and focused gates above. The mesh regression still fails on this source before
+implementation (`mesh-field-approved-red.log`); both accepted updates arrive,
+but an unchanged shape is read during container replacement. Preserve enumerable
+own string/symbol keys and initialization/re-attachment semantics. No adjacent
+Render owner, Core, 2D behavior, event suppression or reduced workload is authorized
+by this approval.
+
+The approved mesh repair passes 53 directly affected Render cases and nine App
+operation cases. Full App storage replacements are now zero at all four owners;
+4,512-member dragging remains 19.15 FPS with Undo/Redo/cancel passing. CPU evidence
+(`mesh-field-cpu/`) still attributes about 31 ms/input to the complete canonical
+handoff and 13 ms/input to frame work, including downstream work rather than
+exclusive Core cost. Continue the already authorized Preset detail boundary:
+native batch placement updates currently inspect unchanged geometry/material
+fields. Prove this in `spatial-batch-work.test.ts`, preserve full admission for
+actual geometry/appearance changes (including mixed queued changes), and route
+pose-only changes to the existing placement owner. No new shared Render, Core
+or 2D scope is introduced. Reuse the unchanged full App gate after the owner
+regressions pass; partial work reductions do not satisfy 60 FPS.
+
+Current results after the approved mesh repair and Preset field routing:
+
+- `mesh-field-green.log`: 53 directly affected Render cases pass. Both accepted
+  A-to-B-to-A updates are delivered; retained mesh fields include arbitrary own
+  string/symbol keys and preserve later attachment semantics.
+- `mesh-field-operations/`: nine App operation cases pass. One actual 4,512-member
+  movement replaces zero raw, computed, render or mesh field containers.
+- Formal Preset failures recorded nine unchanged shape/material reads for one
+  admitted placement and 24 unrelated schema-field probes for a position patch.
+  Both counts are now zero. `placement-field-green.log` passes 53 cases; the final
+  14-case subset in `mesh-placement-final-tests.log` also passes. Appearance
+  admission wins over queued pose changes in either order. `placement-native/`
+  passes both hardware command-lifetime and changed-matrix/pixel-output cases.
+- Preset/Render typechecking, scoped ESLint and 19 naming checks pass. Core and
+  native 2D source remain unchanged; no commit, push, merge or CI monitoring.
+- The unchanged full App remains below target: **18.95 FPS**, 120 completed and
+  presented frames in 6,333.1 ms, 4,512 selected of 9,125 members at 2400 by 1594.
+  All selected members move, geometry builds/document captures remain zero,
+  untouched rows/shapes are retained, and Undo/Redo/cancel pass. Evidence:
+  `placement-field-fps/`. Existing native-work/compositor observers remain active;
+  CPU/phase profiling is off. This is not a meaningful FPS improvement over the
+  prior approximately 19-FPS measurements and does not close Task 36.
+
+Bounded iteration after the repeated whole-App performance failure:
+
+The retained-field and sparse-admission assertions are now passing, so further
+implementation must not assume another isolated allocation removal will reach
+60 FPS. The unresolved boundary is the cumulative per-member work from the
+existing property request through computed delivery and native frame completion.
+Recheck the existing one-member and 211-member full-App controls, then use the
+existing measured-interval CPU/phase evidence to attribute that work. These are
+the same pointer, canonical mutation, computed, UI and Preset paths already in
+Task 36; no repository-wide search or new runtime owner is admitted.
+
+The next production change requires a concrete repeated-work failure in those
+owners and a permanent failing oracle at its canonical boundary. Preserve all
+accepted changes in order and the current complete scene, resolution, UI and
+60-FPS gate. Do not replace movement with a renderer-only group preview or
+drop computed updates to improve the number. Any additional Core, Render or
+2D mutation still requires explicit user direction. Self-review: the previous
+plan incorrectly treated local work removal as sufficient performance progress;
+the revised gate requires actual end-to-end improvement, not just a lower local
+counter. Existing behavior results remain evidence for their tested boundaries,
+while the whole-App performance criterion stays failed and the goal stays active.
+
+The ordinary one-member/211-member controls pass at 60 FPS. Added permanent
+recorded-perspective controls with the same full 9,125-member scene and
+2400-by-1594 canvas; both also pass 60 FPS with the same 474 native draws/frame.
+The 4,512-member workload therefore still requires cheaper affected-member work,
+not reduced scene detail or resolution. Evidence: `mesh-placement-controls/`
+and `mesh-placement-perspective-controls/`. The current phase diagnostic
+(`mesh-placement-phases/`) is diagnostic only: instrumentation is enabled and
+the performance assertion is intentionally disabled by the existing profile mode.
+
+The next confirmed repeated preparation is inside the already authorized Props
+field handoff: each accepted field builds equivalent event envelopes separately
+for immediate delivery and its history candidate, and serializes the same
+property/field identity again on every sample. Scope the repair to
+`property-value-changes.ts`, its formal regression, direct history consumers and
+this existing contract. Reuse accepted events for history evidence without
+creating a cyclic candidate; retain every actual A-to-B and B-to-A delivery.
+Stable history-key derivation belongs to the live property instance and field,
+with weak lifetime ownership, rather than an App cache. Preserve the existing
+key encoding and keep pending value validation, rollback and cancellation.
+The regression checks cold and repeated preparation work, exact event/value
+identity and both accepted changes. Self-review preserves the public payload,
+current property-owner lifecycle and existing shared-source routes; no new API,
+Core change, Render change or 2D behavior is introduced. Run the existing full
+App gate only after these direct owner/history regressions pass.
+
+Props event/history preparation results:
+
+- The permanent regression fails before repair because the second sample
+  serializes both unchanged field identities again. After repair, cold identity
+  preparation is two and repeated preparation is zero; both accepted update
+  batches and exact before/after references remain present. Candidate evidence
+  reuses accepted events without a self-reference cycle.
+- Six Props cases, nine directly selected Factory history cases and seven
+  actual App computed/session/storage cases pass. Props typechecking and scoped
+  ESLint pass. Evidence: `field-history-red.log`, `field-history-green.log`,
+  `field-history-consumers.log`, `field-history-operations/`.
+- The latest unchanged full-App measurement is **20.75 FPS**, 120 completed and
+  presented frames in 5,783.1 ms. The full 4,512 of 9,125 members, 2400-by-1594
+  canvas, unchanged geometry, zero document captures, and Undo/Redo/cancel remain
+  verified. Evidence: `field-history-fps/`. This improves the latest sample but
+  remains far below 60 FPS; no complete performance claim, push or merge.
+- The next work remains the already traced per-member canonical-to-computed/UI
+  and native placement costs. Do not reopen completed container-copy repairs,
+  blame Core from inclusive timings, suppress accepted changes, or infer that
+  another small counter reduction will by itself satisfy the complete-App gate.
+
+Next App-owned slice: numeric inspector aggregation and retained row updates.
+The UI dependency index already limits affected fields, but numeric selectors
+still format every selected contribution into text before determining whether
+the display is mixed. Keep numeric values in the UI aggregation owner and format
+only the displayed homogeneous value. Scope: `derived-state/ui.ts`, its tests,
+`ui/properties.ts`, and direct App computed/inspector cases. Preserve the emitted
+UI Context contract (`value: string`, `mixed: boolean`), exact numeric comparison,
+mixed-to-homogeneous transitions and all input editing behavior. The permanent
+regression uses 128 selected numeric contributions, changing all values while
+remaining mixed and then converging to one displayed value; it checks read work
+and formatting work separately. No native renderer or Framework mutation is
+authorized by this slice. Review the existing `ModelProjection` field path only
+for repeated unaffected work before selecting another concrete implementation.
+
+Numeric UI slice: six unit cases, four actual App inspector cases, typechecking
+and scoped lint pass. Numeric contributions stay numeric until a homogeneous
+value is displayed; the public UI Context contract stays unchanged. CPU sampling
+of the same 4,512-member gate still records only 20.57 FPS (diagnostic, not
+acceptance). Evidence: `numeric-ui-green.log`, `numeric-ui-operations/`,
+`numeric-ui-cpu/`. The next slice targets the measured App projection work.
+
+Bounded App projection replan: `applyComputedChanges` currently accumulates only
+the final field value in an intermediate map before `refresh`. This loses ordered
+A-to-B-to-A writes in the presentation owner. Extract one row-update owner used
+by document/metadata refresh and computed events. Consume each accepted computed
+event in order; aggregate only notification identities/dependencies after those
+writes. Retain the UI Context route and dependency index. Ordinary position
+changes must not construct member snapshots, reprepare shapes, or inspect shape
+indices for unchanged triangle totals. Record patches retain the existing narrow
+computed-field read; external admission and authored/history owners are unchanged.
+Scope: App derived-state model, its direct tests and current spec/flow. No Core,
+Preset, shared Render, UI Context package or 2D edits. First prove ordered-value
+and unchanged-geometry work failures, then run direct projection/UI regressions,
+computed/drag/inspector App consumers and the same full-scene FPS gate. The
+self-review preserves one UI notification per accepted publication, independent
+authored values, shape rebuilding on real geometry/scale changes, removal totals,
+Undo/Redo/cancel and disposal. No claim that these savings alone guarantee 60 FPS.
+
+Ordered App projection results: the new regression first sees only the final
+A value; it now observes A-to-B and B-to-A assignments in order, with one
+publication notification. A position-only update previously read shape indices
+twice; it now reads neither. Sixteen direct projection/UI cases pass, as do the
+eleven initial App operation cases. The resize consumer exposed a stale UI
+dimension result keyed only by retained Member identity. Its existing E2E now
+also checks dimensions immediately after creation; explicit geometry, rotation
+and scale dependencies repair that lifetime. The focused resize case then passes
+initial extents, edit, Undo, Redo and reopening; multi-selection reuse still passes.
+The full unchanged 4,512-member App currently measures **20.93 FPS**, 120 frames
+in 5,733.1 ms (`ordered-app-fps/`). No push/merge or 60 FPS claim.
+
+Next authorized 3D Preset slice: native batch bounds currently transform all
+eight geometry-box corners after each position-only change. The linear part
+(rotation/scale) did not change. Keep the linear transformed bounds with each
+existing placement; update only its translation until the linear matrix or
+batch geometry changes. Ownership is MeshBatches, retired with its placement.
+This consumes existing native pose changes, with no App instance state, public
+API, Core, shared Render, 2D or geometry modification. A permanent regression
+must first show repeated full-box transforms on translation, then prove zero
+repeated linear work, unchanged transformed-corner bounds, rotation/scale
+invalidation, hide/show and lifetime. Direct native batch tests and hardware
+App selection/edit/history/60 FPS remain required. No accumulation of translated
+bounds is allowed: derive each translation from the retained origin-relative
+linear result to preserve accuracy. This slice does not lower the full-App gate.
+
+Native linear-bounds result and next iteration boundary:
+
+- The 128-member translation regression fails before repair with 128 full
+  Box3 transforms, then passes with zero. Fifteen focused Preset cases pass;
+  rotated/nonuniform/reflected scale, large reversible translations, hide/show
+  and placement retirement preserve transformed-corner equivalence to 1e-9.
+  Preset build and scoped lint pass. No geometry or rendering quality is reduced.
+- The actual UI Context handoff case passes: one Inspector-fields publication
+  changes only XYZ entries, no Fill/layout publication, and mounted controls
+  remain the same. Both actual hardware native batch cases pass. Evidence:
+  `batch-linear-green.log`, `batch-linear-operations/`.
+- Latest complete-App result is **20.40 FPS**, 120 completed/presented updates
+  in 5,883.1 ms, unchanged 4,512 of 9,125 members and 2400-by-1594 canvas.
+  Geometry builds and document captures stay zero; history evidence verifies
+  Undo/Redo/cancel. Evidence: `batch-linear-fps/`. This is within the recent
+  roughly 20-21 FPS range, not a demonstrated whole-App speed improvement.
+- Inspector revision 616 records current native work and computed/TRS results,
+  retains area-drag as failed, and leaves unverified historical criteria stale.
+  Goal remains active. No commit, push, CI monitoring or merge occurred.
+- The next iteration must address the combined canonical/transaction/projection
+  cost measured in `numeric-ui-cpu/`, rather than treating further small constant
+  reductions as sufficient. Current exclusive sampled costs per input were
+  approximately Factory 5.63 ms, Scene Tree 4.57 ms, Props 3.58 ms, App 6.45 ms,
+  Preset 7.65 ms and Render 2.96 ms; engine-library totals also include lodash.
+  These precede the latest App/native repair and are diagnostics, not current
+  acceptance timings. Core's own sampled work was only 0.28 ms. Do not reopen
+  Core, classify inclusive Core time as Core work, drop ordered accepted changes,
+  expand target resolution/history semantics without scope review, or lower FPS.
+  Factory's journal still retains per-accepted-event delivery/rollback evidence;
+  replace-latest history staging does not authorize dropping those event records.
+  Further changes require an explicit repeated-work oracle at their existing
+  authorized owner before implementation.
+
+Next measurement control: compile the same complete App for production and run
+the unchanged full-area test against Vite preview. Development versus production
+cost has not been isolated by the current evidence. Add a permanent App-owned
+performance-build script, using the declared Vite dependency and a main-repo
+task output directory. Keep production dependency compilation and minification;
+enable only the existing two DEV-guarded window references for the unchanged
+E2E access, without a new runtime diagnostics API or instrumentation in product
+code. No other Framework/App sources use import.meta.env.DEV in this checkout.
+The benchmark still checks all 4,512 selected members, 9,125-member scene, exact
+canvas, completed/presented frames, geometry work, Undo/Redo and cancellation.
+Record the build mode as evidence; do not silently replace or erase development
+results. The temporary preview port is owned and cleaned up after measurement.
+This control changes no production API, event flow, visual quality or FPS gate.
+
+Production control result: the unchanged full scene measures 23.30 FPS, versus
+20.40 FPS in development. A separate sampled run measures 23.68 FPS; neither
+passes. Production CPU evidence still attributes about 2.46 ms per input to
+Three render traversal and 0.80 ms to visible-object traversal. Current opaque
+batching leaves every logical member Group and its hidden source Mesh attached
+to the native scene, so every render pass visits them alongside their instances.
+
+Bounded native traversal slice: ThreeEngine retains logical ownership, visibility,
+matrices and query identity in ObjectRecord/attachedRecords; the native draw
+scene should contain only batch draw objects for batched opaque members. Detach
+the redundant native Group after batch admission, and reattach it on a transition
+to individual output. Logical visibility and selection must use existing logical
+attachment evidence, not native Group.parent. This does not hide any rendered
+member or change geometry, material, sampling, shared Render, Core or 2D behavior.
+Scope is the 3D engine, permanent batch traversal/lifetime tests and owner docs.
+First prove native traversal scales with logical members on the current code;
+then verify bounded draw traversal, pose edits, queries, transparency migration,
+ancestor visibility, detach/reattach and disposal. Run direct existing batch and
+spatial correctness regressions, actual App selection/edit/history tests and the
+same full 4,512-member gate. No FPS claim follows from work counts alone.
+Self-review: native matrices are maintained by the existing matrix update owner;
+spatial members already use world-space poses under the identity native scene.
+Children keep their existing logical owner and independent native placement.
+No new canonical state, cache, public API, event suppression or scheduling is added.
+
+Bounded UI Context aggregation slice: production sampling attributes about
+1.17 ms/input to field contribution updates plus dependency iteration. Most large
+selections display Mixed before and after every translation. The projection can
+prove that display from two currently valid unequal contributions rather than
+rebuild every count on each publication. Keep the existing field contribution
+index and exact counts for homogeneous/one-member updates. Mark affected selected
+IDs pending; refresh the existing mixed witnesses from current projected values.
+If they still differ, the Mixed result is exact. Otherwise drain only pending
+contributions, then choose witnesses from the completed index. Removed members
+must retire their contribution immediately; selection replacement resets all
+pending values. Only UI presentation work may be deferred: ModelProjection still
+applies every ordered computed change, and no canonical/history event is omitted.
+Scope: ModelUIProjection and its formal tests/spec/flow; no new public API or
+Framework change. First demonstrate all 128 mixed contributors are reread after
+a translation although two suffice, then prove convergence to one value, witness
+replacement/removal, unchanged-field isolation, selection reset and disposal.
+Keep the existing single-member delta-only work oracle. The source remains the
+retained computed projection; this adds no reread of canonical data or snapshot.
+The existing UI Context field channel and mounted-control subscriptions remain.
+
+Native traversal and UI Context aggregation results:
+
+- The native regression first visits 262 objects for 128 opaque members; the
+  revised engine visits fewer than 10 native nodes while preserving all logical
+  handles. Twenty-two focused Preset tests pass. Both complete landmark raster
+  comparisons pass (mean channel differences 0.00680 and 0.00523, limit 0.1).
+  The four-case operation command reported all cases passed but was interrupted
+  during delayed runner cleanup; the geometry-read case was rerun successfully
+  in the next command. Do not treat its exit 130 as a clean job exit.
+- The UI work regression first reads all 128 mixed contributors per publication;
+  it now reads two current witnesses. Fifteen projection/UI unit cases pass,
+  including convergence, removal, selection reset and single-field isolation.
+  The actual UI Context publication and geometry-isolation cases pass, followed
+  by five complete-App landmark identity/edit/history and mixed-properties cases.
+- The old instance-editing test retained a mutable Member as its before oracle.
+  It now retains the original position value and geometry reference at the
+  observed boundary, asserts the exact requested translation, then compares
+  Undo/Redo/reload against those values. No product workaround or copying added.
+- Five computed-presentation/resize cases pass on the current source. Scoped
+  lint, App typechecking, Preset compilation and naming gates pass.
+- Full 4,512-of-9,125-member drag remains below 60 FPS: development 23.96 FPS
+  (120 completed inputs, 121 compositor frames in 5,049.8 ms), production
+  25.26 FPS (120 completed/presented updates in 4,749.9 ms). Both retain the
+  2400-by-1594 canvas, zero geometry builds/document captures, stable rows/shapes
+  and passing Undo/Redo/cancel evidence. These improve on the latest 20.40/23.30
+  development/production controls but do not close performance acceptance.
+- Evidence is under main-repo tmp/bim-drag-session/: batch-traversal-red.log,
+  batch-traversal-green.log, batch-traversal-operations/, ui-mixed-red.log,
+  ui-mixed-green.log, ui-mixed-operations/, ui-mixed-editing/,
+  ui-mixed-presentation/, traversal-ui-fps/, traversal-ui-production-fps/.
+  The new build-performance.mjs is a permanent production control, not a release
+  change. No dependencies, Core, 2D or new shared Render mutations in this slice.
+  No push, merge or CI monitoring. The overall goal remains active.
+
+Next retained-field handoff slice (same approved owners): Scene target resolution
+partitions values even when every requested key belongs to one property owner.
+For that case, validate key-to-owner routing and pass the original values record
+to Props; partition only when multiple owners actually require separate records.
+No admitted values, metadata binding validation or Core API are bypassed. The
+current multi-owner, shared-owner and records behavior stays unchanged. RenderMesh
+also redefines an already-owned writable data property on every field update;
+assign its value instead, defining descriptors only for newly introduced keys.
+Its private storage is initialized by object spread, so existing keys are owned
+writable data properties. Symbol/enumerability/prototype semantics stay intact.
+Scope: Scene resolveElementPropertyTargets, RenderMesh.update, their direct tests
+and owner docs. No Core, 2D runtime behavior or other shared Render changes.
+Regressions must first prove the unnecessary value-record materialization and
+repeated descriptors, then check exact owner partitions, failure atomicity,
+ordered A-to-B-to-A delivery, introduced symbol/__proto__ fields, and retained
+unrelated values. Rebuild these owners and run relevant App handoff/operation
+cases plus the unchanged complete 4,512-member performance gate. These bounded
+savings do not by themselves establish the final 60 FPS requirement.
+
+Retained-field handoff results: 16 Scene and six Render cases pass, as do seven
+unchanged Core consumer cases and seven actual App owner/computed/handoff cases.
+For 1, 211 and 4,512 members, the values record now retains identity from the App
+command through Scene resolution. The full development gate measures 25.56 FPS
+(120 inputs, 121 presented frames, 4,733.1 ms); history and affected-only work pass,
+60 FPS still fails. Evidence: retained-fields-operations/, retained-fields-fps/,
+target-values-green.log, mesh-values-green.log, retained-fields-core-consumers.log.
+
+Next bounded Props preparation slice: the ordinary field path repeats constructor,
+schema and registration-version lookup for every property, although a prepared
+batch uses the same type contracts. The general structural path already builds
+one field index per type; its snapshot-based creation artifact is not the right
+owner for ordinary values. Reuse the existing registries and validators inside
+one ordinary batch lifetime: resolve each type contract and field index once,
+validate every supplied value, then validate each type's registration revision
+once before applying any member. Keep per-instance identity and before-value
+checks and every accepted event. No persistent cache, copies, freezes, Core/API
+changes or relaxation of invalid/stale-batch rejection. Scope is the existing
+property-value-changes owner, formal tests and docs. First prove 128 repeated
+schema reads, then prove one per batch plus redefinition invalidation, malformed
+later values, publication failure and ordered history. Rebuild Props; run the
+same operation consumers and whole-App performance gate before any push.
+
+Props batch-contract results: all nine focused cases pass, including one schema
+read for 128 members with all 128 supplied values validated, stale registration
+rejection and ordered changes. Eight actual App operation cases pass. The full
+4,512-member gate measures 25.35 FPS (120 presented updates in 4,733.1 ms), so
+this slice has no demonstrated whole-App frame-rate gain over 25.56 FPS. The
+60 FPS gate remains open. Evidence: property-contract-green.log,
+property-contract-validation.log, property-contract-operations/ and
+property-contract-fps/ under main-repo tmp/bim-drag-session/.
+
+Drag history clarification: inspect Design and BIM session/common-API ownership
+and the existing Framework commit boundary. Drag updates must publish their
+ordered detail changes without committing Undo history; session end commits
+once, and BIM cancellation rolls back without a commit. Current Design uses
+immediate delivery with replace-latest history staging, not per-update commits;
+its undoable:false option applies to selecting the dragged member. Strengthen
+the actual BIM drag regression to observe commit notifications and history depth
+after every distinct update, repeated update, release and cancellation. This
+bounded slice changes only the App test and this plan unless it demonstrates an
+App integration failure. Keep Core, Factory/session semantics and 2D unchanged;
+do not disable rollback evidence or drop accepted changes as an optimization.
+
+The strengthened actual-App session regression passes on the existing runtime:
+zero commits and unchanged history depth at session start, after each of three
+distinct position updates (including returning to a previous position), and
+after eight repeated samples; one commit and one history item after release;
+no new commit/history item on cancellation. All three accepted updates reach
+computed projection. Undo/Redo/cancellation restore the expected positions.
+No production history changes were necessary or made. Evidence:
+drag-history-boundary/ and drag-history-boundary.log. This proves the commit
+boundary, not zero transaction-processing cost or the outstanding 60 FPS gate.
+
+Next bounded native screen projection slice: the standard spatial adapter keeps
+an empty graphics wrapper per logical member. The world batch traversal test
+does not exercise these screen-space wrappers. Add a regression with 128 wrapped
+meshes and count both native scenes; empty screen branches must not participate
+in every frame traversal. Preserve the complete logical tree, spatial picking,
+visibility and edits. Screen graphics appearing/disappearing must update only
+their native ancestor branch, retaining draw order and transforms; clearing and
+redrawing an overlay must not readmit every world batch. Scope: the existing 3D
+Preset engine, its native traversal regression and docs. No Core, shared Render,
+2D engine, public API, geometry or detail removal. Prove the failing traversal
+count before implementation, then check drawing/clearing, nested transforms,
+reordering, visibility and destruction. Rebuild Preset and measure the same
+full-App area drag; do not infer 60 FPS from the native fixture.
+
+Native screen results: 47 focused Preset cases pass; the empty screen fixture
+falls from 130 native nodes to one while logical picking remains available.
+The actual full-App gate improves from 25.35 to 26.47 FPS (120 presented updates
+in 4,533.1 ms), still below 60. All five raster/edit/selection cases finish their
+assertions, but their combined runner exceeds its 300-second teardown guard;
+record this as a failed job, not an all-green run. The scene raster differences
+remain 0.0067963 (Taipei) and 0.0052336 (bridge). Full-selection Undo/Redo/cancel
+pass independently in the completed performance job. Source evidence lives in
+screen-traversal-{red,green,build,lint,naming-after}.log,
+screen-traversal-operations/ and screen-traversal-fps/.
+
+The phase-instrumented run completes but is diagnostic only (24.33 FPS): average
+canonical write is 33.09 ms, including downstream computed/render work; direct
+render fields account for 6.95 ms and overlay update for 4.02 ms. These timings
+overlap and must not be summed. Add optional Chrome allocation sampling to the
+same permanent performance scenario to identify allocation owners rather than
+continue speculative arithmetic tweaks. This changes only test instrumentation,
+retains the unchanged scene/input oracle and 60 FPS threshold, and records the
+allocation profile separately from acceptance evidence. No runtime scope added.
+
+Bounded review found that native detachment must not change screen coordinate
+conversion for an empty logical child. A regression with a translated parent
+first returned (12,23) instead of (42,63). Screen conversion now composes the
+existing logical screen matrices, independently of native output attachment;
+spatial ancestors remain excluded under the existing screen bridge contract.
+All 47 focused Preset cases pass, including both conversion directions before
+any drawing. The isolated App editing/selection command exits successfully with
+three cases passed; the previous combined raster runner teardown failure remains
+recorded. Evidence: screen-transform-red.log, screen-traversal-green.log and
+screen-traversal-editing/.
+
+Optional allocation sampling estimates 4,956.65 MiB of cumulative allocations
+during pointer-down and 128 movement samples (including the eight warmup samples),
+not retained heap. Large exclusive sites include lodash equalArrays (317 MiB),
+Factory inverse preparation (278 MiB), journal construction (243 MiB), retained
+Render field processing (234 MiB) and Render mesh field enumeration (148 MiB).
+Inlining and sampling affect attribution; these measurements locate candidates,
+not justify dropping transactions, changing drag semantics or bypassing the
+standard computed/render path. Factory currently prepares canonical and shared
+inverse payloads at journal admission; shared delivery exposes inverse evidence,
+so deferring it requires checking that existing contract rather than merely
+moving it to pointer-up. Source: screen-traversal-allocations/allocations.json
+(inside its test-result subdirectory). The next memory slice must first prove
+unnecessary allocation/work at the selected owner and preserve that evidence
+contract, failure atomicity, ordered changes, Undo and cancellation.
+
+Final current-source performance check after the screen conversion correction:
+120 completed inputs, 121 compositor frames in 4,333.2 ms, approximately 27.9 FPS
+(27.7 completed input updates per second). Do not count the additional frame as
+an extra completed input or claim the exact 120-frame/60 FPS criterion passes.
+The unchanged 4,512-of-9,125 selection, 2400-by-1594 canvas, zero builds/captures,
+stable rows/shapes and Undo/Redo/cancellation checks remain intact. Evidence:
+screen-projection-final-fps/. Naming, scoped lint, Preset compilation and the
+47 focused unit cases pass. No push, merge, Core or 2D changes in this slice.
+
+Next bounded Factory allocation slice: one canonical batch repeatedly projects
+identical event options into separate shared payload option objects, then copies
+the already-normalized options again for each inverse. Reuse that normalized
+result only within one updateBatch admission and retain it in its forward and
+inverse evidence. Keep each journal entry's mutable effective options separate:
+the immediate delivery frontier can promote an individual deferred entry. Do
+not defer inverse generation, change shared evidence shape, combine/drop events,
+alter acceptance or compress the rollback journal. Preserve payload option
+precedence, removal of unset/private controls, remote overrides, mixed delivery
+and owner value references. A reused caller option object must be re-read on the
+next batch; there is no persistent identity cache. Scope: Factory normalization
+and direct tests/docs only. First prove 128 duplicate normalized option objects
+and separate forward/inverse copies, then exercise replay, remote, rejection and
+deferred/immediate delivery. Existing frozen-payload test expectations contradict
+the user's accepted no-copy/no-freeze contract; update only directly affected
+oracles, retaining ordered delivery and owner-value identity assertions.
+
+Factory option reuse results: the 128-member regression initially produces 128
+option projections; it now produces one per admission, retained by forward and
+inverse evidence. A later batch observes changed caller options independently.
+All 30 focused handoff/delivery cases, scoped lint, naming and compilation pass.
+Directly related obsolete frozen-copy assertions now check retained value
+identity and delivery/history ordering. Cumulative sampled allocation decreases
+from 4,956.7 to 4,789.1 MiB, not retained heap. Full-App throughput remains below
+60 FPS: the latest uninstrumented sample completed 120 updates in 5,049.8 ms,
+about 23.8 updates/s. This does not establish an improvement over prior samples.
+Evidence: shared-options-focused.log, shared-options-fps/,
+shared-options-phases/ and shared-options-allocations/.
+
+Revised retained-field handoff slice: the already authorized Render connection
+still defines property descriptors for every existing field and allocates two
+pending dictionaries for a single supplied change. Retained storage already owns
+those enumerable writable fields. Preserve the same precondition, effective raw/
+computed precedence and identity checks, but assign existing fields directly and
+handle a single field without constructing multi-field staging dictionaries.
+Keep the existing multi-field atomic validation and every ordered A-to-B-to-A
+change; preserve own __proto__/symbol safety and failure-triggered resynchronizing.
+Do not modify Render scheduling, adapters, Core, or 2D behavior. Scope:
+computed-field-changes.ts, its directly relevant retained/mirror tests and docs.
+The formal regression first proves repeated descriptor definitions for known
+fields, then requires zero with retained bag/value identity. Existing mirror
+failure/precedence tests and actual BIM computed/session cases protect behavior.
+The unchanged full-App 4,512-member 60 FPS gate remains required. Self-review:
+this changes the previously approved retained-field implementation, not its
+public contract; no optional data validation is removed and no accepted change
+is suppressed. It replaces further option-allocation tuning as the next slice.
+
+Retained Render field regression: two single-field updates formerly created four
+staging dictionaries and redefined four existing properties. Both counts are now
+zero, with the same retained records and ordered value identities. All 81 focused
+Render cases and six actual BIM computed/session/edit/history/reopen cases pass.
+Naming, scoped lint and compilation pass. Evidence: field-assignment-red.log,
+field-staging-red.log, field-assignment-green.log and field-assignment-operations/.
+The six actual App cases also passed after the Factory option slice.
+
+The user's cache question confirms current responsibility rather than adding an
+App-side document cache: Design's Preset retains Vector fill projection and
+bounds; shared Render retains presentation containers/objects; 3D Preset retains
+native batches, matrix slots and draw commands; BIM retains domain shape results.
+The full movement test already verifies zero geometry rebuilds. The next bounded
+native slice addresses repeated transform derivation within those existing owners:
+position-only updates still compose an unchanged quaternion/scale into the native
+local matrix and recompute the unchanged linear part of placement bounds. Retain
+those completed results until rotation, scale or shape actually changes, applying
+only the new translation. No geometry, public event/API, Core, common Render or
+2D edits. Scope: mesh-pose.ts, three-engine.ts, bounds.ts and their formal tests.
+First prove 128 repeated native compositions and repeated linear-extents work;
+then require zero for translation with exact placement, picking and bounds oracles,
+rotation/scale/shape invalidation, rejected-input atomicity and disposal. Keep
+custom descriptor admission active. Existing renderer area-drag/native operation
+criteria and the same whole-App 60 FPS gate remain authoritative. Self-review:
+new positions are applied from original linear results, not accumulated offsets;
+all accepted native field changes remain visible in order, and every real input
+validation still runs. This changes a derived-result lifetime inside the 3D owner,
+not the authored/computed flow or drag/history semantics.
+
+Native transform reuse results: the red work oracle observes 256 matrix
+compositions and 1,152 linear-extent absolute-value operations for 128 pure
+translations. Both are zero after repair. The extra native compositions came
+from unchanged mesh-local identity transforms. Real quaternion changes still
+perform Three's Euler synchronization plus one owned placement composition;
+unchanged supplied quaternion values avoid that synchronization. Tests distinguish
+that legitimate library work from the placement matrix owner. All 64 focused
+Preset cases pass on the final source; both landmark App instance/edit/history
+cases and selection rendering pass (three cases), with selection-hover.png
+inspected. Compilation, scoped lint and naming pass. Evidence: linear-pose-red.log,
+linear-pose-trace.log, linear-pose-final.log and linear-pose-operations/.
+
+Latest full unchanged App: 120 completed and presented updates in 5,049.8 ms,
+23.76 FPS; 4,512 of 9,125 selected, 2400-by-1594 canvas, zero geometry builds and
+document captures, stable rows/shapes, Undo/Redo/cancellation all pass. This is
+within the observed roughly 24-28 FPS range and does not demonstrate a whole-App
+improvement or close the 60 FPS gate. The previous retained-field run was 28.25
+compositor FPS with 121 frames for 120 inputs; do not claim these noisy individual
+samples establish a speedup. Inspector sources and focused observations are
+updated; area-drag remains failed, other unverified criteria remain stale.
+No commit, push, CI monitoring or merge. The next performance iteration must use
+current exclusive CPU/allocation measurements of the accepted data path; geometric
+caching is already exercised and must not be treated as the missing overall fix.
+
+Next bounded value-comparison slice, based on linear-pose-phases/: Props field
+preparation, Scene Tree projection acceptance and Computed.set independently
+invoke lodash's generic deep comparator for numeric tuples. Together the sampled
+isEqual stack costs about 2.4 ms per input, excluding some GC. Preserve required
+comparisons at these distinct authored/presentation owners, but remove generic
+object traversal state for primitive numeric arrays. The semantic owner is
+Utils property-value comparison: introduce arePropertyValuesEqual in its
+propsManager utilities, use it only in the existing ordinary Props value path,
+Scene Tree property-to-computed acceptance, and Computed setter. Existing arrEqual
+is shallow and has different NaN semantics, so it is not a correct replacement.
+Keep lodash behavior for every other value (including cyclic objects, mixed and
+sparse arrays); preserve SameValueZero number semantics, array identity, ordered
+changes and authored/computed separation. This adds no persisted/event identity,
+Core change, Render change, 2D adapter change or dependency. Numeric arrays are
+not tied to a 3D field name or tuple length. First strengthen the real Props
+handoff regression to show generic deep-comparison work for admitted numeric
+updates, then verify zero such work with output/event identity preserved. Test
+utility parity against the existing comparator, plus directly affected Props
+and Scene Tree contracts and full-App history/60 FPS. Self-review excludes broad
+replacement of structural equality or Render's stricter own-property comparator;
+only the three measured value handoffs consume the new helper. Numeric fast
+comparison is a work reduction, not an assertion that 60 FPS will follow.
+
+Numeric comparison results: the strengthened real Props handoff fails with eight
+generic comparisons before the fix and passes with zero afterwards, retaining
+both accepted writes and their exact value references. Utility parity tests
+cover numeric tuples, SameValueZero, compound/sparse/cyclic values and generic
+collections. Two Utils, ten Props and fifteen Scene Tree cases pass. Compilation,
+scoped lint and naming pass. All six full-App computed presentation and drag
+session cases pass; per-drag history semantics remain unchanged. Evidence:
+value-comparison-red.log, value-comparison-utils.log, value-comparison-props.log,
+value-comparison-scene.log and value-comparison-operations/.
+
+The unchanged 4,512-of-9,125-member App test completes 120 updates in 4,699.7 ms:
+25.53 updates/s, 121 compositor frames (25.75 FPS). Geometry builds and document
+captures remain zero; unaffected rows and shapes retain identity; Undo, Redo and
+cancel pass. The 60 FPS and exact presentation-count criteria remain failed.
+This is not a completion claim or proof of a stable speedup. No commit or push.
+
+Bounded target-resolution iteration: current CPU sampling still attributes
+material work to per-element property target resolution. The shared component
+registry already retains the property input index, but a single-owner update
+also creates a fresh lookup Map for every element. Remove that redundant
+per-element index: retain the first resolved owner directly and create a Map
+only when the request actually addresses multiple owners. Keep source values
+by reference and preserve all existing admission, ordering and ownership checks.
+Scope is SceneTree.resolveElementPropertyTargets and its formal target-resolution
+tests; no binding API, Core, Render, 2D adapter, persistence or event contract
+changes. First prove repeated single-owner batches allocate a Map per request,
+then require no per-element Map with exact output/reference oracles. Existing
+multi-owner aliases, shared-source conflicts, invalid roots and records cases
+must pass. Reuse current commands/projection Inspector criteria and the full-App
+operations/FPS gate. Self-review: no retained state crosses calls, redefinition
+still uses the registry's current index, multiple aliases for one owner reuse
+the same resolved object, and a second owner promotes the local index without
+changing target order. This removes intermediate lookup work; it does not claim
+that this owner alone explains the outstanding 60 FPS failure.
+
+Target-resolution results: the new work oracle observes 128 temporary Maps
+before the fix and zero afterwards for 128 single-owner requests; original
+values records, ordering and shared owner identities are preserved. All 22
+target/binding cases, compilation, scoped lint and naming pass. All six full-App
+computed/session cases pass again. The unchanged full-area test completes 120
+updates in 4,649.8 ms (25.81 updates/s), with 121 compositor frames (26.02 FPS).
+Zero geometry builds/document captures, stable unaffected rows/shapes, Undo,
+Redo and cancellation pass. The 60 FPS gate remains failed; these timings are
+within recent sample variation, not evidence of a stable overall speedup.
+Evidence: target-index-red.log, target-index-green.log,
+target-index-operations/ and target-index-fps/. No Core/2D runtime changes,
+commit, push, CI monitoring or merge.
+
+Bounded native pose admission iteration: current CPU evidence identifies
+applyMeshPose and SpatialBoundsOwner.updatePlacement as recurring costs. Both
+rebuild field/rule Sets and mapped descriptor records to validate a supplied
+position even though position, rotation and scale have independent existing
+validators. Extract those existing checks into shared, private Preset pose
+assertions, consumed by full descriptor admission and these two detail owners.
+Validate every supplied value before applying any change; retain exact admitted
+value references. Do not add unchecked writes or trust caller freezing. Native
+pose detail reads only supplied values, retains the existing matrix invalidation
+rules, and preserves the custom readDescriptor route. Bounds retain linear
+results until rotation/scale/shape changes and add current translation directly.
+Scope: descriptor-validation.ts, mesh-pose.ts, bounds.ts and their existing
+formal tests; no Core, shared Render, 2D or event/API changes. Before runtime
+edits, demonstrate repeated validation-container allocations in native pose and
+placement-bound operations. Require zero temporary Sets in those operations,
+unchanged validation/rejection atomicity, geometry/material work and exact
+bounds/picking results, then verify the existing App operations and unchanged
+4,512-member 60 FPS gate. Names belong to private spatial admission and carry
+no persisted identity. Self-review: complete/partial admission share one rule
+implementation; absent scale still means identity; invalid later fields cannot
+partially update pose; no scratch global state or value cloning is introduced.
+
+Native pose admission results: each of the two formal owner tests observes
+256 temporary Sets for 128 position changes before the repair and zero after.
+All 66 selected Preset cases pass, including mixed-patch rejection, custom
+descriptor admission, pose invalidation and bounds. Compilation, scoped lint
+and naming pass. The two landmark instance/edit/history cases and selection
+rendering pass; selection-hover.png was inspected. The unchanged complete-App
+area drag completes 120 updates in 4,333.2 ms (27.69 updates/s), with 121
+compositor frames (27.92 FPS). Zero geometry builds/captures and stable unrelated
+rows/shapes remain intact; Undo/Redo/cancel pass. Evidence: pose-admission-red.log,
+pose-admission-green.log, pose-admission-operations/ and pose-admission-fps/.
+The 60 FPS criterion is still failed. No push or merge.
+
+Bounded App field-mask iteration: the retained ModelProjection still constructs
+a Set for each member's supplied field names, even when every member receives
+the same single field. Reuse private read-only singleton field sets from the
+existing member field registry; form a private mutable union only when more
+than one distinct field is actually present. The UI can consume its existing
+dependency Set directly for a single changed field, avoiding reconstruction of
+that identical dependency union for every member. Scope: derived-state/model.ts,
+derived-state/ui.ts and their publication/UI tests. This changes metadata
+preparation, not accepted values, computed event ordering, subscriptions or
+authored state. Verify no per-member field Set allocations for a 128-member
+position batch, exact values and field notifications, mixed-field/duplicate-ID
+union isolation, UI mixed-value convergence and field observer removal. Run
+the directly affected App computed/session and full-area FPS cases. Self-review:
+shared singleton sets are read-only consumer input, never mutated during a union;
+observer registries own dependency-set lifetime, and UI state remains published
+only through UI Context. No Framework, Core, Render or 2D edits in this slice.
+
+App field-mask results: the new regressions observe 128 per-member field Set
+allocations and 128 repeated UI dependency insertions before the fix; both are
+zero afterwards. Nineteen projection/UI/connection cases pass, including
+ordered reversal, mixed-field union isolation, selection changes, mixed-value
+convergence and observer replacement. Eight actual App computed/session/Inspector
+cases pass. Typechecking, scoped lint and naming pass. Latest full-area drag:
+120 completed and presented updates in 4,216.5 ms, 28.46 FPS; 4,512 of 9,125
+members and 2400-by-1594 canvas unchanged. Geometry builds/document captures are
+zero; unaffected rows/shapes retain identity; Undo, Redo and cancellation pass.
+Evidence: projection-fields-red.log, projection-fields-green.log,
+projection-fields-ui-final.log, projection-fields-operations/ and
+projection-fields-fps/. The 60 FPS criterion remains failed. No push or merge.
+
+Bounded publication preparation iteration: current CPU and allocation sampling
+identify repeated Factory publication-window keys for immediate batches, even
+when batchPublications is false. That configuration always flushes the complete
+batch, so the window-size index has no consumer. Skip only that unused preparation,
+preserving the existing record order and flush/acknowledgement path. Single-ID
+canonical evidence also allocates a duplicate-detection Set despite having no
+second ID; validate its required ID directly and retain full checks for multiple
+IDs or explicit shared-record evidence. Scope is these two Factory preparation
+steps, detail-change-handoff.test.ts and current package documentation. No journal
+collapse, deferred inverses, option sharing, delivery-policy change, Core, shared
+Render or 2D changes. First prove repeated window construction and singleton Set
+allocations through public batch delivery; assert exact forward values, Undo,
+Redo, cancellation and unchanged grouped-window behavior. Reuse commands canonical
+value/drag criteria and the unchanged complete-App 60 FPS case. Self-review:
+existing pending records still flush together, empty batches retain current
+behavior, malformed singleton IDs still reject before acceptance, and the general
+evidence path remains authoritative for duplicates and shared coverage. Allocation
+attribution to RenderLayer.updateElement includes inlined callees and is not by
+itself proof that the layer constructs full snapshots; do not expand its scope.
+
+Direct-consumer baseline review: all four failures in shared-publication.test.ts
+also fail with this iteration's runtime changes removed. They still require the
+previously removed owner-batch clone span, frozen delivery containers, or mutate
+accepted nested evidence in place. Align those four oracles with the already
+approved reference-preserving flow: exact value identity, ordered delivery and
+inverse values, read-only observers and no clone span. Keep their real publication,
+subtree restore and Undo assertions. This updates directly affected tests, not
+runtime scope or the accepted history contract.
+
+Publication preparation results: 128 singleton validations allocate zero Sets
+(previously 128); immediate ungrouped publication performs zero window-index
+builds (previously one per batch). Seventy focused Factory cases and six real-App
+computed/session cases pass, as do compilation, lint and naming. The complete
+unchanged App completes and presents 120 updates in 4,116.6 ms, 29.15 FPS;
+geometry builds/captures remain zero and Undo/Redo/cancel pass. The 60 FPS gate
+remains failed. Evidence: publication-work-red.log, publication-work-baseline.log,
+publication-work-green.log, publication-work-operations/ and publication-work-fps/.
+
+Next bounded mesh-field transport slice: current allocation sampling attributes
+substantial transient allocation to the retained RenderMesh.update and Preset
+adapter route. RenderMesh explicitly materializes a JavaScript key array and
+reflects each field descriptor on every update. Initialize its private retained
+field dictionary with a null prototype, allowing native Object.assign to apply
+only supplied enumerable own properties safely (including __proto__ and symbols).
+Keep public getEngineProperties plain-object output and pass the original patch
+to the engine. This is the already approved RenderMesh handoff, not another Render
+path. Preset updateSpatialMesh can map supplied keys directly to engine keys,
+without filter/map field arrays or entry-pair materialization. Preserve its
+current non-enumerable own spatial-field admission and unknown/symbol exclusion.
+Scope: RenderMesh constructor/update, Preset components.ts and formal direct
+tests/docs. First demonstrate the explicit key-array and intermediate mapped-array
+work, then require zero such work with exact value identity, ordered A-B-A,
+enumerability, prototype safety and complete field routing preserved. No Core,
+2D, render-layer, scheduling, geometry, quality, history or public API changes.
+Use current renderer handoff/spatial-detail criteria, focused App instance and
+computed tests, then the full unchanged 4,512-member performance gate. Self-review:
+native assignment cannot invoke an inherited setter on the private null-prototype
+dictionary; existing getters on unrelated fields are never read; the native
+engine still receives the original patch, and no field value is cloned or frozen.
+
+Mesh-field transport results: the red oracles observe 128 explicit RenderMesh
+own-key arrays and 128 filtered/mapped spatial field arrays; the repaired path
+performs zero of those preparations. Three Render handoff cases, 33 direct
+Render adapter/mesh consumers and 58 Preset cases pass. Special own fields,
+non-enumerable spatial inputs, ignored unknown inputs, ordered updates and sparse
+native placement behavior are preserved. Compilation, scoped lint and naming
+pass. Six actual App cases cover both landmarks' identity/edit/history and
+computed-only/authored separation. The complete 4,512-of-9,125-member test still
+fails performance: 120 completed/presented inputs in 4,083.2 ms, 29.39 FPS.
+Geometry builds/captures are zero, unrelated rows/shapes remain stable, and
+Undo/Redo/cancel pass. Evidence: mesh-transport-red.log, mesh-transport-green.log,
+mesh-transport-consumers.log, spatial-transport-red.log,
+spatial-transport-green.log, mesh-transport-operations/ and mesh-transport-fps/.
+
+These allocation reductions do not demonstrate a material whole-App speedup.
+The next iteration must re-audit the complete accepted-value handoffs rather
+than continue isolated array micro-optimizations. Current CPU-only evidence in
+mesh-transport-cpu/ attributes about 24 ms/input to the synchronous gesture path,
+including roughly 13 ms to property-to-computed publication and its consumers;
+native frame flush adds about 7 ms. Those are nested costs, not additive owner
+totals. Preserve current scope and every ordered event; no batching policy,
+computed-only preview, geometry/quality reduction or Core/2D change is authorized.
+The 60 FPS criterion remains failed; no commit, push, CI monitoring or merge.
+
+Bounded whole-batch measurement iteration: repeated isolated allocation reductions
+have not materially changed complete-App throughput. Recheck the actual owner
+boundaries with per-batch timings without activating per-member phase callbacks.
+The existing diagnostic mode activates those callbacks hundreds of thousands of
+times and therefore cannot isolate uninstrumented owner costs precisely. Add an
+owners diagnostic mode and a browser-only E2E helper that times public batch
+operations, local computed publication, model projection and native frame flush.
+Record call counts and duration samples, preserve this/arguments/return/errors,
+and restore every instrumented method after the run. Scope is the existing App
+performance test, its helper and plan; runtime, API, input samples, scene size,
+output quality and the uninstrumented 60 FPS gate stay unchanged. Diagnostic
+mode retains correctness/history checks but is never performance acceptance.
+Use the real area-selection case to choose the next implementation owner; do
+not infer that all inclusive timings are additive or reopen already-fixed work.
+Current source confirms only one property-to-computed path is installed and
+Design also uses the same authored position transaction path during movement.
+
+Whole-batch results: about 23.9 ms/input is synchronous command work; computed
+projection and its consumers account for 14.0 ms of that, including 10.8 ms in
+computed application/publication. Model projection accounts for 2.8 ms; native
+frame flush is another 7.8 ms. These timings are nested and diagnostic only.
+The unchanged acceptance result remains 29.39 FPS, below the required 60 FPS.
+
+Bounded binding-resolution repair: target resolution already builds and retains
+the component registry's property-input index, but the immediately following
+binding resolution rescans registration.properties for each member. Use that
+existing index at the second handoff; do not add another cache or a new API.
+Scope is Scene Tree root binding resolution, permanent owner tests, this plan and
+the current Scene Tree contract. Keep active element/root checks, expected-root
+rejection, property component type checks, canonical relations and shared-owner
+classification. First prove repeated definition reads on the normal target then
+binding path, and cover unregister/redefine, root replacement and stale targets.
+No Core, shared Render, 2D runtime, event ordering, history or value changes.
+Run focused Scene Tree tests, compilation/lint/naming and the actual App operation
+and unchanged area-drag gates. Self-review: registry invalidation already owns
+definition lifetime; property names must still match exactly, so an alias is not
+silently accepted as a root slot. This removes repeated definition discovery,
+not validation of new values or current root identity.
+
+Related App intent repair: the move gesture currently recomputes the same plane
+delta per member, materializes Map entry arrays, constructs a second Map, then
+the command expands it again into root update records. Build the public Core
+update records once from the gesture's retained authored positions, computing
+the common displacement once per pointer input. The move command validates the
+whole supplied batch and passes that same array to core.updateElementProperties.
+Scope is the existing modeling gesture, member move command and their formal
+tests; no Framework API or history/delivery changes. Preserve every position
+value reference, validation before any write, locked/unavailable rejection,
+no-op gesture filtering, authored baseline, session completion and cancellation.
+Prove exact update-array identity first, then verify complete App drag/history
+and unchanged 4,512-member FPS. This removes App-owned repackaging, not canonical
+validation or required per-member position values.
+
+Binding and movement-intent results: the binding regression observed 256 repeated
+definition reads across 128 target/binding handoffs before the change, and zero
+after reuse of the existing registry index. All 34 focused Scene Tree cases pass,
+including redefinition, shared roots and stale/removed targets. The App command
+now passes the exact supplied update array and position values to Core; focused
+movement/admission cases pass, including invalid, locked, unavailable and empty
+batches. Six actual App computed/session cases pass on the combined source, as
+do TypeScript, scoped lint and naming.
+
+The unchanged complete-App case still fails the performance criterion: 9,125
+members, 4,512 selected, 2400 by 1594 canvas; 120 updates complete and 118 frames
+are presented over 4,016.5 ms, approximately 29.38 FPS. Geometry builds and
+captures remain zero, unrelated rows/shapes are stable and Undo/Redo/cancel pass.
+These repairs have not demonstrated a material complete-App FPS improvement.
+Do not claim 60 FPS or push. Evidence is under the main repository's
+tmp/bim-drag-session/: binding-index-red.log, binding-index-green.log,
+movement-intent-red.log, movement-intent-green.log,
+movement-intent-operations/ and movement-intent-fps/.
+
+Bounded native translation synchronization: current matrix synchronization still
+multiplies complete child world matrices after a position-only update. The native
+owner already distinguishes translation from rotation/scale and retains unchanged
+linear matrices. Extend that distinction through world synchronization: update
+only world translation coordinates using the current local translation and parent
+world matrix, preserving the linear coefficients. Recalculate from current inputs,
+not accumulated deltas. Full matrix synchronization remains authoritative for
+rotation, scale, content replacement, attachment and initial placement. A pending
+full update supersedes translation work; queries synchronize before observation.
+Scope is 3D Preset native pose synchronization, its focused tests and package docs.
+Core, common Render, 2D runtime, geometry, quality, event order and GPU submission
+policy are unchanged. First prove repeated child matrix multiplication in the
+existing 128-member fixture, then cover nontrivial linear transforms, large/small
+positions, mixed update order, replacement/removal and picking. Verify work counts
+and exact placement equivalence before the full unchanged App/history/60 FPS gate.
+Self-review: the existing native matrix owner controls both paths; clear pending
+translation state on retirement and let full owner updates handle invalidation.
+This is derived matrix work only; every accepted field still reaches the engine.
+
+Native translation results: all 27 focused Preset cases pass, including exact
+matrix equivalence at large/sub-millimeter coordinates and 128 position-only
+updates without child world-matrix multiplication (previously 128). Six actual
+App computed/session cases pass. The unchanged complete-App acceptance records
+120 presentations over 3,866.5 ms, 31.04 FPS; Undo/Redo/cancel pass, builds and
+captures remain zero. Naming, scoped lint and Preset compilation pass. Evidence:
+main tmp/bim-drag-session/world-translation-{red,green,build,lint}.log,
+world-translation-operations/ and world-translation-fps/. This is not 60 FPS
+acceptance and does not authorize pushing.
+
+Bounded iteration after repeated complete-App failures: current owner timings
+remain about 22.3 ms in commands and 7.4 ms in frame flushing (nested timings,
+not independent totals). Keep the existing affected-field, authored/computed,
+history and unchanged scene/presentation contracts. The next App owner is
+HierarchyProjection's inherited lock/visibility evaluation: current movement,
+picking and selection-bound consumers repeatedly walk unchanged ancestors.
+Canonical hierarchy/flag changes already identify affected branches. Retain
+their effective flags in that projection and update only descendants of changed
+flags, inserted members or reparented roots; reset/disposal retires the output.
+No position update invalidates these results. Unknown IDs retain current query
+defaults. This does not retain or duplicate authored member data.
+
+Scope: hierarchy projection, formal hierarchy work/invalidation tests, direct
+movement and selection consumers, current App specification/Inspector evidence.
+Prove repeated queries read no source flag fields, then prove ancestor/local
+changes in either order, reparenting, add/remove/recreate, reset and disposal.
+Preserve existing notification membership and unrelated row identities. Run
+focused App tests, TypeScript/lint/naming, actual drag/session/selection cases
+and the same complete-App 4,512-member gate. Self-review: sort affected roots by
+current depth before deriving values, so a child never observes a stale parent
+when both change in one batch; structural changes refresh only affected subtrees.
+Core, shared Render, 2D, schema, document format and output quality remain fixed.
+
+Direct-consumer verification exposed a handoff defect: the actual canvas flag
+test passes visibility but still picks a locked descendant. ModelProjection
+receives structural/metadata changes from committed batches, whereas the standard
+Render consumer runs during applied batches. Its lock strategy can therefore
+observe old hierarchy flags. Repair the App subscription boundary, not Render:
+consume owner-scoped scene changes on the same applied route as computed changes,
+before the already-registered Render projection. Use one lifecycle subscription
+for this presentation owner and preserve original change references. Extend the
+connection regression to require hierarchy delivery before committed observation,
+foreign-owner exclusion, single delivery and retirement; then rerun actual group
+flags, group history, computed-only presentation and drag-session tests. This
+direct handoff repair is required to close the existing flag/selection contract.
+
+Hierarchy results: the 128-member repeated-query regression drops source flag
+reads from 4,096 to zero. Eleven focused hierarchy/movement/feedback cases pass;
+the applied handoff and publication slice passes 16 cases. Ten actual App cases
+pass (computed presentation, sessions, group operations, metadata/flag history
+and inherited canvas picking). TypeScript, scoped lint and naming pass. Complete
+App acceptance remains failed: 9,125 members, 4,512 selected, unchanged 2400 by
+1594 output, 121 presentations over 3,866.6 ms (31.29 FPS). Geometry builds and
+captures remain zero; Undo/Redo/cancel pass. No push. Evidence is in main
+tmp/bim-drag-session/hierarchy-flags-*, hierarchy-handoff-*.
+
+### User-directed App ownership audit - 2026-12-11
+
+Replace further local acceleration with an ownership audit: identify everything
+BIM does beyond registering/using Framework capabilities, rendering UI values
+and forwarding user intent. Remove duplicate control at its App boundary before
+optimizing that control. Retain domain schemas, semantic geometry conversion and
+the required 3D interpretation of input. The user explicitly selected this
+direction after the 31 FPS result; it supersedes further isolated App-cache work.
+
+Fixed discovery scope: BIM runtime composition, navigation/Features, common APIs,
+model/hierarchy/UI projections and selection feedback; their actual public Core,
+UI Context, selection/session and 3D Preset facilities; the corresponding Design
+composition and move/selection/inspector integrations. Do not reopen unrelated
+owners or infer missing capabilities from different schema names. Core and 2D
+remain unchanged. Preserve all validated authored/computed, event order, history,
+cancel, hierarchy and precision contracts. The complete-App 60 FPS gate remains.
+
+Initial evidence and removal candidates:
+
+- `ui/navigation.ts` keeps pointer/gesture admission, movement threshold, pending
+  start and cancellation state while `features/modeling-gesture.ts` also keeps
+  closure gesture state and manually dispatches SessionManager snapshots. Design
+  binds its Feature directly to `INPUT_DRAG` and uses the supplied session state.
+  Trace the existing input registration before replacing this duplicated control;
+  keep the App's tool/modifier choices and 3D construction-plane math.
+- `derived-state/model.ts` maintains complete presentation members and per-member
+  placement bounds in addition to Scene Tree computed values and native 3D state.
+  Its geometry preparation is domain work; position/rotation presentation and
+  repeated bounds calculation require separate justification. Core already
+  exposes `getSpatialBounds`, but its current 3D implementation recomputes bounds
+  from native geometry/matrices per query. Do not replace one duplicate with a
+  more expensive full-scene query; verify the native retained bounds owner first.
+- `derived-state/ui.ts` implements selection membership, per-field aggregation,
+  mixed-state counting/witnesses, dependency dispatch and its own row map, then
+  publishes finished values through UI Context. UI Context already owns registered
+  `aggregate`, `aggregateKey`, `compute` and `triggers`; Design registers these
+  definitions. Merely calling `setUIProperty` does not use that aggregation path.
+  The existing default selection-context builder reads complete computed values
+  and includes 2D group bounds, so do not blindly enable it for BIM or change 2D.
+  Prove the 3D composition's narrow source handoff before retiring App machinery.
+- `init/runtime.ts` independently defines selection/channel plumbing, listens to
+  both selection-channel and selection-event delivery, materializes selected-member
+  sets and filtered changed-ID arrays on model publications, and explicitly
+  invalidates overlays. Compare actual default installation and supported
+  selection/render observation lifetimes before retaining any of these routes.
+- `derived-state/hierarchy.ts` retains canonical hierarchy metadata and inherited
+  flags. This turn repaired its timing and repeated ancestor work, but that does
+  not establish this second hierarchy projection as the final architecture.
+  Inspect the existing UI hierarchy projection and public metadata/selection
+  owners before choosing what remains necessary for BIM's organizational groups.
+
+Confirmed reuse, not removal targets: movement already uses Framework sessions
+and Factory transactions (no App Undo stack), main meshes use standard computed
+Render projection/strategies, and camera orbit/pan use 3D Preset math. A wrapper
+around a public API alone is not evidence of wrong ownership. No claim is made
+that every App file or every domain calculation should disappear.
+
+Next gate is an end-to-end ownership/removal design, not another matrix or lookup
+micro-optimization. For each removed route, establish a permanent test against
+the supported Framework route that proves the same UI behavior with no parallel
+member-data processing. Use existing session/selection/UI/geometry cases as
+preservation oracles, and measure actual affected-field work and complete-App FPS.
+Do not retain an App workaround merely because its isolated benchmark passes.
+
+### Canvas session ownership removal - 2026-12-11
+
+Bounded slice: BIM canvas input registration, modeling Feature and runtime
+composition, their direct tests and contract. Replace UI-owned drag admission,
+pending-start promises and lifecycle with the existing InputSystem session-event
+binding. Framework owns the queue, transaction, state and rollback. The Feature
+interprets the App's tool/modifier intent, screen-plane movement, resize and
+selection; its handlers use the supplied session state. Domain operation helpers
+receive that state rather than keeping a second mutable closure. Programmatic
+commands enter the same Feature for tests and semantic placement.
+
+UI retains only native pointer capture/focus, hover transport, keyboard mapping
+and presentation. Native capture targets the renderer canvas, so compatibility
+mouse events reach Core's existing InputSystem. Cancellation uses the public
+session cancellation entry point; no Core, InputSystem, 2D or shared Render edits.
+Do not enable the 2D selection projection or introduce another data store.
+
+Preserve click defaults, immediate 0.1-cube creation, drag resize, modifier
+selection, empty-canvas marquee, selected-member movement, pan/orbit, final input,
+release, blur/lost-capture cancellation and tool changes. No history during drag;
+one release commit and rollback without a commit. Authored baselines are read
+only at movement admission and accepted samples retain order.
+
+Test-first: actual browser mouse input must enter handleSessionInput directly,
+keep one active session and zero commits while held, then commit or cancel with
+the original behavior. Existing drag/creation/navigation cases are preservation
+oracles. The performance input fixture will dispatch MouseEvent to the actual
+canvas instead of synthetic PointerEvent to its parent, matching the public
+InputSystem transport; scene, selection, sample count, dimensions and 60 FPS
+oracle remain unchanged. Run focused tests, typecheck, scoped lint and naming,
+then full-App performance. This slice does not by itself close the remaining
+model/UI projection ownership audit or authorize a push below 60 FPS.
+
+User clarification: definitions use the Framework's automatic bindings. Features
+and UI user actions communicate through common APIs; do not move a UI controller
+into a Feature and call that completion. Include the directly affected common-API
+boundary: modeling/camera operations and session command entry points belong to
+common APIs, Feature files define handlers, and UI reads/subscriptions/input
+registration use a narrow common-API facade. Preserve the existing Framework
+lifetime guard for exported command APIs. Add a permanent boundary regression
+alongside behavioral oracles. Native input transport is permitted only for a
+verified missing InputSystem contract: right-button move, pointer capture/cancel,
+and wheel deltaMode metadata. Normal hover, wheel actions, drag and keyboard use
+registered InputSystem combinations. Do not change Framework to fill those gaps
+in this slice.
+
+Canvas ownership implementation result:
+
+- Native mouse combinations now enter the registered Feature through
+  InputSystem; Framework retains one session state. Removed UI drag admission,
+  pending-start promises and the modeling closure state. Geometry interpretation,
+  camera operations and programmatic session commands belong to common APIs.
+  The command Feature binds common APIs with the existing lifetime guard. UI
+  Framework reads and registration use a narrow common-API surface without a
+  data store. Boundary regressions reject direct Core runtime access in Features
+  and UI; behavioral regressions remain necessary beyond those static checks.
+- The precision regression demonstrated that compatibility MouseEvent rounds
+  subpixel coordinates: 120 distinct 0.2-pixel samples became 24 value changes,
+  and the recorded marquee selected 4,520 instead of 4,512 members. The native
+  metadata adapter now supplies only the matching PointerEvent coordinates and
+  wheel units. The formal fixture emits the same pointer-then-mouse pair as a
+  browser. It retains the original scene, rectangle, samples and acceptance.
+- Seven canvas-session cases pass, including exact fractional coordinates and
+  A-to-B-to-A input order, creation release/cancel and four navigation mappings.
+  Eleven direct-operation cases pass, including final release coordinates,
+  selected-bounds movement, glass selection, multi-member Undo/Redo/reopen,
+  canonical source work and preview retirement. Fifteen earlier targeted cases
+  also passed before the fixture transport correction, including oblique resize
+  and six interruptions. Five unit cases, typecheck, scoped lint and naming pass.
+- Full unchanged App: 9,125 members, 4,512 selected, 2,400 by 1,594 canvas,
+  120 completed/presented frames over 4,049.8 ms: **29.63 FPS**, below 60.
+  Geometry builds/captures remain zero; untouched rows/shapes and history remain
+  correct. No performance improvement is claimed from this ownership repair.
+  Do not push. Evidence: tmp/bim-drag-session/input-precision-*,
+  common-boundary-operations, common-boundary-green.log. The intermediate
+  common-boundary-fps result is invalid for comparison because it dropped
+  fractional input samples and changed selected membership.
+- Public composition guidance and the maintained Skill now explain definitions,
+  common-API access and the narrow native-input exception. The offline bundle is
+  regenerated and checked; no installed Skill, package version or Framework
+  runtime was modified. Continue the existing model/UI projection ownership
+  audit; this slice does not close its outstanding duplicate data processing.
+
+### Properties definition and projection review - 2026-12-11
+
+Next bounded owner: BIM Inspector registration, ModelUIProjection, their common
+API and UI consumers, and permanent tests. First prove that a mounted position
+control has a registered UI Context computation and dependency, and trace its
+actual dispatch through the existing Preset subscription before replacing App
+field counts, pending sets and mixed-value witnesses. Define property behavior;
+do not move that machinery into a renamed common API.
+
+Preserve mixed/common convergence, computed presentation, authored edits,
+per-field invalidation, numeric formatting, selection replacement, group/lock
+state, disposal, Undo and cancel. Existing UI work-count tests are evidence:
+do not silently replace changed-field work with a full selected-data read or
+lower their contract to accommodate another owner. Required checks are the
+focused derived-state UI cases, Inspector controls/resize/computed browser cases,
+new registration/handoff evidence and unchanged 4,512-member App performance.
+
+Read-only discovery identified UI Context compute/aggregate registrations and
+the Preset UI Context default. Its current context builder calls
+getAllComputedData for selected elements and contains 2D group bounds handling;
+its triggers support one key and its delivery subscribes to event batches.
+These are questions to prove at the active handoff, not authorization to change
+shared runtime or substitute a second App controller. Before runtime edits,
+review selection-channel ownership, data identity, multi-input field dependencies
+and the actual in-session publication timing. Keep Core, shared Render and 2D
+unchanged. If the existing public path cannot satisfy the required contract,
+record the precise gap and proposed seam before requesting additional scope.
+
+Formal admission evidence for the Properties slice:
+
+- `properties-registration.spec.ts` fails with zero mounted position
+  computations registered in UI Context. This is the App integration defect.
+- `spatial-ui-context-work.test.ts` invokes the existing Preset UI subscription
+  and real UI Context with 128 selected spatial members. One position update
+  produces the correct UI value but calls getAllComputedData 128 times. The
+  actual Scene Tree implementation spreads computed.data in that method.
+  Replacing the App aggregation with this path alone retains the forbidden
+  complete-record work. No production Framework changes were made for this proof.
+- Current UI Context triggers express one input key. BIM's dimension controls
+  depend on geometry and scale; using an unkeyed trigger would recompute them for
+  unrelated position/fill changes. Keep dependency dispatch at its existing
+  registry owner rather than another App dependency map.
+
+Proposed additional scope for user review: an optional retained selection-context
+provider at the existing Preset UI projection seam, implemented for the 3D path,
+plus multi-key triggers in the existing UI Context registry. Keep one existing
+event-to-UI computation pipeline. The 3D provider retains canonical computed
+references and selected membership for their valid lifetime, receives existing
+detail changes, and invalidates on selection, removal/replacement, load and
+disposal. It does not create editable records or a second queue. The existing
+2D default context path and behavior remain unchanged; Core and shared Render
+are excluded. Selection-context output must stay current through computed-only
+changes, rollback and Undo, and no callback may merge A-to-B-to-A updates away.
+
+Before admission, prove selection context reference identity, no complete-record
+reads on a position update, exact multi-key trigger matching and deduplication,
+unrelated-field silence and lifetime cleanup. Then remove the App aggregate
+controller and connect registered Inspector definitions. Re-run actual App
+Inspector/selection/history cases and the unchanged 4,512-member 60-FPS gate.
+Do not change runtime under this additional scope without user direction.
+
+Independent App slice while that decision is pending: move Inspector write
+interpretation to the common-API command definition. UI sends selected IDs,
+field identity and entered text; it must not merge full presented/authored
+members or deep-clone geometry. Resolve the authored owners needed by that
+intent once, construct only their changed values, and use the existing member
+command/Framework transaction path. Remove the second source read and JSON
+comparison in member edit preparation; Framework owns unchanged-value handling.
+Geometry admission validates the supplied value without copying its unchanged
+branches. Preserve input validation, authored/computed separation, exact
+unmodified axes, mixed editing, scale/extent semantics and one completed Undo.
+
+Formal admission: property-intent-work proves a position input currently reads
+memberPosition twice instead of once. Its geometry case checks unchanged
+opening references and source preservation. Existing computed-presentation,
+resize-inspector and inspector-controls cases cover user-visible behavior.
+No Framework runtime edits, new dependencies or presentation changes belong to
+this independent slice. Field identities remain local runtime definitions;
+persisted names and schema are unchanged. Self-review: this removes UI-owned
+data construction, not merely relocation of a second model or history store.
+
+App slice results and remaining admission gaps:
+
+- Inspector and picker writes now call the registered common-API field/Fill
+  commands. Position input resolves its authored owner once instead of twice;
+  member command preparation no longer reads and JSON-compares the source again.
+  No full Member reconstruction remains in UI writes. Geometry field changes
+  preserve branches from the source read instead of deep-cloning them again.
+- Geometry preparation uses the existing public readSpatialShape contract and
+  accepts geometry/scale without requiring unrelated pose/material fields.
+  A direct extent-command regression exposed the previous Inspector anchor
+  calculation ignoring the rotated object frame (about 0.469 m error in its
+  fixture). All three axis cases now preserve the fixed world corner.
+- Thirty-three affected unit cases plus the three new rotated-extent cases
+  pass. Nine actual App cases pass: one-owner read/write, mixed/atomic edits,
+  mounted controls, authored axes under computed presentation, degree inputs,
+  dimension reuse, extent history/reopen and continuous picker history/reopen.
+- The end-to-end geometry reference case remains failing. Its bounded probes
+  now prove the App retains the source read's unchanged openings, while that
+  read has already copied them. A separate public read-only case confirms two
+  unchanged readElementPropertyTargets calls return different geometry values
+  by reference. In PropsManager, readPropertyTargets uses createDraft, whose
+  read/fields routines clone saved owners and values. No runtime modification
+  was made to that Framework owner in this slice. Do not weaken this oracle or
+  substitute a computed baseline/App source cache to pass it.
+- Proposed additional owner for approval: separate readPropertyTargets from
+  mutation drafts, preserve its existing target/path/inheritance/shared-source
+  resolution, and return admitted field references for read-only consumption.
+  Core API, mutation/history and 2D behavior must remain unchanged. Admission
+  requires the public read/Inspector tests plus focused existing inheritance
+  read consumers; the UI Context seam approval is a separate decision.
+- Full unchanged App remains below target: 9,125 members, 4,512 selected,
+  2,400 by 1,594 canvas, 120 completed updates, 118 presented frames over
+  4,066.5 ms: **29.02 FPS**. Zero geometry builds/captures; untouched shapes,
+  positions, Undo, Redo and cancel pass. This slice does not repair the pending
+  UI computation route or close the 60-FPS gate. Evidence: main-repository
+  tmp/bim-drag-session/property-intent-*, property-source-red,
+  authored-read-red and property-extent-*. No push and no Framework runtime
+  edits in this slice. Public composition guidance and Skill explain intent
+  writes and real-public-API evidence; the bundle is regenerated and checked.
+
+Current-source profiling after the user requested an explanation, not approval:
+
+- Replayed the identical full App through the permanent owner-timing and CPU
+  capture modes. The owner diagnostic passes its correctness/work assertions;
+  it deliberately does not serve as a 60-FPS acceptance result. No Framework
+  runtime was changed while the three proposed seams await direction.
+- Across 128 measured updates including warm-up, mean canonical command time
+  is 23.28 ms; nested computed projection is 13.53 ms and nested computed apply
+  is 10.28 ms. App model processing totals 2.72 ms per update across its two
+  batch callbacks, including its UI consumers. Mean Render frame time is
+  7.33 ms, including 3.88 ms in layers. These are nested measurements, not
+  additive independent stages. Sources: tmp/bim-drag-session/property-intent-owners
+  and property-intent-cpu; the uninstrumented acceptance stays 29.02 FPS.
+- This evidence does not support promising 60 FPS from the UI Context seam
+  alone. The CPU sample includes App adapters, Scene Tree/Props/Factory and the
+  3D engine; sample self-time is not an independent-frame budget. The inspected
+  engine already has a position fast path through applyMeshPose, so the general
+  updateSpatialDescriptor spread is not evidence of full-descriptor copying
+  during this position workload. Do not change the general path on that guess.
+- A remaining App feedback listener rebuilds selected-member membership and
+  filters changed IDs per update even though Framework owns selection. Keep
+  this within the pending App ownership audit; do not substitute isolated
+  micro-adjustments for the reviewed UI projection replacement or claim the
+  source-read repair fixes sustained drag throughput. Await user direction on
+  the explained Framework seams, then measure the remaining hot owners again.
+
+### User-directed UI Context replacement (2026-12-12)
+
+The user rejects retaining App UI controllers or treating the three proposed
+Framework changes as prerequisites. Replace ModelUIProjection completely with
+existing UI Context definitions and the Preset UI_CONTEXT default. Use the
+standard element selection channel, canonical elementDataMap/flattenedElementIds
+and field-level subscriptions, following Design. UI must not read ModelProjection
+or construct/aggregate Member records. App compute definitions express BIM field
+semantics; Framework owns dispatch, aggregation lifetime and notification.
+
+Scope: BIM init, declarative UI definitions, common-API observation, direct UI
+consumers and tests. No Framework runtime edits. Delete the custom counts, mixed
+witnesses, pending sets, tree mirror and UI model listeners. Preserve selection,
+groups, mixed values, effective dimensions, computed presentation, authored edits,
+locks, tree operations, Undo/cancel and reload. UI-only draft/focus/collapse state
+remains local. Geometry-dependent input schemas are UI definitions, not canonical
+model copies; controls subscribe to their own selected parameter.
+
+Validation precedes implementation: actual registration and canonical tree route,
+static UI ownership, mixed/field invalidation, mounted controls, resize, computed
+presentation, group selection and history. Measure the unchanged full App after
+replacement; do not claim 60 FPS from registering UI Context. Prior proposed
+Preset/UI Context/Props extensions remain unapproved and are not implemented.
+
+The user approved only the 3D Preset installation seam after the actual App
+failed at profile admission. The permanent request-resolution case reproduces
+that rejection. Extend admission for existing SELECTION/UI_CONTEXT defaults and
+pass the selected profile to existing installers so 3D omits the 2D selection
+overlay. Reuse current computations/subscriptions. No UI Context, PropsManager,
+Core or shared Render runtime changes. Preserve 2D installation, cleanup and
+profile rejection for unsupported 2D shape/viewport defaults. Remove redundant
+App selection/channel installation now owned by Preset. Add actual installation
+lifecycle evidence, then resume App UI cases. Top tools are explicitly included
+by the user: System Context owns the tool; its UI Context source drives buttons.
+
+The user clarified that BIM is the first App completing the unfinished 3D
+installation path and authorized all necessary existing facilities at that
+entry. Complete the spatial composition, reusing Input, Selection, UI Context,
+canonical projection and Render installation, with profile-owned 3D differences.
+Keep Core, shared Render and existing 2D behavior unchanged. This is completion
+of an unfinished entry, not proof that shared UI Context needs replacement.
+
+Actual App evidence: 3 registration/toolbar cases, 9 editing/presentation cases
+and 14 tree/group cases passed. The group lock failure traced to installing
+Render before the App geometry/hierarchy producer; register the domain producer
+before its consumers. A stronger creation case now verifies the visible extent
+while the pointer remains down, not only after release. UI Context follows
+committed batches by default, so its displayed extent stays at the initial value
+until gesture completion. The permanent profile-delivery case proves the same
+missing applied handoff. Select the existing applied batch source for spatial
+presentation; reuse the same UI Context handlers and leave 2D committed delivery
+unchanged. Do not create an App recompute queue.
+
+Design drag comparison and spatial UI completion (2026-12-12):
+
+- Reviewed Design's move-elements session, setElementPositions, shared delivery,
+  Preset UI projection, per-property providers and session finalization. BIM uses
+  the same Framework session and replace-latest position journal; its explicit
+  rollback policy is product behavior, not another history implementation.
+- After UI replacement the unchanged full-App acceptance is 25.14 presented FPS
+  (119 frames / 4733.1 ms); Undo, Redo and cancel pass. Owner profiling shows
+  registered UI calculations take 0.024 ms per update. Do not blame aggregation
+  or promise 60 FPS from the UI wiring alone.
+- Complete the user-authorized 3D Preset entry by selecting the existing Scene
+  Tree computed references as UI Context input. Keep the 2D selection-context
+  construction and committed delivery unchanged. Spatial presentation observes
+  applied changes. No external provider API, App data mirror, UI Context engine
+  change, PropsManager read change, Core change or shared Render change.
+- Formal tests must first fail for full-record reads/reference loss, then prove
+  selection, sequential changes including return to the original value,
+  replacement/removal and teardown. Preserve the actual App's mid-drag controls,
+  authored/computed separation and history. Profile the normal full App after
+  these handoffs pass; do not substitute the instrumented diagnostic for FPS.
+
+### User-directed 3D Preset reconstruction
+
+The user rejects rebuilding a selection compute input after receiving detail
+changes, including replacing copied records with a freshly gathered reference
+array. That candidate is not an accepted architecture or a completion claim.
+The user now authorizes reconstruction of all 3D-related Preset facilities,
+using the corresponding 2D definitions, installation, ownership and execution
+concepts. Keep Core, shared Render and existing 2D behavior unchanged. Read-only
+comparison may include Design, Pixi, Sim and FieldScope; Sim/FieldScope lineage
+is not correctness evidence. The active BIM goal continues under this expanded
+scope. Do not push below acceptance or merge the PR.
+
+Bounded discovery: inventory Preset spatial exports and direct importers, compare
+each responsibility with its 2D counterpart, trace the actual public edit and
+query paths, and use existing formal cases and current-source work/CPU evidence.
+Mutation scope is 3D Preset owners, their profile-specific installation branches,
+direct consumers required by changed contracts, permanent tests and owner docs.
+No new dependencies, unrelated App redesign, lighting redesign or Core/shared
+Render changes. Do not mechanically reproduce a demonstrated defect from a
+shared/2D source merely because Design currently uses it.
+
+| Responsibility | 2D reference | 3D owner and reconstruction obligation |
+| --- | --- | --- |
+| Installation and retirement | defaults/install, private prerequisites, owned-state, profile provider | Complete the same installation graph; install each canonical projection once; no separate App installer competing with defaults. |
+| Component and property definitions | components/rectangle, props/components, registration relations | spatial/components and registration: separate independently edited properties, carry field detail, let Core own registration/removal. |
+| Computed projection | Scene Tree applied property projection and Preset subscriptions | Consume the existing applied result once; do not resolve the same property again through a second PROPS observer. |
+| UI and system values | ui/register-properties, Design providers and UI Context | Declarative field dependencies, narrow consumers, standard selection/tree; no full selected-record preparation per movement. Resolve any missing UI Context owner contract explicitly rather than hide a 3D controller in Preset. |
+| Selection and interaction | selection defaults, Feature sessions, InputSystem | Reuse channels and session lifetime; isolate spatial bounds/hit math from UI and canonical writes; preserve cancel and one completed Undo. |
+| Render adapter | ordinary component strategies and shared Render field updates | Use the same adapter flow; engine-specific values reach Three through the abstract engine contract, not a parallel main-model layer. |
+| Camera and transient output | viewport/system properties and registered layers | spatial-layer/camera helpers: state-driven camera output; normal model rendering remains canonical. Preserve supported simulation presentation consumers without treating them as editor architecture. |
+| Engine execution and resources | Pixi retained objects/resources/frame ownership | Three retains objects and resources, updates only dirty fields/placements, and uses Render frame ownership. Geometry, material and instance identity survive pose edits. |
+| Spatial queries and editing math | 2D query/bounds and pure geometry helpers | Keep 3D math in its owner, invalidate only its dependencies, and avoid scene synchronization for unaffected queries. |
+| Asset and appearance inputs | engine resource admission and owner cleanup | Preserve explicit decode/admission and resource retirement; do not bring asset decoding or unchanged material setup into dragging. |
+
+Validation is established before each changed owner: registration/lifecycle
+conformance; one canonical projection per edit; owner/field/reference identity;
+zero unaffected shape/material work; selection, mixed UI, continuous creation,
+editing, computed-only presentation, Undo/Redo/cancel and reopen; affected Sim
+and FieldScope consumers where their shared contract changes; ordinary 2D
+installation/behavior preservation. The unchanged 9,125-member BIM with 4,512
+selected members remains the final 60-FPS gate. Instrumented profiles are
+attribution evidence only. Current uninstrumented result after the rejected
+reference-only candidate is 25.04 FPS, not acceptance.
+
+Self-review: this is not a full rewrite for naming or directory consistency.
+Retain correct owners and algorithms, remove duplicated orchestration and data
+preparation, and repair actual gaps at the authorized owner. The first concrete
+composition defect is a second canonical PROPS observer installed by the new
+3D UI default even though Scene Tree already projects applied property detail;
+the earlier spatial-scene-projection entry explicitly avoided that duplicate.
+A permanent installation/public-edit regression must detect it before repair.
+
+The user additionally approved the shared UI Context incremental entry, enabled
+only by 3D while preserving the existing 2D route. UI Context owns selection
+input lifetime, declared dependency dispatch and recomputation. Preset installs
+that owner once and forwards existing detail; it must not rebuild selected
+records or gather a replacement reference array per movement.
+
+Reviewed API design: UI Context creates a disposable computed projection from
+an element-reference resolver and optional child-identity resolver. Selection
+changes resolve the needed references once; computed detail updates reuse that
+input and invoke only matching declared UI properties. Membership/load/rebinding
+refresh the affected input lifetime, and disposal rejects late work. Descendant
+resolution is optional source policy so BIM group aggregation retains its
+semantics without a separate App selection/data mirror. Raw tree projections
+continue through their existing owner. The existing UI Context recompute API and
+2D consumers remain unchanged. Add exact multiple-field dependency declarations
+where a displayed dimension depends on geometry and scale; do not recompute it
+for a position change. No canonical data is copied, frozen or rewritten here.
+
+Before production, permanent UI Context cases must detect: repeated source reads
+on ordinary movement, unrelated computation, lost A-to-B-to-A delivery, stale
+selection/descendant membership, replacement, and work after disposal. Actual
+BIM cases must prove the same registration path, mid-gesture updates, history
+and sparse work. The 3D generic mesh owner split is a separate admitted slice;
+its current failing test is preserved until that slice is implemented.
+
+#### Reconstruction evidence and next bounded segment
+
+The UI Context incremental owner is now installed only for 3D. Selection input
+is retained by UI Context; applied movement does not reread members or rebuild
+input arrays. BIM definitions no longer expand groups from their own model.
+Geometry/scale dependencies are explicit, preserving live Inspector output.
+Twelve UI Context tests, sixteen Preset installation/UI tests and fifteen actual
+BIM interaction cases passed. The 3D installation projects each property once.
+
+The generic mesh now has six independent semantic owners. Standard public
+registration, canonical position detail, retained mesh identity, Undo and Redo
+passed in the actual browser for both generic spatial meshes and BIM members.
+No legacy descriptor property or automatic migration is introduced.
+
+The next engine-boundary regression found two whole-scene query passes and an
+unconditional instance-detail pass. A ray rejected 127 of 128 members in the
+spatial index but still read all 127 descriptors; screen picking enumerated every
+logical object; flushing an ordinary scene enumerated objects for absent LoD.
+The engine now retains spatial/screen candidates and actual detail consumers at
+their native lifetime. Regressions prove zero unrelated descriptor reads and
+zero full-object enumeration, preserving visibility, batch transitions, screen
+clearing, attachment, destruction and existing instance-detail invalidation.
+
+The measured full App after UI/installation repair was 28.80 FPS (120 frames in
+4166.5 ms), not the 60-FPS acceptance gate. Instrumentation attributed 23.00 ms
+to the complete public property command and 7.05 ms to frame work per update
+(nested timings must not be summed). UI calculations were 0.002 ms. The latest
+query/LoD changes require a rebuilt full-App measurement. Do not repeat isolated
+optimizations without this evidence, and do not change Core, shared Render or
+2D to make the gate pass. Public exports, owner docs and the maintained Skill
+must reflect the new incremental contract. No push or completion is authorized
+until the required current gates pass.
+
+#### Current owner review and Skill correction
+
+The rebuilt full App after the query/detail indexes presented all 120 updates
+with 4,512 selected members at 2400 by 1594, measuring 32.88 FPS (3649.9 ms).
+This is progress, not acceptance. No push has occurred. A separate native
+appearance regression exposed reconstruction of the descriptor for a color-only
+edit. The sparse appearance owner now preserves descriptor identity and admits
+only supplied fields; four appearance/optics/batch cases passed. This correction
+is not expected to improve a position-only workload and is not an FPS claim.
+
+The next performance decision will use the rebuilt full-App owner/CPU evidence,
+limited to the current 3D and direct-consumer boundaries. Preserve the existing
+60-FPS oracle; do not compensate in App code for an out-of-scope owner defect.
+
+The user clarified the Skill policy: prefer existing Framework capabilities,
+not a blanket prohibition on custom implementation. Inspect public APIs, Preset
+installation and extension points first. Missing wiring must be repaired as
+wiring; an actual unsupported responsibility may be implemented at its semantic
+owner using the existing change and lifetime contracts. The maintained Skill now
+states that decision directly and no longer prescribes an App controller layer.
+The public executable projection example retained a row-copy pattern despite its
+incremental intent. A new permanent identity assertion failed first; retaining
+the owned row and assigning only the changed field passes the same oracle,
+including deliberate copying/freezing/full-row negative controls. This verifies
+the example's behavior, not independent-agent compliance or a universal guarantee.
+
+The rebuilt source passed eighteen actual-App operation cases: standard generic
+and BIM registration, selection/editing, computed presentation, continuous
+creation, cancel, Undo/Redo and reopen. The latest uninstrumented area-drag gate
+remains failed at 30.90 FPS (120 presented updates in 3883.2 ms). Timing variation
+from the earlier 32.88 result is not evidence of a material improvement or
+regression. Source-owner profiling remains attribution only.
+
+The retained public handoff probe now counts element and property resolution.
+For 1, 211 and 4,512 selected members, `resolveElementPropertyTargets` performs
+exactly N element and N property lookups, followed by the same N plus N lookups
+in `resolveElementPropertyBindings` within one synchronous Core call. Supplied
+value/field identities, zero whole-property rereads and zero snapshot loads still
+pass. The added single-lookup oracle was incorrect: target routing and canonical
+binding/shared-root admission have distinct responsibilities. Counts alone did
+not establish redundant work. Withdraw the proposed Core change and the failing
+lookup-count criterion; preserve the probe as diagnostic attribution. Core stays
+unchanged. Required prepare/apply stale checks, all-or-nothing failure, journal
+acceptance, ordered changes and shared/inherited intent semantics remain intact.
+
+During the earlier review, complete the authorized UI Context lifetime
+boundary. Current `ComputedProjection.apply` renews all selected input for every
+hierarchy change, including a move/add/remove outside the selected dependency
+branch. Add a permanent work-count regression for unrelated structural changes,
+then classify supplied hierarchy identities against the existing selected and
+ancestor dependencies. Renew input only when selection membership or ancestry
+is affected. Keep the source references and existing 2D route unchanged; do not
+add a second hierarchy model. Positive cases must prove additions/removals in a
+selected group and moved ancestors still refresh, and later field updates use
+the new membership. Run the affected UI Context/3D subscription cases and the
+actual Properties/tree/toolbar registration cases. This does not change the
+unchanged Core boundary or substitute for the full-App FPS gate.
+
+This input-lifetime regression is repaired. The unit oracle first observed six
+unrelated source resolutions; the actual App oracle first observed one selection
+input renewal for reordering an unselected sibling. Both now pass. Fifteen focused
+UI Context cases, three profile-specific Preset cases and nine BIM definition/
+boundary cases pass. Four actual Properties/tree/toolbar cases pass, including
+the new structural-work case. The UI Context package builds and the Skill/public
+guidance now distinguishes affected ancestry/membership from unrelated edits.
+No Core or Scene Tree runtime was changed. The previously recorded 30.90-FPS
+result remains the last full-App measurement; this structural fix does not claim
+an improvement to position-only dragging. The lookup-count failure is withdrawn after the ACID audit; rerun the corrected
+public handoff test before updating its current observation.
+
+
+#### ACID-preserving performance iteration
+
+The user requires correcting the single-lookup test and Skill, then continuing
+actual App and 3D Preset performance implementation. Associate this iteration
+with the existing commands/position-handoff and renderer/area-drag criteria.
+Core, shared Render and 2D runtime are excluded. Preserve the existing dirty
+changes from prior authorized work. The 4,512-member/120-presented-update,
+2400-by-1594, 60-FPS acceptance is unchanged.
+
+First remove only the unjustified lookup-count assertion. Preserve position-only
+handoff, value identity and zero snapshot-load assertions; retain phase counts
+for diagnosis. Explain transaction phase responsibilities and semantic work
+oracles in the Skill and its public composition guide. Existing binding,
+prepared-batch/stale-write and journal-rejection tests are the ACID authority,
+not a universal query-count rule.
+
+Then use the existing full-App CPU and owner probes to identify expensive work
+inside BIM and 3D Preset. Read only the profiled callers/helpers and their direct
+contracts. Before production changes, establish a failing formal test proving
+unnecessary computation at that owner while preserving correct updates,
+invalidation, history and cancellation. Rebuild affected packages, run focused
+owner and actual-App regressions, and measure the same full-App gate without
+instrumentation or concurrent builds. No reduced scene, resolution, geometry,
+required frames or transaction guarantees may satisfy this gate.
+
+Alternative binding-resolution reuse is design-only here: any approach needs
+canonical binding/shared-source evidence, a bounded valid lifetime and current
+prepare/apply admission. Reusing an element ID alone cannot replace those checks.
+Measure the potentially removable work separately; do not claim it will close
+the FPS gap. No App-local transaction or binding cache may bypass Core.
+
+Self-review: removing the mistaken count gate does not relax the FPS or ACID
+gates. The current binding tests cover actual admission semantics. Timing and
+work counts are complementary; only semantically redundant work is eligible.
+The next runtime slice must name its concrete owner and failing regression in
+this section before editing, without expanding the authorized packages.
+
+
+The first concrete Preset defect is now identified: the 3D UI subscription sends
+position-only changes into the element-list projector, which reads every changed
+list row before checking whether the field belongs to that list. This is not
+transaction admission: the list owns name/type/visibility/lock and hierarchy,
+not position. Add a Preset regression counting elementDataMap accesses for scalar,
+batch and patch position changes while proving inspector updates, and positive
+metadata updates. Filter the 3D list projection by its existing field ownership;
+forward all original changes to computed UI dependencies. The 2D path stays
+unchanged. No transaction phase is removed. This is a bounded optimization,
+not sufficient evidence for 60 FPS by itself.
+
+
+The list-dependency regression now passes for scalar/batch/patch positions and
+positive name changes. The rebuilt full App still fails at 32.14 FPS (120 frames,
+3733.2 ms). Continue within 3D Preset's applied-event normalization: canonical
+computed payloads already include Scene Tree action/event fields, but both
+presentation subscribers reconstruct envelopes and per-event singleton arrays.
+Preserve admitted payload identity and order, retaining necessary owner filtering
+and normalization for the public computed-event shapes. This is a presentation
+handoff, not target/binding or prepare/apply admission. The 2D normalization stays
+on its existing route. Prove this through the actual UI installer before changing
+runtime, then verify scalar/batch/record patch, mixed events, owner filtering and
+current actual-App behavior. No cross-delivery cache is introduced.
+
+
+A no-Core alternative exists in the public API: `updateElementPropertyTargets`
+accepts the App's already-known property slot and still performs canonical
+binding/shared-root admission and the normal prepare/apply journal. It avoids
+alias routing but selects the more general override-intent path. Add an actual
+BIM comparison fixture using the same gesture, 4,512 members and cancellation;
+record timings and binding/target phase calls without a universal lookup-count
+assertion. This is a test-only candidate until it preserves behavior and shows a
+material benefit. Do not use the lower-level raw-property update API or cache
+property IDs across gesture samples: those do not establish current binding and
+shared-target isolation semantics.
+
+
+The public-target alternative passed actual 4,512-member movement, unchanged
+shapes, cancellation and unchanged history. It performed zero alias-routing
+calls, but took 62.0-68.0 ms per sampled update, versus 32.5-47.7 ms for the
+existing value route in this diagnostic. These short instrumented samples are
+not FPS measurements. The more general override-intent path is not adopted.
+This is executable evidence that fewer resolver calls do not establish a faster
+or better transaction path. The comparison remains a permanent App test.
+
+The remaining safe reuse design is owner-held registration/binding evidence,
+with explicit validity across registration/rebinding/shared-source changes and
+fresh apply-time checks. Current registration input indexes already provide
+some of this reuse. Do not add an App cache, assume element-ID identity proves
+binding validity, or remove distinct semantic checks. A new cross-phase evidence
+contract would require a separate design/scope decision; it is not implemented
+and is not assumed to solve the FPS deficit.
+
+
+A remaining App duplicate is the move command's `assertPosition` call: the same
+function is already the registered member-position schema validator invoked by
+Core's atomic batch prepare. Keep lock and member-availability checks (App
+policy), but delegate coordinate admission to that registered owner. First prove
+that the transport currently reads coordinates before entering Core, and that an
+invalid final member in an actual 4,512-member Core batch rejects every write
+without a history entry. Then remove the App-only validation. This does not
+remove any routing, binding, prepare/apply or commit check, and does not assume
+that every repeated validation elsewhere is redundant.
+
+
+Current iteration evidence: the corrected 1/211/4,512-member public handoff,
+eight focused 3D Preset cases, two move-command cases, nine actual App
+computed/Properties/tree/toolbar cases, and the actual session/routing/atomic
+rejection cases pass. Type checking, scoped lint, the affected Preset build,
+Skill example tests and generated bundle validation pass. The latest bundle
+hash is c2c2824125db. Core, shared Render and 2D runtime were not modified in this
+iteration; previous authorized dirty changes remain untouched.
+
+The unchanged full-App gate still fails: 9,125 members, 4,512 selected, 120
+completed movement updates at 2400 by 1594 took 3733.1 ms (about 32 FPS).
+All-member Undo, Redo and cancellation pass, shapes remain identical, and the
+gesture performs zero geometry builds and zero document captures. This is not
+60-FPS acceptance and does not authorize push or completion. The compositor
+record includes 121 frames in this run; that is retained as measured, not
+normalized into the required 120-frame result.
+
+Evidence under the main repository's tmp/bim-drag-session directory:
+acid-final-fps/ (drag.json, history.json and trace.json), acid-current-cpu/
+(cpu.json), acid-admission-final.log, acid-app-regressions.log,
+acid-envelope-green.log, acid-move-owner-green.log and acid-skill-check.log.
+The CPU diagnostic attributes approximately 23.4 ms per update to the public
+property command including downstream projection, 7.2 ms to Render handoff
+inside it, 2.4 ms to the App model inside it, and 7.1 ms to frame flush. These
+are nested sampled timings, not additive independent budgets. UI projection
+is about 0.2 ms per update. The correct next investigation remains the measured
+handoffs and their actual dependencies; no universal lookup limit or claim that
+removing one transaction phase achieves 60 FPS is supported.
+
+The audited 3D backend already retains draw commands during matrix-only changes
+and linear bounds during translations. Do not reintroduce those as hypothetical
+missing optimizations. Existing registration indexes and canonical relation
+lookup also already retain their outputs. Further cross-phase resolution reuse
+must preserve current registration, binding and shared-source validity plus
+apply-time stale checks; there is no approved new Core change here. The tested
+exact-target alternative remains test-only because it was slower. Keep the
+remaining performance criterion failed until the unchanged whole-App gate
+actually passes.
+
+#### Task 36 - Retire the App position projection
+
+The user requested the removal of the duplicate BIM computed subscriber.
+Limit this step to BIM, its tests and its modeling contract. Render already
+receives position detail and the spatial preset accepts a single position.
+The prior test counts showed a second row write and a bounds placement for
+every moved member. The strengthened delivery test fails on both.
+
+- Keep authored positions at gesture start, the existing Framework session,
+  property transaction, computed event and direct Render strategy.
+- Retire the App member mirror. Use retained Framework fields for reads,
+  registered shape admission for geometry and the existing hierarchy for
+  structure. Derive translated extents only when used by feedback or fit.
+- Verify 1/211/4512 deliveries with zero duplicate row or placement writes,
+  actual mesh identity, bounds, ordered changes, patches, groups, shape budget,
+  UI, storage, cancel and history. Measure the unchanged 60 Hz full-App gate.
+
+Self-review: no Core, Render, Preset, 2D, schema, ACID or timing contract
+changes. Avoid per-member public world queries because visual ID resolution
+visits the entire tree. Never use a previous frame as an authored edit base.

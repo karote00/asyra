@@ -19,7 +19,7 @@ import {
   ModelLimits,
   type PreparedMember
 } from '../geometry/prepare.js'
-import type { ModelProjection } from '../derived-state/model.js'
+import type { MemberGeometry } from '../render-layers/member-geometry.js'
 
 const record = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v)
@@ -65,7 +65,7 @@ export function serializeStoredDocument(core: CoreRawData): string {
 
 export function admitDocument(
   serialized: string,
-  model: ModelProjection
+  model: MemberGeometry
 ): {
   core: CoreRawData
   prepared: Map<string, PreparedMember>
@@ -347,7 +347,7 @@ export function admitDocument(
 
 export function createDocumentStorage(
   core: Core,
-  model: ModelProjection,
+  model: MemberGeometry,
   storage: Pick<Storage, 'getItem' | 'setItem'>,
   alive: () => boolean,
   revision: () => number,
@@ -405,10 +405,9 @@ export function createDocumentStorage(
         throw new Error(diagnostics.map((d) => d.message).join('; '))
       }
 
+      model.reset()
       core.load(admitted.core)
-      model.prepared.clear()
-      admitted.prepared.forEach((value, id) => model.prepared.set(id, value))
-      model.refresh()
+      model.hierarchy.reset()
       afterLoad()
       if (alreadyStored) {
         acknowledge(revision())

@@ -1,4 +1,8 @@
-import type { Core } from '@asyra/core'
+import { EventTypes, type Core } from '@asyra/core'
+import {
+  subscribeToAppliedEventBatches,
+  type SceneTreeChangedEvent
+} from '@asyra/reactive-events'
 import { SCENE_TREE_ACTIONS, type SceneTreeChange } from '@asyra/utils'
 import { MemberKeys } from '../domain/member.js'
 
@@ -27,7 +31,39 @@ export class HierarchyProjection {
 
   private workspace = ''
 
+  private readonly locked = new Set<string>()
+
+  private readonly hidden = new Set<string>()
+
   constructor(private readonly core: Core) {}
+
+  private subscription?: ReturnType<typeof subscribeToAppliedEventBatches>
+
+  get members(): readonly string[] {
+    return this.rows.get(this.workspace)?.members ?? []
+  }
+
+  connect() {
+    if (this.subscription) {
+      throw new Error('Hierarchy already connected')
+    }
+
+    const { projectionOwner } = this.core.getPresetDependencies().sceneTree
+
+    this.subscription = subscribeToAppliedEventBatches((events) => {
+      for (const event of events) {
+        if (event.type !== EventTypes.SCENE_TREE_CHANGED) {
+          continue
+        }
+
+        const { payload } = event as SceneTreeChangedEvent
+
+        if (payload.projectionOwner === projectionOwner) {
+          this.apply(payload.changes)
+        }
+      }
+    })
+  }
 
   get roots(): readonly string[] {
     return this.rows.get(this.workspace)?.children ?? []
@@ -35,6 +71,8 @@ export class HierarchyProjection {
 
   reset(): void {
     this.rows.clear()
+    this.locked.clear()
+    this.hidden.clear()
     this.workspace = this.core.getCurrentWorkspaceId()
 
     const visit = (id: string, depth: number): string[] => {
@@ -71,6 +109,7 @@ export class HierarchyProjection {
       }
 
       this.rows.set(id, row)
+      this.updateFlags(id, row)
       row.members = group
         ? children.flatMap((child) => visit(child, depth + 1))
         : [id]
@@ -86,6 +125,7 @@ export class HierarchyProjection {
     const ids = new Set<string>()
     let structure = false
     const flags = new Set<string>()
+    const admittedFlags = new Set<string>()
 
     for (const change of changes) {
       if (change.action === SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA) {
@@ -155,6 +195,8 @@ export class HierarchyProjection {
 
       if (!metadata) {
         this.rows.delete(id)
+        this.locked.delete(id)
+        this.hidden.delete(id)
         continue
       }
 
@@ -181,6 +223,7 @@ export class HierarchyProjection {
         children: previous?.children ?? [],
         members: previous?.members ?? (group ? [] : [id])
       })
+      admittedFlags.add(id)
     }
 
     if (structure) {
@@ -256,6 +299,7 @@ export class HierarchyProjection {
       }
     }
 
+    this.refreshFlags([...flags, ...admittedFlags])
     const affected = new Set<string>()
 
     const visit = (id: string) => {
@@ -276,40 +320,58 @@ export class HierarchyProjection {
     )
   }
 
-  isLocked(id: string): boolean {
-    let current: string | undefined = id
-
-    while (current) {
-      const row = this.rows.get(current)
-
-      if (row?.lock) {
-        return true
-      }
-
-      current = row?.parentId
+  private updateFlags(id: string, row: HierarchyRow): void {
+    if (row.lock || this.locked.has(row.parentId)) {
+      this.locked.add(id)
+    } else {
+      this.locked.delete(id)
     }
 
-    return false
+    if (row.visible === false || this.hidden.has(row.parentId)) {
+      this.hidden.add(id)
+    } else {
+      this.hidden.delete(id)
+    }
+  }
+
+  private refreshFlags(roots: string[]): void {
+    roots.sort(
+      (a, b) =>
+        (this.rows.get(a)?.depth ?? -1) - (this.rows.get(b)?.depth ?? -1)
+    )
+    const visited = new Set<string>()
+
+    const visit = (id: string) => {
+      if (visited.has(id)) {
+        return
+      }
+
+      visited.add(id)
+      const row = this.rows.get(id)
+
+      if (row) {
+        this.updateFlags(id, row)
+        row.children.forEach(visit)
+      }
+    }
+
+    roots.forEach(visit)
+  }
+
+  isLocked(id: string): boolean {
+    return this.locked.has(id)
   }
 
   isVisible(id: string): boolean {
-    let current: string | undefined = id
-
-    while (current) {
-      const row = this.rows.get(current)
-
-      if (row?.visible === false) {
-        return false
-      }
-
-      current = row?.parentId
-    }
-
-    return true
+    return !this.hidden.has(id)
   }
 
   dispose(): void {
+    this.subscription?.unsubscribe()
+    this.subscription = undefined
     this.listeners.clear()
     this.rows.clear()
+    this.locked.clear()
+    this.hidden.clear()
   }
 }

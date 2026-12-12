@@ -23,22 +23,6 @@ const createTransactionEvent = (
   payload
 })
 
-const freezeTransactionValue = <T>(
-  value: T,
-  seen = new WeakSet<object>()
-): T => {
-  if (value === null || typeof value !== 'object' || seen.has(value)) {
-    return value
-  }
-
-  seen.add(value)
-  Reflect.ownKeys(value).forEach((key) => {
-    freezeTransactionValue(Reflect.get(value, key), seen)
-  })
-
-  return Object.freeze(value)
-}
-
 const createOwner = (
   updateTransactionBatch: (
     events: readonly UpdateTransactionEvent[]
@@ -91,162 +75,90 @@ describe('transaction batch publishing', () => {
     expect(isDetachedTransactionValue(Object.freeze([event]))).toBe(false)
   })
 
-  it('hands one ordered isolated immutable batch identity to the owner once', () => {
+  it('hands the same ordered change batch and nested evidence to the owner once', () => {
     const ownerUpdate = vi.fn()
     const disposeOwner = registerTransactionOwner(createOwner(ownerUpdate))
-    const sourcePayload = {
-      property: {
-        before: { x: 1 },
-        after: { x: 2 }
-      }
-    }
-    const sourceEvents = freezeTransactionValue([
+    const before = { x: 1 },
+      after = { x: 2 }
+    const source = [
       {
-        ...createTransactionEvent('property.first', sourcePayload),
+        ...createTransactionEvent('property.first', { before, after }),
         canonicalEvidence: {
           orderedIds: ['element-a'],
           sharedRecords: [
-            {
-              orderedIds: ['element-a'],
-              payload: { id: 'element-a', nested: { value: 1 } }
-            }
+            { orderedIds: ['element-a'], payload: { id: 'element-a', after } }
           ]
         }
       },
-      createTransactionEvent('property.second', {
-        values: [1, { nested: 'second' }]
-      })
-    ])
+      createTransactionEvent('property.second', { values: [1, 2] })
+    ]
+    const freeze = vi.spyOn(Object, 'freeze')
 
     try {
-      updateTransactionBatch(sourceEvents)
-
+      updateTransactionBatch(source)
       expect(ownerUpdate).toHaveBeenCalledOnce()
-      const delivered = ownerUpdate.mock.calls[0]?.[0] as
-        readonly UpdateTransactionEvent[] | undefined
+      const delivered = ownerUpdate.mock.calls[0][0]
 
-      expect(delivered?.map(({ eventName }) => eventName)).toEqual([
-        'property.first',
-        'property.second'
-      ])
-      expect(delivered).not.toBe(sourceEvents)
-      expect(delivered?.[0]).not.toBe(sourceEvents[0])
-      expect(delivered?.[0]?.payload).not.toBe(sourcePayload)
-      expect(Object.isFrozen(delivered)).toBe(true)
-      expect(Object.isFrozen(delivered?.[0])).toBe(true)
+      expect(delivered).toBe(source)
+      expect(delivered[0].payload.before).toBe(before)
+      expect(delivered[0].payload.after).toBe(after)
+      expect(delivered[0].canonicalEvidence).toBe(source[0].canonicalEvidence)
       expect(
-        Object.isFrozen(
-          (delivered?.[0]?.payload as typeof sourcePayload).property.after
-        )
-      ).toBe(true)
-      expect(delivered?.[0]?.canonicalEvidence).not.toBe(
-        sourceEvents[0]?.canonicalEvidence
-      )
-      expect(Object.isFrozen(delivered?.[0]?.canonicalEvidence)).toBe(true)
-      expect(
-        Object.isFrozen(
-          delivered?.[0]?.canonicalEvidence?.sharedRecords?.[0]?.payload
-        )
-      ).toBe(true)
-      expect(delivered?.map(({ eventName }) => eventName)).toEqual([
-        'property.first',
-        'property.second'
-      ])
+        delivered.map(({ eventName }: UpdateTransactionEvent) => eventName)
+      ).toEqual(['property.first', 'property.second'])
+      expect(freeze).not.toHaveBeenCalled()
     } finally {
+      freeze.mockRestore()
       disposeOwner()
     }
   })
 
-  it('isolates an externally shallow-frozen batch once and reuses its issued identity', () => {
+  it('does not copy or add freezing when a caller supplies a readonly outer batch', () => {
     const ownerUpdate = vi.fn()
     const disposeOwner = registerTransactionOwner(createOwner(ownerUpdate))
-    const sourceEvent = createTransactionEvent('property.external', {
+    const event = createTransactionEvent('property.external', {
       nested: { value: 1 }
     })
-    const externalBatch = Object.freeze([sourceEvent])
+    const source = Object.freeze([event])
 
     try {
-      updateTransactionBatch(externalBatch)
-      const issuedBatch = ownerUpdate.mock.calls[0]?.[0] as
-        readonly UpdateTransactionEvent[] | undefined
-
-      expect(issuedBatch).not.toBe(externalBatch)
-      expect(issuedBatch?.[0]).not.toBe(sourceEvent)
-      expect(Object.isFrozen(sourceEvent)).toBe(false)
-      expect(Object.isFrozen(sourceEvent.payload)).toBe(false)
-      expect(Object.isFrozen(issuedBatch)).toBe(true)
-      expect(Object.isFrozen(issuedBatch?.[0])).toBe(true)
-      expect(Object.isFrozen(issuedBatch?.[0]?.payload)).toBe(true)
-
-      updateTransactionBatch(issuedBatch ?? [])
-      expect(ownerUpdate.mock.calls[1]?.[0]).toBe(issuedBatch)
+      updateTransactionBatch(source)
+      updateTransactionBatch(source)
+      expect(ownerUpdate.mock.calls[0][0]).toBe(source)
+      expect(ownerUpdate.mock.calls[1][0]).toBe(source)
+      expect(Object.isFrozen(event)).toBe(false)
+      expect(Object.isFrozen(event.payload)).toBe(false)
     } finally {
       disposeOwner()
     }
   })
 
-  it('delegates one complete immutable event through one batch-of-one owner call', () => {
+  it('delegates the same complete event through one batch-of-one owner call', () => {
     const ownerUpdate = vi.fn()
     const disposeOwner = registerTransactionOwner(createOwner(ownerUpdate))
-    const sourceEvent: UpdateTransactionEvent = {
+    const event = {
       ...createTransactionEvent('property.scalar', {
         before: { x: 1 },
         after: { x: 2 }
       }),
-      canonicalEvidence: {
-        orderedIds: ['element-scalar'],
-        sharedRecords: [
-          {
-            orderedIds: ['element-scalar'],
-            payload: {
-              id: 'element-scalar',
-              nested: { value: 1 }
-            }
-          }
-        ]
-      }
+      canonicalEvidence: { orderedIds: ['element-scalar'] }
     }
 
     try {
-      updateTransaction(sourceEvent)
-
+      updateTransaction(event)
       expect(ownerUpdate).toHaveBeenCalledOnce()
-      const delivered = ownerUpdate.mock.calls[0]?.[0] as
-        readonly UpdateTransactionEvent[] | undefined
-
-      expect(delivered).toEqual([sourceEvent])
-      expect(delivered?.[0]).not.toBe(sourceEvent)
-      expect(delivered?.[0]?.canonicalEvidence).not.toBe(
-        sourceEvent.canonicalEvidence
-      )
-      expect(Object.isFrozen(delivered)).toBe(true)
-      expect(Object.isFrozen(delivered?.[0])).toBe(true)
-      expect(Object.isFrozen(delivered?.[0]?.canonicalEvidence)).toBe(true)
-      expect(
-        Object.isFrozen(
-          delivered?.[0]?.canonicalEvidence?.sharedRecords?.[0]?.payload
-        )
-      ).toBe(true)
-      ;(
-        sourceEvent.canonicalEvidence?.sharedRecords?.[0]?.payload as {
-          nested: { value: number }
-        }
-      ).nested.value = 99
-      expect(
-        (
-          delivered?.[0]?.canonicalEvidence?.sharedRecords?.[0]?.payload as {
-            nested: { value: number }
-          }
-        ).nested.value
-      ).toBe(1)
+      expect(ownerUpdate.mock.calls[0][0]).toHaveLength(1)
+      expect(ownerUpdate.mock.calls[0][0][0]).toBe(event)
+      expect(Object.isFrozen(event)).toBe(false)
+      expect(Object.isFrozen(event.canonicalEvidence)).toBe(false)
     } finally {
       disposeOwner()
     }
   })
 
-  it('publishes each frozen event in order without an owner', () => {
-    const observer = vi.fn()
-    const batchObserver = vi.fn()
+  it('publishes the same events in order without an owner', () => {
+    const observer = vi.fn(),
+      batchObserver = vi.fn()
     const subscription = subscribeToEvents(observer)
     const batchSubscription = subscribeToEventBatches(batchObserver)
 
@@ -259,61 +171,43 @@ describe('transaction batch publishing', () => {
 
     try {
       updateTransactionBatch(source)
-
       expect(observer.mock.calls.map(([event]) => event.eventName)).toEqual([
         'property.first',
         'property.second'
       ])
-      expect(
-        observer.mock.calls.every(
-          ([event]) => Object.isFrozen(event) && Object.isFrozen(event.payload)
-        )
-      ).toBe(true)
+      expect(observer.mock.calls[0][0]).toBe(source[0])
+      expect(observer.mock.calls[1][0]).toBe(source[1])
       expect(batchObserver).toHaveBeenCalledOnce()
-      expect(batchObserver.mock.calls[0]?.[0]).toEqual(
-        observer.mock.calls.map(([event]) => event)
-      )
+      expect(batchObserver.mock.calls[0][0]).toBe(source)
+      expect(Object.isFrozen(source[0])).toBe(false)
     } finally {
       subscription.unsubscribe()
       batchSubscription.unsubscribe()
     }
   })
 
-  it('isolates later observers from an earlier observer mutation attempt', () => {
-    const firstObserver = vi.fn((sourceEvent) => {
-      const event = sourceEvent as UpdateTransactionEvent
-
-      try {
-        ;(event.payload as { nested: { value: number } }).nested.value = 99
-      } catch {
-        // A frozen event may throw in strict mode; either way it cannot mutate.
-      }
-    })
-    const laterObserver = vi.fn()
-    const firstSubscription = subscribeToEvents(firstObserver)
-    const laterSubscription = subscribeToEvents(laterObserver)
+  it('lets multiple observers consume the same nested owner values', () => {
+    const firstObserver = vi.fn(),
+      laterObserver = vi.fn()
+    const first = subscribeToEvents(firstObserver),
+      later = subscribeToEvents(laterObserver)
 
     firstObserver.mockClear()
     laterObserver.mockClear()
+    const value = { nested: { value: 1 } }
 
     try {
       updateTransactionBatch([
-        createTransactionEvent('property.isolated', {
-          nested: { value: 1 }
-        })
+        createTransactionEvent('property.shared-value', value)
       ])
-
       expect(firstObserver).toHaveBeenCalledOnce()
-      expect(
-        (
-          laterObserver.mock.calls[0]?.[0].payload as {
-            nested: { value: number }
-          }
-        ).nested.value
-      ).toBe(1)
+      expect(laterObserver).toHaveBeenCalledOnce()
+      expect(firstObserver.mock.calls[0][0].payload).toBe(value)
+      expect(laterObserver.mock.calls[0][0].payload).toBe(value)
+      expect(Object.isFrozen(value)).toBe(false)
     } finally {
-      firstSubscription.unsubscribe()
-      laterSubscription.unsubscribe()
+      first.unsubscribe()
+      later.unsubscribe()
     }
   })
 

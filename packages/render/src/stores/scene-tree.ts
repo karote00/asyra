@@ -1,3 +1,4 @@
+import { applyComputedFieldChanges } from './computed-field-changes.js'
 import type {
   AddRemoveElementEntry,
   ComputedDataPatchChange,
@@ -104,9 +105,6 @@ const setOwn = (record: object, key: string, value: unknown): void => {
   })
 }
 
-const isSceneTreeDataOwner = (value: unknown): value is SceneTreeDataOwner =>
-  value === 'raw' || value === 'computed'
-
 const composeCompleteRenderData = (
   elementId: string,
   rawDataSnapshot: Record<string, unknown>,
@@ -128,15 +126,6 @@ const composeCompleteRenderData = (
 
   return renderDataSnapshot as unknown as RenderElementData
 }
-
-const getEffectiveValue = (
-  rawDataSnapshot: Record<string, unknown>,
-  computedDataSnapshot: Record<string, DataTypes>,
-  key: string
-): unknown =>
-  hasOwn(computedDataSnapshot, key)
-    ? computedDataSnapshot[key]
-    : rawDataSnapshot[key]
 
 interface ComparedDataPairs {
   leftToRight: WeakMap<object, object>
@@ -164,10 +153,7 @@ const rememberComparedPair = (
 const isDataEqual = (
   left: unknown,
   right: unknown,
-  comparedPairs: ComparedDataPairs = {
-    leftToRight: new WeakMap(),
-    rightToLeft: new WeakMap()
-  }
+  comparedPairs?: ComparedDataPairs
 ): boolean => {
   if (Object.is(left, right)) {
     return true
@@ -182,6 +168,21 @@ const isDataEqual = (
       return false
     }
 
+    // A differing numeric tuple member proves inequality without allocating a
+    // cyclic graph comparison. Preserve non-enumerable array field semantics.
+    for (let index = 0; index < left.length; index++) {
+      if (
+        typeof left[index] === 'number' &&
+        typeof right[index] === 'number' &&
+        !Object.is(left[index], right[index]) &&
+        (Object.prototype.propertyIsEnumerable.call(left, index) ||
+          Object.prototype.propertyIsEnumerable.call(right, index))
+      ) {
+        return false
+      }
+    }
+
+    comparedPairs ??= { leftToRight: new WeakMap(), rightToLeft: new WeakMap() }
     const pairStatus = rememberComparedPair(left, right, comparedPairs)
 
     if (pairStatus !== 'new') {
@@ -216,6 +217,7 @@ const isDataEqual = (
     return false
   }
 
+  comparedPairs ??= { leftToRight: new WeakMap(), rightToLeft: new WeakMap() }
   const pairStatus = rememberComparedPair(left, right, comparedPairs)
 
   if (pairStatus !== 'new') {
@@ -434,60 +436,24 @@ class ComputedDataMirror {
     before: DataTypes,
     after: DataTypes
   ): TopLevelApplyResult | null {
-    if (!isSceneTreeDataOwner(owner)) {
-      return null
-    }
-
     const entry = this.get(elementId)
 
     if (!entry) {
       return null
     }
 
-    const rawDataSnapshot = { ...entry.rawDataSnapshot }
-    const computedDataSnapshot = { ...entry.computedDataSnapshot }
-    const ownerSnapshot =
-      owner === 'raw' ? rawDataSnapshot : computedDataSnapshot
-
-    if (
-      !hasOwn(ownerSnapshot, key) ||
-      !isDataEqual(ownerSnapshot[key], before)
-    ) {
-      return null
-    }
-
-    const effectiveBefore = getEffectiveValue(
-      rawDataSnapshot,
-      computedDataSnapshot,
-      key
+    const result = applyComputedFieldChanges(
+      elementId,
+      entry,
+      [{ owner, key, before, after }],
+      isDataEqual
     )
 
-    setOwn(ownerSnapshot, key, after)
-    const effectiveAfter = getEffectiveValue(
-      rawDataSnapshot,
-      computedDataSnapshot,
-      key
-    )
-
-    if (
-      !this.installSnapshot(elementId, rawDataSnapshot, computedDataSnapshot)
-    ) {
-      return null
+    if (result) {
+      emitDiagnosticCounter('computed-mirror-staged-change-count')
     }
 
-    emitDiagnosticCounter('computed-mirror-staged-change-count')
-
-    return {
-      effectiveChanges: isDataEqual(effectiveBefore, effectiveAfter)
-        ? []
-        : [
-            {
-              key,
-              before: effectiveBefore as DataTypes,
-              after: effectiveAfter as DataTypes
-            }
-          ]
-    }
+    return result
   }
 
   applyTopLevelChanges(
@@ -505,57 +471,22 @@ class ComputedDataMirror {
       return null
     }
 
-    const rawDataSnapshot = { ...entry.rawDataSnapshot }
-    const computedDataSnapshot = { ...entry.computedDataSnapshot }
-    const effectiveChanges: EffectiveTopLevelChange[] = []
+    const result = applyComputedFieldChanges(
+      elementId,
+      entry,
+      changes,
+      isDataEqual
+    )
 
-    for (const { owner, key, before, after } of changes) {
-      if (!isSceneTreeDataOwner(owner)) {
-        return null
-      }
-
-      const ownerSnapshot =
-        owner === 'raw' ? rawDataSnapshot : computedDataSnapshot
-
-      if (
-        !hasOwn(ownerSnapshot, key) ||
-        !isDataEqual(ownerSnapshot[key], before)
-      ) {
-        return null
-      }
-
-      const effectiveBefore = getEffectiveValue(
-        rawDataSnapshot,
-        computedDataSnapshot,
-        key
+    if (result) {
+      emitDiagnosticCounter(
+        'computed-mirror-staged-change-count',
+        changes.length
       )
-
-      setOwn(ownerSnapshot, key, after)
-      const effectiveAfter = getEffectiveValue(
-        rawDataSnapshot,
-        computedDataSnapshot,
-        key
-      )
-
-      if (!isDataEqual(effectiveBefore, effectiveAfter)) {
-        effectiveChanges.push({
-          key,
-          before: effectiveBefore as DataTypes,
-          after: effectiveAfter as DataTypes
-        })
-      }
+      emitDiagnosticCounter('computed-mirror-batch-apply-count')
     }
 
-    if (
-      !this.installSnapshot(elementId, rawDataSnapshot, computedDataSnapshot)
-    ) {
-      return null
-    }
-
-    emitDiagnosticCounter('computed-mirror-staged-change-count', changes.length)
-    emitDiagnosticCounter('computed-mirror-batch-apply-count')
-
-    return { effectiveChanges }
+    return result
   }
 
   applyComputedPatch(elementId: string, patch: ComputedDataPatchChange) {

@@ -989,7 +989,7 @@ export const prepareOwnerPropertyMutations = (
       return fail('Missing owner property')
     }
 
-    const raw = component.save() as Raw
+    const raw = (component as unknown as { data: Raw }).data
     let isolated =
       target.sharedRoot || !!raw.inheritance || raw.sharedSource === true
 

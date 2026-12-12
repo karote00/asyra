@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import core from '@asyra/core'
+import core, { runTransaction } from '@asyra/core'
 import { Render, renderSceneTreeStore } from '@asyra/render'
 import { applyPreset } from '../preset.js'
 import { PresetProfiles, PresetDefaults } from '../constants.js'
@@ -258,4 +258,63 @@ it('delivers detached App presentation settings to the deferred concrete owner',
   })
   expect(Object.isFrozen(spatial.options.at(-1))).toBe(true)
   await first.resetRuntime()
+})
+
+it('installs spatial UI Context and selection without a two-dimensional overlay', async () => {
+  const first = core
+  const layers = vi.spyOn(first, 'registerRenderLayer')
+  const result = applyPreset(first, {
+    profile: PresetProfiles['3D'],
+    defaults: [PresetDefaults.UI_CONTEXT]
+  })
+
+  expect(result.appliedDefaults).toEqual([
+    PresetDefaults.SELECTION,
+    PresetDefaults.UI_CONTEXT
+  ])
+  expect(first.getSelection('element')).toBeDefined()
+  expect(first.hasSharedDataChannel('sceneTree')).toBe(true)
+  expect(first.getUIProperty('elementDataMap')).toEqual({})
+  expect(first.getUIProperty('flattenedElementIds')).toEqual([])
+  expect(layers).not.toHaveBeenCalled()
+  await first.start(document.createElement('div'), { width: 100, height: 100 })
+  const next = await first.resetRuntime()
+
+  expect(next.getSelection('element')).toBeUndefined()
+  expect(next.getUIProperty('elementDataMap')).toBeUndefined()
+})
+
+it('projects a spatial edit once through the canonical applied changes owner', async () => {
+  const first = core
+
+  first.definePropertyComponent({
+    type: 'spatial-test-position',
+    defaults: { position: [0, 0, 0] },
+    persistKeys: ['position'],
+    valueKeys: ['position']
+  })
+  first.defineComponent({
+    type: 'spatial-test-item',
+    idPrefix: 'spatial-test-item',
+    namePrefix: 'Spatial test item',
+    properties: [{ name: 'placement', type: 'spatial-test-position', alias: ['position'] }]
+  })
+  first.registerRenderStrategy('spatial-test-item', () => undefined)
+  applyPreset(first, {
+    profile: PresetProfiles['3D'],
+    defaults: [PresetDefaults.UI_CONTEXT]
+  })
+  first.load(empty)
+  await first.start(document.createElement('div'), { width: 100, height: 100 })
+  const id = runTransaction(() => first.createElement({ type: 'spatial-test-item' }))
+  const { sceneTree } = first.getPresetDependencies()
+  const detail = vi.spyOn(sceneTree, 'projectLocalComputedDataFromChanges')
+  const resolveAgain = vi.spyOn(sceneTree, 'projectLocalComputedDataFromPropertyIds')
+
+  runTransaction(() => first.updateElementProperties([
+    { elementId: id, values: { position: [1, 2, 3] } }
+  ], { sharedDelivery: 'immediate' }))
+  expect(first.getElementComputedData(id, ['position'])).toEqual({ position: [1, 2, 3] })
+  expect(detail).toHaveBeenCalledTimes(1)
+  expect(resolveAgain).not.toHaveBeenCalled()
 })

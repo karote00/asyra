@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { Core } from '@asyra/core'
-import type { ModelProjection } from '../../derived-state/model'
+import { MemberGeometry } from '../../render-layers/member-geometry'
 import {
   boundsCorners,
   boxEdges,
@@ -39,14 +39,17 @@ it('retains one aggregate box for 40000 selected members across camera refreshes
     unregisterRenderLayer: vi.fn()
   } as unknown as Core
   const read = vi.spyOn(rows, 'get')
-  const ids = [...rows.keys()]
+  const ids = new Set(rows.keys())
+  const model = new MemberGeometry({} as Core)
+
+  model.rows.get = (id: string) =>
+    ({
+      linearBounds: rows.get(id)?.bounds,
+      member: { position: [0, 0, 0] }
+    }) as never
   const feedback = createSelectionFeedback(
     core,
-    {
-      rows,
-
-      readBounds: (id: string) => rows.get(id)?.bounds ?? null
-    } as unknown as ModelProjection,
+    model,
     () => ({ ids, hover: null }),
     vi.fn()
   )
@@ -66,7 +69,7 @@ it('retains one aggregate box for 40000 selected members across camera refreshes
   projectSpatialPoint.mockClear()
   feedback.registration.update?.()
   expect(projectSpatialPoint.mock.calls.map(([p]) => p[0])).toContain(50000)
-  ids.pop()
+  ids.delete('39999')
   feedback.refresh()
   projectSpatialPoint.mockClear()
   feedback.registration.update?.()
@@ -85,8 +88,8 @@ it('retains group hover bounds across camera updates and invalidates changed des
   }))
   const feedback = createSelectionFeedback(
     { projectSpatialPoint, unregisterRenderLayer: vi.fn() } as unknown as Core,
-    { rows: new Map(), readBounds } as unknown as ModelProjection,
-    () => ({ ids: [], hover })
+    { rows: new Map(), readBounds } as unknown as MemberGeometry,
+    () => ({ ids: new Set<string>(), hover })
   )
 
   feedback.registration.update?.()
@@ -106,5 +109,37 @@ it('retains group hover bounds across camera updates and invalidates changed des
   feedback.refresh(false)
   feedback.registration.update?.()
   expect(feedback.snapshot()).toMatchObject({ hovered: 0, edges: 0 })
+  feedback.dispose()
+})
+
+it('follows selected group descendants once per draw and ignores unrelated movement', () => {
+  const ids = new Set(['group'])
+  const readBounds = vi.fn(() => ({ min: [0, 0, 0], max: [1, 1, 1] }))
+  const hierarchy = {
+    rows: new Map([
+      ['a', { parentId: 'nested' }],
+      ['nested', { parentId: 'group' }]
+    ])
+  }
+  const projectSpatialPoint = vi.fn(([x, y]: number[]) => ({
+    point: { x, y },
+    depth: 0
+  }))
+  const feedback = createSelectionFeedback(
+    { projectSpatialPoint, unregisterRenderLayer: vi.fn() } as unknown as Core,
+    { hierarchy, readBounds } as unknown as MemberGeometry,
+    () => ({ ids, hover: null })
+  )
+
+  feedback.registration.update?.()
+  expect(readBounds).toHaveBeenCalledExactlyOnceWith(ids)
+  readBounds.mockClear()
+  feedback.markBounds('unrelated')
+  feedback.registration.update?.()
+  expect(readBounds).not.toHaveBeenCalled()
+  feedback.markBounds('a')
+  feedback.markBounds('a')
+  feedback.registration.update?.()
+  expect(readBounds).toHaveBeenCalledExactlyOnceWith(ids)
   feedback.dispose()
 })

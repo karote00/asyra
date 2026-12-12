@@ -1,7 +1,14 @@
 import { keyboardCommand } from './commands.js'
 import { CreationTools, creationTool, type ModelTool } from '../domain/tools.js'
 import { keyMap } from '@asyra/core'
-import { InputType, type RawInputEvent } from '@asyra/utils'
+import {
+  InputType,
+  MouseButton,
+  PointerKey,
+  type RawInputEvent
+} from '@asyra/utils'
+import { MemberKeys } from '../domain/member.js'
+import type { CanvasInput } from '../common-apis/interaction.js'
 import { ViewKeys, type ModelRuntime } from '../init/runtime.js'
 
 export type NavigationMode = ModelTool
@@ -12,33 +19,25 @@ export function bindNavigation(
   runtime: ModelRuntime,
   commands: {
     invoke: (id: string) => void
-    mode: (value: NavigationMode) => void
   }
 ) {
   const releases: (() => void)[] = []
-  let mode = runtime.core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
+  let mode = runtime.apis.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
     space = false
   let pointer: { x: number; y: number } | null = null
   let hoverFrame: number | undefined
   let alternateId: string | null = null
-  let drag:
-    | {
-        id: number
-        x: number
-        y: number
-        lastX: number
-        lastY: number
-        moved: boolean
-        kind: NavigationMode
-        select: boolean
-        toggle: boolean
-        additive: boolean
-        hit: string | null
-        modeling: boolean
-        accepted?: Promise<boolean>
-        plane?: readonly [number, number, number]
-      }
-    | undefined
+  const canvas = host.querySelector('canvas')
+
+  if (!canvas) {
+    throw new Error('Missing renderer input canvas')
+  }
+
+  const metadata = runtime.apis.bindInputMetadata(canvas)
+
+  releases.push(metadata.dispose)
+
+  let capture: { id: number; button: number } | undefined
 
   const listen = (
     target: EventTarget,
@@ -53,20 +52,15 @@ export function bindNavigation(
   const report = (error: unknown) =>
     runtime.status(`Not applied - ${String(error)}`)
 
-  const cancel = (preserveCreation = false) => {
-    const id = drag?.id
+  const cancel = () => {
+    const id = capture?.id
 
-    drag = undefined
-    runtime.actions.endNavigation()
-    const completion = preserveCreation
-      ? Promise.resolve()
-      : runtime.actions.finishGesture()
+    capture = undefined
+    const completion = runtime.actions.finishGesture()
 
     void completion.catch(report)
-
-    runtime.actions.marquee(null)
-    if (id !== undefined && host.hasPointerCapture(id)) {
-      host.releasePointerCapture(id)
+    if (id !== undefined && canvas.hasPointerCapture(id)) {
+      canvas.releasePointerCapture(id)
     }
 
     refreshHover()
@@ -84,22 +78,13 @@ export function bindNavigation(
     void runtime.actions.setTool(value).catch(report)
   }
 
-  const area = (x: number, y: number) => {
-    const rect = host.getBoundingClientRect()
-
-    return {
-      start: { x: (drag?.x ?? x) - rect.left, y: (drag?.y ?? y) - rect.top },
-      end: { x: x - rect.left, y: y - rect.top }
-    }
-  }
-
   const hitsAt = (x: number, y: number) => {
-    const ray = runtime.core.getSpatialRayAtClientPoint({ x, y })
+    const ray = runtime.apis.getSpatialRayAtClientPoint({ x, y })
 
     return ray
       ? [
           ...new Set(
-            runtime.core
+            runtime.apis
               .raycastSpatial(ray)
               .flatMap((hit) => (hit.elementId ? [hit.elementId] : []))
           )
@@ -112,25 +97,25 @@ export function bindNavigation(
       return alternateId
     }
 
-    const hit = runtime.core.pickSpatialAtClientPoint({ x, y })
+    const hit = runtime.apis.pickSpatialAtClientPoint({ x, y })
 
     return hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
   }
 
   const refreshHover = () => {
-    if (!pointer || drag || hoverFrame !== undefined) {
+    if (!pointer || capture || hoverFrame !== undefined) {
       return
     }
 
     hoverFrame = requestAnimationFrame(() => {
       hoverFrame = undefined
-      if (pointer && !drag) {
+      if (pointer && !capture) {
         runtime.actions.hover(pickId(pointer.x, pointer.y))
       }
     })
   }
 
-  releases.push(runtime.core.subscribeToFrameComplete(refreshHover))
+  releases.push(runtime.apis.subscribeToFrameComplete(refreshHover))
   releases.push(() => {
     pointer = null
     if (hoverFrame !== undefined) {
@@ -140,234 +125,153 @@ export function bindNavigation(
     hoverFrame = undefined
   })
 
-  listen(host, 'pointerdown', (event) => {
-    const e = event as PointerEvent
+  const locate = (raw: RawInputEvent) => {
+    const point = metadata.point(raw)
 
-    if (drag || ![0, 1, 2].includes(e.button)) {
-      return
-    }
-
-    if (e.button !== 0 || e.altKey) {
-      e.preventDefault()
-    }
-
-    // Focus transfer cancels held keyboard state; retain this gesture's intent first.
-    const heldPan = space
-
-    host.focus({ preventScroll: true })
-    runtime.actions.hover(null)
-    let kind = mode
-
-    if (e.button === 1 || (e.button === 0 && e.altKey)) {
-      kind = e.shiftKey ? 'pan' : 'orbit'
-    } else if (e.button === 2 || heldPan) {
-      kind = 'pan'
-    } else if (e.ctrlKey || e.metaKey || (e.shiftKey && !creationTool(mode))) {
-      kind = 'select'
-    }
-
-    const moveTarget =
-      kind === 'select' && !(e.metaKey || e.ctrlKey || e.shiftKey)
-        ? runtime.actions.resolveMoveTarget({ x: e.clientX, y: e.clientY })
-        : null
-
-    drag = {
-      id: e.pointerId,
-      x: e.clientX,
-      y: e.clientY,
-      lastX: e.clientX,
-      lastY: e.clientY,
-      moved: false,
-      kind,
-      select:
-        e.button === 0 &&
-        !e.altKey &&
-        !heldPan &&
-        mode !== 'pan' &&
-        !creationTool(mode),
-      toggle: e.ctrlKey || e.metaKey || e.shiftKey,
-      additive: e.ctrlKey || e.metaKey || e.shiftKey,
-      hit:
-        moveTarget?.id ??
-        (kind === 'select' ? pickId(e.clientX, e.clientY) : null),
-      plane: moveTarget?.plane,
-      modeling: false
-    }
-    host.setPointerCapture(e.pointerId)
-    if (creationTool(kind)) {
-      const current = drag
-
-      current.modeling = true
-      current.accepted = runtime.actions.beginGesture(
-        { x: e.clientX, y: e.clientY },
-        null
-      )
-      void current.accepted
-        .then((accepted) => {
-          if (drag === current && !accepted) {
-            current.modeling = false
-          }
-        })
-        .catch((error) => {
-          if (drag === current) {
-            cancel()
-          }
-
-          report(error)
-        })
-    }
-  })
-  listen(host, 'pointermove', (event) => {
-    const e = event as PointerEvent
-
-    if (!pointer || pointer.x !== e.clientX || pointer.y !== e.clientY) {
+    if (!pointer || pointer.x !== point.x || pointer.y !== point.y) {
       alternateId = null
     }
 
-    pointer = { x: e.clientX, y: e.clientY }
-    if (!drag) {
-      refreshHover()
+    pointer = point
 
-      return
+    return point
+  }
+
+  const transport = (raw: RawInputEvent) => {
+    const point = locate(raw)
+    const input: CanvasInput = {
+      point,
+      button: raw.pointer.button,
+      modifiers: raw.modifiers,
+      pan: space,
+      alternateId
     }
 
-    if (e.pointerId !== drag.id) {
-      return
-    }
+    raw.detail = { canvas: input }
+  }
 
-    if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 4) {
-      return
-    }
+  releases.push(
+    runtime.apis.registerInputKeyCombinations({
+      'model.navigation.hover': [
+        {
+          type: InputType.POINTER,
+          keys: [PointerKey.LEFT_MOUSE_MOVE],
 
-    if (
-      !drag.moved &&
-      !drag.modeling &&
-      (creationTool(drag.kind) ||
-        (drag.kind === 'select' && drag.hit && !drag.additive))
-    ) {
-      const current = drag
-
-      current.modeling = true
-      current.accepted = runtime.actions.beginGesture(
-        { x: current.x, y: current.y },
-        current.hit,
-        current.plane
-      )
-      void current.accepted
-        .then((accepted) => {
-          if (drag === current && !accepted) {
-            current.modeling = false
+          callback(raw) {
+            locate(raw)
+            refreshHover()
           }
-        })
-        .catch((error) => {
-          if (drag === current) {
-            cancel()
+        }
+      ],
+      'model.navigation.zoom': [
+        {
+          type: InputType.WHEEL,
+          keys: [PointerKey.WHEEL],
+
+          callback(raw) {
+            if (capture || raw.modifiers.alt || raw.modifiers.meta) {
+              return false
+            }
+
+            runtime.actions.zoom(
+              Math.exp(
+                Math.max(-100, Math.min(100, metadata.wheelDelta(raw))) * 0.002
+              ),
+              { x: raw.pointer.clientX, y: raw.pointer.clientY }
+            )
           }
+        }
+      ],
+      [`${MemberKeys.gesture}.start`]: [
+        PointerKey.LEFT_MOUSE_DOWN,
+        PointerKey.MIDDLE_MOUSE_DOWN
+      ].map((key) => ({
+        type: InputType.POINTER,
+        keys: [key],
+        callback: transport
+      })),
+      [`${MemberKeys.gesture}.update`]: [
+        [PointerKey.LEFT_MOUSE_DOWN, PointerKey.LEFT_MOUSE_MOVE],
+        [PointerKey.MIDDLE_MOUSE_DOWN, PointerKey.MIDDLE_MOUSE_MOVE]
+      ].map((keys) => ({ type: InputType.POINTER, keys, callback: transport })),
+      [`${MemberKeys.gesture}.end`]: [
+        PointerKey.LEFT_MOUSE_UP,
+        PointerKey.MIDDLE_MOUSE_UP
+      ].map((key) => ({
+        type: InputType.POINTER,
+        keys: [key],
+        callback: transport
+      }))
+    })
+  )
 
-          report(error)
-        })
-    }
+  // The public InputSystem currently exposes no right-button move combination.
+  // This transport supplies only native input; the same Framework session owns it.
+  const rightInput = (
+    phase: 'start' | 'update' | 'end',
+    event: PointerEvent
+  ) => {
+    void runtime.actions
+      .pointerInput(phase, {
+        point: { x: event.clientX, y: event.clientY },
+        button: MouseButton.RIGHT,
+        modifiers: {
+          ctrl: event.ctrlKey,
+          meta: event.metaKey,
+          alt: event.altKey,
+          shift: event.shiftKey
+        },
+        pan: space,
+        alternateId
+      })
+      .catch(report)
+  }
 
-    if (!drag.moved && (drag.kind === 'pan' || drag.kind === 'orbit')) {
-      runtime.actions.beginNavigation({ x: drag.x, y: drag.y })
-    }
-
-    drag.moved = true
-    const dx = e.clientX - drag.lastX,
-      dy = e.clientY - drag.lastY
-
-    if (drag.modeling) {
-      const current = drag
-
-      void runtime.actions
-        .updateGesture({ x: e.clientX, y: e.clientY })
-        .catch((error) => {
-          if (drag === current) {
-            cancel()
-          }
-
-          report(error)
-        })
-    } else if (drag.kind === 'select') {
-      runtime.actions.marquee(area(e.clientX, e.clientY))
-    } else if (drag.kind === 'pan') {
-      runtime.actions.pan(dx, dy)
-    } else if (drag.kind === 'orbit') {
-      runtime.actions.orbit(-dx * 0.006, -dy * 0.006)
-    }
-
-    drag.lastX = e.clientX
-    drag.lastY = e.clientY
-  })
-  listen(host, 'pointerup', (event) => {
+  listen(canvas, 'pointerdown', (event) => {
     const e = event as PointerEvent
 
-    if (!drag || e.pointerId !== drag.id) {
+    if (capture || ![0, 1, 2].includes(e.button)) {
       return
     }
 
-    if (drag.modeling) {
-      const current = drag
-      const creating = Boolean(creationTool(current.kind))
-      const update = runtime.actions.updateGesture(
-        {
-          x: current.moved ? e.clientX : current.x,
-          y: current.moved ? e.clientY : current.y
-        },
-        creating && !current.moved
-      )
-      // Enqueue the final sample and end synchronously; Framework owns their order.
-      const end = runtime.actions.finishGesture(true)
+    const heldPan = space
 
-      cancel(true)
-      void Promise.all([current.accepted ?? true, update, end])
-        .then(([accepted]) => {
-          if (
-            creating &&
-            accepted &&
-            runtime.core.getUIProperty(ViewKeys.tool) === current.kind
-          ) {
-            setMode('select')
-          }
-        })
-        .catch(report)
-
-      return
+    host.focus({ preventScroll: true })
+    space = heldPan
+    capture = { id: e.pointerId, button: e.button }
+    canvas.setPointerCapture(e.pointerId)
+    if (e.button === 2) {
+      rightInput('start', e)
     }
-
-    if (!drag.moved && creationTool(drag.kind)) {
-      try {
-        void runtime.actions.place({ x: e.clientX, y: e.clientY }).catch(report)
-      } catch (error) {
-        runtime.status(
-          `Not applied - ${error instanceof Error ? error.message : String(error)}`
-        )
-      }
-    }
-
-    if (!drag) {
-      return
-    }
-
-    if (!drag.moved && drag.select) {
-      runtime.actions.select(pickId(e.clientX, e.clientY), {
-        toggle: drag.toggle
-      })
-    }
-
-    if (drag.moved && drag.kind === 'select') {
-      runtime.actions.selectArea(area(e.clientX, e.clientY), drag.additive)
-    }
-
-    cancel(Boolean(creationTool(mode) && runtime.actions.hasCreationPoint()))
   })
-  listen(host, 'pointerleave', () => {
+  listen(canvas, 'pointermove', (event) => {
+    const e = event as PointerEvent
+
+    if (capture?.id === e.pointerId && capture.button === 2) {
+      rightInput('update', e)
+    }
+  })
+  listen(canvas, 'pointerup', (event) => {
+    const e = event as PointerEvent
+
+    if (capture?.id !== e.pointerId) {
+      return
+    }
+
+    const button = capture.button
+
+    capture = undefined
+    if (button === 2) {
+      rightInput('end', e)
+    }
+  })
+  listen(canvas, 'pointerleave', () => {
     pointer = null
     runtime.actions.hover(null)
   })
   for (const name of ['pointercancel', 'lostpointercapture']) {
     listen(host, name, (event) => {
-      if ((event as PointerEvent).pointerId === drag?.id) {
+      if ((event as PointerEvent).pointerId === capture?.id) {
         pointer = null
         runtime.actions.hover(null)
         cancel()
@@ -399,41 +303,6 @@ export function bindNavigation(
       }
     }
   })
-  listen(
-    host,
-    'wheel',
-    (event) => {
-      const e = event as WheelEvent
-
-      if (e.altKey || e.metaKey) {
-        return
-      }
-
-      e.preventDefault()
-      if (drag) {
-        return
-      }
-
-      let unit = 1
-
-      if (e.deltaMode === 1) {
-        unit = 16
-      }
-
-      if (e.deltaMode === 2) {
-        unit = host.clientHeight
-      }
-
-      const delta = e.deltaY * unit
-
-      runtime.actions.zoom(
-        Math.exp(Math.max(-100, Math.min(100, delta)) * 0.002),
-        { x: e.clientX, y: e.clientY }
-      )
-    },
-    { passive: false, capture: true }
-  )
-
   const codes = [
     ...CreationTools.map(({ key }) => key),
     'Tab',
@@ -462,7 +331,7 @@ export function bindNavigation(
   const mapped = (code: (typeof codes)[number]) => keyMap.mapKey(code)
 
   releases.push(
-    runtime.core.registerInputKeyCombinations({
+    runtime.apis.registerInputKeyCombinations({
       'model.navigation.keys': [
         {
           type: InputType.KEYBOARD,
@@ -497,11 +366,11 @@ export function bindNavigation(
 
             const code = codes.find((c) => mapped(c) === k.changedKey)
 
-            if (code === 'Tab' && k.phase === 'down' && pointer && !drag) {
+            if (code === 'Tab' && k.phase === 'down' && pointer && !capture) {
               const hits = hitsAt(pointer.x, pointer.y)
               const current =
                 alternateId ??
-                runtime.core.getUIProperty<string | null>(ViewKeys.hovered)
+                runtime.apis.getUIProperty<string | null>(ViewKeys.hovered)
 
               if (hits.length) {
                 alternateId =
@@ -597,14 +466,12 @@ export function bindNavigation(
   )
 
   const projectMode = (value: ModelTool) => {
-    cancel()
     mode = value
     host.dataset.mode = creationTool(value) ? 'create' : value
-    commands.mode(value)
   }
 
   releases.push(
-    runtime.core.onUIPropertyChange<ModelTool>(ViewKeys.tool, projectMode)
+    runtime.apis.onUIPropertyChange<ModelTool>(ViewKeys.tool, projectMode)
   )
   projectMode(mode)
 

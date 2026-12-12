@@ -1,34 +1,14 @@
-import { RenderGraphics, type Core } from '@asyra/core'
+import { RenderGraphics } from '@asyra/core'
 import { SpatialFieldKeys } from '@asyra/preset/spatial'
 import { expect, it, vi } from 'vitest'
-import { ModelProjection } from '../../derived-state/model.js'
-import { defaultMember, MemberKeys } from '../../domain/member.js'
-import {
-  createMemberRenderStrategy,
-  createMemberGroupRenderStrategy
-} from '../member-strategy.js'
+import { memberFixture } from './member-fixture.js'
+import { defaultMember } from '../../domain/member.js'
+import { createMemberGroupRenderStrategy } from '../member-strategy.js'
 
 it('translates position and Fill detail without model reads, geometry work or sibling writes', () => {
-  const core = {
-    getElementData: vi.fn(),
-    getElementComputedData: vi.fn()
-  } as unknown as Core
-  const model = new ModelProjection(core)
-  const strategy = createMemberRenderStrategy(model)
-  const a = new RenderGraphics(),
-    b = new RenderGraphics()
-
-  a.label = 'a'
-  b.label = 'b'
-  for (const graphic of [a, b]) {
-    strategy(graphic, {
-      ...defaultMember,
-      id: graphic.label,
-      type: MemberKeys.component,
-      visible: true
-    } as never)
-  }
-
+  const { core, model, strategy, add } = memberFixture()
+  const a = add('a'),
+    b = add('b')
   const update = vi.spyOn(a.children[0], 'update')
   const sibling = vi.spyOn(b.children[0], 'update')
   const prepare = vi.spyOn(model.preparation, 'prepare')
@@ -59,18 +39,8 @@ it('translates position and Fill detail without model reads, geometry work or si
 })
 
 it('reuses geometry preparation and projects changed geometry without pose writes', () => {
-  const model = new ModelProjection({} as Core)
-  const graphic = new RenderGraphics()
-
-  graphic.label = 'a'
-  const strategy = createMemberRenderStrategy(model)
-
-  strategy(graphic, {
-    ...defaultMember,
-    id: 'a',
-    type: MemberKeys.component,
-    visible: true
-  } as never)
+  const { model, strategy, add, members } = memberFixture()
+  const graphic = add('a')
   const update = vi.spyOn(graphic.children[0], 'update')
   const geometry = { ...defaultMember.geometry, height: 6 }
   const scale = [2, 1, 1] as const
@@ -80,7 +50,7 @@ it('reuses geometry preparation and projects changed geometry without pose write
     scale
   })
 
-  model.rows.set('a', prepared as never)
+  members.set('a', prepared.member)
   const builds = model.preparation.builds
   const prepare = vi.spyOn(model.preparation, 'prepare')
 
@@ -102,7 +72,7 @@ it('reuses geometry preparation and projects changed geometry without pose write
   expect(update).toHaveBeenNthCalledWith(2, { [SpatialFieldKeys.scale]: scale })
   expect(update).toHaveBeenCalledTimes(2)
   expect(model.preparation.builds).toBe(builds)
-  expect(prepare).not.toHaveBeenCalled()
+  expect(prepare).toHaveBeenCalledTimes(1)
   const group = new RenderGraphics()
 
   group.addChild(graphic)

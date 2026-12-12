@@ -1,3 +1,9 @@
+import {
+  validateSpatialDescriptorFields,
+  finiteTuple,
+  positive,
+  record
+} from './descriptor-validation.js'
 import { readSpatialSurface } from './surface-contract.js'
 import type {
   SpatialDescriptor,
@@ -16,10 +22,12 @@ export type {
 } from '@asyra/render-engine'
 export const SPATIAL_PROPERTY = 'spatialV0'
 
-// Weak admission receipts, not caller-identity caches. Only detached, deeply
-// frozen products created below enter these sets; caller freezing proves nothing.
+// Admission receipts belong to this owner. Complete input is admitted once;
+// field updates retain handed-off values. Caller freezing is not an admission receipt.
 const admittedShapes = new WeakSet<object>()
 const admittedDescriptors = new WeakSet<object>()
+
+import { SpatialMaterialDefaults } from './descriptor-fields.js'
 
 /** Compare accepted geometry values, not caller-owned object identity. */
 export function sameSpatialShape(a: SpatialShape, b: SpatialShape): boolean {
@@ -63,17 +71,6 @@ export function sameSpatialShape(a: SpatialShape, b: SpatialShape): boolean {
       )
   }
 }
-
-const finiteTuple = (value: unknown, length: number): value is number[] =>
-  Array.isArray(value) &&
-  value.length === length &&
-  value.every(Number.isFinite)
-
-const positive = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isFinite(value) && value > 0
-
-const record = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 export function isSpatialShape(value: unknown): value is SpatialShape {
   if (!record(value)) {
@@ -306,8 +303,6 @@ export function readSpatialInstances(
 }
 
 export function readSpatialDescriptor(value: unknown): SpatialDescriptor {
-  let admittedOptics: Extract<SpatialDescriptor, { kind: 'mesh' }>['optics']
-
   if (record(value) && admittedDescriptors.has(value)) {
     return value as SpatialDescriptor
   }
@@ -328,184 +323,15 @@ export function readSpatialDescriptor(value: unknown): SpatialDescriptor {
     value = snapshot
   }
 
-  if (!record(value) || !finiteTuple(value.position, 3)) {
+  if (!record(value)) {
     throw new Error('Invalid spatial descriptor or position')
   }
 
-  if (value.kind === 'camera') {
-    if (
-      !finiteTuple(value.target, 3) ||
-      !positive(value.fov) ||
-      value.fov >= 170 ||
-      !positive(value.near) ||
-      !positive(value.far) ||
-      value.far <= value.near
-    ) {
-      throw new Error('Invalid perspective camera')
-    }
-
-    const direction = value.target.map(
-      (v, i) => v - (value.position as number[])[i]
-    )
-
-    const up = value.up ?? [0, 1, 0]
-
-    if (!finiteTuple(up, 3) || Math.hypot(...up) < 1e-10) {
-      throw new Error('Invalid camera up vector')
-    }
-
-    const cross = [
-      direction[1] * up[2] - direction[2] * up[1],
-      direction[2] * up[0] - direction[0] * up[2],
-      direction[0] * up[1] - direction[1] * up[0]
-    ]
-
-    if (
-      Math.hypot(...cross) <=
-        1e-10 * Math.hypot(...direction) * Math.hypot(...up) ||
-      Math.hypot(...direction) === 0
-    ) {
-      throw new Error('Camera direction cannot be parallel to its up axis')
-    }
-  } else if (value.kind === 'mesh') {
-    if (
-      value.shear !== undefined ||
-      value.yaw !== undefined ||
-      (value.scale !== undefined &&
-        (!finiteTuple(value.scale, 3) || !value.scale.every(positive))) ||
-      ['castShadow', 'receiveShadow'].some(
-        (key) => value[key] !== undefined && typeof value[key] !== 'boolean'
-      )
-    ) {
-      throw new Error('Invalid spatial pose or shadow policy')
-    }
-
-    if (
-      !finiteTuple(value.rotation, 4) ||
-      Math.abs(Math.hypot(...value.rotation) - 1) > 1e-8 ||
-      !Number.isInteger(value.color) ||
-      (value.color as number) < 0 ||
-      (value.color as number) > 0xffffff ||
-      typeof value.opacity !== 'number' ||
-      !Number.isFinite(value.opacity) ||
-      value.opacity < 0 ||
-      value.opacity > 1 ||
-      typeof value.selectable !== 'boolean' ||
-      typeof value.wireframe !== 'boolean'
-    ) {
-      throw new Error('Invalid spatial mesh')
-    }
-  } else {
-    throw new Error('Unsupported spatial descriptor kind')
-  }
-
-  if (value.kind === 'mesh') {
-    if (
-      value.shear !== undefined ||
-      value.yaw !== undefined ||
-      (value.scale !== undefined &&
-        (!finiteTuple(value.scale, 3) || !value.scale.every(positive))) ||
-      ['castShadow', 'receiveShadow'].some(
-        (key) => value[key] !== undefined && typeof value[key] !== 'boolean'
-      )
-    ) {
-      throw new Error('Invalid spatial pose or shadow policy')
-    }
-
-    if (
-      value.surface !== undefined &&
-      (!record(value.shape) ||
-        !Array.isArray(value.shape.uvs) ||
-        (record(value.distant) &&
-          (!record(value.distant.shape) ||
-            !Array.isArray(value.distant.shape.uvs))))
-    ) {
-      throw new Error('Surface textures require UV coordinates')
-    }
-
-    if (
-      (value.emissive !== undefined &&
-        (!Number.isInteger(value.emissive) ||
-          (value.emissive as number) < 0 ||
-          (value.emissive as number) > 0xffffff)) ||
-      (value.emissiveIntensity !== undefined &&
-        (typeof value.emissiveIntensity !== 'number' ||
-          !Number.isFinite(value.emissiveIntensity) ||
-          value.emissiveIntensity < 0))
-    ) {
-      throw new Error('Invalid spatial emissive material')
-    }
-
-    if (
-      value.environmentIntensity !== undefined &&
-      (typeof value.environmentIntensity !== 'number' ||
-        !Number.isFinite(value.environmentIntensity) ||
-        value.environmentIntensity < 0)
-    ) {
-      throw new Error('Invalid spatial environment material')
-    }
-
-    if (value.optics !== undefined) {
-      const optics = value.optics
-
-      if (
-        !record(optics) ||
-        typeof optics.transmission !== 'number' ||
-        !Number.isFinite(optics.transmission) ||
-        optics.transmission < 0 ||
-        optics.transmission > 1 ||
-        typeof optics.ior !== 'number' ||
-        !Number.isFinite(optics.ior) ||
-        optics.ior < 1 ||
-        optics.ior > 2.333 ||
-        typeof optics.thickness !== 'number' ||
-        !Number.isFinite(optics.thickness) ||
-        optics.thickness < 0 ||
-        !Number.isInteger(optics.attenuationColor) ||
-        (optics.attenuationColor as number) < 0 ||
-        (optics.attenuationColor as number) > 0xffffff ||
-        !positive(optics.attenuationDistance) ||
-        (optics.captureLayer !== undefined &&
-          (!Number.isSafeInteger(optics.captureLayer) ||
-            (optics.captureLayer as number) < 0))
-      ) {
-        throw new Error('Invalid spatial optical material')
-      }
-
-      admittedOptics = Object.freeze({
-        ...(optics.captureLayer !== undefined
-          ? { captureLayer: optics.captureLayer as number }
-          : {}),
-        transmission: optics.transmission,
-        ior: optics.ior,
-        thickness: optics.thickness,
-        attenuationColor: optics.attenuationColor as number,
-        attenuationDistance: optics.attenuationDistance as number
-      })
-    }
-
-    for (const key of ['roughness', 'metalness']) {
-      const n = value[key]
-
-      if (
-        n !== undefined &&
-        (typeof n !== 'number' || !Number.isFinite(n) || n < 0 || n > 1)
-      ) {
-        throw new Error('Invalid spatial material')
-      }
-    }
-
-    if (
-      value.distant !== undefined &&
-      (!record(value.distant) ||
-        !positive(value.distant.maxError) ||
-        (value.distant.pixelError !== undefined &&
-          !positive(value.distant.pixelError)) ||
-        !value.instances)
-    ) {
-      throw new Error('Invalid distant representation')
-    }
-  }
+  validateSpatialDescriptorFields(value)
+  const admittedOptics =
+    value.kind === 'mesh' && record(value.optics)
+      ? Object.freeze({ ...value.optics })
+      : undefined
 
   const position = Object.freeze([...(value.position as number[])])
   const descriptor =
@@ -568,4 +394,76 @@ export function readSpatialDescriptor(value: unknown): SpatialDescriptor {
   admittedDescriptors.add(descriptor)
 
   return descriptor as SpatialDescriptor
+}
+
+/** The retained 3D owner admits a field delta; unchanged data is already valid. */
+export function updateSpatialDescriptor(
+  previous: SpatialDescriptor,
+  patch: Record<string, unknown>
+): SpatialDescriptor {
+  if (patch.kind !== undefined && patch.kind !== previous.kind) {
+    return readSpatialDescriptor({ ...previous, ...patch })
+  }
+
+  const fields = new Set(Object.keys(patch))
+  const next = { ...previous, ...patch } as unknown as Record<string, unknown>
+
+  validateSpatialDescriptorFields(next, fields)
+  if (next.kind === 'mesh') {
+    for (const key of fields) {
+      if (key in SpatialMaterialDefaults && next[key] === undefined) {
+        next[key] = SpatialMaterialDefaults[key]
+      }
+    }
+
+    if (fields.has('shape')) {
+      next.shape = readSpatialShape(next.shape)
+    }
+
+    if (fields.has('instances') && next.instances !== undefined) {
+      next.instances = readSpatialInstances(next.instances)
+    }
+
+    if (fields.has('surface') && next.surface !== undefined) {
+      next.surface = readSpatialSurface(next.surface)
+    }
+
+    if (fields.has('distant') && record(next.distant)) {
+      next.distant = {
+        ...next.distant,
+        shape: readSpatialShape(next.distant.shape),
+        pixelError: next.distant.pixelError ?? 2
+      }
+    }
+  }
+
+  if (next.kind === 'camera' && fields.has('up') && Array.isArray(next.up)) {
+    const length = Math.hypot(...next.up)
+
+    next.up = next.up.map((value) => value / length)
+  }
+
+  const prior = previous as unknown as Record<string, unknown>
+
+  if (
+    [...fields].every((key) => {
+      const before = prior[key],
+        after = next[key]
+
+      return (
+        before === after ||
+        (['position', 'rotation', 'scale', 'target', 'up'].includes(key) &&
+          Array.isArray(before) &&
+          Array.isArray(after) &&
+          before.length === after.length &&
+          before.every((value, index) => value === after[index]))
+      )
+    })
+  ) {
+    return previous
+  }
+
+  admittedDescriptors.add(next)
+
+  return next as unknown as SpatialDescriptor
 }

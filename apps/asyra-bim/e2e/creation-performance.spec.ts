@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises'
-import { test, expect as baseExpect } from '@playwright/test'
+import { test, expect as baseExpect } from './render-test.js'
 import { trackRenderWork } from './render-work.js'
 
 const expect = baseExpect.configure({ timeout: 0 })
@@ -35,22 +35,12 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
         y: canvas.y + canvas.height * 0.5
       }
 
-      let createdId: string | undefined
-
-      const captureCreated = (ids: readonly string[], membership: boolean) => {
-        if (membership) {
-          createdId = ids.find((id) => r.model.rows.has(id))
-        }
-      }
-
-      r.model.listeners.add(captureCreated)
-      try {
-        await r.actions.beginGesture(point, null)
-        await r.actions.updateGesture({ x: point.x + 10, y: point.y + 10 })
-        await new Promise((resolve) => requestAnimationFrame(resolve))
-      } finally {
-        r.model.listeners.delete(captureCreated)
-      }
+      await r.actions.beginGesture(point, null)
+      await r.actions.updateGesture({ x: point.x + 10, y: point.y + 10 })
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const createdId = r.core.getUIProperty<string[]>(
+        'model.selected-members'
+      )?.[0]
 
       let enumerations = 0
       let captures = 0
@@ -72,7 +62,7 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
       const before = {
         builds: r.model.preparation.builds,
         reflections: r.model.preparation.reflections,
-        reads: r.model.reads,
+        renderUpdates: window.renderCounters.elementUpdates,
         uploads: window.modelRenderWork.uploads
       }
       const frames: number[] = []
@@ -118,7 +108,8 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
           captures,
           builds: r.model.preparation.builds - before.builds,
           reflections: r.model.preparation.reflections - before.reflections,
-          reads: r.model.reads - before.reads,
+          renderUpdates:
+            window.renderCounters.elementUpdates - before.renderUpdates,
           uploads: window.modelRenderWork.uploads - before.uploads
         }
 
@@ -177,7 +168,7 @@ for (const tool of ['create-box', 'create-cylinder'] as const) {
 
     expect(result.builds).toBeLessThanOrEqual(geometryBudget)
     expect(result.reflections).toBeLessThanOrEqual(geometryBudget)
-    expect(result.reads).toBeLessThanOrEqual(48)
+    expect(result.renderUpdates).toBeLessThanOrEqual(48)
     if (process.env.MODEL_HARDWARE_RENDER === '1') {
       expect(result.p95).toBeLessThan(35)
     }
@@ -262,7 +253,10 @@ test('moving 211 selected landmark members retains geometry and avoids snapshot 
         }
       }
     )
-    const before = { builds: r.model.preparation.builds, reads: r.model.reads }
+    const before = {
+      builds: r.model.preparation.builds,
+      renderUpdates: window.renderCounters.elementUpdates
+    }
     let captures = 0
     const save = r.core.save.bind(r.core)
 
@@ -317,7 +311,8 @@ test('moving 211 selected landmark members retains geometry and avoids snapshot 
         geometryPublications,
         count: ids.length,
         builds: r.model.preparation.builds - before.builds,
-        reads: r.model.reads - before.reads,
+        renderUpdates:
+          window.renderCounters.elementUpdates - before.renderUpdates,
         capturesDuringDrag,
         captures,
         relativeError,
@@ -351,7 +346,7 @@ test('moving 211 selected landmark members retains geometry and avoids snapshot 
   expect(result.capturesDuringDrag).toBe(0)
   expect(result.captures).toBe(1)
   expect(result.relativeError).toBeLessThan(1e-9)
-  expect(result.reads).toBeLessThanOrEqual(24 * 211 * 2)
+  expect(result.renderUpdates).toBeLessThanOrEqual(24 * 211 * 2)
   if (process.env.MODEL_HARDWARE_RENDER === '1') {
     expect(result.p95).toBeLessThan(35)
   }

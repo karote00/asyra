@@ -48,6 +48,14 @@ is allowed.
 
 ## Write route
 
+Apps submit the intended changed fields through the Framework. They do not
+snapshot the model, copy elements, freeze payloads, or reconstruct changes from
+before/after document reads. The canonical owner already produces detail changes
+for transaction history, projection and observers. Consumers retain and observe
+those values without mutating handed-off data; the next edit enters through its
+owner. Authored/computed separation describes different write authorities, not
+an App obligation to clone model data.
+
 Enter canonical changes through the app's Feature or common API, open one
 Factory transaction for one intended action, validate with the canonical owner,
 and let ordinary publication/projection adapters observe the committed result.

@@ -66,16 +66,12 @@ Provide typed cross-package event communication.
   the caller instead of being swallowed by observer delivery.
 - `TransactionOwner` exposes only `updateTransactionBatch(...)`.
   `updateTransaction(...)` is a batch-of-one convenience, not a second owner
-  implementation. An owner-issued immutable batch keeps one identity through
-  Reactive Events and Factory. A canonical owner that combines already
-  immutable owner events calls `issueDetachedTransactionOwnerBatch(...)` on
-  its new frozen outer container. The declaration checks only the frozen
-  transaction structural roots and records that exact outer identity; it does
-  not walk nested geometry. Reactive Events isolates every unissued external
-  batch once, including caller-owned frozen containers; the read-only
-  `isDetachedTransactionValue(...)` owner marker lets Factory trust that
-  framework-issued graph in O(1). Direct external Factory input remains
-  isolated at the Factory boundary.
+  implementation. Owner-issued change batches retain their values through
+  Reactive Events and Factory. Ordinary field delivery does not clone, freeze,
+  detach or snapshot event data. App consumers neither prepare a second batch
+  nor declare frozen data trustworthy; they use the existing Core intent and
+  observation APIs. Structural admission and external transport are separate
+  owners, not preprocessing for every editor change.
 - Canonical replay/apply owners use `subscribeToSynchronousEvent(...)`; an apply
   exception reaches Factory synchronously and can become `rollback-failed`.
   Ordinary RxJS subscribers remain observation/diagnostic consumers and are not
@@ -113,7 +109,7 @@ Provide typed cross-package event communication.
 
 ## Canonical Scene Tree projection
 
-`publishLocalSceneTreeChanges` publishes the owner's completed immutable batch
+`publishLocalSceneTreeChanges` publishes the owner's completed change batch
 under the existing `SCENE_TREE_CHANGED` event identity, with an instance-local
 `projectionOwner` symbol for consumer isolation. Applied subscribers see
 it immediately; ordinary observers wait for the outer commit by default.
@@ -127,7 +123,7 @@ channel, persistence or Undo ownership and is not a mutation command. Scene Tree
 publishes only accepted canonical changes; rejected preparations never enter
 this route. Replay and rollback publish from the same Scene Tree owner.
 
-During synchronous replay, a canonical owner can pass a complete immutable
+During synchronous replay, a canonical owner can pass a complete owner-issued
 restoration batch to `acknowledgeTransactionReplayApplied`. The batch describes
 its actual pre-apply values; repeated acknowledgements without a batch preserve
 that evidence. Factory consumes it for failed Undo/Redo restoration. Ordinary

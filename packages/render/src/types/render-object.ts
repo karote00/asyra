@@ -1685,7 +1685,7 @@ export class RenderMesh extends RenderContainer {
 
   constructor(properties: RenderEngineObjectProperties = {}) {
     super(properties, 'mesh')
-    this.meshProperties = { ...properties }
+    this.meshProperties = Object.assign(Object.create(null), properties)
   }
 
   override getEngineProperties(): RenderEngineObjectProperties {
@@ -1696,10 +1696,7 @@ export class RenderMesh extends RenderContainer {
   }
 
   update(properties: RenderEngineObjectProperties): void {
-    this.meshProperties = {
-      ...this.meshProperties,
-      ...properties
-    }
+    Object.assign(this.meshProperties, properties)
     this.updateEngineProperties(properties)
   }
 }

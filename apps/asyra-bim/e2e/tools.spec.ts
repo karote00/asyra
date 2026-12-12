@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './render-test.js'
 
 test('one-shot creation tools arm without writes and return to selection', async ({
   page
@@ -179,7 +179,7 @@ test('view cube drag, six faces and viewport orbit share one camera without mode
     page.evaluate(() => ({
       camera: window.modelStudio.getCamera(),
       revision: window.modelStudio.getRevision(),
-      reads: window.modelStudio.model.reads,
+      renderUpdates: window.renderCounters.elementUpdates,
       builds: window.modelStudio.model.preparation.builds
     }))
 
@@ -262,7 +262,7 @@ test('view cube drag, six faces and viewport orbit share one camera without mode
   const after = await read()
 
   expect(after.revision).toBe(before.revision)
-  expect(after.reads).toBe(before.reads)
+  expect(after.renderUpdates).toBe(before.renderUpdates)
   expect(after.builds).toBe(before.builds)
   await page.screenshot({ path: info.outputPath('view-cube-desktop.png') })
   await page.setViewportSize({ width: 390, height: 900 })

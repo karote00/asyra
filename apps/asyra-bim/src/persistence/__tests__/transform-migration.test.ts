@@ -4,7 +4,7 @@ import { GeometryPreparation } from '../../geometry/prepare.js'
 import { deformSolid } from '../../geometry/affine.js'
 import { rotatePoint } from '../../domain/resize.js'
 import { taperedPrism } from '../../geometry/solids.js'
-import type { ModelProjection } from '../../derived-state/model.js'
+import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 import {
   legacyTransformDocument,
   legacyRotation,
@@ -29,7 +29,7 @@ it.each(cases)(
   (_name, matrix) => {
     const preparation = new GeometryPreparation()
     const encoded = legacyTransformDocument(matrix)
-    const admitted = admitDocument(encoded, { preparation } as ModelProjection)
+    const admitted = admitDocument(encoded, { preparation } as MemberGeometry)
     const actual = admitted.prepared.get('a')
 
     if (!actual) {
@@ -80,7 +80,7 @@ it.each(cases)(
 
     expect(JSON.parse(saved).version).toBe('8.0.0')
     expect(
-      admitDocument(saved, { preparation } as ModelProjection).prepared.get('a')
+      admitDocument(saved, { preparation } as MemberGeometry).prepared.get('a')
         ?.member
     ).toEqual(actual.member)
     expect(JSON.parse(encoded).core.props.pa.deformation).toEqual(matrix)
@@ -91,7 +91,7 @@ it('rejects singular legacy matrices before replacing a document', () => {
   expect(() =>
     admitDocument(
       legacyTransformDocument([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]),
-      { preparation: new GeometryPreparation() } as ModelProjection
+      { preparation: new GeometryPreparation() } as MemberGeometry
     )
   ).toThrow()
 })

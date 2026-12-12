@@ -1,12 +1,12 @@
 import { id, type ElementRawData } from '@asyra/utils'
 import { runTransaction, type Core } from '@asyra/core'
 import { MemberKeys } from '../domain/member.js'
-import type { ModelProjection } from '../derived-state/model.js'
+import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import type { createMemberCommands } from './members.js'
 import { readAuthoredMembers } from './member-source.js'
 
 /** Hierarchy intent uses selected roots; geometry expansion never changes selection. */
-export function selectedRoots(model: ModelProjection, ids: readonly string[]) {
+export function selectedRoots(model: MemberGeometry, ids: readonly string[]) {
   const selected = new Set(ids)
 
   return [...selected].filter((id) => {
@@ -26,7 +26,7 @@ export function selectedRoots(model: ModelProjection, ids: readonly string[]) {
 
 export function createHierarchyCommands(
   core: Core,
-  model: ModelProjection,
+  model: MemberGeometry,
   members: ReturnType<typeof createMemberCommands>
 ) {
   const roots = (ids: readonly string[]) => {

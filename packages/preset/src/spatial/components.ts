@@ -4,70 +4,44 @@ import {
   spatialFieldProperties,
   type SpatialField
 } from './field-properties.js'
-import type {
-  ComponentDefinition,
-  PropertyComponentDefinition
-} from '@asyra/core'
+import type { ComponentDefinition } from '@asyra/core'
 import {
   RenderMesh,
   type RenderGraphics,
   type EngineNeutralRenderStrategy
 } from '@asyra/render'
-import type { PropertySchema } from '@asyra/utils'
 import { readSpatialDescriptor } from './spatial-contract.js'
 import type { SpatialMesh } from './spatial-layer.js'
 
 export const SPATIAL_MESH_COMPONENT = 'spatial-mesh'
-export const SPATIAL_MESH_PROPERTY = 'spatial-mesh-data'
-export const SPATIAL_MODEL_REGISTRATION = Object.freeze({
-  owner: Object.freeze({ packageName: '@asyra/preset', name: 'spatial-model' })
-})
-const descriptor = readSpatialDescriptor({
-  kind: 'mesh',
-  position: [0, 0, 0],
-  rotation: [0, 0, 0, 1],
-  shape: { kind: 'box', size: [1, 1, 1] },
-  color: 0xffffff,
-  opacity: 1,
-  wireframe: false,
-  selectable: true
-}) as SpatialMesh
-export const SPATIAL_MESH_SCHEMA: PropertySchema = {
-  type: SPATIAL_MESH_PROPERTY,
-  fields: [
-    {
-      key: 'descriptor',
-      kind: 'object',
-      defaultValue: descriptor,
 
-      validate(value) {
-        try {
-          return readSpatialDescriptor(value).kind === 'mesh'
-        } catch {
-          return false
-        }
-      }
-    }
-  ]
-}
-export const SPATIAL_MESH_PROPERTY_DEFINITION: PropertyComponentDefinition = {
-  type: SPATIAL_MESH_PROPERTY,
-  registration: SPATIAL_MODEL_REGISTRATION,
-  defaults: { descriptor }
-}
+export {
+  SPATIAL_MESH_SCHEMAS,
+  SPATIAL_MESH_PROPERTY_DEFINITIONS,
+  SPATIAL_MODEL_REGISTRATION,
+  SpatialMeshPropertyOwners,
+  SpatialMeshDefaults,
+  type SpatialMeshData
+} from './model-properties.js'
+import {
+  SPATIAL_MODEL_REGISTRATION,
+  SpatialMeshPropertyOwners,
+  type SpatialMeshData
+} from './model-properties.js'
 export const SPATIAL_MESH_COMPONENT_DEFINITION: ComponentDefinition = {
   type: SPATIAL_MESH_COMPONENT,
   idPrefix: 'mesh',
   namePrefix: 'Mesh',
   registration: SPATIAL_MODEL_REGISTRATION,
-  properties: [
-    {
-      name: 'spatial',
-      type: SPATIAL_MESH_PROPERTY,
-      alias: ['descriptor']
-    }
-  ]
+  properties: Object.entries(SpatialMeshPropertyOwners).map(
+    ([field, owner]) => ({
+      name: owner.slot,
+      type: owner.type,
+      alias: [field]
+    })
+  )
 }
+
 const meshes = new WeakMap<object, RenderMesh>()
 
 /** A retained mesh accepts only the supplied fields; no descriptor snapshot is assembled. */
@@ -81,12 +55,22 @@ export function updateSpatialMesh(
     throw new Error('Spatial mesh must be initialized before field updates')
   }
 
-  const fields = SpatialFields.filter((field) =>
-    Object.prototype.hasOwnProperty.call(changes, field)
-  )
+  const properties: Record<string, unknown> = {}
+  let supplied = false
 
-  if (fields.length) {
-    mesh.update(spatialFieldProperties(changes as SpatialMesh, fields))
+  for (const field of Reflect.ownKeys(changes)) {
+    if (
+      typeof field === 'string' &&
+      Object.prototype.hasOwnProperty.call(SpatialFieldKeys, field)
+    ) {
+      properties[SpatialFieldKeys[field as SpatialField]] =
+        changes[field as keyof SpatialMesh]
+      supplied = true
+    }
+  }
+
+  if (supplied) {
+    mesh.update(properties)
   }
 }
 
@@ -128,25 +112,72 @@ export const presentSpatialMesh = (
   graphic.visible = data.visible
 }
 
-export const SPATIAL_MESH_RENDER_STRATEGY: EngineNeutralRenderStrategy<{
-  descriptor: SpatialMesh
-  visible: boolean
-  changedFields?: readonly SpatialField[]
-}> = presentSpatialMesh
+// Dependency receipts belong to the retained adapter, not a second scene model.
+const modelInputs = new WeakMap<RenderGraphics, Map<string, unknown>>()
+
+const applyModelField = (
+  graphic: RenderGraphics,
+  key: string,
+  before: unknown,
+  after: unknown
+): void => {
+  if (key === 'geometry' || key === 'appearance') {
+    const previous = before as Record<string, unknown>
+    const next = after as Record<string, unknown>
+    const patch: Record<string, unknown> = {}
+
+    for (const field of new Set([
+      ...Object.keys(previous),
+      ...Object.keys(next)
+    ])) {
+      if (previous[field] !== next[field]) {
+        patch[field] = next[field]
+      }
+    }
+
+    updateSpatialMesh(graphic, patch)
+  } else {
+    updateSpatialMesh(graphic, { [key]: after })
+  }
+
+  modelInputs.get(graphic)?.set(key, after)
+}
+
+export const SPATIAL_MESH_RENDER_STRATEGY: EngineNeutralRenderStrategy<
+  SpatialMeshData
+> = (graphic, data) => {
+  const previous = modelInputs.get(graphic)
+  const keys = Object.keys(
+    SpatialMeshPropertyOwners
+  ) as (keyof SpatialMeshData)[]
+
+  if (!previous) {
+    presentSpatialMesh(graphic, {
+      id: data.id,
+      descriptor: {
+        kind: 'mesh',
+        position: data.position,
+        rotation: data.rotation,
+        scale: data.scale,
+        selectable: data.selectable,
+        ...data.geometry,
+        ...data.appearance
+      },
+      visible: data.visible !== false
+    })
+    modelInputs.set(graphic, new Map(keys.map((key) => [key, data[key]])))
+  } else {
+    for (const key of keys) {
+      if (previous.get(key) !== data[key]) {
+        applyModelField(graphic, key, previous.get(key), data[key])
+      }
+    }
+
+    graphic.visible = data.visible !== false
+  }
+}
 
 Object.assign(SPATIAL_MESH_RENDER_STRATEGY, {
-  directPropertyKeys: ['descriptor'],
-
-  updateProperty: (
-    graphic: RenderGraphics,
-    _key: string,
-    _before: unknown,
-    after: unknown
-  ) => {
-    presentSpatialMesh(graphic, {
-      id: graphic.label,
-      descriptor: after as SpatialMesh,
-      visible: graphic.visible
-    })
-  }
+  directPropertyKeys: Object.keys(SpatialMeshPropertyOwners),
+  updateProperty: applyModelField
 })

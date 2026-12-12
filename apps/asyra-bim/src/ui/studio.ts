@@ -1,4 +1,5 @@
-import type { TreeView } from '../derived-state/ui.js'
+import { bindToolBar } from './tool-bar.js'
+import type { ElementViewMap, InspectorLayout } from '../derived-state/ui.js'
 import { applyTheme, restoreTheme } from './theme.js'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -8,14 +9,13 @@ import { ComponentTools } from '../domain/components.js'
 import { bindTreePointer } from './tree-pointer.js'
 import { serializeDocument } from '../persistence/document.js'
 import { bindProperties } from './properties.js'
-import { CreationTools, creationTool } from '../domain/tools.js'
 import { bindViewCube } from './view-cube.js'
 import { studioShell } from './shell.js'
 import { rowClasses, icon } from './controls.js'
 import { bindNavigation } from './navigation.js'
 import { startModel, ViewKeys, type ModelRuntime } from '../init/runtime.js'
 import { landmarkDocument } from '../demos/document.js'
-import { type Member } from '../domain/member.js'
+import { MemberKeys, type Member } from '../domain/member.js'
 import { taipei101, danjiangBridge } from '../demos/landmarks.js'
 
 export async function mountStudio(root: HTMLElement, initialDocument?: string) {
@@ -37,7 +37,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     undefined,
     initialDocument
   )
-  const { core, model, actions } = runtime
+  const { apis, actions } = runtime
   const releases: (() => void)[] = []
   let retired = false
   let switching = false
@@ -56,7 +56,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   }
 
   const selectedIds = () =>
-    core.getUIProperty<string[]>(ViewKeys.selectedIds) ?? []
+    apis.getUIProperty<string[]>(ViewKeys.selectedIds) ?? []
 
   const perform = async (work: () => unknown, success: string) => {
     try {
@@ -93,18 +93,31 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   memberList.append(rowSurface)
   const collapsed = new Set<string>()
 
-  const treeView = () => {
-    const value = core.getUIProperty<TreeView>(ViewKeys.tree)
+  const tree = () => apis.getUIProperty<ElementViewMap>(ViewKeys.tree) ?? {}
 
-    if (!value) {
-      throw new Error('Missing tree projection')
+  const treeIds = () => apis.getUIProperty<string[]>(ViewKeys.treeIds) ?? []
+
+  const depth = (id: string) => {
+    let parent = tree()[id]?.parentId
+    let value = 0
+
+    while (parent && tree()[parent]) {
+      value++
+      parent = tree()[parent]?.parentId
     }
 
     return value
   }
 
-  const tree = treeView().rows
-  const knownTreeIds = new Set(tree.keys())
+  const isLocked = (id: string): boolean => {
+    const row = tree()[id]
+
+    return (
+      !!row && (row.lock === true || (!!row.parentId && isLocked(row.parentId)))
+    )
+  }
+
+  const knownTreeIds = new Set(treeIds())
   let visibleIds: string[] = []
   let focusedRow: string | undefined
   let selectedSet = new Set(selectedIds())
@@ -126,19 +139,14 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     const row = rows.get(id)
     const name = row?.querySelector<HTMLElement>('[data-tree-name]')
 
-    if (
-      !row ||
-      !name ||
-      name.querySelector('input') ||
-      model.hierarchy.isLocked(id)
-    ) {
+    if (!row || !name || name.querySelector('input') || isLocked(id)) {
       return
     }
 
     const input = document.createElement('input')
 
     input.setAttribute('aria-label', 'Element name')
-    input.value = tree.get(id)?.name ?? ''
+    input.value = tree()[id]?.name ?? ''
     input.className = 'w-full min-w-0 text-xs'
     let finished = false
 
@@ -153,7 +161,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
         }
 
         finished = true
-        name.textContent = tree.get(id)?.name ?? ''
+        name.textContent = tree()[id]?.name ?? ''
         row.focus({ preventScroll: true })
       } catch (error) {
         input.setAttribute('aria-invalid', 'true')
@@ -178,7 +186,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   }
 
   const updateRow = (id: string) => {
-    const entry = tree.get(id)
+    const entry = tree()[id]
 
     if (!entry) {
       return
@@ -243,7 +251,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
       button.onpointerenter = () => actions.hover(id)
       button.onpointerleave = () => actions.hover(null)
-      button.ondblclick = () => actions.fit(tree.get(id)?.members ?? [id])
+      button.ondblclick = () => actions.fit([id])
       rows.set(id, button)
       rowSurface.append(button)
     }
@@ -252,8 +260,10 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       const glyph = document.createElement('span')
 
       glyph.className = 'shrink-0 text-muted [&_svg]:size-3.5'
-      glyph.innerHTML = icon(entry.group ? 'folder' : 'cube')
-      if (entry.group) {
+      glyph.innerHTML = icon(
+        entry.type === MemberKeys.group ? 'folder' : 'cube'
+      )
+      if (entry.type === MemberKeys.group) {
         const disclosure = document.createElement('button')
 
         disclosure.type = 'button'
@@ -296,7 +306,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
         control.ondblclick = (event) => event.stopPropagation()
         control.onclick = (event) => {
           event.stopPropagation()
-          const current = tree.get(id)
+          const current = tree()[id]
 
           void perform(
             () =>
@@ -329,20 +339,20 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       }
     }
 
-    button.dataset.group = entry.group ? 'true' : 'false'
-    if (!entry.group) {
+    button.dataset.group = entry.type === MemberKeys.group ? 'true' : 'false'
+    if (entry.type !== MemberKeys.group) {
       delete button.dataset.group
     }
 
     button.setAttribute('role', 'treeitem')
-    button.setAttribute('aria-level', String(entry.depth + 1))
-    if (entry.group) {
+    button.setAttribute('aria-level', String(depth(id) + 1))
+    if (entry.type === MemberKeys.group) {
       button.setAttribute('aria-expanded', String(!collapsed.has(id)))
     } else {
       button.removeAttribute('aria-expanded')
     }
 
-    button.style.paddingLeft = `${12 + entry.depth * 12}px`
+    button.style.paddingLeft = `${12 + depth(id) * 12}px`
     const name = button.querySelector<HTMLElement>('[data-tree-name]')
 
     if (
@@ -382,7 +392,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       }
     }
 
-    button.title = entry.title
+    button.title = entry.name
     button.style.position = 'absolute'
     button.style.height = `${rowHeight}px`
     button.style.top = `${(visibleIndex.get(id) ?? 0) * rowHeight}px`
@@ -402,9 +412,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     button.setAttribute('aria-selected', String(pressed))
     button.toggleAttribute(
       'data-hovered',
-      core.getUIProperty(ViewKeys.hovered) === id
+      apis.getUIProperty(ViewKeys.hovered) === id
     )
-    if (core.getUIProperty(ViewKeys.hovered) === id) {
+    if (apis.getUIProperty(ViewKeys.hovered) === id) {
       button.dataset.hovered = 'true'
     }
   }
@@ -435,7 +445,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
     for (const [id, button] of rows) {
       if (!wanted.has(id)) {
-        if (core.getUIProperty(ViewKeys.hovered) === id) {
+        if (apis.getUIProperty(ViewKeys.hovered) === id) {
           actions.hover(null)
         }
 
@@ -472,38 +482,51 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
     visibleIds = []
 
-    const visit = (id: string) => {
-      const entry = tree.get(id)
+    const matches = new Set<string>()
 
-      if (!entry) {
-        return
-      }
+    if (query) {
+      for (const id of treeIds()) {
+        if (!tree()[id]?.name.toLowerCase().includes(query)) {
+          continue
+        }
 
-      const matches = !query || entry.name.toLowerCase().includes(query)
-      const descendantsMatch =
-        entry.group &&
-        entry.members.some((id) =>
-          tree.get(id)?.name.toLowerCase().includes(query)
-        )
+        let ancestor: string | undefined = id
 
-      if (!matches && !descendantsMatch) {
-        return
-      }
-
-      visibleIds.push(id)
-      if (entry.group && (query || !collapsed.has(id))) {
-        entry.children.forEach(visit)
+        while (ancestor && tree()[ancestor]) {
+          matches.add(ancestor)
+          ancestor = tree()[ancestor]?.parentId
+        }
       }
     }
 
-    treeView().roots.forEach(visit)
+    for (const id of treeIds()) {
+      if (query && !matches.has(id)) {
+        continue
+      }
+
+      let parent = tree()[id]?.parentId
+      let hidden = false
+
+      while (parent && tree()[parent]) {
+        if (!query && collapsed.has(parent)) {
+          hidden = true
+          break
+        }
+
+        parent = tree()[parent]?.parentId
+      }
+
+      if (!hidden) {
+        visibleIds.push(id)
+      }
+    }
 
     visibleIndex = new Map(visibleIds.map((id, index) => [id, index]))
     siblingPosition.clear()
     const siblings = new Map<string, string[]>()
 
     for (const id of visibleIds) {
-      const parent = tree.get(id)?.parentId ?? ''
+      const parent = tree()[id]?.parentId ?? ''
       const list = siblings.get(parent) ?? []
 
       list.push(id)
@@ -534,7 +557,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   const renderMembers = (ids: readonly string[], membership = true) => {
     if (membership) {
       for (const id of collapsed) {
-        if (!tree.has(id)) {
+        if (!tree()[id]) {
           collapsed.delete(id)
         }
       }
@@ -546,22 +569,12 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       renderWindow(new Set(ids))
     }
 
-    if (
-      element('count').textContent !==
-      String(core.getUIProperty<number>(ViewKeys.memberCount) ?? 0)
-    ) {
-      element('count').textContent = String(
-        core.getUIProperty<number>(ViewKeys.memberCount) ?? 0
-      )
-    }
+    const count = treeIds().filter(
+      (id) => tree()[id]?.type === MemberKeys.component
+    ).length
 
-    if (
-      element('scene-empty').hidden !==
-      (core.getUIProperty<number>(ViewKeys.memberCount) ?? 0) > 0
-    ) {
-      element('scene-empty').hidden =
-        (core.getUIProperty<number>(ViewKeys.memberCount) ?? 0) > 0
-    }
+    element('count').textContent = String(count)
+    element('scene-empty').hidden = count > 0
   }
 
   listen(memberList, 'scroll', () => renderWindow())
@@ -578,14 +591,14 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   releases.push(inspector.dispose)
 
   const inspectorIds = () =>
-    core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
+    apis.getUIProperty<InspectorLayout>(ViewKeys.inspectorLayout)?.ids ?? []
 
   const renderInspector = () => {
     const ids = inspectorIds()
 
     element('properties').hidden = !ids.length
     element('empty').hidden = ids.length > 0
-    inspector.render(ids)
+    inspector.render()
   }
 
   const updateSelection = () => {
@@ -606,39 +619,43 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     }
   }
 
+  let previousTree = tree()
+
   releases.push(
-    core.onUIPropertyChange<TreeView>(ViewKeys.tree, (view) => {
-      const ids = view.changed.map(({ id }) => id)
+    apis.onUIPropertyChange<ElementViewMap>(ViewKeys.tree, (next) => {
+      const changed = [...rows.keys()].filter(
+        (id) => previousTree[id] !== next[id]
+      )
 
-      for (const { id, row } of view.changed) {
-        if (row?.group && row.depth > 0 && !knownTreeIds.has(id)) {
+      previousTree = next
+      renderMembers(changed, false)
+    })
+  )
+  releases.push(
+    apis.onUIPropertyChange<string[]>(ViewKeys.treeIds, (ids) => {
+      for (const id of ids) {
+        if (
+          !knownTreeIds.has(id) &&
+          tree()[id]?.type === MemberKeys.group &&
+          depth(id) > 0
+        ) {
           collapsed.add(id)
-        }
-
-        if (row) {
-          knownTreeIds.add(id)
-        } else {
-          knownTreeIds.delete(id)
         }
       }
 
-      renderMembers(ids, view.structure)
+      knownTreeIds.clear()
+      ids.forEach((id) => knownTreeIds.add(id))
+      renderMembers(ids)
     })
   )
+  releases.push(apis.onUIPropertyChange(ViewKeys.selectedIds, updateSelection))
   releases.push(
-    core.onUIPropertyChange<number>(ViewKeys.memberCount, (count) => {
-      element('count').textContent = String(count)
-      element('scene-empty').hidden = count > 0
-    })
-  )
-  releases.push(core.onUIPropertyChange(ViewKeys.selectedIds, updateSelection))
-  releases.push(
-    core.onUIPropertyChange(ViewKeys.inspectorLayout, renderInspector)
+    apis.onUIPropertyChange(ViewKeys.inspectorLayout, renderInspector)
   )
   let previousHover: string | null = null
 
   releases.push(
-    core.onUIPropertyChange<string | null>(ViewKeys.hovered, (id) => {
+    apis.onUIPropertyChange<string | null>(ViewKeys.hovered, (id) => {
       if (previousHover) {
         rows.get(previousHover)?.removeAttribute('data-hovered')
       }
@@ -651,7 +668,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
     })
   )
   releases.push(
-    core.onUIPropertyChange<string>(ViewKeys.status, (text) => {
+    apis.onUIPropertyChange<string>(ViewKeys.status, (text) => {
       element('status').textContent = text
       element('status').hidden = false
       if (toastTimer) {
@@ -667,9 +684,9 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   )
 
   const renderSaveStatus = () => {
-    const dirty = core.getUIProperty<boolean>(ViewKeys.dirty)
+    const dirty = apis.getUIProperty<boolean>(ViewKeys.dirty)
 
-    let label = core.getUIProperty(ViewKeys.saved) ? 'Saved' : 'Not saved'
+    let label = apis.getUIProperty(ViewKeys.saved) ? 'Saved' : 'Not saved'
 
     if (dirty) {
       label = 'Unsaved changes'
@@ -681,8 +698,8 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       `mr-2 size-2 rounded-full ${dirty ? 'bg-amber-500' : 'bg-emerald-500'}`
   }
 
-  releases.push(core.onUIPropertyChange(ViewKeys.dirty, renderSaveStatus))
-  releases.push(core.onUIPropertyChange(ViewKeys.saved, renderSaveStatus))
+  releases.push(apis.onUIPropertyChange(ViewKeys.dirty, renderSaveStatus))
+  releases.push(apis.onUIPropertyChange(ViewKeys.saved, renderSaveStatus))
   listen(element('search'), 'input', filter)
   listen(element('members'), 'keydown', (event) => {
     const e = event as KeyboardEvent
@@ -693,7 +710,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
 
     if (
       active &&
-      tree.get(active)?.group &&
+      tree()[active]?.type === MemberKeys.group &&
       ['ArrowLeft', 'ArrowRight'].includes(e.key)
     ) {
       e.preventDefault()
@@ -794,13 +811,13 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   )
 
   const showSaveError = () => {
-    const error = core.getUIProperty<string>(ViewKeys.saveError)
+    const error = apis.getUIProperty<string>(ViewKeys.saveError)
 
     element('save-error').hidden = !error
     element('save-error-text').textContent = error ?? ''
   }
 
-  releases.push(core.onUIPropertyChange(ViewKeys.saveError, showSaveError))
+  releases.push(apis.onUIPropertyChange(ViewKeys.saveError, showSaveError))
   showSaveError()
 
   const setPane = (pane: string) => {
@@ -883,7 +900,7 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
   click(
     'export',
     async () => {
-      const document = await core.save(),
+      const document = await apis.save(),
         url = URL.createObjectURL(
           new Blob([serializeDocument(document)], {
             type: 'application/json'
@@ -920,7 +937,13 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
           element('members').contains(document.activeElement) ||
           document.activeElement === element('search')
 
-        actions.selectMany(inTree ? visibleIds : [...model.rows.keys()])
+        actions.selectMany(
+          inTree
+            ? visibleIds
+            : treeIds().filter(
+                (id) => tree()[id]?.type === MemberKeys.component
+              )
+        )
 
         return
       }
@@ -932,43 +955,22 @@ export async function mountStudio(root: HTMLElement, initialDocument?: string) {
       } else {
         root.querySelector<HTMLButtonElement>(`#${id}`)?.click()
       }
-    },
-
-    mode: (value) => {
-      if (creationTool(value)) {
-        setPane('model')
-      }
-
-      for (const tool of CreationTools) {
-        element(tool.id).setAttribute('aria-pressed', String(tool.id === value))
-      }
-
-      for (const mode of ['select', 'pan', 'orbit']) {
-        element(`mode-${mode}`).setAttribute(
-          'aria-pressed',
-          String(value === mode)
-        )
-      }
     }
   })
 
   releases.push(navigation.dispose)
   releases.push(bindViewCube(element('view-cube'), runtime))
-  for (const tool of CreationTools) {
-    listen(element(tool.id), 'click', () => navigation.setMode(tool.id))
-  }
+  releases.push(bindToolBar(root, runtime, () => setPane('model')))
 
-  for (const mode of ['select', 'pan', 'orbit'] as const) {
-    listen(element(`mode-${mode}`), 'click', () => navigation.setMode(mode))
-  }
+  for (const id of treeIds()) {
+    const entry = tree()[id]
 
-  for (const [id, entry] of tree) {
-    if (entry.group && entry.depth > 0) {
+    if (entry.type === MemberKeys.group && depth(id) > 0) {
       collapsed.add(id)
     }
   }
 
-  renderMembers([...tree.keys()])
+  renderMembers(treeIds())
   renderSaveStatus()
   element('status').textContent = 'Ready - dimensions in metres'
   if (import.meta.env.DEV) {

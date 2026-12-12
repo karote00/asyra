@@ -1,3 +1,6 @@
+import { ViewKeys } from '../init/view-keys.js'
+import { MemberKeys } from '../domain/member.js'
+import type { ElementViewMap } from '../derived-state/ui.js'
 import type { MoveHierarchyRequest } from '@asyra/utils'
 import type { ModelRuntime } from '../init/runtime.js'
 
@@ -9,7 +12,10 @@ export function bindTreePointer(
   rowHeight: number,
   selectedIds: () => readonly string[]
 ) {
-  const { actions, model, core } = runtime
+  const { actions, apis } = runtime
+
+  const tree = () => apis.getUIProperty<ElementViewMap>(ViewKeys.tree) ?? {}
+
   const releases: (() => void)[] = []
   const overlay = document.createElement('div')
 
@@ -140,10 +146,10 @@ export function bindTreePointer(
 
     const row = rowAt(document.elementFromPoint(s.currentX, s.currentY))
     const target = row?.dataset.id
-    const entry = target ? model.hierarchy.rows.get(target) : undefined
+    const entry = target ? tree()[target] : undefined
     const bounds = row?.getBoundingClientRect()
     const inside = Boolean(
-      entry?.group &&
+      entry?.type === MemberKeys.group &&
       bounds &&
       s.currentY > bounds.top + rowHeight / 4 &&
       s.currentY < bounds.bottom - rowHeight / 4
@@ -151,7 +157,7 @@ export function bindTreePointer(
     const parent =
       inside && target
         ? target
-        : (entry?.parentId ?? core.getCurrentWorkspaceId())
+        : (entry?.parentId ?? apis.getCurrentWorkspaceId())
     const moved = new Set(s.ids)
     let ancestor: string | undefined = parent
 
@@ -162,7 +168,7 @@ export function bindTreePointer(
         return
       }
 
-      ancestor = model.hierarchy.rows.get(ancestor)?.parentId
+      ancestor = tree()[ancestor]?.parentId
     }
 
     if (target && moved.has(target)) {
@@ -171,9 +177,12 @@ export function bindTreePointer(
       return
     }
 
-    const siblings = (model.hierarchy.rows.get(parent)?.children ?? []).filter(
-      (id) => !moved.has(id)
-    )
+    const siblings = (
+      tree()[parent]?.children ??
+      (apis.getUIProperty<string[]>(ViewKeys.treeIds) ?? []).filter(
+        (id) => tree()[id]?.parentId === parent
+      )
+    ).filter((id) => !moved.has(id))
     let index = siblings.length
     const after = Boolean(bounds && s.currentY >= bounds.top + rowHeight / 2)
 

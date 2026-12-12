@@ -6166,8 +6166,8 @@ describe('PropsManager', () => {
         rootPropertyIds: ['prepared-position-b']
       }
     ])
-    expect(Object.isFrozen(prepared.owners)).toBe(true)
-    expect(Object.isFrozen(prepared.owners[0]?.rootPropertyIds)).toBe(true)
+    expect(Object.isFrozen(prepared.owners)).toBe(false)
+    expect(Object.isFrozen(prepared.owners[0]?.rootPropertyIds)).toBe(false)
 
     const result = propsManager.applyPreparedPropertyMutationBatch(prepared)
 
@@ -6192,9 +6192,9 @@ describe('PropsManager', () => {
         after: 20
       })
     ])
-    expect(Object.isFrozen(result)).toBe(true)
-    expect(Object.isFrozen(result.evidence)).toBe(true)
-    expect(Object.isFrozen(result.evidence[0])).toBe(true)
+    expect(Object.isFrozen(result)).toBe(false)
+    expect(Object.isFrozen(result.evidence)).toBe(false)
+    expect(Object.isFrozen(result.evidence[0])).toBe(false)
     expect(events).toHaveLength(2)
     expect(events.map(({ canonicalEvidence }) => canonicalEvidence)).toEqual([
       { orderedIds: ['prepared-position-a'] },
@@ -6260,7 +6260,7 @@ describe('PropsManager', () => {
     otherManager.dispose()
   })
 
-  it('hands one frozen ordered evidence batch to the transaction owner', () => {
+  it('hands one ordered evidence batch without freezing to the transaction owner', () => {
     const first = createProperty({
       id: 'owner-batch-position-a',
       type: PropertyTypes.POSITION,
@@ -6322,8 +6322,8 @@ describe('PropsManager', () => {
       { orderedIds: ['owner-batch-position-a'] },
       { orderedIds: ['owner-batch-position-b'] }
     ])
-    expect(Object.isFrozen(ownerBatch)).toBe(true)
-    expect(ownerBatch?.every((event) => Object.isFrozen(event))).toBe(true)
+    expect(Object.isFrozen(ownerBatch)).toBe(false)
+    expect(ownerBatch?.every((event) => !Object.isFrozen(event))).toBe(true)
   })
 
   it('hands a complete replace-latest History candidate alongside effective property evidence', () => {
@@ -6406,9 +6406,9 @@ describe('PropsManager', () => {
         'y'
       ])
     ])
-    expect(Object.isFrozen(ownerBatch?.[0]?.historyCandidate)).toBe(true)
+    expect(Object.isFrozen(ownerBatch?.[0]?.historyCandidate)).toBe(false)
     expect(Object.isFrozen(ownerBatch?.[0]?.historyCandidate?.events)).toBe(
-      true
+      false
     )
   })
 
@@ -6651,7 +6651,7 @@ describe('PropsManager', () => {
       orderedPropertyIds: [],
       evidence: []
     })
-    expect(Object.isFrozen(result)).toBe(true)
+    expect(Object.isFrozen(result)).toBe(false)
     expect(propsManager.save()).toEqual(before)
     expect(propsManager.changes).toEqual([])
     expect(events).toEqual([])

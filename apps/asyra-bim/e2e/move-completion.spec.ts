@@ -45,12 +45,14 @@ test('member move applies the release sample beyond the last pointermove', async
   await page.mouse.move(before.x, before.y)
   await page.mouse.down()
   await page.mouse.move(before.x + 40, before.y, { steps: 4 })
-  await page.locator('#viewport').dispatchEvent('pointerup', {
-    pointerId: 1,
-    button: 0,
-    clientX: before.x + 100,
-    clientY: before.y + 20
-  })
+  await page
+    .locator('#viewport canvas')
+    .first()
+    .dispatchEvent('mouseup', {
+      button: 0,
+      clientX: before.x + 100,
+      clientY: before.y + 20
+    })
   await page.mouse.up()
   const after = await page.evaluate(
     ({ id, local }) => {

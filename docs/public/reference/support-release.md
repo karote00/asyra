@@ -28,7 +28,8 @@ supported Node runtime. That proves import safety, not a public Headless Core,
 Core Kernel, server/worker lifecycle, no-Render dependency, or multi-runtime
 isolation.
 
-Official `3D` requires explicit empty/INPUT defaults; omitted or incompatible
+Official `3D` requires explicit defaults from INPUT, SELECTION and UI_CONTEXT
+(or no defaults); omitted or incompatible
 defaults reject before mutation. `HYBRID`, auto layout and unit-aware aggregation
 remain unavailable.
 

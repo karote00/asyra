@@ -32,6 +32,15 @@ to decide whether and where this composition is appropriate.
 
 ## Build one complete data path
 
+Prefer the installed Framework capability before adding custom implementation.
+Check its public API, Preset installation and extension points against the actual
+outcome. Missing App wiring is different from a missing capability. When an
+extension point suffices, supply the domain definition there. When Framework
+cannot meet the requirement, implement the smallest missing responsibility at
+its semantic owner and use the same data, event and lifetime contracts. Record
+the concrete limitation and prove that normal path; custom code is permitted,
+but it must not repeat mechanics already provided by Framework.
+
 ```text
 Product intent -> Feature -> App API -> canonical owner transaction
                                       |-> Scene property resolution
@@ -109,6 +118,10 @@ public APIs. Current source exposes `updateLocalComputedData(...)`,
 using them. Computed writes stay local and produce no canonical property write,
 document history entry or shared document publication. Persist authored data,
 not the transient presented frame.
+Ordinary authored edits already carry field changes through Scene's applied
+projection. Do not call the property-ID restoration API after an edit or rebuild
+an element snapshot in an observer. A retained presentation owner assigns only
+the reported fields; it does not need a new full record on every movement.
 Authoring animation tracks or module settings may use their own canonical
 owners and normal history; evaluating a frame is a separate local operation.
 
@@ -141,6 +154,27 @@ boundaries. Choose that policy at its canonical owner, not by guessing in UI.
 See [Feature sessions](../build/feature-session.md) and
 [transactions and durability](../learn/transactions-and-durability.md).
 
+## Use owner changes directly during editing
+
+The App expresses intent through the public Core APIs. Framework owners generate
+and deliver the corresponding detail changes. Do not add an App data-processing
+stage that copies elements, freezes payloads, builds before/after snapshots, or
+reads the document again to rediscover a reported change. A move submits position;
+it does not serialize a property owner and load a replacement record.
+
+Transactions retain the changes already produced by the owner. Undo and cancel
+reverse their before/after values. Computed projection consumes the affected
+fields, and presentation consumers use computed detail. Authored and computed
+state have different write authorities; that separation does not require model
+copies. Consumers observe handed-off values without mutating them. Read-only
+means ownership, not a requirement to freeze objects.
+
+Count actual work along this route in a regression before claiming optimization:
+only affected fields, no repeated owner serialization or payload copying, no
+unchanged geometry preparation, and correct Undo/cancel. File export, chosen
+storage encoding and external transport encoding are explicit boundaries; do not
+repeat their work during each pointer update.
+
 ## Persist publications, not repeated full snapshots
 
 The public observation entry is `core.subscribeToSharedPublication(...)`.
@@ -151,7 +185,7 @@ state do not become saved document data merely because they are observable.
 
 For incremental automatic persistence or synchronization:
 
-1. Accept the immutable document publication into the session's ordered queue.
+1. Accept the owner-issued document publication into the session's ordered queue.
 2. Start the configured local-write or transport work without adding a debounce
    to reinterpret a completed action. If earlier work is pending, preserve order.
 3. Track the acknowledgement for that exact publication. Later edits remain
@@ -180,7 +214,7 @@ or cancellation of an active Feature on every background save notification.
 
 If your product deliberately uses complete snapshots as its storage format,
 document and measure that policy; it is not equivalent to incremental delivery.
-Large immutable assets and analysis results also need an App resource owner:
+Large retained assets and analysis results also need an App resource owner:
 persist required bytes before acknowledging references, retain resources needed
 by Undo and recovery, and avoid resending unchanged bytes with each field edit.
 Project-list metadata needs its own explicit owner; decide whether it is part
@@ -274,11 +308,35 @@ rendered-state evidence; it is not a product-action dispatcher or a second loop.
 ## Carry change detail through the complete editor path
 
 For an interactive editor, trace a representative edit through the actual callers:
-input -> Feature/session -> canonical write -> changed IDs and fields -> derived
+registered input -> Feature/session -> common API -> canonical write -> changed IDs and fields -> derived
 projection -> retained render objects -> engine update -> scheduled frame. Trace
 hover, selection and camera changes separately: they are transient routes, not
 reasons to republish or serialize the document. The same ownership principle
 applies to 2D and 3D; different geometry does not justify discarding change detail.
+
+Define input combinations, Feature/session handlers, schemas and projections;
+the Framework binds their registered relationships. UI user intent and Feature
+runtime access use common APIs as the shared entry to public owners. Those APIs
+express domain admission and supported operations, not another queue, editable
+store, event dispatcher or copy of Framework lifecycle management. Session
+handlers use Framework-supplied state rather than a second UI or closure gesture.
+
+Inspector UI sends selected IDs, a field identity and the entered value to a
+common API. That API resolves only the required authored owners, interprets the
+field intent and submits its changed values. Do not build and compare complete
+next-element records in the UI, repeat source resolution in command wrappers,
+or use computed presentation as the source of untouched authored components.
+Verify work through the actual public API; a mocked reference-returning read
+cannot establish that its real implementation avoids snapshots or cloning.
+Repair a demonstrated limitation at its authorized owner rather than adding an
+App-owned source cache.
+
+Use InputSystem for supported mouse and keyboard behavior so its input admission,
+scope and lifecycle protections stay in the path. A native adapter is appropriate
+only after establishing a concrete missing operation or metadata contract. Keep
+it limited to that gap, forward into the same common API and Framework route,
+and verify precision, modifiers, cancellation and input order. A different tool,
+3D geometry or preferred shortcut is not itself a reason to bypass InputSystem.
 
 Before implementing the slice, identify where each route narrows its work and
 which dependency changes invalidate retained results. A keyed observer followed
@@ -326,7 +384,7 @@ storage capacity, failed writes and reopen at the same supported scale.
 
 ## Reuse admitted results at their real lifetime
 
-Separate invariant preparation from changing-input queries. An immutable mesh
+Separate invariant preparation from changing-input queries. An unchanged mesh
 does not need new topology preparation for every camera or joint update. An
 import parser should produce one bounded source artifact; unit/mapping
 conversion produces another validated artifact that both preview and acceptance
@@ -594,7 +652,13 @@ Use UI Context when the App needs a registered derived/display value, including
 selection aggregation, mixed/empty semantics or a value consumed by several UI
 surfaces. Its definition and the subscriptions that drive recomputation are
 separate responsibilities. Use the supported Core observation facade to consume
-it. A local incomplete text draft belongs in its control. A single consumer may
+it. Define parameter-specific computations and consume one value per control.
+Toolbars read a registered System Context property through its UI Context source.
+When adopting this route, remove the replaced App aggregation, selection mirror,
+recompute scheduling and full-record reads; wrapping those controllers in a UI
+property does not transfer ownership. Verify displayed values while the pointer
+is still held, then verify release, cancel and Undo separately. A local incomplete
+text draft belongs in its control. A single consumer may
 read a supported canonical observation directly; adding an unused projection
 layer is not an optimization.
 
@@ -644,7 +708,7 @@ an existing Core UI-property subject, for example the value returned by
 `core.getUIPropertySubject(key)`, after verifying registration. It emits the
 initial selected value once, then only changed selections. Return its cleanup
 from the owning view/controller. Rebind after supported definition replacement.
-Selectors must be cheap and pure; object selections require retained immutable
+Selectors must be cheap and pure; object selections require retained owner-selected
 identity. Missing required registration should fail explicitly, not become a
 silent no-op subscription.
 
@@ -654,9 +718,9 @@ export function observeSelectedValue(subject, select, notify) {
   let active = true
   let initialized = false
   let previous
-  const accept = (snapshot) => {
+  const accept = (value) => {
     if (!active) return
-    const next = select(snapshot)
+    const next = select(value)
     if (initialized && Object.is(previous, next)) return
     previous = next
     initialized = true
@@ -672,7 +736,7 @@ export function observeSelectedValue(subject, select, notify) {
 }
 ```
 
-For React, adapt the selected snapshot through the existing lifecycle-owned
+For React, adapt the selected value through the existing lifecycle-owned
 `useSyncExternalStore` integration, rather than copying a process-global signal
 map. Do not add React memoization to hide an expensive producer. The adapter
 above is not proof of upstream efficiency or full React integration.
@@ -692,20 +756,27 @@ contract at its owning adapter and test that translation separately. Initializat
 structural additions/removals and domain-specific dependencies are intentionally
 outside this small example. Names, position and shape are independent here.
 The callback updates retained render input with a field delta, never a full row.
+The example's own projection row retains identity; this does not authorize a
+consumer to mutate canonical data or another owner's computed references.
+Consume the supplied `after` value directly; do not reread it from a model,
+copy it, freeze it or compute a second diff. This example illustrates a custom
+projection only when the product needs one. Use the existing Framework projection
+for ordinary editor fields instead of installing this as another App data stage.
+A notification that carries only invalidation is a different contract: use its
+owner's narrow selector rather than turning detail changes into invalidations.
 
 <!-- executable: field-delta-projection -->
 ```js
-export function applyFieldChanges(rows, changes, read, prepare, deliver) {
-  for (const { id, field } of changes) {
+export function applyFieldChanges(rows, changes, prepare, deliver) {
+  for (const { id, field, after } of changes) {
     if (!['name', 'position', 'shape'].includes(field)) {
       throw new Error('Unsupported example field')
     }
     const previous = rows.get(id)
     if (!previous) throw new Error('Missing admitted example row')
-    const value = read(id, field)
-    const projected = field === 'shape' ? prepare(value) : value
+    const projected = field === 'shape' ? prepare(after) : after
     const delta = { [field]: projected }
-    rows.set(id, { ...previous, ...delta })
+    previous[field] = projected
     deliver(id, delta)
   }
 }
@@ -725,7 +796,7 @@ reuse must never hide stale output. Retire cached resources with their owner.
 | Shared delivery | Exact selected channel, origin/order and declared delivery timing; replay and cleanup | A second document store or live preview dependent on a delayed publication |
 | Derived inspector | Correct empty/mixed/selected values and relevant recomputation | Selection values copied into editable canonical state |
 | Definition replacement | Allowed composition, retired old sources and new binding | Updating a normal value by redefining, or retaining the old subject |
-| Large list/field UI | Stable unrelated snapshots plus bounded upstream work and narrow notifications | Whole-document scan hidden behind a selector or memo wrapper |
+| Large list/field UI | Stable unrelated selected values plus bounded upstream work and narrow notifications | Whole-document scan hidden behind a selector or memo wrapper |
 | Incremental Render | Correct dependent output and changed-field payload/work | Full-element geometry payload for a position-only change |
 | Computed presentation | Computed-only updates change output and dependent interaction while authored data/history stay unchanged; restore the current base | A consumer listens only to Props, writes presentation back to Props, or restores a stale base |
 | Reused preparation | Correct results before/after relevant invalidation and release | Faster output obtained by failing to invalidate a changed shape |
@@ -735,6 +806,16 @@ whether a count measures initial construction, one edit or document replacement.
 Use multiple representative sizes to expose scaling. Add elapsed-time budgets
 with the actual device/data conditions when interactive latency matters; a source
 work-count test is not an FPS guarantee.
+
+Repeated access is not necessarily repeated responsibility. Target routing,
+canonical binding/shared-source admission, batch preparation and apply-time stale
+checks may inspect overlapping inputs for different guarantees. Keep these phase
+counts as attribution; do not assert that an entire transaction may resolve a
+value only once. A reuse optimization must preserve the current binding,
+registration and shared/inherited semantics, reject invalid/stale batches without
+partial writes, and preserve journal rejection, Undo and cancellation. Correct a
+work-count oracle that conflicts with those guarantees before changing runtime.
+Necessary admission does not justify rebuilding whole records in UI or Render.
 
 In a consumer project, keep these assertions in its existing test runner. Bind
 its own gestures/commands to the same proof; do not mandate Design's shortcuts.

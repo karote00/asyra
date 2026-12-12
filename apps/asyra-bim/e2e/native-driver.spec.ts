@@ -1,5 +1,5 @@
 import { trackNativeWork } from './native-work.js'
-import { expect as baseExpect, test } from '@playwright/test'
+import { expect as baseExpect, test } from './render-test.js'
 
 const expect = baseExpect.configure({ timeout: 0 })
 
@@ -43,7 +43,7 @@ for (const demo of ['taipei', 'bridge']) {
         ...window.nativeRenderWork,
         matrices: window.nativeRenderWork.matrices.length
       }
-      const reads = window.modelStudio.model.reads
+      const renderUpdates = window.renderCounters.elementUpdates
       const builds = window.modelStudio.model.preparation.builds
 
       await frames(30)
@@ -53,7 +53,7 @@ for (const demo of ['taipei', 'bridge']) {
         submissions: window.nativeRenderWork.submissions - before.submissions,
         uploads: window.nativeRenderWork.uploads - before.uploads,
         matrices: window.nativeRenderWork.matrices.length - before.matrices,
-        reads: window.modelStudio.model.reads - reads,
+        renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
         builds: window.modelStudio.model.preparation.builds - builds
       }
     })
@@ -63,7 +63,7 @@ for (const demo of ['taipei', 'bridge']) {
       submissions: 0,
       uploads: 0,
       matrices: 0,
-      reads: 0,
+      renderUpdates: 0,
       builds: 0
     })
   })

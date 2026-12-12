@@ -54,6 +54,21 @@ actual state changes; Render knows what presentation changed, not which user
 operation happened or what product action should run next. Load, Undo/Redo and
 remote apply converge on the same projections without replaying product intent.
 
+Changes are the data carried by this flow. The App submits intended fields and
+uses the Framework; it must not create another data pipeline that snapshots,
+copies, freezes or diffs the model for an ordinary edit. Canonical owners apply
+exact fields and retain before/after changes. Factory records those changes for
+Undo/cancel, Scene Tree derives affected computed fields, and Render consumes
+computed detail. These internal handoffs do not detach payloads or enforce
+ownership by deep-freezing them. Consumers do not mutate values already handed
+off; subsequent writes replace values through the appropriate owner.
+
+Authored/computed separation is enforced by separate write authorities, not by
+cloning model data. Stable/read-only results are owner contracts, not instructions
+to add `Object.freeze`, defensive copies or whole-element snapshots. Explicit
+serialization and external transport encoding remain boundary operations and
+must not be introduced into the interactive change path.
+
 ### Authored state and computed presentation are separate boundaries
 
 Canonical Props preserve the editor's authored values. Local computed data
@@ -101,11 +116,11 @@ See [the consumer proof](../../public/start/custom-composition.md#prove-computed
 | Editable values and relations | Props Manager and registered schemas | Domain admission and changed property ownership. |
 | Action execution | Input System, Feature System and App APIs | Priority, sessions, cancellation and one intended transaction. |
 | Change recording | Factory and state owners | Ordered applied changes, replay/inversion and publication identity. |
-| Local derived values | Registered computation/projection owner | Affected IDs/fields, dependency invalidation and immutable result reuse. |
+| Local derived values | Registered computation/projection owner | Affected IDs/fields, dependency invalidation and owner-result reuse. |
 | Render projection | Preset bindings and Render stores/layers | Retained objects, direct-property updates, dirty geometry and hierarchy. |
 | Frame scheduling | Render | Coalesced demand, ordered layer updates and engine handoff. |
 | Transient interaction | Selection/System Context and App interaction policy | Selected IDs, hover target, tool and viewport state; no document write. |
-| UI | UI Context and consuming providers/views | Narrow subscriptions, stable snapshots, drafts and focus. |
+| UI | UI Context and consuming providers/views | Narrow subscriptions, stable selected values, drafts and focus. |
 | Durability | App document session using Framework publication/load contracts | Ordered writes, exact acknowledgement, failures and restart recovery. |
 | Lifetime | Core orchestration and each registered owner | Ready ordering, cancellation, release and retired-callback rejection. |
 
@@ -506,13 +521,13 @@ App socket bootstrap checkpoint
 - Core retains load orchestration and explicit serialization, but no longer
   observes committed transactions to capture, detach, queue, or save complete
   document snapshots.
-- Factory's existing immutable `SharedPublication` remains the local canonical
+- Factory's existing owner-issued `SharedPublication` remains the local canonical
   change output. It does not expose Undo History or gain persistence policy.
 - Generic Collaboration remains provider-neutral live transport. App/server
   composition owns handshake, sequence, recovery, persistence batching, retry,
   backend materialization, and durability.
 - Asyra Design recovery is App composition: native IndexedDB retains only
-  immutable local publications until socket acceptance. It is neither Core
+  owner-issued local publications until socket acceptance. It is neither Core
   document persistence nor generic Collaboration history.
 - Connection loss does not disable the local canonical path. The App owns fixed
   30-second reconnect scheduling, transition-only notifications, and
@@ -532,8 +547,9 @@ Authority:
   explicit rollback cancellation, handler failure, timeout, or validation
   failure. User-driven interruption defaults to commit-current and finalizes
   one undoable action before the next interaction. Immediate history input
-  uses this same finalizer before replay, without entering the ordinary queue. Journal snapshots
-  preserve declared `DataTypes`, and nested replay restoration records only
+  uses this same finalizer before replay, without entering the ordinary queue.
+  The journal retains the owner's before/after changes, preserving declared
+  `DataTypes` without snapshotting them. Nested replay restoration records only
   confirmed semantic mutations, not successful no-ops.
 - Consistency: synchronous validators registered on the owning Factory run in
   registration order before a non-empty commit.

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { Core } from '@asyra/core'
-import type { ModelProjection } from '../../derived-state/model.js'
+import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 import { defaultMember } from '../../domain/member.js'
 import { createMemberCommands } from '../members.js'
 
@@ -25,7 +25,7 @@ it('admits the combined triangle delta before any canonical batch write', () => 
     preparation: {
       prepare: vi.fn(() => ({ shape: { indices: { length: 3000003 } } }))
     }
-  } as unknown as ModelProjection
+  } as unknown as MemberGeometry
   const commands = createMemberCommands(core, model)
 
   expect(() =>

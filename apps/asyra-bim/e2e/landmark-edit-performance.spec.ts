@@ -1,5 +1,5 @@
 import { writeFile } from 'node:fs/promises'
-import { expect as baseExpect, test } from '@playwright/test'
+import { expect as baseExpect, test } from './render-test.js'
 import { pickVisibleMember } from './landmark-input.js'
 import { trackRenderWork } from './render-work.js'
 
@@ -54,7 +54,7 @@ for (const demo of ['taipei', 'bridge']) {
         )
         const before = ids.map((id) => r.model.rows.get(id)?.member.position)
         const builds = r.model.preparation.builds,
-          reads = r.model.reads
+          renderUpdates = window.renderCounters.elementUpdates
         let completed = 0
         const slots: number[] = []
 
@@ -81,7 +81,7 @@ for (const demo of ['taipei', 'bridge']) {
         await r.actions.finishGesture(true)
         const work = {
           builds: r.model.preparation.builds - builds,
-          reads: r.model.reads - reads
+          renderUpdates: window.renderCounters.elementUpdates - renderUpdates
         }
         const moved = ids.every(
           (id, i) =>
@@ -124,7 +124,7 @@ for (const demo of ['taipei', 'bridge']) {
     for (const record of result.records) {
       expect.soft(record.moved && record.undone).toBe(true)
       expect.soft(record.work.builds).toBe(0)
-      expect.soft(record.work.reads).toBe(120 * record.count)
+      expect.soft(record.work.renderUpdates).toBe(120 * record.count)
       expect.soft(record.completed).toBeGreaterThanOrEqual(120)
       expect.soft(record.span).toBeLessThanOrEqual(2000.2)
     }

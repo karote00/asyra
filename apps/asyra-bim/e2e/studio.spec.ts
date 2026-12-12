@@ -1,5 +1,5 @@
 import { createColumn } from './member-input.js'
-import { test, expect, type Page, type TestInfo } from '@playwright/test'
+import { test, expect, type Page, type TestInfo } from './render-test.js'
 import type { ModelRuntime } from '../src/init/runtime'
 import type { CoreRawData } from '@asyra/utils'
 
@@ -26,7 +26,7 @@ async function state(page: Page) {
         ...row.member
       })),
       builds: r.model.preparation.builds,
-      reads: r.model.reads,
+      renderUpdates: window.renderCounters.elementUpdates,
       revision: r.getRevision(),
       history: r.core.getUndoHistoryDepth()
     }
@@ -254,7 +254,7 @@ test('selection updates only old and new rows and a pose edit reuses geometry', 
   const after = await state(page)
 
   expect(after.builds).toBe(before.builds)
-  expect(after.reads - before.reads).toBe(1)
+  expect(after.renderUpdates - before.renderUpdates).toBe(1)
   expect(after.history - before.history).toBe(1)
   expect(after.members[0].position[0]).toBe(12.123456)
 })
@@ -456,7 +456,10 @@ test('1000-member normal command workload preserves affected-entity work bounds'
       throw new Error('Missing workload member')
     }
 
-    const before = { reads: r.model.reads, builds: r.model.preparation.builds },
+    const before = {
+        renderUpdates: window.renderCounters.elementUpdates,
+        builds: r.model.preparation.builds
+      },
       editStart = performance.now()
 
     r.actions.edit(row.id, { ...row.member, position: [1, 2, 3] })
@@ -464,7 +467,8 @@ test('1000-member normal command workload preserves affected-entity work bounds'
     return {
       createMs,
       editMs: performance.now() - editStart,
-      reads: r.model.reads - before.reads,
+      renderUpdates:
+        window.renderCounters.elementUpdates - before.renderUpdates,
       builds: r.model.preparation.builds - before.builds,
       count: r.model.rows.size
     }
@@ -473,7 +477,7 @@ test('1000-member normal command workload preserves affected-entity work bounds'
   expect(metrics.count).toBe(1000)
   expect(metrics.createMs).toBeLessThan(10000)
   expect(metrics.editMs).toBeLessThan(500)
-  expect(metrics.reads).toBe(1)
+  expect(metrics.renderUpdates).toBe(1)
   expect(metrics.builds).toBe(0)
   await info.attach('workload', {
     body: JSON.stringify(metrics),

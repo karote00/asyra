@@ -1,3 +1,4 @@
+import type { PresetProfile } from '../types.js'
 import type { PresetCoreAPIs, PresetDependencies } from '../types.js'
 
 export type RegisterPresetCleanup = (key: string, dispose: () => void) => void
@@ -9,6 +10,7 @@ export interface PrivatePrerequisiteManager {
 }
 
 export interface PresetDefaultInstallContext {
+  readonly profile: PresetProfile
   readonly core: PresetCoreAPIs
   readonly dependencies: PresetDependencies
   readonly privatePrerequisites: PrivatePrerequisiteManager

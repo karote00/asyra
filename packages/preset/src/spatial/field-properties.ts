@@ -1,36 +1,15 @@
 import type { RenderEngineObjectProperties } from '@asyra/render-engine'
-import { SPATIAL_PROPERTY, type SpatialDescriptor } from './spatial-contract.js'
+import {
+  SPATIAL_PROPERTY,
+  readSpatialDescriptor,
+  updateSpatialDescriptor,
+  type SpatialDescriptor
+} from './spatial-contract.js'
 
 /** Spatial values use the existing retained object-property update contract. */
-export const SpatialFields = [
-  'kind',
-  'position',
-  'rotation',
-  'scale',
-  'shape',
-  'instances',
-  'distant',
-  'surface',
-  'optics',
-  'roughness',
-  'metalness',
-  'environmentIntensity',
-  'emissive',
-  'emissiveIntensity',
-  'color',
-  'opacity',
-  'wireframe',
-  'selectable',
-  'castShadow',
-  'receiveShadow',
-  'target',
-  'up',
-  'fov',
-  'near',
-  'far'
-] as const
+export { SpatialFields, type SpatialField } from './descriptor-fields.js'
+import { SpatialFields, type SpatialField } from './descriptor-fields.js'
 
-export type SpatialField = (typeof SpatialFields)[number]
 export const SpatialFieldKeys = Object.freeze(
   Object.fromEntries(
     SpatialFields.map((field) => [field, `${SPATIAL_PROPERTY}.${field}`])
@@ -49,29 +28,47 @@ export function spatialFieldProperties(
   )
 }
 
+const fieldsByProperty = new Map(
+  Object.entries(SpatialFieldKeys).map(([field, key]) => [key, field])
+)
+
 export function spatialFieldInput(
   previous: SpatialDescriptor | undefined,
-  patch: RenderEngineObjectProperties
-): unknown {
+  patch: RenderEngineObjectProperties,
+  read: (value: unknown) => SpatialDescriptor = readSpatialDescriptor
+): SpatialDescriptor | undefined {
   const full = Object.prototype.hasOwnProperty.call(patch, SPATIAL_PROPERTY)
-  const entries = SpatialFields.filter((field) =>
-    Object.prototype.hasOwnProperty.call(patch, SpatialFieldKeys[field])
-  )
+  const values: Record<string, unknown> = {}
 
-  if (!entries.length) {
-    return full ? patch[SPATIAL_PROPERTY] : previous
+  for (const key of Object.keys(patch)) {
+    const field = fieldsByProperty.get(key)
+
+    if (field) {
+      values[field] = patch[key]
+    }
   }
 
+  const keys = Object.keys(values)
   const base = full ? patch[SPATIAL_PROPERTY] : previous
+
+  if (!keys.length) {
+    return full && base !== undefined
+      ? read(base)
+      : (base as SpatialDescriptor | undefined)
+  }
 
   if (base !== undefined && (typeof base !== 'object' || base === null)) {
     throw new Error('Invalid spatial field base')
   }
 
-  return {
-    ...base,
-    ...Object.fromEntries(
-      entries.map((field) => [field, patch[SpatialFieldKeys[field]]])
-    )
+  if (
+    full ||
+    !previous ||
+    (values.kind !== undefined && values.kind !== previous.kind) ||
+    read !== readSpatialDescriptor
+  ) {
+    return read({ ...(base as object), ...values })
   }
+
+  return updateSpatialDescriptor(previous, values)
 }

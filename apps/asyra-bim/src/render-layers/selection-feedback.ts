@@ -1,6 +1,6 @@
 import { createOverlayLayerRegistration, type Core } from '@asyra/core'
 import type { SpatialBounds } from '@asyra/preset/spatial'
-import type { ModelProjection } from '../derived-state/model.js'
+import type { MemberGeometry } from './member-geometry.js'
 
 interface Point {
   x: number
@@ -28,8 +28,8 @@ export const boxEdges = Array.from({ length: 8 }, (_, i) =>
 
 export function createSelectionFeedback(
   core: Core,
-  model: ModelProjection,
-  read: () => { ids: readonly string[]; hover: string | null },
+  model: MemberGeometry,
+  read: () => { ids: ReadonlySet<string>; hover: string | null },
   invalidate: () => void = () => undefined
 ) {
   let dirty = true
@@ -37,42 +37,16 @@ export function createSelectionFeedback(
   let hoverBoundsDirty = true
   let hoveredId: string | null = null
   let hoveredBounds: SpatialBounds | null = null
-  let selectedBounds: {
-    min: [number, number, number]
-    max: [number, number, number]
-  } | null = null
+  let selectedBounds: SpatialBounds | null = null
   let marquee: Marquee | null = null
   let snapshot = { selected: 0, hovered: 0, edges: 0, draws: 0 }
 
   const project = (bounds: SpatialBounds) =>
     boundsCorners(bounds).map((point) => core.projectSpatialPoint(point))
 
-  const resolveSelectedBounds = () => {
+  const resolveSelectedBounds = (ids: ReadonlySet<string>) => {
     if (boundsDirty) {
-      selectedBounds = null
-      for (const id of read().ids) {
-        const bounds = model.readBounds(id)
-
-        if (!bounds) {
-          continue
-        }
-
-        if (!selectedBounds) {
-          selectedBounds = { min: [...bounds.min], max: [...bounds.max] }
-        } else {
-          for (let axis = 0; axis < 3; axis++) {
-            selectedBounds.min[axis] = Math.min(
-              selectedBounds.min[axis],
-              bounds.min[axis]
-            )
-            selectedBounds.max[axis] = Math.max(
-              selectedBounds.max[axis],
-              bounds.max[axis]
-            )
-          }
-        }
-      }
-
+      selectedBounds = ids.size ? model.readBounds(ids) : null
       boundsDirty = false
     }
   }
@@ -97,7 +71,7 @@ export function createSelectionFeedback(
         hoverBoundsDirty = false
       }
 
-      resolveSelectedBounds()
+      resolveSelectedBounds(ids)
 
       const draw = (
         bounds: SpatialBounds | null | undefined,
@@ -131,7 +105,7 @@ export function createSelectionFeedback(
         }
       }
 
-      if (hover && !ids.includes(hover)) {
+      if (hover && !ids.has(hover)) {
         draw(hoveredBounds, 0xf59e0b)
       }
 
@@ -147,8 +121,8 @@ export function createSelectionFeedback(
       }
 
       snapshot = {
-        selected: ids.length,
-        hovered: hover && hoveredBounds && !ids.includes(hover) ? 1 : 0,
+        selected: ids.size,
+        hovered: hover && hoveredBounds && !ids.has(hover) ? 1 : 0,
         edges,
         draws: snapshot.draws + 1
       }
@@ -168,10 +142,40 @@ export function createSelectionFeedback(
     registration,
     refresh,
 
+    // Render has scheduled this frame already. Only invalidate the affected overlay.
+    markBounds(id: string) {
+      if (boundsDirty && (hoverBoundsDirty || !hoveredId)) {
+        return
+      }
+
+      const selected = boundsDirty ? null : read().ids
+
+      let current: string | undefined = id
+
+      while (current) {
+        if (selected?.has(current)) {
+          dirty = boundsDirty = true
+        }
+
+        if (hoveredId === current) {
+          dirty = hoverBoundsDirty = true
+        }
+
+        if (
+          (boundsDirty || !selected?.size) &&
+          (hoverBoundsDirty || !hoveredId)
+        ) {
+          return
+        }
+
+        current = model.hierarchy.rows.get(current)?.parentId
+      }
+    },
+
     snapshot: () => ({ ...snapshot }),
 
     moveAnchor(point: Point): [number, number, number] | null {
-      resolveSelectedBounds()
+      resolveSelectedBounds(read().ids)
       if (!selectedBounds) {
         return null
       }
@@ -224,7 +228,13 @@ export function createSelectionFeedback(
             return false
           }
 
-          const points = project(row.bounds)
+          const bounds = model.readBounds(row.id)
+
+          if (!bounds) {
+            return false
+          }
+
+          const points = project(bounds)
             .filter((p) => p.depth !== null && p.depth >= -1 && p.depth <= 1)
             .flatMap((p) => (p.point ? [p.point] : []))
 

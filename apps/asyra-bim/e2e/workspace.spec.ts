@@ -1,5 +1,5 @@
 import { createColumn } from './member-input.js'
-import { test, expect } from '@playwright/test'
+import { test, expect } from './render-test.js'
 import type { ModelRuntime } from '../src/init/runtime'
 
 declare global {
@@ -18,7 +18,7 @@ test('navigation pan translates eye and target without document work', async ({
   await page.click('#taipei')
   const before = await page.evaluate(() => ({
     camera: window.modelStudio.getCamera(),
-    reads: window.modelStudio.model.reads,
+    renderUpdates: window.renderCounters.elementUpdates,
     builds: window.modelStudio.model.preparation.builds,
     revision: window.modelStudio.getRevision()
   }))
@@ -40,7 +40,7 @@ test('navigation pan translates eye and target without document work', async ({
   await page.keyboard.up('Shift')
   const after = await page.evaluate(() => ({
     camera: window.modelStudio.getCamera(),
-    reads: window.modelStudio.model.reads,
+    renderUpdates: window.renderCounters.elementUpdates,
     builds: window.modelStudio.model.preparation.builds,
     revision: window.modelStudio.getRevision()
   }))
@@ -53,7 +53,7 @@ test('navigation pan translates eye and target without document work', async ({
     )
   }
 
-  expect(after.reads).toBe(before.reads)
+  expect(after.renderUpdates).toBe(before.renderUpdates)
   expect(after.builds).toBe(before.builds)
   expect(after.revision).toBe(before.revision)
 })
@@ -216,9 +216,8 @@ test('navigation shortcuts share commands and protect field editing', async ({
   expect(
     await page.evaluate(() => ({
       canonical: [
-        ...(window.modelStudio.core
-          .getSelection('model-members')
-          ?.getSelectedIds() ?? [])
+        ...(window.modelStudio.core.getSelection('element')?.getSelectedIds() ??
+          [])
       ],
       projected: window.modelStudio.core.getUIProperty('model.selected-ids')
     }))
@@ -232,7 +231,7 @@ test('navigation shortcuts share commands and protect field editing', async ({
   )
   const before = await page.evaluate(() => ({
     revision: window.modelStudio.getRevision(),
-    reads: window.modelStudio.model.reads,
+    renderUpdates: window.renderCounters.elementUpdates,
     builds: window.modelStudio.model.preparation.builds
   }))
 
@@ -257,7 +256,7 @@ test('navigation shortcuts share commands and protect field editing', async ({
   expect(
     await page.evaluate(() => ({
       revision: window.modelStudio.getRevision(),
-      reads: window.modelStudio.model.reads,
+      renderUpdates: window.renderCounters.elementUpdates,
       builds: window.modelStudio.model.preparation.builds
     }))
   ).toEqual(before)

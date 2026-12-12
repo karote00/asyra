@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { EventTypes, type Core, type AllEvent } from '@asyra/core'
 import { SCENE_TREE_ACTIONS, type SceneTreeChange } from '@asyra/utils'
-import { ModelProjection } from '../model.js'
+import { HierarchyProjection } from '../hierarchy.js'
 
 const events = vi.hoisted(() => ({
   receive: undefined as ((events: readonly AllEvent[]) => void) | undefined,
@@ -31,19 +31,18 @@ vi.mock('@asyra/reactive-events', async (original) => ({
   }
 }))
 
-it('observes applied computed and owner-scoped structure once and retires both routes', () => {
+it('projects owner-scoped structure before Render without waiting for committed delivery', () => {
   const projectionOwner = Symbol('document')
   const core = {
     getPresetDependencies: () => ({ sceneTree: { projectionOwner } }),
 
     registerDataChannelObserver: vi.fn()
   } as unknown as Core
-  const model = new ModelProjection(core)
+  const model = new HierarchyProjection(core)
   const scene = vi.fn()
-  const computed = vi.fn()
 
-  model.applySceneChanges = scene
-  model.applyComputedChanges = computed
+  model.apply = scene
+
   model.connect()
   expect(() => model.connect()).toThrow()
   const batch: SceneTreeChange[] = [
@@ -58,7 +57,7 @@ it('observes applied computed and owner-scoped structure once and retires both r
     payload: { projectionOwner, changes: batch }
   } as AllEvent
 
-  events.receive?.([
+  events.applied?.([
     {
       ...ownEvent,
       payload: {
@@ -68,16 +67,31 @@ it('observes applied computed and owner-scoped structure once and retires both r
     } as AllEvent
   ])
   expect(scene).not.toHaveBeenCalled()
-  events.receive?.([ownEvent])
-  events.applied?.([])
+  events.applied?.([
+    {
+      type: EventTypes.UPDATE_COMPUTED_DATA,
+      payload: {
+        projectionOwner,
+        id: 'member',
+        key: 'position',
+        after: [1, 2, 3]
+      }
+    } as unknown as AllEvent
+  ])
+  expect(scene).not.toHaveBeenCalled()
+  events.applied?.([ownEvent])
   expect(scene).toHaveBeenCalledExactlyOnceWith(batch)
-  expect(computed).toHaveBeenCalledExactlyOnceWith([])
+  expect(scene.mock.calls[0][0]).toBe(batch)
+
+  // Committed observation must neither initiate nor repeat presentation work.
+  events.receive?.([ownEvent])
+  expect(scene).toHaveBeenCalledTimes(1)
+
   expect(core.registerDataChannelObserver).not.toHaveBeenCalled()
   model.dispose()
   events.receive?.([ownEvent])
-  events.applied?.([])
-  expect(events.unsubscribe).toHaveBeenCalledOnce()
+  expect(events.receive).toBeUndefined()
+  expect(events.unsubscribe).not.toHaveBeenCalled()
   expect(events.retire).toHaveBeenCalledOnce()
   expect(scene).toHaveBeenCalledTimes(1)
-  expect(computed).toHaveBeenCalledTimes(1)
 })

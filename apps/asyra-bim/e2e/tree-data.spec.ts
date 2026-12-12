@@ -107,10 +107,19 @@ test('metadata flags retain geometry and unrelated tree rows across history', as
     const studio = window.modelStudio
     const before = [...studio.model.rows.values()]
     const sibling = studio.model.hierarchy.rows.get(before[1].id)
-    const reads = studio.model.reads
+    const read = studio.core.getElementComputedData.bind(studio.core)
+    let reads = 0
+
+    studio.core.getElementComputedData = (...args) => {
+      reads++
+
+      return read(...args)
+    }
+
     const builds = studio.model.preparation.builds
 
     studio.actions.metadata(before[0].id, { lock: true, visible: false })
+    studio.core.getElementComputedData = read
     const flags = {
       locked: studio.model.hierarchy.isLocked(before[0].id),
       visible: studio.model.hierarchy.isVisible(before[0].id)
@@ -118,7 +127,7 @@ test('metadata flags retain geometry and unrelated tree rows across history', as
 
     return {
       flags,
-      reads: studio.model.reads - reads,
+      reads,
       builds: studio.model.preparation.builds - builds,
       retained: before.every((row) => studio.model.rows.get(row.id) === row),
       siblingRetained: studio.model.hierarchy.rows.get(before[1].id) === sibling

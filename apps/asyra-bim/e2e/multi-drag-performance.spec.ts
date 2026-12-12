@@ -1,7 +1,13 @@
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { expect as baseExpect, test } from '@playwright/test'
+import { expect as baseExpect, test } from './render-test.js'
 import { trackNativeWork } from './native-work.js'
+import {
+  dragMainThreadWork,
+  openDragScene,
+  panelDragCases
+} from './drag-panels.js'
+import { selectRecordedArea } from './recorded-area-selection.js'
 import {
   compositorEvidence,
   type CompositorEvent
@@ -11,90 +17,153 @@ const expect = baseExpect.configure({ timeout: 0 })
 
 test.describe.configure({ timeout: 0 })
 
-for (const selectedCount of [1, 211]) {
-  test(`${selectedCount} selected Taipei members follow pointer transport at 60 Hz with affected-only work`, async ({
-    page
-  }, info) => {
+for (const scenario of [
+  { selectedCount: 1, recorded: false },
+  { selectedCount: 211, recorded: false },
+  { selectedCount: 'area', recorded: true },
+  { selectedCount: 1, recorded: true },
+  { selectedCount: 211, recorded: true },
+  ...(process.env.MODEL_DRAG_PANELS === '1' ? panelDragCases : [])
+] as const) {
+  const { selectedCount, recorded } = scenario
+  const panels = 'panels' in scenario ? scenario.panels : undefined
+  const label =
+    recorded && selectedCount !== 'area' ? 'recorded perspective ' : ''
+  const title = panels
+    ? `panel diagnostic - ${panels} - recorded Taipei area drag`
+    : `${label}${selectedCount} selected Taipei members follow pointer transport at 60 Hz with affected-only work`
+
+  test(title, async ({ page }, info) => {
+    if (recorded) {
+      await page.setViewportSize({ width: 1728, height: 882 })
+    }
+
     await trackNativeWork(page)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
-    await page.click('#taipei')
-    await expect(page.locator('#status')).toContainText(
-      'public-source reconstruction'
-    )
-    const point = await page.evaluate(async (selectedCount) => {
-      const r = window.modelStudio
+    await openDragScene(page, panels)
+    const adapter = await page.evaluate(async () => {
+      const adapter = await navigator.gpu.requestAdapter()
 
-      await new Promise<void>((resolve) => {
-        const release = r.core.subscribeToFrameComplete(() => {
-          release()
-          resolve()
-        })
-
-        r.actions.view('front')
-      })
-      const p = r.core.projectSpatialPoint([0, 235, 25]).point
-      const viewport = document.querySelector('#viewport')
-
-      if (!viewport) {
-        throw new Error('Missing viewport')
+      if (!adapter) {
+        throw new Error('Missing WebGPU adapter')
       }
 
-      const box = viewport.getBoundingClientRect()
-
-      if (!p) {
-        throw new Error('Missing projection')
+      return {
+        vendor: adapter.info.vendor,
+        architecture: adapter.info.architecture,
+        description: adapter.info.description,
+        fallback: adapter.info.isFallbackAdapter
       }
+    })
 
-      const point = { x: p.x + box.x, y: p.y + box.y }
-      const hit = r.core.pickSpatialAtClientPoint(point)
+    await writeFile(info.outputPath('adapter.json'), JSON.stringify(adapter))
+    if (process.env.MODEL_HARDWARE_RENDER === '1') {
+      expect(adapter.fallback).toBe(false)
+    }
 
-      if (hit?.kind !== 'spatial' || !hit.hit.elementId) {
-        throw new Error('Missing hit')
-      }
+    const point = recorded
+      ? await selectRecordedArea(
+          page,
+          selectedCount === 'area' ? undefined : selectedCount
+        )
+      : await page.evaluate(async (selectedCount) => {
+          const r = window.modelStudio
 
-      const id = hit.hit.elementId
-      const ids = [
-        id,
-        ...[...r.model.rows.values()]
-          .filter((row) => row.id !== id)
-          .sort(
-            (a, b) =>
-              Math.abs(a.member.position[1] - 235) -
-              Math.abs(b.member.position[1] - 235)
+          await new Promise<void>((resolve) => {
+            const release = r.core.subscribeToFrameComplete(() => {
+              release()
+              resolve()
+            })
+
+            r.actions.view('front')
+          })
+          const p = r.core.projectSpatialPoint([0, 235, 25]).point
+          const viewport = document.querySelector('#viewport')
+
+          if (!viewport) {
+            throw new Error('Missing viewport')
+          }
+
+          const box = viewport.getBoundingClientRect()
+
+          if (!p) {
+            throw new Error('Missing projection')
+          }
+
+          const point = { x: p.x + box.x, y: p.y + box.y }
+          const hit = r.core.pickSpatialAtClientPoint(point)
+
+          if (hit?.kind !== 'spatial' || !hit.hit.elementId) {
+            throw new Error('Missing hit')
+          }
+
+          const id = hit.hit.elementId
+          const ids = [
+            id,
+            ...[...r.model.rows.values()]
+              .filter((row) => row.id !== id)
+              .sort(
+                (a, b) =>
+                  Math.abs(a.member.position[1] - 235) -
+                  Math.abs(b.member.position[1] - 235)
+              )
+              .slice(0, selectedCount - 1)
+              .map((row) => row.id)
+          ]
+
+          r.actions.selectMany(ids)
+          await new Promise(requestAnimationFrame)
+          await new Promise(requestAnimationFrame)
+
+          return { ...point, ids }
+        }, selectedCount)
+    const initialPositions =
+      selectedCount === 'area'
+        ? await page.evaluate(
+            (ids) =>
+              ids.map(
+                (id) => window.modelStudio.model.rows.get(id)?.member.position
+              ),
+            point.ids
           )
-          .slice(0, selectedCount - 1)
-          .map((row) => row.id)
-      ]
-
-      r.actions.selectMany(ids)
-      await new Promise(requestAnimationFrame)
-      await new Promise(requestAnimationFrame)
-
-      return { ...point, ids }
-    }, selectedCount)
+        : []
     const trace = await page.context().newCDPSession(page)
     const profile = process.env.MODEL_DRAG_STAGES === '1'
+    const owners = process.env.MODEL_DRAG_STAGES === 'owners'
+    const captureCPU = profile || process.env.MODEL_DRAG_STAGES === 'cpu'
+    const captureAllocations = process.env.MODEL_DRAG_STAGES === 'allocations'
 
-    if (profile) {
+    if (captureCPU) {
       await trace.send('Profiler.enable')
       await trace.send('Profiler.start')
     }
 
+    if (captureAllocations) {
+      await trace.send('HeapProfiler.startSampling', {
+        samplingInterval: 32768,
+        includeObjectsCollectedByMajorGC: true,
+        includeObjectsCollectedByMinorGC: true
+      })
+    }
+
     await trace.send('Tracing.start', {
       categories:
-        'benchmark,disabled-by-default-devtools.timeline.frame,blink.user_timing',
+        'benchmark,disabled-by-default-devtools.timeline.frame,blink.user_timing' +
+        (panels ? ',devtools.timeline' : ''),
       transferMode: 'ReturnAsStream'
     })
     await page.mouse.move(point.x, point.y)
     await page.mouse.down()
     const result = await page.evaluate(
-      async ({ point, profile, utilsUrl }) => {
+      async ({ point, profile, owners, utilsUrl, ownersUrl }) => {
         const r = window.modelStudio
         const host = document.querySelector<HTMLElement>('#viewport')
 
-        if (!host) {
-          throw new Error('Missing viewport')
+        const inputCanvas = host?.querySelector('canvas')
+
+        if (!host || !inputCanvas) {
+          throw new Error('Missing viewport input canvas')
         }
 
         const row = (id: string) => {
@@ -117,6 +186,17 @@ for (const selectedCount of [1, 211]) {
         const restore: (() => void)[] = []
         const timeline: { name: string; at: number; input: number }[] = []
         let input = -1
+        let ownerPhases: Record<string, unknown> | undefined
+
+        if (owners) {
+          const { observeDragOwners } = await import(
+            /* @vite-ignore */ ownersUrl
+          )
+          const observation = observeDragOwners(r)
+
+          ownerPhases = observation.phases
+          restore.push(() => observation.dispose())
+        }
 
         if (profile) {
           const { subscribeToBrowserDragPhases } = await import(
@@ -148,7 +228,6 @@ for (const selectedCount of [1, 211]) {
             }
 
           const update = r.core.updateElementProperties.bind(r.core)
-          const project = r.model.applyComputedChanges.bind(r.model)
           const { render } = r.core.getPresetDependencies()
           const request = render.requestRender.bind(render)
           const engine = render.getEngine()
@@ -205,13 +284,8 @@ for (const selectedCount of [1, 211]) {
             'bim:canonical-write',
             update
           )
-          r.model.applyComputedChanges = measure(
-            'bim:applied-projection',
-            project
-          )
           restore.push(() => {
             r.core.updateElementProperties = update
-            r.model.applyComputedChanges = project
           })
 
           stop = subscribeToBrowserDragPhases((name: string, ms: number) => {
@@ -229,7 +303,8 @@ for (const selectedCount of [1, 211]) {
             timeline.push({ name: 'input', at: performance.now(), input })
           }
 
-          host.dispatchEvent(
+          // Browsers emit precise PointerEvent metadata before compatibility mouse input.
+          inputCanvas.dispatchEvent(
             new PointerEvent('pointermove', {
               pointerId: 1,
               pointerType: 'mouse',
@@ -240,7 +315,22 @@ for (const selectedCount of [1, 211]) {
               clientY: point.y + 3 + i * 0.1
             })
           )
+          inputCanvas.dispatchEvent(
+            new MouseEvent('mousemove', {
+              bubbles: true,
+              buttons: 1,
+              clientX: point.x + 6 + i * 0.2,
+              clientY: point.y + 3 + i * 0.1
+            })
+          )
         }
+
+        const beginning = performance.now()
+        let firstMovementFrame = 0
+        const first = r.core.subscribeToFrameComplete(() => {
+          firstMovementFrame = performance.now() - beginning
+          first()
+        })
 
         for (let i = 0; i < 8; i++) {
           move(i)
@@ -248,7 +338,7 @@ for (const selectedCount of [1, 211]) {
         }
 
         await new Promise(requestAnimationFrame)
-        const reads = r.model.reads,
+        const renderUpdates = window.renderCounters.elementUpdates,
           builds = r.model.preparation.builds
         const before = point.ids.map((id) => row(id).member.position)
         const shapes = point.ids.map((id) => row(id).shape)
@@ -266,6 +356,12 @@ for (const selectedCount of [1, 211]) {
         }
 
         const release = r.core.subscribeToFrameComplete(() => completed++)
+        const nativeBefore = {
+          draws: window.nativeRenderWork.draws,
+          uploads: window.nativeRenderWork.uploads,
+          submissions: window.nativeRenderWork.submissions,
+          ranges: window.nativeRenderWork.matrices.length
+        }
         const slots: number[] = []
         const tasks = new MessageChannel()
 
@@ -308,12 +404,22 @@ for (const selectedCount of [1, 211]) {
           }
 
           return {
+            firstMovementFrame,
             completed,
             span: slots[120] - slots[0],
-            reads: r.model.reads - reads,
+            renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
             builds: r.model.preparation.builds - builds,
             captures,
+            native: {
+              draws: window.nativeRenderWork.draws - nativeBefore.draws,
+              uploads: window.nativeRenderWork.uploads - nativeBefore.uploads,
+              submissions:
+                window.nativeRenderWork.submissions - nativeBefore.submissions,
+              ranges:
+                window.nativeRenderWork.matrices.length - nativeBefore.ranges
+            },
             phases,
+            ...(owners ? { ownerPhases } : {}),
             ...(profile ? { timeline } : {}),
             members: r.model.rows.size,
             count: point.ids.length,
@@ -341,7 +447,9 @@ for (const selectedCount of [1, 211]) {
       {
         point,
         profile,
-        utilsUrl: '/@fs' + resolve('../../packages/utils/dist/index.js')
+        owners,
+        utilsUrl: '/@fs' + resolve('../../packages/utils/dist/index.js'),
+        ownersUrl: '/@fs' + resolve('e2e/drag-owner-phases.ts')
       }
     )
     const completed = new Promise<{ stream?: string }>((resolve) =>
@@ -349,10 +457,21 @@ for (const selectedCount of [1, 211]) {
     )
 
     await trace.send('Tracing.end')
-    if (profile) {
+    if (captureCPU) {
       const { profile: cpu } = await trace.send('Profiler.stop')
 
       await writeFile(info.outputPath('cpu.json'), JSON.stringify(cpu))
+    }
+
+    if (captureAllocations) {
+      const { profile: allocations } = await trace.send(
+        'HeapProfiler.stopSampling'
+      )
+
+      await writeFile(
+        info.outputPath('allocations.json'),
+        JSON.stringify(allocations)
+      )
     }
 
     const { stream } = await completed
@@ -377,27 +496,103 @@ for (const selectedCount of [1, 211]) {
     }
 
     await trace.send('IO.close', { handle: stream })
+    const events = JSON.parse(contents).traceEvents
     const presentation = compositorEvidence(
-      JSON.parse(contents).traceEvents as CompositorEvent[],
+      events as CompositorEvent[],
       'multi-drag',
       result.span
     )
 
     await writeFile(
       info.outputPath('drag.json'),
-      JSON.stringify({ ...result, presentation }, null, 2)
+      JSON.stringify(
+        {
+          ...result,
+          presentation,
+          ...(panels
+            ? { panels, mainThreadMs: dragMainThreadWork(events) }
+            : {})
+        },
+        null,
+        2
+      )
     )
     await writeFile(info.outputPath('trace.json'), contents)
     await page.mouse.move(point.x + 6 + 127 * 0.2, point.y + 3 + 127 * 0.1)
     await page.mouse.up()
-    expect(result.count).toBe(selectedCount)
+    if (selectedCount === 'area') {
+      await writeFile(
+        info.outputPath('selection.json'),
+        JSON.stringify(point, null, 2)
+      )
+      await page.screenshot({ path: info.outputPath('moved.png') })
+      const history = await page.evaluate(
+        async ({ ids, initialPositions, origin }) => {
+          const r = window.modelStudio
+
+          const positions = () =>
+            ids.map((id) => r.model.rows.get(id)?.member.position)
+
+          const moved = positions()
+
+          await r.actions.undo()
+          const undone = positions()
+
+          await r.actions.redo()
+          const redo = JSON.stringify(positions()) === JSON.stringify(moved)
+
+          const hit = r.core.pickSpatialAtClientPoint(origin)
+
+          if (
+            hit?.kind !== 'spatial' ||
+            !hit.hit.elementId ||
+            !ids.includes(hit.hit.elementId) ||
+            !(await r.actions.beginGesture(origin, hit.hit.elementId))
+          ) {
+            throw new Error('Full-selection cancellation session did not start')
+          }
+
+          await r.actions.updateGesture({ x: origin.x + 9, y: origin.y - 6 })
+          const changed = positions().every(
+            (position, index) =>
+              JSON.stringify(position) !== JSON.stringify(moved[index])
+          )
+
+          await r.actions.finishGesture(false)
+
+          return {
+            undo: JSON.stringify(undone) === JSON.stringify(initialPositions),
+            redo,
+            cancel:
+              changed && JSON.stringify(positions()) === JSON.stringify(moved)
+          }
+        },
+        {
+          ids: point.ids,
+          initialPositions,
+          origin: { x: point.x + 6 + 127 * 0.2, y: point.y + 3 + 127 * 0.1 }
+        }
+      )
+
+      await writeFile(info.outputPath('history.json'), JSON.stringify(history))
+      expect(history).toEqual({ undo: true, redo: true, cancel: true })
+      expect(result.count).toBe(4512)
+    } else {
+      expect(result.count).toBe(selectedCount)
+    }
+
     expect(result.members).toBe(9125)
-    expect([result.width, result.height]).toEqual([1824, 1750])
+    expect([result.width, result.height]).toEqual(
+      recorded ? [2400, 1594] : [1824, 1750]
+    )
     expect(result.stable && result.sameShapes && result.moved).toBe(true)
     expect(result.builds).toBe(0)
     expect(result.captures).toBe(0)
-    expect(result.reads).toBe(120 * selectedCount)
-    if (!profile) {
+    expect(result.renderUpdates).toBe(120 * result.count)
+    if (panels) {
+      expect(result.completed).toBe(120)
+      expect(presentation.frames).toBeGreaterThan(0)
+    } else if (!profile && !owners) {
       expect(result.span).toBeLessThanOrEqual(2000.2)
       expect(result.completed).toBe(120)
       expect(presentation.frames).toBe(120)

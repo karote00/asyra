@@ -16,9 +16,9 @@ import {
   type PropertyComponentRawData
 } from '@asyra/utils'
 import {
-  admitPosition,
   memberPropertyFields,
   memberPropertyAdmission,
+  assertPosition,
   type MemberPropertyField,
   admitMember,
   MemberKeys,
@@ -29,11 +29,15 @@ import {
   ModelLimits,
   type PreparedMember
 } from '../geometry/prepare.js'
-import type { ModelProjection } from '../derived-state/model.js'
+import type { MemberGeometry } from '../render-layers/member-geometry.js'
 import { MemberPropertyOwners } from '../domain/member-properties.js'
-import { readMemberSource } from './member-source.js'
 
-export function createMemberCommands(core: Core, model: ModelProjection) {
+export interface MemberPositionUpdate {
+  readonly elementId: string
+  readonly values: Pick<Member, 'position'>
+}
+
+export function createMemberCommands(core: Core, model: MemberGeometry) {
   const transaction = <T>(work: () => T) =>
     runTransaction(work, { failureKind: 'handler-error' })
 
@@ -44,9 +48,7 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
   }
 
   const prepareEdit = (elementId: string, input: Partial<Member>) => {
-    const previous = model.rows.get(elementId)
-
-    if (!previous) {
+    if (!model.rows.has(elementId)) {
       throw new Error('Member is no longer available')
     }
 
@@ -62,50 +64,69 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
       throw new Error('Unsupported member field')
     }
 
-    const name = input.name ?? previous.member.name
+    let rename: { before: string; after: string } | undefined
 
-    if (typeof name !== 'string' || !name.trim() || name.length > 200) {
-      throw new Error('Invalid member name')
+    if ('name' in input) {
+      const name = input.name
+
+      if (typeof name !== 'string' || !name.trim() || name.length > 200) {
+        throw new Error('Invalid member name')
+      }
+
+      const before = model.hierarchy.rows.get(elementId)?.name
+
+      if (before === undefined) {
+        throw new Error('Member is no longer available')
+      }
+
+      if (before !== name) {
+        rename = { before, after: name }
+      }
     }
 
-    const fields = entries
-      .filter(([key]) => key !== 'name')
-      .map(([key]) => key as MemberPropertyField)
-    const source = readMemberSource(core, [elementId], fields).get(elementId)
     const values = Object.fromEntries(
       entries
-        .filter(
-          ([key, value]) =>
-            key !== 'name' &&
-            value !== source?.[key as MemberPropertyField] &&
-            JSON.stringify(value) !==
-              JSON.stringify(source?.[key as MemberPropertyField])
-        )
-        .map(([key, value]) => [
-          key,
-          memberPropertyAdmission[key as MemberPropertyField](value)
-        ])
-    )
+        .filter(([key]) => key !== 'name')
+        .map(([key, value]) => {
+          if (key === 'position') {
+            assertPosition(value)
 
-    if (name === previous.member.name && !Object.keys(values).length) {
+            return [key, value]
+          }
+
+          return [
+            key,
+            memberPropertyAdmission[key as MemberPropertyField](value)
+          ]
+        })
+    ) as Partial<Member>
+
+    if (!rename && !Object.keys(values).length) {
       return
     }
 
     let triangleDelta = 0
 
-    if ('geometry' in values || 'scale' in values) {
-      const member = Object.freeze({
-        ...previous.member,
-        ...values,
-        name
-      }) as Member
-      const prepared = model.preparation.prepare(member, previous)
+    if (values.geometry || values.scale) {
+      const previous = model.rows.get(elementId)
+
+      if (!previous) {
+        throw new Error('Missing member geometry')
+      }
+
+      const prepared = model.preparation.prepare(
+        {
+          geometry: values.geometry ?? previous.member.geometry,
+          scale: values.scale ?? previous.member.scale
+        },
+        previous.shapeInput
+      )
 
       triangleDelta =
         (prepared.shape.indices.length - previous.shape.indices.length) / 3
     }
 
-    return { elementId, previous, name, values, triangleDelta }
+    return { elementId, rename, values, triangleDelta }
   }
 
   let editing = false
@@ -170,28 +191,16 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
       rollbackTransaction()
     },
 
-    move(positions: ReadonlyMap<string, readonly [number, number, number]>) {
-      assertUnlocked([...positions.keys()])
-      const source = readMemberSource(core, [...positions.keys()], ['position'])
-      const updates = [...positions].flatMap(([elementId, position]) => {
-        const previous = model.rows.get(elementId)
+    move(updates: readonly MemberPositionUpdate[]) {
+      for (const { elementId } of updates) {
+        if (model.hierarchy.isLocked(elementId)) {
+          throw new Error('The element or its parent is locked')
+        }
 
-        if (!previous) {
+        if (!model.rows.has(elementId)) {
           throw new Error('Member is no longer available')
         }
-
-        const admitted = admitPosition(position)
-
-        if (
-          admitted.every(
-            (value, axis) => value === source.get(elementId)?.position[axis]
-          )
-        ) {
-          return []
-        }
-
-        return [{ elementId, values: { position: admitted } }]
-      })
+      }
 
       if (!updates.length) {
         return
@@ -319,16 +328,14 @@ export function createMemberCommands(core: Core, model: ModelProjection) {
       }
 
       return transaction(() => {
-        for (const { elementId, previous, name } of prepared) {
-          if (name !== previous.member.name) {
+        for (const { elementId, rename } of prepared) {
+          if (rename) {
             core.applyElementDataChanges([
               {
                 action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
                 eventName: EventTypes.UPDATE_ELEMENT_DATA,
                 id: elementId,
-                changes: [
-                  { key: 'name', before: previous.member.name, after: name }
-                ]
+                changes: [{ key: 'name', ...rename }]
               }
             ])
           }

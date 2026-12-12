@@ -5,7 +5,7 @@ import {
   type Core
 } from '@asyra/core'
 import { drawGraphics, disposeObject } from '@asyra/preset/spatial-engine'
-import type { ModelProjection } from '../../derived-state/model.js'
+import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 import { createSelectionFeedback } from '../selection-feedback.js'
 
 /** Public adapter contracts; failures remain open until the provider owner is reviewed. */
@@ -61,8 +61,8 @@ it('paints the twelve selection edges as twelve provider primitives', () => {
     } as unknown as Core,
     {
       readBounds: () => ({ min: [0, 0, 0], max: [1, 2, 3] })
-    } as unknown as ModelProjection,
-    () => ({ ids: ['selected'], hover: null })
+    } as unknown as MemberGeometry,
+    () => ({ ids: new Set(['selected']), hover: null })
   )
 
   feedback.registration.update?.()

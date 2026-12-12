@@ -1,5 +1,4 @@
 import { MapRegistry, measureBrowserDragPhase } from '@asyra/utils'
-import { cloneAndDeepFreezeValue, isDeeplyFrozenValue } from './value-clone.js'
 
 export type SharedDataChannelName = string
 
@@ -27,21 +26,13 @@ export class LocalSharedDataChannel implements SharedDataChannel {
   }
 
   appendBatch(changes: readonly unknown[]): void {
-    const detachedBatch = measureBrowserDragPhase(
-      'factory:shared-channel-clone',
-      () =>
-        isDeeplyFrozenValue(changes)
-          ? changes
-          : cloneAndDeepFreezeValue([...changes])
-    )
-
     measureBrowserDragPhase('factory:shared-channel-append', () => {
       const handlers = [...this.batchHandlers]
 
       handlers.forEach((handler) => {
         try {
           measureBrowserDragPhase('factory:shared-channel-observer', () =>
-            handler(detachedBatch)
+            handler(changes)
           )
         } catch {
           // Local projection observers cannot invalidate an applied batch.

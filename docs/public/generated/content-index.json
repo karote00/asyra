@@ -389,7 +389,7 @@
       "wordCount": 885
     },
     {
-      "contentSha256": "e582dd2cd484cf36947110632b64120d58051a657ce940acd5a052dab890631c",
+      "contentSha256": "d87f8e3cfa407909e7d665c4245cd2188b1645f5ba1e523771b2bd820de46f7d",
       "description": "Apply the optional official Preset before Core starts, then keep app-domain choices outside the Framework.",
       "headings": [
         {
@@ -446,10 +446,10 @@
       "path": "start/preset-2d.md",
       "section": "Start",
       "title": "Compose the official 2D baseline",
-      "wordCount": 556
+      "wordCount": 605
     },
     {
-      "contentSha256": "45c400a121651082a1e41958ecf69b040b1b05678c913960ec40e67c10ad9b29",
+      "contentSha256": "7917c410996d735f7bdbf929a5fa18056177ba68c25b98c091f0a82091124be3",
       "description": "Build a Core App with transaction publications, incremental persistence, scoped subscriptions, computation reuse and explicit lifecycle ownership.",
       "headings": [
         {
@@ -467,6 +467,10 @@
         {
           "depth": 2,
           "title": "Let transactions define completed actions"
+        },
+        {
+          "depth": 2,
+          "title": "Use owner changes directly during editing"
         },
         {
           "depth": 2,
@@ -581,7 +585,7 @@
       "path": "start/custom-composition.md",
       "section": "Customize",
       "title": "Compose only the infrastructure you need",
-      "wordCount": 5821
+      "wordCount": 6626
     },
     {
       "contentSha256": "e636a8f65ffb1b0e0f5c1f40b5eca93e0e7833ad7224c61253ac570c20fa4621",
@@ -684,7 +688,7 @@
       "wordCount": 336
     },
     {
-      "contentSha256": "e204ffad01010674120a0101c12e58806fb3ece1d5bd733dd8fb64472b3b84b5",
+      "contentSha256": "322152b1def5d91198c3d2bd8148414d65d0263ecacbdb70aee146049bfb88ec",
       "description": "Separate canonical model state, local derived state, projection state, and remote transport state.",
       "headings": [
         {
@@ -729,10 +733,10 @@
       "path": "learn/canonical-state.md",
       "section": "Concepts",
       "title": "Give every state one canonical owner",
-      "wordCount": 583
+      "wordCount": 653
     },
     {
-      "contentSha256": "d47c6347b43489b2b77ee20fe939364a4922390e52f55b5b3ca30f82563641da",
+      "contentSha256": "cee6421960e6f16ad81081e425ee6e8c03e7f6a64de412bdaf21dfb76e5df649",
       "description": "Commit, roll back, undo, redo, publish, and persist one intended action through one canonical boundary.",
       "headings": [
         {
@@ -785,7 +789,7 @@
       "path": "learn/transactions-and-durability.md",
       "section": "Concepts",
       "title": "One user intent, one transaction",
-      "wordCount": 509
+      "wordCount": 573
     },
     {
       "contentSha256": "0260803844ed85dce2a9219ce025b10fde12c0fca2ad4753a31081871f97d67f",
@@ -2302,7 +2306,7 @@
       "wordCount": 408
     },
     {
-      "contentSha256": "f3135c07050bec8d0c4949166149dff46755e6c4daf7254480044ed3ac6d77a2",
+      "contentSha256": "958b1caaeb52d970434f3c872262c4a59cb9777ed85183b1317c384215b94f56",
       "description": "Canonical transactions, rollback, history replay, and shared change publication.",
       "headings": [
         {
@@ -2542,7 +2546,7 @@
       "wordCount": 372
     },
     {
-      "contentSha256": "cedb22127fec0edb3b9d11ee683796d81c13c19f42d8c10e6f0d0dc66850affd",
+      "contentSha256": "d0e28b6a0cdbaf3f228822415f6426b3ebe008cb754bd96cb9b264a4884e8aa8",
       "description": "Optional official design-tool baseline with selectable defaults and replaceable providers.",
       "headings": [
         {
@@ -2628,6 +2632,10 @@
         {
           "depth": 3,
           "title": "Same-flush opaque work in ordered optical rendering"
+        },
+        {
+          "depth": 3,
+          "title": "Canonical 3D editor composition"
         }
       ],
       "id": "reference/packages/preset",
@@ -2638,7 +2646,7 @@
       "path": "reference/packages/preset.md",
       "section": "Reference",
       "title": "@asyra/preset",
-      "wordCount": 2096
+      "wordCount": 2282
     },
     {
       "contentSha256": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
@@ -3141,7 +3149,7 @@
       "wordCount": 373
     },
     {
-      "contentSha256": "2e62ac7870b5879adf014cc48887da26e1530abfa611b9effd97b53e5489aaf4",
+      "contentSha256": "725af7355ab70e385c25cc31ed98d4ee4d78567e08c5e80057a16f65911dcfa3",
       "description": "UI-facing derived property registration and computation without canonical model ownership.",
       "headings": [
         {
@@ -3187,6 +3195,10 @@
         {
           "depth": 2,
           "title": "Canonical sources and release inventory"
+        },
+        {
+          "depth": 2,
+          "title": "Incremental computed input"
         }
       ],
       "id": "reference/packages/ui-context",
@@ -3197,7 +3209,7 @@
       "path": "reference/packages/ui-context.md",
       "section": "Reference",
       "title": "@asyra/ui-context",
-      "wordCount": 389
+      "wordCount": 496
     },
     {
       "contentSha256": "ecdddc4ca47e48ab9d5c8ad2b0593d4da9e217cadb2c258c0c351e43aeb5e947",
@@ -3259,7 +3271,7 @@
       "wordCount": 481
     },
     {
-      "contentSha256": "79888ae4681529bb11ffa09ec7dec3850cff48d14945b8fe21de12d364df1caa",
+      "contentSha256": "eabbe751a35f9aa3295d66d163537c8f04b3d09d66308c4a401941a209ff46d1",
       "description": "Current runtime support, candidate status, security reporting, license, migration, and publication boundaries.",
       "headings": [
         {
@@ -3305,7 +3317,7 @@
       "path": "reference/support-release.md",
       "section": "Reference",
       "title": "Support, security, and release boundaries",
-      "wordCount": 530
+      "wordCount": 539
     },
     {
       "contentSha256": "9e1954d8a150bfbb3317ad101032170dc9f9fb01ed01b64a08cf783ab38da1d4",

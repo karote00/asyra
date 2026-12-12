@@ -4,6 +4,7 @@ import {
   MemberKeys,
   memberPropertyFields,
   memberPropertyAdmission,
+  assertPosition,
   defaultMember,
   type MemberPropertyField
 } from '../domain/member.js'
@@ -22,7 +23,11 @@ export const memberPropertySchemas = Object.fromEntries(
 
           validate(value: unknown) {
             try {
-              memberPropertyAdmission[key](value)
+              if (key === 'position') {
+                assertPosition(value)
+              } else {
+                memberPropertyAdmission[key](value)
+              }
 
               return true
             } catch {

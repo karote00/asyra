@@ -1,20 +1,12 @@
 import { ViewKeys } from '../init/view-keys.js'
-import type { InspectorValue } from '../derived-state/ui.js'
+import type { InspectorLayout, InspectorValue } from '../derived-state/ui.js'
 import { bindPropertyInput } from './property-input.js'
-import { rotationDegrees, rotationFromDegrees } from '../domain/rotation.js'
-import { isIdentityScale } from '../geometry/scale.js'
-import {
-  createResize,
-  resizeMember,
-  objectResizeFrame
-} from '../domain/resize.js'
-import type { Point } from '../geometry/solids.js'
 import { bindFillPicker } from './fill-picker.js'
-import { type Member, type MemberPropertyField } from '../domain/member.js'
+import type { SolidFill } from '../domain/fill.js'
+import type { MemberField } from '../common-apis/property-edits.js'
 import type { ModelRuntime } from '../init/runtime.js'
-import { readMemberSource } from '../common-apis/member-source.js'
 
-/** Display evaluated values; explicit edits preserve untouched authored components. */
+/** Controls consume UI Context parameters and submit field intents only. */
 export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   const fields = form.querySelector<HTMLElement>('#fields')
 
@@ -24,144 +16,58 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
   const controls = new Map<
     string,
-    {
-      property: keyof Member
-      input: HTMLInputElement
-      update: (value: string, mixed?: boolean, disabled?: boolean) => void
-      dispose: () => void
-      read: (m: Member) => string
-      write: (m: Member, value: string) => Member
-    }
+    ReturnType<typeof bindPropertyInput> & { field: MemberField }
   >()
+  const subscriptions: (() => void)[] = []
+  const releases: (() => void)[] = []
   let memberIds: string[] = []
-  let memberId: string | undefined
-  let kind: string | undefined
   let committing = false
-  const dimensionSources = new WeakMap<
-    Member,
-    ReturnType<typeof createResize>
-  >()
-
-  const source = (m: Member) => {
-    let dimensionSource = dimensionSources.get(m)
-
-    if (!dimensionSource) {
-      dimensionSource = createResize(
-        m,
-        runtime.model.preparation.prepare(m).shape,
-        m.position,
-        objectResizeFrame(m)
-      )
-      dimensionSources.set(m, dimensionSource)
-    }
-
-    return dimensionSource
-  }
-
   let picker: ReturnType<typeof bindFillPicker> | undefined
-  const listeners: (() => void)[] = []
 
-  const listen = (
-    target: EventTarget,
-    event: string,
-    callback: EventListener
-  ) => {
-    target.addEventListener(event, callback)
-    listeners.push(() => target.removeEventListener(event, callback))
+  const locked = () =>
+    runtime.apis.getUIProperty<boolean>(ViewKeys.inspectorLocked) ?? false
+
+  const refresh = () => {
+    for (const [name, control] of controls) {
+      const value = runtime.apis.readInspectorField(name, control.field)
+
+      control.update(value.value, value.mixed, locked())
+    }
   }
 
-  const current = () =>
-    memberId ? runtime.model.rows.get(memberId)?.member : undefined
+  const updateFill = () => {
+    const fill = runtime.apis.getUIProperty<
+      SolidFill & Record<string, unknown>
+    >(ViewKeys.inspectorFill)
 
-  const sync = (member: Member, changes?: ReadonlySet<keyof Member>) => {
-    for (const { property, input, update } of controls.values()) {
-      if (
-        changes &&
-        !changes.has(property) &&
-        !(
-          property === 'scale' &&
-          (changes.has('geometry') || changes.has('rotation'))
-        )
-      ) {
-        continue
-      }
-
-      if (committing && document.activeElement === input) {
-        continue
-      }
-
-      const value = runtime.core.getUIProperty<Record<string, InspectorValue>>(
-        ViewKeys.inspectorFields
-      )?.[input.name]
-
-      if (value) {
-        update(
-          value.value,
-          value.mixed,
-          runtime.core.getUIProperty<boolean>(ViewKeys.inspectorLocked) ?? false
-        )
-      }
-
-      input.removeAttribute('aria-invalid')
+    if (fill) {
+      picker?.update(fill)
     }
+  }
 
-    if (!changes || changes.has('fill')) {
-      picker?.update(member.fill)
-    }
+  const clear = () => {
+    subscriptions.splice(0).forEach((release) => release())
+    controls.forEach((control) => control.dispose())
+    controls.clear()
+    picker?.dispose()
+    picker = undefined
+    fields.replaceChildren()
   }
 
   const commit = (input: HTMLInputElement, value = input.value): boolean => {
-    const control = controls.get(input.name),
-      member = current()
+    const control = controls.get(input.name)
 
-    if (!control || !member || !memberId) {
+    if (!control || !memberIds.length) {
       return true
     }
 
     try {
-      if (!value.trim()) {
-        throw new Error('A value is required')
-      }
-
       committing = true
-      const authored = readMemberSource(
-        runtime.core,
-        memberIds,
-        control.property === 'scale'
-          ? ['position', 'rotation', 'scale', 'geometry']
-          : [control.property as MemberPropertyField]
-      )
-
-      runtime.actions.editMany(
-        memberIds.map((id) => {
-          const presented = runtime.model.rows.get(id)?.member
-          const source = authored.get(id)
-
-          if (!presented || !source) {
-            throw new Error('Member is unavailable')
-          }
-
-          const current = { ...presented, ...source }
-          const next = control.write(current, value)
-
-          return {
-            id,
-            values: Object.fromEntries(
-              (Object.keys(next) as (keyof Member)[])
-                .filter((key) => next[key] !== current[key])
-                .map((key) => [key, next[key]])
-            )
-          }
-        })
-      )
+      runtime.actions.editField(memberIds, control.field, value)
       input.removeAttribute('aria-invalid')
-      const latest = current()
+      const latest = runtime.apis.readInspectorField(input.name, control.field)
 
-      if (latest) {
-        committing = false
-        sync(latest, new Set([control.property]))
-      }
-
+      control.update(latest.value, latest.mixed, locked())
       runtime.status('Member updated')
 
       return true
@@ -178,11 +84,9 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
   }
 
   const field = (
-    property: keyof Member,
+    definition: MemberField,
     label: string,
     name: string,
-    read: (m: Member) => string,
-    write: (m: Member, value: string) => Member,
     numeric = false,
     parent = fields,
     unit = numeric ? 'm' : undefined
@@ -197,7 +101,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
 
     wrapper.append(host)
     parent.append(wrapper)
-    const axisLabels: Partial<Record<keyof Member, string>> = {
+    const axisLabels: Record<string, string> = {
       position: 'Position',
       rotation: 'Rotation',
       scale: 'Extent'
@@ -205,7 +109,7 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     const control = bindPropertyInput(
       host,
       name,
-      axis ? `${axisLabels[property]} ${label}` : label,
+      axis ? `${axisLabels[definition.property]} ${label}` : label,
       numeric,
       (value) => commit(control.input, value),
       {
@@ -213,44 +117,23 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
         suffix: unit,
         value: '',
         mixed: false,
-        disabled:
-          runtime.core.getUIProperty<boolean>(ViewKeys.inspectorLocked) ?? false
-      }
-    )
-    const { input } = control
-
-    const release = runtime.ui.observeField(
-      name,
-      new Set<keyof Member>(
-        property === 'scale' ? ['scale', 'geometry', 'rotation'] : [property]
-      ),
-      read,
-      (value) => {
-        if (!committing || document.activeElement !== input) {
-          control.update(
-            value.value,
-            value.mixed,
-            runtime.core.getUIProperty<boolean>(ViewKeys.inspectorLocked) ??
-              false
-          )
-          input.removeAttribute('aria-invalid')
-        }
+        disabled: locked()
       }
     )
 
-    controls.set(name, {
-      property,
-      ...control,
-      read,
-      write,
-
-      dispose: () => {
-        release()
-        control.dispose()
+    const receive = (value: InspectorValue) => {
+      if (!committing || document.activeElement !== control.input) {
+        control.update(value.value, value.mixed, locked())
+        control.input.removeAttribute('aria-invalid')
       }
-    })
+    }
 
-    return input
+    controls.set(name, { ...control, field: definition })
+    subscriptions.push(
+      runtime.apis.observeInspectorField(name, definition, receive)
+    )
+
+    return control.input
   }
 
   const section = (title: string) => {
@@ -262,162 +145,40 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     fields.append(heading)
   }
 
-  const render = (
-    selection?: string | readonly string[],
-    changes?: ReadonlySet<keyof Member>
-  ) => {
-    const ids =
-      typeof selection === 'string' ? [selection] : [...(selection ?? [])]
-    const selectionChanged =
-      ids.length !== memberIds.length ||
-      ids.some((id, i) => id !== memberIds[i])
+  const render = () => {
+    const layout = runtime.apis.getUIProperty<InspectorLayout>(
+      ViewKeys.inspectorLayout
+    )
 
-    memberIds = ids
-    const id = ids[0]
-    const member = runtime.ui.first
-
-    if (!member) {
-      memberId = undefined
-      kind = undefined
-      controls.forEach((control) => control.dispose())
-      fields.replaceChildren()
-      controls.clear()
-      picker?.dispose()
-      picker = undefined
-
+    clear()
+    memberIds = layout?.ids ?? []
+    if (!layout || !memberIds.length) {
       return
     }
 
-    if (
-      !selectionChanged &&
-      id === memberId &&
-      kind ===
-        `${member.role}:${member.geometry.kind}:${isIdentityScale(member.scale) && member.geometry.kind !== 'affine-solid'}`
-    ) {
-      sync(member, changes)
-
-      return
-    }
-
-    picker?.dispose()
-    picker = undefined
-    memberId = id
-    kind = `${member.role}:${member.geometry.kind}:${isIdentityScale(member.scale) && member.geometry.kind !== 'affine-solid'}`
-    controls.forEach((control) => control.dispose())
-    fields.replaceChildren()
-    controls.clear()
     section('Layout')
     ;['X', 'Y', 'Z'].forEach((axis, i) =>
-      field(
-        'position',
-        axis,
-        `position-${i}`,
-        (m) => String(m.position[i]),
-        (m, value) => ({
-          ...m,
-          position: m.position.map((n, index) =>
-            index === i ? Number(value) : n
-          ) as unknown as Member['position']
-        }),
-        true
-      )
+      field({ property: 'position', axis: i }, axis, `position-${i}`, true)
     )
-    if (
-      memberIds.length === 1 ||
-      !isIdentityScale(member.scale) ||
-      member.geometry.kind === 'affine-solid'
-    ) {
+    if (layout.dimensions !== 'none') {
       section('Dimensions')
     }
 
-    if (
-      !isIdentityScale(member.scale) ||
-      member.geometry.kind === 'affine-solid'
-    ) {
-      ;['X', 'Y', 'Z'].forEach((axis, index) =>
-        field(
-          'scale',
-          axis,
-          `extent-${index}`,
-          (m) => String(source(m).size[index]),
-          (m, text) => {
-            const current = source(m)
-            const size = current.size.map((v, i) =>
-              i === index ? Number(text) : v
-            ) as unknown as Point
-            const anchor = m.position.map(
-              (v, i) => v + current.min[i]
-            ) as unknown as Point
-
-            return resizeMember({ ...current, anchor }, size)
-          },
-          true
-        )
+    if (layout.dimensions === 'extent') {
+      ;['X', 'Y', 'Z'].forEach((axis, i) =>
+        field({ property: 'scale', axis: i }, axis, `extent-${i}`, true)
       )
     }
 
-    for (const [key, value] of Object.entries(member.geometry)) {
-      if (
-        key === 'kind' ||
-        memberIds.length > 1 ||
-        !isIdentityScale(member.scale) ||
-        member.geometry.kind === 'affine-solid'
-      ) {
-        continue
-      }
-
-      const dimensionLabel =
-        member.role === 'beam' && key === 'height'
-          ? 'Length'
-          : key.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())
-
-      const numericFields = (value: unknown, path: string[], label: string) => {
-        if (typeof value !== 'number') {
-          if (value && typeof value === 'object') {
-            Object.entries(value).forEach(([part, child]) => {
-              const segment = Array.isArray(value)
-                ? String(Number(part) + 1)
-                : part
-
-              numericFields(child, [...path, part], `${label} ${segment}`)
-            })
-          }
-
-          return
-        }
-
-        field(
-          'geometry',
-          label,
-          `geometry-${path.join('-')}`,
-          (m) => {
-            let value: unknown = m.geometry
-
-            for (const part of path) {
-              value = (value as Record<string, unknown>)[part]
-            }
-
-            return String(value)
-          },
-          (m, text) => {
-            const geometry = structuredClone(m.geometry)
-            let target = geometry as unknown as Record<string, unknown>
-
-            for (const part of path.slice(0, -1)) {
-              target = target[part] as Record<string, unknown>
-            }
-
-            target[path[path.length - 1]] = Number(text)
-
-            return { ...m, geometry }
-          },
-          true,
-          fields,
-          key === 'profile' || key === 'cornerRatio' ? '' : 'm'
-        )
-      }
-
-      numericFields(value, [key], dimensionLabel)
+    for (const { path, label, unit } of layout.geometryFields) {
+      field(
+        { property: 'geometry', path },
+        label,
+        `geometry-${path.join('-')}`,
+        true,
+        fields,
+        unit
+      )
     }
 
     section('Fill')
@@ -428,35 +189,22 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     const pickerHost = document.createElement('div')
 
     row.append(pickerHost)
-    if (id) {
-      picker = bindFillPicker(pickerHost, runtime, id, () => memberIds)
-    }
-
+    picker = bindFillPicker(pickerHost, runtime, memberIds[0], () => memberIds)
     const colorParent = document.createElement('div')
     const opacityParent = document.createElement('div')
 
     row.append(colorParent, opacityParent)
     field(
-      'fill',
+      { property: 'fill', key: 'color' },
       'Hex',
       'fill-color',
-      (m) => m.fill.color,
-      (m, value) => ({
-        ...m,
-        fill: { ...m.fill, color: value.startsWith('#') ? value : `#${value}` }
-      }),
       false,
       colorParent
     )
     const opacity = field(
-      'fill',
+      { property: 'fill', key: 'opacity' },
       'Opacity',
       'fill-opacity',
-      (m) => String(m.fill.opacity * 100),
-      (m, value) => ({
-        ...m,
-        fill: { ...m.fill, opacity: Number(value) / 100 }
-      }),
       true,
       opacityParent,
       '%'
@@ -466,91 +214,65 @@ export function bindProperties(form: HTMLFormElement, runtime: ModelRuntime) {
     opacity.max = '100'
     fields.append(row)
     section('Other')
-    field(
-      'role',
-      'Category',
-      'role',
-      (m) => m.role,
-      (m, value) => ({ ...m, role: value })
-    )
+    field({ property: 'role' }, 'Category', 'role')
     const rotationLabel = document.createElement('div')
 
     rotationLabel.className = 'col-span-2 text-[11px] text-muted'
     rotationLabel.textContent = 'Rotation'
     fields.append(rotationLabel)
-    ;['X', 'Y', 'Z'].forEach((axis, index) =>
+    ;['X', 'Y', 'Z'].forEach((axis, i) =>
       field(
-        'rotation',
+        { property: 'rotation', axis: i },
         axis,
-        `rotation-${index}`,
-        (m) => String(rotationDegrees(m.rotation)[index]),
-        (m, value) => {
-          const angles = rotationDegrees(m.rotation)
-
-          angles[index] = Number(value)
-
-          return { ...m, rotation: rotationFromDegrees(angles) }
-        },
+        `rotation-${i}`,
         true,
         fields,
         '°'
       )
     )
-    sync(member)
+    updateFill()
   }
 
-  listeners.push(
-    runtime.core.onUIPropertyChange(ViewKeys.inspectorLocked, () => {
-      const member = current()
-
-      if (member) {
-        sync(member)
-      }
+  releases.push(
+    runtime.apis.onUIPropertyChange(ViewKeys.inspectorLocked, () => {
+      refresh()
+      updateFill()
     })
   )
-  listeners.push(
-    runtime.core.onUIPropertyChange(ViewKeys.inspectorFill, () => {
-      const member = current()
-
-      if (member) {
-        picker?.update(member.fill)
-      }
-    })
+  releases.push(
+    runtime.apis.onUIPropertyChange(ViewKeys.inspectorFill, updateFill)
   )
 
-  listen(form, 'submit', (event) => event.preventDefault())
-  listen(form, 'keydown', (event) => {
-    const key = event as KeyboardEvent
+  const submit = (event: Event) => event.preventDefault()
 
-    if (key.isComposing) {
+  const keydown = (event: KeyboardEvent) => {
+    if (event.isComposing) {
       return
     }
 
-    const input = event.target
-
-    if (key.key === 'Escape') {
+    if (event.key === 'Escape') {
       event.preventDefault()
       event.stopPropagation()
-      const member = current()
-
-      if (member) {
-        sync(member)
-      }
+      refresh()
     }
 
-    if (key.key === 'Enter' && input instanceof HTMLInputElement) {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
       event.preventDefault()
-      commit(input)
+      commit(event.target)
     }
-  })
+  }
+
+  form.addEventListener('submit', submit)
+  form.addEventListener('keydown', keydown)
 
   return {
     render,
 
     dispose: () => {
-      picker?.dispose()
-      controls.forEach((control) => control.dispose())
-      listeners.forEach((release) => release())
+      clear()
+      releases.forEach((release) => release())
+      form.removeEventListener('submit', submit)
+      form.removeEventListener('keydown', keydown)
     }
   }
 }

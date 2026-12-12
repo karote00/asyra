@@ -2,17 +2,15 @@ import {
   createMemberRenderStrategy,
   createMemberGroupRenderStrategy
 } from '../render-layers/member-strategy.js'
-import { registerSpatialSceneProjection } from '@asyra/preset/spatial'
-import {
-  createHierarchyCommands,
-  selectedRoots
-} from '../common-apis/hierarchy.js'
-import { componentMember, type ComponentRequest } from '../domain/components.js'
-import { MemberBoundsFields } from '../domain/member.js'
+import { createHierarchyCommands } from '../common-apis/hierarchy.js'
+import { createEditorCommands } from '../common-apis/editor.js'
 import { cameraRay } from '../domain/camera-ray.js'
-import { cameraNavigation } from '../features/camera-navigation.js'
+import { cameraNavigation } from '../common-apis/camera-navigation.js'
 import { observeDocumentCommits } from '../persistence/commits.js'
-import { modelingGesture } from '../features/modeling-gesture.js'
+import { modelingOperation } from '../common-apis/modeling-gesture.js'
+import { createGestureCommands } from '../common-apis/interaction.js'
+import { createViewAPIs } from '../common-apis/view.js'
+import { canvasGesture } from '../features/canvas-gesture.js'
 import {
   CameraViews,
   creationTool,
@@ -27,35 +25,24 @@ import {
   createSelectionFeedback,
   type Marquee
 } from '../render-layers/selection-feedback.js'
-import initialCore, {
-  BaseSelection,
-  EventTypes,
-  subscribeToSelectElements,
-  undoWithRenderPolicy,
-  redoWithRenderPolicy
-} from '@asyra/core'
-import { applyPreset, PresetProfiles } from '@asyra/preset'
+import initialCore from '@asyra/core'
+import { applyPreset, PresetProfiles, PresetDefaults } from '@asyra/preset'
 import {
   SpatialLayer,
-  SpatialBoundsOwner,
   readSpatialCamera,
   fitSpatialCameraBounds,
   spatialCameraDistance,
   type SpatialCamera
 } from '@asyra/preset/spatial'
-import {
-  SharedDataChannelNames,
-  SELECTION_ACTIONS,
-  type CoreRawData
-} from '@asyra/utils'
+import { type CoreRawData } from '@asyra/utils'
 import { registerMemberSchema } from './schema.js'
 import { MemberKeys } from '../domain/member.js'
-import { ModelProjection } from '../derived-state/model.js'
+import { MemberGeometry } from '../render-layers/member-geometry.js'
 import { createMemberCommands } from '../common-apis/members.js'
 import { createDocumentStorage } from '../persistence/document.js'
 
 import { ViewKeys } from './view-keys.js'
-import { ModelUIProjection } from '../derived-state/ui.js'
+import { registerModelUI } from '../derived-state/ui.js'
 export { ViewKeys } from './view-keys.js'
 
 let owner = initialCore,
@@ -97,8 +84,7 @@ export async function startModel(
     height: Math.max(200, host.clientHeight)
   })
 
-  const model = new ModelProjection(core),
-    bounds = new SpatialBoundsOwner()
+  const model = new MemberGeometry(core)
   const initialCamera = cameraForInspection(
     readSpatialCamera({
       kind: 'camera',
@@ -126,11 +112,14 @@ export async function startModel(
         model.hierarchy.rows.has(id) && id !== core.getCurrentWorkspaceId()
     )
 
+  const emptySelection = new Set<string>()
   const feedback = createSelectionFeedback(
     core,
     model,
     () => ({
-      ids: selectionIds(),
+      ids:
+        core.getSelection(ViewKeys.selection)?.getSelectedIds() ??
+        emptySelection,
       hover: core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
     }),
     invalidate
@@ -146,7 +135,6 @@ export async function startModel(
 
   let starting: Promise<void> | undefined
   let documents: ReturnType<typeof createDocumentStorage> | undefined
-  let ui: ModelUIProjection | undefined
   let loading = false
 
   const autosave = () => {
@@ -181,7 +169,6 @@ export async function startModel(
       core.unregisterRenderLayer(layer.registration.name)
       feedback.dispose()
       layer.dispose()
-      bounds.dispose()
       model.dispose()
       owner = await core.resetRuntime()
       active = false
@@ -194,39 +181,14 @@ export async function startModel(
     registerMemberSchema(core)
     core.registerRenderStrategy(
       MemberKeys.component,
-      createMemberRenderStrategy(model)
+      createMemberRenderStrategy(model, feedback.markBounds)
     )
     core.registerRenderStrategy(
       MemberKeys.group,
       createMemberGroupRenderStrategy(model)
     )
-    for (const channel of [
-      SharedDataChannelNames.SCENE_TREE,
-      SharedDataChannelNames.PROPS,
-      SharedDataChannelNames.SELECTION
-    ]) {
-      if (!core.hasSharedDataChannel(channel)) {
-        core.registerSharedDataChannel(
-          channel,
-          core.createLocalSharedDataChannel()
-        )
-      }
-    }
-
-    core.defineSelection(
-      ViewKeys.selection,
-      new BaseSelection({
-        selectionType: ViewKeys.selection,
-        selectAction: SELECTION_ACTIONS.SELECT_ELEMENTS,
-        eventName: EventTypes.SELECT_ELEMENTS
-      })
-    )
     core.defineUIProperty(ViewKeys.ready, { defaultValue: false })
-    core.defineUIProperty(ViewKeys.tool, { defaultValue: 'select' })
     core.defineUIProperty(ViewKeys.camera, { defaultValue: camera })
-    core.defineUIProperty(ViewKeys.selected, { defaultValue: null })
-    core.defineUIProperty(ViewKeys.selectedIds, { defaultValue: [] })
-    core.defineUIProperty(ViewKeys.selectedMembers, { defaultValue: [] })
     core.defineUIProperty(ViewKeys.hovered, { defaultValue: null })
     core.defineUIProperty(ViewKeys.status, { defaultValue: 'Starting model…' })
     core.defineUIProperty(ViewKeys.dirty, { defaultValue: false })
@@ -240,15 +202,13 @@ export async function startModel(
         feedback.refresh(false)
       })
     )
-    ui = new ModelUIProjection(core, model)
-    releases.push(() => ui?.dispose())
+    model.hierarchy.connect()
     applyPreset(core, {
       profile: PresetProfiles['3D'],
-      defaults: [],
+      defaults: [PresetDefaults.INPUT, PresetDefaults.UI_CONTEXT],
       spatial: { backend: 'webgpu', batchMeshes: true }
     })
-    model.connect()
-    registerSpatialSceneProjection(core)
+    registerModelUI(core, model)
     core.registerRenderLayer(layer.registration)
     core.registerRenderLayer(feedback.registration)
 
@@ -282,64 +242,10 @@ export async function startModel(
       core.selectByChannel(ViewKeys.selection, accepted, { undoable: false })
     }
 
-    const projectSelectedMembers = () => {
-      const members = [
-        ...new Set(
-          selectionIds().flatMap(
-            (id) => model.hierarchy.rows.get(id)?.members ?? []
-          )
-        )
-      ]
-
-      core.setUIProperty(ViewKeys.selectedMembers, members)
-    }
-
-    const hierarchySelectionChanged = (
-      ids: readonly string[],
-      structure: boolean
-    ) => {
-      if (!structure || !rawSelectionIds().some((id) => ids.includes(id))) {
-        return
-      }
-
-      if (!syncSelection()) {
-        projectSelectedMembers()
-        feedback.refresh()
-      }
-    }
-
-    model.hierarchy.listeners.add(hierarchySelectionChanged)
-    releases.push(() =>
-      model.hierarchy.listeners.delete(hierarchySelectionChanged)
+    releases.push(
+      core.onUIPropertyChange('elementSelection', () => feedback.refresh())
     )
 
-    const syncSelection = () => {
-      const ids = selectionIds()
-      const previous = core.getUIProperty<string[]>(ViewKeys.selectedIds) ?? []
-
-      if (
-        ids.length === previous.length &&
-        ids.every((id, i) => id === previous[i])
-      ) {
-        return false
-      }
-
-      projectSelectedMembers()
-      core.setUIProperty(ViewKeys.selected, ids.length === 1 ? ids[0] : null)
-      core.setUIProperty(ViewKeys.selectedIds, ids)
-      feedback.refresh()
-
-      return true
-    }
-
-    core.registerDataChannelObserver({
-      name: 'model.selection',
-      channel: SharedDataChannelNames.SELECTION,
-      onBatch: syncSelection
-    })
-    const selectionReplay = subscribeToSelectElements(syncSelection)
-
-    releases.push(() => selectionReplay.unsubscribe())
     releases.push(
       core.onUIPropertyChange(ViewKeys.hovered, () => feedback.refresh(false))
     )
@@ -364,53 +270,15 @@ export async function startModel(
       core.setUIProperty(ViewKeys.hovered, next)
     }
 
-    model.listeners.add((ids, membership, fields) => {
-      if (membership) {
-        syncSelection()
-      }
-
-      const hovered =
-        core.getUIProperty<string | null>(ViewKeys.hovered) ?? null
-
-      hover(hovered)
-      const selected = new Set(
-        core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
-      )
-      const boundsIds = ids.filter(
-        (id) =>
-          !model.rows.has(id) ||
-          MemberBoundsFields.some((key) =>
-            fields
-              .get(id)
-              ?.has(key as keyof import('../domain/member.js').Member)
-          )
-      )
-
-      const affectsHover = (id: string) => {
-        if (!hovered) {
-          return false
-        }
-
-        let current: string | undefined = id
-
-        while (current) {
-          if (current === hovered) {
-            return true
-          }
-
-          current = core.getElementMetadata(current)?.parentId
-        }
-
-        return false
-      }
-
-      if (
-        (membership && hovered) ||
-        boundsIds.some((id) => selected.has(id) || affectsHover(id))
-      ) {
+    const retireHover = (_ids: readonly string[], structure: boolean) => {
+      if (structure) {
+        hover(core.getUIProperty<string | null>(ViewKeys.hovered) ?? null)
         feedback.refresh()
       }
-    })
+    }
+
+    model.hierarchy.listeners.add(retireHover)
+    releases.push(() => model.hierarchy.listeners.delete(retireHover))
 
     releases.push(
       observeDocumentCommits(core, () => {
@@ -443,20 +311,17 @@ export async function startModel(
         core.setUIProperty(ViewKeys.direction, 'perspective')
       }
 
-      const rows = ids
-        ? [
-            ...new Set(
-              ids.flatMap((id) => model.hierarchy.rows.get(id)?.members ?? [])
-            )
-          ]
-            .map((value) => model.rows.get(value))
-            .filter((row) => !!row)
-        : [...model.rows.values()]
+      const targets = ids
+        ? new Set(
+            ids.flatMap((id) => model.hierarchy.rows.get(id)?.members ?? [])
+          )
+        : model.hierarchy.members
+
       const { width, height } = size()
 
       camera = fitSpatialCameraBounds(
         { ...camera, near: 1e-8 },
-        bounds.measure(rows.map((row) => row.descriptor)),
+        model.readBounds(targets),
         width,
         height,
         { padding: 42, verticalFov: 40 }
@@ -477,7 +342,7 @@ export async function startModel(
         core.setUIProperty(ViewKeys.dirty, revision !== savedRevision)
       },
       () => {
-        core.setUIProperty(ViewKeys.tool, 'select')
+        core.setSystemProperty(ViewKeys.tool, 'select')
         select(null)
         hover(null)
         feedback.marquee(null)
@@ -489,7 +354,19 @@ export async function startModel(
 
     releases.push(commands.endEdit)
 
-    const gesture = modelingGesture(
+    const navigation = cameraNavigation(
+      core,
+      host,
+      () => camera,
+      (value) => {
+        camera = value
+        submitCamera()
+      }
+    )
+
+    releases.push(navigation.endNavigation)
+
+    const operation = modelingOperation(
       core,
       model,
       commands,
@@ -504,18 +381,90 @@ export async function startModel(
       (message) => core.setUIProperty(ViewKeys.status, message)
     )
 
-    cancelGesture = () => gesture.finishGesture()
-    const navigation = cameraNavigation(
-      core,
-      host,
-      () => camera,
-      (value) => {
-        camera = value
-        submitCamera()
-      }
-    )
+    const resolveMoveTarget = (point: { x: number; y: number }) => {
+      const picked = core.pickSpatialAtClientPoint(point)
+      const selected =
+        core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
 
-    releases.push(navigation.endNavigation)
+      if (
+        picked?.kind === 'spatial' &&
+        selected.includes(picked.hit.elementId ?? '')
+      ) {
+        return null
+      }
+
+      const rect = host.getBoundingClientRect()
+      const plane = feedback.moveAnchor({
+        x: point.x - rect.left,
+        y: point.y - rect.top
+      })
+      const id = core
+        .getUIProperty<string[]>(ViewKeys.selectedMembers)
+        ?.find(
+          (id) => model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
+        )
+
+      return plane && id ? { id, plane } : null
+    }
+
+    const selectArea = (value: Marquee, additive = false) => {
+      selectMany([
+        ...(additive ? selectionIds() : []),
+        ...feedback.intersect(value)
+      ])
+    }
+
+    const orbit = (dx: number, dy: number) => {
+      navigation.orbit(dx, dy)
+      core.setUIProperty(ViewKeys.direction, 'perspective')
+    }
+
+    const gesture = createGestureCommands(core)
+
+    canvasGesture(core, operation, {
+      tool: () => core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select',
+
+      rect: () => host.getBoundingClientRect(),
+
+      pick(point, alternateId) {
+        if (alternateId) {
+          const ray = core.getSpatialRayAtClientPoint(point)
+
+          if (
+            ray &&
+            core
+              .raycastSpatial(ray)
+              .some((hit) => hit.elementId === alternateId)
+          ) {
+            return alternateId
+          }
+        }
+
+        const hit = core.pickSpatialAtClientPoint(point)
+
+        return hit?.kind === 'spatial' ? (hit.hit.elementId ?? null) : null
+      },
+
+      moveTarget: resolveMoveTarget,
+      select,
+      selectArea,
+
+      marquee: (value) => feedback.marquee(value),
+
+      hover,
+      beginNavigation: navigation.beginNavigation,
+      endNavigation: navigation.endNavigation,
+      pan: navigation.pan,
+      orbit,
+
+      completeTool(tool) {
+        if (core.getUIProperty(ViewKeys.tool) === tool) {
+          core.setSystemProperty(ViewKeys.tool, 'select')
+        }
+      }
+    })
+
+    cancelGesture = () => gesture.finishGesture()
 
     const setTool = async (tool: ModelTool) => {
       navigation.endNavigation()
@@ -525,7 +474,7 @@ export async function startModel(
         throw new Error('Unknown modeling tool')
       }
 
-      core.setUIProperty(ViewKeys.tool, tool)
+      core.setSystemProperty(ViewKeys.tool, tool)
       hover(null)
       feedback.marquee(null)
     }
@@ -534,161 +483,22 @@ export async function startModel(
     const feature = core.defineFeature(MemberKeys.feature, undefined, {
       priority: 10,
       exclusive: true,
-      api: {
-        ...gesture,
-
-        resolveMoveTarget(point: { x: number; y: number }) {
-          const picked = core.pickSpatialAtClientPoint(point)
-          const selected =
-            core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
-
-          if (
-            picked?.kind === 'spatial' &&
-            selected.includes(picked.hit.elementId ?? '')
-          ) {
-            return null
-          }
-
-          const rect = host.getBoundingClientRect()
-          const plane = feedback.moveAnchor({
-            x: point.x - rect.left,
-            y: point.y - rect.top
-          })
-          const id = core
-            .getUIProperty<string[]>(ViewKeys.selectedMembers)
-            ?.find(
-              (id) =>
-                model.hierarchy.isVisible(id) && !model.hierarchy.isLocked(id)
-            )
-
-          return plane && id ? { id, plane } : null
-        },
-
-        setTool,
-
-        async place(point: { x: number; y: number }) {
-          const tool = creationTool(
-            core.getUIProperty<ModelTool>(ViewKeys.tool) ?? 'select'
-          )
-
-          if (!tool) {
-            return null
-          }
-
-          if (!gesture.hasCreationPoint()) {
-            if (!(await gesture.beginGesture(point, null))) {
-              core.setUIProperty(
-                ViewKeys.status,
-                'The ray does not meet the construction plane'
-              )
-
-              return null
-            }
-          }
-
-          await gesture.updateGesture(point, true)
-          const id = gesture.createdId()
-
-          if (!id) {
-            return null
-          }
-
-          await gesture.finishGesture(true)
-          await setTool('select')
-          core.setUIProperty(ViewKeys.status, 'Member created')
-
-          return id
-        },
-
-        async createComponent(request: ComponentRequest) {
-          const member = componentMember(request)
-
-          await setTool('select')
-          const ids = commands.add([member])
-
-          selectMany(ids)
-
-          return ids[0]
-        },
-
-        add(...args: Parameters<typeof commands.add>) {
-          const result = commands.add(...args)
-
-          return result
-        },
-
-        group() {
-          const id = hierarchyCommands.group(selectionIds())
-
-          selectMany([id])
-
-          return id
-        },
-
-        ungroup() {
-          const ids = hierarchyCommands.ungroup(selectionIds())
-
-          selectMany(ids)
-
-          return ids
-        },
-
-        duplicate() {
-          const ids = hierarchyCommands.duplicate(selectionIds())
-
-          selectMany(ids)
-
-          return ids
-        },
-
-        moveHierarchy(request: Parameters<typeof commands.moveHierarchy>[0]) {
-          return commands.moveHierarchy({
-            ...request,
-            elementIds: selectedRoots(model, request.elementIds)
-          })
-        },
-
-        metadata: commands.metadata,
-        editMany: commands.editMany,
-        beginEdit: commands.beginEdit,
-        endEdit: commands.endEdit,
-
-        edit(...args: Parameters<typeof commands.edit>) {
-          commands.edit(...args)
-        },
-
-        remove(...args: Parameters<typeof commands.remove>) {
-          commands.remove(...args)
-        },
-
+      api: createEditorCommands(core, model, {
+        commands,
+        hierarchyCommands,
+        gesture,
+        navigation,
+        documentStorage,
+        feedback,
+        selectionIds,
         select,
         selectMany,
         hover,
-
-        marquee: (value: Marquee | null) => feedback.marquee(value),
-
-        selectArea(value: Marquee, additive = false) {
-          selectMany([
-            ...(additive ? selectionIds() : []),
-            ...feedback.intersect(value)
-          ])
-        },
-
+        resolveMoveTarget,
+        setTool,
+        selectArea,
         fit,
-
-        async undo() {
-          await gesture.finishGesture()
-          commands.endEdit()
-          await undoWithRenderPolicy({ mode: 'atomic' })
-        },
-
-        async redo() {
-          await gesture.finishGesture()
-          commands.endEdit()
-          await redoWithRenderPolicy({ mode: 'atomic' })
-        },
-
-        save: () => documentStorage.save(),
+        orbit,
 
         async reopen() {
           await gesture.finishGesture()
@@ -718,10 +528,6 @@ export async function startModel(
           autosave()
         },
 
-        beginNavigation: navigation.beginNavigation,
-        endNavigation: navigation.endNavigation,
-        pan: navigation.pan,
-
         view(direction: CameraView) {
           navigation.endNavigation()
           const axes = CameraViews
@@ -738,15 +544,8 @@ export async function startModel(
           })
           submitCamera()
           core.setUIProperty(ViewKeys.direction, direction)
-        },
-
-        orbit(dx: number, dy: number) {
-          navigation.orbit(dx, dy)
-          core.setUIProperty(ViewKeys.direction, 'perspective')
-        },
-
-        zoom: navigation.zoom
-      }
+        }
+      })
     })
 
     // Core reset retires registered Features; composition is sealed after start.
@@ -762,7 +561,7 @@ export async function startModel(
       resolution: 2
     })
     await starting
-    model.refresh()
+    model.hierarchy.reset()
     core.setUIProperty(ViewKeys.ready, true)
     core.setUIProperty(ViewKeys.status, 'Ready - dimensions in metres')
     if (initialDocument !== undefined) {
@@ -793,8 +592,8 @@ export async function startModel(
     return {
       core,
       model,
-      ui,
       actions: feature.api,
+      apis: createViewAPIs(core),
       dispose,
 
       getCamera: () => camera,

@@ -1,49 +1,36 @@
 import { it, expect } from 'vitest'
-import type { Core } from '@asyra/core'
-import { ModelProjection } from '../model.js'
-import { defaultMember, MemberKeys, type Member } from '../../domain/member.js'
+import { SCENE_TREE_ACTIONS } from '@asyra/utils'
+import { memberFixture } from '../../render-layers/__tests__/member-fixture.js'
 
 it('maintains the canonical triangle total across geometry, pose, removal and replacement', () => {
-  const projection = new ModelProjection({
-    getCurrentWorkspaceId: () => 'workspace',
+  const { model, add, update, members, dispose } = memberFixture()
 
-    getElementChildren: () => ({ elementIds: ['b'] }),
-
-    getElementMetadata: () => ({
-      childCount: 1,
-      type: MemberKeys.component,
-      name: 'Member'
-    })
-  } as unknown as Core)
-  const members = new Map<string, Member>([['a', defaultMember]])
-
-  projection.read = (id) => members.get(id)
-  projection.refresh(['a'])
-  expect(projection.triangleCount).toBe(12)
-  members.set('a', { ...defaultMember, position: [4, 5, 6] })
-  projection.refresh(['a'])
-  expect(projection.triangleCount).toBe(12)
-  members.set('a', {
-    ...defaultMember,
-    geometry: {
-      kind: 'round',
-      radius: 2,
-      topRadius: 1,
-      height: 3,
-      tolerance: 0.01
-    }
+  add('a')
+  expect(model.triangleCount).toBe(12)
+  update('a', 'position', [4, 5, 6])
+  expect(model.triangleCount).toBe(12)
+  update('a', 'geometry', {
+    kind: 'round',
+    radius: 2,
+    topRadius: 1,
+    height: 3,
+    tolerance: 0.01
   })
-  projection.refresh(['a'])
-  expect(projection.triangleCount).toBe(
-    (projection.rows.get('a')?.shape.indices.length ?? NaN) / 3
+  expect(model.triangleCount).toBe(
+    (model.rows.get('a')?.shape.indices.length ?? NaN) / 3
   )
   members.delete('a')
-  members.set('b', defaultMember)
-  projection.refresh()
-  expect(projection.triangleCount).toBe(12)
-  members.clear()
-  projection.refresh(['b'])
-  expect(projection.triangleCount).toBe(0)
-  projection.dispose()
-  expect(projection.triangleCount).toBe(0)
+  model.hierarchy.apply([
+    { action: SCENE_TREE_ACTIONS.REMOVE_ELEMENT, data: { id: 'a' } }
+  ] as never)
+  expect(model.triangleCount).toBe(0)
+  add('b')
+  expect(model.triangleCount).toBe(12)
+  model.reset()
+  expect(model.rows.get('b')).toBeUndefined()
+  expect(model.triangleCount).toBe(0)
+  add('c')
+  expect(model.triangleCount).toBe(12)
+  dispose()
+  expect(model.triangleCount).toBe(0)
 })

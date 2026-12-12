@@ -61,14 +61,12 @@ for (const kind of ['member', 'spatial'] as const) {
     expect(result.moveCalls).toEqual([
       expect.objectContaining({
         id: result.id,
-        key: kind === 'member' ? 'position' : 'descriptor',
+        key: 'position',
         argumentCount: 4
       })
     ])
-    if (kind === 'member') {
-      expect(result.moveCalls[0].before).toEqual(result.initial)
-      expect(result.moveCalls[0].after).toEqual(result.expected)
-    }
+    expect(result.moveCalls[0].before).toEqual(result.initial)
+    expect(result.moveCalls[0].after).toEqual(result.expected)
 
     expect.soft(result.moved).toEqual(result.expected)
     expect.soft(result.undone).toEqual(result.initial)

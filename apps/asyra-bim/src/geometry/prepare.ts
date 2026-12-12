@@ -8,7 +8,7 @@ import { renderScale } from './scale.js'
 import { profileLoft } from './profile-loft.js'
 import { notchedPrism } from './notched-prism.js'
 import { annularMember } from './ring.js'
-import { readSpatialDescriptor } from '@asyra/preset/spatial-contract'
+import { readSpatialShape } from '@asyra/preset/spatial-contract'
 import { ellipticLoft } from './loft.js'
 import {
   taperedPrism,
@@ -24,8 +24,10 @@ export const ModelLimits = Object.freeze({
   documentCharacters: 20000000
 })
 
-export interface PreparedMember {
-  readonly member: Member
+export interface PreparedMember<
+  T extends Pick<Member, 'geometry' | 'scale'> = Member
+> {
+  readonly member: T
   readonly geometryKey: string
   readonly shape: SolidMesh
 }
@@ -61,7 +63,10 @@ export class GeometryPreparation {
     this.bytes = 0
   }
 
-  prepare(member: Member, previous?: PreparedMember): PreparedMember {
+  prepare<T extends Pick<Member, 'geometry' | 'scale'>>(
+    member: T,
+    previous?: PreparedMember<Pick<Member, 'geometry' | 'scale'>>
+  ): PreparedMember<T> {
     if (this.disposed) {
       throw new Error('Geometry preparation is disposed')
     }
@@ -160,28 +165,14 @@ export class GeometryPreparation {
       this.reflections++
     }
 
-    // Admission happens before a command can mutate canonical data.
-    const descriptor = readSpatialDescriptor({
-      kind: 'mesh',
-      shape,
-      position: member.position,
-      rotation: member.rotation,
-      scale: renderScale(member.scale),
-      color: parseInt(member.fill.color.slice(1), 16),
-      opacity: member.fill.opacity,
-      wireframe: false,
-      selectable: true
-    })
+    // Geometry admission is independent of presentation pose and material.
+    const admittedShape = readSpatialShape(shape)
 
-    if (
-      descriptor.kind !== 'mesh' ||
-      descriptor.shape.kind !== 'triangles' ||
-      !descriptor.shape.normals
-    ) {
+    if (admittedShape.kind !== 'triangles' || !admittedShape.normals) {
       throw new Error('Expected an admitted solid with normals')
     }
 
-    const admitted = descriptor.shape as SolidMesh
+    const admitted = admittedShape as SolidMesh
     const bytes =
       (admitted.positions.length +
         admitted.normals.length +

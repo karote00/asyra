@@ -124,7 +124,7 @@ export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
     const radius = distance * 0.05
 
     const project = (offset: number[]) =>
-      runtime.core.projectSpatialPoint(
+      runtime.apis.projectSpatialPoint(
         camera.target.map((value, i) => value + radius * offset[i]) as [
           number,
           number,
@@ -233,11 +233,11 @@ export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
   }
 
   releases.push(
-    runtime.core.onUIPropertyChange(ViewKeys.camera, () => {
+    runtime.apis.onUIPropertyChange(ViewKeys.camera, () => {
       dirty = true
     })
   )
-  releases.push(runtime.core.subscribeToFrameComplete(update))
+  releases.push(runtime.apis.subscribeToFrameComplete(update))
   const resize = new ResizeObserver(() => {
     dirty = true
     update()
@@ -351,7 +351,7 @@ export function bindViewCube(host: HTMLElement, runtime: ModelRuntime) {
   ] as const
 
   releases.push(
-    runtime.core.registerInputKeyCombinations({
+    runtime.apis.registerInputKeyCombinations({
       'model.view-cube.keys': [
         {
           type: InputType.KEYBOARD,

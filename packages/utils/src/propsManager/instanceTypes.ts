@@ -44,6 +44,8 @@ export interface IProperty<
   load(data: Partial<PropertyComponentRawData>): void
   save(): PropertyComponentRawData
   getValue(): Record<string, DataTypes>
+  /** Project an accepted field value without reading the complete property. */
+  projectValueChange?(key: string, value: DataTypes): DataTypes | undefined
 }
 
 export interface Position extends IProperty {}

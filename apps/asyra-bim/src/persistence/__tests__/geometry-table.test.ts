@@ -16,7 +16,7 @@ import {
   toRuntimeMemberProperties,
   toStoredMemberProperties
 } from '../member-properties.js'
-import type { ModelProjection } from '../../derived-state/model.js'
+import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 
 const source = () => {
   const { name, ...data } = defaultMember
@@ -57,7 +57,7 @@ const source = () => {
 }
 
 const model = () =>
-  ({ preparation: new GeometryPreparation() }) as ModelProjection
+  ({ preparation: new GeometryPreparation() }) as MemberGeometry
 
 it('separates every runtime field owner while preserving the stored graph and identities', () => {
   const encoded = serializeStoredDocument(source())

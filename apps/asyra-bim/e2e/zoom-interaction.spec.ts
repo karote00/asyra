@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Page } from './render-test.js'
 import { createColumn } from './member-input.js'
 
 async function inspectSurface(page: Page, scale = 0.001) {
@@ -59,7 +59,7 @@ async function hitAt(page: Page, point: { x: number; y: number }) {
     return {
       point: hit.point,
       camera: r.getCamera(),
-      reads: r.model.reads,
+      renderUpdates: window.renderCounters.elementUpdates,
       builds: r.model.preparation.builds,
       revision: r.getRevision()
     }
@@ -95,7 +95,7 @@ for (const scale of [1, 0.1, 0.001]) {
         return {
           x: p.x + box.x,
           y: p.y + box.y,
-          reads: r.model.reads,
+          renderUpdates: window.renderCounters.elementUpdates,
           builds: r.model.preparation.builds,
           revision: r.getRevision()
         }
@@ -103,7 +103,7 @@ for (const scale of [1, 0.1, 0.001]) {
 
       expect(after.x).toBeCloseTo(start.x + dx, 1)
       expect(after.y).toBeCloseTo(start.y + dy, 1)
-      expect(after.reads).toBe(before.reads)
+      expect(after.renderUpdates).toBe(before.renderUpdates)
       expect(after.builds).toBe(before.builds)
       expect(after.revision).toBe(before.revision)
     }
@@ -178,14 +178,14 @@ test('zoom-aware orbit uses visible depth without moving the initial view', asyn
 
     return {
       error: Math.hypot(...c.target.map((v, i) => v - pivot[i])),
-      reads: r.model.reads,
+      renderUpdates: window.renderCounters.elementUpdates,
       builds: r.model.preparation.builds,
       revision: r.getRevision()
     }
   }, pivot.point)
 
   expect(after.error).toBeLessThan(1e-5)
-  expect(after.reads).toBe(before.reads)
+  expect(after.renderUpdates).toBe(before.renderUpdates)
   expect(after.builds).toBe(before.builds)
   expect(after.revision).toBe(before.revision)
 })

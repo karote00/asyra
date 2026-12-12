@@ -1,6 +1,6 @@
 import { trackRenderWork } from './render-work.js'
 import { createColumn } from './member-input.js'
-import { test, expect as baseExpect } from '@playwright/test'
+import { test, expect as baseExpect } from './render-test.js'
 import { MemberKeys } from '../src/domain/member'
 
 const expect = baseExpect.configure({ timeout: 0 })
@@ -79,7 +79,7 @@ test('declared model capacity preserves automatic storage and reopening', async 
     r.actions.select(null)
     await render(() => r.actions.fit())
     const before = {
-      reads: r.model.reads,
+      renderUpdates: window.renderCounters.elementUpdates,
       builds: r.model.preparation.builds,
       revision: r.getRevision()
     }
@@ -94,7 +94,8 @@ test('declared model capacity preserves automatic storage and reopening', async 
       frames,
       draws: window.modelRenderWork.draws - graphics.draws,
       uploads: window.modelRenderWork.uploads - graphics.uploads,
-      reads: r.model.reads - before.reads,
+      renderUpdates:
+        window.renderCounters.elementUpdates - before.renderUpdates,
       builds: r.model.preparation.builds - before.builds,
       revisions: r.getRevision() - before.revision,
       viewport: [innerWidth, innerHeight],
@@ -110,7 +111,7 @@ test('declared model capacity preserves automatic storage and reopening', async 
   })
   expect(navigation.draws).toBeLessThan(1200)
   expect(navigation.uploads).toBe(0)
-  expect(navigation.reads).toBe(0)
+  expect(navigation.renderUpdates).toBe(0)
   expect(navigation.builds).toBe(0)
   expect(navigation.revisions).toBe(0)
   expect(navigation.frames).toHaveLength(12)

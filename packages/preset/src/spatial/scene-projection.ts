@@ -1,3 +1,4 @@
+import { PresetProfiles } from '../constants.js'
 import type { Core } from '@asyra/core'
 import { acquireFrameworkEvents } from '../defaults/installation.js'
 import { createPrivatePrerequisiteManager } from '../defaults/private-manager.js'
@@ -30,6 +31,7 @@ export function registerSpatialSceneProjection(core: Core): () => void {
   }
 
   const context = {
+    profile: PresetProfiles['3D'],
     core,
     dependencies: core.getPresetDependencies(),
     privatePrerequisites: createPrivatePrerequisiteManager((_key, cleanup) =>

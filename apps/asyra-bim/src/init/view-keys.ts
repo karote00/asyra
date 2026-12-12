@@ -1,6 +1,7 @@
+import { SelectionChannels, PresetSystemPropertyKeys } from '@asyra/preset'
 export const ViewKeys = Object.freeze({
   ready: 'model.ready',
-  tool: 'model.active-tool',
+  tool: PresetSystemPropertyKeys.PRIMARY_TOOL,
   camera: 'model.camera',
   selected: 'model.selected',
   selectedIds: 'model.selected-ids',
@@ -11,11 +12,12 @@ export const ViewKeys = Object.freeze({
   saved: 'model.saved',
   saveError: 'model.save-error',
   direction: 'model.view-direction',
-  selection: 'model-members',
-  tree: 'model.tree',
-  memberCount: 'model.member-count',
+  selection: SelectionChannels.ELEMENT,
+  tree: 'elementDataMap',
+  treeIds: 'flattenedElementIds',
   inspectorLayout: 'model.inspector-layout',
   inspectorLocked: 'model.inspector-locked',
   inspectorFill: 'model.inspector-fill',
-  inspectorFields: 'model.inspector-fields'
+  inspectorGeometry: 'model.inspector-geometry',
+  inspectorExtents: 'model.inspector-extents'
 })

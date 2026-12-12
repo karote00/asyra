@@ -1,4 +1,4 @@
-import { test, expect as baseExpect } from '@playwright/test'
+import { test, expect as baseExpect } from './render-test.js'
 import { trackRenderWork } from './render-work.js'
 
 const expect = baseExpect.configure({ timeout: 0 })
@@ -39,7 +39,7 @@ for (const demo of ['taipei', 'bridge']) {
       const before = {
         ...window.modelRenderWork,
         builds: r.model.preparation.builds,
-        reads: r.model.reads,
+        renderUpdates: window.renderCounters.elementUpdates,
         revision: r.getRevision()
       }
       const frames = []
@@ -57,7 +57,8 @@ for (const demo of ['taipei', 'bridge']) {
         drawsPerFrame: (window.modelRenderWork.draws - before.draws) / 24,
         uploads: window.modelRenderWork.uploads - before.uploads,
         builds: r.model.preparation.builds - before.builds,
-        reads: r.model.reads - before.reads,
+        renderUpdates:
+          window.renderCounters.elementUpdates - before.renderUpdates,
         revisions: r.getRevision() - before.revision,
         viewport: [innerWidth, innerHeight],
         dpr: devicePixelRatio,
@@ -71,7 +72,7 @@ for (const demo of ['taipei', 'bridge']) {
     })
     expect(result.uploads).toBe(0)
     expect(result.builds).toBe(0)
-    expect(result.reads).toBe(0)
+    expect(result.renderUpdates).toBe(0)
     expect(result.revisions).toBe(0)
     expect(result.drawsPerFrame).toBeLessThan(demo === 'taipei' ? 650 : 2000)
     if (process.env.MODEL_HARDWARE_RENDER === '1') {

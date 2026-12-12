@@ -4,6 +4,29 @@ import { expect, test } from '@playwright/test'
 
 test.describe.configure({ timeout: 0 })
 
+test('native batch command lifetime follows mesh identity and instance count', async ({
+  page
+}) => {
+  await page.goto('/')
+  await expect(page.locator('#status')).toContainText('Ready')
+  const result = await page.evaluate(
+    async (path) => {
+      const { probeBatchHostLifetime } = await import(/* @vite-ignore */ path)
+
+      return probeBatchHostLifetime()
+    },
+    '/@fs/' +
+      resolve(
+        '../../packages/preset/src/__tests__/fixtures/renderer-handoff-probe.ts'
+      )
+  )
+
+  expect(result.position).toBe(result.initial)
+  expect(result.count).toBe(result.initial + 1)
+  expect(result.replacement).toBe(result.count + 1)
+  expect(result.static).toBe(false)
+})
+
 test('native batch uploads only the changed matrix and none during camera motion', async ({
   page
 }, info) => {
@@ -47,6 +70,9 @@ test('native batch uploads only the changed matrix and none during camera motion
     JSON.stringify({ ...result, image: undefined }, null, 2)
   )
   expect(result.members).toBe(128)
+  expect(result.changedPixels).toBeGreaterThan(0)
+  expect(result.editBundles).toBe(0)
+  expect(result.replayBundles).toBe(0)
   expect(result.batches).toBe(1)
   expect(result.cameraMatrixUploadBytes).toBe(0)
   expect(result.editMatrixTransfers).toHaveLength(1)
@@ -278,8 +304,8 @@ for (const view of ['taipei', 'bridge', 'underside'] as const) {
       expect(work.pipelines).toBe(0)
     }
 
-    expect(result.editDraws).toBeLessThan(baselineDraws / 2)
-    expect(result.replayDraws).toBeLessThan(baselineDraws / 2)
+    expect(result.editBundles).toBeLessThan(baselineDraws / 2)
+    expect(result.replayBundles).toBeLessThan(baselineDraws / 2)
     expect(result.sourceUnchanged).toBe(true)
     expect(result.errors).toEqual([])
     expect(result.cameraUploadChanges).toBe(0)

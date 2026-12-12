@@ -1,5 +1,5 @@
 import { createColumn } from './member-input.js'
-import { test, expect } from '@playwright/test'
+import { test, expect } from './render-test.js'
 
 /** Exercise applied state, not a second mock implementation of the observer route. */
 test('projection follows creation, deletion and history replay', async ({
@@ -19,7 +19,9 @@ test('projection follows creation, deletion and history replay', async ({
 
     const state = () => ({
       canonical: !!r.core.getElementData(id),
-      row: r.model.rows.has(id),
+      row: !!r.model.rows.get(id),
+      triangles: r.model.triangleCount,
+      expected: (r.model.rows.get(id)?.shape.indices.length ?? 0) / 3,
       hierarchy: r.model.hierarchy.rows.has(id)
     })
 
@@ -58,6 +60,17 @@ test('projection follows creation, deletion and history replay', async ({
     }
   })
 
+  for (const state of [
+    result.created,
+    result.undone,
+    result.redone,
+    result.removed,
+    result.restored,
+    result.reopened
+  ]) {
+    expect(state.triangles, JSON.stringify(state)).toBe(state.expected)
+  }
+
   expect(result, JSON.stringify(result)).toMatchObject({
     created: { canonical: true, row: true, hierarchy: true },
     undone: { canonical: false, row: false, hierarchy: false },
@@ -80,7 +93,7 @@ test('registered camera state drives presentation without model or storage work'
     const row = [...r.model.rows.values()][0]
     const point = row.member.position
     const projectedBefore = r.core.projectSpatialPoint(point).point
-    const reads = r.model.reads
+    const renderUpdates = window.renderCounters.elementUpdates
     const revision = r.getRevision()
     const next = {
       ...before,
@@ -96,14 +109,14 @@ test('registered camera state drives presentation without model or storage work'
       projectedAfter: r.core.projectSpatialPoint(point).point,
       actual: r.getCamera(),
       next,
-      reads: r.model.reads - reads,
+      renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
       revision: r.getRevision() - revision
     }
   })
 
   expect(result.actual).toEqual(result.next)
   expect(result.projectedBefore).not.toEqual(result.projectedAfter)
-  expect(result.reads).toBe(0)
+  expect(result.renderUpdates).toBe(0)
   expect(result.revision).toBe(0)
 })
 

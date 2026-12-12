@@ -1,374 +1,278 @@
 import type { Core } from '@asyra/core'
-import type { Member } from '../domain/member.js'
+import { MIXED_STRING, SCENE_TREE_ACTIONS } from '@asyra/utils'
+import { type Member } from '../domain/member.js'
+import { rotationDegrees } from '../domain/rotation.js'
 import { isIdentityScale } from '../geometry/scale.js'
 import { ViewKeys } from '../init/view-keys.js'
-import type { HierarchyRow } from './hierarchy.js'
-import type { ModelProjection } from './model.js'
+import type { MemberGeometry } from '../render-layers/member-geometry.js'
 
-export type TreeViewRow = HierarchyRow & { title: string }
-export interface TreeView extends Record<string, unknown> {
-  changed: readonly { id: string; row: TreeViewRow | null }[]
-  structure: boolean
-  rows: ReadonlyMap<string, TreeViewRow>
-  roots: readonly string[]
-}
 export interface InspectorValue extends Record<string, unknown> {
   value: string
   mixed: boolean
 }
-interface Field {
-  dependencies: ReadonlySet<keyof Member>
-  read: (member: Member) => string
-  values: Map<string, string>
-  counts: Map<string, number>
+export interface GeometryField {
+  path: string[]
+  label: string
+  unit: string
 }
+export interface InspectorLayout extends Record<string, unknown> {
+  ids: string[]
+  dimensions: 'geometry' | 'extent' | 'none'
+  geometryFields: GeometryField[]
+}
+export interface ElementView {
+  id: string
+  name: string
+  type: string
+  parentId?: string
+  children?: string[]
+  lock?: boolean
+  visible?: boolean
+}
+export type ElementViewMap = Record<string, ElementView>
 
-/** One runtime's derived UI values; canonical writes remain Feature-owned. */
-export class ModelUIProjection {
-  private readonly selected = new Map<string, Member>()
+export const inspectorFieldKey = (name: string) => `model.inspector.${name}`
 
-  private readonly locked = new Set<string>()
+type ComputeContext = Parameters<
+  NonNullable<Parameters<Core['defineUIProperty']>[1]['compute']>
+>[0]
+const action = SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA
 
-  private readonly rows = new Map<string, TreeViewRow>()
+/** Product definitions only. Preset/UI Context own dispatch and subscriptions. */
+export function registerModelUI(core: Core, model: MemberGeometry) {
+  const members = (context: ComputeContext) =>
+    context.elements as unknown as (Member & { id: string })[]
 
-  private readonly fields = new Map<string, Field>()
+  const first = (context: ComputeContext) => members(context)[0]
 
-  private readonly releases: (() => void)[] = []
+  const aggregate = (
+    context: ComputeContext,
+    read: (member: Member) => number | string
+  ): number | string => {
+    let value: number | string | undefined
 
-  constructor(
-    private readonly core: Core,
-    private readonly model: ModelProjection
-  ) {
-    core.defineUIProperty(ViewKeys.tree, {
-      defaultValue: { changed: [], structure: true, rows: this.rows, roots: [] }
+    for (const member of members(context)) {
+      const next = read(member)
+
+      if (value === undefined) {
+        value = next
+      } else if (next !== value) {
+        return MIXED_STRING
+      }
+    }
+
+    return value ?? ''
+  }
+
+  const defineField = (
+    name: string,
+    key: keyof Member,
+    read: (member: Member) => string | number
+  ) =>
+    core.defineUIProperty<string | number>(inspectorFieldKey(name), {
+      defaultValue: '',
+      aggregate: true,
+      triggers: { action, key, onSelectionChange: true },
+
+      compute: (context) => aggregate(context, read)
     })
-    core.defineUIProperty(ViewKeys.memberCount, {
-      defaultValue: model.rows.size
-    })
-    core.defineUIProperty(ViewKeys.inspectorLayout, {
-      defaultValue: { ids: [], kind: '' }
-    })
-    core.defineUIProperty(ViewKeys.inspectorLocked, { defaultValue: false })
-    core.defineUIProperty(ViewKeys.inspectorFill, { defaultValue: null })
-    core.defineUIProperty(ViewKeys.inspectorFields, { defaultValue: {} })
-    model.listeners.add(this.changed)
-    model.hierarchy.listeners.add(this.hierarchyChanged)
-    this.releases.push(
-      core.onUIPropertyChange<string[]>(ViewKeys.selectedMembers, (ids) =>
-        this.select(ids)
-      )
+
+  core.defineUIProperty(ViewKeys.selectedIds, {
+    defaultValue: [] as string[],
+    aggregate: true,
+    triggers: {
+      action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
+      onSelectionChange: true
+    },
+
+    compute: ({ selectedIds }) => [...selectedIds]
+  })
+  core.defineUIProperty<string | null>(ViewKeys.selected, {
+    defaultValue: null,
+    aggregate: true,
+    triggers: {
+      action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
+      onSelectionChange: true
+    },
+
+    compute: ({ selectedIds }) =>
+      selectedIds.size === 1 ? [...selectedIds][0] : null
+  })
+  core.defineUIProperty(ViewKeys.selectedMembers, {
+    defaultValue: [] as string[],
+    aggregate: true,
+    triggers: {
+      action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
+      onSelectionChange: true
+    },
+
+    compute: ({ elements }) => elements.map(({ id }) => id)
+  })
+  core.defineUIProperty<InspectorLayout>(ViewKeys.inspectorLayout, {
+    defaultValue: { ids: [], dimensions: 'none', geometryFields: [] },
+    aggregate: true,
+    triggers: {
+      action,
+      keys: ['geometry', 'scale', 'role'],
+      onSelectionChange: true
+    },
+
+    compute: (context) => {
+      const ids = core.getUIProperty<string[]>(ViewKeys.selectedMembers) ?? []
+      const member = first(context)
+      const geometryFields: GeometryField[] = []
+      let dimensions: InspectorLayout['dimensions'] = 'none'
+
+      if (member) {
+        if (
+          !isIdentityScale(member.scale) ||
+          member.geometry.kind === 'affine-solid'
+        ) {
+          dimensions = 'extent'
+        } else if (ids.length === 1) {
+          dimensions = 'geometry'
+
+          const visit = (value: unknown, path: string[], label: string) => {
+            if (typeof value === 'number') {
+              geometryFields.push({
+                path,
+                label,
+                unit: ['profile', 'cornerRatio'].includes(path[0]) ? '' : 'm'
+              })
+            } else if (value && typeof value === 'object') {
+              for (const [part, child] of Object.entries(value)) {
+                visit(
+                  child,
+                  [...path, part],
+                  `${label} ${Array.isArray(value) ? Number(part) + 1 : part}`
+                )
+              }
+            }
+          }
+
+          for (const [key, value] of Object.entries(member.geometry)) {
+            if (key === 'kind') {
+              continue
+            }
+
+            const label =
+              member.role === 'beam' && key === 'height'
+                ? 'Length'
+                : key
+                    .replace(/([A-Z])/g, ' $1')
+                    .replace(/^./, (c) => c.toUpperCase())
+
+            visit(value, [key], label)
+          }
+        }
+      }
+
+      return { ids, dimensions, geometryFields }
+    }
+  })
+  core.defineUIProperty(ViewKeys.inspectorLocked, {
+    defaultValue: false,
+    aggregate: true,
+    triggers: {
+      action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
+      onSelectionChange: true
+    },
+
+    compute: ({ elements }) => {
+      const rows = core.getUIProperty<ElementViewMap>(ViewKeys.tree)
+
+      return elements.some(({ id }) => {
+        let row = rows?.[id]
+
+        while (row) {
+          if (row.lock) {
+            return true
+          }
+
+          row = row.parentId ? rows?.[row.parentId] : undefined
+        }
+
+        return false
+      })
+    }
+  })
+  core.defineUIProperty<Record<string, unknown> | null>(
+    ViewKeys.inspectorFill,
+    {
+      defaultValue: null,
+      aggregate: true,
+      triggers: { action, key: 'fill', onSelectionChange: true },
+
+      compute: (context) => first(context)?.fill ?? null
+    }
+  )
+  core.defineUIProperty<Record<string, unknown> | null>(
+    ViewKeys.inspectorGeometry,
+    {
+      defaultValue: null,
+      aggregate: true,
+      triggers: { action, key: 'geometry', onSelectionChange: true },
+
+      compute: (context) =>
+        (first(context)?.geometry as unknown as Record<string, unknown>) ?? null
+    }
+  )
+  core.defineUIProperty<Record<string, number | string>>(
+    ViewKeys.inspectorExtents,
+    {
+      defaultValue: {},
+      aggregate: true,
+      triggers: {
+        action,
+        keys: ['geometry', 'scale'],
+        onSelectionChange: true
+      },
+
+      compute: (context) => {
+        const member = first(context)
+
+        if (
+          !member ||
+          (isIdentityScale(member.scale) &&
+            member.geometry.kind !== 'affine-solid')
+        ) {
+          return {}
+        }
+
+        const extents: Record<string, number | string> = {}
+
+        for (const member of members(context)) {
+          const size = model.readObjectExtents(member.id, member)
+
+          size.forEach((value, axis) => {
+            extents[axis] =
+              extents[axis] === undefined || extents[axis] === value
+                ? value
+                : MIXED_STRING
+          })
+          if (Object.values(extents).every((value) => value === MIXED_STRING)) {
+            break
+          }
+        }
+
+        return extents
+      }
+    }
+  )
+  for (let axis = 0; axis < 3; axis++) {
+    defineField(
+      `position-${axis}`,
+      'position',
+      (member) => member.position[axis]
+    )
+    defineField(
+      `rotation-${axis}`,
+      'rotation',
+      (member) => rotationDegrees(member.rotation)[axis]
     )
   }
 
-  get first(): Member | undefined {
-    return this.selected.values().next().value
-  }
-
-  private publishLayout() {
-    const member = this.first
-
-    this.core.setUIProperty(ViewKeys.inspectorLayout, {
-      ids: [...this.selected.keys()],
-      kind: member
-        ? `${member.role}:${member.geometry.kind}:${isIdentityScale(member.scale) && member.geometry.kind !== 'affine-solid'}`
-        : ''
-    })
-  }
-
-  private publishFill() {
-    this.core.setUIProperty(ViewKeys.inspectorFill, this.first?.fill ?? null)
-  }
-
-  private select(ids: readonly string[]) {
-    this.selected.clear()
-    this.locked.clear()
-    for (const id of ids) {
-      const member = this.model.rows.get(id)?.member
-
-      if (member) {
-        this.selected.set(id, member)
-        if (this.model.hierarchy.isLocked(id)) {
-          this.locked.add(id)
-        }
-      }
-    }
-
-    for (const field of this.fields.values()) {
-      field.values.clear()
-      field.counts.clear()
-      for (const [id, member] of this.selected) {
-        this.updateValue(field, id, member)
-      }
-    }
-
-    this.publishFields(this.fields.keys())
-
-    this.core.setUIProperty(ViewKeys.inspectorLocked, this.locked.size > 0)
-    this.publishFill()
-    this.publishLayout()
-  }
-
-  private updateValue(field: Field, id: string, member?: Member) {
-    const previous = field.values.get(id)
-    const next = member ? field.read(member) : undefined
-
-    if (previous === next) {
-      return
-    }
-
-    if (previous !== undefined) {
-      const remaining = (field.counts.get(previous) ?? 0) - 1
-
-      if (remaining) {
-        field.counts.set(previous, remaining)
-      } else {
-        field.counts.delete(previous)
-      }
-    }
-
-    if (next === undefined) {
-      field.values.delete(id)
-    } else {
-      field.values.set(id, next)
-      field.counts.set(next, (field.counts.get(next) ?? 0) + 1)
-    }
-  }
-
-  private publishFields(keys: Iterable<string>) {
-    const previous =
-      this.core.getUIProperty<Record<string, InspectorValue>>(
-        ViewKeys.inspectorFields
-      ) ?? {}
-    let next = previous
-
-    for (const key of keys) {
-      const field = this.fields.get(key)
-
-      if (!field) {
-        continue
-      }
-
-      const value =
-        field.counts.size === 1 ? (field.counts.keys().next().value ?? '') : ''
-      const mixed = field.counts.size > 1
-
-      if (previous[key]?.value === value && previous[key]?.mixed === mixed) {
-        continue
-      }
-
-      if (next === previous) {
-        next = { ...previous }
-      }
-
-      next[key] = { value, mixed }
-    }
-
-    if (next !== previous) {
-      this.core.setUIProperty(ViewKeys.inspectorFields, next)
-    }
-  }
-
-  observeField(
-    name: string,
-    dependencies: ReadonlySet<keyof Member>,
-    read: (member: Member) => string,
-    receive: (value: InspectorValue) => void
-  ) {
-    const key = name
-    const field: Field = {
-      dependencies,
-      read,
-      values: new Map(),
-      counts: new Map()
-    }
-
-    for (const [id, member] of this.selected) {
-      this.updateValue(field, id, member)
-    }
-
-    if (this.fields.has(key)) {
-      throw new Error(`Inspector field already observed: ${key}`)
-    }
-
-    this.fields.set(key, field)
-    this.publishFields([key])
-    let previous: InspectorValue | undefined
-    const release = this.core.onUIPropertyChange<
-      Record<string, InspectorValue>
-    >(ViewKeys.inspectorFields, (values) => {
-      const value = values[key]
-
-      if (value && value !== previous) {
-        previous = value
-        receive(value)
-      }
-    })
-
-    return () => {
-      release()
-      this.fields.delete(key)
-      const values = {
-        ...this.core.getUIProperty<Record<string, InspectorValue>>(
-          ViewKeys.inspectorFields
-        )
-      }
-
-      Reflect.deleteProperty(values, key)
-      this.core.setUIProperty(ViewKeys.inspectorFields, values)
-    }
-  }
-
-  private changed = (
-    ids: readonly string[],
-    membership: boolean,
-    changes: ReadonlyMap<string, ReadonlySet<keyof Member>>
-  ) => {
-    let layout = false,
-      fill = false
-    const dirty = new Set<string>()
-    const treeIds: string[] = []
-    const first = this.selected.keys().next().value
-
-    for (const id of ids) {
-      const changed = changes.get(id)
-
-      if (membership || changed?.has('role') || changed?.has('geometry')) {
-        treeIds.push(id)
-      }
-
-      if (!this.selected.has(id)) {
-        continue
-      }
-
-      const member = this.model.rows.get(id)?.member
-
-      if (member) {
-        this.selected.set(id, member)
-      } else {
-        this.selected.delete(id)
-        this.locked.delete(id)
-        layout = true
-      }
-
-      for (const [key, field] of this.fields) {
-        if (
-          !member ||
-          !changed ||
-          [...field.dependencies].some((key) => changed.has(key))
-        ) {
-          this.updateValue(field, id, member)
-          dirty.add(key)
-        }
-      }
-
-      if (id === first) {
-        layout ||=
-          !member ||
-          (!!changed &&
-            (changed.has('role') ||
-              changed.has('geometry') ||
-              changed.has('scale')))
-        fill ||= !member || !!changed?.has('fill')
-      }
-    }
-
-    this.publishFields(dirty)
-
-    if (membership) {
-      this.core.setUIProperty(ViewKeys.memberCount, this.model.rows.size)
-    }
-
-    if (treeIds.length) {
-      this.publishTree(treeIds, false)
-    }
-
-    if (fill) {
-      this.publishFill()
-    }
-
-    if (layout) {
-      this.publishLayout()
-    }
-  }
-
-  private publishTree(ids: readonly string[], structure: boolean) {
-    const changed: { id: string; row: TreeViewRow | null }[] = []
-
-    for (const id of ids) {
-      const source = this.model.hierarchy.rows.get(id)
-
-      if (!source) {
-        if (this.rows.delete(id)) {
-          changed.push({ id, row: null })
-        }
-
-        continue
-      }
-
-      const member = this.model.rows.get(id)?.member
-      const title = member
-        ? `${member.role} - ${member.geometry.kind}`
-        : source.name
-      const previous = this.rows.get(id)
-
-      if (
-        previous &&
-        Object.keys(source).every(
-          (key) =>
-            source[key as keyof HierarchyRow] ===
-            previous[key as keyof HierarchyRow]
-        ) &&
-        previous.title === title
-      ) {
-        continue
-      }
-
-      const row = { ...source, title }
-
-      this.rows.set(id, row)
-      changed.push({ id, row })
-    }
-
-    if (changed.length || structure) {
-      this.core.setUIProperty(ViewKeys.tree, {
-        changed,
-        structure,
-        rows: this.rows,
-        roots: this.model.hierarchy.roots
-      })
-    }
-  }
-
-  private hierarchyChanged = (
-    ids: readonly string[],
-    structure: boolean,
-    flags: readonly string[] = []
-  ) => {
-    this.publishTree(ids, structure)
-    for (const id of flags) {
-      if (!this.selected.has(id)) {
-        continue
-      }
-
-      if (this.model.hierarchy.isLocked(id)) {
-        this.locked.add(id)
-      } else {
-        this.locked.delete(id)
-      }
-    }
-
-    if (flags.length) {
-      this.core.setUIProperty(ViewKeys.inspectorLocked, this.locked.size > 0)
-    }
-  }
-
-  dispose() {
-    this.releases.forEach((release) => release())
-    this.model.listeners.delete(this.changed)
-    this.model.hierarchy.listeners.delete(this.hierarchyChanged)
-    this.fields.clear()
-    this.selected.clear()
-    this.locked.clear()
-    this.rows.clear()
-  }
+  defineField('fill-color', 'fill', (member) => member.fill.color)
+  defineField('fill-opacity', 'fill', (member) => member.fill.opacity * 100)
+  defineField('role', 'role', (member) => member.role)
 }

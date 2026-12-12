@@ -132,8 +132,7 @@ Preset owns optional shared App foundations through explicit entries:
 `@asyra/preset/spatial-contract` provides pure descriptor admission,
 `@asyra/preset/spatial` provides neutral incremental projection and presentation
 bounds, and `@asyra/preset/spatial-engine` provides the concrete Three.js adapter
-and resource lifecycle. Official `3D` composition uses the deferred adapter with explicit empty/INPUT
-defaults and optional neutral light/shadow settings. CUSTOM selects its provider explicitly;
+and resource lifecycle. Official `3D` composition uses the deferred adapter with explicit INPUT, SELECTION and UI_CONTEXT defaults (or no defaults) and optional neutral light/shadow settings. CUSTOM selects its provider explicitly;
 default 2D composition remains unchanged. Apps own scene contents, lighting,
 domain validation, camera choices, movement and interaction policy. This shared
 boundary does not transfer canonical runtime ownership from Core or introduce

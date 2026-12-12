@@ -1,9 +1,11 @@
-import { PRESET_APPLY_ERROR_CODES, PresetDefaults } from '../constants.js'
+import { acquireRenderSceneProjection } from './installation.js'
+import { PRESET_APPLY_ERROR_CODES, PresetDefaults, PresetProfiles } from '../constants.js'
 import { PresetApplyError } from '../composition/error.js'
 import type {
   PresetCoreAPIs,
   PresetDefaultId,
-  PresetDependencies
+  PresetDependencies,
+  PresetProfile
 } from '../types.js'
 import { installBasicShapesDefault } from './modules/basic-shapes.js'
 import { installContainersDefault } from './modules/containers.js'
@@ -45,6 +47,7 @@ export const PRESET_DEFAULT_MODULES: readonly PresetDefaultModule[] =
   Object.freeze(presetDefaultModules)
 
 export interface InstallPresetDefaultsInput {
+  readonly profile: PresetProfile
   readonly core: PresetCoreAPIs
   readonly dependencies: PresetDependencies
   readonly appliedDefaults: readonly PresetDefaultId[]
@@ -52,6 +55,7 @@ export interface InstallPresetDefaultsInput {
 }
 
 export const installPresetDefaults = ({
+  profile,
   core,
   dependencies,
   appliedDefaults,
@@ -60,6 +64,7 @@ export const installPresetDefaults = ({
   const requested = new Set(appliedDefaults)
   const privatePrerequisites = createPrivatePrerequisiteManager(registerCleanup)
   const context: PresetDefaultInstallContext = {
+    profile,
     core,
     dependencies,
     privatePrerequisites
@@ -86,6 +91,10 @@ export const installPresetDefaults = ({
       )
     }
   })
+
+  if (profile === PresetProfiles['3D'] && requested.has(PresetDefaults.UI_CONTEXT)) {
+    acquireRenderSceneProjection(context)
+  }
 
   return Object.freeze([...installed])
 }

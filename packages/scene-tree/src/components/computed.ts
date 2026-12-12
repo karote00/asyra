@@ -1,5 +1,12 @@
 import propsManager, { type PropsManager } from '@asyra/props-manager'
-import { ComputedAttrs, IComputed, IProps, Setter } from '@asyra/utils'
+import {
+  arePropertyValuesEqual,
+  ComputedAttrs,
+  IComputed,
+  IProps,
+  Setter,
+  type DataTypes
+} from '@asyra/utils'
 
 class Computed<T extends ComputedAttrs>
   extends Setter<T>
@@ -77,7 +84,17 @@ class Computed<T extends ComputedAttrs>
 
   set<K extends keyof T>(key: K, data: T[K]) {
     this.ensureKey(key as string)
-    super.set(key, data)
+    const before = this.data[key]
+
+    this.data[key] = data
+    if (!arePropertyValuesEqual(before, data)) {
+      this.emitChange({
+        id: this.data.id,
+        key: key as string,
+        before: before as DataTypes,
+        after: data as DataTypes
+      })
+    }
   }
 
   dispose() {

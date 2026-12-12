@@ -4,7 +4,6 @@ import { createElement, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ColorPicker } from '@asyra/design-system'
 import '@asyra/design-system/index.css'
-import { parseColor, rgbaToHex } from '@asyra/utils'
 import type { SolidFill } from '../domain/fill.js'
 import type { ModelRuntime } from '../init/runtime.js'
 
@@ -35,25 +34,7 @@ export function bindFillPicker(
       return
     }
 
-    const row = runtime.model.rows.get(memberId)
-    const color = parseColor(next.color, { allowBrowser: true })
-
-    if (!row || !color) {
-      return
-    }
-
-    runtime.actions.editMany(
-      selectedIds().map((id) => ({
-        id,
-        values: {
-          fill: {
-            kind: row.member.fill.kind,
-            color: rgbaToHex(color),
-            opacity: next.opacity
-          }
-        }
-      }))
-    )
+    runtime.actions.editFill(selectedIds(), next)
   }
 
   function Picker({ fill }: { fill: SolidFill }) {
@@ -83,7 +64,7 @@ export function bindFillPicker(
 
     return createElement(ColorPicker, {
       disabled:
-        runtime.core.getUIProperty<boolean>(ViewKeys.inspectorLocked) ?? false,
+        runtime.apis.getUIProperty<boolean>(ViewKeys.inspectorLocked) ?? false,
       open,
       formatOptions: fillFormats.map((format) => format.id),
       formatDefinitions: fillFormats,

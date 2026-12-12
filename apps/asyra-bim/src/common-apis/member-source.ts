@@ -2,7 +2,6 @@ import type { Core } from '@asyra/core'
 import {
   admitMember,
   memberPropertyFields,
-  memberPropertyAdmission,
   type Member,
   type MemberPropertyField
 } from '../domain/member.js'
@@ -31,7 +30,7 @@ export function readMemberSource<K extends MemberPropertyField>(
     const values = result.get(elementId) ?? ({} as Pick<Member, K>)
 
     Object.assign(values, {
-      [field]: memberPropertyAdmission[field](target.effective[field])
+      [field]: target.effective[field]
     })
     result.set(elementId, values)
   })

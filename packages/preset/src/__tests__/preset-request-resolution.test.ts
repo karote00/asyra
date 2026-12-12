@@ -112,6 +112,18 @@ describe('Preset request resolution', () => {
     expect(resolverSource).not.toMatch(/\bimport\s*\(/)
   })
 
+  it('admits the shared UI Context and Selection defaults for a spatial editor', () => {
+    const resolved = resolvePresetRequest(createCoreState().core, {
+      profile: PresetProfiles['3D'],
+      defaults: [PresetDefaults.UI_CONTEXT]
+    })
+
+    expect(resolved.appliedDefaults).toEqual([
+      PresetDefaults.SELECTION,
+      PresetDefaults.UI_CONTEXT
+    ])
+  })
+
   it('resolves omitted options as 2D plus all defaults', () => {
     const { core } = createCoreState()
 

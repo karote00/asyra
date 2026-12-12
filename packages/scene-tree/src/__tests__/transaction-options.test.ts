@@ -32,6 +32,7 @@ const addElementFixture = (
   updateComputedData: ReturnType<typeof vi.fn>
 } => {
   const element = {
+    computed: { data: computedSnapshot },
     get: vi.fn((key: string) => {
       if (key === 'id') {
         return id

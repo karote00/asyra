@@ -1,182 +1,192 @@
-import { expect, it, vi } from 'vitest'
-import type { Core } from '@asyra/core'
-import { ModelProjection } from '../model.js'
-import { ModelUIProjection, type InspectorValue, type TreeView } from '../ui.js'
+import { beforeEach, expect, it, vi } from 'vitest'
+import initialCore, { type Core } from '@asyra/core'
+import { MIXED_STRING, SCENE_TREE_ACTIONS } from '@asyra/utils'
+import { registerModelUI, inspectorFieldKey } from '../ui.js'
+import type { MemberGeometry } from '../../render-layers/member-geometry.js'
 import { defaultMember, type Member } from '../../domain/member.js'
 import { ViewKeys } from '../../init/view-keys.js'
 
-const setup = () => {
-  const values = new Map<string, unknown>([[ViewKeys.selectedMembers, []]])
-  const listeners = new Map<string, Set<(value: unknown) => void>>()
+const { uiContext } = initialCore.getPresetDependencies()
+
+beforeEach(() => uiContext.registry.resetRuntime())
+
+const setup = (members: Member[]) => {
+  const ids = members.map((_, index) => String(index))
+  const rows = new Map(ids.map((id, i) => [id, { member: members[i] }]))
+  const hierarchy = {
+    rows: new Map(ids.map((id) => [id, { members: [id], group: false }])),
+    isLocked: vi.fn(() => false)
+  }
+  const model = {
+    rows,
+    hierarchy,
+    readObjectExtents: vi.fn(() => [2, 3, 4])
+  } as unknown as MemberGeometry
   const core = {
-    defineUIProperty: (key: string, config: { defaultValue: unknown }) =>
-      values.set(key, config.defaultValue),
-
-    getUIProperty: (key: string) => values.get(key),
-
-    setUIProperty: (key: string, value: unknown) => {
-      values.set(key, value)
-      listeners.get(key)?.forEach((receive) => receive(value))
-    },
-
-    onUIPropertyChange: (key: string, receive: (value: unknown) => void) => {
-      const group = listeners.get(key) ?? new Set()
-
-      group.add(receive)
-      listeners.set(key, group)
-      receive(values.get(key))
-
-      return () => group.delete(receive)
-    }
+    defineUIProperty: uiContext.registerProperty.bind(uiContext),
+    getUIProperty: uiContext.get.bind(uiContext)
   } as unknown as Core
-  const model = new ModelProjection(core)
-  const members = new Map<string, Member>()
 
-  model.read = (id) => members.get(id)
-  const ui = new ModelUIProjection(core, model)
+  registerModelUI(core, model)
+  const context = {
+    selectedIds: new Set(ids),
+    elements: members.map((member, index) => ({
+      ...member,
+      id: ids[index]
+    })) as never[]
+  }
 
-  return { core, model, members, ui, values, listeners }
+  uiContext.recomputeSelectionProperties(context)
+
+  return { model, ids, members, context }
 }
 
-it.each([40, 160])(
-  'updates one selected contribution without rescanning %i members or unrelated fields',
-  (count) => {
-    const { core, model, members, ui, values } = setup()
+it('declares parameter-specific UI computations and consumes the supplied computed values', () => {
+  const { context, model } = setup([defaultMember])
+  const key = inspectorFieldKey('position-0')
+  const registration = uiContext.registry.getRegistration(key)
+  const reads = vi.spyOn(model.rows, 'get')
+  const member = {
+    position: [7, 8, 9],
 
-    for (let i = 0; i < count; i++) {
-      members.set(String(i), defaultMember)
+    get geometry() {
+      throw new Error('Position does not depend on geometry')
     }
-
-    model.refresh(members.keys())
-    core.setUIProperty(ViewKeys.selectedMembers, [...members.keys()])
-    const x = vi.fn((m: Member) => String(m.position[0]))
-    const fill = vi.fn((m: Member) => m.fill.color)
-    const receiveX = vi.fn(),
-      receiveFill = vi.fn()
-    const releases = [
-      ui.observeField('x', new Set(['position']), x, receiveX),
-      ui.observeField('fill', new Set(['fill']), fill, receiveFill)
-    ]
-
-    expect(x).toHaveBeenCalledTimes(count)
-    expect(fill).toHaveBeenCalledTimes(count)
-    x.mockClear()
-    fill.mockClear()
-    receiveX.mockClear()
-    receiveFill.mockClear()
-    const get = vi.spyOn(model.rows, 'get')
-
-    const apply = (member: Member) => {
-      members.set('0', member)
-      model.refresh(
-        ['0'],
-        new Map([['0', new Set<keyof Member>(['position'])]])
-      )
-    }
-
-    apply({ ...defaultMember, position: [4, 0, 0] })
-    expect(get.mock.calls.length).toBeLessThan(8)
-    expect(x).toHaveBeenCalledTimes(1)
-    expect(fill).not.toHaveBeenCalled()
-    expect(receiveFill).not.toHaveBeenCalled()
-    expect(receiveX).toHaveBeenLastCalledWith({ value: '', mixed: true })
-    apply(defaultMember)
-    expect(receiveX).toHaveBeenLastCalledWith({ value: '0', mixed: false })
-    expect(fill).not.toHaveBeenCalled()
-    core.setUIProperty(ViewKeys.selectedMembers, ['0'])
-    expect(
-      (values.get(ViewKeys.inspectorFields) as Record<string, InspectorValue>).x
-    ).toEqual({ value: '0', mixed: false })
-    releases.forEach((release) => release())
-    expect(values.get(ViewKeys.inspectorFields)).toEqual({})
-    const reads = x.mock.calls.length
-
-    ui.dispose()
-    apply({ ...defaultMember, position: [8, 0, 0] })
-    expect(x).toHaveBeenCalledTimes(reads)
-    expect(model.listeners.size).toBe(0)
-    expect(model.hierarchy.listeners.size).toBe(0)
-    model.dispose()
-  }
-)
-
-it('publishes only affected tree rows and lock state while retaining unrelated row identity', () => {
-  const { core, model, members, ui, values } = setup()
-
-  for (const id of ['a', 'b']) {
-    members.set(id, defaultMember)
-    model.hierarchy.rows.set(id, {
-      name: id,
-      parentId: '',
-      depth: 0,
-      group: false,
-      children: [],
-      members: [id]
-    })
   }
 
-  model.refresh(['a', 'b'])
-
-  const tree = () => values.get(ViewKeys.tree) as TreeView
-
-  const before = tree(),
-    sibling = before.rows.get('b')
-
-  core.setUIProperty(ViewKeys.selectedMembers, ['a'])
-  const a = model.hierarchy.rows.get('a')
-
-  if (!a) {
-    throw new Error('Missing row')
-  }
-
-  model.hierarchy.rows.set('a', { ...a, name: 'Renamed', lock: true })
-  model.hierarchy.listeners.forEach((listener) => listener(['a'], false, ['a']))
-  expect(tree().changed.map(({ id }) => id)).toEqual(['a'])
-  expect(tree().rows.get('b')).toBe(sibling)
-  expect(tree().rows.get('a')?.name).toBe('Renamed')
-  expect(values.get(ViewKeys.inspectorLocked)).toBe(true)
-  members.set('a', { ...defaultMember, position: [1, 2, 3] })
-  const treeAfterRename = tree()
-
-  model.refresh(['a'], new Map([['a', new Set<keyof Member>(['position'])]]))
-  expect(tree()).toBe(treeAfterRename)
-  model.hierarchy.rows.delete('a')
-  model.hierarchy.listeners.forEach((listener) => listener(['a'], true))
-  members.delete('a')
-  model.refresh(['a'])
-  expect(tree().rows.has('a')).toBe(false)
-  expect(ui.first).toBeUndefined()
-  ui.dispose()
-  model.dispose()
+  uiContext.recomputeProperties([key], {
+    ...context,
+    elements: [member] as never[]
+  })
+  expect(registration?.triggers).toEqual({
+    action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
+    key: 'position',
+    onSelectionChange: true
+  })
+  expect(uiContext.get(key)).toBe(7)
+  expect(reads).not.toHaveBeenCalled()
 })
 
-it('replaces the tree projection on document reload without retaining retired rows', () => {
-  const { core, model, members, ui, values } = setup()
-  let id = 'a'
+it('preserves mixed, convergence, selection replacement and empty semantics without App aggregates', () => {
+  const { context } = setup([
+    { ...defaultMember, position: [1, 0, 0] },
+    { ...defaultMember, position: [2, 0, 0] }
+  ])
+  const key = inspectorFieldKey('position-0')
 
-  core.getCurrentWorkspaceId = () => 'workspace'
-  core.getElementMetadata = (key: string) =>
-    ({
-      id: key,
-      name: key,
-      type: key === 'workspace' ? 'workspace' : 'model-member',
-      parentId: key === 'workspace' ? '' : 'workspace',
-      childCount: key === 'workspace' ? 1 : 0
-    }) as ReturnType<Core['getElementMetadata']>
-  core.getElementChildren = () =>
-    ({ elementIds: [id] }) as ReturnType<Core['getElementChildren']>
-  members.set(id, defaultMember)
-  model.refresh()
-  expect((values.get(ViewKeys.tree) as TreeView).rows.has('a')).toBe(true)
-  members.clear()
-  id = 'b'
-  members.set(id, defaultMember)
-  model.refresh()
-  const tree = values.get(ViewKeys.tree) as TreeView
+  expect(uiContext.get(key)).toBe(MIXED_STRING)
+  context.elements[1] = { ...defaultMember, position: [1, 0, 0] } as never
+  uiContext.recomputeProperties([key], context)
+  expect(uiContext.get(key)).toBe(1)
+  uiContext.recomputeSelectionProperties({
+    selectedIds: new Set(['1']),
+    elements: [{ ...defaultMember, position: [9, 0, 0] }] as never[]
+  })
+  expect(uiContext.get(key)).toBe(9)
+  uiContext.recomputeSelectionProperties({
+    selectedIds: new Set(),
+    elements: []
+  })
+  expect(uiContext.get(key)).toBe('')
+  expect(uiContext.get(ViewKeys.inspectorLayout)).toEqual({
+    ids: [],
+    dimensions: 'none',
+    geometryFields: []
+  })
+})
 
-  expect(tree.rows.has('a')).toBe(false)
-  expect(tree.roots).toEqual(['b'])
-  expect(tree.rows.has('b')).toBe(true)
-  ui.dispose()
-  model.dispose()
+it('keeps unmodified field subscribers silent and releases the retired consumer', () => {
+  const { context } = setup([defaultMember])
+  const x = vi.fn(),
+    fill = vi.fn()
+  const releaseX = uiContext.onChange(inspectorFieldKey('position-0'), x)
+  const releaseFill = uiContext.onChange(inspectorFieldKey('fill-color'), fill)
+
+  x.mockClear()
+  fill.mockClear()
+  context.elements[0] = { ...defaultMember, position: [3, 0, 0] } as never
+  const keys = uiContext.registry.getMatchingProperties({
+    action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA,
+    key: 'position'
+  } as never)
+
+  uiContext.recomputeProperties(keys, context)
+  expect(x).toHaveBeenCalledExactlyOnceWith(3)
+  expect(fill).not.toHaveBeenCalled()
+  releaseX()
+  releaseFill()
+  context.elements[0] = { ...defaultMember, position: [4, 0, 0] } as never
+  uiContext.recomputeProperties(keys, context)
+  expect(x).toHaveBeenCalledTimes(1)
+})
+
+it('consumes the group input expanded by UI Context without reading an App model mirror', () => {
+  const { model, ids } = setup([
+    defaultMember,
+    { ...defaultMember, position: [4, 0, 0] }
+  ])
+
+  model.hierarchy.rows.set('group', { group: true, members: ids } as never)
+  uiContext.recomputeSelectionProperties({
+    selectedIds: new Set(['group']),
+    elements: ids.map((id) => ({
+      ...model.rows.get(id)?.member,
+      id
+    })) as never[]
+  })
+  expect(uiContext.get(ViewKeys.selectedIds)).toEqual(['group'])
+  expect(uiContext.get(ViewKeys.selectedMembers)).toEqual(ids)
+  expect(uiContext.get(inspectorFieldKey('position-0'))).toBe(MIXED_STRING)
+})
+
+it('registers UI definitions without subscribing to the App model or constructing a tree mirror', () => {
+  const { model } = setup([defaultMember])
+
+  expect(model.listeners).toBeUndefined()
+  expect(model.hierarchy.listeners).toBeUndefined()
+  expect(uiContext.registry.getRegistration('model.tree')).toBeUndefined()
+  expect(
+    uiContext.registry.getRegistration('model.inspector-fields')
+  ).toBeUndefined()
+  expect(
+    uiContext.registry.getRegistration(ViewKeys.inspectorFill)?.triggers?.key
+  ).toBe('fill')
+})
+
+it('measures each selected member once when a group and its child overlap', () => {
+  const { model, ids } = setup([
+    { ...defaultMember, scale: [2, 2, 2] },
+    { ...defaultMember, scale: [2, 2, 2] }
+  ])
+
+  model.hierarchy.rows.set('group', { group: true, members: ids } as never)
+  vi.mocked(model.readObjectExtents).mockClear()
+  uiContext.recomputeSelectionProperties({
+    selectedIds: new Set(['group', '0']),
+    elements: ids.map((id) => ({
+      ...model.rows.get(id)?.member,
+      id
+    })) as never[]
+  })
+  expect(uiContext.get(ViewKeys.selectedMembers)).toEqual(ids)
+  expect(
+    vi.mocked(model.readObjectExtents).mock.calls.map(([id]) => id)
+  ).toEqual(ids)
+})
+
+it('declares geometry and scale dependencies and never rebuilds UI selection from the App projection', () => {
+  const { model, context } = setup([defaultMember])
+  const rows = vi.spyOn(model.rows, 'get')
+  const hierarchy = vi.spyOn(model.hierarchy.rows, 'get')
+
+  uiContext.recomputeSelectionProperties(context)
+  expect(rows).not.toHaveBeenCalled()
+  expect(hierarchy).not.toHaveBeenCalled()
+  for (const key of [ViewKeys.inspectorLayout, ViewKeys.inspectorExtents]) {
+    expect(uiContext.registry.getRegistration(key)?.triggers?.keys).toEqual(
+      key === ViewKeys.inspectorLayout
+        ? ['geometry', 'scale', 'role']
+        : ['geometry', 'scale']
+    )
+  }
 })

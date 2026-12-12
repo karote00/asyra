@@ -89,9 +89,7 @@ class OrderedBatchReplaySubject extends ReplaySubject<AllEvent> {
       return
     }
 
-    const events = Object.isFrozen(sourceEvents)
-      ? sourceEvents
-      : Object.freeze([...sourceEvents])
+    const events = sourceEvents
 
     if (projectApplied) {
       publishAppliedEventBatch(events)

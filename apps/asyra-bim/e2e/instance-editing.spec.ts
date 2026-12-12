@@ -1,7 +1,7 @@
 import { trackNativeWork } from './native-work.js'
 import { pickVisibleMember } from './landmark-input.js'
 import { writeFile } from 'node:fs/promises'
-import { test, expect as baseExpect } from '@playwright/test'
+import { test, expect as baseExpect } from './render-test.js'
 
 const expect = baseExpect.configure({ timeout: 0 })
 
@@ -43,8 +43,10 @@ for (const demo of ['taipei', 'bridge']) {
 
       const row = readRow(id)
       const before = row.member
+      const initialPosition = before.position
+      const initialShape = row.shape
       const siblings = [...r.model.rows].filter(([key]) => key !== id)
-      const reads = r.model.reads,
+      const renderUpdates = window.renderCounters.elementUpdates,
         builds = r.model.preparation.builds
       const uploads = window.nativeRenderWork.matrices
 
@@ -66,9 +68,11 @@ for (const demo of ['taipei', 'bridge']) {
         })
         await frame()
         const edited = readRow(id)
+        const editedPosition = edited.member.position
+        const sameShape = edited.shape === initialShape
         const editUploads = [...uploads]
         const work = {
-          reads: r.model.reads - reads,
+          renderUpdates: window.renderCounters.elementUpdates - renderUpdates,
           builds: r.model.preparation.builds - builds
         }
         const stable = siblings.every(
@@ -124,9 +128,9 @@ for (const demo of ['taipei', 'bridge']) {
         return {
           id,
           members: r.model.rows.size,
-          before: before.position,
-          after: edited.member.position,
-          sameShape: edited.shape === row.shape,
+          before: initialPosition,
+          after: editedPosition,
+          sameShape,
           stable,
           work,
           editUploads,
@@ -147,9 +151,14 @@ for (const demo of ['taipei', 'bridge']) {
     )
     expect(evidence.sameShape).toBe(true)
     expect(evidence.stable).toBe(true)
-    expect(evidence.work).toEqual({ reads: 1, builds: 0 })
+    expect(evidence.work).toEqual({ renderUpdates: 1, builds: 0 })
     expect(evidence.editUploads).toEqual([
       { offset: expect.any(Number), bytes: 64 }
+    ])
+    expect(evidence.after).toEqual([
+      evidence.before[0] + 0.25,
+      evidence.before[1],
+      evidence.before[2]
     ])
     expect(evidence.undo).toEqual(evidence.before)
     expect(evidence.redo).toEqual(evidence.after)

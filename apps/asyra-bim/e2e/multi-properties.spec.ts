@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './render-test.js'
 
 test('mixed selection edits compatible fields atomically and preserves different values on untouched fields', async ({
   page
@@ -63,7 +63,7 @@ test('a shared property edit publishes one batch and rejects invalid input befor
   const result = await page.evaluate(() => {
     const r = window.modelStudio
     const ids = [...r.model.rows.keys()]
-    const before = r.model.notifications
+    const before = window.renderCounters.uiFlushes
     const update = r.core.updateElementProperties.bind(r.core)
     let canonicalCalls = 0
     const payloadFields: string[][] = []
@@ -78,11 +78,11 @@ test('a shared property edit publishes one batch and rejects invalid input befor
     r.actions.editMany(
       ids.map((id) => ({ id, values: { position: [1, 2, 3] as const } }))
     )
-    const notifications = r.model.notifications - before
+    const notifications = window.renderCounters.uiFlushes - before
     const batchCalls = canonicalCalls
 
     canonicalCalls = 0
-    const writes = r.model.notifications
+    const writes = window.renderCounters.uiFlushes
     let rejected = false
 
     try {
@@ -102,7 +102,7 @@ test('a shared property edit publishes one batch and rejects invalid input befor
       payloadFields,
       invalidCalls: canonicalCalls,
       rejected,
-      invalidPublications: r.model.notifications - writes
+      invalidPublications: window.renderCounters.uiFlushes - writes
     }
   })
 
@@ -116,7 +116,7 @@ test('a shared property edit publishes one batch and rejects invalid input befor
   })
 })
 
-test('multi-selection dimension fields reuse one derived envelope per member', async ({
+test('multi-selection dimensions reuse geometry preparation once per member', async ({
   page
 }) => {
   await page.goto('/')
@@ -135,13 +135,13 @@ test('multi-selection dimension fields reuse one derived envelope per member', a
 
     r.actions.select(null)
     const preparation = r.model.preparation
-    const prepare = preparation.prepare
+    const prepare = preparation.prepare.bind(preparation)
     let calls = 0
 
-    preparation.prepare = function (...args) {
+    preparation.prepare = (member, previous) => {
       calls++
 
-      return prepare.apply(this, args)
+      return prepare(member, previous)
     }
 
     try {

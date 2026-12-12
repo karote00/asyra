@@ -1,30 +1,124 @@
-import { it, expect, vi } from 'vitest'
-import { EventTypes, type Core } from '@asyra/core'
-import { ModelProjection } from '../model.js'
+import { expect, it, vi } from 'vitest'
+import type { Core } from '@asyra/core'
+import { SpatialFieldKeys } from '@asyra/preset/spatial'
+import { memberFixture } from '../../render-layers/__tests__/member-fixture.js'
+import { HierarchyProjection } from '../hierarchy.js'
 
-it('ignores computed events for unknown members without resolving property owners', () => {
-  const lookup = vi.fn()
-  const core = {
-    getPropertyOwnerElementIds: lookup,
-    getElementData: vi.fn()
-  } as unknown as Core
-  const projection = new ModelProjection(core)
+it('forwards every position by reference without reads or writes to a second presentation model', () => {
+  const { add, update, field, model, markBounds, dispose } = memberFixture()
+  const a = add('a'),
+    b = add('b')
+  const write = vi.spyOn(a.children[0], 'update')
+  const sibling = vi.spyOn(b.children[0], 'update')
+  const read = vi.spyOn(model.rows, 'get')
+  const prepare = vi.spyOn(model, 'prepareGraphic')
+  const positions = [
+    [2, 3, 4],
+    [5, 6, 7],
+    [0, 0, 0]
+  ] as const
 
-  projection.applyComputedChanges([
-    {
-      type: EventTypes.UPDATE_COMPUTED_DATA,
-      payload: {
-        id: 'foreign',
-        owner: 'computed',
-        key: 'position',
-        before: [0, 0, 0],
-        after: [1, 2, 3]
-      }
-    }
+  field.mockClear()
+  markBounds.mockClear()
+  for (const position of positions) {
+    update('a', 'position', position)
+  }
+
+  expect(field).not.toHaveBeenCalled()
+  expect(prepare).not.toHaveBeenCalled()
+  expect(read).not.toHaveBeenCalled()
+  expect(sibling).not.toHaveBeenCalled()
+  expect(markBounds.mock.calls).toEqual([['a'], ['a'], ['a']])
+  expect(write).toHaveBeenCalledTimes(3)
+  positions.forEach((p, i) => {
+    const [detail] = write.mock.calls[i]
+
+    expect(Object.keys(detail)).toEqual([SpatialFieldKeys.position])
+    expect(detail[SpatialFieldKeys.position]).toBe(p)
+  })
+  dispose()
+})
+
+it('isolates mixed details and reads only current coordinates when resolving a translated box', () => {
+  const { add, update, field, model, dispose } = memberFixture()
+  const a = add('a'),
+    b = add('b')
+  const write = vi.spyOn(a.children[0], 'update')
+  const other = vi.spyOn(b.children[0], 'update')
+  const prepare = vi.spyOn(model.preparation, 'prepare')
+  const before = model.readBounds('a')
+
+  if (!before) {
+    throw new Error('Missing member bounds')
+  }
+
+  const rotation = [0, 1, 0, 0] as const
+
+  update('b', 'rotation', rotation)
+  field.mockClear()
+  const position = [2, 3, 4] as const
+
+  update('a', 'position', position)
+  update('b', 'fill', { color: '#abcdef', opacity: 1 })
+  expect(write).toHaveBeenCalledExactlyOnceWith({
+    [SpatialFieldKeys.position]: position
+  })
+  expect(other.mock.calls).toEqual([
+    [{ [SpatialFieldKeys.rotation]: rotation }],
+    [{ [SpatialFieldKeys.color]: 0xabcdef }]
   ])
-  expect(lookup).not.toHaveBeenCalled()
-  expect(core.getElementData).not.toHaveBeenCalled()
-  expect(projection.reads).toBe(0)
+  expect(field).not.toHaveBeenCalled()
+  expect(model.readBounds('a')).toEqual({
+    min: before.min.map((v, i) => v + position[i]),
+    max: before.max.map((v, i) => v + position[i])
+  })
+  expect(field.mock.calls).toEqual([['a', 'position']])
+  expect(prepare).not.toHaveBeenCalled()
+  dispose()
+})
+
+it('cannot invent graphics or resolve properties for absent members', () => {
+  const { model, field, dispose } = memberFixture()
+
+  expect(model.rows.get('unknown')).toBeUndefined()
+  expect(model.readBounds('unknown')).toBeNull()
+  expect(field).not.toHaveBeenCalled()
+  dispose()
+})
+
+it('unions nested group bounds with selected leaves without reading geometry', () => {
+  const { add, update, model, field, dispose } = memberFixture()
+
+  add('a')
+  add('b')
+  add('c')
+  const origin = model.readBounds('a')
+
+  if (!origin) {
+    throw new Error('Missing member bounds')
+  }
+
+  model.hierarchy.rows.set('group', {
+    name: 'Group',
+    parentId: '',
+    depth: 0,
+    group: true,
+    children: ['nested', 'a'],
+    members: ['b', 'a']
+  })
+  update('b', 'position', [-10, 0, 1])
+  update('c', 'position', [5, 0, 0])
+  field.mockClear()
+  expect(model.readBounds(['group', 'c'])).toEqual({
+    min: [origin.min[0] - 10, origin.min[1], origin.min[2]],
+    max: [origin.max[0] + 5, origin.max[1], origin.max[2] + 1]
+  })
+  expect(field.mock.calls).toEqual([
+    ['b', 'position'],
+    ['a', 'position'],
+    ['c', 'position']
+  ])
+  dispose()
 })
 
 it('enumerates child identities once without reading every member twice', () => {
@@ -37,12 +131,12 @@ it('enumerates child identities once without reading every member twice', () => 
     getAllElementData: vi.fn(() => [])
   } as unknown as Core
 
-  new ModelProjection(core).refresh()
+  new HierarchyProjection(core).reset()
   expect(core.getElementChildren).toHaveBeenCalledWith('workspace', 0, 1)
   expect(core.getAllElementData).not.toHaveBeenCalled()
 })
 
-it('enumerates nested containers once and reads each leaf once on full refresh', () => {
+it('enumerates nested containers once and does not read leaf data on full refresh', () => {
   const core = {
     getCurrentWorkspaceId: () => 'workspace',
 
@@ -57,103 +151,9 @@ it('enumerates nested containers once and reads each leaf once on full refresh',
     getElementData: vi.fn(() => undefined)
   } as unknown as Core
 
-  new ModelProjection(core).refresh()
+  new HierarchyProjection(core).reset()
   expect(core.getElementChildren).toHaveBeenCalledTimes(2)
-  expect(core.getElementData).toHaveBeenCalledTimes(1)
-  expect(core.getElementData).toHaveBeenCalledWith('member')
-})
-
-it('unions nested group bounds from retained rows without preparing geometry', () => {
-  const children = vi.fn((id: string) => ({
-    elementIds: id === 'group' ? ['nested', 'a'] : ['b']
-  }))
-  const core = {
-    getElementMetadata: (id: string) => ({
-      type: ['group', 'nested'].includes(id) ? 'model-group' : 'model-member',
-      childCount: 2
-    }),
-
-    getElementChildren: children
-  } as unknown as Core
-  const projection = new ModelProjection(core)
-
-  projection.hierarchy.rows.set('group', {
-    name: 'Group',
-    parentId: '',
-    depth: 0,
-    group: true,
-    children: ['nested', 'a'],
-    members: ['b', 'a']
-  })
-  projection.rows.set('a', {
-    bounds: { min: [-2, 1, 3], max: [2, 4, 5] }
-  } as never)
-  projection.rows.set('b', {
-    bounds: { min: [0, -3, 2], max: [10, 8, 9] }
-  } as never)
-  expect(projection.readBounds('group')).toEqual({
-    min: [-2, -3, 2],
-    max: [10, 8, 9]
-  })
-  expect(children).not.toHaveBeenCalled()
-  expect(projection.reads).toBe(0)
-  projection.rows.clear()
-  expect(projection.readBounds('group')).toBeNull()
-  expect(projection.readBounds('missing')).toBeNull()
-})
-
-it('consumes applied computed position details without rereading a snapshot and retains geometry', async () => {
-  const { defaultMember, MemberKeys } = await import('../../domain/member.js')
-  const { name, position: initialPosition, ...data } = defaultMember
-  const position = initialPosition
-  const computed = vi.fn((_id: string, fields?: readonly string[]) =>
-    Object.fromEntries(
-      (fields ?? Object.keys(data)).map((key) => [
-        key,
-        key === 'position' ? position : data[key as keyof typeof data]
-      ])
-    )
-  )
-  const core = {
-    getElementData: () => ({ name, type: MemberKeys.component }),
-
-    getElementComputedData: computed,
-
-    getPropertyOwnerElementIds: () => ['member'],
-
-    projectLocalComputedDataFromPropertyIds: vi.fn()
-  } as unknown as Core
-  const projection = new ModelProjection(core)
-
-  projection.refresh(['member'])
-  const before = projection.rows.get('member')
-
-  if (!before) {
-    throw new Error('Missing initial member')
-  }
-
-  computed.mockClear()
-  const applied = [2, 3, 4]
-
-  projection.applyComputedChanges([
-    {
-      type: EventTypes.UPDATE_COMPUTED_DATA,
-      payload: {
-        owner: 'computed',
-        id: 'member',
-        key: 'position',
-        before: position,
-        after: applied
-      }
-    }
-  ])
-  expect(computed).not.toHaveBeenCalled()
-  expect(projection.rows.get('member')?.member.geometry).toBe(
-    before.member.geometry
-  )
-  expect(projection.rows.get('member')?.shape).toBe(before.shape)
-  expect(projection.rows.get('member')?.member.position).toEqual(applied)
-  expect(projection.triangleCount).toBe(12)
+  expect(core.getElementData).not.toHaveBeenCalled()
 })
 
 it('metadata visibility and lock changes do not read member geometry', async () => {
@@ -163,9 +163,9 @@ it('metadata visibility and lock changes do not read member geometry', async () 
 
     getElementData: vi.fn(() => undefined)
   } as unknown as Core
-  const projection = new ModelProjection(core)
+  const projection = new HierarchyProjection(core)
 
-  projection.hierarchy.rows.set('member', {
+  projection.rows.set('member', {
     name: 'Member',
     parentId: '',
     depth: 0,
@@ -173,7 +173,7 @@ it('metadata visibility and lock changes do not read member geometry', async () 
     members: ['member'],
     children: []
   })
-  projection.applySceneChanges([
+  projection.apply([
     {
       action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA,
       id: 'member',
@@ -184,80 +184,7 @@ it('metadata visibility and lock changes do not read member geometry', async () 
     }
   ] as never)
   expect(core.getElementData).not.toHaveBeenCalled()
-  expect(projection.reads).toBe(0)
-  expect(projection.hierarchy.isLocked('member')).toBe(true)
-  expect(projection.hierarchy.isVisible('member')).toBe(false)
-})
 
-it('coalesces member fields once and reads only patched records from computed state', async () => {
-  const { defaultMember, MemberKeys } = await import('../../domain/member.js')
-  let values = { ...defaultMember }
-  const read = vi.fn((_id: string, fields: readonly string[]) =>
-    Object.fromEntries(
-      fields.map((key) => [key, values[key as keyof typeof values]])
-    )
-  )
-  const projection = new ModelProjection({
-    getElementData: () => ({
-      name: defaultMember.name,
-      type: MemberKeys.component
-    }),
-
-    getElementComputedData: read
-  } as unknown as Core)
-
-  projection.refresh(['a', 'b'])
-  const sibling = projection.rows.get('b')
-  const notices = projection.notifications
-  const reads = projection.reads
-  const builds = projection.preparation.builds
-  const before = values.fill
-
-  values = { ...values, fill: { ...before, color: '#123456' } }
-  read.mockClear()
-  projection.applyComputedChanges([
-    {
-      type: EventTypes.UPDATE_COMPUTED_DATA,
-      payload: {
-        id: 'a',
-        owner: 'computed',
-        key: 'position',
-        before: [0, 0, 0],
-        after: [1, 2, 3]
-      }
-    },
-    {
-      type: EventTypes.UPDATE_COMPUTED_DATA,
-      payload: {
-        id: 'a',
-        changes: [
-          {
-            owner: 'computed',
-            key: 'position',
-            before: [1, 2, 3],
-            after: [3, 2, 1]
-          }
-        ]
-      }
-    },
-    {
-      type: EventTypes.UPDATE_COMPUTED_DATA_PATCH,
-      payload: {
-        id: 'a',
-        patch: {
-          records: {
-            fill: { set: { color: { before: before.color, after: '#123456' } } }
-          }
-        }
-      }
-    }
-  ] as never)
-  expect(read).toHaveBeenCalledExactlyOnceWith('a', ['fill'])
-  expect(projection.reads - reads).toBe(1)
-  expect(projection.notifications - notices).toBe(1)
-  expect(projection.preparation.builds - builds).toBe(0)
-  expect(projection.rows.get('a')?.member.position).toEqual([3, 2, 1])
-  expect(projection.rows.get('a')?.member.fill.color).toBe('#123456')
-  expect(projection.rows.get('b')).toBe(sibling)
-  projection.dispose()
+  expect(projection.isLocked('member')).toBe(true)
+  expect(projection.isVisible('member')).toBe(false)
 })

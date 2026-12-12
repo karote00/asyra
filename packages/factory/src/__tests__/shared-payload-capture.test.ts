@@ -27,10 +27,14 @@ describe('Factory shared payload capture budget', () => {
     cloneAndDeepFreezeValueSpy.mockClear()
   })
 
-  it('deep-captures one Factory-owned payload snapshot per canonical mutation', () => {
+  it('passes canonical and explicit shared values without cloning or freezing', () => {
     const registry = new SharedDataChannelRegistry()
 
-    registry.register('sceneTree', new LocalSharedDataChannel())
+    const channel = new LocalSharedDataChannel()
+    const delivered: unknown[] = []
+
+    channel.observe((change) => delivered.push(change))
+    registry.register('sceneTree', channel)
     const transact = new DataTransact(registry)
 
     transact.start()
@@ -63,6 +67,9 @@ describe('Factory shared payload capture budget', () => {
     ])
     transact.end()
 
-    expect(cloneAndDeepFreezeValueSpy).toHaveBeenCalledTimes(1)
+    expect(cloneAndDeepFreezeValueSpy).not.toHaveBeenCalled()
+    expect(delivered).toHaveLength(1)
+    expect((delivered[0] as { after: unknown }).after).toBe(sharedGraph)
+    expect(Object.isFrozen(sharedGraph)).toBe(false)
   })
 })

@@ -111,6 +111,90 @@ describe('SceneTree element-property target resolution', () => {
     )
   })
 
+  it('resolves an owner once for all requested aliases without serializing identities', () => {
+    const stringify = vi.spyOn(JSON, 'stringify')
+    let resolved: ReturnType<SceneTree['resolveElementPropertyTargets']>
+
+    try {
+      resolved = sceneTree.resolveElementPropertyTargets([
+        { kind: 'values', elementId: 'element-1', values: { x: 12, y: 24 } }
+      ])
+      expect(stringify).not.toHaveBeenCalled()
+      expect(propsManagerOwner.getPropertyById).toHaveBeenCalledTimes(1)
+    } finally {
+      stringify.mockRestore()
+    }
+
+    expect(resolved.relations).toHaveLength(1)
+    expect(resolved.mutations).toEqual([
+      { kind: 'values', propertyId: 'position-1', values: { x: 12, y: 24 } }
+    ])
+  })
+
+  it('hands one owner its original values record without reading or materializing its fields', () => {
+    const read = vi.fn(() => 12)
+    const values = {
+      get x() {
+        return read()
+      },
+
+      y: 24
+    }
+    const resolved = sceneTree.resolveElementPropertyTargets([
+      { kind: 'values', elementId: 'element-1', values }
+    ])
+
+    expect(read).not.toHaveBeenCalled()
+    expect(resolved.mutations).toHaveLength(1)
+    expect(resolved.mutations[0]).toMatchObject({
+      kind: 'values',
+      propertyId: 'position-1'
+    })
+    expect(resolved.mutations[0]).toHaveProperty('values', values)
+    expect((resolved.mutations[0] as { values: unknown }).values).toBe(values)
+    expect(propsManagerOwner.changes).toEqual([])
+  })
+
+  it('resolves repeated single-owner batches without allocating a lookup Map per element', () => {
+    const requests = Array.from({ length: 128 }, (_, index) => {
+      const elementId = `target-${index}`
+
+      sceneTree._elements.set(
+        elementId,
+        createElement(elementId, { [PropertyTypes.POSITION]: 'position-1' })
+      )
+
+      return { kind: 'values' as const, elementId, values: { x: index, y: 3 } }
+    })
+
+    sceneTree.resolveElementPropertyTargets(requests)
+    const NativeMap = globalThis.Map
+    const createMap = vi.spyOn(globalThis, 'Map')
+
+    createMap.mockImplementation(function (entries) {
+      return new NativeMap(entries)
+    })
+
+    let result: ReturnType<SceneTree['resolveElementPropertyTargets']>
+
+    try {
+      result = sceneTree.resolveElementPropertyTargets(requests)
+      expect(createMap).not.toHaveBeenCalled()
+    } finally {
+      createMap.mockRestore()
+    }
+
+    expect(result.relations).toHaveLength(128)
+    expect(result.mutations).toHaveLength(128)
+    expect(result.orderedElementIds).toEqual(
+      requests.map(({ elementId }) => elementId)
+    )
+    result.mutations.forEach((mutation, index) => {
+      expect(mutation.values).toBe(requests[index].values)
+      expect(mutation.propertyId).toBe('position-1')
+    })
+  })
+
   it('identifies unsupported authored property keys without applying a valid prefix', () => {
     let failure: unknown
 
@@ -130,6 +214,53 @@ describe('SceneTree element-property target resolution', () => {
     })
     expect(propsManagerOwner.changes).toEqual([])
     expect(sceneTree.changes).toEqual([])
+  })
+
+  it('resolves registration aliases once across batches and invalidates on redefinition', () => {
+    const registration = componentRegistry.get(TARGET_ELEMENT_TYPE)
+
+    if (!registration) {
+      throw new Error('Missing target registration')
+    }
+
+    const aliases = vi.fn(() => ['x', 'y'])
+
+    registration.properties = [
+      {
+        name: PropertyTypes.POSITION,
+        type: PropertyTypes.POSITION,
+
+        get alias() {
+          return aliases()
+        }
+      }
+    ]
+    const requests = ['element-1', 'element-2'].map((elementId) => ({
+      kind: 'values' as const,
+      elementId,
+      values: { x: 12 }
+    }))
+
+    sceneTree.resolveElementPropertyTargets(requests)
+    sceneTree.resolveElementPropertyTargets(requests)
+    expect(aliases).toHaveBeenCalledTimes(1)
+    componentRegistry.unregister(TARGET_ELEMENT_TYPE)
+    componentRegistry.register({
+      ...registration,
+      properties: [
+        {
+          name: PropertyTypes.POSITION,
+          type: PropertyTypes.POSITION,
+          alias: ['east']
+        }
+      ]
+    })
+    expect(() => sceneTree.resolveElementPropertyTargets(requests)).toThrow()
+    expect(
+      sceneTree.resolveElementPropertyTargets([
+        { kind: 'values', elementId: 'element-1', values: { east: 2 } }
+      ]).mutations
+    ).toHaveLength(1)
   })
 
   it('does not classify broken property ownership as authored input', () => {
@@ -194,8 +325,8 @@ describe('SceneTree element-property target resolution', () => {
         }
       ]
     })
-    expect(Object.isFrozen(resolvedTargets)).toBe(true)
-    expect(Object.isFrozen(resolvedTargets.mutations)).toBe(true)
+    expect(Object.isFrozen(resolvedTargets)).toBe(false)
+    expect(Object.isFrozen(resolvedTargets.mutations)).toBe(false)
     expect(sceneTree.getElementById('element-1')).toBe(elementBefore)
     expect(propsManagerOwner.changes).toEqual(changesBefore)
     expect(sceneTree.changes).toEqual([])
@@ -454,7 +585,7 @@ describe('SceneTree element-property target resolution', () => {
     expect(sceneTree.getElementById('element-1')).toBeDefined()
   })
 
-  it('returns one immutable empty resolved targets for an empty request', () => {
+  it('returns an empty resolved target batch without freezing for an empty request', () => {
     const resolvedTargets = sceneTree.resolveElementPropertyTargets([])
 
     expect(resolvedTargets).toEqual({
@@ -463,9 +594,9 @@ describe('SceneTree element-property target resolution', () => {
       relations: [],
       mutations: []
     })
-    expect(Object.isFrozen(resolvedTargets)).toBe(true)
-    expect(Object.isFrozen(resolvedTargets.orderedElementIds)).toBe(true)
-    expect(Object.isFrozen(resolvedTargets.relations)).toBe(true)
-    expect(Object.isFrozen(resolvedTargets.mutations)).toBe(true)
+    expect(Object.isFrozen(resolvedTargets)).toBe(false)
+    expect(Object.isFrozen(resolvedTargets.orderedElementIds)).toBe(false)
+    expect(Object.isFrozen(resolvedTargets.relations)).toBe(false)
+    expect(Object.isFrozen(resolvedTargets.mutations)).toBe(false)
   })
 })

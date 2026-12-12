@@ -128,21 +128,15 @@ const { applyFieldChanges } = await import(
 )
 
 function verifyProjection(apply, size) {
-  const model = new Map(
+  const rows = new Map(
     Array.from({ length: size }, (_, i) => [
       String(i),
-      { name: `Item ${i}`, position: i, shape: i + 1 }
-    ])
-  )
-  const rows = new Map(
-    [...model].map(([id, value]) => [
-      id,
-      { ...value, shape: { size: value.shape } }
+      { name: `Item ${i}`, position: [i, 0, 0], shape: { size: i + 1 } }
     ])
   )
   const sibling = rows.get('1')
+  const edited = rows.get('0')
   const topology = rows.get('0').shape
-  const reads = []
   const builds = []
   const deliveries = []
 
@@ -150,11 +144,6 @@ function verifyProjection(apply, size) {
     apply(
       rows,
       changes,
-      (id, field) => {
-        reads.push([id, field])
-
-        return model.get(id)[field]
-      },
       (value) => {
         builds.push(value)
 
@@ -163,16 +152,23 @@ function verifyProjection(apply, size) {
       (id, delta) => deliveries.push([id, delta])
     )
 
-  for (const position of [4, 9, 0]) {
-    reads.length = 0
+  for (const position of [
+    [4, 1, 0],
+    [9, 2, 3],
+    [0, 0, 0]
+  ]) {
     deliveries.length = 0
-    model.get('0').position = position
-    run([{ id: '0', field: 'position' }])
-    assert.equal(rows.get('0').position, position)
-    assert.deepEqual(
-      reads,
-      [['0', 'position']],
-      'Position must read only its dependency'
+    run([{ id: '0', field: 'position', after: position }])
+    assert.equal(rows.get('0'), edited, 'Retain the existing projection owner')
+    assert.equal(
+      rows.get('0').position,
+      position,
+      'Retain the supplied changed value'
+    )
+    assert.equal(
+      deliveries[0][1].position,
+      position,
+      'Forward the supplied changed value'
     )
     assert.deepEqual(
       deliveries,
@@ -182,50 +178,60 @@ function verifyProjection(apply, size) {
     assert.equal(rows.get('0').shape, topology)
     assert.equal(rows.get('1'), sibling)
     assert.equal(builds.length, 0)
+    assert.equal(Object.isFrozen(position), false, 'Do not freeze owner values')
   }
 
-  model.get('0').name = 'Renamed'
-  model.get('1').shape = 99
-  reads.length = 0
   run([
-    { id: '0', field: 'name' },
-    { id: '1', field: 'shape' }
+    { id: '0', field: 'name', after: 'Renamed' },
+    { id: '1', field: 'shape', after: 99 }
   ])
   assert.equal(rows.get('0').name, 'Renamed')
   assert.equal(rows.get('0').shape, topology)
   assert.deepEqual(rows.get('1').shape, { size: 99 })
   assert.deepEqual(builds, [99])
-  assert.deepEqual(reads, [
-    ['0', 'name'],
-    ['1', 'shape']
-  ])
-  reads.length = 0
+  const count = deliveries.length
+
   run([])
-  assert.deepEqual(reads, [])
+  assert.equal(deliveries.length, count)
 }
 
-test('field deltas preserve topology and bound work at small and large sizes', () => {
+test('field changes retain supplied values and prepare only changed topology at small and large sizes', () => {
   for (const size of [2, 40000]) {
     verifyProjection(applyFieldChanges, size)
   }
 })
 
-test('dependency oracle rejects broad reads and full-row delivery despite correct output', () => {
+test('dependency oracle rejects copied values, freezing and full-row delivery despite correct output', () => {
   assert.throws(
     () =>
-      verifyProjection((rows, changes, read, prepare, deliver) => {
-        for (const id of rows.keys()) {
-          read(id, 'shape')
+      verifyProjection((rows, changes, prepare, deliver) => {
+        for (const { id } of changes) {
+          rows.set(id, { ...rows.get(id) })
         }
 
-        applyFieldChanges(rows, changes, read, prepare, deliver)
+        applyFieldChanges(rows, changes, prepare, deliver)
       }, 2),
-    /only its dependency/
+    /Retain the existing projection owner/
   )
   assert.throws(
     () =>
-      verifyProjection((rows, changes, read, prepare, deliver) => {
-        applyFieldChanges(rows, changes, read, prepare, (id) =>
+      verifyProjection((rows, changes, prepare, deliver) => {
+        applyFieldChanges(rows, structuredClone(changes), prepare, deliver)
+      }, 2),
+    /Retain the supplied changed value/
+  )
+  assert.throws(
+    () =>
+      verifyProjection((rows, changes, prepare, deliver) => {
+        changes.forEach((change) => Object.freeze(change.after))
+        applyFieldChanges(rows, changes, prepare, deliver)
+      }, 2),
+    /Do not freeze owner values/
+  )
+  assert.throws(
+    () =>
+      verifyProjection((rows, changes, prepare, deliver) => {
+        applyFieldChanges(rows, changes, prepare, (id) =>
           deliver(id, rows.get(id))
         )
       }, 2),

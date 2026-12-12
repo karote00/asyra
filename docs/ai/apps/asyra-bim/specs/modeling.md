@@ -70,6 +70,37 @@ Factory transaction -> affected read projections -> SpatialLayer/Render and UI.
 Save/reopen uses the document-session and Core load contracts. Undo/Redo uses
 owner replay. No UI/mesh state acts as another editable document.
 
+UI intent and Feature runtime calls use `common-apis`; Feature definitions bind
+the existing InputSystem events to the Framework session. Session state, queued
+delivery, transaction ownership and rollback are supplied by Framework, not an
+App closure or UI controller. Canvas creation, member movement, marquee and
+navigation share that session lifecycle while their semantic geometry and tool
+rules remain App definitions. The UI must not maintain a second drag state or
+pending-admission lifecycle. Common APIs do not introduce a second queue or
+duplicate data processing.
+
+Inspector controls submit selected IDs, field identity and entered text to
+common APIs. They do not assemble or compare full Member records, deep-clone
+geometry or use computed presentation as the authored write baseline. Resolve
+the required authored owners once per input, construct their changed values and
+let Framework handle unchanged values and history. Extent editing uses the
+rotated object frame to preserve the same fixed world corner and changes only
+position/scale. Geometry preparation consumes geometry/scale and the public
+shape admission contract; position and material are not shape dependencies.
+
+Use InputSystem for supported interactions, including canvas drag, hover, wheel
+actions and shortcuts. Native transport is allowed only where the current public
+contract lacks the operation. Current canvas exceptions are pointer capture and
+capture-loss/cancellation, the missing right-button move key, native subpixel
+pointer coordinates, and wheel `deltaMode` metadata. Compatibility MouseEvent
+coordinates lose fractional values; consume the matching PointerEvent metadata
+without changing input ordering or introducing a gesture controller.
+These adapters provide input to the same Framework session
+or registered callback; they do not own document state, history or rendering.
+The missing wheel metadata adapter performs no zoom itself. The right-button
+adapter enters the public session input queue. Changes here do not authorize
+modifying InputSystem, Core, shared Render or 2D.
+
 Geometry is an App domain producer. It accepts admitted parameters and returns
 immutable local geometry and analytic quantities. Renderer, picking and exports
 must consume that result instead of independently recreating shapes. Current
@@ -240,34 +271,38 @@ contracts. Then rerun the actual App canvas-resolution case and visual captures.
 
 ### Final projection and visual contract
 
-Preparation retains the branded shape returned by public spatial admission, not
-its pre-admission input. Downstream pose/material projections reuse that receipt
-without rereading coordinate arrays. The permanent test instruments actual source
-coordinate reads; shape identity alone is insufficient evidence. Geometry identity
-ignores object field order and includes all semantic values. Full document refresh
-uses Core's child-ID enumeration once, not a full computed snapshot followed by
-another per-member read. Scene owns property-to-computed resolution. BIM consumes
-applied computed batches, including local computed-only updates, before the
-standard Render subscription consumes the same batch. It does not subscribe to
-raw Props to recreate a competing presentation route. Public commands do not
-flush presentation, and durable publications drive automatic storage only.
+Scene Tree owns computed fields. Standard Render consumes the computed changes
+and calls the registered member strategy. UI Context consumes its declared
+dependencies independently. BIM does not install a second computed subscriber
+or maintain a member table of evaluated values. The hierarchy listener consumes
+owner-scoped applied scene changes for structure, name, visibility and locks.
+Durable publications drive automatic storage. Commands never flush rendering.
 
-BIM's retained model rows, shape preparation, bounds, picking, selection feedback
-and evaluated Inspector all follow computed presentation. Replacement changes
-supply their changed fields directly; a record patch reads only its affected
-computed fields. Coalesce an element's fields once per applied batch, preserve
-unrelated rows and shape receipts, and retire both computed and structural
-subscriptions with the runtime. Standard Render retains its existing scheduling
-for record patches; this integration does not replace that Framework contract.
+For a translation, the only member field is `position`. The command identifies
+the element and provides the XYZ tuple. Render passes the computed tuple to
+the spatial mesh by reference, preserving each ordered change. Identity,
+routing and transaction evidence stay with their Framework owners. No shape
+preparation, placement publication, element snapshot, rotation, scale, Fill,
+role or name is part of the translation. A position edit in the Inspector
+reads only its authored position. Group selection remains a Core selection.
+
+Geometry admission retains the branded shape returned by public spatial
+admission and its local extents on the graphic's lifetime. Shape identity
+includes all semantic values and ignores field order. The selection overlay
+invalidates affected bounds by ID in the scheduled Render frame. It uses
+current positions and retained linear bounds on demand, including descendants
+of selected groups. Camera changes reuse the aggregate. Document load uses
+Core child enumeration for hierarchy and replaces the geometry lifetime.
+Full computed record patches still follow the Framework Render contract.
 
 Authored edits compare against the requested canonical property targets, never
-the evaluated row. Drag sessions capture authored positions once at gesture
+evaluated presentation. Drag sessions capture authored positions once at gesture
 start; movement writes only position. Inspector component edits preserve other
 authored components even when the display is animated. Duplication reads authored
 members. Computed-only frames do not publish durable changes, enter Undo history,
 or change saved files; reprojecting the current source restores the latest
 editor values rather than an initial cached snapshot. Permanent cases live in
-`e2e/computed-presentation.spec.ts` and projection/connection unit tests.
+`e2e/computed-presentation.spec.ts` and `e2e/projection-delivery.spec.ts`, with focused strategy and hierarchy tests.
 
 The six permanent visual baselines cover both overviews, Taipei's spire and facade
 step, and Danjiang's mast and cable/deck detail. They use the real App, include its
@@ -500,6 +535,13 @@ double-click frames descendants. Search reveals matching leaves with ancestors.
 The flattened visible tree retains bounded DOM mounting. Camera-only frames
 never rebuild the tree. The canvas has no redundant 3D badge.
 
+The hierarchy projection derives inherited lock and visibility from canonical
+flag and parent changes. Member queries reuse those results without rereading
+ancestors during position updates. Changed ancestors and reparented roots update
+only their descendants, in parent-before-child order; insertion, removal,
+document reset and disposal preserve the same lifetime. Raw row flags remain
+independent of their inherited effective values.
+
 Spatial submission orders changed prepared rows by retained material values and
 geometry keys, independently of canonical hierarchy order. This preserves
 geometry batching for grouped documents without changing tree order or doing
@@ -630,11 +672,9 @@ Design System dark class change together and restore on reload. Both UI themes
 intentionally retain the neutral light drafting canvas and unchanged material
 colors; no raw renderer mutation or lighting change is involved.
 
-Inspector envelope derivation is weakly keyed by immutable Member identity for
-one Inspector lifetime. All XYZ fields reuse that result; a new admitted member
-identity computes a new envelope. The 20-member regression requires exactly 20
-preparation reads (previously 121), while canonical geometry remains owned by the
-model projection. Inputs mount with current values and receive admitted values
+UI Context derives object dimensions from geometry and scale. One preparation
+per measured member supplies all three axes. Translation does not invalidate
+these dimensions. The registered graphic owns its prepared shape. Inputs mount with current values and receive admitted values
 through shared control props after commit; direct DOM value assignment cannot
 replace data-driven Undo/Redo updates.
 
@@ -651,15 +691,17 @@ depth-buffer change. The separated-surface and recorded underside regressions
 must pass alongside millimetre picking; these cases do not certify every possible
 coplanar source geometry.
 
-ModelUIProjection publishes tree rows, count, selected layout, lock, Fill and
-Inspector field values through Core UI Context. Register the stable properties
-before Core starts; dynamic field names are entries in the registered Inspector
-value map, not runtime registration mutations. Each observed field owns selected
-value contributions and value counts. A changed selected member updates only its
-dependent contributions; unchanged fields retain identity and emit no UI update.
-Selection replacement initializes the required aggregates once. Runtime teardown
-retires sources and Core resets registrations. Views own incomplete input drafts,
-local expansion/search and mounted rows, not canonical values.
+Core UI Context publishes Inspector fields through registered dependencies.
+The tree consumes its existing hierarchy data. Selection changes initialize
+the aggregates. Views own input drafts, expansion, search and mounted controls.
+BIM does not subscribe to computed batches to maintain UI records.
+
+Numeric Inspector contributions remain numbers during aggregation. Only a
+displayed homogeneous value is formatted; mixed values do not stringify every
+selected contribution. UI Context publishes only changed display entries while
+retaining unrelated entry identities and mounted controls. Undo, Redo
+and computed changes invalidate the same dependencies. The overlay derives
+world bounds from the graphic's linear extents and its current position.
 
 Tree projection preserves per-ID row identity and supplies changed rows plus the
 retained read-only index. Position/Fill changes do not republish tree data.
@@ -706,8 +748,9 @@ standard Render Scene Tree owns projection and frame scheduling, as in Design;
 there is no App main-model presentation queue or custom main-model layer. A
 registered strategy receives only each changed key and its before/after values
 through the shared direct-property handoff. It translates them to sparse spatial
-engine fields. Initial creation/load alone supplies complete member data. Core,
-Factory and existing 2D behavior are unchanged.
+engine fields. Initial creation/load alone supplies complete member data. Core
+and existing 2D behavior are unchanged. Task 36's later authorized shared-data
+handoff repair also removes duplicate value copying in Factory.
 
 The runtime has six independent property owners, defined by one App registry:
 
@@ -721,7 +764,8 @@ The runtime has six independent property owners, defined by one App registry:
 | role | Semantic classification | memberRole |
 
 Every member has six distinct property instances; duplication creates independent
-owners. A changed field snapshots and projects only its owner. Unchanged fields
+owners. A changed field forwards its owner's detail changes to computed
+presentation without constructing a snapshot or rereading the full element. Unchanged fields
 produce no mutation, owner work, UI notification or Render update. Resize writes
 only position and scale when both change, retaining the grabbed world corner
 while the member origin moves. Native positive scale preserves the source mesh;
@@ -760,6 +804,10 @@ persistence retain individual member identities. Pose edits update one matrix
 slot and its buffer range, plus dependent aggregate bounds. The same bounds tree
 limits ray candidates before exact logical-mesh queries. Structural allocation,
 material migration and removal have separate invalidation/lifetime contracts.
+Native draw traversal excludes the redundant individual Groups of batched
+members. Logical attachment, visibility and picking remain owned by the engine
+records; switching to individual rendering restores the native Group. This does
+not reduce displayed geometry or omit any member from the logical scene.
 
 Acceptance requires real complete-App picking, single and multiple selection,
 edit/Undo/Redo/delete/reopen, exact changed-field payloads, unchanged sibling row
@@ -776,3 +824,30 @@ frames and compositor presentations within 2,000.2 ms at the unchanged 1,824 by
 1,750 backing size and full Taipei scene. A one-member control detects input
 scheduling artifacts; it is not a substitute for the large-selection gate.
 Keep optional CPU sampling/phase diagnostics separate from acceptance timing.
+
+
+Movement sessions read authored start positions once and retain only the latest
+applied drag-plane point for their lifetime. Identical pointer intent produces
+no command, source-target read, projection or render work. A changed point submits
+only requested positions through the existing plural Core mutation. The command
+admits all positions/locks before writing and relies on the canonical owner for
+value no-ops; it does not repeat source target resolution for each pointer sample.
+Cancellation and session retirement discard this intent state. Ordinary explicit
+Inspector edits still compare against authored owners, never computed presentation.
+
+Within the App, an admitted position intent keeps its reference through the
+movement command. Position schema validation checks values without producing a
+second frozen admission result. Authored targets returned by Core and applied
+computed field values are consumed directly: their consumers must not re-admit,
+deep-clone or freeze them. The registered Render strategy forwards each
+accepted position in order, including A-to-B-to-A within one publication.
+It never updates a second member record, reads triangle indices or prepares
+a replacement shape during translation. File and creation admission stay
+separate from internal position delivery.
+
+The recorded large-selection case uses the complete Taipei scene, its default
+perspective and a 1728 x 882 CSS viewport (2400 x 1594 backing pixels). Native
+marquee input determines the selected IDs; the initial recording-shaped region
+selects 4,512 members. Measure selection completion and first movement separately
+from 120 distinct sustained updates, and verify one Undo/Redo after the gesture.
+This case supplements, rather than replaces, the existing 211-member gate.

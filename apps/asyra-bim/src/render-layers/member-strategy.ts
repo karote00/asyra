@@ -6,15 +6,13 @@ import {
   memberPropertyFields,
   type Member
 } from '../domain/member.js'
-import type { PreparedMember } from '../geometry/prepare.js'
-import type { ModelProjection } from '../derived-state/model.js'
+import type { MemberGeometry } from './member-geometry.js'
 
 /** Canonical Render owns membership and scheduling; this strategy owns only domain translation. */
 export function createMemberRenderStrategy(
-  model: ModelProjection
+  model: MemberGeometry,
+  markBounds: (id: string) => void = () => undefined
 ): EngineNeutralRenderStrategy {
-  const geometry = new WeakMap<RenderGraphics, PreparedMember>()
-
   const strategy: EngineNeutralRenderStrategy = (graphic, data) => {
     const values = data as unknown as Record<string, unknown>
     const member = admitMember({
@@ -23,12 +21,9 @@ export function createMemberRenderStrategy(
         memberPropertyFields.map((key) => [key, values[key]])
       )
     })
-    const prepared = model.preparation.prepare(
-      member,
-      model.prepared.get(data.id) ?? model.rows.get(data.id)
-    )
+    const prepared = model.prepareGraphic(graphic, data.id)
 
-    geometry.set(graphic, prepared)
+    markBounds(data.id)
     presentSpatialMesh(graphic, {
       id: data.id,
       descriptor: {
@@ -57,8 +52,11 @@ export function createMemberRenderStrategy(
     ) {
       if (key === 'position') {
         updateSpatialMesh(graphic, { position: after as Member['position'] })
+        markBounds(graphic.label)
       } else if (key === 'rotation') {
+        model.prepareGraphic(graphic, graphic.label)
         updateSpatialMesh(graphic, { rotation: after as Member['rotation'] })
+        markBounds(graphic.label)
       } else if (key === 'fill') {
         const previous = before as Member['fill'],
           next = after as Member['fill']
@@ -72,21 +70,15 @@ export function createMemberRenderStrategy(
             : { opacity: next.opacity })
         })
       } else if (key === 'geometry' || key === 'scale') {
-        const prepared = model.rows.get(graphic.label)
+        const { shape, shapeChanged } = model.prepareGraphic(
+          graphic,
+          graphic.label
+        )
 
-        if (!prepared) {
-          throw new Error('Applied member geometry is not available')
-        }
-
-        const shapeChanged = geometry.get(graphic)?.shape !== prepared.shape
-
-        if (shapeChanged) {
-          geometry.set(graphic, prepared)
-        }
-
+        markBounds(graphic.label)
         if (shapeChanged || key === 'scale') {
           updateSpatialMesh(graphic, {
-            ...(shapeChanged ? { shape: prepared.shape } : {}),
+            ...(shapeChanged ? { shape } : {}),
             ...(key === 'scale'
               ? { scale: renderScale(after as Member['scale']) }
               : {})
@@ -102,7 +94,7 @@ export function createMemberRenderStrategy(
 }
 
 export function createMemberGroupRenderStrategy(
-  model: ModelProjection
+  model: MemberGeometry
 ): EngineNeutralRenderStrategy {
   return Object.assign(() => undefined, {
     directPropertyKeys: ['name', 'lock'],

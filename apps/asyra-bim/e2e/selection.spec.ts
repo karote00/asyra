@@ -1,5 +1,5 @@
 import { createColumn } from './member-input.js'
-import { test, expect } from '@playwright/test'
+import { test, expect } from './render-test.js'
 
 test('editor selection supports repeated modifiers and hover feedback', async ({
   page
@@ -53,8 +53,8 @@ test('editor selection renders a registered feedback overlay', async ({
 const selectedCount = (page: import('@playwright/test').Page) =>
   page.evaluate(
     () =>
-      window.modelStudio.core.getSelection('model-members')?.getSelectedIds()
-        .size ?? 0
+      window.modelStudio.core.getSelection('element')?.getSelectedIds().size ??
+      0
   )
 
 test('editor selection bulk commands preserve one undo and automatic storage', async ({
@@ -129,7 +129,7 @@ test('editor selection canvas modifiers marquee and hover remain document-neutra
     .toBe(false)
   const before = await page.evaluate(() => ({
     revision: window.modelStudio.getRevision(),
-    reads: window.modelStudio.model.reads,
+    renderUpdates: window.renderCounters.elementUpdates,
     builds: window.modelStudio.model.preparation.builds
   }))
   const viewport = page.locator('#viewport')
@@ -204,7 +204,7 @@ test('editor selection canvas modifiers marquee and hover remain document-neutra
   await page.screenshot({ path: test.info().outputPath('selection-boxes.png') })
   const after = await page.evaluate(() => ({
     revision: window.modelStudio.getRevision(),
-    reads: window.modelStudio.model.reads,
+    renderUpdates: window.renderCounters.elementUpdates,
     builds: window.modelStudio.model.preparation.builds
   }))
 
@@ -290,7 +290,7 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
     r.actions.fit()
 
     return {
-      reads: r.model.reads,
+      renderUpdates: window.renderCounters.elementUpdates,
       builds: r.model.preparation.builds,
       revision: r.getRevision()
     }
@@ -324,7 +324,7 @@ test('editor selection 1000-member feedback preserves geometry and bounded laten
   expect(elapsed).toBeLessThan(2000)
   expect(
     await page.evaluate(() => ({
-      reads: window.modelStudio.model.reads,
+      renderUpdates: window.renderCounters.elementUpdates,
       builds: window.modelStudio.model.preparation.builds,
       revision: window.modelStudio.getRevision()
     }))
@@ -355,7 +355,7 @@ test('editor selection feedback follows camera resize and removal', async ({
     .toBe(12)
   const before = await page.evaluate(() => ({
     draws: window.modelStudio.getSelectionFeedback().draws,
-    reads: window.modelStudio.model.reads,
+    renderUpdates: window.renderCounters.elementUpdates,
     builds: window.modelStudio.model.preparation.builds
   }))
 
@@ -385,10 +385,10 @@ test('editor selection feedback follows camera resize and removal', async ({
   })
   expect(
     await page.evaluate(() => ({
-      reads: window.modelStudio.model.reads,
+      renderUpdates: window.renderCounters.elementUpdates,
       builds: window.modelStudio.model.preparation.builds
     }))
-  ).toEqual({ reads: before.reads, builds: before.builds })
+  ).toEqual({ renderUpdates: before.renderUpdates, builds: before.builds })
   await page.locator('#viewport').focus()
   await page.keyboard.press('Delete')
   await expect
@@ -453,7 +453,7 @@ test('editor selection observes canonical channel writes without an action refre
   )
   await createColumn(page)
   await page.evaluate(() =>
-    window.modelStudio.core.selectByChannel('model-members', [], {
+    window.modelStudio.core.selectByChannel('element', [], {
       undoable: false
     })
   )
