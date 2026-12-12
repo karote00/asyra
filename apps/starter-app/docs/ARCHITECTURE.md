@@ -1,10 +1,22 @@
-# The Starter App standard
+# Starter App architecture and adaptation
 
-Starter is the executable baseline for a complete App. Its ownership boundaries
-follow Asyra Design: contexts, initialization, Features, common APIs, controllers,
-property hooks/providers, composed views and render layers. The basic Item board
-is the product used to explain those boundaries; Design's drawing tools, AI,
-collaboration and server are not Starter features.
+Starter gives users an accessible starting point for the complete, maximally
+flexible Asyra Framework. It explains its Item board and extension seams; it is
+not a complete catalogue of App concerns or Asyra's architecture best practice.
+Asyra Design combines the Framework and App implementation into that best practice.
+Use the [composition guide](../../../docs/public/start/custom-composition.md) to
+select and adapt the relevant responsibilities to the user's product.
+
+The intended boundaries are contexts, initialization, Features, common APIs,
+controllers, projections, semantic property consumers, views and rendering.
+Matching those folder names does not prove their handoffs are complete. Design's
+drawing tools, AI, collaboration and backend are optional product choices, not
+mandatory Starter features.
+
+Known alignment gap: `src/render-layers/items.ts` currently increments
+`starter-app.render-frame` to wake rendering. That mechanism is not Design's
+state-observer best practice and should not be copied as the Framework contract.
+This documentation identifies the gap; it does not claim the runtime was migrated.
 
 Start at `src/main.tsx`, `src/app/index.tsx`, then `src/init/init-app.ts`.
 

@@ -307,7 +307,8 @@ test('manual Pages entry points pin exactly one target or explicitly select all 
     ['app', 'all'],
     ['design', 'asyra-design'],
     ['fieldscope', 'asyra-fieldscope'],
-    ['sim', 'asyra-sim']
+    ['sim', 'asyra-sim'],
+    ['bim', 'asyra-bim']
   ]) {
     const file = new URL(
       '../workflows/' + name + '-cloudflare.yml',

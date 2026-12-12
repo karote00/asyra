@@ -199,3 +199,22 @@ it('rejects sparse submissions without losing accepted camera and model work', (
   expect((layer.registration.layer as RenderContainer).children).toHaveLength(2)
   layer.dispose()
 })
+
+it('applies an orientation-only camera change without touching meshes', () => {
+  const layer = new SpatialLayer(() => undefined)
+
+  layer.submit(frame)
+  layer.registration.update?.()
+  const update = vi.spyOn(RenderMesh.prototype, 'update')
+
+  layer.submitCamera({ ...frame.camera, up: [0, -1, 0] })
+  expect(layer.registration.shouldUpdate?.()).toBe(true)
+  layer.registration.update?.()
+  expect(
+    (
+      layer.registration.layer as RenderContainer
+    ).children[0].getEngineProperties()[SPATIAL_PROPERTY]
+  ).toMatchObject({ up: [0, -1, 0] })
+  expect(update).not.toHaveBeenCalled()
+  layer.dispose()
+})

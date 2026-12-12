@@ -61,7 +61,6 @@ interface TransactionJournalEntry {
   orderedIds: readonly string[]
   options: EffectiveMutationOptions
   source: 'action' | 'replay'
-  trustedOwnerValues: boolean
   inverseEvents?: readonly AllEvent[]
   shared?: JournalSharedChange
 }
@@ -189,14 +188,6 @@ import {
   type FactoryMutationSharedRecordEvidence,
   type FactoryStagedDeliveryController
 } from './mutation-batch.js'
-import {
-  adoptDeeplyFrozenValue,
-  cloneAndDeepFreezeValue,
-  cloneValue,
-  deepFreezeValue,
-  freezeTrustedValue,
-  isDeeplyFrozenValue
-} from './value-clone.js'
 
 const BUILT_IN_INVERTIBLE_EVENT_TYPES = new Set<string>([
   EventTypes.ADD_ELEMENT,
@@ -224,6 +215,10 @@ const MAX_CANONICAL_REPLAY_OWNER_BATCH_ITEMS = 32
 const DEFAULT_SHARED_PUBLICATION_MAX_WORK_ITEMS = 512
 
 type TransactionPayloadOptions = NonNullable<TransactionPayload['options']>
+type SharedOptionProjections = Map<
+  NonNullable<UpdateTransactionEvent['options']>,
+  TransactionPayloadOptions | undefined
+>
 
 const toDefinedMutationOptions = (
   options: TransactionPayload['options']
@@ -259,118 +254,58 @@ const toDefinedMutationOptions = (
 
 const toSharedChannelPayload = (
   payload: TransactionPayload,
-  options: UpdateTransactionEvent['options']
-): TransactionPayload => {
-  const { options: originalPayloadOptions, ...payloadWithoutUnsetOptions } =
-    payload
-  const existingPayloadOptions = toDefinedMutationOptions(
-    originalPayloadOptions
-  )
-  const normalizedPayload = existingPayloadOptions
-    ? { ...payloadWithoutUnsetOptions, options: existingPayloadOptions }
-    : payloadWithoutUnsetOptions
-
-  if (!options) {
-    return normalizedPayload as TransactionPayload
-  }
-
-  const payloadOptions: Omit<NonNullable<typeof options>, 'shared'> = {}
-
-  if (options.undoable !== undefined) {
-    payloadOptions.undoable = options.undoable
-  }
-
-  if (options.rollbackable !== undefined) {
-    payloadOptions.rollbackable = options.rollbackable
-  }
-
-  if (options.sharedDelivery !== undefined) {
-    payloadOptions.sharedDelivery = options.sharedDelivery
-  }
-
-  const hasPayloadOptions = Object.keys(payloadOptions).length > 0
-
-  if (!hasPayloadOptions) {
-    return normalizedPayload as TransactionPayload
-  }
-
-  return {
-    ...normalizedPayload,
-    options: {
-      ...(existingPayloadOptions ?? {}),
-      ...payloadOptions
-    }
-  } as TransactionPayload
-}
-
-const freezeTrustedTransactionPayload = (
-  payload: TransactionPayload
-): TransactionPayload => {
-  if (payload.options) {
-    freezeTrustedValue(payload.options)
-  }
-
-  return freezeTrustedValue(payload)
-}
-
-const freezeSharedChannelPayload = (
-  payload: TransactionPayload,
   options: UpdateTransactionEvent['options'],
-  trustedOwnerValues: boolean
+  projections?: SharedOptionProjections
 ): TransactionPayload => {
-  const sharedPayload = toSharedChannelPayload(payload, options)
+  let payloadOptions: TransactionPayloadOptions | undefined
 
-  return trustedOwnerValues
-    ? freezeTrustedTransactionPayload(sharedPayload)
-    : deepFreezeValue(sharedPayload)
-}
+  if (options) {
+    if (projections?.has(options)) {
+      payloadOptions = projections.get(options)
+    } else {
+      const { undoable, rollbackable, sharedDelivery } = options
+      const projected: TransactionPayloadOptions = {}
 
-const freezeReplayEvents = (
-  events: AllEvent[],
-  trustedOwnerValues: boolean
-): readonly AllEvent[] => {
-  if (!trustedOwnerValues) {
-    return deepFreezeValue(events)
-  }
-
-  events.forEach((event) => {
-    const payload = (event as AllEvent & { payload?: unknown }).payload
-
-    if (payload && typeof payload === 'object') {
-      ;(['changes', 'moves'] as const).forEach((key) => {
-        if (!(key in payload)) {
-          return
-        }
-
-        const values = (payload as Record<string, unknown>)[key]
-
-        if (!Array.isArray(values)) {
-          return
-        }
-
-        values.forEach((value) => {
-          if (value && typeof value === 'object') {
-            freezeTrustedValue(value)
-          }
-        })
-        freezeTrustedValue(values)
-      })
-      const options = (payload as { options?: unknown }).options
-
-      if (options && typeof options === 'object') {
-        freezeTrustedValue(options)
+      if (undoable !== undefined) {
+        projected.undoable = undoable
       }
 
-      freezeTrustedValue(payload)
+      if (rollbackable !== undefined) {
+        projected.rollbackable = rollbackable
+      }
+
+      if (sharedDelivery !== undefined) {
+        projected.sharedDelivery = sharedDelivery
+      }
+
+      payloadOptions = Object.keys(projected).length ? projected : undefined
+      projections?.set(options, payloadOptions)
     }
+  }
 
-    freezeTrustedValue(event)
-  })
+  const existingPayloadOptions = toDefinedMutationOptions(payload.options)
 
-  return freezeTrustedValue(events)
+  if (existingPayloadOptions) {
+    return {
+      ...payload,
+      options: payloadOptions
+        ? { ...existingPayloadOptions, ...payloadOptions }
+        : existingPayloadOptions
+    } as TransactionPayload
+  }
+
+  if (payloadOptions) {
+    return { ...payload, options: payloadOptions } as TransactionPayload
+  }
+
+  if (Object.prototype.hasOwnProperty.call(payload, 'options')) {
+    const { options: _options, ...withoutOptions } = payload
+
+    return withoutOptions as TransactionPayload
+  }
+
+  return payload
 }
-
-const cloneEvent = (event: AllEvent): AllEvent => cloneValue(event)
 
 const isReplayEvent = (value: unknown): value is AllEvent =>
   typeof value === 'object' &&
@@ -677,17 +612,17 @@ class DataTransact {
       )
     }
 
-    const handle = Object.freeze({}) as HistoryGroupHandle
+    const handle = {} as HistoryGroupHandle
 
     this.historyGroups.set(handle, {
       members: [],
       options: { ...options },
-      status: Object.freeze({
+      status: {
         state: 'open',
         memberCount: 0,
         changeCount: 0,
         warningReached: false
-      })
+      }
     })
 
     return handle
@@ -766,13 +701,13 @@ class DataTransact {
     })
 
     return {
-      // Reuse immutable owner evidence. Only the index of references is joined.
+      // Reuse owner evidence. Only the index of references is joined.
       entries: members.flatMap((member) => member.entries),
-      sourceBatches: Object.freeze(sourceBatches),
+      sourceBatches: sourceBatches,
       sourceSliceIds,
       ...(slices.length > 0
         ? {
-            progressiveDeliverySequence: deepFreezeValue({
+            progressiveDeliverySequence: {
               mode: 'progressive' as const,
               ...(members.some(
                 (member) =>
@@ -782,7 +717,7 @@ class DataTransact {
                 ? { batchPublications: false }
                 : {}),
               slices
-            })
+            }
           }
         : {})
     }
@@ -794,7 +729,7 @@ class DataTransact {
     const history = this.createGroupedHistory(group.members)
 
     group.members = []
-    group.status = Object.freeze({ ...group.status, state: 'closed' })
+    group.status = { ...group.status, state: 'closed' }
     if (group.status.memberCount > 0) {
       this.undoStack.push(history)
       this.redoStack = []
@@ -913,18 +848,18 @@ class DataTransact {
       this.deliverActiveSlice(sliceId)
     }
 
-    this.activeStagedDeliveryController = Object.freeze({
+    this.activeStagedDeliveryController = {
       artifactId,
       transactionId,
       setDeliverySequence,
       stageSlice
-    })
-    this.activeDeliveryHandle = Object.freeze({
+    }
+    this.activeDeliveryHandle = {
       artifactId,
       transactionId,
       setDeliverySequence,
       deliverSlice: stageSlice
-    })
+    }
   }
 
   getActiveStagedDeliveryController(): FactoryStagedDeliveryController | null {
@@ -1004,19 +939,10 @@ class DataTransact {
 
     const deliveryHandle = this.activeDeliveryHandle ?? null
     const journalStart = this.journal.length
-    const trustedOwnerValues = this.events.isDetachedTransactionValue(events)
     let batchAccepted = false
 
     try {
-      const ownerHandoff = measureBrowserDragPhase(
-        'factory:owner-batch-clone',
-        () =>
-          isDeeplyFrozenValue(events)
-            ? events
-            : cloneAndDeepFreezeValue([...events])
-      )
-      const detachedEvents = ownerHandoff
-      const localComputedEvent = detachedEvents.find((event) =>
+      const localComputedEvent = events.find((event) =>
         LOCAL_ONLY_COMPUTED_EVENT_TYPES.has(event.eventName)
       )
 
@@ -1028,7 +954,7 @@ class DataTransact {
 
       if (
         this.transactionEndDeliveryBatches !== null &&
-        detachedEvents.some(
+        events.some(
           (event) =>
             event.options?.shared !== undefined &&
             (event.options.sharedDelivery ?? 'transaction-end') ===
@@ -1047,7 +973,7 @@ class DataTransact {
         this.activeDeliverySequence?.mode === 'progressive' &&
         this.nextDeliverySliceIndex <
           this.activeDeliverySequence.slices.length &&
-        detachedEvents.some(
+        events.some(
           (event) =>
             event.options?.shared !== undefined &&
             event.options.sharedDelivery === 'immediate'
@@ -1058,12 +984,13 @@ class DataTransact {
         )
       }
 
-      const recordedEntries = detachedEvents.map((event) =>
-        this.recordJournalEntry(event, trustedOwnerValues)
+      const sharedOptions: SharedOptionProjections = new Map()
+      const recordedEntries = events.map((event) =>
+        this.recordJournalEntry(event, sharedOptions)
       )
 
       this.stageReplaceLatestHistory(
-        detachedEvents,
+        events,
         recordedEntries.map(({ index }) => index)
       )
       batchAccepted = true
@@ -1183,21 +1110,22 @@ class DataTransact {
 
   private validateEventDeliveryEvidence(
     evidence: TransactionCanonicalEvidence,
-    eventIndex: number,
-    trustedOwnerValues: boolean
+    eventIndex: number
   ): void {
-    if (trustedOwnerValues) {
-      adoptDeeplyFrozenValue(evidence)
-      adoptDeeplyFrozenValue(evidence.orderedIds)
-      if (evidence.sharedRecords) {
-        adoptDeeplyFrozenValue(evidence.sharedRecords)
-      }
-    }
-
     if (evidence.orderedIds.length === 0) {
       throw new Error(
         `Factory mutation delivery evidence ${eventIndex} requires at least one canonical ordered id`
       )
+    }
+
+    if (evidence.orderedIds.length === 1 && !evidence.sharedRecords) {
+      if (!evidence.orderedIds[0]) {
+        throw new Error(
+          `Factory mutation delivery evidence ${eventIndex} has an empty canonical ordered id`
+        )
+      }
+
+      return
     }
 
     const canonicalIds = new Set<string>()
@@ -1234,12 +1162,6 @@ class DataTransact {
     const seenOccurrences = new Set<string>()
 
     evidence.sharedRecords.forEach((record, recordIndex) => {
-      if (trustedOwnerValues) {
-        adoptDeeplyFrozenValue(record)
-        adoptDeeplyFrozenValue(record.orderedIds)
-        adoptDeeplyFrozenValue(record.payload)
-      }
-
       if (record.orderedIds.length === 0) {
         throw new Error(
           `Factory mutation shared record ${eventIndex}:${recordIndex} requires at least one ordered id`
@@ -1292,13 +1214,13 @@ class DataTransact {
 
   private recordJournalEntry(
     event: UpdateTransactionEvent,
-    trustedOwnerValues: boolean
+    sharedOptions: SharedOptionProjections
   ): TransactionJournalEntry {
     const journalEntry = this.createJournalEntry(
       event,
-      trustedOwnerValues,
       this.journal.length,
-      this.applyingReplayEvent ? 'replay' : 'action'
+      this.applyingReplayEvent ? 'replay' : 'action',
+      sharedOptions
     )
 
     this.journal.push(journalEntry)
@@ -1308,24 +1230,16 @@ class DataTransact {
 
   private createJournalEntry(
     event: UpdateTransactionEvent,
-    trustedOwnerValues: boolean,
     entryIndex: number,
-    source: TransactionJournalEntry['source']
+    source: TransactionJournalEntry['source'],
+    projections?: SharedOptionProjections
   ): TransactionJournalEntry {
     const deliveryEvidence = event.canonicalEvidence
     const newPayload = event.payload as TransactionPayload
     const newType = event.eventName as AllEvent['type']
 
-    if (trustedOwnerValues) {
-      adoptDeeplyFrozenValue(newPayload)
-    }
-
     if (deliveryEvidence) {
-      this.validateEventDeliveryEvidence(
-        deliveryEvidence,
-        entryIndex,
-        trustedOwnerValues
-      )
+      this.validateEventDeliveryEvidence(deliveryEvidence, entryIndex)
       if (deliveryEvidence.sharedRecords && !event.options?.shared) {
         throw new Error(
           `Factory mutation shared record evidence ${entryIndex} requires a shared canonical event`
@@ -1333,10 +1247,10 @@ class DataTransact {
       }
     }
 
-    const newEvent: AllEvent = deepFreezeValue({
+    const newEvent: AllEvent = {
       type: newType,
       payload: newPayload
-    } as AllEvent)
+    } as AllEvent
 
     const origin = this.transactionOrigin()
     const isReplayOrigin = origin === 'undo' || origin === 'redo'
@@ -1364,11 +1278,9 @@ class DataTransact {
     const journalEntry: TransactionJournalEntry = {
       index: entryIndex,
       event: newEvent,
-      orderedIds:
-        deliveryEvidence?.orderedIds ?? deepFreezeValue<readonly string[]>([]),
+      orderedIds: deliveryEvidence?.orderedIds ?? ([] as readonly string[]),
       options,
-      source,
-      trustedOwnerValues
+      source
     }
 
     const sharedChannelName = event.options?.shared
@@ -1380,12 +1292,7 @@ class DataTransact {
           : event.options
       const sharedChange = measureBrowserDragPhase(
         'factory:shared-payload-normalize',
-        () =>
-          freezeSharedChannelPayload(
-            newPayload,
-            sharedOptions,
-            trustedOwnerValues
-          )
+        () => toSharedChannelPayload(newPayload, sharedOptions, projections)
       )
       const recordInputs = deliveryEvidence?.sharedRecords ?? [
         {
@@ -1405,10 +1312,10 @@ class DataTransact {
           change:
             record.payload === newPayload
               ? sharedChange
-              : freezeSharedChannelPayload(
+              : toSharedChannelPayload(
                   record.payload as TransactionPayload,
                   sharedOptions,
-                  trustedOwnerValues
+                  projections
                 ),
           delivered: false
         }))
@@ -1473,7 +1380,6 @@ class DataTransact {
             options,
             canonicalEvidence: latestEvent.canonicalEvidence
           },
-          false,
           firstSyntheticIndex + entries.length,
           'action'
         )
@@ -1561,26 +1467,19 @@ class DataTransact {
   }
 
   private prepareEntryInverses(entry: TransactionJournalEntry): void {
-    const trustedBuiltInReplayValues =
-      entry.trustedOwnerValues && !this.inverters.has(entry.event.type)
-
     if (!entry.inverseEvents) {
-      entry.inverseEvents = freezeReplayEvents(
+      entry.inverseEvents =
         entry.options.rollbackable || entry.options.undoable
           ? this.createReplayEvents(
               entry.event,
               'inverse',
               'factory-owned-journal'
             )
-          : [],
-        trustedBuiltInReplayValues
-      )
+          : []
     }
 
     if (entry.shared && !entry.shared.inverseEvents) {
-      const sharedPayloadOptions = toDefinedMutationOptions(
-        entry.shared.change.options
-      )
+      const sharedPayloadOptions = entry.shared.change.options
       const sharedInverseEvents =
         entry.options.rollbackable || entry.options.undoable
           ? (entry.inverseEvents ?? []).map((inverseEvent) => {
@@ -1589,28 +1488,22 @@ class DataTransact {
                   payload: TransactionPayload
                 }
               ).payload
-              const { options: _canonicalOptions, ...payloadWithoutOptions } =
-                inversePayload
-              const payload = {
-                ...payloadWithoutOptions,
-                ...(sharedPayloadOptions
-                  ? { options: sharedPayloadOptions }
-                  : {})
-              } as TransactionPayload
+              const payload = { ...inversePayload }
+
+              if (sharedPayloadOptions) {
+                payload.options = sharedPayloadOptions
+              } else {
+                delete payload.options
+              }
 
               return {
                 type: inverseEvent.type,
-                payload: entry.trustedOwnerValues
-                  ? freezeTrustedTransactionPayload(payload)
-                  : deepFreezeValue(payload)
+                payload
               } as AllEvent
             })
           : []
 
-      entry.shared.inverseEvents = freezeReplayEvents(
-        sharedInverseEvents,
-        entry.trustedOwnerValues
-      )
+      entry.shared.inverseEvents = sharedInverseEvents
     }
 
     if (entry.shared && !entry.shared.recordInversesPrepared) {
@@ -1633,25 +1526,19 @@ class DataTransact {
             if (recordInverseEvents) {
               record.inverseEvents = recordInverseEvents
             } else {
-              const recordEvent = (
-                trustedBuiltInReplayValues
-                  ? freezeTrustedValue
-                  : deepFreezeValue
-              )({
+              const recordEvent = {
                 type: entry.event.type,
                 payload: record.change
-              } as AllEvent)
+              } as AllEvent
 
-              record.inverseEvents = freezeReplayEvents(
+              record.inverseEvents =
                 entry.options.rollbackable || entry.options.undoable
                   ? this.createReplayEvents(
                       recordEvent,
                       'inverse',
                       'factory-owned-journal'
                     )
-                  : [],
-                trustedBuiltInReplayValues
-              )
+                  : []
             }
           }
 
@@ -1667,14 +1554,14 @@ class DataTransact {
           }
 
           if (!record.evidence) {
-            record.evidence = deepFreezeValue({
+            record.evidence = {
               recordId: this.sharedRecordId(entry, record),
               deliveryId: this.forwardDeliveryId(entry, record),
               occurrence: record.occurrence,
               orderedIds: record.orderedIds,
               payload: record.change,
               inverseEvents: record.inverseEvents
-            })
+            }
           }
         })
       })
@@ -1782,18 +1669,15 @@ class DataTransact {
       return
     }
 
-    return freezeReplayEvents(
-      [
-        {
-          ...inverseEvent,
-          payload: {
-            ...inversePayload,
-            [projectedCollection.key]: projectedCollection.value
-          }
-        } as AllEvent
-      ],
-      entry.trustedOwnerValues
-    )
+    return [
+      {
+        ...inverseEvent,
+        payload: {
+          ...inversePayload,
+          [projectedCollection.key]: projectedCollection.value
+        }
+      } as AllEvent
+    ]
   }
 
   private sharedRecordId(
@@ -1847,7 +1731,7 @@ class DataTransact {
       return
     }
 
-    return deepFreezeValue({
+    return {
       deliveryId: evidence.deliveryId,
       artifactId: this.currentArtifactId,
       batchId,
@@ -1860,12 +1744,11 @@ class DataTransact {
       recordId: evidence.recordId,
       record: evidence,
       sharedDelivery: entry.options.sharedDelivery,
-      compensationDeliveryIds: deepFreezeValue(
-        evidence.inverseEvents.map((_event, compensationIndex) =>
+      compensationDeliveryIds: evidence.inverseEvents.map(
+        (_event, compensationIndex) =>
           this.compensationDeliveryId(entry, record, compensationIndex)
-        )
       )
-    })
+    }
   }
 
   private configureActiveDeliverySequence(
@@ -1881,7 +1764,6 @@ class DataTransact {
       )
     }
 
-    const detachedSequence = cloneAndDeepFreezeValue(sequence)
     const sliceIds = new Set<string>()
     const orderedIds = new Set<string>()
     const sliceByOrderedId = new Map<string, string>()
@@ -1893,7 +1775,7 @@ class DataTransact {
     const orderedIdOrder = new Map<string, number>()
     let orderedIdIndex = 0
 
-    detachedSequence.slices.forEach((slice, sliceIndex) => {
+    sequence.slices.forEach((slice, sliceIndex) => {
       if (!slice.sliceId || sliceIds.has(slice.sliceId)) {
         throw new Error(
           `Factory mutation delivery sequence has an invalid slice at index ${sliceIndex}`
@@ -1916,27 +1798,21 @@ class DataTransact {
         orderedIdIndex += 1
       })
     })
-    if (
-      detachedSequence.mode === 'progressive' &&
-      detachedSequence.slices.length === 0
-    ) {
+    if (sequence.mode === 'progressive' && sequence.slices.length === 0) {
       throw new Error(
         'Progressive Factory mutation delivery sequence requires at least one slice'
       )
     }
 
-    if (
-      detachedSequence.mode === 'atomic' &&
-      detachedSequence.slices.length > 1
-    ) {
+    if (sequence.mode === 'atomic' && sequence.slices.length > 1) {
       throw new Error(
         'Atomic Factory mutation delivery sequence accepts at most one slice'
       )
     }
 
     if (
-      detachedSequence.batchPublications !== undefined &&
-      typeof detachedSequence.batchPublications !== 'boolean'
+      sequence.batchPublications !== undefined &&
+      typeof sequence.batchPublications !== 'boolean'
     ) {
       throw new Error(
         'Factory mutation delivery sequence batchPublications must be boolean'
@@ -1971,7 +1847,7 @@ class DataTransact {
     orderedIdOrder.forEach((index, orderedId) =>
       this.activeDeliveryOrderedIdOrder.set(orderedId, index)
     )
-    this.activeDeliverySequence = detachedSequence
+    this.activeDeliverySequence = sequence
     this.activeDeliverySequenceValidated = false
   }
 
@@ -2181,14 +2057,12 @@ class DataTransact {
         this.prepareEntryInverses(entry)
       )
       const batchId = this.nextDeliveryBatchId()
-      const deliveries = deepFreezeValue(
-        group.flatMap((recordRef) => {
-          const delivery = this.createForwardSharedDelivery(recordRef, batchId)
+      const deliveries = group.flatMap((recordRef) => {
+        const delivery = this.createForwardSharedDelivery(recordRef, batchId)
 
-          return delivery ? [delivery] : []
-        })
-      )
-      const batch: SharedDeliveryBatch = deepFreezeValue({
+        return delivery ? [delivery] : []
+      })
+      const batch: SharedDeliveryBatch = {
         batchId,
         sliceId: deliverySliceId ?? batchId,
         artifactId: this.currentArtifactId,
@@ -2198,12 +2072,10 @@ class DataTransact {
         channel: shared.name,
         sharedDelivery: first.entry.options.sharedDelivery,
         deliveries,
-        records: deepFreezeValue(deliveries.map((delivery) => delivery.record)),
-        changes: deepFreezeValue(
-          deliveries.map((delivery) => delivery.payload)
-        ),
+        records: deliveries.map((delivery) => delivery.record),
+        changes: deliveries.map((delivery) => delivery.payload),
         compensationBatchId: `${batchId}:compensation`
-      })
+      }
 
       group.forEach(({ record }, index) => {
         record.batch = batch
@@ -2354,12 +2226,9 @@ class DataTransact {
           }
 
           batchesBySlice.forEach((sliceBatches, sliceId) =>
-            this.transactionEndBatchesBySlice.set(
-              sliceId,
-              deepFreezeValue(sliceBatches)
-            )
+            this.transactionEndBatchesBySlice.set(sliceId, sliceBatches)
           )
-          this.transactionEndDeliveryBatches = deepFreezeValue(batches)
+          this.transactionEndDeliveryBatches = batches
 
           return this.transactionEndDeliveryBatches
         }
@@ -2408,15 +2277,12 @@ class DataTransact {
         }
 
         batchesBySlice.forEach((sliceBatches, sliceId) =>
-          this.transactionEndBatchesBySlice.set(
-            sliceId,
-            deepFreezeValue(sliceBatches)
-          )
+          this.transactionEndBatchesBySlice.set(sliceId, sliceBatches)
         )
         recordsBySlice.forEach((sliceRecords, sliceId) =>
           this.transactionEndRecordsBySlice.set(sliceId, sliceRecords)
         )
-        this.transactionEndDeliveryBatches = deepFreezeValue(batches)
+        this.transactionEndDeliveryBatches = batches
 
         return this.transactionEndDeliveryBatches
       }
@@ -2686,43 +2552,35 @@ class DataTransact {
     >()
 
     batches.forEach((batch) => {
-      const deliveries: readonly SharedPublicationDelivery[] = Object.freeze(
-        batch.deliveries.map((delivery) =>
-          Object.freeze({
-            deliveryId: delivery.deliveryId,
-            eventName: delivery.eventName,
-            orderedIds: delivery.record.orderedIds,
-            payload: delivery.payload,
-            ...(delivery.compensatesDeliveryId
-              ? { compensatesDeliveryId: delivery.compensatesDeliveryId }
-              : {})
-          })
-        )
-      )
-      const publicationBatch: SharedPublicationBatch = Object.freeze({
+      const deliveries: readonly SharedPublicationDelivery[] =
+        batch.deliveries.map((delivery) => ({
+          deliveryId: delivery.deliveryId,
+          eventName: delivery.eventName,
+          orderedIds: delivery.record.orderedIds,
+          payload: delivery.payload,
+          ...(delivery.compensatesDeliveryId
+            ? { compensatesDeliveryId: delivery.compensatesDeliveryId }
+            : {})
+        }))
+      const publicationBatch: SharedPublicationBatch = {
         batchId: batch.batchId,
         channel: batch.channel,
         deliveries
-      })
+      }
       const sliceBatches = publicationBatchesBySliceId.get(batch.sliceId) ?? []
 
       sliceBatches.push(publicationBatch)
       publicationBatchesBySliceId.set(batch.sliceId, sliceBatches)
     })
-    const slices: readonly SharedPublicationSlice[] = Object.freeze(
-      deliverySequence.slices.map((slice) =>
-        Object.freeze({
-          sliceId: slice.sliceId,
-          orderedIds: slice.orderedIds,
-          batches: Object.freeze([
-            ...(publicationBatchesBySliceId.get(slice.sliceId) ?? [])
-          ])
-        })
-      )
-    )
+    const slices: readonly SharedPublicationSlice[] =
+      deliverySequence.slices.map((slice) => ({
+        sliceId: slice.sliceId,
+        orderedIds: slice.orderedIds,
+        batches: [...(publicationBatchesBySliceId.get(slice.sliceId) ?? [])]
+      }))
     const publicationId = identity.publicationId ?? this.nextPublicationId()
 
-    return Object.freeze({
+    return {
       publicationId,
       artifactId: this.currentArtifactId,
       transactionId: this.currentTransactionId,
@@ -2732,7 +2590,7 @@ class DataTransact {
       ...(identity.compensatesPublicationId
         ? { compensatesPublicationId: identity.compensatesPublicationId }
         : {})
-    })
+    }
   }
 
   private createHistoryReplaySharedPublication(
@@ -2873,10 +2731,10 @@ class DataTransact {
             slices.push(boundary)
           })
 
-          return deepFreezeValue({
+          return {
             mode: this.activeDeliverySequence?.mode ?? 'atomic',
             slices
-          })
+          }
         }
       )
     }
@@ -2911,7 +2769,7 @@ class DataTransact {
       slices.set(batch.sliceId, orderedIds)
     })
 
-    return deepFreezeValue({
+    return {
       mode:
         options.modeOverride ??
         (batches.some((batch) => batch.sharedDelivery === 'immediate')
@@ -2921,7 +2779,7 @@ class DataTransact {
         sliceId,
         orderedIds
       }))
-    })
+    }
   }
 
   private resolveCommittedHistoryDeliverySequence():
@@ -2948,14 +2806,14 @@ class DataTransact {
       return
     }
 
-    return deepFreezeValue({
+    return {
       mode: 'progressive',
       batchPublications: false,
       slices: [...deliveryIdsBySlice].map(([sliceId, orderedIds]) => ({
         sliceId,
         orderedIds
       }))
-    })
+    }
   }
 
   private queueImmediatePublicationEntries(
@@ -2999,6 +2857,14 @@ class DataTransact {
     const records = this.sharedRecordRefs(entries).filter(
       ({ record }) => record.delivered && record.publicationId === undefined
     )
+
+    if (this.activeDeliverySequence?.batchPublications === false) {
+      this.pendingImmediatePublicationRecords.push(...records)
+      this.flushPendingImmediatePublication()
+
+      return
+    }
+
     const workItemKeys = this.sharedRecordPublicationWorkItemKeys(records)
 
     if (
@@ -3017,10 +2883,9 @@ class DataTransact {
       this.pendingImmediatePublicationWorkItemKeys.add(workItemKey)
     )
     if (
-      this.activeDeliverySequence?.batchPublications === false ||
-      (this.activeDeliverySequence?.mode !== 'atomic' &&
-        this.pendingImmediatePublicationWorkItemKeys.size >=
-          DEFAULT_SHARED_PUBLICATION_MAX_WORK_ITEMS)
+      this.activeDeliverySequence?.mode !== 'atomic' &&
+      this.pendingImmediatePublicationWorkItemKeys.size >=
+        DEFAULT_SHARED_PUBLICATION_MAX_WORK_ITEMS
     ) {
       this.flushPendingImmediatePublication()
     }
@@ -3137,7 +3002,7 @@ class DataTransact {
       forwardDelivery?.compensationDeliveryIds?.[compensationIndex] ??
       this.compensationDeliveryId(entry, record, compensationIndex)
 
-    return deepFreezeValue({
+    return {
       deliveryId,
       artifactId: this.currentArtifactId,
       batchId,
@@ -3151,7 +3016,7 @@ class DataTransact {
       record: evidence,
       sharedDelivery: entry.options.sharedDelivery,
       compensatesDeliveryId: this.forwardDeliveryId(entry, record)
-    })
+    }
   }
 
   private createFactoryOwnedBuiltInInverse(event: AllEvent): AllEvent[] {
@@ -3251,146 +3116,38 @@ class DataTransact {
   private createReplayEvents(
     event: AllEvent,
     direction: 'forward' | 'inverse',
-    provenance: 'detached' | 'factory-owned-journal' = 'detached'
+    _provenance: 'detached' | 'factory-owned-journal' = 'detached'
   ): AllEvent[] {
-    if (direction === 'inverse') {
-      const customInverter = this.inverters.get(event.type)
-
-      if (customInverter) {
-        const result = customInverter(cloneEvent(event))
-        const replayEvents = Array.isArray(result) ? result : [result]
-
-        if (replayEvents.length === 0) {
-          throw new Error(
-            `Transaction inverter ${event.type} produced no replay event`
-          )
-        }
-
-        return replayEvents.map((item, index) => {
-          if (!isReplayEvent(item)) {
-            throw new Error(
-              `Transaction inverter ${event.type} produced an invalid replay event at index ${index}`
-            )
-          }
-
-          return cloneEvent(item)
-        })
-      }
+    if (direction === 'forward') {
+      return [event]
     }
 
-    if (direction === 'inverse' && provenance === 'factory-owned-journal') {
+    const customInverter = this.inverters.get(event.type)
+
+    if (!customInverter) {
       return this.createFactoryOwnedBuiltInInverse(event)
     }
 
-    const replayEvent = cloneEvent(event)
-    const payload = (replayEvent as AllEvent & { payload: unknown }).payload
+    const result = customInverter(event)
+    const events = Array.isArray(result) ? result : [result]
 
-    if (
-      direction === 'inverse' &&
-      replayEvent.type === EventTypes.MOVE_ELEMENTS &&
-      payload &&
-      typeof payload === 'object' &&
-      'moves' in payload &&
-      Array.isArray(payload.moves)
-    ) {
-      const movePayload = payload as MoveElementsChange
-
-      return [
-        {
-          type: replayEvent.type,
-          payload: {
-            ...movePayload,
-            moves: movePayload.moves.map((move) => ({
-              elementId: move.elementId,
-              before: { ...move.after },
-              after: { ...move.before }
-            }))
-          }
-        } as AllEvent
-      ]
-    }
-
-    if (
-      direction === 'inverse' &&
-      payload &&
-      typeof payload === 'object' &&
-      'changes' in payload
-    ) {
-      const changes = payload.changes
-
-      if (Array.isArray(changes)) {
-        const { changes: _changes, ...basePayload } = payload
-        const inverseChanges = [...changes].reverse().map((change, index) => {
-          if (
-            !change ||
-            typeof change !== 'object' ||
-            !('before' in change) ||
-            !('after' in change)
-          ) {
-            throw new Error(
-              `Transaction event ${event.type} has an invalid change at index ${index}`
-            )
-          }
-
-          return {
-            ...change,
-            before: change.after,
-            after: change.before
-          }
-        })
-
-        return [
-          {
-            type: replayEvent.type,
-            payload: {
-              ...basePayload,
-              changes: inverseChanges
-            }
-          } as AllEvent
-        ]
-      }
-    }
-
-    if (direction === 'forward') {
-      return [replayEvent]
-    }
-
-    if (!payload || typeof payload !== 'object') {
+    if (!events.length) {
       throw new Error(
-        `Transaction event ${event.type} has no invertible payload`
+        `Transaction inverter ${event.type} produced no replay event`
       )
     }
 
-    if ('undoType' in payload && payload.undoType !== undefined) {
-      const originalType = replayEvent.type
-
-      replayEvent.type = payload.undoType as AllEvent['type']
-      ;(payload as { undoType?: unknown }).undoType = originalType
-      if ('eventName' in payload) {
-        ;(payload as { eventName?: unknown }).eventName = replayEvent.type
-      }
+    if (events.some((item) => !isReplayEvent(item))) {
+      throw new Error(
+        `Transaction inverter ${event.type} produced an invalid replay event`
+      )
     }
 
-    if ('undoAction' in payload && payload.undoAction !== undefined) {
-      const originalAction = (payload as { action?: unknown }).action
-
-      ;(payload as { action?: unknown }).action = payload.undoAction
-      ;(payload as { undoAction?: unknown }).undoAction = originalAction
-    }
-
-    if ('after' in payload) {
-      const originalBefore = (payload as { before?: unknown }).before
-      const originalAfter = payload.after
-
-      ;(payload as { before?: unknown }).before = originalAfter
-      ;(payload as { after?: unknown }).after = originalBefore
-    }
-
-    return [replayEvent]
+    return events
   }
 
   applyForwardEvent(event: AllEvent, apply: CanonicalEventApply): boolean {
-    return apply(cloneEvent(event)) !== false
+    return apply(event) !== false
   }
 
   private applyReplayEvent(
@@ -3496,11 +3253,11 @@ class DataTransact {
       shared: sharedOutputs,
       preparedReplayEvents
     } of orderedEntries) {
-      let replayEvents: AllEvent[]
+      let replayEvents: readonly AllEvent[]
 
       try {
         replayEvents = preparedReplayEvents
-          ? preparedReplayEvents.map(cloneEvent)
+          ? preparedReplayEvents
           : this.createReplayEvents(event, direction)
       } catch (error) {
         failures.push(error)
@@ -3543,7 +3300,7 @@ class DataTransact {
             const inverseOutputEvents = this.createReplayEvents(
               replayEvent,
               'inverse'
-            ).map(cloneEvent)
+            )
 
             if (inverseOutputEvents.length === 0) {
               throw new Error(
@@ -3769,7 +3526,7 @@ class DataTransact {
       .forEach((restorationEvents) => {
         restorationEvents.forEach((event) => {
           try {
-            this.applyReplayEvent(cloneEvent(event), 'rollback')
+            this.applyReplayEvent(event, 'rollback')
           } catch (error) {
             failures.push(error)
           }
@@ -3853,29 +3610,26 @@ class DataTransact {
                 })
               )
             )
-          const deliveries = deepFreezeValue(
-            inverseRecords.map(
-              ({ forwardDelivery, inverseEvent, inverseIndex, payload }) =>
-                deepFreezeValue({
-                  deliveryId:
-                    forwardDelivery.compensationDeliveryIds?.[inverseIndex] ??
-                    `${forwardDelivery.deliveryId}:compensation:${inverseIndex}`,
-                  artifactId: this.currentArtifactId,
-                  batchId,
-                  transactionId: this.currentTransactionId,
-                  origin: 'rollback-compensation' as const,
-                  kind: 'compensation' as const,
-                  channel: forwardBatch.channel,
-                  eventName: inverseEvent.type,
-                  payload,
-                  recordId: forwardDelivery.recordId,
-                  record: forwardDelivery.record,
-                  sharedDelivery: forwardBatch.sharedDelivery,
-                  compensatesDeliveryId: forwardDelivery.deliveryId
-                })
-            )
+          const deliveries = inverseRecords.map(
+            ({ forwardDelivery, inverseEvent, inverseIndex, payload }) => ({
+              deliveryId:
+                forwardDelivery.compensationDeliveryIds?.[inverseIndex] ??
+                `${forwardDelivery.deliveryId}:compensation:${inverseIndex}`,
+              artifactId: this.currentArtifactId,
+              batchId,
+              transactionId: this.currentTransactionId,
+              origin: 'rollback-compensation' as const,
+              kind: 'compensation' as const,
+              channel: forwardBatch.channel,
+              eventName: inverseEvent.type,
+              payload,
+              recordId: forwardDelivery.recordId,
+              record: forwardDelivery.record,
+              sharedDelivery: forwardBatch.sharedDelivery,
+              compensatesDeliveryId: forwardDelivery.deliveryId
+            })
           )
-          const compensationBatch = deepFreezeValue({
+          const compensationBatch = {
             batchId,
             sliceId: `${forwardBatch.sliceId}:compensation`,
             artifactId: this.currentArtifactId,
@@ -3885,16 +3639,12 @@ class DataTransact {
             channel: forwardBatch.channel,
             sharedDelivery: forwardBatch.sharedDelivery,
             deliveries,
-            records: deepFreezeValue(
-              inverseRecords.map(
-                ({ forwardDelivery }) => forwardDelivery.record
-              )
+            records: inverseRecords.map(
+              ({ forwardDelivery }) => forwardDelivery.record
             ),
-            changes: deepFreezeValue(
-              deliveries.map((delivery) => delivery.payload)
-            ),
+            changes: deliveries.map((delivery) => delivery.payload),
             compensatesBatchId: forwardBatch.batchId
-          } satisfies SharedDeliveryBatch)
+          } satisfies SharedDeliveryBatch
 
           this.sharedEvidenceNotificationDepth += 1
           try {
@@ -3998,31 +3748,27 @@ class DataTransact {
             ).payload
           }))
         })
-        const inverseChanges = deepFreezeValue(
-          inverseRecords.map(({ payload }) => payload)
-        )
+        const inverseChanges = inverseRecords.map(({ payload }) => payload)
         const isRemote = this.transactionOrigin() === 'remote'
         const batchId =
           forwardBatch.compensationBatchId ??
           `${forwardBatch.batchId}:compensation`
-        const deliveries = deepFreezeValue(
-          isRemote
-            ? []
-            : inverseRecords.flatMap(
-                ({ recordRef, inverseEvent, compensationIndex, payload }) => {
-                  const delivery = this.emitCompensationSharedDelivery(
-                    recordRef,
-                    inverseEvent.type,
-                    payload,
-                    compensationIndex,
-                    batchId
-                  )
+        const deliveries = isRemote
+          ? []
+          : inverseRecords.flatMap(
+              ({ recordRef, inverseEvent, compensationIndex, payload }) => {
+                const delivery = this.emitCompensationSharedDelivery(
+                  recordRef,
+                  inverseEvent.type,
+                  payload,
+                  compensationIndex,
+                  batchId
+                )
 
-                  return delivery ? [delivery] : []
-                }
-              )
-        )
-        const compensationBatch: SharedDeliveryBatch = deepFreezeValue({
+                return delivery ? [delivery] : []
+              }
+            )
+        const compensationBatch: SharedDeliveryBatch = {
           batchId,
           sliceId: `${forwardBatch.sliceId}:compensation`,
           artifactId: this.currentArtifactId,
@@ -4032,16 +3778,14 @@ class DataTransact {
           channel: forwardBatch.channel,
           sharedDelivery: forwardBatch.sharedDelivery,
           deliveries,
-          records: deepFreezeValue(
-            records.flatMap(({ record }) =>
-              record.evidence ? [record.evidence] : []
-            )
+          records: records.flatMap(({ record }) =>
+            record.evidence ? [record.evidence] : []
           ),
           changes: isRemote
             ? inverseChanges
-            : deepFreezeValue(deliveries.map((delivery) => delivery.payload)),
+            : deliveries.map((delivery) => delivery.payload),
           compensatesBatchId: forwardBatch.batchId
-        })
+        }
 
         this.sharedEvidenceNotificationDepth += 1
         try {
@@ -4397,14 +4141,14 @@ class DataTransact {
           group.members.push(history)
           const changeCount = group.status.changeCount + committedChanges.length
 
-          group.status = Object.freeze({
+          group.status = {
             state: 'open',
             memberCount: group.status.memberCount + 1,
             changeCount,
             warningReached:
               group.options.warningChangeCount !== undefined &&
               changeCount >= group.options.warningChangeCount
-          })
+          }
         },
 
         rollback: () => {
@@ -4717,7 +4461,7 @@ class DataTransact {
       ...batches.filter(({ batchId }) => !orderedBatchIds.has(batchId))
     )
 
-    return deepFreezeValue(orderedBatches)
+    return orderedBatches
   }
 
   private historyReplayReadinessKey(
@@ -4775,15 +4519,13 @@ class DataTransact {
       return
     }
 
-    this.configureActiveDeliverySequence(
-      deepFreezeValue({
-        mode: 'progressive',
-        ...(deliverySequence.batchPublications === undefined
-          ? {}
-          : { batchPublications: deliverySequence.batchPublications }),
-        slices
-      })
-    )
+    this.configureActiveDeliverySequence({
+      mode: 'progressive',
+      ...(deliverySequence.batchPublications === undefined
+        ? {}
+        : { batchPublications: deliverySequence.batchPublications }),
+      slices
+    })
   }
 
   private prepareHistoryReplaySharedState(
@@ -4882,11 +4624,9 @@ class DataTransact {
             rollbackable: true,
             sharedDelivery: sourceBatch.sharedDelivery
           }
-          const payload = deepFreezeValue(
-            toSharedChannelPayload(
-              (event as AllEvent & { payload: TransactionPayload }).payload,
-              replaySharedOptions
-            )
+          const payload = toSharedChannelPayload(
+            (event as AllEvent & { payload: TransactionPayload }).payload,
+            replaySharedOptions
           )
           const inverseEvents = (
             direction === 'forward'
@@ -4896,58 +4636,53 @@ class DataTransact {
                   'inverse',
                   'factory-owned-journal'
                 )
-          ).map((inverseEvent) =>
-            deepFreezeValue({
-              ...inverseEvent,
-              payload: toSharedChannelPayload(
-                (
-                  inverseEvent as AllEvent & {
-                    payload: TransactionPayload
-                  }
-                ).payload,
-                replaySharedOptions
-              )
-            } as AllEvent)
+          ).map(
+            (inverseEvent) =>
+              ({
+                ...inverseEvent,
+                payload: toSharedChannelPayload(
+                  (
+                    inverseEvent as AllEvent & {
+                      payload: TransactionPayload
+                    }
+                  ).payload,
+                  replaySharedOptions
+                )
+              }) as AllEvent
           )
-          const record = deepFreezeValue({
+          const record = {
             recordId,
             deliveryId,
             occurrence: recordIndex,
             orderedIds,
             payload,
-            inverseEvents: deepFreezeValue(inverseEvents)
-          } satisfies FactoryMutationSharedRecordEvidence)
+            inverseEvents: inverseEvents
+          } satisfies FactoryMutationSharedRecordEvidence
 
           return { event, readinessKey, record }
         })
       })
-      const deliveries = deepFreezeValue(
-        replayRecords.map(({ event, record }) =>
-          deepFreezeValue({
-            deliveryId: record.deliveryId,
-            artifactId: this.currentArtifactId,
-            batchId,
-            transactionId: this.currentTransactionId,
-            origin: this.transactionOrigin(),
-            kind: 'forward' as const,
-            channel: sourceBatch.channel,
-            eventName: event.type,
-            payload: record.payload,
-            recordId: record.recordId,
-            record,
-            sharedDelivery: sourceBatch.sharedDelivery,
-            compensationDeliveryIds: deepFreezeValue(
-              record.inverseEvents.map(
-                (_event, inverseIndex) =>
-                  `${record.deliveryId}:compensation:${inverseIndex}`
-              )
-            )
-          })
+      const deliveries = replayRecords.map(({ event, record }) => ({
+        deliveryId: record.deliveryId,
+        artifactId: this.currentArtifactId,
+        batchId,
+        transactionId: this.currentTransactionId,
+        origin: this.transactionOrigin(),
+        kind: 'forward' as const,
+        channel: sourceBatch.channel,
+        eventName: event.type,
+        payload: record.payload,
+        recordId: record.recordId,
+        record,
+        sharedDelivery: sourceBatch.sharedDelivery,
+        compensationDeliveryIds: record.inverseEvents.map(
+          (_event, inverseIndex) =>
+            `${record.deliveryId}:compensation:${inverseIndex}`
         )
-      )
+      }))
       const sourceSliceId =
         history.sourceSliceIds?.get(sourceBatch.batchId) ?? sourceBatch.sliceId
-      const batch = deepFreezeValue({
+      const batch = {
         batchId,
         sliceId:
           direction === 'forward' ? sourceSliceId : `${sourceSliceId}:inverse`,
@@ -4958,12 +4693,10 @@ class DataTransact {
         channel: sourceBatch.channel,
         sharedDelivery: sourceBatch.sharedDelivery,
         deliveries,
-        records: deepFreezeValue(deliveries.map((delivery) => delivery.record)),
-        changes: deepFreezeValue(
-          deliveries.map((delivery) => delivery.payload)
-        ),
+        records: deliveries.map((delivery) => delivery.record),
+        changes: deliveries.map((delivery) => delivery.payload),
         compensationBatchId: `${batchId}:compensation`
-      } satisfies SharedDeliveryBatch)
+      } satisfies SharedDeliveryBatch
       const requiredReadinessKeys = new Set(
         replayRecords.map(({ readinessKey }) => readinessKey)
       )
@@ -4993,14 +4726,14 @@ class DataTransact {
       ownsReplayEvidence: historyChanges.some(
         (change) => change.shared !== undefined
       ),
-      batchStates: Object.freeze([...batchStates]),
+      batchStates: [...batchStates],
       batchStateById: new Map(
         batchStates.map((state) => [state.batch.batchId, state] as const)
       ),
       batchStatesByReadinessKey: new Map(
         [...batchStatesByReadinessKey].map(([readinessKey, states]) => [
           readinessKey,
-          Object.freeze([...states])
+          [...states]
         ])
       )
     }
@@ -5137,7 +4870,7 @@ class DataTransact {
 
     return {
       explicitBoundary: isFormalProgressiveSlice,
-      workItemKeys: deepFreezeValue([...workItemKeys])
+      workItemKeys: [...workItemKeys]
     }
   }
 
@@ -5206,11 +4939,9 @@ class DataTransact {
         direction === 'forward' ? 1 : (change.inverseEvents?.length ?? 0)
 
       if (deliveredRecords.length === 0) {
-        return deepFreezeValue(
-          Array.from(
-            { length: outputCount },
-            (): SuppressedHistorySharedReplay => ({ suppress: true })
-          )
+        return Array.from(
+          { length: outputCount },
+          (): SuppressedHistorySharedReplay => ({ suppress: true })
         )
       }
 
@@ -5219,48 +4950,46 @@ class DataTransact {
           ? deliveredRecords
           : [...deliveredRecords].reverse()
 
-      return deepFreezeValue(
-        Array.from({ length: outputCount }, (_, outputIndex) => {
-          const records = sourceRecords.map((record) => ({
-            readinessKey: this.historyReplayReadinessKey(
-              record.evidence?.recordId ?? '',
-              outputIndex
-            ),
-            orderedIds:
-              direction === 'forward'
-                ? record.orderedIds
-                : [...record.orderedIds].reverse(),
-            payload:
-              direction === 'forward'
-                ? record.change
-                : (
-                    record.inverseEvents?.[outputIndex] as AllEvent & {
-                      payload: TransactionPayload
-                    }
-                  ).payload
-          }))
-          const orderedIds: string[] = []
-          const seenOrderedIds = new Set<string>()
+      return Array.from({ length: outputCount }, (_, outputIndex) => {
+        const records = sourceRecords.map((record) => ({
+          readinessKey: this.historyReplayReadinessKey(
+            record.evidence?.recordId ?? '',
+            outputIndex
+          ),
+          orderedIds:
+            direction === 'forward'
+              ? record.orderedIds
+              : [...record.orderedIds].reverse(),
+          payload:
+            direction === 'forward'
+              ? record.change
+              : (
+                  record.inverseEvents?.[outputIndex] as AllEvent & {
+                    payload: TransactionPayload
+                  }
+                ).payload
+        }))
+        const orderedIds: string[] = []
+        const seenOrderedIds = new Set<string>()
 
-          records.forEach((record) =>
-            record.orderedIds.forEach((orderedId) => {
-              if (seenOrderedIds.has(orderedId)) {
-                return
-              }
+        records.forEach((record) =>
+          record.orderedIds.forEach((orderedId) => {
+            if (seenOrderedIds.has(orderedId)) {
+              return
+            }
 
-              seenOrderedIds.add(orderedId)
-              orderedIds.push(orderedId)
-            })
-          )
+            seenOrderedIds.add(orderedId)
+            orderedIds.push(orderedId)
+          })
+        )
 
-          return {
-            name: change.shared?.name ?? '',
-            sharedDelivery: change.options.sharedDelivery,
-            orderedIds: deepFreezeValue(orderedIds),
-            records: deepFreezeValue(records)
-          }
-        })
-      )
+        return {
+          name: change.shared?.name ?? '',
+          sharedDelivery: change.options.sharedDelivery,
+          orderedIds: orderedIds,
+          records: records
+        }
+      })
     })
   }
 

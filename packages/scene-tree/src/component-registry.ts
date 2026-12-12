@@ -16,6 +16,46 @@ interface ComponentRegistration {
 class ComponentRegistry {
   private registry = new MapRegistry<string, ComponentRegistration>()
 
+  private propertyInputs = new WeakMap<
+    ComponentRegistration,
+    ReadonlyMap<string, PropertyDefinition>
+  >()
+
+  getPropertyInputs(
+    registration: ComponentRegistration
+  ): ReadonlyMap<string, PropertyDefinition> {
+    const retained = this.propertyInputs.get(registration)
+
+    if (retained) {
+      return retained
+    }
+
+    const constructor =
+      registration.constructor as typeof registration.constructor & {
+        ordinaryPropertyDefinitions?: readonly PropertyDefinition[]
+      }
+    const definitions = registration.properties.length
+      ? registration.properties
+      : (constructor.ordinaryPropertyDefinitions ?? [])
+    const inputs = new Map<string, PropertyDefinition>()
+
+    for (const definition of definitions) {
+      for (const key of [definition.name, ...(definition.alias ?? [])]) {
+        if (typeof key !== 'string' || !key.length || inputs.has(key)) {
+          throw new Error(
+            `[SceneTree] Element type "${registration.type}" has an ambiguous property alias "${String(key)}"`
+          )
+        }
+
+        inputs.set(key, definition)
+      }
+    }
+
+    this.propertyInputs.set(registration, inputs)
+
+    return inputs
+  }
+
   register(registration: ComponentRegistration): void {
     this.registry.register(registration.type, registration, {
       duplicateErrorMessage: `Component "${registration.type}" is already registered`
@@ -23,6 +63,12 @@ class ComponentRegistry {
   }
 
   unregister(type: string): boolean {
+    const registration = this.registry.get(type)
+
+    if (registration) {
+      this.propertyInputs.delete(registration)
+    }
+
     return this.registry.delete(type)
   }
 

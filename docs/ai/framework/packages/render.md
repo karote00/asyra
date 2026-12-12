@@ -47,6 +47,14 @@ results/interactions back to framework-facing APIs.
   object.
 - Default subscription wiring is not owned here; preset/core registration flow owns channel observer setup.
 
+## Initialization resolution
+
+`RenderAdapter.init` forwards optional finite positive `RenderOptions.resolution`
+through `Render.init(width, height, backgroundColor, host, resolution?)` into
+engine initialization. Omission preserves the provider default. Invalid explicit
+values reject before resolving/initializing the provider. Providers retain their
+own supported pixel-ratio limits; this option does not alter scene coordinates.
+
 ## Extension Points
 
 - render strategy registry
@@ -69,9 +77,12 @@ remains downstream, engine-neutral, and unaware of property meaning. The
 registered strategy alone decides whether and how a custom field affects
 drawing; Render adds no inferred mapping or fallback geometry.
 
-A strategy may also declare `directPropertyKeys`. After canonical snapshot
-validation, those keys update the existing Render object without executing the
-strategy again. The capability is strategy-owned and generic; Render does not
+A strategy may also declare `directPropertyKeys` and an optional
+`updateProperty(graphic, key, before, after)` handler. After canonical change
+admission, Render dispatches declared fields to that handler without a complete
+element argument or an initial geometry strategy call. Fields without an opted-in
+handler retain the existing built-in property handling. The capability is
+strategy-owned and generic; Render does not
 hard-code a Vector type branch. The engine-neutral object composes position,
 dimension ratio, rotation, scale, and skew into the same affine transform used
 by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
@@ -127,7 +138,7 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
 
 2. Scene Tree delta projection
 
-- `renderSceneTreeStore` owns one derived complete snapshot per live
+- `renderSceneTreeStore` owns retained presentation records per live
   non-workspace element, keyed only by `elementId`; Scene Tree remains the sole
   canonical state owner and the shared data channel owns no snapshot state
 - add and load explicitly merge the element's complete saved and computed data
@@ -150,14 +161,29 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
   final outcome
 - scalar, ordered batch, and record patch updates validate every supplied
   `before` image and require every addressed top-level base to be an own property
-  before atomically installing a new snapshot; record patches require an own
+  before applying any field. Scalar and ordered batch updates assign only supplied
+  fields into the existing raw/computed/render containers; they neither spread
+  complete records nor compose/install a replacement snapshot. Handed-off field
+  values remain unmodified and preserve their references. Ordered A-to-B and
+  B-to-A changes are both delivered, even when the final value is A. Existing
+  writable fields use value assignments; a single-field change validates against
+  retained records without allocating multi-field staging dictionaries.
+  `RenderMesh.update` similarly retains its engine field container and writes
+  only supplied enumerable own fields, including symbol and arbitrary string
+  keys. Each accepted update is forwarded in order without reading unchanged
+  geometry or material values. Its private field dictionary has no prototype,
+  so native field assignment safely supports arbitrary own keys without building
+  a JavaScript key array or per-key descriptor routing on each update. Complete
+  engine properties are composed only for
+  explicit initialization or re-attachment.
+  Record patches retain their separate admission path and require an own
   existing record base and never substitute `{}`. Deep comparison is
   cycle-safe across records and arrays, compares every enumerable own string or
   symbol array property, and preserves sparse-array semantics; an array hole and
   an own `undefined` slot are not equivalent
-- every scalar, batch, and patch candidate is merged with computed-over-raw
+- every scalar, batch, and patch candidate uses computed-over-raw
   precedence and must retain the requested id, a non-empty type, and a
-  non-workspace type before install; an incomplete candidate enters the explicit
+  non-workspace type before apply; an incomplete candidate enters the explicit
   resync route and fails closed if the authoritative snapshot remains incomplete
 - scalar and batch entries carry canonical `raw` or `computed` owner provenance;
   Render validates and updates only that declared slice and never infers owner
@@ -175,7 +201,9 @@ by `worldTransform`, `toGlobal`, `toLocal`, and the concrete engine adapter.
   route after projection validation. A registered strategy's
   `directPropertyKeys` extends that route for its own transform fields (for the
   official Vector strategy: dimension, scale, and skew), without a geometry
-  strategy call. Other mixed or computed updates coalesce per element and rerun
+  strategy call. A spatial strategy uses `updateProperty` to translate its own
+  position/rotation/geometry fields into engine properties; the shared adapter
+  does not interpret those values. Other mixed or computed updates coalesce per element and rerun
   the unchanged strategy signature once from the final complete snapshot. That
   complete snapshot also synchronizes generic `parentId` and `children`
   hierarchy without reordering unchanged siblings

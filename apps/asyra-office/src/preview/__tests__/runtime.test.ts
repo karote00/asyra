@@ -18,7 +18,10 @@ const mocks = vi.hoisted(() => {
   return { owner, preset: vi.fn() }
 })
 
-vi.mock('@asyra/core', () => ({ default: mocks.owner }))
+vi.mock('@asyra/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@asyra/core')>()),
+  default: mocks.owner
+}))
 vi.mock('@asyra/preset', () => ({
   applyPreset: mocks.preset,
   PresetProfiles: { '3D': '3D' }

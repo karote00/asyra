@@ -27,6 +27,11 @@ Provide shared types, ids, registry primitives, and low-level helpers.
 - `RegistrationOwnerMetadata`, shared by extension and registration-graph
   metadata
 - framework-safe helper functions/constants
+- `arePropertyValuesEqual` compares property values using the existing deep
+  equality semantics. Numeric arrays use direct SameValueZero comparisons;
+  other values retain the generic comparator. It does not retain, copy, freeze
+  or coalesce values. Render's stricter own-property data comparator remains a
+  separate contract.
 - the domain-neutral own-property primitive used when canonical state and
   transaction replay must preserve special keys and explicit `undefined` as
   writable enumerable own values

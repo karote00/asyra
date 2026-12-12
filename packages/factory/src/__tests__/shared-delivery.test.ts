@@ -44,45 +44,42 @@ const createHarness = () => {
 }
 
 describe('Factory local shared delivery contract', () => {
-  it('delegates single append and observe through one immutable batch-of-one path', () => {
+  it('delegates single append and observe through one direct batch-of-one path', () => {
     const channel = new LocalSharedDataChannel()
     const appendBatch = vi.spyOn(channel, 'appendBatch')
     const observeBatch = vi.spyOn(channel, 'observeBatch')
     const laterBatches: (readonly unknown[])[] = []
     const singleChanges: unknown[] = []
 
-    channel.observeBatch((batch) => {
-      ;(
-        batch[0] as {
-          nested: { value: number }
-        }
-      ).nested.value = 99
-    })
+    const firstObserver = vi.fn()
+
+    channel.observeBatch(firstObserver)
     channel.observeBatch((batch) => laterBatches.push(batch))
     channel.observe((change) => singleChanges.push(change))
 
     const source = { id: 'batch-of-one', nested: { value: 1 } }
 
     channel.append(source)
-    source.nested.value = 2
 
     expect(appendBatch).toHaveBeenCalledTimes(1)
     expect(observeBatch).toHaveBeenCalledTimes(3)
     expect(laterBatches).toHaveLength(1)
     expect(laterBatches[0]).toHaveLength(1)
     expect(singleChanges).toHaveLength(1)
+    expect(singleChanges[0]).toBe(source)
+    expect(firstObserver.mock.calls[0]?.[0]).toBe(laterBatches[0])
     expect(singleChanges[0]).toBe(laterBatches[0]?.[0])
     expect(laterBatches[0]?.[0]).toEqual({
       id: 'batch-of-one',
       nested: { value: 1 }
     })
-    expect(Object.isFrozen(laterBatches[0])).toBe(true)
-    expect(Object.isFrozen(laterBatches[0]?.[0])).toBe(true)
+    expect(Object.isFrozen(laterBatches[0])).toBe(false)
+    expect(Object.isFrozen(laterBatches[0]?.[0])).toBe(false)
     expect(
       Object.isFrozen(
         (laterBatches[0]?.[0] as { nested: { value: number } }).nested
       )
-    ).toBe(true)
+    ).toBe(false)
   })
 
   it('delivers one ordered built-in batch to an observer snapshot', () => {
@@ -108,22 +105,22 @@ describe('Factory local shared delivery contract', () => {
     ]
 
     channel.appendBatch(source)
-    source[0].nested.value = 99
 
     expect(secondObserver).toHaveBeenCalledTimes(1)
     expect(lateObserver).not.toHaveBeenCalled()
+    expect(firstBatches[0]).toBe(source)
     expect(secondObserver.mock.calls[0]?.[0]).toBe(firstBatches[0])
     expect(firstBatches[0]).toEqual([
       { id: 'first', nested: { value: 1 } },
       { id: 'second', nested: { value: 2 } }
     ])
-    expect(Object.isFrozen(firstBatches[0])).toBe(true)
-    expect(Object.isFrozen(firstBatches[0]?.[0])).toBe(true)
+    expect(Object.isFrozen(firstBatches[0])).toBe(false)
+    expect(Object.isFrozen(firstBatches[0]?.[0])).toBe(false)
     expect(
       Object.isFrozen(
         (firstBatches[0]?.[0] as { nested: { value: number } }).nested
       )
-    ).toBe(true)
+    ).toBe(false)
 
     channel.appendBatch([{ id: 'next' }])
 
@@ -205,11 +202,6 @@ describe('Factory local shared delivery contract', () => {
       SharedDataChannelNames.SCENE_TREE,
       (batch) => {
         firstBatches.push(batch)
-        ;(
-          batch[0] as {
-            after: { value: number }
-          }
-        ).after.value = 99
       }
     )
     factory.observeSharedDataChannelBatch(
@@ -254,11 +246,11 @@ describe('Factory local shared delivery contract', () => {
         after: { value: 1 }
       })
     )
-    expect(Object.isFrozen(laterBatches[0])).toBe(true)
-    expect(Object.isFrozen(laterBatches[0]?.[0])).toBe(true)
+    expect(Object.isFrozen(laterBatches[0])).toBe(false)
+    expect(Object.isFrozen(laterBatches[0]?.[0])).toBe(false)
   })
 
-  it('fans a custom native batch observer out once with one frozen identity', () => {
+  it('fans a custom native batch observer out once with one retained identity', () => {
     const sourceHandlers = new Set<(changes: readonly unknown[]) => void>()
     const channel = {
       appendBatch: (changes: readonly unknown[]) => {
@@ -284,11 +276,6 @@ describe('Factory local shared delivery contract', () => {
       SharedDataChannelNames.SCENE_TREE,
       (batch) => {
         firstBatches.push(batch)
-        ;(
-          batch[0] as {
-            after: { value: number }
-          }
-        ).after.value = 99
       }
     )
     factory.observeSharedDataChannelBatch(
@@ -319,8 +306,8 @@ describe('Factory local shared delivery contract', () => {
         after: { value: 1 }
       })
     )
-    expect(Object.isFrozen(laterBatches[0])).toBe(true)
-    expect(Object.isFrozen(laterBatches[0]?.[0])).toBe(true)
+    expect(Object.isFrozen(laterBatches[0])).toBe(false)
+    expect(Object.isFrozen(laterBatches[0]?.[0])).toBe(false)
   })
 
   it('uses a Factory-owned local channel without constructing a Y.Doc', () => {
@@ -658,7 +645,7 @@ describe('Factory local shared delivery contract', () => {
     expect(later).toHaveBeenCalledTimes(1)
   })
 
-  it('isolates nested delivery batch subscriber mutation from later delivery and compensation', () => {
+  it('retains delivery evidence across subscribers and ordered compensation', () => {
     const factory = new Factory()
 
     factory.registerSharedDataChannel(
@@ -667,13 +654,11 @@ describe('Factory local shared delivery contract', () => {
     )
     const laterDeliveryBatches: SharedDeliveryBatch[] = []
 
-    factory.subscribeToSharedDeliveryBatch((batch) => {
-      const payload = batch.deliveries[0]?.payload as {
-        after: { value: number }
-      }
+    const firstDeliveryBatches: SharedDeliveryBatch[] = []
 
-      payload.after.value = 99
-    })
+    factory.subscribeToSharedDeliveryBatch((batch) =>
+      firstDeliveryBatches.push(batch)
+    )
     factory.subscribeToSharedDeliveryBatch((batch) =>
       laterDeliveryBatches.push(batch)
     )
@@ -694,6 +679,9 @@ describe('Factory local shared delivery contract', () => {
     })
     factory.endTransaction({ outcome: 'rollback' })
 
+    expect(firstDeliveryBatches).toHaveLength(2)
+    expect(firstDeliveryBatches[0]).toBe(laterDeliveryBatches[0])
+    expect(firstDeliveryBatches[1]).toBe(laterDeliveryBatches[1])
     expect(laterDeliveryBatches.flatMap((batch) => batch.deliveries)).toEqual([
       expect.objectContaining({
         kind: 'forward',
@@ -712,7 +700,7 @@ describe('Factory local shared delivery contract', () => {
     ])
   })
 
-  it('keeps Factory-owned delivery and history immutable across a custom batch channel', () => {
+  it('retains detail values through delivery and history across a custom batch channel', () => {
     const factory = new Factory()
     const retainedBatches: (readonly unknown[])[] = []
     const channel = {
@@ -787,14 +775,14 @@ describe('Factory local shared delivery contract', () => {
       after: { value: number }
     }
 
-    expect(Object.isFrozen(retainedBatches[0])).toBe(true)
-    expect(Object.isFrozen(retainedFirst.before)).toBe(true)
-    expect(() => {
-      retainedFirst.before.value = 88
-    }).toThrow(TypeError)
-    expect(() => {
-      retainedSecond.after.value = 77
-    }).toThrow(TypeError)
+    expect(Object.isFrozen(retainedBatches[0])).toBe(false)
+    expect(Object.isFrozen(retainedFirst.before)).toBe(false)
+    expect(retainedFirst.before).toBe(
+      (deliveryBatches[0].deliveries[0].payload as typeof retainedFirst).before
+    )
+    expect(retainedSecond.after).toBe(
+      (deliveryBatches[0].deliveries[1].payload as typeof retainedSecond).after
+    )
     deliveryBatches.length = 0
     factory.undo()
 
@@ -1178,21 +1166,20 @@ describe('Factory local shared delivery contract', () => {
     ).toEqual([])
   })
 
-  it('isolates local projection mutation from later observers and collaboration delivery', () => {
+  it('shares admitted values with local observers and collaboration delivery', () => {
     const factory = new Factory()
 
     factory.registerSharedDataChannel(
       SharedDataChannelNames.SCENE_TREE,
       new LocalSharedDataChannel()
     )
+    const firstProjection = vi.fn()
     const laterProjection = vi.fn()
     const deliveryBatch = vi.fn()
 
     factory.observeSharedDataChannel(
       SharedDataChannelNames.SCENE_TREE,
-      (change) => {
-        ;(change as { after: number }).after = 99
-      }
+      firstProjection
     )
     factory.observeSharedDataChannel(
       SharedDataChannelNames.SCENE_TREE,
@@ -1204,6 +1191,12 @@ describe('Factory local shared delivery contract', () => {
     update(factory)
     factory.endTransaction()
 
+    expect(firstProjection.mock.calls[0]?.[0]).toBe(
+      laterProjection.mock.calls[0]?.[0]
+    )
+    expect(laterProjection.mock.calls[0]?.[0]).toBe(
+      deliveryBatch.mock.calls[0]?.[0].deliveries[0].payload
+    )
     expect(laterProjection).toHaveBeenCalledWith(
       expect.objectContaining({ after: 1 })
     )

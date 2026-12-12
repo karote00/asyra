@@ -6166,8 +6166,8 @@ describe('PropsManager', () => {
         rootPropertyIds: ['prepared-position-b']
       }
     ])
-    expect(Object.isFrozen(prepared.owners)).toBe(true)
-    expect(Object.isFrozen(prepared.owners[0]?.rootPropertyIds)).toBe(true)
+    expect(Object.isFrozen(prepared.owners)).toBe(false)
+    expect(Object.isFrozen(prepared.owners[0]?.rootPropertyIds)).toBe(false)
 
     const result = propsManager.applyPreparedPropertyMutationBatch(prepared)
 
@@ -6192,9 +6192,9 @@ describe('PropsManager', () => {
         after: 20
       })
     ])
-    expect(Object.isFrozen(result)).toBe(true)
-    expect(Object.isFrozen(result.evidence)).toBe(true)
-    expect(Object.isFrozen(result.evidence[0])).toBe(true)
+    expect(Object.isFrozen(result)).toBe(false)
+    expect(Object.isFrozen(result.evidence)).toBe(false)
+    expect(Object.isFrozen(result.evidence[0])).toBe(false)
     expect(events).toHaveLength(2)
     expect(events.map(({ canonicalEvidence }) => canonicalEvidence)).toEqual([
       { orderedIds: ['prepared-position-a'] },
@@ -6260,7 +6260,7 @@ describe('PropsManager', () => {
     otherManager.dispose()
   })
 
-  it('hands one frozen ordered evidence batch to the transaction owner', () => {
+  it('hands one ordered evidence batch without freezing to the transaction owner', () => {
     const first = createProperty({
       id: 'owner-batch-position-a',
       type: PropertyTypes.POSITION,
@@ -6322,8 +6322,8 @@ describe('PropsManager', () => {
       { orderedIds: ['owner-batch-position-a'] },
       { orderedIds: ['owner-batch-position-b'] }
     ])
-    expect(Object.isFrozen(ownerBatch)).toBe(true)
-    expect(ownerBatch?.every((event) => Object.isFrozen(event))).toBe(true)
+    expect(Object.isFrozen(ownerBatch)).toBe(false)
+    expect(ownerBatch?.every((event) => !Object.isFrozen(event))).toBe(true)
   })
 
   it('hands a complete replace-latest History candidate alongside effective property evidence', () => {
@@ -6406,9 +6406,9 @@ describe('PropsManager', () => {
         'y'
       ])
     ])
-    expect(Object.isFrozen(ownerBatch?.[0]?.historyCandidate)).toBe(true)
+    expect(Object.isFrozen(ownerBatch?.[0]?.historyCandidate)).toBe(false)
     expect(Object.isFrozen(ownerBatch?.[0]?.historyCandidate?.events)).toBe(
-      true
+      false
     )
   })
 
@@ -6651,7 +6651,7 @@ describe('PropsManager', () => {
       orderedPropertyIds: [],
       evidence: []
     })
-    expect(Object.isFrozen(result)).toBe(true)
+    expect(Object.isFrozen(result)).toBe(false)
     expect(propsManager.save()).toEqual(before)
     expect(propsManager.changes).toEqual([])
     expect(events).toEqual([])
@@ -8091,60 +8091,75 @@ describe('PropsManager', () => {
     expect(propsManager.changes).toEqual([])
   })
 
-  it('restores the entire prepared property batch when apply fails after a prefix', () => {
-    const first = createProperty({
-      id: 'rollback-position-a',
-      type: PropertyTypes.POSITION,
-      x: 1,
-      y: 2,
-      xUnit: Unit.PX,
-      yUnit: Unit.PX
-    }) as PropertyComponentInstanceTypes
-    const second = createProperty({
-      id: 'rollback-position-b',
-      type: PropertyTypes.POSITION,
-      x: 3,
-      y: 4,
-      xUnit: Unit.PX,
-      yUnit: Unit.PX
-    }) as PropertyComponentInstanceTypes
+  it.each([false, true])(
+    'restores the entire prepared property batch when apply fails after a prefix - partial write %s',
+    (partial) => {
+      const first = createProperty({
+        id: 'rollback-position-a',
+        type: PropertyTypes.POSITION,
+        x: 1,
+        y: 2,
+        xUnit: Unit.PX,
+        yUnit: Unit.PX
+      }) as PropertyComponentInstanceTypes
+      const second = createProperty({
+        id: 'rollback-position-b',
+        type: PropertyTypes.POSITION,
+        x: 3,
+        y: 4,
+        xUnit: Unit.PX,
+        yUnit: Unit.PX
+      }) as PropertyComponentInstanceTypes
 
-    propsManager.addToMap(first)
-    propsManager.addToMap(second)
-    const before = propsManager.save()
-    const prepared = propsManager.preparePropertyMutationBatch({
-      operations: [
-        {
-          kind: 'values',
-          propertyId: 'rollback-position-a',
-          values: { x: 10 }
-        },
-        {
-          kind: 'values',
-          propertyId: 'rollback-position-b',
-          values: { y: 20 }
+      propsManager.addToMap(first)
+      propsManager.addToMap(second)
+      const before = propsManager.save()
+      const prepared = propsManager.preparePropertyMutationBatch({
+        operations: [
+          {
+            kind: 'values',
+            propertyId: 'rollback-position-a',
+            values: { x: 10 }
+          },
+          {
+            kind: 'values',
+            propertyId: 'rollback-position-b',
+            values: { y: 20 }
+          }
+        ]
+      })
+      const target = (second as unknown as { data: { y: number } }).data
+      let y = target.y
+
+      Object.defineProperty(target, 'y', {
+        configurable: true,
+
+        get: () => y,
+
+        set: (value: number) => {
+          if (value === 20) {
+            expect(first.save()).toMatchObject({ x: 10 })
+            if (partial) {
+              y = value
+            }
+
+            throw new Error('injected apply failure')
+          }
+
+          y = value
         }
-      ]
-    })
-    const originalLoad = second.load.bind(second)
+      })
+      const { events, subscription } = captureUpdateTransactionEvents()
 
-    second.load = vi.fn((data: PropertyComponentRawData) => {
-      if ((data as unknown as Record<string, unknown>).y === 20) {
-        throw new Error('injected apply failure')
-      }
-
-      originalLoad(data)
-    })
-    const { events, subscription } = captureUpdateTransactionEvents()
-
-    expect(() =>
-      propsManager.applyPreparedPropertyMutationBatch(prepared)
-    ).toThrow('injected apply failure')
-    expect(propsManager.save()).toEqual(before)
-    expect(propsManager.changes).toEqual([])
-    expect(events).toEqual([])
-    subscription.unsubscribe()
-  })
+      expect(() =>
+        propsManager.applyPreparedPropertyMutationBatch(prepared)
+      ).toThrow('injected apply failure')
+      expect(propsManager.save()).toEqual(before)
+      expect(propsManager.changes).toEqual([])
+      expect(events).toEqual([])
+      subscription.unsubscribe()
+    }
+  )
 
   it('groups relation-backed lifecycle evidence as ADD then UPDATE then REMOVE atomically', () => {
     const childType = 'mutation-record-child'

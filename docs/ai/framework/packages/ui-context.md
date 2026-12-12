@@ -26,7 +26,7 @@ Derived UI-property registration and aggregation runtime.
 
 ## App Flexibility
 
-Apps can bypass ui-context and compute their own derived state from framework subscriptions.
+Apps may choose a different presentation composition. When using UI Context, declare computations and consume its properties; do not keep an App aggregation controller, selected-record mirror or recompute queue alongside it.
 
 `PropertyComputeContext<TElementData>.elements` intersects an app-declared
 element shape with canonical `ComputedAttrs`, so a UI-property compute callback
@@ -70,3 +70,33 @@ orchestration; ordinary clear/unregister behavior is unchanged.
 - Derived values update after selection/system/data changes.
 - Multi-selection aggregation returns expected `MIX` behavior when configured.
 - UI panels do not depend on raw package internals when ui-context property exists.
+
+## Incremental computed projection
+
+`UIContext.createComputedProjection({ resolve, children?, parent? })` creates a
+disposable derived input owner. `resolve(id)` supplies the canonical computed
+reference; optional hierarchy resolvers supply existing child and parent IDs.
+The projection owns no authored data and never copies, freezes or saves a member.
+
+- `select(selectedIds)` resolves selection input once. Container expansion is
+  optional, deduplicates overlapping selections, and preserves the original
+  selected IDs separately from the computation's leaf elements.
+- `apply(detailChanges)` consumes existing Scene Tree detail after application.
+  It reuses input references and dispatches only declared dependencies. An edit
+  outside the selected input does not recompute its fields. Raw ancestor metadata
+  remains a dependency when a parent resolver is supplied.
+- `triggers.keys` declares alternative dependencies, for example geometry and
+  scale for effective dimensions. It does not imply recomputation for position.
+- Affected membership/ancestry, selected property rebinding and explicit `refresh()` renew the input
+  lifetime. File load uses selection synchronization after the tree projection.
+- `dispose()` drops references and rejects late deliveries without changing
+  source data. The installer owns disposal before runtime retirement.
+
+The owner groups dependent UI work within a delivered batch. It does not erase
+changes or cancel a later change because it restores an earlier value. Separate
+deliveries remain observable in order. Preset initially enables this route only
+for 3D. Existing 2D selection-context recomputation and delivery remain unchanged.
+
+Permanent validation covers zero source reads during selected movement, stable
+input identity, unrelated fields and hierarchy edits, group overlap and membership, replacement,
+empty selection, batch/patch input, ordered return-to-origin and retirement.

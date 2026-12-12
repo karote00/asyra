@@ -78,3 +78,17 @@ compatibility paths.
 
 The root entrypoint, version, and dependencies are manifest-generated and
 checked against the release inventory.
+
+## Incremental computed input
+
+`createComputedProjection({ resolve, children?, parent? })` binds existing
+computed references and optional hierarchy identities. Its `select` method
+resolves input once; `apply(detailChanges)` reuses it and invokes only declared
+field dependencies. `triggers.keys` supports a value derived from several
+fields, such as geometry and scale. This owner does not mirror canonical data.
+
+Affected membership/ancestry, load and selected rebinding renew input; unrelated
+hierarchy edits leave selected input intact. `refresh()` explicitly renews it and
+`dispose()` releases it. Preset owns installation, forwarding and retirement.
+3D uses this incremental entry; existing 2D recomputation stays unchanged.
+Do not rebuild selected records in UI or wrap an App controller in this API.

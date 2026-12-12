@@ -1,3 +1,4 @@
+import { PresetProfiles } from '../../constants.js'
 import { registerSelectionOverlayRenderLayer } from '../../render-layers/index.js'
 import { SelectionChannels } from '../../selection/channels.js'
 import { registerSelections } from '../../selection/register-default-selections.js'
@@ -18,6 +19,10 @@ export const installSelectionDefault = (
   )
   registerSelectionProperties(context.core)
   acquireSelectionProjection(context)
+  if (context.profile === PresetProfiles['3D']) {
+    return
+  }
+
   context.privatePrerequisites.acquire('render-layer:selection-overlay', () =>
     registerTrackedRenderLayer(context, (register) => {
       registerSelectionOverlayRenderLayer(register, {

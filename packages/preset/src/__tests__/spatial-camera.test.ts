@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest'
 import { PerspectiveCamera, Vector3 } from 'three'
 import {
+  readSpatialCamera,
   spatialCameraDistance,
   moveSpatialCamera,
   panSpatialCamera,
@@ -31,6 +32,7 @@ const project = (
 ) => {
   const v = new PerspectiveCamera(c.fov, w / h, c.near, c.far)
 
+  v.up.fromArray(c.up ?? [0, 1, 0])
   v.position.set(...c.position)
   v.lookAt(...c.target)
   v.updateMatrixWorld()
@@ -86,7 +88,7 @@ it('keeps caller angle/limit choices and rejects degenerate or unsupported opera
     })
   ).toThrow()
   expect(() =>
-    orbitSpatialCamera(camera, 0, 0, { minPolar: 0, maxPolar: Math.PI })
+    orbitSpatialCamera(camera, 0, 0, { minPolar: -0.1, maxPolar: Math.PI })
   ).toThrow()
 })
 it.each([
@@ -273,4 +275,104 @@ it('leaves target-distance limits to the App instead of deriving them from clipp
 
   expect(spatialCameraDistance(next)).toBeCloseTo(0.05)
   expect(next.near).toBe(camera.near)
+})
+
+it('orbits freely through both poles with an orthogonal camera frame and pixel-consistent pan', () => {
+  const initial: SpatialCamera = {
+    ...camera,
+    position: [0, 0, 8],
+    up: [0, 1, 0]
+  }
+  let next = initial
+
+  for (let step = 1; step <= 32; step++) {
+    next = orbitSpatialCamera(next, 0, Math.PI / 8)
+    expect(next.position[1]).toBeCloseTo(-8 * Math.sin((step * Math.PI) / 8), 9)
+    expect(next.position[2]).toBeCloseTo(8 * Math.cos((step * Math.PI) / 8), 9)
+    expect(Math.hypot(...(next.up ?? []))).toBeCloseTo(1, 12)
+    const back = new Vector3(...next.position).normalize()
+
+    expect(back.dot(new Vector3(...(next.up ?? [NaN, NaN, NaN])))).toBeCloseTo(
+      0,
+      12
+    )
+    const panned = panSpatialCamera(next, 30, -20, 480, {
+      distance: 8,
+      fov: 60
+    })
+    const pixel = project(panned, next.target, 640, 480)
+
+    expect((pixel.x + 1) * 320).toBeCloseTo(350, 8)
+    expect((1 - pixel.y) * 240).toBeCloseTo(220, 8)
+  }
+
+  const yaw = orbitSpatialCamera(initial, Math.PI / 2, 0)
+
+  expect(yaw.position[0]).toBeCloseTo(8)
+  expect(yaw.position[2]).toBeCloseTo(0)
+})
+
+it('accepts explicit polar endpoints and a horizontal floor while preserving bounded callers', () => {
+  const initial: SpatialCamera = { ...camera, position: [0, 4, 8] }
+  const limits = { minPolar: 0, maxPolar: Math.PI / 2 }
+  const floor = orbitSpatialCamera(initial, 0, 10, limits)
+
+  expect(floor.position[1]).toBeCloseTo(0, 10)
+  const top = orbitSpatialCamera(initial, 0, -10, limits)
+
+  expect(top.position[0]).toBeCloseTo(0, 10)
+  expect(top.position[2]).toBeCloseTo(0, 10)
+  expect(top.position[1]).toBeCloseTo(Math.hypot(4, 8), 10)
+  const restored = orbitSpatialCamera(top, 0, 0.2, limits)
+
+  expect(restored.position[2]).toBeGreaterThan(0)
+  expect(() => readSpatialCamera({ ...initial, up: [0, 0, 0] })).toThrow()
+  expect(() => readSpatialCamera({ ...initial, up: [0, 4, 8] })).toThrow()
+  expect(() => readSpatialCamera({ ...initial, up: [NaN, 1, 0] })).toThrow()
+  expect(readSpatialCamera({ ...initial, up: [0, 2, 0] }).up).toEqual([0, 1, 0])
+})
+
+it('interpolates an orientation-only presentation through a half roll and retires at the target', () => {
+  const owner = new SpatialCameraPresentation()
+  const start: SpatialCamera = { ...camera, position: [0, 0, 8], up: [0, 1, 0] }
+  const target: SpatialCamera = { ...start, up: [0, -1, 0] }
+
+  owner.retarget(target)
+  const next = owner.advance(start, 0.5, {
+    tolerance: 0.001,
+    reducedMotion: false
+  })
+
+  expect(Math.abs(next.up?.[0] ?? NaN)).toBeCloseTo(1)
+  expect(next.up?.[1] ?? NaN).toBeCloseTo(0)
+  expect(owner.active).toBe(true)
+  expect(
+    owner.advance(next, 1, { tolerance: 0.001, reducedMotion: false }).up
+  ).toEqual(target.up)
+  expect(owner.active).toBe(false)
+  owner.dispose()
+})
+
+it('keeps explicit bounded look controls upright, including departure from a vertical view', () => {
+  const limits = { minPolar: 0, maxPolar: Math.PI }
+  const view = lookSpatialCamera(camera, 0.3, -0.1, limits)
+
+  expect(view.up?.[1]).toBeGreaterThan(0)
+  const top = lookSpatialCamera(camera, 0, -10, limits)
+  const departure = lookSpatialCamera(top, 0, 0.2, limits)
+
+  expect(departure.up?.[1]).toBeGreaterThan(0)
+  const target = new Vector3(...departure.target).sub(
+    new Vector3(...departure.position)
+  )
+
+  expect(target.length()).toBeCloseTo(spatialCameraDistance(camera))
+  const moved = panSpatialCamera(view, 20, 10, 480, {
+    distance: spatialCameraDistance(view),
+    fov: view.fov
+  })
+  const point = project(moved, view.target, 640, 480)
+
+  expect((point.x + 1) * 320).toBeCloseTo(340)
+  expect((1 - point.y) * 240).toBeCloseTo(250)
 })

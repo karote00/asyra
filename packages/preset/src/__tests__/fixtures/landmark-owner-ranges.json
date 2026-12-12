@@ -1,0 +1,452 @@
+[
+  {
+    "name": "bridge - dense pixel 1",
+    "pixel": [
+      655,
+      840
+    ],
+    "owners": [
+      {
+        "source": 6356,
+        "count": 192,
+        "firstTriangle": 372296,
+        "endTriangle": 372488
+      },
+      {
+        "source": 6353,
+        "count": 144,
+        "firstTriangle": 371720,
+        "endTriangle": 371912
+      },
+      {
+        "source": 6685,
+        "count": 114,
+        "firstTriangle": 427984,
+        "endTriangle": 428136
+      },
+      {
+        "source": 6895,
+        "count": 81,
+        "firstTriangle": 443752,
+        "endTriangle": 443860
+      },
+      {
+        "source": 6355,
+        "count": 57,
+        "firstTriangle": 372104,
+        "endTriangle": 372296
+      },
+      {
+        "source": 6779,
+        "count": 9,
+        "firstTriangle": 435832,
+        "endTriangle": 435844
+      },
+      {
+        "source": 1865,
+        "count": 8,
+        "firstTriangle": 138980,
+        "endTriangle": 138992
+      },
+      {
+        "source": 616,
+        "count": 4,
+        "firstTriangle": 117912,
+        "endTriangle": 117924
+      },
+      {
+        "source": 1054,
+        "count": 3,
+        "firstTriangle": 129248,
+        "endTriangle": 129260
+      },
+      {
+        "source": 1056,
+        "count": 1,
+        "firstTriangle": 129272,
+        "endTriangle": 129284
+      }
+    ]
+  },
+  {
+    "name": "bridge - dense pixel 2",
+    "pixel": [
+      861,
+      927
+    ],
+    "owners": [
+      {
+        "source": 6260,
+        "count": 168,
+        "firstTriangle": 353864,
+        "endTriangle": 354056
+      },
+      {
+        "source": 6257,
+        "count": 144,
+        "firstTriangle": 353288,
+        "endTriangle": 353480
+      },
+      {
+        "source": 6661,
+        "count": 89,
+        "firstTriangle": 424336,
+        "endTriangle": 424488
+      },
+      {
+        "source": 6869,
+        "count": 81,
+        "firstTriangle": 440944,
+        "endTriangle": 441052
+      },
+      {
+        "source": 6874,
+        "count": 54,
+        "firstTriangle": 441484,
+        "endTriangle": 441592
+      },
+      {
+        "source": 982,
+        "count": 31,
+        "firstTriangle": 124864,
+        "endTriangle": 124956
+      },
+      {
+        "source": 1583,
+        "count": 10,
+        "firstTriangle": 135596,
+        "endTriangle": 135608
+      },
+      {
+        "source": 6755,
+        "count": 9,
+        "firstTriangle": 435544,
+        "endTriangle": 435556
+      },
+      {
+        "source": 524,
+        "count": 7,
+        "firstTriangle": 116808,
+        "endTriangle": 116820
+      },
+      {
+        "source": 522,
+        "count": 7,
+        "firstTriangle": 116784,
+        "endTriangle": 116796
+      },
+      {
+        "source": 1589,
+        "count": 5,
+        "firstTriangle": 135668,
+        "endTriangle": 135680
+      },
+      {
+        "source": 1328,
+        "count": 3,
+        "firstTriangle": 132536,
+        "endTriangle": 132548
+      },
+      {
+        "source": 1330,
+        "count": 2,
+        "firstTriangle": 132560,
+        "endTriangle": 132572
+      }
+    ]
+  },
+  {
+    "name": "bridge - dense pixel 3",
+    "pixel": [
+      569,
+      834
+    ],
+    "owners": [
+      {
+        "source": 6384,
+        "count": 192,
+        "firstTriangle": 377672,
+        "endTriangle": 377864
+      },
+      {
+        "source": 6381,
+        "count": 192,
+        "firstTriangle": 377096,
+        "endTriangle": 377288
+      },
+      {
+        "source": 6692,
+        "count": 82,
+        "firstTriangle": 429048,
+        "endTriangle": 429200
+      },
+      {
+        "source": 6902,
+        "count": 81,
+        "firstTriangle": 444508,
+        "endTriangle": 444616
+      },
+      {
+        "source": 6382,
+        "count": 26,
+        "firstTriangle": 377288,
+        "endTriangle": 377480
+      },
+      {
+        "source": 6786,
+        "count": 9,
+        "firstTriangle": 435916,
+        "endTriangle": 435928
+      },
+      {
+        "source": 181,
+        "count": 4,
+        "firstTriangle": 112692,
+        "endTriangle": 112704
+      },
+      {
+        "source": 1079,
+        "count": 3,
+        "firstTriangle": 129548,
+        "endTriangle": 129560
+      },
+      {
+        "source": 1077,
+        "count": 2,
+        "firstTriangle": 129524,
+        "endTriangle": 129536
+      },
+      {
+        "source": 1081,
+        "count": 1,
+        "firstTriangle": 129572,
+        "endTriangle": 129584
+      }
+    ]
+  },
+  {
+    "name": "bridge - dense pixel 4",
+    "pixel": [
+      609,
+      820
+    ],
+    "owners": [
+      {
+        "source": 6380,
+        "count": 192,
+        "firstTriangle": 376904,
+        "endTriangle": 377096
+      },
+      {
+        "source": 6377,
+        "count": 144,
+        "firstTriangle": 376328,
+        "endTriangle": 376520
+      },
+      {
+        "source": 6691,
+        "count": 114,
+        "firstTriangle": 428896,
+        "endTriangle": 429048
+      },
+      {
+        "source": 6901,
+        "count": 81,
+        "firstTriangle": 444400,
+        "endTriangle": 444508
+      },
+      {
+        "source": 1931,
+        "count": 10,
+        "firstTriangle": 139772,
+        "endTriangle": 139784
+      },
+      {
+        "source": 6785,
+        "count": 10,
+        "firstTriangle": 435904,
+        "endTriangle": 435916
+      },
+      {
+        "source": 1937,
+        "count": 9,
+        "firstTriangle": 139844,
+        "endTriangle": 139856
+      },
+      {
+        "source": 638,
+        "count": 7,
+        "firstTriangle": 118176,
+        "endTriangle": 118188
+      },
+      {
+        "source": 640,
+        "count": 7,
+        "firstTriangle": 118200,
+        "endTriangle": 118212
+      },
+      {
+        "source": 1078,
+        "count": 5,
+        "firstTriangle": 129536,
+        "endTriangle": 129548
+      },
+      {
+        "source": 1076,
+        "count": 2,
+        "firstTriangle": 129512,
+        "endTriangle": 129524
+      },
+      {
+        "source": 1080,
+        "count": 2,
+        "firstTriangle": 129560,
+        "endTriangle": 129572
+      }
+    ]
+  },
+  {
+    "name": "taipei - dense pixel 1",
+    "pixel": [
+      908,
+      176
+    ],
+    "owners": [
+      {
+        "source": 1465,
+        "count": 63,
+        "firstTriangle": 48520,
+        "endTriangle": 48924
+      },
+      {
+        "source": 1283,
+        "count": 54,
+        "firstTriangle": 16160,
+        "endTriangle": 16252
+      },
+      {
+        "source": 1281,
+        "count": 54,
+        "firstTriangle": 15976,
+        "endTriangle": 16068
+      },
+      {
+        "source": 1299,
+        "count": 54,
+        "firstTriangle": 17632,
+        "endTriangle": 17724
+      },
+      {
+        "source": 1297,
+        "count": 52,
+        "firstTriangle": 17448,
+        "endTriangle": 17540
+      },
+      {
+        "source": 1296,
+        "count": 50,
+        "firstTriangle": 17356,
+        "endTriangle": 17448
+      },
+      {
+        "source": 1464,
+        "count": 49,
+        "firstTriangle": 48204,
+        "endTriangle": 48520
+      },
+      {
+        "source": 1280,
+        "count": 48,
+        "firstTriangle": 15884,
+        "endTriangle": 15976
+      },
+      {
+        "source": 1397,
+        "count": 44,
+        "firstTriangle": 19876,
+        "endTriangle": 20524
+      },
+      {
+        "source": 1300,
+        "count": 29,
+        "firstTriangle": 17724,
+        "endTriangle": 17816
+      }
+    ]
+  },
+  {
+    "name": "taipei - dense pixel 2",
+    "pixel": [
+      966,
+      1089
+    ],
+    "owners": [
+      {
+        "source": 4078,
+        "count": 350,
+        "firstTriangle": 107280,
+        "endTriangle": 108056
+      },
+      {
+        "source": 4093,
+        "count": 1,
+        "firstTriangle": 123208,
+        "endTriangle": 123288
+      }
+    ]
+  },
+  {
+    "name": "taipei - dense pixel 3",
+    "pixel": [
+      857,
+      1089
+    ],
+    "owners": [
+      {
+        "source": 4077,
+        "count": 349,
+        "firstTriangle": 106504,
+        "endTriangle": 107280
+      },
+      {
+        "source": 4093,
+        "count": 1,
+        "firstTriangle": 123208,
+        "endTriangle": 123288
+      }
+    ]
+  },
+  {
+    "name": "taipei - dense pixel 4",
+    "pixel": [
+      858,
+      1170
+    ],
+    "owners": [
+      {
+        "source": 3409,
+        "count": 336,
+        "firstTriangle": 81704,
+        "endTriangle": 82480
+      },
+      {
+        "source": 3394,
+        "count": 4,
+        "firstTriangle": 81524,
+        "endTriangle": 81536
+      },
+      {
+        "source": 3303,
+        "count": 3,
+        "firstTriangle": 80432,
+        "endTriangle": 80444
+      },
+      {
+        "source": 3425,
+        "count": 1,
+        "firstTriangle": 98408,
+        "endTriangle": 98488
+      }
+    ]
+  }
+]

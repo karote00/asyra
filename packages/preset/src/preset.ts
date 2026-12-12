@@ -114,6 +114,7 @@ export const applyPreset = (
 
   try {
     const installedDefaults = installPresetDefaults({
+      profile: resolved.profile,
       core,
       dependencies,
       appliedDefaults: resolved.appliedDefaults,

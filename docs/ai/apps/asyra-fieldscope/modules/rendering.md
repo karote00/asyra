@@ -8,6 +8,12 @@ SpatialLayer retains the last admitted descriptor per mesh and skips unchanged p
 
 Permanent domain, admission, engine, runtime and browser tests cover these handoffs. Screenshots are rendering evidence, not the authority for dimensions or cultivar placement.
 
+The greenhouse driver owns its directly attached articulated installation. Before
+each perspective draw it synchronizes that branch's world matrices, including
+newly loaded children and edited joints. It does not update unrelated Preset
+records or assume that the shared scene enables automatic matrix traversal.
+The orthographic pass and hidden/detached installation do not traverse this branch.
+
 Optional surface maps require UV coordinates on full and distant triangle shapes. Surface admission preserves detached immutable RGBA arrays; SurfaceTextureStore owns shared GPU color/normal maps, reference-counted by base materials. Distant material clones share the same pair under their base object's lifetime. Replacing the last textured object or destroying the engine releases the pair. No texture generation occurs during camera movement.
 
 Detail selection reuses completed full/distant instance matrices while admitted instances, geometry, maxError, world transform, camera projection/view, viewport height/DPR and pixel-error policy match. A real dependency change recomputes culling/detail; visibility changes must not expose stale matrices. Instance buffers for detailed crops are written by the detail pass only, avoiding an immediately overwritten full-instance upload. Weak per-mesh entries expire with their owner. The runtime owns a shared SpatialBoundsOwner lifetime. Only admitted shape receipts retain local extrema; mutable caller data is admitted afresh. Current instance yaw/translation and mesh quaternion/translation are always included through transformed local-bound corners. Runtime disposal clears the owner.

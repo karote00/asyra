@@ -8,11 +8,20 @@ slice, not after a user reports lag or a PR exposes an unmaintainable layout.
 It does not authorize repository-wide cleanup or migration of untouched apps;
 [bounded task scope](bounded-task-scope-and-closure.md) remains authoritative.
 
-Learn concepts from established apps such as Asyra Design and Asyra Sim:
-explicit ownership, localized updates, lifecycle safety, and measured work.
-Do not copy their directory trees, providers, 2D/3D assumptions, server layers,
-or caches merely because those apps already use them. Choose the smallest
-structure that fits the new app's actual product and runtime contracts.
+Use Asyra Design as the best-practice reference for the complete App/Framework
+handoff, including why the owners exist. Trace the relevant source and tests;
+reading its UI or folder layout is insufficient. Sim, FieldScope, BIM and Starter
+are comparison subjects, not alternative authorities. Starter is an accessible
+entry point for users choosing the complete, flexible Framework.
+
+Adapt Design's proven responsibilities to the user's actual workflows. A smaller
+product may need fewer capabilities and simpler composition. Do not copy its domain
+tools, backend, directory tree, lifetime assumptions or caches unchanged merely
+because they exist. This does not mean skipping the input/state/detail/projection/
+render/UI/durability handoffs for capabilities the product does adopt. The
+[Framework architecture](../ARCHITECTURE.md#complete-data-driven-contract) and
+[Design walkthrough](../../apps/asyra-design/ARCHITECTURE.md#complete-app-architecture-walkthrough)
+explain those boundaries; do not create a competing App standard.
 
 ## 1. Design the Boundaries Before Implementation
 

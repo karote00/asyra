@@ -5,12 +5,27 @@
 Own the canonical document entity graph, raw entity state,
 element-slot-to-property relations, and local computed projection.
 
-Computed snapshots use the existing Element/Computed owner. The optional field
-selection on `getAllComputedData(fields?)` and `Computed.save(fields?)` selects
+Ordinary target resolution passes requested field values to the canonical Props
+owner without copying or freezing them. When all requested keys resolve to one
+owner, its values record is
+handed off directly; separate records are assembled only when routing fields to
+different owners. The first resolved owner is retained directly for that request;
+a temporary owner lookup Map is needed only when additional owners are addressed.
+Routing does not evaluate one owner's field values before
+Props admission. Binding resolution reads the registered
+definitions; it does not rebuild insertion contracts for every movement sample.
+Computed projection applies affected fields and publishes their before/after
+detail using the handed-off values. App presentation consumers use this route,
+not an App snapshot/diff/refresh pipeline. Authored and computed writes remain
+separate even when unchanged values share references.
+
+Explicit inspection/export reads use the existing Element/Computed owner.
+The optional field selection on `getAllComputedData(fields?)` and `Computed.save(fields?)` selects
 own enumerable values before materialization, without enumerating omitted keys.
 The default remains a full shallow snapshot. Core validates selections and owns
 the detached deep copy for App consumers; these observations remain local
-projections, not canonical persistence or collaboration records.
+projections, not canonical persistence or collaboration records. Do not call
+these reads to reconstruct values already supplied by computed detail changes.
 
 ## Owns
 
@@ -47,10 +62,35 @@ projections, not canonical persistence or collaboration records.
 
 ### Canonical Source and Local Computed Projection
 
+Computed data is the independently changeable presentation boundary, not merely
+a cache that Apps may bypass by observing Props. Canonical Props retain authored
+tool values; Scene resolves them into effective element values. An optional
+animation module can instead update computed position or other presentation
+fields while preserving the authored base. Removing that module restores the
+current base through projection, so the same tool remains usable without it.
+This is equally necessary for 2D and 3D consumers.
+
+Render and App derivatives of the displayed state, including geometry, bounds,
+picking and selection feedback, observe relevant computed changes. An App must
+not reconstruct this stream from raw property events or require a simultaneous
+canonical change. Authored-value inspectors and raw hierarchy/metadata consumers
+retain their declared source. A computed-only integration test must update the
+displayed state while leaving Props, saved authored data and document history
+unchanged, then restore the current base. This contract reserves module
+composition; it does not assert a complete animation module is implemented.
+
 - Local property actions, remote property application, Undo, Redo, and load
-  establish canonical Props values first. Element setup snapshots those values;
-  later `UPDATE_PROPERTY` evidence is projected through one Scene-owned ordinary
-  event-batch subscription.
+  establish canonical Props values first. Element setup initializes computed
+  fields from those values; later `UPDATE_PROPERTY` evidence passes through the
+  Scene-owned applied-batch subscription as existing detail changes.
+- `projectLocalComputedDataFromChanges(...)` is that subscription's handoff.
+  Configured properties project only accepted changed fields through their
+  `projectValueChange` capability, preserving value identity and excluding
+  private/unit fields. Scene resolves current owner relations, compares against
+  the current computed field and publishes computed detail without constructing
+  element snapshots. Unrelated computed-only animation fields stay untouched.
+  Custom derived properties and child-to-root projections retain their own
+  value projection semantics; Scene does not interpret their private schemas.
 - Props Manager exposes
   `resolvePropertyAncestorIds(propertyIds: readonly string[]): readonly string[]`
   as a read-only, ordered, deduplicated closure over its property-child graph.
@@ -69,13 +109,22 @@ projections, not canonical persistence or collaboration records.
   is the read-current-canonical projection API. It resolves the complete
   ordered Props ancestor closure, maps those properties through Scene's
   reverse relation index, and replaces affected local computed values without
-  creating a canonical write.
+  creating a canonical write. This explicit source restoration API is not the
+  ordinary applied-change route and must not be called after each App edit.
 - Canonical property subscriptions use applied-batch delivery so successive API
   calls within one transaction read current computed state. Commit-time observer
   delivery does not recompute the same batch. Undo/Redo and rollback still use the
   ordinary applied canonical route; local projections create no history entry.
   Render consumes the applied computed batch immediately, while UI subscribers
   receive it only after the enclosing transaction commits.
+- Property input aliases are resolved once per registered component definition.
+  Unregister/redefine invalidates that registry-owned index; movement does not
+  rebuild it for each element or input sample.
+  Within one unique element request, aliases reuse the same resolved property
+  owner. Target grouping uses its registered property name without serializing
+  identity tuples. Different elements retain separate local intentions even
+  when they share a source. Record-only collections are created only for record
+  mutations; value changes keep their supplied field references.
 - Both local APIs validate the complete batch before mutating the first
   element. Duplicate or inactive element IDs, invalid patch shapes, and
   attempts to write canonical raw keys reject without a partial prefix.
@@ -324,6 +373,12 @@ is `{ key, childId }` for one registered child relationship. Retained targets ma
 also require exact expected source/binding identity. Row indexes are not retained
 mutation authority. First local override allocation must preserve the logical
 child selected by a gesture; later frames cannot fall back to editing its source.
+
+Target routing and root binding resolution share the component registry's property
+input index. A binding still requires an exact property name, current root ID,
+matching property type and active canonical relation. Value changes do not require
+rescanning registered definitions; unregister/redefine invalidates the existing
+registry index. No second binding cache or persisted state is introduced.
 
 Props prepares source/override/child records; Scene prepares root binding changes;
 Core coordinates their atomic application. Different owners may override one

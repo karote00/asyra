@@ -16,6 +16,8 @@ export interface SpatialBloom {
   readonly radius: number
 }
 export interface SpatialPresentationOptions {
+  readonly backend?: 'webgl' | 'webgpu'
+  readonly batchMeshes?: boolean
   readonly bloom?: SpatialBloom
   readonly lighting?: SpatialLighting
   readonly softwareShadowFallback?: boolean
@@ -119,10 +121,17 @@ export function readSpatialPresentationOptions(
   if (
     Object.keys(value).some(
       (key) =>
+        key !== 'backend' &&
         key !== 'lighting' &&
+        key !== 'batchMeshes' &&
         key !== 'softwareShadowFallback' &&
         key !== 'bloom'
     ) ||
+    (value.backend !== undefined &&
+      value.backend !== 'webgl' &&
+      value.backend !== 'webgpu') ||
+    (value.batchMeshes !== undefined &&
+      typeof value.batchMeshes !== 'boolean') ||
     (value.softwareShadowFallback !== undefined &&
       typeof value.softwareShadowFallback !== 'boolean')
   ) {
@@ -130,6 +139,12 @@ export function readSpatialPresentationOptions(
   }
 
   return Object.freeze({
+    ...(value.backend === undefined
+      ? {}
+      : { backend: value.backend as 'webgl' | 'webgpu' }),
+    ...(value.batchMeshes === undefined
+      ? {}
+      : { batchMeshes: value.batchMeshes as boolean }),
     ...(value.bloom === undefined
       ? {}
       : { bloom: readSpatialBloom(value.bloom) }),

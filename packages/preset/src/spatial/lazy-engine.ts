@@ -19,14 +19,36 @@ export const SPATIAL_ENGINE_CAPABILITIES = Object.freeze([
 export function createSpatialRenderEngine(
   platform: EnginePlatform = {},
   options: SpatialEngineOptions = {},
-  load: () => Promise<RenderEngine> = async () => {
-    const { ThreeEngine } = await import('./three-engine.js')
-
-    return new ThreeEngine(platform, options)
-  }
+  load?: () => Promise<RenderEngine>
 ): RenderEngine {
   let state: 'new' | 'loading' | 'ready' | 'retired' | 'failed' = 'new'
   let delegate: RenderEngine | undefined
+  let releasePlatform: (() => void) | undefined
+  const loadEngine =
+    load ??
+    (async () => {
+      const { ThreeEngine } = await import('./three-engine.js')
+
+      if (options.backend === 'webgpu') {
+        if (platform.createDriver || options.bloom) {
+          throw new Error(
+            'Native spatial backend does not accept another driver or WebGL bloom'
+          )
+        }
+
+        const { createWebGPUPlatform } = await import('./webgpu-platform.js')
+        const native = await createWebGPUPlatform()
+
+        releasePlatform = native.dispose
+
+        return new ThreeEngine(
+          { ...platform, ...native },
+          { ...options, softwareShadowFallback: false }
+        )
+      }
+
+      return new ThreeEngine(platform, options)
+    })
 
   const retired = () => state === 'retired'
 
@@ -35,13 +57,21 @@ export function createSpatialRenderEngine(
 
     delegate = undefined
 
-    return (
-      owned?.destroy() ?? {
-        destroyedObjects: 0,
-        destroyedResources: 0,
-        alreadyDestroyed: false
-      }
-    )
+    const releasePrepared = releasePlatform
+
+    releasePlatform = undefined
+    try {
+      return (
+        owned?.destroy() ?? {
+          destroyedObjects: 0,
+          destroyedResources: 0,
+          alreadyDestroyed: false
+        }
+      )
+    } finally {
+      // Async driver preparation is owned even before delegate initialization.
+      releasePrepared?.()
+    }
   }
 
   const ready = (): RenderEngine => {
@@ -63,7 +93,7 @@ export function createSpatialRenderEngine(
 
       state = 'loading'
       try {
-        delegate = await load()
+        delegate = await loadEngine()
         if (retired()) {
           throw new Error('Spatial initialization retired')
         }

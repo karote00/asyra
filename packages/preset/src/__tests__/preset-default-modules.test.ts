@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { PresetDefaults, PRESET_APPLY_ERROR_CODES } from '../constants.js'
+import {
+  PresetDefaults,
+  PresetProfiles,
+  PRESET_APPLY_ERROR_CODES
+} from '../constants.js'
 import { createPrivatePrerequisiteManager } from '../defaults/private-manager.js'
 import type { PrivatePrerequisiteInstaller } from '../defaults/types.js'
 
@@ -57,6 +61,7 @@ const loadInstallHarness = async () => {
 }
 
 const createInstallInput = (appliedDefaults: readonly string[]) => ({
+  profile: PresetProfiles['2D'],
   core: {
     getRegistrations: vi.fn(() => []),
     hasSystemProperty: vi.fn(() => false)

@@ -1,8 +1,15 @@
 import type { RenderElementData } from '../types.js'
 import type { RenderGraphics } from './render-object.js'
+import type { DataTypes } from '@asyra/utils'
 
 export interface RenderStrategyCapabilities {
   readonly directPropertyKeys?: readonly string[]
+  readonly updateProperty?: (
+    graphic: RenderGraphics,
+    key: string,
+    before: DataTypes,
+    after: DataTypes
+  ) => void
 }
 
 /**

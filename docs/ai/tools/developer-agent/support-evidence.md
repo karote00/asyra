@@ -4,6 +4,75 @@ Keep source discovery, installation, native loading, creation, continuation and
 verification as separate observations. Evidence is scoped to the actual bundle,
 host and route; it does not transfer automatically to a later version.
 
+## Demand-driven architecture practices - 0.1.28 development evidence
+
+The candidate selects six needs: shared delivery, derived UI, definition lifetime,
+narrow UI consumers, render deltas and computation reuse. Product gestures and
+presentation remain consumer-owned. The public composition guide ships two
+executable excerpts; the permanent script test extracts those exact bytes.
+The initial observation-example test failed because the excerpt was absent;
+after implementation all five example cases pass. Negative controls reject
+broad notification, leaked subscribers, broad field reads and full-row delivery.
+The delta case checks both 2 and 40,000 rows; this is an operation-count example,
+not a browser performance benchmark or an FPS claim.
+
+Scoped validation: 33 example/bundle cases passed; the existing real-installer
+opt-in case was skipped (no host installation was requested). Public-doc tests
+passed 10 cases. Existing Core registration/observer tests passed 31 cases;
+Design retained-context/dependency tests passed 44 and Scene Tree UI tests passed
+2. The UI tests first failed under a Node-only environment, then passed under
+jsdom with existing canvas/act environment warnings. No Framework or App runtime
+or package test changed. The inventory in the BIM review separates prior package
+changes from this task and does not approve or revert them.
+
+Bundle freshness, comparison with the retained 0.1.27 record, public documentation
+validation, naming (19 cases) and changed-script lint passed. Security audit was
+passed-with-transitive-findings (run-HpSYbf). The 0.1.28 candidate is local source;
+the installed host cache was not updated. No hook or dependency was introduced.
+These are informed development proofs. Fresh-context product trials, native
+0.1.28 installation and independent model improvement remain unmeasured; the
+acceptance cases are prepared for a separately authorized evaluation.
+
+## BIM change-flow failure - 0.1.27 development evidence
+
+The BIM branch through `419314bff` produced correct visible results while
+repeating unrelated work. The informed follow-up measured 24 whole-model budget
+scans and 24 snapshot captures during 24 creation updates, and full member
+geometry in movement publications. A subsequent narrow position correction
+still left tree/search invalidation broad. The formal bulk selection test then
+caught delete/Undo/reopen losing the restored members. These are implementation
+and verification failures, not proof that the Framework requires broad updates.
+
+The loaded 0.1.26 bundle described Starter as the App standard. The checkout's
+0.1.27 source already named Design as best practice and required detailed change
+propagation, yet implementation still violated those requirements. User/project
+instructions already overrode the older wording. Therefore stale routing is one
+observed discrepancy, not a sufficient causal explanation or an excuse for the
+implementation. More source links alone cannot repair this failure.
+
+The candidate teaches App responsibilities and their rationale directly in
+SKILL.md and requires executable normal-route dependency assertions. The new
+`incremental-projection` eval reduces the failure to an output-correct projection
+that rereads and rebuilds unrelated rows. Its external oracle verifies narrow
+reads, retained topology/identity, mixed changes and reversed position changes.
+Evaluator replay tests are not independent model improvement measurements.
+
+The requested self-use applies the candidate to the remaining BIM regressions
+in this same informed conversation. Normal-browser tests first failed on four
+broad semantic publications, filtered-tree writes, redundant geometry preparation
+and feedback redraw. The corrected field route passed eight targeted cases.
+A separate normal partial-edit case confirmed one selected-field read and stable
+unrelated rows. Adding a landmark member and undoing it previously read 792 child
+lists; the retained hierarchy passes the unchanged limit of four reads. The
+27-case selection/properties/change-flow run also verifies deletion/Undo/reopen.
+The completed integrated replay passes 112 BIM unit cases and 93 browser cases,
+plus the related Core/Render/spatial/Pixi checks. Creation performs zero whole-model
+enumerations or snapshot captures across 24 live updates; movement of 211 members
+retains geometry and captures one snapshot on completion. Hardware p95 was
+18.5 ms for creation and 33 ms for movement in this run, not an 80 FPS claim. The evaluator suite passes 28 tests, including an output-correct
+near miss rejected by the external work oracle. Independent fresh-context effectiveness and
+semantic review remain unmeasured; no separate agent has been dispatched.
+
 ## SDK workaround maintenance - 0.1.22 candidate
 
 A guided trial used the exported SDK maintenance reference (bundle digest

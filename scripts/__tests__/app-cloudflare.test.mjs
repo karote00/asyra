@@ -299,7 +299,8 @@ test('each Pages target stages only its own static files and dispatches its exac
   const expected = [
     ['asyra-design', 'Design'],
     ['asyra-fieldscope', 'Asyra FieldScope'],
-    ['asyra-sim', 'Sim']
+    ['asyra-sim', 'Sim'],
+    ['asyra-bim', 'BIM']
   ]
 
   assert.deepEqual(
@@ -307,7 +308,8 @@ test('each Pages target stages only its own static files and dispatches its exac
     [
       'https://design.asyra.dev',
       'https://fieldscope.asyra.dev',
-      'https://sim.asyra.dev'
+      'https://sim.asyra.dev',
+      'https://asyra-bim.pages.dev'
     ]
   )
   const { readdir } = await import('node:fs/promises')
@@ -340,7 +342,11 @@ test('each Pages target stages only its own static files and dispatches its exac
       'yarn',
       'turbo',
       'run',
-      ...apps.map(({ id }) => '@asyra/' + id + '#react:build'),
+      ...apps.map(({ id }) =>
+        id === 'asyra-bim'
+          ? '@asyra/asyra-bim#build:asyra-bim'
+          : '@asyra/' + id + '#react:build'
+      ),
       '--concurrency=2'
     ])
     assert.equal(

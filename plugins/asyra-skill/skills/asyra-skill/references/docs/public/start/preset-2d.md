@@ -107,7 +107,12 @@ policy. Omitting `spatial` uses generic light defaults; supplied settings are
 validated and detached before installation. `softwareShadowFallback` controls
 the existing software-renderer shadow policy, not an engine fallback.
 
-Only empty defaults or explicit `[PresetDefaults.INPUT]` are supported by `3D`.
+For an editor, select `[PresetDefaults.INPUT, PresetDefaults.UI_CONTEXT]`.
+The existing Selection, System/UI Context, channels and scene/render projection
+are installed once by Preset. The 2D selection overlay is omitted; supply
+spatial feedback through the normal render-layer registration. Define App UI
+values and subscribe to individual fields; do not rebuild selected records in UI.
+Empty defaults or individual INPUT/SELECTION defaults remain available.
 Omitting defaults still resolves all eight and fails with `INVALID_OPTIONS`;
 no selection is silently filtered. The synchronous provider loads the concrete
 SDK only during engine initialization. Import/WebGL failures propagate without

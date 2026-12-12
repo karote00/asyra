@@ -697,11 +697,14 @@ it.each([3, 65537])(
   'preserves detached triangle positions, colors and indices for %s vertices',
   (count) => {
     const { engine, driver, add } = setup()
+    const expand = vi.spyOn(THREE.BufferGeometry.prototype, 'toNonIndexed')
     const positions = Array<number>(count * 3).fill(0)
 
     positions[3] = 1
     positions[(count - 1) * 3 + 1] = 1
     const colors = Array<number>(count * 3).fill(0.25)
+
+    colors[(count - 1) * 3] = 0.75
     const indices = [0, 1, count - 1]
 
     add(camera)
@@ -713,17 +716,26 @@ it.each([3, 65537])(
     const scene = vi.mocked(driver.render).mock.calls[0][0]
     const mesh = scene.getObjectsByProperty('isMesh', true)[0] as THREE.Mesh
 
-    expect(mesh.geometry.getAttribute('position').getX(1)).toBe(1)
-    expect(mesh.geometry.getAttribute('position').getY(count - 1)).toBe(1)
-    expect(mesh.geometry.getAttribute('color').getX(0)).toBe(0.25)
-    if (!mesh.geometry.index) {
-      throw new Error('Missing triangle indices')
+    // The depth shader needs all three source corners at every emitted vertex.
+    const source = expand.mock.contexts.find(
+      (geometry): geometry is THREE.BufferGeometry =>
+        geometry instanceof THREE.BufferGeometry &&
+        geometry.getAttribute('position').count === count
+    )
+
+    expand.mockRestore()
+    if (!source?.index) {
+      throw new Error('Missing triangle indices before expansion')
     }
 
-    expect(Array.from(mesh.geometry.index.array)).toEqual([0, 1, count - 1])
-    expect(mesh.geometry.index.array.BYTES_PER_ELEMENT).toBe(
-      count > 65535 ? 4 : 2
-    )
+    expect(Array.from(source.index.array)).toEqual([0, 1, count - 1])
+    expect(source.index.array.BYTES_PER_ELEMENT).toBe(count > 65535 ? 4 : 2)
+    expect(Array.from(mesh.geometry.getAttribute('position').array)).toEqual([
+      0, 0, 0, 1, 0, 0, 0, 1, 0
+    ])
+    expect(Array.from(mesh.geometry.getAttribute('color').array)).toEqual([
+      0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.75, 0.25, 0.25
+    ])
     engine.destroy()
   }
 )

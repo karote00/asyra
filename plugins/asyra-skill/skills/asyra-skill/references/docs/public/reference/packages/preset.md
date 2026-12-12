@@ -74,9 +74,16 @@ or provider policy is installed.
 ## Support, migration, and deprecation
 
 Official `2D` and `3D` providers are available; `HYBRID` remains unavailable.
-`3D` requires explicit empty/INPUT defaults and optionally admits neutral
-`spatial` light/shadow settings. Omitted or incompatible defaults reject before
-mutation. Migration from all-defaults to selective defaults
+`3D` accepts explicit defaults from `INPUT`, `SELECTION`, and `UI_CONTEXT`, or
+no defaults, and optionally admits neutral `spatial` light/shadow settings.
+UI Context includes Selection and standard scene/render projection; it does not
+install the 2D selection overlay. Register product UI computations and consume
+their narrow values through Core. The spatial entry supplies existing computed
+references and applied changes, including live drags, to the shared UI Context.
+Canonical computed detail keeps its identity and order across the 3D adapter.
+Position-only updates do not enter the element-list projector; metadata and
+hierarchy changes still update the affected rows. Omitted or incompatible defaults
+reject before mutation. Migration from all-defaults to selective defaults
 must name the desired catalog entries and respect dependency expansion.
 
 ## Canonical sources and release inventory
@@ -119,7 +126,7 @@ angles, input actions and selection policy. Queries work through official `3D` a
 ## Opt-in mesh definitions and pose presentation
 
 Import `registerSpatialMesh` from `@asyra/preset/spatial` and call it with Core
-before startup to register a generic mesh property, schema, component and Render
+before startup to register independent mesh properties, schemas, a component and Render
 strategy. Compose the ordinary Core state/projection channels separately, as in
 [custom composition](../../start/custom-composition.md). No catalog default,
 Camera, navigation mode or tree UI is added. Exported definitions support normal
@@ -285,3 +292,18 @@ because their shadow/pass inputs cannot use this prepass contract. Renderer
 state and source material visibility are restored even on failure. The replay
 mesh is removed before bloom and overlays. This does not alter asset geometry,
 materials, physical resolution or camera integration.
+
+### Canonical 3D editor composition
+
+Use the 3D INPUT/UI_CONTEXT defaults and ordinary component/property registration.
+UI Context consumes computed detail through its incremental projection; Apps
+declare field dependencies and receive narrow UI properties. Do not rebuild
+selection records or mirror UI aggregates on each pointer move. The 2D route is
+unchanged.
+
+`registerSpatialMesh` exports `SpatialMeshPropertyOwners` and plural schema and
+property definitions. Position, rotation, scale, geometry, appearance and
+selectability have independent owners. Visibility remains raw scene metadata.
+Pose edits travel as field detail through the ordinary Render adapter and retain
+unchanged geometry/material resources. The former descriptor property is not
+part of this current contract.

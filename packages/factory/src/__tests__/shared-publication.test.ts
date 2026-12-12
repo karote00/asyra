@@ -448,7 +448,6 @@ describe('Factory action-level shared publication', () => {
 
     expect(phaseNames).toEqual(
       expect.arrayContaining([
-        'factory:owner-batch-clone',
         'factory:shared-payload-normalize',
         'factory:flush-shared-channels',
         'factory:shared-channel-append',
@@ -457,6 +456,7 @@ describe('Factory action-level shared publication', () => {
         'factory:notify-shared-publication'
       ])
     )
+    expect(phaseNames).not.toContain('factory:owner-batch-clone')
     expect(phaseNames).not.toContain('factory:shared-channel-boundary-clone')
     expect(phaseNames).not.toContain('factory:shared-sink-boundary-clone')
   })
@@ -555,11 +555,13 @@ describe('Factory action-level shared publication', () => {
         batch.deliveries.map((delivery) => delivery.deliveryId)
       )
     ).toEqual([['1:0:forward'], ['1:1:forward'], ['1:2:forward']])
-    expect(
-      publicationBatches(requiredAt(publications, 0)).every(
-        (batch) => Object.isFrozen(batch) && Object.isFrozen(batch.deliveries)
-      )
-    ).toBe(true)
+    publicationBatches(requiredAt(publications, 0)).forEach((batch, index) => {
+      batch.deliveries.forEach((delivery, occurrence) => {
+        expect(delivery.payload).toBe(
+          deliveryBatches[index].deliveries[occurrence].payload
+        )
+      })
+    })
 
     const settlementCounts = {
       projected: projected.length,
@@ -782,6 +784,11 @@ describe('Factory action-level shared publication', () => {
       name: 'canonical ordered ids are empty',
       canonicalEvidence: { orderedIds: [] },
       expected: /at least one canonical ordered id/
+    },
+    {
+      name: 'one canonical ordered id is empty',
+      canonicalEvidence: { orderedIds: [''] },
+      expected: /empty canonical ordered id/
     },
     {
       name: 'canonical ordered ids contain a duplicate',
@@ -2422,8 +2429,6 @@ describe('Factory action-level shared publication', () => {
     factory.endTransaction()
     publications.length = 0
 
-    propertyData.x = 999
-    rootParentChildrenAfter.push('later-runtime-element')
     factory.undo()
 
     expect(publications).toHaveLength(1)
@@ -2457,6 +2462,17 @@ describe('Factory action-level shared publication', () => {
         })
       })
     ])
+    const restoredProperties = undoBatches[0].deliveries[0].payload as {
+      data: unknown[]
+    }
+    const restoredSubtree = undoBatches[1].deliveries[0].payload as {
+      rootParentChildrenAfter: unknown
+    }
+
+    expect(restoredProperties.data[0]).toBe(propertyData)
+    expect(restoredSubtree.rootParentChildrenAfter).toBe(
+      rootParentChildrenAfter
+    )
   })
 
   it('replays immediate source batches through one bounded undo or redo publication', async () => {
@@ -2872,7 +2888,7 @@ describe('Factory action-level shared publication', () => {
     expect(later).toHaveBeenCalledTimes(1)
   })
 
-  it('isolates nested publication subscriber mutation from later publication and Undo', () => {
+  it('preserves nested value identity across read-only publication subscribers and Undo', () => {
     const factory = new Factory()
 
     factory.registerSharedDataChannel(
@@ -2884,13 +2900,16 @@ describe('Factory action-level shared publication', () => {
       () => true
     )
     const laterPublications: SharedPublication[] = []
+    const observedValues: unknown[] = []
+    const before = { value: 0 }
+    const after = { value: 1 }
 
     factory.subscribeToSharedPublication((publication) => {
       const payload = publicationDeliveries(publication)[0]?.payload as {
         after: { value: number }
       }
 
-      payload.after.value = 99
+      observedValues.push(payload.after)
     })
     factory.subscribeToSharedPublication((publication) =>
       laterPublications.push(publication)
@@ -2902,12 +2921,20 @@ describe('Factory action-level shared publication', () => {
       eventName: EventTypes.UPDATE_PROPERTY,
       payload: {
         id: 'nested-publication-mutation',
-        before: { value: 0 },
-        after: { value: 1 }
+        before,
+        after
       },
       options: { shared: SharedDataChannelNames.SCENE_TREE }
     })
     factory.endTransaction()
+    expect(observedValues[0]).toBe(after)
+    expect(
+      (
+        publicationDeliveries(laterPublications[0])[0].payload as {
+          after: unknown
+        }
+      ).after
+    ).toBe(after)
 
     expect(laterPublications).toEqual([
       expect.objectContaining({ origin: 'action' })
@@ -2923,6 +2950,14 @@ describe('Factory action-level shared publication', () => {
 
     laterPublications.length = 0
     factory.undo()
+    expect(observedValues[1]).toBe(before)
+    expect(
+      (
+        publicationDeliveries(laterPublications[0])[0].payload as {
+          after: unknown
+        }
+      ).after
+    ).toBe(before)
 
     expect(laterPublications).toEqual([
       expect.objectContaining({ origin: 'undo' })

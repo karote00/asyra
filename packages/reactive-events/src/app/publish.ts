@@ -104,54 +104,6 @@ export const startTransaction = () => {
   state.depth += 1
 }
 
-const cloneTransactionValue = <T>(
-  value: T,
-  seen = new WeakMap<object, unknown>()
-): T => {
-  if (value === null || typeof value !== 'object') {
-    return value
-  }
-
-  const source = value as object
-  const existing = seen.get(source)
-
-  if (existing) {
-    return existing as T
-  }
-
-  const clone: object = Array.isArray(value)
-    ? []
-    : Object.create(Object.getPrototypeOf(value))
-
-  seen.set(source, clone)
-  Reflect.ownKeys(source).forEach((key) => {
-    if (Array.isArray(source) && key === 'length') {
-      return
-    }
-
-    const descriptor = Object.getOwnPropertyDescriptor(source, key)
-
-    if (!descriptor) {
-      return
-    }
-
-    const snapshot =
-      'value' in descriptor ? descriptor.value : Reflect.get(source, key)
-
-    Object.defineProperty(clone, key, {
-      value: cloneTransactionValue(snapshot, seen),
-      enumerable: descriptor.enumerable,
-      configurable: true,
-      writable: true
-    })
-  })
-  if (Array.isArray(source) && Array.isArray(clone)) {
-    clone.length = source.length
-  }
-
-  return clone as T
-}
-
 const detachedTransactionValues = new WeakSet<object>()
 
 export const isDetachedTransactionValue = (value: unknown): boolean =>
@@ -236,37 +188,6 @@ export const issueDetachedTransactionOwnerBatch = <
   return events
 }
 
-const deepFreezeTransactionValue = <T>(
-  value: T,
-  seen = new WeakSet<object>()
-): T => {
-  if (value === null || typeof value !== 'object') {
-    return value
-  }
-
-  const object = value as object
-
-  if (seen.has(object)) {
-    return value
-  }
-
-  seen.add(object)
-  Reflect.ownKeys(object).forEach((key) => {
-    deepFreezeTransactionValue(Reflect.get(object, key), seen)
-  })
-  Object.freeze(value)
-  detachedTransactionValues.add(object)
-
-  return value
-}
-
-const detachTransactionEvents = (
-  events: readonly UpdateTransactionEvent[]
-): readonly UpdateTransactionEvent[] =>
-  isDetachedTransactionValue(events)
-    ? events
-    : deepFreezeTransactionValue(cloneTransactionValue([...events]))
-
 export const updateTransactionBatch = (
   events: readonly UpdateTransactionEvent[]
 ) => {
@@ -274,20 +195,19 @@ export const updateTransactionBatch = (
     return
   }
 
-  const detachedEvents = detachTransactionEvents(events)
   const owner = getTransactionOwner()
 
-  owner?.updateTransactionBatch(detachedEvents)
+  owner?.updateTransactionBatch(events)
   const state = getTransactionBoundaryState(owner)
 
   if (state.depth > 0) {
-    publishAppliedEventBatch(detachedEvents)
-    state.pendingObserverEvents.push(...detachedEvents)
+    publishAppliedEventBatch(events)
+    state.pendingObserverEvents.push(...events)
 
     return
   }
 
-  publishEventsToObservers(detachedEvents)
+  publishEventsToObservers(events)
 }
 
 /** Optional scoped preview delivery; ordinary local projections remain deferred. */
@@ -313,7 +233,7 @@ export const publishLocalProjectionEvents = (
       if (options.immediate) {
         state.pendingProjectionEvents.delete(options.scope)
         pending.forEach((event) => state.deliveredProjectionEvents.add(event))
-        publishCommittedEventsToObservers(Object.freeze(pending))
+        publishCommittedEventsToObservers(pending)
       } else {
         state.pendingProjectionEvents.set(options.scope, pending)
       }
@@ -347,10 +267,8 @@ export const endTransaction = (options: EndTransactionOptions = {}) => {
       : (options.outcome ?? 'commit')
     const failure = state.rollbackOnlyFailure ?? options.failure
     const payload = failure ? { outcome, failure } : { outcome }
-    const pendingObserverEvents = Object.freeze(
-      state.pendingObserverEvents.filter(
-        (event) => !state.deliveredProjectionEvents.has(event)
-      )
+    const pendingObserverEvents = state.pendingObserverEvents.filter(
+      (event) => !state.deliveredProjectionEvents.has(event)
     )
 
     state.rollbackOnly = false

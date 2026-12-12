@@ -39,6 +39,8 @@ infrastructure.
   `undoable: false`
 - custom events eligible for rollback or undo require
   `registerTransactionInverter(...)`
+- a custom inverter consumes the supplied event without mutating its retained
+  payload and returns inverse events using the existing before/after values
 - a custom inverter must produce at least one replay event; an empty result is a
   rollback failure rather than a successful no-op
 - every custom inverter result must be a non-null event object with a string
@@ -47,11 +49,14 @@ infrastructure.
 - every event emitted by a custom inverter must itself have a built-in or
   registered inverse contract; replay executes registered output inverters far
   enough to reject an empty output before canonical apply
-- journal snapshots preserve the declared `DataTypes` payload contract,
-  including symbol values and nested `undefined`, without JSON coercion
-- canonical journal events and local shared-delivery payloads are deeply
-  detached snapshots captured at mutation time; later caller mutation cannot
-  rewrite transaction-end delivery or immediate rollback compensation
+- journal entries retain owner-produced changes and their `DataTypes` values,
+  including symbol values and nested `undefined`, without copying or coercion
+- canonical events, History and local shared delivery use the same handed-off
+  values; producers and observers respect ownership instead of mutating retained
+  payloads. Factory does not clone, freeze or snapshot data to record it.
+- Shared option projection is reused within one `updateBatch` admission and its
+  inverse evidence. Mutable per-entry delivery options remain independent; a
+  later batch re-reads caller options rather than retaining an identity cache.
 - each journal entry is recorded before attempting an immediate shared
   projection, so a failed append cannot remove the canonical mutation from
   rollback coverage
@@ -65,10 +70,10 @@ infrastructure.
 - successful owner apply is trusted after the event is recorded; Factory does
   not run a post-action save, equality comparison, finalize-save,
   full-document snapshot, or evidence-clone pass
-- a canonical owner-issued frozen Props-then-Scene batch retains the exact
-  detached outer identity declared by Reactive Events, so Factory does not
-  clone or recursively scan that already-owned geometry at handoff; unissued
-  external shallow-frozen batches are still isolated before journal recording
+- canonical Props-then-Scene batches preserve owner order and payload identity
+  through journal recording, shared delivery and replay. Freezing a batch is not
+  a prerequisite for this route. External input admission belongs before the
+  canonical mutation, not in another defensive copy at each internal handoff.
 - ordinary mutation batches retain append-only History semantics
 - a mutation batch may explicitly opt into local gesture-keyed
   `replace-latest` History staging; its canonical owner supplies a complete
@@ -233,7 +238,9 @@ infrastructure.
   per-slice publication-settlement opt-out for a dependent bulk interaction;
   it changes neither local projection boundaries nor the one outer undo commit.
   Factory records the actual source-delivery order on that History entry so
-  Undo reverses and Redo restores the same settlement policy
+  Undo reverses and Redo restores the same settlement policy. Immediate delivery
+  skips publication-window indexing when this opt-out requires an unconditional
+  flush; it retains the same ordered records and acknowledgement path
 - a pointer session may expose multiple immediate source boundaries while all
   of its undoable journal entries remain one outer undo commit
 - already-published immediate entries are excluded from the transaction-end
@@ -259,13 +266,14 @@ infrastructure.
   and propagates the delivery error
 - if an earlier transaction-end append from the same flush was already applied,
   rollback compensates that delivered prefix exactly once in reverse order
-- registered shared observers are isolated from one another; if a raw shared
+- registered shared observer failures are isolated from one another; observers
+  consume retained payloads without mutating them. If a raw shared
   observer throws after the append is already present, the change remains
   classified as delivered so rollback can compensate it exactly once
 - shared channels transport detached committed payloads only; they do not own
   canonical Scene Tree state, Render snapshots, or an independent revision
   authority
-- `subscribeToSharedPublication(...)` observes each immutable minimal
+- `subscribeToSharedPublication(...)` observes each owner-issued minimal
   `SharedPublication` window produced from eligible immediate or
   transaction-end source boundaries. Its exact transport hierarchy is publication
   identity/origin/mode → ordered slices → channel batches → ordered payload
@@ -306,7 +314,7 @@ infrastructure.
   exceptions cannot change a canonical outcome or block later listeners
 - statuses distinguish discarded, committed, rolled-back, rollback-failed,
   persistence-skipped, persisted, and persistence-failed outcomes
-- each status payload is a detached snapshot of its owning transaction before
+- each status payload captures transaction identity and counts before
   external publication/completion observers run; a reentrant nested action
   cannot replace the outer transaction id or change count
 - runtime commit does not mean the persistence provider durably stored data
@@ -405,7 +413,7 @@ Collaboration contracts are:
 
 ### Asyra Design socket-authoritative persistence consumer
 
-Asyra Design consumes the existing immutable `SharedPublication` as its only
+Asyra Design consumes the existing owner-issued `SharedPublication` as its only
 client document-change unit.
 
 - Factory does not expose a private Undo History entry, before/after bundle,

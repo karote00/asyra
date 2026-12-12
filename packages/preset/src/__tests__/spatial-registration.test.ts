@@ -5,11 +5,34 @@ import { RenderGraphics, RenderMesh } from '@asyra/render'
 import {
   registerSpatialMesh,
   SPATIAL_MESH_COMPONENT,
-  SPATIAL_MESH_PROPERTY,
+  SpatialMeshPropertyOwners,
+  SpatialMeshDefaults,
   SPATIAL_MESH_RENDER_STRATEGY,
-  SPATIAL_MESH_SCHEMA
+  SPATIAL_MESH_SCHEMAS
 } from '../spatial.js'
-import { readSpatialDescriptor } from '../spatial-contract.js'
+const SPATIAL_MESH_PROPERTY = SpatialMeshPropertyOwners.scale.type
+
+it('keeps raw scene visibility out of property projection', () => {
+  const dispose = registerSpatialMesh(core)
+
+  try {
+    const Constructor = core.getPropertyComponent(SPATIAL_MESH_PROPERTY)
+
+    if (!Constructor) {
+      throw new Error('Missing spatial property definition')
+    }
+
+    const property = new Constructor({
+      id: 'spatial-owner',
+      type: SPATIAL_MESH_PROPERTY
+    })
+
+    expect(property.getValue()).not.toHaveProperty('visible')
+    expect(property.save()).not.toHaveProperty('visible')
+  } finally {
+    dispose()
+  }
+})
 it('registers only on explicit request, rejects duplicate installation and cleans ordinary Core relations', () => {
   expect(core.getPropertySchema(SPATIAL_MESH_PROPERTY)).toBeUndefined()
   const dispose = registerSpatialMesh(core)
@@ -46,34 +69,23 @@ it('rolls back completed registrations after a strategy failure without retainin
     core.getRegistration({ kind: 'component', key: SPATIAL_MESH_COMPONENT })
   ).toBeUndefined()
 })
-it('validates descriptor/visibility schema and retains one derived mesh with explicit identity', () => {
-  const graphic = new RenderGraphics(),
-    descriptor = readSpatialDescriptor({
-      kind: 'mesh',
-      position: [0, 0, 0],
-      rotation: [0, 0, 0, 1],
-      shape: { kind: 'box', size: [1, 1, 1] },
-      color: 0,
-      opacity: 1,
-      wireframe: false,
-      selectable: true
-    })
+it('retains a native mesh while independent properties update through the standard strategy', () => {
+  const graphic = new RenderGraphics()
+  const data = {
+    id: 'entity',
+    ...SpatialMeshDefaults,
+    visible: true
+  } as Parameters<typeof SPATIAL_MESH_RENDER_STRATEGY>[1]
+  const scale = SPATIAL_MESH_SCHEMAS.find(
+    (schema) => schema.type === SpatialMeshPropertyOwners.scale.type
+  )?.fields[0]
 
-  if (descriptor.kind !== 'mesh') {
-    throw new Error('Expected mesh')
+  if (!scale) {
+    throw new Error('Missing scale schema')
   }
 
-  const data = { id: 'entity', descriptor, visible: true } as Parameters<
-    typeof SPATIAL_MESH_RENDER_STRATEGY
-  >[1]
-
-  expect(SPATIAL_MESH_SCHEMA.fields[0].validate?.(descriptor)).toBe(true)
-  expect(
-    SPATIAL_MESH_SCHEMA.fields[0].validate?.({
-      ...descriptor,
-      scale: [0, 1, 1]
-    })
-  ).toBe(false)
+  expect(scale.validate?.([1, 1, 1])).toBe(true)
+  expect(scale.validate?.([0, 1, 1])).toBe(false)
   SPATIAL_MESH_RENDER_STRATEGY(graphic, data)
   const mesh = graphic.children[0]
 
@@ -91,10 +103,7 @@ it('validates descriptor/visibility schema and retains one derived mesh with exp
   expect(graphic.children).toHaveLength(1)
   expect(graphic.visible).toBe(false)
   expect(update).not.toHaveBeenCalled()
-  SPATIAL_MESH_RENDER_STRATEGY(graphic, {
-    ...data,
-    descriptor: { ...descriptor, position: [1, 0, 0] }
-  })
+  SPATIAL_MESH_RENDER_STRATEGY(graphic, { ...data, position: [1, 0, 0] })
   expect(update).toHaveBeenCalledTimes(1)
   graphic.destroy()
 })
@@ -113,18 +122,17 @@ it('rejects invalid runtime property writes and restores defaults on invalid loa
       id: 'spatial-prop',
       type: SPATIAL_MESH_PROPERTY
     })
-    const before = instance.get('descriptor')
+    const before = instance.get('scale')
 
-    instance.set('descriptor', { ...(before as object), scale: [0, 1, 1] })
-    expect(instance.get('descriptor')).toEqual(before)
+    instance.set('scale', [0, 1, 1])
+    expect(instance.get('scale')).toEqual(before)
     instance.load({
       id: 'spatial-prop',
       type: SPATIAL_MESH_PROPERTY,
-      descriptor: { invalid: true },
-      visible: 'invalid'
+      scale: [0, 1, 1]
     } as never)
-    expect(instance.get('descriptor')).toEqual(before)
-    expect(instance.get('visible')).toBe(true)
+    expect(instance.get('scale')).toEqual(before)
+    expect(instance.getValue()).not.toHaveProperty('visible')
   } finally {
     cleanup()
   }

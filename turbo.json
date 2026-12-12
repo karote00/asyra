@@ -40,6 +40,19 @@
       ],
       "dependsOn": []
     },
+    "@asyra/asyra-bim#build:asyra-bim": {
+      "cache": false,
+      "outputs": [
+        "dist/**"
+      ],
+      "dependsOn": [
+        "@asyra/core#build:core",
+        "@asyra/design-system#build:design-system",
+        "@asyra/preset#build:preset",
+        "@asyra/reactive-events#build:reactive-events",
+        "@asyra/utils#build:utils"
+      ]
+    },
     "@asyra/asyra-design#react:build": {
       "cache": false,
       "outputs": [

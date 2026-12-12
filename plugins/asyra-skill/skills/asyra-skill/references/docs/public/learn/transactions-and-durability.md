@@ -54,6 +54,13 @@ publication remain downstream consequences of the same decision.
 
 ## Durability is broader than storage
 
+Transaction recording uses the owner's existing detail changes. It does not
+require an App-maintained journal, before/after snapshots, deep copies or frozen
+payloads. Undo/cancel reverse the recorded changes through their canonical owners.
+An App persistence adapter consumes committed publications; it does not diff or
+reconstruct an action that Framework owners already recorded. File serialization
+and transport encoding are explicit delivery boundaries, not per-edit safety work.
+
 Persistence stores a validated representation of canonical state.
 Collaboration carries canonical changes between actors. Undo/redo replays one
 committed intent. AI actions invoke registered app operations. These systems

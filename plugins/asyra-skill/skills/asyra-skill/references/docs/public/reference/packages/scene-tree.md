@@ -54,6 +54,13 @@ work. Factory records owner evidence. Render/UI consume computed projections.
 Preset supplies official Group defaults/adapters; the app owns product command
 policy.
 
+Computed values are the effective presentation boundary. Optional animation can
+change them without editing Props, saving a frame or adding document history.
+Presented geometry, bounds, picking and feedback must follow computed detail;
+a raw Props observer cannot cover computed-only updates. Module removal restores
+the current authored base through projection. This applies to 2D and 3D; see
+[the rationale and integration proof](../../start/custom-composition.md#keep-authored-data-separate-from-computed-presentation).
+
 ## Maintained use path
 
 Use [Build a custom component and schema](../../build/custom-schema.md) for

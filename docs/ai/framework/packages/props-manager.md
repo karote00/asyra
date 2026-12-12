@@ -147,6 +147,39 @@ pre-start property-type redefinition facade:
 
 ## Canonical Property Mutation Batch
 
+Ordinary non-structural `values` operations validate the requested fields and
+produce their exact before/after changes. Apply writes those fields directly;
+it does not call property `save`/`load`, construct full-owner snapshots, clone
+values or freeze the result. The same changes supply transaction evidence and
+replace-latest History candidates. The complete batch is validated before any
+write; one-shot preparation checks only affected fields and their registration
+lifetime. A rejected handoff restores those before values through the owner.
+App callers use the existing Core facade, not a second local implementation.
+One prepared value batch resolves each type's constructor, child relation and
+field schema index once. These references live only with that preparation;
+registration revisions are checked once per type before application. Every
+supplied value still runs its field validator, and every target retains its
+instance identity and before-value checks. Re-registering either constructor or
+schema rejects the stale batch before any write. This does not add a persistent
+registry cache or reuse the structural snapshot/creation artifact.
+Immediate delivery and History candidates reuse accepted field event envelopes;
+the candidate is attached through a separate first envelope to avoid a cycle.
+Each actual value change still emits its own event in order. History identity
+encoding is prepared once per live property instance/id and field, using weak
+instance ownership; it does not serialize unchanged identities on every gesture
+sample or cache any authored/computed value.
+
+Configured property components also expose `projectValueChange(key, value)` for
+the Scene-owned applied-change handoff. It uses the same `valueKeys`, dynamic-key
+and child-value conversion policy as full `getValue()`, but projects only the
+provided field. Non-presented fields return `undefined`. Ordinary value changes
+must not call `getValue()` again to discover what already arrived in the event.
+Custom derived components without this optional capability retain their existing
+full value projection; Apps must not emulate property projection rules.
+
+The structural creation/removal contract below is a distinct operation and must
+not be reused to implement ordinary position, dimension or other value edits.
+
 - `preparePropertyMutationBatch(...)` validates the complete ordered
   schema/ID/relationship graph and produces one owner-issued, one-shot
   `PreparedPropertyMutationBatch`.

@@ -119,11 +119,14 @@ supply package names or an architecture design you can establish yourself.
 
    For a product that needs its own Framework App composition, read the bundled
    [public entry](references/docs/public/index.md) for the Generic Starter.
-   Read the bundled [complete App architecture](references/apps/starter-app/docs/ARCHITECTURE.md)
-   and [composition guide](references/docs/public/start/custom-composition.md)
-   before the first implementation slice. Starter is the maintained App standard;
-   Asyra Design supplies its architectural lineage, not a product to copy and
-   strip down. Use the complete Design starter only when its existing product fits;
+   Read the bundled [composition guide](references/docs/public/start/custom-composition.md)
+   before the first implementation slice. Asyra Design is Asyra's best practice:
+   it shows why the Framework boundaries exist and how App responsibilities make
+   them a complete product. Adapt the relevant paths to the user's needs; do not
+   mandate Design's feature set, backend, folder tree or workload for every App.
+   [Starter architecture](references/apps/starter-app/docs/ARCHITECTURE.md) explains
+   an accessible starting point for the complete, flexible Framework. Starter is
+   not the architecture standard or proof that all App concerns are covered. Use the complete Design starter only when its existing product fits;
    use [custom composition](references/docs/public/start/custom-composition.md)
    when the required runtime composition calls for it. Honor an existing
    project or a user-selected starting point. Confirm a documented CLI version
@@ -134,7 +137,7 @@ supply package names or an architecture design you can establish yourself.
    that installing the newest Skill also updates the CLI or product packages.
 3. For Framework or App composition work, read the target's architecture and trace its actual data,
    command, history, persistence and observation owners. An existing Asyra App
-   should also use the complete App architecture above to locate its maintained
+   should use Design's best-practice handoffs and the composition guide to locate its maintained
    Feature, common API, schema and projection. A non-Asyra project does not need
    those structures just to be assessed: follow the decision guide's bounded
    adoption and cutover rules, and read composition before implementing a chosen
@@ -165,10 +168,24 @@ supply package names or an architecture design you can establish yourself.
 4. Assign each concern to Framework mechanics, optional Preset defaults,
    App domain or backend policy. Reuse the existing owner and supported public
    API. For document-changing intent in an Asyra Core composition, follow the
-   Feature, App/Core API and intended transaction route. Views read canonical data; incomplete UI drafts remain local.
+   Feature, App/Core API and intended transaction route. Presented values come
+   from computed data; authored-value controls keep their explicit base semantics.
+   Incomplete UI drafts remain local.
    For the Asyra-owned slice, apply the whole-App boundaries below and consult
    the architecture guide for their rationale. Preserve an existing product's owner contracts; do not turn
    a feature request into an unrequested architecture migration.
+   For interactive editors, follow [the complete editor change path](references/docs/public/start/custom-composition.md#carry-change-detail-through-the-complete-editor-path)
+   before the first slice. Trace changed IDs/fields through projection and engine
+   updates, and trace transient camera/hover/selection separately. Inspect the
+   matching maintained source and tests when the user requests an App reference;
+   a UI overview is insufficient. Define the supported interaction set and a
+   representative workload with work-count, visual and durability evidence.
+   Do not call a small demonstration a completed editor or a scale proof.
+   Follow the guide's [two change routes](references/docs/public/start/custom-composition.md#understand-the-two-change-routes): computed detail drives presented values,
+   raw metadata/hierarchy retain their own route, and publications drive durability. Render does not
+   dispatch product behavior. Do not copy artificial redraw counters from Starter
+   or another App as a substitute for the required state binding. Existing rules
+   do not prove the implementation followed them; verify the actual caller path.
 5. Implement a bounded behavior with its formal proof. For a bug, first confirm
    an existing test detects it, or add a permanent regression and demonstrate
    failure before changing runtime behavior. Follow the target's commands and
@@ -226,23 +243,358 @@ large replies or draft resubmissions, use the [Design-derived diagnostic guide](
 and compare the delivered receipt with the model's next call before proposing
 a change to the prompt or tool.
 
+## How an App connects to Asyra
+
+The following principles are part of this Skill, not prerequisites the user must
+rediscover in Design. Design demonstrates them; adapt domain behavior while
+preserving these ownership and change boundaries. Start with the product's real
+actions, not its folder layout.
+
+### Prefer Framework capabilities; implement only the missing responsibility
+
+Custom implementation is allowed when the installed Framework cannot fulfill
+the required outcome. Establish that boundary before writing it. Inspect the
+relevant public API, Preset composition and supported extension points; a missing
+App binding or an uninstalled default is not a missing Framework capability.
+Reuse what exists. When an extension point covers the need, define the domain
+behavior there and let Framework execute its registered relationships.
+
+For an actual gap, identify the required behavior, the closest supported entry
+and the specific limitation. Keep the smallest custom part at its semantic owner
+and reconnect through common APIs, canonical changes and owned cleanup. A custom
+geometry algorithm, input adapter or domain rule is not permission to reproduce
+selection, transactions, derived UI or scheduling that Framework already owns.
+Change Framework itself only within authorized scope. If an installed version
+lacks a newer capability, report that fact; do not invent the API or silently
+upgrade the consumer.
+
+Before the first slice, record this decision in the existing task plan or brief
+handoff: required outcome -> existing owner/public entry -> App definition or
+proven missing part -> normal-path regression. For a requested best-practice
+comparison, trace the actual registration, input, session, common API, canonical
+write, computed consumer and retirement. Match responsibilities and handoffs,
+not folder names or rendering dimensions. Different 2D/3D engine math does not
+require a second transaction, selection or UI data pipeline.
+
+Then prove that choice through the real public entry. A position-only edit must
+reach its dependent output without whole-selection rereads, full-element payloads
+or unrelated geometry/material work. A UI Context registration that still calls
+an App aggregation controller has not established Framework ownership. Count
+work inside delegated helpers and test the affected selection/replay/cleanup
+paths. This evidence, not a ban on custom code, determines whether the integration
+uses Framework correctly.
+
+### Intent writes data; data changes update views
+
+```text
+Input / UI / automation
+  -> registered Feature: intent, priority, interaction lifetime
+  -> App common API: domain admission and the smallest canonical mutation
+  -> Core facade -> Scene Tree / Props / Selection owners
+                       |-> Scene property resolution -> local computed values
+                           -> computed detail -> presentation projections / Render
+                       |-> raw metadata / hierarchy -> their dependent projections
+                       |-> document publication -> App durability / transport
+Optional animation / presentation module -> local computed values
+Undo / Redo -> Factory replay -> the same canonical change consumers
+```
+
+The App decides what a wall, label or simulation parameter means. Framework
+owners decide how registered values, hierarchy, transactions and observations
+behave. A Feature coordinates an action; it is not a second document store.
+The common API validates the intended change and uses public Core operations.
+It does not directly modify a mesh, tree row or canvas to make the edit visible.
+UI intent and Feature runtime access share those common APIs. Define the input,
+Feature/session, schema and projection relationships; Framework binds their
+registered relationships. Do not recreate those bindings with a UI controller,
+another queue or closure-owned gesture state. Use the state supplied to session
+handlers. A common API must not become a place to hide duplicate Framework work.
+For an Inspector edit, send the selected IDs, field identity and entered value.
+The common API interprets that intent and submits the affected canonical fields;
+do not construct a full next element in the UI and diff it against a copied
+record. If one component of an authored field needs its other components,
+resolve that owner once, not again in every wrapper. Keep computed display
+values separate from the authored edit baseline. Verify the actual public read
+and write path: a mock returning references does not prove that its real API
+avoids snapshots or cloning. An API limitation needs owner-level evidence and
+authorized repair, not an App cache or a switch to computed data as source.
+
+Use InputSystem for supported mouse and keyboard operations: it already owns
+input admission, scope and lifecycle protections. Before adding a native listener,
+prove the required operation or metadata is absent from the installed public
+contract. Limit the adapter to that gap and enter the same common-API/Framework
+path; verify input precision, modifiers, cancellation and ordering. A custom tool,
+3D view or different shortcut does not justify a separate input pipeline.
+Render consumes projected data and schedules frames; it must not know whether
+a change came from dragging, Inspector input, automation, load or Undo.
+This is why fixing only the pointer handler cannot repair a broken replay path.
+
+### Keep authored data and computed presentation separate
+
+Canonical Props hold values authored by editor tools. Local computed data holds
+the effective values presented now. Scene Tree resolves Props and relations into
+computed values; optional animation or presentation modules can change computed
+data alone. Their frames must not overwrite the authored base, enter document
+Undo or be persisted as tool data. This separation lets the same tool work with
+or without those modules, in both 2D and 3D.
+Authored tracks/settings may have their own canonical owners; evaluating a frame
+does not edit the tool's base.
+
+Render and derivatives of displayed state, including geometry, bounds, picking
+and selection feedback, consume computed field/record changes through the
+installed projection owner. A small raw Props payload is not a substitute:
+Props-only observers miss computed-only frames and App property-to-element
+translation duplicates Scene's resolution. Preserve detail without rereading a
+full element. Raw hierarchy/metadata and authored-value Inspectors retain their
+declared source; evaluated-value UI follows computed data.
+
+On module removal, retire its updates and reproject the current authored base.
+Do not write the last frame into Props or restore a stale startup snapshot.
+Multiple modules need an explicit composition/lifetime policy when implemented;
+do not invent or claim an existing animation scheduler. Check installed Core
+exports for the supported local computed update, patch and source reprojection
+APIs. A plain editor needs no animation feature to preserve this boundary.
+
+Before accepting an App-owned presentation integration, establish a permanent
+computed-only regression through the public API and normal consumers. With Props
+unchanged, change a supported computed field and verify displayed output and
+dependent interaction, bounded work, unchanged authored/save/history state, then
+restoration to the current base after an authored edit. A Props-only subscriber
+must fail that same oracle. Cover patches/no-ops used by the product and teardown;
+never manually refresh consumers to make the test pass. Reuse maintained SDK
+proof for an unchanged embed. See the [integration procedure](references/docs/public/start/custom-composition.md#prove-computed-only-presentation).
+
+### Preserve the meaning and size of a change
+
+Use the Framework; do not rebuild its data pipeline in the App. A Feature submits
+the intended fields through the supported Core API. The canonical owner produces
+detail changes; transactions, computed projection, Render and UI consume those
+changes. The App does not prepare before/after snapshots, copy an element for an
+edit, deep-clone event payloads, freeze values for safety, or reread state to diff
+what the owner already reported. History retains the owner's before/after values;
+Undo and cancellation apply the inverse changes through the same owners.
+
+Authored/computed separation is a separation of write authority, not a request
+to clone the model. Presentation modules write computed fields through their API,
+without mutating authored fields or values already handed to other owners.
+Read-only and stable identity describe this ownership contract; neither means
+that an App must call `Object.freeze`. Observers consume these values without
+mutating them; writes go through the owning API. Explicit file serialization and
+an external transport's encoding are separate operations, not steps in each interactive edit.
+
+Verify the actual supported route before changing Framework code. For an affected
+operation, prove the changed IDs/keys and value identity through the handoffs;
+count reads, `save`/`load`, copies, freezes and downstream work. Equivalent final
+output does not prove correct integration. Fix the first incorrect owner, not an
+App-only shortcut, second queue or cache around repeated work. If the installed
+contract itself causes duplication, identify it and discuss the required scope.
+
+Choose schema fields and their consumers together. For independently editable
+values, use registered field updates or the owner's supported collection patch
+contract. An atomic object is appropriate when the value truly changes as one
+unit. It is not a substitute for a field update when it repeatedly transports,
+clones or validates unchanged geometry. Do not assume recursive object diffing.
+
+For example, moving a member writes its position, not a reconstructed member
+containing its name, shape and Fill. The applied change identifies the affected
+entity and field. Position-dependent bounds and spatial transforms update;
+local topology, tree labels and Fill remain valid. A shape edit invalidates that
+shape and its dependent bounds. A name edit updates its label and active search
+membership, not its mesh. Real dependencies may propagate to ancestors or
+connected objects; include those dependents, not every object in the document.
+
+Carry this detail through each handoff. Reducing it to `changed = true` or a list
+of IDs alone makes later consumers reread everything to rediscover what changed.
+Do not replace that lost contract with checks for the active tool. Mixed changes
+and replay must obey the same field dependencies as ordinary edits.
+
+### A projection is a maintained view, not another editable model
+
+Initialize a projection from its declared source at load; presented values use
+computed state. Subsequently, consume affected fields/identities from that source and retain
+unaffected values and object identities. In a custom composition, explicitly
+install the needed projection subscriptions: defining a component or property
+alone does not install every Preset behavior.
+
+Scene Tree owns parentage/order; Props owns registered values; Selection owns
+selected identities. An App projection may expose read-only rows, flattened
+visible IDs or derived bounds. It must not become a competing write authority.
+Tree structure changes update the affected hierarchy; a position edit does not
+rebuild a flattened tree or rerun name search. Subscribe UI consumers at their
+actual dependency boundary. Suppressing React renders after a full-model scan
+still pays for that scan; component memoization does not fix the producer.
+
+### Retain computation according to its inputs
+
+A mesh's local topology depends on shape parameters, not camera position,
+selection or translation. Prepare it at its owning boundary and reuse its
+owner-prepared result while those inputs remain unchanged. Transform,
+material, bounds and screen projection have different dependencies and therefore
+different invalidation. Update only the affected render records, then let the
+registered Render owner schedule the frame. Camera-only work changes the camera
+and screen-dependent feedback, not canonical geometry or document persistence.
+
+The same principle applies outside graphics: changing a display label should
+not reparse an imported dataset. Reusing a helper is insufficient if that helper
+recomputes the result on every call. Define the producer, inputs, lifetime,
+invalidation and disposal before adding retained computation. Full traversal
+belongs to genuinely whole-document operations such as initial admission; do
+not make it the ordinary single-object edit path.
+
+### Transaction, presentation and durability finish at different boundaries
+
+A continuous edit needs live canonical changes for feedback and one intended
+history action. Use the existing Feature/session transaction and its declared
+commit/cancel policy. Cancellation restores data through the owner, so the same
+change consumers restore the UI. Do not mirror history or manually repaint Undo.
+
+Applied changes are suitable for projections; shared publications are the
+ordered document-delivery contract. Immediate/progressive delivery can publish
+before the outer gesture settles. Consequently, neither every publication nor
+every transaction-status callback means "capture the entire document now."
+Use publication identity, origin and the supported settlement contract for the
+chosen persistence policy. Verify ordinary edits, immediate edits, rollback,
+Undo and Redo separately: replay delivery must not be dropped merely because
+it lacks the live Feature's lifecycle. Selection/camera changes do not save.
+
+An incremental store retains the actual ordered changes. A snapshot store has
+a deliberate capture/checkpoint policy and acknowledges only the captured
+revision; measure serialization separately from rendering. An earlier write
+must not mark a later edit as saved. Preserve failed writes and recovery state.
+A green Undo screenshot is not proof of durability: reopen the same document
+after Undo and after Redo, including deletion/restoration.
+
+### Distinguish transaction admission from redundant work
+
+Before changing a repeated read or validation, identify what each phase proves.
+Input-to-owner routing, canonical binding/shared-source admission, batch prepare,
+apply-time stale checks and commit validation can inspect overlapping data for
+different reasons. Query counts alone do not prove duplication; never impose a
+universal "resolve only once" oracle. Keep phase counts and timings as diagnostic
+attribution until equivalent responsibilities and a valid reuse lifetime are
+established. Shared-property override semantics and transaction serialization
+are distinct forms of isolation; preserve both where applicable.
+
+Test rejected batches, stale prepared inputs, journal rejection, cancellation
+and Undo through the supported owner. Optimize only work proven unnecessary
+without weakening those guarantees. Reuse needs current binding/registration
+validity and shared/inherited intent semantics, not just a cached element ID.
+Apps must not bypass admission, maintain transaction caches or replace Framework
+history. Necessary transaction checks do not justify full-record reconstruction
+in presentation consumers. Fewer lookups alone do not choose an API: an exact
+target override can do more intent work than an ordinary value update. Compare
+the supported routes end to end before replacing one. App transport may delegate
+an identical value rule to its registered schema after proving atomic rejection
+through the real API; keep distinct product policies such as locks. If a
+work-count test conflicts with the documented transaction contract, correct the
+test rather than remove the required check.
+
+### Prove the dependency boundary, not only the final picture
+
+For each supported action, test the changed data and the work that must remain
+unchanged. Examples: moving one object performs no unrelated row reads or shape
+builds; changing Fill does not replace topology; camera movement does not save;
+renaming updates only relevant rows/search; removal and Undo invalidate the
+right ancestors. Include mixed batches, no-op edits and document replacement.
+Count meaningful owner operations along the normal route, alongside correct
+output. Test cancellation and replay through that same route. Timing supplements
+these assertions; a fast small fixture or a green build does not establish the
+architecture's work boundary.
+
+Make these requirements executable in the target project. Before changing a
+broken owner, run or add a permanent regression through its normal caller that
+fails on the reported behavior or unnecessary work. Preserve that oracle while
+fixing the owner, and include it in the existing test/CI entrypoint; an isolated
+uninvoked test is not an enforcement mechanism. For a new App, establish the
+same dependency assertions with the first complete interaction. Keep the
+project's verification command discoverable for later conversations.
+
+Do not treat a citation, a completed checklist, matching folder names or a green
+output-only test as evidence of compliance. If an edit moves work to a helper,
+count the work inside that helper. If a rule exists but the implementation
+violates it, strengthen the executable oracle at that boundary rather than
+adding another general admonition. Report any unexecuted required gate; neither
+Skill wording nor CI can guarantee that every host will enforce the procedure.
+
+Use the public guides for API details and Design source for examples or an
+unresolved contract question. Do not require consumers to reverse-engineer
+Design before applying these principles, or copy its backend and product tools
+when their App does not need them.
+
+## Select the required architecture proofs
+
+Before implementing an Asyra-owned slice, select only the practices its product
+needs. Do not prescribe Design shortcuts, gestures, panels or every subsystem.
+Make these decisions yourself from the request and installed composition:
+
+- **Shared delivery:** a Factory channel carries a declared change stream; it is
+  not a shared UI store. Reuse installed channels. Choose applied observation vs
+  publication by required timing; two consumers alone do not justify a new channel.
+- **Derived UI:** use UI Context for needed registered/aggregated display values;
+  define computations and field triggers, then subscribe at each consuming control.
+  When replacing App controllers, delete their aggregation, selection mirrors,
+  recompute queues and full-record reads; do not merely wrap them in UI Context.
+  Toolbar modes use registered System Context properties and their UI sources.
+  Prove continuous values while the pointer is held, not only after release;
+  test cancel and Undo independently.
+  Keep canonical data in its owner and incomplete drafts local. Defining a UI
+  property is not wiring its recomputation. Inspect actual upstream reads.
+  On the 3D incremental route, UI Context owns selected input lifetime and
+  declared dependencies. Preset forwards existing detail; it does not gather
+  all selected records or even a replacement reference array on every edit.
+  Declare all actual dependencies (for example geometry and scale), then prove
+  a position change performs zero source reads and no unrelated UI computation.
+  Selection, affected membership/ancestry, load and retirement must renew/release
+  that input; unrelated hierarchy changes must not rebuild it.
+- **Definition lifetime:** update values normally. Unregister then redefine only
+  for an actual definition change, through supported dependency/removal semantics
+  while composition allows it. Core composition closes at startup. Retire old
+  subscriptions and rebind new subjects; never force a live registry replacement.
+- **Narrow consumers:** separate hierarchy, row fields and selection. Pass/read
+  only dependencies the control needs and retain unrelated identities. A selector
+  that hides a whole-model scan is not sufficient.
+- **Computed presentation:** carry computed entity/field patches to presented
+  geometry and dependent interaction; do not reconstruct them from Props or
+  rebuild a full element. Prove computed-only updates and current-base restoration
+  without changing authored/save/history state. Include real dependents.
+- **Computation:** establish producer, inputs, reuse lifetime, invalidation and
+  release. Count original reads/builds, not just React renders or helper calls.
+
+For selected concerns, read the [decision and executable-example section](references/docs/public/start/custom-composition.md#select-architecture-proofs-from-the-product-need).
+Choose evidence with the implementation: correct outputs, permitted dependent
+work, unrelated work that must stay absent, invalidation and retirement. Use the
+consumer's existing runner and normal commands. Include an intentionally broad
+or stale implementation to prove the test detects the failure. The portable
+examples test App algorithms; separately verify installed Framework integration.
+Do not turn example adapters into claimed SDK exports or a second state system.
+
+A simple SDK embed may need none of these custom owners. State why a concern is
+inapplicable instead of manufacturing architecture. If the ordinary installed
+API appears insufficient, reproduce the smallest public call and compare the
+existing Design route before diagnosing a Framework defect. Missing App wiring,
+unsupported requested capability and demonstrated Framework bug are distinct.
+Do not modify Framework without explicit scope authorization. Report unmeasured
+latency and independent-agent effectiveness separately from passing code tests.
+
 ## Whole-App Standard
 
 These are Asyra composition boundaries, not a mandate to rewrite an unrelated
 product. Apply only the capabilities selected for the authorized scope.
 
 - Compose Core context, initialization, registered Features, common APIs,
-  controllers, semantic providers/hooks, views and render layers as separate
-  responsibilities. Expose readable named actions; avoid `runtime.feature.xxx`
+  semantic providers/hooks, views and render layers according to actual needs.
+  Add a controller only for a demonstrated responsibility not already handled
+  by those owners; a controller is not a required App layer.
+  Expose readable named actions; avoid `runtime.feature.xxx`
   call chains and forwarding-only modules. Initialization owns their wiring.
 - Register fixed UI properties before Core startup. Read them through Core's
   observation facade and a lifecycle-owned adapter. Dynamic entities use keyed
-  projection subscriptions and stable snapshots; subscribe in the component that
+  projection subscriptions and stable selected values; subscribe in the component that
   consumes the value. Prove canonical reads and notification/render counts, not
   only component splitting. Do not use `React.memo` to conceal broad updates.
 - Keep canonical document data in its Core owners, read-only rows in projections,
   selection IDs in registered channels, derived selection and feedback in UI properties, and incomplete input in
-  local drafts. Controllers coordinate actions and structured outcomes; never
+  local drafts. Custom domain coordination returns structured outcomes; never
   infer success or history changes from display text, including translations.
 - Undo/Redo performs one supported operation per request. Factory owns stacks
   and redo invalidation. Use availability/count queries only if the installed

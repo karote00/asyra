@@ -13,6 +13,17 @@ const lighting = () => ({
 })
 
 describe('Neutral spatial presentation admission', () => {
+  it('admits an explicit spatial backend without changing the default', () => {
+    expect(readSpatialPresentationOptions({ backend: 'webgpu' }).backend).toBe(
+      'webgpu'
+    )
+    expect(readSpatialPresentationOptions({ backend: 'webgl' }).backend).toBe(
+      'webgl'
+    )
+    expect(readSpatialPresentationOptions({}).backend).toBeUndefined()
+    expect(() => readSpatialPresentationOptions({ backend: 'other' })).toThrow()
+  })
+
   it.each([
     null,
     [],

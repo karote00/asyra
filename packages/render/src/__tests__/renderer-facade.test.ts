@@ -47,7 +47,8 @@ describe('Framework renderer facade', () => {
       640,
       480,
       0x112233,
-      container
+      container,
+      undefined
     )
     expect(renderRuntime.start).toHaveBeenCalledOnce()
     expect(result).toEqual({ canvas, instance: app.instance })
@@ -86,7 +87,8 @@ describe('Framework renderer facade', () => {
       320,
       240,
       0x445566,
-      container
+      container,
+      undefined
     )
     expect(selectedRuntime.start).toHaveBeenCalledOnce()
     expect(adapter.getViewportPosition()).toEqual({ x: 30, y: 40 })

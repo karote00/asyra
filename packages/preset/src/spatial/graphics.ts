@@ -33,9 +33,25 @@ export function drawGraphics(
 ): THREE.Group {
   const group = new THREE.Group()
   let path = new THREE.ShapePath()
+  let previousPaint:
+    { type: 'fill' | 'stroke'; path: THREE.ShapePath } | undefined
+
+  const consume = (type: 'fill' | 'stroke', painted: THREE.ShapePath) => {
+    const endpoint = path.currentPath?.currentPoint
+
+    previousPaint = { type, path: painted }
+    path = new THREE.ShapePath()
+    if (endpoint) {
+      path.moveTo(endpoint.x, endpoint.y)
+    }
+  }
 
   try {
     for (const op of operations) {
+      if (op.type !== 'fill' && op.type !== 'stroke') {
+        previousPaint = undefined
+      }
+
       switch (op.type) {
         case 'clear':
           disposeObject(group)
@@ -109,7 +125,11 @@ export function drawGraphics(
           break
         case 'fill': {
           const paint = resolvePaint(op.paint)
-          const shapes = path.toShapes()
+          const painted =
+            previousPaint?.type === 'stroke' ? previousPaint.path : path
+          const shapes = painted
+            .toShapes()
+            .filter((shape) => shape.curves.length > 0)
 
           if (shapes.length) {
             group.add(
@@ -126,6 +146,8 @@ export function drawGraphics(
             )
           }
 
+          consume('fill', painted)
+
           break
         }
 
@@ -137,8 +159,10 @@ export function drawGraphics(
           }
 
           const paint = resolvePaint(op.paint)
+          const painted =
+            previousPaint?.type === 'fill' ? previousPaint.path : path
 
-          for (const sub of path.subPaths) {
+          for (const sub of painted.subPaths) {
             const points = sub
               .getPoints(32)
               .map((p) => new THREE.Vector3(p.x, p.y, 0))
@@ -158,6 +182,8 @@ export function drawGraphics(
               )
             }
           }
+
+          consume('stroke', painted)
 
           break
         }

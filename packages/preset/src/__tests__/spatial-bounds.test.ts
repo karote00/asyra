@@ -141,7 +141,7 @@ it('scans admitted local vertices once, with bounded corner work for repeated pl
     owner.dispose()
   }
 })
-it('does not trust frozen caller identities, keeps results immutable and validates before retained lookup', () => {
+it('validates unadmitted caller data before retained lookup without freezing result values', () => {
   const positions = [0, 0, 0, 1, 0, 0, 0, 1, 2]
   const value = {
     ...mesh(),
@@ -154,11 +154,89 @@ it('does not trust frozen caller identities, keeps results immutable and validat
     throw new Error('Missing bounds')
   }
 
-  expect(Object.isFrozen(before.min)).toBe(true)
+  expect(Object.isFrozen(before.min)).toBe(false)
   positions[3] = 8
   expect(owner.measure([value])?.max[0]).toBe(8)
   positions[3] = NaN
   expect(() => owner.measure([value])).toThrow()
   expect(before.max[0]).toBe(1)
   owner.dispose()
+})
+
+it('evaluates each admitted placement extent once instead of reducing eight transformed corners', () => {
+  const owner = new SpatialBoundsOwner()
+  const value = mesh({
+    position: [5, 7, 11],
+    rotation: new Quaternion()
+      .setFromAxisAngle(new Vector3(0, 1, 0), 0.7)
+      .toArray(),
+    scale: [2, 3, 4]
+  })
+
+  owner.measure([value])
+  const minimum = vi.spyOn(Math, 'min')
+  let result, calls
+
+  try {
+    result = owner.measure([value])
+    calls = minimum.mock.calls.length
+  } finally {
+    minimum.mockRestore()
+    owner.dispose()
+  }
+
+  expect(calls).toBeLessThanOrEqual(3)
+  expect(result).toEqual(new SpatialBoundsOwner().measure([value]))
+})
+
+it('keeps finite off-center geometry bounds finite when forming affine centers', () => {
+  const owner = new SpatialBoundsOwner()
+  const value = mesh({
+    shape: {
+      kind: 'triangles',
+      positions: [1e308, 0, 0, 1.1e308, 0, 0, 1e308, 1, 0],
+      indices: [0, 1, 2]
+    }
+  })
+
+  const bounds = owner.measure([value])
+
+  if (!bounds) {
+    throw new Error('Missing finite bounds')
+  }
+
+  expect(bounds.min[0] / 1e308).toBeCloseTo(1, 12)
+  expect(bounds.max[0] / 1e308).toBeCloseTo(1.1, 12)
+  owner.dispose()
+})
+
+it('measures a retained mesh after a position detail without readmitting or freezing its values', async () => {
+  const { updateSpatialDescriptor } = await import('../spatial-contract.js')
+  const owner = new SpatialBoundsOwner()
+  const initial = mesh()
+
+  owner.measure([initial])
+  const position = [10, 20, 30]
+  const freeze = vi.spyOn(Object, 'freeze')
+  const clone = vi.spyOn(globalThis, 'structuredClone')
+  let next, bounds, work
+
+  try {
+    next = updateSpatialDescriptor(initial, { position })
+    if (next.kind !== 'mesh') {
+      throw new Error('Expected mesh')
+    }
+
+    bounds = owner.measure([next])
+    work = { freeze: freeze.mock.calls.length, clone: clone.mock.calls.length }
+  } finally {
+    freeze.mockRestore()
+    clone.mockRestore()
+    owner.dispose()
+  }
+
+  expect(work).toEqual({ freeze: 0, clone: 0 })
+  expect(next.position).toBe(position)
+  expect(next.shape).toBe(initial.shape)
+  expect(bounds).toEqual({ min: [9, 18, 27], max: [11, 22, 33] })
 })

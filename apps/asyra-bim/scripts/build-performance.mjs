@@ -1,0 +1,37 @@
+import { execFileSync } from 'node:child_process'
+import { mkdir, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { fileURLToPath, URL } from 'node:url'
+import { build } from 'vite'
+
+const app = fileURLToPath(new URL('../', import.meta.url))
+const common = execFileSync('git', ['rev-parse', '--git-common-dir'], {
+  cwd: app,
+  encoding: 'utf8'
+}).trim()
+const output = path.join(
+  path.dirname(path.resolve(app, common)),
+  'tmp/bim-drag-session/production-app'
+)
+
+// The two DEV guards expose the existing E2E runtime references only.
+// Vite build still compiles production dependencies and minifies the App.
+await build({
+  root: app,
+  mode: 'production',
+  define: { 'import.meta.env.DEV': 'true' },
+  build: { outDir: output, emptyOutDir: true, sourcemap: true }
+})
+await mkdir(output, { recursive: true })
+await writeFile(
+  path.join(output, 'performance-build.json'),
+  JSON.stringify({
+    mode: 'production',
+    testAccess: 'existing-runtime-references',
+    source: execFileSync('git', ['rev-parse', 'HEAD'], {
+      cwd: app,
+      encoding: 'utf8'
+    }).trim(),
+    includesWorkingTree: true
+  })
+)

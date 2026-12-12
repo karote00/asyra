@@ -20,20 +20,15 @@ import {
   PROPS_ACTIONS,
   SCENE_TREE_ACTIONS,
   type ElementRawData,
-  type GroupInstanceTypes
+  type GroupInstanceTypes,
+  type UpdatePropertyChange
 } from '@asyra/utils'
 import sceneTree from './sceneTree.js'
 import { isGroupEntity } from './entity-data.js'
 
 const isUpdatePropertyChange = (
   payload: unknown
-): payload is {
-  action: string
-  id: string
-  key: string
-  before: unknown
-  after: unknown
-} =>
+): payload is UpdatePropertyChange =>
   typeof payload === 'object' &&
   payload !== null &&
   'action' in payload &&
@@ -335,15 +330,7 @@ export const initSceneTreeSubscribes = () => {
   )
 
   subscribeToAppliedEventBatches((events) => {
-    const sourcePropertyIds: string[] = []
-    const seenPropertyIds = new Set<string>()
-
-    const appendPropertyId = (propertyId: string): void => {
-      if (!seenPropertyIds.has(propertyId)) {
-        seenPropertyIds.add(propertyId)
-        sourcePropertyIds.push(propertyId)
-      }
-    }
+    const changes: UpdatePropertyChange[] = []
 
     events.forEach((event) => {
       if (
@@ -354,7 +341,7 @@ export const initSceneTreeSubscribes = () => {
       ) {
         // Ordering metadata may contain element IDs; dependency resolution
         // consumes the actual property owner identity from the canonical payload.
-        appendPropertyId(event.payload.id)
+        changes.push(event.payload)
 
         return
       }
@@ -364,12 +351,12 @@ export const initSceneTreeSubscribes = () => {
         'payload' in event &&
         isUpdatePropertyChange(event.payload)
       ) {
-        appendPropertyId(event.payload.id)
+        changes.push(event.payload)
       }
     })
 
-    if (sourcePropertyIds.length > 0) {
-      sceneTree.projectLocalComputedDataFromPropertyIds(sourcePropertyIds)
+    if (changes.length > 0) {
+      sceneTree.projectLocalComputedDataFromChanges(changes)
     }
   })
 }

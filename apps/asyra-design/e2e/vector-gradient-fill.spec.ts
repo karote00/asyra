@@ -241,6 +241,19 @@ test('renders vector gradient holes and preserves pixels through fill undo and r
 
     core.selectElements([], { undoable: false })
   })
+  // Keep pointer-dependent canvas and layer-row feedback out of the fill baseline.
+  const emptyPosition = await getCanvasPosition(page, 0.02, 0.02)
+
+  await page.mouse.move(emptyPosition.x, emptyPosition.y)
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const { core } = await import('../src/testing/runtime-access')
+
+        return core.getSystemProperty('hoveredElementId') ?? null
+      })
+    )
+    .toBeNull()
   await page.waitForTimeout(150)
   const before = await page
     .locator('canvas')

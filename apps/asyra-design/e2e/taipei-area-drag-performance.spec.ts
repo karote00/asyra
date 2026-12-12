@@ -1,0 +1,373 @@
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { expect, test } from '@playwright/test'
+import { createTestDocumentIdentity, waitForAppReady } from './test-utils'
+
+test.beforeEach(async ({ page }, info) => {
+  if (process.env.DESIGN_AREA_DRAG !== '1') {
+    return
+  }
+
+  const errors: string[] = []
+
+  page.on('pageerror', (error) => {
+    errors.push(error.stack ?? error.message)
+  })
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      errors.push(message.text())
+    }
+  })
+  page.on('close', () => {
+    void writeFile(
+      info.outputPath('browser-errors.json'),
+      JSON.stringify(errors, null, 2)
+    )
+  })
+})
+
+test.afterEach(async ({ page }, info) => {
+  if (process.env.DESIGN_AREA_DRAG !== '1') {
+    return
+  }
+
+  await writeFile(
+    info.outputPath('runtime.json'),
+    JSON.stringify(
+      await page.evaluate(async () => {
+        const { core, getActiveCollaborationHandle } =
+          await import('../src/testing/runtime-access')
+
+        return {
+          count: core.getCanonicalElementCount(),
+          projected: core.getProjectedElementCount(),
+          bounds: core.getAllElementsBounds(),
+          collaboration: getActiveCollaborationHandle()?.getSessionState()
+        }
+      }),
+      null,
+      2
+    )
+  )
+})
+
+test('records full Taipei area selection and real movement without substituting a small fixture', async ({
+  page
+}, info) => {
+  test.skip(
+    process.env.DESIGN_AREA_DRAG !== '1',
+    'Explicit full-document comparison only'
+  )
+  test.setTimeout(0)
+  const storage = process.env.DOCUMENT_BACKEND_DATA_DIR
+
+  if (!storage || !process.env.E2E_DOCUMENT_BACKEND_URL) {
+    throw new Error('Isolated document service and evidence directory required')
+  }
+
+  const fixture = resolve('e2e/fixtures/large-document')
+  const manifest = JSON.parse(
+    await readFile(resolve(fixture, 'manifest.json'), 'utf8')
+  )
+  const bytes = execFileSync(
+    'unzip',
+    ['-p', resolve(fixture, 'Taipei-101-full-document.zip'), 'document.json'],
+    { maxBuffer: 160 * 1024 * 1024 }
+  )
+
+  expect(createHash('sha256').update(bytes).digest('hex')).toBe(manifest.sha256)
+  const document = JSON.parse(bytes.toString('utf8'))
+  const identity = createTestDocumentIdentity()
+
+  await mkdir(storage, { recursive: true })
+  await writeFile(
+    resolve(
+      storage,
+      `${Buffer.from(identity.fileId).toString('base64url')}.json`
+    ),
+    JSON.stringify({
+      protocolVersion: 1,
+      documentId: identity.fileId,
+      record: {
+        document,
+        documentGeneration: 0,
+        durableSequence: 0,
+        publicationSequences: {},
+        batches: {}
+      }
+    })
+  )
+  await page.setViewportSize({ width: 1728, height: 882 })
+  await page.goto(identity.url)
+  await waitForAppReady(page)
+  await page.waitForFunction(
+    async (count) => {
+      const { core, getActiveCollaborationHandle } =
+        await import('../src/testing/runtime-access')
+
+      return (
+        core.getCanonicalElementCount() === count &&
+        core.getProjectedElementCount() === count &&
+        getActiveCollaborationHandle()?.getStatus() === 'connected' &&
+        core.getAllElementsBounds() !== null
+      )
+    },
+    manifest.elements,
+    { timeout: 0 }
+  )
+  const canvas = await page.evaluate(async () => {
+    const { viewportApis } = await import('../src/common-apis/viewport')
+    const { core } = await import('../src/testing/runtime-access')
+
+    viewportApis.zoomFit()
+    await new Promise(requestAnimationFrame)
+    await new Promise(requestAnimationFrame)
+    const bounds = core.getCanvasBounds()
+    const canvas = document.querySelector('canvas')
+
+    if (!bounds || !canvas) {
+      throw new Error('Missing canvas')
+    }
+
+    return {
+      left: bounds.left,
+      top: bounds.top,
+      width: bounds.width,
+      height: bounds.height,
+      backing: [canvas.width, canvas.height]
+    }
+  })
+
+  await page.screenshot({ path: info.outputPath('loaded.png') })
+  const from = {
+    x: canvas.left + canvas.width * 0.309,
+    y: canvas.top + canvas.height * 0.355
+  }
+  const to = {
+    x: canvas.left + canvas.width * 0.7,
+    y: canvas.top + canvas.height * 0.672
+  }
+
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(to.x, to.y, { steps: 15 })
+  await page.mouse.up()
+  const selected = await page.evaluate(async () => {
+    const { core, elementApis } = await import('../src/testing/runtime-access')
+
+    await new Promise(requestAnimationFrame)
+    const ids = core.getSelectedElementIds()
+    const bounds = ids
+      .map((id) => elementApis.getElementClientBounds(id))
+      .filter((b) => b !== null)
+
+    if (!bounds.length) {
+      throw new Error('The recorded marquee selected no elements')
+    }
+
+    const x = Math.min(...bounds.map((b) => b.x))
+    const y = Math.min(...bounds.map((b) => b.y))
+    const maxX = Math.max(...bounds.map((b) => b.x + b.width))
+    const maxY = Math.max(...bounds.map((b) => b.y + b.height))
+
+    return {
+      ids,
+      types: ids.reduce<Record<string, number>>((counts, id) => {
+        const type = core.getElementMetadata(id)?.type ?? 'unknown'
+
+        counts[type] = (counts[type] ?? 0) + 1
+
+        return counts
+      }, {}),
+      point: { x: (x + maxX) / 2, y: (y + maxY) / 2 }
+    }
+  })
+
+  await page.screenshot({ path: info.outputPath('selected.png') })
+  await writeFile(
+    info.outputPath('selection.json'),
+    JSON.stringify({ manifest, identity, canvas, ...selected }, null, 2)
+  )
+  const trace = await page.context().newCDPSession(page)
+  const profile = process.env.DESIGN_DRAG_STAGES === '1'
+
+  if (profile) {
+    await trace.send('Profiler.enable')
+    await trace.send('Profiler.start')
+  }
+
+  await trace.send('Tracing.start', {
+    categories:
+      'benchmark,disabled-by-default-devtools.timeline.frame,blink.user_timing',
+    transferMode: 'ReturnAsStream'
+  })
+  await page.mouse.move(selected.point.x, selected.point.y)
+  await page.mouse.down()
+  const result = await page.evaluate(
+    async ({ selected, profile }) => {
+      const { core, elementApis, subscribeToBrowserDragPhases } =
+        await import('../src/testing/runtime-access')
+      const before = selected.ids.map((id) =>
+        elementApis.getElementPosition(id)
+      )
+      const phases: Record<
+        string,
+        { calls: number; total: number; maximum: number }
+      > = {}
+      const releaseProfile = profile
+        ? subscribeToBrowserDragPhases((name, ms) => {
+            const row = (phases[name] ??= { calls: 0, total: 0, maximum: 0 })
+
+            row.calls++
+            row.total += ms
+            row.maximum = Math.max(row.maximum, ms)
+          })
+        : () => undefined
+      const update = core.updateElementProperties.bind(core)
+      const writes: number[] = []
+      const host = document.querySelector('canvas')
+
+      if (!host) {
+        throw new Error('Missing canvas input surface')
+      }
+
+      core.updateElementProperties = (...args) => {
+        writes.push(args[0].length)
+
+        return update(...args)
+      }
+
+      const move = (i: number) => {
+        host.dispatchEvent(
+          new MouseEvent('mousemove', {
+            bubbles: true,
+            buttons: 1,
+            clientX: selected.point.x + 6 + i * 2,
+            clientY: selected.point.y + 3 + i
+          })
+        )
+      }
+
+      let firstMovementFrame = 0
+      const beginning = performance.now()
+      const first = core.subscribeToFrameComplete(() => {
+        firstMovementFrame = performance.now() - beginning
+        first()
+      })
+
+      for (let i = 0; i < 8; i++) {
+        move(i)
+        await new Promise(requestAnimationFrame)
+      }
+
+      await new Promise(requestAnimationFrame)
+      let completed = 0
+      const release = core.subscribeToFrameComplete(() => completed++)
+      const tasks = new MessageChannel()
+      const slots: number[] = []
+
+      try {
+        for (let i = 0; i <= 120; i++) {
+          await new Promise<void>((resolve) =>
+            requestAnimationFrame((time) => {
+              slots.push(time)
+              if (i === 0) {
+                performance.mark('design-drag-start')
+              }
+
+              if (i === 120) {
+                performance.mark('design-drag-end')
+              }
+
+              resolve()
+            })
+          )
+          if (i < 120) {
+            await new Promise<void>((resolve) => {
+              tasks.port1.onmessage = () => resolve()
+              tasks.port2.postMessage(null)
+            })
+            move(i + 8)
+          }
+        }
+
+        await new Promise(requestAnimationFrame)
+        await new Promise(requestAnimationFrame)
+
+        return {
+          span: slots[120] - slots[0],
+          completed,
+          firstMovementFrame,
+          phases,
+          writes,
+          moved: selected.ids.filter(
+            (id, i) =>
+              JSON.stringify(elementApis.getElementPosition(id)) !==
+              JSON.stringify(before[i])
+          ).length,
+          selected: core.getSelectedElementIds().length
+        }
+      } finally {
+        core.updateElementProperties = update
+        release()
+        releaseProfile()
+        tasks.port1.close()
+        tasks.port2.close()
+      }
+    },
+    { selected, profile }
+  )
+  const done = new Promise<{ stream: string }>((resolve) =>
+    trace.once('Tracing.tracingComplete', resolve)
+  )
+
+  await trace.send('Tracing.end')
+  if (profile) {
+    const { profile: cpu } = await trace.send('Profiler.stop')
+
+    await writeFile(info.outputPath('cpu.json'), JSON.stringify(cpu))
+  }
+
+  const { stream } = await done
+  let contents = ''
+
+  for (;;) {
+    const chunk = await trace.send('IO.read', { handle: stream })
+
+    contents += chunk.data
+    if (chunk.eof) {
+      break
+    }
+
+    if (contents.length > 48 * 1024 * 1024) {
+      throw new Error('Trace exceeds bound')
+    }
+  }
+
+  await trace.send('IO.close', { handle: stream })
+  await writeFile(info.outputPath('trace.json'), contents)
+  await writeFile(
+    info.outputPath('drag.json'),
+    JSON.stringify(
+      {
+        ...result,
+        fixture: manifest.sha256,
+        elements: manifest.elements,
+        selection: selected.types,
+        canvas,
+        profile
+      },
+      null,
+      2
+    )
+  )
+  await page.mouse.move(selected.point.x + 260, selected.point.y + 130)
+  await page.mouse.up()
+  await page.screenshot({ path: info.outputPath('moved.png') })
+  expect(result.selected).toBe(selected.ids.length)
+  expect(result.moved).toBe(selected.ids.length)
+  expect(result.writes).toHaveLength(128)
+  expect(new Set(result.writes)).toEqual(new Set([selected.ids.length]))
+})

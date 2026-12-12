@@ -1,11 +1,10 @@
 import type { Core } from '@asyra/core'
 import {
-  SPATIAL_MESH_SCHEMA,
-  SPATIAL_MESH_PROPERTY_DEFINITION,
+  SPATIAL_MESH_SCHEMAS,
+  SPATIAL_MESH_PROPERTY_DEFINITIONS,
   SPATIAL_MESH_COMPONENT_DEFINITION,
   SPATIAL_MESH_RENDER_STRATEGY,
   SPATIAL_MESH_COMPONENT,
-  SPATIAL_MESH_PROPERTY,
   SPATIAL_MODEL_REGISTRATION
 } from './components.js'
 type SpatialRegistrationCore = Pick<
@@ -30,8 +29,10 @@ export function registerSpatialMesh(core: SpatialRegistrationCore): () => void {
   }
 
   if (
-    core.getPropertySchema(SPATIAL_MESH_PROPERTY) ||
-    core.getPropertyComponent(SPATIAL_MESH_PROPERTY) ||
+    SPATIAL_MESH_SCHEMAS.some(
+      ({ type }) =>
+        core.getPropertySchema(type) || core.getPropertyComponent(type)
+    ) ||
     core.getRegistration({ kind: 'component', key: SPATIAL_MESH_COMPONENT }) ||
     core.getRegistration({
       kind: 'render-strategy',
@@ -75,17 +76,18 @@ export function registerSpatialMesh(core: SpatialRegistrationCore): () => void {
   }
 
   try {
-    core.registerPropertySchema(
-      SPATIAL_MESH_SCHEMA,
-      undefined,
-      SPATIAL_MODEL_REGISTRATION
+    for (const schema of SPATIAL_MESH_SCHEMAS) {
+      core.registerPropertySchema(schema, undefined, SPATIAL_MODEL_REGISTRATION)
+      cleanups.push(() => {
+        if (owned('property', schema.type)) {
+          core.unregisterPropertyType(schema.type)
+        }
+      })
+    }
+
+    SPATIAL_MESH_PROPERTY_DEFINITIONS.forEach((definition) =>
+      core.definePropertyComponent(definition)
     )
-    cleanups.push(() => {
-      if (owned('property', SPATIAL_MESH_PROPERTY)) {
-        core.unregisterPropertyType(SPATIAL_MESH_PROPERTY)
-      }
-    })
-    core.definePropertyComponent(SPATIAL_MESH_PROPERTY_DEFINITION)
     core.defineComponent(SPATIAL_MESH_COMPONENT_DEFINITION)
     cleanups.push(() => {
       if (owned('component', SPATIAL_MESH_COMPONENT)) {

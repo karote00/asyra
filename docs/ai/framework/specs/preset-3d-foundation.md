@@ -191,7 +191,7 @@ served from retained results.
 
 Support one active perspective camera per surface initially. Validate finite
 position/target, nondegenerate direction, normalized up basis, valid FOV and
-`0 < near < far`. Preserve existing Y-up nonparallel-direction restrictions
+`0 < near < far`. Reject directions parallel to the admitted camera up vector (world Y by default)
 until a separately reviewed up/roll capability exists. Unsupported projection
 modes reject explicitly; an orthographic screen overlay is not a world camera.
 

@@ -1,5 +1,32 @@
 # Asyra Skill releases
 
+## 0.1.29 - Unreleased
+
+- Explain authored Props versus independently changeable computed presentation directly in the Skill, including why optional animation must preserve tool data.
+- Require presented geometry, bounds, picking and feedback to consume computed detail; raw metadata and authored-value controls retain their own source semantics.
+- Define a computed-only integration proof, Props-only negative control and current-base restoration without requiring an animation implementation.
+- Synchronize the architecture and public guides; packaging validation does not claim BIM runtime compliance or measured agent improvement.
+
+## 0.1.28 - Unreleased
+
+- Select channel, derived UI, definition lifetime, narrow consumer, render-delta and computation proofs from actual product needs.
+- Explain value updates versus definition replacement, including Core composition closure and new-subject rebinding.
+- Ship executable consumer observation/delta examples with negative controls; distinguish algorithm tests from installed-API and independent-agent evidence.
+- Preserve user-defined interaction and presentation; avoid adding custom architecture to simple SDK embeddings.
+
+## 0.1.27 - Unreleased
+
+- Teach App-to-Framework ownership, field-level changes, retained projection and transaction/durability principles directly in the Skill, with implementation examples and rationale.
+- Require normal-route work-count regressions in the consuming project's existing verification entrypoint; prose compliance alone is not acceptance.
+
+- Restore Asyra Design as the App best-practice reference and explain Starter's flexible entry-point role.
+- Adapt best-practice handoffs to user needs instead of prescribing Design's entire product.
+- Separate applied state/detail-driven rendering from committed publication delivery; identify synthetic redraw counters as an alignment gap.
+
+- Trace editor change detail through projection, retained rendering and frame scheduling before implementation.
+- Define interaction completeness and representative work-count, visual and durability acceptance.
+- Retain the BIM-derived acceptance scenario without claiming measured agent improvement.
+
 ## 0.1.26 - Unreleased
 
 - Document the SDK Components candidate, React canvas lifecycle and editor integration choices.

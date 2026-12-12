@@ -17,6 +17,10 @@ Current apps:
   experiments. The development workbench is implemented and hosted; independent
   R0 release gates remain open. See its app-scoped closeout and release contracts.
 
+- [Asyra BIM](asyra-bim/README.md) - perspective member authoring, atomic history,
+  local persistence and editable landmark reconstructions; later roadmap stages
+  remain open.
+
 Each app folder documents:
 
 - app-specific architecture and workflows

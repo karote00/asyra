@@ -11,6 +11,11 @@ Any implementation decision must preserve:
 - Predictable state flow.
 - Explicit extension points.
 
+Asyra Design is the best-practice reference for combining Framework mechanics
+with a complete App. Starter is an accessible Framework starting point, not the
+architecture standard. Adapt the reference to the user's capabilities and scope;
+see the [complete data-driven contract](ARCHITECTURE.md#complete-data-driven-contract).
+
 ## Core Tenets
 
 1. Framework Core vs App Domain
@@ -26,8 +31,17 @@ Any implementation decision must preserve:
   external command source enters through a feature.
 - Features call framework APIs.
 - State changes are transaction-bounded.
-- Render/UI and other projections consume authoritative state as derived
-  output.
+- Authored Props and local computed presentation are distinct. Scene resolves
+  Props into computed values; optional animation/presentation modules may update
+  computed values alone, preserving authored data. Module removal restores the
+  current base through projection, not by writing a presented frame into Props.
+- Render and presentation-dependent UI, bounds and picking consume computed
+  detail, including changes with no Props event. Raw metadata/hierarchy and
+  authored-value controls retain their own source semantics. Committed document
+  publications separately drive durability. Render owns frame scheduling and
+  does not interpret product actions. Verify computed-only updates and base
+  restoration without changing authored data, history or persistence; see
+  [the architecture rationale](ARCHITECTURE.md#authored-state-and-computed-presentation-are-separate-boundaries).
 - Load, undo/redo replay, and future remote synchronization are state-apply
   paths, not new product intents; they use migration/validation/apply contracts
   instead of inventing parallel feature decisions.
@@ -40,7 +54,9 @@ Any implementation decision must preserve:
 4. Safe by Default
 
 - Runtime updates: valid -> write; invalid -> reject.
-- Load path: valid -> write; invalid -> fallback.
+- Property-load validation follows the Props owner's declared fallback/diagnostic
+  contract; this is not permission to replace an invalid App document, geometry or
+  failed product path with fabricated output. App admission may reject the candidate.
 - Migration is app-owned; validation safety is framework-owned.
 
 ## Extensible Runtime Guarantees
@@ -116,8 +132,7 @@ Preset owns optional shared App foundations through explicit entries:
 `@asyra/preset/spatial-contract` provides pure descriptor admission,
 `@asyra/preset/spatial` provides neutral incremental projection and presentation
 bounds, and `@asyra/preset/spatial-engine` provides the concrete Three.js adapter
-and resource lifecycle. Official `3D` composition uses the deferred adapter with explicit empty/INPUT
-defaults and optional neutral light/shadow settings. CUSTOM selects its provider explicitly;
+and resource lifecycle. Official `3D` composition uses the deferred adapter with explicit INPUT, SELECTION and UI_CONTEXT defaults (or no defaults) and optional neutral light/shadow settings. CUSTOM selects its provider explicitly;
 default 2D composition remains unchanged. Apps own scene contents, lighting,
 domain validation, camera choices, movement and interaction policy. This shared
 boundary does not transfer canonical runtime ownership from Core or introduce

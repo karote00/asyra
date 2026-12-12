@@ -5,4 +5,7 @@ export * from './spatial/presentation.js'
 export * from './spatial/pose.js'
 export * from './spatial/components.js'
 export * from './spatial/registration.js'
+export * from './spatial/scene-projection.js'
 export * from './spatial/editing.js'
+
+export * from './spatial/field-properties.js'

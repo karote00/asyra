@@ -3,6 +3,7 @@ import type {
   RenderLayerRegistration,
   RenderStrategy
 } from '@asyra/core'
+import { PresetProfiles } from '../constants.js'
 import { SharedDataChannelNames } from '@asyra/utils'
 import {
   BASE_PROPERTY_COMPONENT_DEFINITIONS,
@@ -77,6 +78,11 @@ export const acquireVectorProperties = (
 const acquireCanonicalPropertyProjection = (
   context: PresetDefaultInstallContext
 ): void => {
+  // Scene Tree already projects applied property detail in the spatial flow.
+  if (context.profile === PresetProfiles['3D']) {
+    return
+  }
+
   context.privatePrerequisites.acquire(
     'observers:canonical-property-projection',
     () =>
@@ -104,7 +110,7 @@ export const acquireRenderSceneProjection = (
       context.core,
       context.dependencies,
       undefined,
-      { renderScene: true }
+      { renderScene: true, profile: context.profile }
     )
   )
 }
@@ -164,7 +170,7 @@ export const acquireUIContextProjection = (
       context.core,
       context.dependencies,
       undefined,
-      { uiContext: true }
+      { uiContext: true, profile: context.profile }
     )
   )
 }

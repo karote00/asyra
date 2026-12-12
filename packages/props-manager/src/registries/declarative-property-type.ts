@@ -563,6 +563,7 @@ export const createPropertyComponentFromConfig = (
 
   const { persistKeys, valueKeys, unitKeys } =
     resolvePropertyComponentConfigRoles(config)
+  const projectedKeys = new Set(valueKeys)
 
   assertCanonicalRelationshipDefault(
     config.type,
@@ -863,6 +864,17 @@ export const createPropertyComponentFromConfig = (
       return saved as PropertyComponentRawData
     }
 
+    projectValueChange(key: string, value: DataTypes): DataTypes | undefined {
+      if (
+        !projectedKeys.has(key) &&
+        !(allowDynamicKeys && isAllowedDynamicKey(key))
+      ) {
+        return undefined
+      }
+
+      return toChildrenValue(value, this.propertyComponentAccessor) as DataTypes
+    }
+
     getValue(): Record<string, DataTypes> {
       const value: Record<string, DataTypes> = {}
       const data = this.data as unknown as Record<string, unknown>
@@ -876,10 +888,11 @@ export const createPropertyComponentFromConfig = (
         )
 
         if (current !== undefined) {
-          value[key] = toChildrenValue(
-            current,
-            this.propertyComponentAccessor
-          ) as DataTypes
+          const projected = this.projectValueChange(key, current as DataTypes)
+
+          if (projected !== undefined) {
+            value[key] = projected
+          }
         }
       })
 

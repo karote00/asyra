@@ -136,8 +136,14 @@ export class TransmissionCapture {
 
     const sceneLayers = new Set(objects.map(({ binding }) => binding.layer))
 
-    scene.updateMatrixWorld()
-    camera.updateMatrixWorld()
+    if (scene.matrixWorldAutoUpdate) {
+      scene.updateMatrixWorld()
+    }
+
+    if (camera.matrixWorldAutoUpdate) {
+      camera.updateMatrixWorld()
+    }
+
     const frustum = new THREE.Frustum().setFromProjectionMatrix(
       new THREE.Matrix4().multiplyMatrices(
         camera.projectionMatrix,

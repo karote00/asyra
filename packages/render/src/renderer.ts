@@ -32,7 +32,8 @@ export class RenderAdapter implements IRenderer {
         options.width,
         options.height,
         options.backgroundColor || 0x000000,
-        container
+        container,
+        options.resolution
       )
 
       if (this.destroyRequested) {

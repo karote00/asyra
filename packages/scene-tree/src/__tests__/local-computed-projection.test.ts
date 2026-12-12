@@ -225,10 +225,7 @@ describe('SceneTree local computed projection', () => {
       throw new Error('Missing position property')
     }
 
-    const project = vi.spyOn(
-      sceneTree,
-      'projectLocalComputedDataFromPropertyIds'
-    )
+    const project = vi.spyOn(sceneTree, 'projectLocalComputedDataFromChanges')
 
     try {
       runTransaction(() => {

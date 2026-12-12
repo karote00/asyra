@@ -8,6 +8,7 @@ import {
   type PropertyTarget,
   type PropertyIntent
 } from './property-intents.js'
+import { preparePropertyValueChanges } from './property-value-changes.js'
 import {
   readPropertyInheritance,
   readPropertyInheritanceDependencies,
@@ -493,6 +494,11 @@ class PropsManager {
       components: readonly PropertyComponentRawData[]
       instances: readonly PropertyComponentInstanceTypes[]
     }
+  >()
+
+  private preparedValueChanges = new WeakMap<
+    PreparedPropertyMutationBatch,
+    () => PropertyMutationBatchResult
   >()
 
   private validatedPropertyMutationArtifacts = new WeakMap<
@@ -3635,6 +3641,17 @@ class PropsManager {
       throw new Error(
         '[PropsManager] Property mutation batch cannot start with pending property evidence'
       )
+    }
+
+    const valueChanges = preparePropertyValueChanges(
+      this,
+      sourceRequest as unknown as PropertyMutationBatchRequest
+    )
+
+    if (valueChanges) {
+      this.preparedValueChanges.set(valueChanges.prepared, valueChanges.apply)
+
+      return valueChanges.prepared
     }
 
     const mutations = [...sourceRequest.operations] as readonly unknown[]
@@ -6982,6 +6999,31 @@ class PropsManager {
 
     this.propertyMutationApplyActive = true
     try {
+      const applyValues = this.preparedValueChanges.get(prepared)
+
+      if (applyValues) {
+        this.preparedValueChanges.delete(prepared)
+        let result: PropertyMutationBatchResult
+
+        try {
+          result = applyValues()
+        } catch (error) {
+          if (reportsAcceptedPropertyMutationHandoff(error)) {
+            this.advancePropertyStateRevision()
+            acknowledgeTransactionReplayApplied()
+          }
+
+          throw error
+        }
+
+        acknowledgeTransactionReplayApplied()
+        if (result.evidence.length) {
+          this.advancePropertyStateRevision()
+        }
+
+        return result
+      }
+
       return this.applyOwnedPropertyMutationBatch(prepared)
     } finally {
       this.propertyMutationApplyActive = false
@@ -7729,6 +7771,7 @@ class PropsManager {
       this.validatedOrdinaryPropertyCreationArtifacts = new WeakMap()
       this.validatedActivePropertyArtifacts = new WeakMap()
       this.validatedPropertyMutationArtifacts = new WeakMap()
+      this.preparedValueChanges = new WeakMap()
     } finally {
       this.resettingRuntime = false
     }

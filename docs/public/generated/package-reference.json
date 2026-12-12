@@ -73,7 +73,7 @@
       ],
       "sourceDigests": {
         "contract": "773d0ef43a44ae263fb258dc9132adbdcc39c398840cf1561ea29aff34cd1bfe",
-        "guide": "e2ddd1a4890f404a6e3717d4b7977e5925a2880c073fa60db037f13ac0b3452e",
+        "guide": "2978f9cb2ef73879b099688f11a2068f353cba916ddf31e3412050f96e06e03a",
         "manifest": "ed21dc48ad56d22beb7ea47d85370e73a8bc879f7d987a6b8ed19b9b9948191b"
       },
       "version": "0.6.1"
@@ -116,8 +116,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "91adc13d73cbcc4ff8206d4819959b07d9f47d27dc3eae418b120bb2272fc857",
-        "guide": "f3135c07050bec8d0c4949166149dff46755e6c4daf7254480044ed3ac6d77a2",
+        "contract": "6784fca520f0cf45503446168635f6ecaaed5babd4bcb30b1356f592bf88834c",
+        "guide": "958b1caaeb52d970434f3c872262c4a59cb9777ed85183b1317c384215b94f56",
         "manifest": "bb85a7cfc116e1c99c4c1763b2aaab0dccbfedd943afe65f4d8ee9b43a6a01cd"
       },
       "version": "0.6.1"
@@ -214,8 +214,8 @@
         "./spatial-engine"
       ],
       "sourceDigests": {
-        "contract": "c54b91b4d177c1184dbace6cbce7e2284a8492e8ed5b0061effb997db1223e58",
-        "guide": "cedb22127fec0edb3b9d11ee683796d81c13c19f42d8c10e6f0d0dc66850affd",
+        "contract": "f49d5cb6a3040adbdeb03450eb8c9bc417729aea3a59e318fbb9fba7f7c72f69",
+        "guide": "d0e28b6a0cdbaf3f228822415f6426b3ebe008cb754bd96cb9b264a4884e8aa8",
         "manifest": "02d02690089f2b5676c21563fb8ed4151a5c424d7e8268b46ccc37f50abe1751"
       },
       "version": "0.6.1"
@@ -236,7 +236,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "07d095ec0d2ad634f99a3a137e295d12c8a50a2d2458de8ca7976b275f2558bc",
+        "contract": "20af3564873b6251d9de4a64e401b752938f0d39a457530b2045a7b879d40f92",
         "guide": "28f044123e1b6f60c18a4f39910a2560f4301026e8850f1c4e91557fa5d5ac8e",
         "manifest": "580004a6458b54f0531d761b99e77141e11724f0cfdbfd95356dcc7a75033007"
       },
@@ -258,7 +258,7 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "da9dfbfab06587f44534471f6fbcc4b4643742a4c308ba57a6aa9fb08c3a4161",
+        "contract": "26036e4460abd7d95f71efbdc16b90c82b3bfdaa023a6e0b85ffe6349d528cc7",
         "guide": "534d53e7eae5e7f38ddbf2977688a63af2857553e1246ef4f77d5b9eb40df275",
         "manifest": "21f367144e4ddf5868d1b5ba81ece3fd59c88d4a7fdd086be02759006b92f25a"
       },
@@ -285,8 +285,8 @@
         "./canvas-pipeline-debugger"
       ],
       "sourceDigests": {
-        "contract": "6015be59e9a5a6cc28d8d9ce94d526c645b92be906e6ebf7dced1014319af1ba",
-        "guide": "4365de7999d88314d240e8240083c3636217fdad4443b515ad7bab85b57c8baf",
+        "contract": "4242a651a758c3f17b1eb91cdd3a77f43aed0f1e56765724a208bf8f8318fdfa",
+        "guide": "c948540c1c18d00cd608928b81e0957bd4a863fa3dae9468db72bab57b7c6e3a",
         "manifest": "3212326382ef92fc0518119eda2a5e414962edcfc46f7eb6a9860e1b551a91cc"
       },
       "version": "0.6.1"
@@ -349,8 +349,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "35d9cd27dd041a88d9a0c7aed9226e3cd3a73d47b43fd6501cf888c69e3de0e5",
-        "guide": "4f8bc35fd5435934068a2ed81aa578f788edb6d866b2495cf83ba852deb74231",
+        "contract": "0aafc58a65c60d82537efb6d47b8bc1f0d1e6eb44ec707e24aee1f2b68215d77",
+        "guide": "df054f56c5451d58709b0297d01ca3c805ba37838b2c1f430c5e5a599e672e1e",
         "manifest": "4ee1aa236737d3f97dabf284008045bbee37f79b4f793124bb69b89084f021f9"
       },
       "version": "0.6.1"
@@ -414,8 +414,8 @@
         "."
       ],
       "sourceDigests": {
-        "contract": "60cc954cf10354aec1303498597b9067584fc72fba7592bc2ad4ffeefbfc2a18",
-        "guide": "2e62ac7870b5879adf014cc48887da26e1530abfa611b9effd97b53e5489aaf4",
+        "contract": "a44f0a7cf9f7544b20dcde41d5b91b9f8184b654d137e6d57cbc918aa3660955",
+        "guide": "725af7355ab70e385c25cc31ed98d4ee4d78567e08c5e80057a16f65911dcfa3",
         "manifest": "1f4036616b7f73d078276d2bd0def993017575957d11fc56daf24221192dab6c"
       },
       "version": "0.6.1"
@@ -434,7 +434,7 @@
         "./geometry-bounds"
       ],
       "sourceDigests": {
-        "contract": "84317bf178813363cd6fdacac82787d20c7ecdfe915f64fcfaf4ac9f46d8b123",
+        "contract": "2e6c7ea21b1d20005d1460631309260649f89d57b1352b932cb1f6f4f03fce2d",
         "guide": "ecdddc4ca47e48ab9d5c8ad2b0593d4da9e217cadb2c258c0c351e43aeb5e947",
         "manifest": "dd2d4c35bdc2f0a50fec3a7b63e1dca7fdb3f9a8aa63f5b6d6b26a6afda10b71"
       },

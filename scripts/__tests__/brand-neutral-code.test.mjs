@@ -235,6 +235,14 @@ const isAllowedPublicIdentity = (token, line, filePath) => {
   }
 
   if (
+    relativePath === 'scripts/agent-evals/catalog.mjs' &&
+    token === 'asyra-skill' &&
+    line.trim() === "'plugins/asyra-skill/skills/asyra-skill/SKILL.md'"
+  ) {
+    return true
+  }
+
+  if (
     pluginIdentityOwners.has(relativePath) &&
     (token === 'asyra-skill' ||
       (token === 'asyra-agent' &&
@@ -847,6 +855,25 @@ test('portable distribution identities remain limited to exact owners', () => {
     isAllowedPublicIdentity(
       'asyra-skill',
       '"name": "asyra-skill"',
+      path.join(repositoryRoot, 'packages/core/src/internal.ts')
+    ),
+    false
+  )
+})
+
+test('projection eval admits only the maintained Skill reference path', () => {
+  const owner = path.join(repositoryRoot, 'scripts/agent-evals/catalog.mjs')
+  const line = "'plugins/asyra-skill/skills/asyra-skill/SKILL.md'"
+
+  assert.equal(isAllowedPublicIdentity('asyra-skill', line, owner), true)
+  assert.equal(
+    isAllowedPublicIdentity('asyra-skill', "'asyra-skill'", owner),
+    false
+  )
+  assert.equal(
+    isAllowedPublicIdentity(
+      'asyra-skill',
+      line,
       path.join(repositoryRoot, 'packages/core/src/internal.ts')
     ),
     false

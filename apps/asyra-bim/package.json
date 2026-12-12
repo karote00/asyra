@@ -1,0 +1,44 @@
+{
+  "name": "@asyra/asyra-bim",
+  "version": "0.1.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": "24.x"
+  },
+  "packageManager": "yarn@4.3.1",
+  "scripts": {
+    "test:local": "vitest run --no-file-parallelism",
+    "test:ci": "vitest run --no-file-parallelism",
+    "verify:geometry": "node scripts/verify-geometry.mjs",
+    "lint": "node ../../node_modules/eslint/bin/eslint.js src e2e scripts *.ts",
+    "build:asyra-bim": "tsc --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "vite",
+    "test:e2e": "playwright test",
+    "verify:app": "node scripts/verify-app.mjs",
+    "verify:creation": "vitest run --no-file-parallelism src/domain/__tests__/component-creation.test.ts src/domain/__tests__/semantic-creation.test.ts src/domain/__tests__/drag.test.ts src/domain/__tests__/tools.test.ts src/features/__tests__/camera-navigation.test.ts src/domain/__tests__/affine-resize.test.ts src/domain/__tests__/resize-rule.test.ts src/domain/__tests__/creation-volume.test.ts src/persistence/__tests__/geometry-table.test.ts src/init/__tests__/schema.test.ts src/geometry/__tests__/prepare.test.ts && playwright test component-creation.spec.ts creation-visible-resize.spec.ts creation-volume.spec.ts resize-reversal.spec.ts resize-inspector.spec.ts creation-lifecycle.spec.ts semantic-creation.spec.ts drag-creation.spec.ts default-creation.spec.ts creation-performance.spec.ts --output=test-results/creation-contract",
+    "verify:catalog": "node scripts/verify-creation.mjs"
+  },
+  "dependencies": {
+    "@asyra/core": "workspace:*",
+    "@asyra/design-system": "workspace:*",
+    "@asyra/preset": "workspace:*",
+    "@asyra/reactive-events": "workspace:*",
+    "@asyra/utils": "workspace:*",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.5",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.7.2",
+    "vite": "^6.4.4",
+    "vitest": "^3.2.6"
+  }
+}

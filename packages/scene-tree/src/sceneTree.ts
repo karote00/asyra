@@ -28,6 +28,7 @@ import type {
   UpdateElementPropertyBindingsChange,
   UpdateElementDataChange,
   UpdateElementBatchChange,
+  UpdatePropertyChange,
   PropsComponentRawData,
   ElementPropertyRelation,
   EVENT_OPTIONS,
@@ -35,6 +36,7 @@ import type {
 } from '@asyra/utils'
 import {
   DataTypes,
+  arePropertyValuesEqual,
   EntityTypes,
   PROPS_ACTIONS,
   SCENE_TREE_ACTIONS,
@@ -1075,51 +1077,19 @@ class SceneTree {
   ): ResolvedElementPropertyTargets {
     const orderedElementIds: string[] = []
     const relations: ElementPropertyRelation[] = []
-    const relationTupleKeys = new Set<string>()
     const requestedElementIds = new Set<string>()
 
     interface PropertyTargetAccumulator {
       readonly propertyId: string
-      readonly values: Record<string, unknown>
-      recordKey?: string
-      readonly setRecords: Record<string, Readonly<Record<string, unknown>>>
-      readonly removeRecordIds: string[]
-      readonly removeRecordIdSet: Set<string>
-    }
-    const targetsByOwner = new Map<string, PropertyTargetAccumulator>()
-
-    const getTarget = (
-      relation: ElementPropertyRelation
-    ): PropertyTargetAccumulator => {
-      const propertyId = relation.componentId
-      const ownerKey = getElementPropertyRelationTupleKey(relation)
-      const existing = targetsByOwner.get(ownerKey)
-
-      if (existing) {
-        return existing
-      }
-
-      const target: PropertyTargetAccumulator = {
-        propertyId,
-        values: {},
-        setRecords: {},
-        removeRecordIds: [],
-        removeRecordIdSet: new Set()
-      }
-
-      targetsByOwner.set(ownerKey, target)
-
-      return target
-    }
-
-    const addRelation = (relation: ElementPropertyRelation): void => {
-      const tupleKey = getElementPropertyRelationTupleKey(relation)
-
-      if (!relationTupleKeys.has(tupleKey)) {
-        relationTupleKeys.add(tupleKey)
-        relations.push(relation)
+      values: Readonly<Record<string, unknown>>
+      records?: {
+        key: string
+        set: Record<string, Readonly<Record<string, unknown>>>
+        remove: string[]
+        removed: Set<string>
       }
     }
+    const targets: PropertyTargetAccumulator[] = []
 
     const throwConflict = (propertyId: string, key: string): never => {
       throw new Error(
@@ -1140,7 +1110,7 @@ class SceneTree {
         return
       }
 
-      setOwnEnumerableValue(target.values, key, cloneSceneTreeValue(value))
+      setOwnEnumerableValue(target.values, key, value)
     }
 
     requests.forEach((request) => {
@@ -1179,46 +1149,32 @@ class SceneTree {
         )
       }
 
-      const constructorPropertyDefinitions = (
-        registration.constructor as typeof registration.constructor & {
-          ordinaryPropertyDefinitions?: readonly PropertyDefinition[]
-        }
-      ).ordinaryPropertyDefinitions
-      const definitions =
-        registration.properties.length > 0
-          ? registration.properties
-          : (constructorPropertyDefinitions ?? [])
-      const definitionsByInputKey = new Map<string, PropertyDefinition>()
+      const definitionsByInputKey =
+        componentRegistry.getPropertyInputs(registration)
 
-      definitions.forEach((definition) => {
-        const keys = [definition.name, ...(definition.alias ?? [])]
-
-        keys.forEach((key) => {
-          if (
-            typeof key !== 'string' ||
-            key.length === 0 ||
-            definitionsByInputKey.has(key)
-          ) {
-            throw new Error(
-              `[SceneTree] Element type "${elementType}" has an ambiguous property alias "${String(key)}"`
-            )
-          }
-
-          definitionsByInputKey.set(key, definition)
-        })
-      })
-
-      const resolveTarget = (
-        requestedKey: string
-      ): {
+      interface ResolvedTarget {
         definition: PropertyDefinition
         propertyId: string
         relation: ElementPropertyRelation
-      } => {
+        target: PropertyTargetAccumulator
+      }
+      let firstResolved: ResolvedTarget | undefined
+      let resolvedByName: Map<string, ResolvedTarget> | undefined
+
+      const resolveTarget = (requestedKey: string): ResolvedTarget => {
         const definition = definitionsByInputKey.get(requestedKey)
 
         if (!definition) {
           throw new ElementPropertyInputError(request.elementId, requestedKey)
+        }
+
+        const existing =
+          firstResolved?.definition.name === definition.name
+            ? firstResolved
+            : resolvedByName?.get(definition.name)
+
+        if (existing) {
+          return existing
         }
 
         const propertyId = element.props.getPropId(definition.name)
@@ -1238,16 +1194,28 @@ class SceneTree {
           )
         }
 
-        return {
-          definition,
-          propertyId,
-          relation: {
-            ownerElementId: request.elementId,
-            ownerElementType: elementType,
-            ownerPropertyName: definition.name,
-            componentId: propertyId
-          }
+        const relation: ElementPropertyRelation = {
+          ownerElementId: request.elementId,
+          ownerElementType: elementType,
+          ownerPropertyName: definition.name,
+          componentId: propertyId
         }
+        const target: PropertyTargetAccumulator = { propertyId, values: {} }
+        const resolved = { definition, propertyId, relation, target }
+
+        if (!firstResolved) {
+          firstResolved = resolved
+        } else {
+          resolvedByName ??= new Map([
+            [firstResolved.definition.name, firstResolved]
+          ])
+          resolvedByName.set(definition.name, resolved)
+        }
+
+        relations.push(relation)
+        targets.push(target)
+
+        return resolved
       }
 
       const sourceValues = request.values ?? {}
@@ -1258,12 +1226,19 @@ class SceneTree {
         )
       }
 
-      Object.entries(sourceValues).forEach(([key, value]) => {
-        const { relation } = resolveTarget(key)
+      const sourceKeys = Object.keys(sourceValues)
 
-        addRelation(relation)
-        mergeValue(getTarget(relation), key, value)
-      })
+      sourceKeys.forEach(resolveTarget)
+      const singleOwner = resolvedByName ? undefined : firstResolved
+
+      if (singleOwner) {
+        singleOwner.target.values = sourceValues
+      } else {
+        sourceKeys.forEach((key) => {
+          mergeValue(resolveTarget(key).target, key, sourceValues[key])
+        })
+      }
+
       if (request.kind === 'records') {
         if (!Array.isArray(request.records)) {
           throw new Error(
@@ -1302,29 +1277,29 @@ class SceneTree {
             )
           }
 
-          const { definition, propertyId, relation } = resolveTarget(
+          const { definition, propertyId, target } = resolveTarget(
             recordPatch.key
           )
 
-          addRelation(relation)
-          const target = getTarget(relation)
-
-          if (
-            target.recordKey !== undefined &&
-            target.recordKey !== definition.name
-          ) {
+          if (target.records && target.records.key !== definition.name) {
             throwConflict(propertyId, definition.name)
           }
 
-          target.recordKey = definition.name
+          const records = (target.records ??= {
+            key: definition.name,
+            set: {},
+            remove: [],
+            removed: new Set<string>()
+          })
+
           Object.entries(recordPatch.set ?? {}).forEach(
             ([recordId, recordValues]) => {
-              if (target.removeRecordIdSet.has(recordId)) {
+              if (records.removed.has(recordId)) {
                 throwConflict(propertyId, recordId)
               }
 
-              if (hasOwnRecordValue(target.setRecords, recordId)) {
-                if (!isEqual(target.setRecords[recordId], recordValues)) {
+              if (hasOwnRecordValue(records.set, recordId)) {
+                if (!isEqual(records.set[recordId], recordValues)) {
                   throwConflict(propertyId, recordId)
                 }
 
@@ -1332,28 +1307,30 @@ class SceneTree {
               }
 
               setOwnEnumerableValue(
-                target.setRecords,
+                records.set,
                 recordId,
                 cloneSceneTreeValue(recordValues)
               )
             }
           )
           ;(recordPatch.remove ?? []).forEach((recordId) => {
-            if (hasOwnRecordValue(target.setRecords, recordId)) {
+            if (hasOwnRecordValue(records.set, recordId)) {
               throwConflict(propertyId, recordId)
             }
 
-            if (!target.removeRecordIdSet.has(recordId)) {
-              target.removeRecordIdSet.add(recordId)
-              target.removeRecordIds.push(recordId)
+            if (!records.removed.has(recordId)) {
+              records.removed.add(recordId)
+              records.remove.push(recordId)
             }
           })
         })
       }
     })
 
-    const mutations = [...targetsByOwner.values()].map((target) => {
-      if (target.recordKey === undefined) {
+    const mutations = targets.map((target) => {
+      const records = target.records
+
+      if (!records) {
         return {
           kind: 'values' as const,
           propertyId: target.propertyId,
@@ -1361,32 +1338,28 @@ class SceneTree {
         }
       }
 
-      if (hasOwnRecordValue(target.values, target.recordKey)) {
-        throwConflict(target.propertyId, target.recordKey)
+      if (hasOwnRecordValue(target.values, records.key)) {
+        throwConflict(target.propertyId, records.key)
       }
 
       return {
         kind: 'records' as const,
         propertyId: target.propertyId,
-        key: target.recordKey,
+        key: records.key,
         ...(Object.keys(target.values).length > 0
           ? { values: target.values }
           : {}),
-        ...(Object.keys(target.setRecords).length > 0
-          ? { set: target.setRecords }
-          : {}),
-        ...(target.removeRecordIds.length > 0
-          ? { remove: target.removeRecordIds }
-          : {})
+        ...(Object.keys(records.set).length > 0 ? { set: records.set } : {}),
+        ...(records.remove.length > 0 ? { remove: records.remove } : {})
       }
     })
 
-    return cloneAndFreezeSceneValue({
+    return {
       kind: 'resolved-element-property-targets',
       orderedElementIds,
       relations,
       mutations
-    })
+    }
   }
 
   resolveElementPropertyBindings(
@@ -1396,64 +1369,58 @@ class SceneTree {
       throw new Error('[SceneTree] Expected a root binding request batch')
     }
 
-    return cloneAndFreezeSceneValue(
-      requests.map((request) => {
-        if (
-          !isRecord(request) ||
-          typeof request.elementId !== 'string' ||
-          typeof request.propertyName !== 'string'
-        ) {
-          throw new Error('[SceneTree] Invalid root binding request')
-        }
+    return requests.map((request) => {
+      if (
+        !isRecord(request) ||
+        typeof request.elementId !== 'string' ||
+        typeof request.propertyName !== 'string'
+      ) {
+        throw new Error('[SceneTree] Invalid root binding request')
+      }
 
-        const element = this.getElementById(request.elementId)
-        const registration =
-          element && componentRegistry.get(element.get('type'))
+      const element = this.getElementById(request.elementId)
+      const registration = element && componentRegistry.get(element.get('type'))
 
-        if (!element || !registration) {
-          throw new Error('[SceneTree] Missing registered element')
-        }
+      if (!element || !registration) {
+        throw new Error('[SceneTree] Missing registered element')
+      }
 
-        const componentId = element.props.getPropId(request.propertyName)
+      const componentId = element.props.getPropId(request.propertyName)
 
-        if (
-          !componentId ||
-          (request.expectedRootId !== undefined &&
-            request.expectedRootId !== componentId)
-        ) {
-          throw new Error('[SceneTree] Missing or stale element property root')
-        }
+      if (
+        !componentId ||
+        (request.expectedRootId !== undefined &&
+          request.expectedRootId !== componentId)
+      ) {
+        throw new Error('[SceneTree] Missing or stale element property root')
+      }
 
-        const contract = captureElementInsertionRegistrationContract(
-          registration,
-          element.get('type')
-        )
-        const definition = contract.effectiveDefinitions.find(
-          (definition) => definition.name === request.propertyName
-        )
+      const definition = componentRegistry
+        .getPropertyInputs(registration)
+        .get(request.propertyName)
 
-        if (
-          !definition ||
-          this.propsManagerOwner.getPropertyById(componentId)?.get('type') !==
-            definition.type
-        ) {
-          throw new Error('[SceneTree] Invalid registered property binding')
-        }
+      if (
+        !definition ||
+        definition.name !== request.propertyName ||
+        this.propsManagerOwner.getPropertyById(componentId)?.get('type') !==
+          definition.type
+      ) {
+        throw new Error('[SceneTree] Invalid registered property binding')
+      }
 
-        const relations = this.getElementPropertyRelations(componentId)
-        const relation = relations.find(
-          (relation) =>
-            relation.ownerElementId === request.elementId &&
-            relation.ownerPropertyName === request.propertyName
-        )
+      const relations = this.getElementPropertyRelations(componentId)
+      const relation = relations.find(
+        (relation) =>
+          relation.ownerElementId === request.elementId &&
+          relation.ownerPropertyName === request.propertyName
+      )
 
-        if (!relation) {
-          throw new Error('[SceneTree] Missing canonical property relation')
-        }
+      if (!relation) {
+        throw new Error('[SceneTree] Missing canonical property relation')
+      }
 
-        return { relation, shared: relations.length > 1 }
-      })
-    )
+      return { relation, shared: relations.length > 1 }
+    })
   }
 
   prepareElementPropertyBindingMutation(
@@ -5944,7 +5911,9 @@ class SceneTree {
         )
       }
 
-      const computedSnapshot = getComputedSnapshot(element)
+      const computedValues = (
+        element.computed as unknown as { data: ComputedAttrs }
+      ).data
       const invalidKey = Object.keys(update.values).find((key) =>
         LOCAL_COMPUTED_RESERVED_KEYS.has(key)
       )
@@ -5962,8 +5931,8 @@ class SceneTree {
           return
         }
 
-        const before = computedSnapshot[key]
-        const after = cloneSceneTreeValue(sourceAfter)
+        const before = computedValues[key as keyof ComputedAttrs] as DataTypes
+        const after = sourceAfter
 
         if (!isEqual(before, after)) {
           changes.push({
@@ -5982,6 +5951,16 @@ class SceneTree {
       }
     })
 
+    this.applyLocalComputedChanges(prepared)
+  }
+
+  private applyLocalComputedChanges(
+    prepared: readonly {
+      element: ElementInstanceTypes
+      elementId: string
+      changes: UpdateElementBatchChange['changes']
+    }[]
+  ): void {
     prepared.forEach(({ element, changes }) => {
       changes.forEach(({ key, after }) => {
         element.updateComputedData(
@@ -5991,24 +5970,21 @@ class SceneTree {
       })
     })
 
-    const events = cloneAndFreezeSceneValue(
-      prepared.flatMap(
-        ({ elementId, changes }): UpdateComputedDataBatchEvent[] =>
-          changes.length === 0
-            ? []
-            : [
-                {
-                  type: EventTypes.UPDATE_COMPUTED_DATA,
-                  payload: {
-                    action:
-                      SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
-                    eventName: EventTypes.UPDATE_COMPUTED_DATA,
-                    id: elementId,
-                    changes
-                  }
+    const events = prepared.flatMap(
+      ({ elementId, changes }): UpdateComputedDataBatchEvent[] =>
+        changes.length === 0
+          ? []
+          : [
+              {
+                type: EventTypes.UPDATE_COMPUTED_DATA,
+                payload: {
+                  action: SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH,
+                  eventName: EventTypes.UPDATE_COMPUTED_DATA,
+                  id: elementId,
+                  changes
                 }
-              ]
-      )
+              }
+            ]
     )
 
     if (events.length > 0) {
@@ -6175,42 +6151,134 @@ class SceneTree {
   projectLocalComputedDataFromPropertyIds(
     sourcePropertyIds: readonly string[]
   ): void {
-    const valuesByElementId = new Map<string, Record<string, DataTypes>>()
+    this.projectPropertyValues(sourcePropertyIds)
+  }
 
-    this.propsManagerOwner
-      .resolvePropertyAncestorIds(sourcePropertyIds)
-      .forEach((sourcePropertyId) => {
-        this.getElementPropertyRelations(sourcePropertyId).forEach(
-          (relation) => {
-            const property = this.propsManagerOwner.getPropertyById(
-              relation.componentId
-            )
+  projectLocalComputedDataFromChanges(
+    changes: readonly Pick<
+      UpdatePropertyChange,
+      'id' | 'key' | 'before' | 'after' | 'layer'
+    >[]
+  ): void {
+    const byProperty = new Map<string, (typeof changes)[number][]>()
 
-            if (!property) {
-              return
+    for (const change of changes) {
+      const previous = byProperty.get(change.id)
+
+      if (previous) {
+        previous.push(change)
+      } else {
+        byProperty.set(change.id, [change])
+      }
+    }
+
+    this.projectPropertyValues([...byProperty.keys()], byProperty)
+  }
+
+  private projectPropertyValues(
+    sourcePropertyIds: readonly string[],
+    changesByProperty?: ReadonlyMap<
+      string,
+      readonly Pick<
+        UpdatePropertyChange,
+        'key' | 'before' | 'after' | 'layer'
+      >[]
+    >
+  ): void {
+    const prepared = new Map<
+      string,
+      {
+        element: ElementInstanceTypes
+        elementId: string
+        changes: UpdateElementBatchChange['changes']
+      }
+    >()
+
+    for (const propertyId of this.propsManagerOwner.resolvePropertyAncestorIds(
+      sourcePropertyIds
+    )) {
+      const relations = this.getElementPropertyRelations(propertyId)
+
+      if (!relations.length) {
+        continue
+      }
+
+      const property = this.propsManagerOwner.getPropertyById(propertyId)
+
+      if (!property) {
+        continue
+      }
+
+      const changes = changesByProperty?.get(propertyId)
+      const direct =
+        property.projectValueChange &&
+        changes?.every(
+          (change) =>
+            change.layer === undefined &&
+            change.key !== 'inheritance' &&
+            change.key !== 'sharedSource'
+        )
+
+      const accept = (key: string, after: DataTypes | undefined) => {
+        if (after === undefined) {
+          return
+        }
+
+        if (LOCAL_COMPUTED_RESERVED_KEYS.has(key)) {
+          throw new Error(
+            `[SceneTree] Local computed values cannot update canonical key "${key}"`
+          )
+        }
+
+        for (const relation of relations) {
+          const elementId = relation.ownerElementId
+          let target = prepared.get(elementId)
+
+          if (!target) {
+            const element = this.getElementById(elementId)
+
+            if (!element || element.get('type') === EntityTypes.WORKSPACE) {
+              throw new Error(
+                `[SceneTree] Local computed values require active element "${elementId}"`
+              )
             }
 
-            const values =
-              valuesByElementId.get(relation.ownerElementId) ??
-              ({} as Record<string, DataTypes>)
-
-            Object.entries(property.getValue()).forEach(([key, value]) => {
-              if (value !== undefined) {
-                setOwnEnumerableValue(values, key, cloneSceneTreeValue(value))
-              }
-            })
-            valuesByElementId.set(relation.ownerElementId, values)
+            target = { element, elementId, changes: [] }
+            prepared.set(elementId, target)
           }
-        )
-      })
-    if (valuesByElementId.size > 0) {
-      this.updateLocalComputedData(
-        [...valuesByElementId].map(([elementId, values]) => ({
-          elementId,
-          values
-        }))
-      )
+
+          let before = target.element.computed.get(
+            key as keyof ComputedAttrs
+          ) as DataTypes
+
+          for (let index = target.changes.length - 1; index >= 0; index--) {
+            if (target.changes[index].key === key) {
+              before = target.changes[index].after
+              break
+            }
+          }
+
+          if (!arePropertyValuesEqual(before, after)) {
+            target.changes.push({ owner: 'computed', key, before, after })
+          }
+        }
+      }
+
+      if (direct && changes) {
+        for (const change of changes) {
+          accept(
+            change.key,
+            property.projectValueChange?.(change.key, change.after)
+          )
+        }
+      } else {
+        for (const [key, value] of Object.entries(property.getValue())) {
+          accept(key, value)
+        }
+      }
     }
+
+    this.applyLocalComputedChanges([...prepared.values()])
   }
 
   private handoffSceneTreeChanges(

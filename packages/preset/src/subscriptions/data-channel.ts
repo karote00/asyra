@@ -45,7 +45,14 @@ import {
   subscribeToEventBatches,
   subscribeToAppliedEventBatches
 } from '@asyra/reactive-events'
-import type { PresetCoreAPIs, PresetDependencies } from '../types.js'
+import { PresetProfiles } from '../constants.js'
+import { createSpatialUIProjection } from './spatial-ui-source.js'
+import { spatialSceneChanges } from './spatial-scene-changes.js'
+import type {
+  PresetCoreAPIs,
+  PresetDependencies,
+  PresetProfile
+} from '../types.js'
 import { createCleanupReporter } from '../cleanup-reporter.js'
 import { deriveGroupBounds, type GroupBounds } from '../components/group.js'
 import {
@@ -607,14 +614,19 @@ const buildSelectionContext = (
 // Sync selection-related ui-context properties and run aggregate recompute (x/y/width/...).
 const syncElementSelectionAndDerived = (
   core: PresetCoreAPIs,
-  deps: PresetDependencies
+  deps: PresetDependencies,
+  lifetime: UIContextSyncLifetime
 ) => {
   const selectedIds = getSelectedIds(core, SelectionChannels.ELEMENT)
 
   deps.uiContext.set('elementSelection', selectedIds)
-  deps.uiContext.recomputeSelectionProperties(
-    buildSelectionContext(deps, selectedIds)
-  )
+  if (lifetime.computedProjection) {
+    lifetime.computedProjection.select(selectedIds)
+  } else {
+    deps.uiContext.recomputeSelectionProperties(
+      buildSelectionContext(deps, selectedIds)
+    )
+  }
 }
 
 const syncSelectionOnElementRemovals = (
@@ -1152,6 +1164,29 @@ const planProjectedTailAdditions = (
   }
 
   return appended.length ? appended : undefined
+}
+
+// List metadata has a different dependency set from selected computed fields.
+const updatesElementList = (change: SceneTreeChange): boolean => {
+  const owns = (key: string) =>
+    isProjectedHierarchyKey(key) ||
+    shouldUpdateElementDataMapForComputedKey(key)
+
+  switch (change.action) {
+    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA:
+      return owns((change as UpdateElementChange).key)
+    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_DATA:
+    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_BATCH:
+      return (change as UpdateElementBatchChange).changes.some(({ key }) =>
+        owns(key)
+      )
+    case SCENE_TREE_ACTIONS.UPDATE_ELEMENT_COMPUTED_DATA_PATCH:
+      return Object.keys(
+        (change as UpdateElementPatchChange).patch.values ?? {}
+      ).some(owns)
+    default:
+      return true
+  }
 }
 
 const projectUIContextSceneTreeBatch = (
@@ -1998,12 +2033,19 @@ const createPendingUIContextSync = (): PendingUIContextSync => ({
 })
 
 interface UIContextSyncLifetime {
+  profile: PresetProfile
+  computedProjection?: ReturnType<
+    PresetDependencies['uiContext']['createComputedProjection']
+  >
   disposed: boolean
   pending: PendingUIContextSync
   hierarchy?: ProjectedHierarchyPreparation
 }
 
-const createUIContextSyncLifetime = (): UIContextSyncLifetime => ({
+const createUIContextSyncLifetime = (
+  profile: PresetProfile
+): UIContextSyncLifetime => ({
+  profile,
   disposed: false,
   pending: createPendingUIContextSync()
 })
@@ -2036,7 +2078,13 @@ const flushPendingUIContextSync = (
   measureBrowserDragPhase('ui-context:flush', () => {
     emitDiagnosticCounter('ui-context-transaction-flush')
 
-    projectUIContextSceneTreeBatch(pending.sceneTreeChanges, deps, lifetime)
+    projectUIContextSceneTreeBatch(
+      lifetime.profile === PresetProfiles['3D']
+        ? pending.sceneTreeChanges.filter(updatesElementList)
+        : pending.sceneTreeChanges,
+      deps,
+      lifetime
+    )
 
     if (
       pending.removedElementIds.size > 0 &&
@@ -2047,7 +2095,11 @@ const flushPendingUIContextSync = (
 
     if (pending.elementSelectionAndDerived) {
       emitDiagnosticCounter('ui-context-sync-element-selection-derived')
-      syncElementSelectionAndDerived(core, deps)
+      syncElementSelectionAndDerived(core, deps, lifetime)
+    }
+
+    if (lifetime.computedProjection && !pending.elementSelectionAndDerived) {
+      lifetime.computedProjection.apply(pending.sceneTreeChanges)
     }
 
     if (pending.dirtyPropertyKeys.size > 0) {
@@ -2069,12 +2121,13 @@ const flushPendingUIContextSync = (
 const updateUIContextElementSelection = (
   change: SelectionChange,
   core: PresetCoreAPIs,
-  deps: PresetDependencies
+  deps: PresetDependencies,
+  lifetime: UIContextSyncLifetime
 ): void => {
   switch (change.action) {
     case SelectionActions.SELECT_ELEMENTS:
     case SelectionActions.DESELECT_ELEMENTS:
-      syncElementSelectionAndDerived(core, deps)
+      syncElementSelectionAndDerived(core, deps, lifetime)
       break
   }
 }
@@ -2110,10 +2163,9 @@ const handleUIContextSceneTreeChange = (
   lifetime: UIContextSyncLifetime
 ): void => {
   lifetime.pending.sceneTreeChanges.push(change)
-  const updatedPropertyKeys = getMatchingPropertiesForSceneTreeChange(
-    change,
-    deps.uiContext.registry
-  )
+  const updatedPropertyKeys = lifetime.computedProjection
+    ? []
+    : getMatchingPropertiesForSceneTreeChange(change, deps.uiContext.registry)
 
   updatedPropertyKeys.forEach((key) => {
     lifetime.pending.dirtyPropertyKeys.add(key)
@@ -2197,6 +2249,7 @@ export interface PresetDataChannelObserverOptions {
   readonly selection?: boolean
   readonly vectorEditing?: boolean
   readonly uiContext?: boolean
+  readonly profile?: PresetProfile
 }
 
 // Register preset default shared-channel observers for one preset lifetime.
@@ -2220,7 +2273,13 @@ export const registerDefaultDataChannelObservers = (
   const uiContextEnabled = options.uiContext === true
   const eventSubscriptions: RuntimeSubscription[] = []
   const registeredObserverNames: string[] = []
-  const uiContextSyncLifetime = createUIContextSyncLifetime()
+  const profile = options.profile ?? PresetProfiles['2D']
+  const uiContextSyncLifetime = createUIContextSyncLifetime(profile)
+
+  if (uiContextEnabled && profile === PresetProfiles['3D']) {
+    uiContextSyncLifetime.computedProjection = createSpatialUIProjection(deps)
+  }
+
   let disposed = false
 
   const dispose = (): void => {
@@ -2259,6 +2318,7 @@ export const registerDefaultDataChannelObservers = (
       }
     }
 
+    uiContextSyncLifetime.computedProjection?.dispose()
     uiContextSyncLifetime.disposed = true
     uiContextSyncLifetime.hierarchy = undefined
     resetPendingUIContextSync(uiContextSyncLifetime)
@@ -2320,7 +2380,7 @@ export const registerDefaultDataChannelObservers = (
     channel: SharedDataChannelNames.SELECTION,
 
     onChange: (change: SelectionChange) =>
-      updateUIContextElementSelection(change, core, deps)
+      updateUIContextElementSelection(change, core, deps, uiContextSyncLifetime)
   })
 
   const vectorEditingSelectionDataChannelObserver = defineDataChannelObserver({
@@ -2345,28 +2405,31 @@ export const registerDefaultDataChannelObservers = (
     }
 
     const localSceneChangesFromEvents = (events: readonly AllEvent[]) =>
-      events.flatMap((event) => {
-        if (event.type === EventTypes.SCENE_TREE_CHANGED) {
-          const { projectionOwner, changes } = (event as SceneTreeChangedEvent)
-            .payload
+      profile === PresetProfiles['3D']
+        ? spatialSceneChanges(events, deps.sceneTree.projectionOwner)
+        : events.flatMap((event) => {
+            if (event.type === EventTypes.SCENE_TREE_CHANGED) {
+              const { projectionOwner, changes } = (
+                event as SceneTreeChangedEvent
+              ).payload
 
-          return projectionOwner === deps.sceneTree.projectionOwner
-            ? changes.filter(
-                (change) => !isLocalComputedSceneTreeChange(change)
-              )
-            : []
-        }
+              return projectionOwner === deps.sceneTree.projectionOwner
+                ? changes.filter(
+                    (change) => !isLocalComputedSceneTreeChange(change)
+                  )
+                : []
+            }
 
-        const computedEvent = toLocalComputedProjectionEvent(event)
+            const computedEvent = toLocalComputedProjectionEvent(event)
 
-        if (!computedEvent) {
-          return []
-        }
+            if (!computedEvent) {
+              return []
+            }
 
-        const change = toLocalComputedSceneTreeChange(computedEvent)
+            const change = toLocalComputedSceneTreeChange(computedEvent)
 
-        return change ? [change] : []
-      })
+            return change ? [change] : []
+          })
 
     if (renderSceneEnabled) {
       eventSubscriptions.push(
@@ -2383,8 +2446,13 @@ export const registerDefaultDataChannelObservers = (
     }
 
     if (uiContextEnabled) {
+      const subscribe =
+        profile === PresetProfiles['3D']
+          ? subscribeToAppliedEventBatches
+          : subscribeToEventBatches
+
       eventSubscriptions.push(
-        subscribeToEventBatches((events) => {
+        subscribe((events) => {
           if (disposed) {
             return
           }
@@ -2441,7 +2509,7 @@ export const registerDefaultDataChannelObservers = (
           if (uiContextEnabled) {
             resetPendingUIContextSync(uiContextSyncLifetime)
             syncHierarchyUIContext(deps, uiContextSyncLifetime)
-            syncElementSelectionAndDerived(core, deps)
+            syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
           }
 
           if (vectorEditingEnabled) {
@@ -2480,7 +2548,12 @@ export const registerDefaultDataChannelObservers = (
             }
 
             if (uiContextEnabled) {
-              updateUIContextElementSelection(change, core, deps)
+              updateUIContextElementSelection(
+                change,
+                core,
+                deps,
+                uiContextSyncLifetime
+              )
             }
           }
         )
@@ -2568,6 +2641,9 @@ export const registerDefaultDataChannelObservers = (
 
     if (uiContextEnabled) {
       registerObserver(uiContextSelectionDataChannelObserver)
+      if (uiContextSyncLifetime.computedProjection) {
+        syncElementSelectionAndDerived(core, deps, uiContextSyncLifetime)
+      }
     }
 
     if (vectorEditingEnabled) {

@@ -1,5 +1,8 @@
 import type { SpatialCamera } from './spatial-layer.js'
-import { readSpatialCamera } from './camera-controls.js'
+import {
+  readSpatialCamera,
+  interpolateSpatialCameraUp
+} from './camera-controls.js'
 
 /** One presentation target; the caller owns time, scheduling and follow policy. */
 export class SpatialCameraPresentation {
@@ -53,20 +56,38 @@ export class SpatialCameraPresentation {
 
     const mix = (a: number, b: number) => a + (b - a) * t
 
+    const position = current.position.map((v, i) =>
+      mix(v, target.position[i])
+    ) as unknown as SpatialCamera['position']
+    const focus = current.target.map((v, i) =>
+      mix(v, target.target[i])
+    ) as unknown as SpatialCamera['target']
     const next =
       t === 1
         ? target
         : readSpatialCamera({
             ...current,
-            position: current.position.map((v, i) =>
-              mix(v, target.position[i])
-            ),
-            target: current.target.map((v, i) => mix(v, target.target[i])),
+            position,
+            target: focus,
+            ...(current.up || target.up
+              ? {
+                  up: interpolateSpatialCameraUp(
+                    current,
+                    target,
+                    position,
+                    focus,
+                    t
+                  )
+                }
+              : {}),
             fov: mix(current.fov, target.fov),
             near: mix(current.near, target.near),
             far: mix(current.far, target.far)
           })
     const moving =
+      (next.up ?? [0, 1, 0]).some(
+        (v, i) => Math.abs(v - (target.up ?? [0, 1, 0])[i]) > policy.tolerance
+      ) ||
       next.position.some(
         (v, i) => Math.abs(v - target.position[i]) > policy.tolerance
       ) ||

@@ -1,0 +1,1792 @@
+{
+  "schemaVersion": 1,
+  "projectId": "building-modeling",
+  "flowId": "modeling",
+  "revision": 711,
+  "definition": {
+    "title": "Building and bridge modeling",
+    "purpose": "Semantic editing and two landmark reconstructions through Asyra owners",
+    "nodes": [
+      {
+        "id": "geometry",
+        "title": "Admit and derive semantic geometry",
+        "objective": "Admit and derive semantic geometry",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Admit and derive semantic geometry",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "geometry"
+            }
+          },
+          {
+            "id": "trs",
+            "title": "TRS shape retention, signed resize and precision work bounds",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "trs-geometry"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/geometry/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "commands",
+        "title": "Apply modeling Features through Core",
+        "objective": "Apply modeling Features through Core",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "geometry"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Apply modeling Features through Core",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "commands"
+            }
+          },
+          {
+            "id": "creation-catalog",
+            "title": "Geometry gestures and parameter-built component contract",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "creation-catalog"
+            }
+          },
+          {
+            "id": "trs",
+            "title": "Independent TRS property owners and resize history",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "trs-commands"
+            }
+          },
+          {
+            "id": "computed-presentation",
+            "title": "Computed-only presentation and authored-data isolation",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "computed-presentation-commands"
+            }
+          },
+          {
+            "id": "drag-work",
+            "title": "Session-owned movement without repeated source resolution",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "drag-work"
+            }
+          },
+          {
+            "id": "position-handoff",
+            "title": "App position changes retain identity without cloning or freezing",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "position-handoff"
+            }
+          },
+          {
+            "id": "canonical-value-work",
+            "title": "Canonical values use detail changes without snapshot, clone or freeze and preserve history",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "canonical-value-work"
+            }
+          },
+          {
+            "id": "input-session",
+            "title": "Registered input and common-API session ownership preserve precision and lifecycle",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "input-session"
+            }
+          },
+          {
+            "id": "common-api-boundary",
+            "title": "Feature and UI runtime access use common APIs",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "common-api-boundary"
+            }
+          },
+          {
+            "id": "property-intent",
+            "title": "Inspector field intents use common APIs and one authored read",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "property-intent"
+            }
+          },
+          {
+            "id": "property-source-read",
+            "title": "Authored field reads retain canonical values without mutation drafts",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "property-source-read"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/common-apis/",
+          "packages/props-manager/src/manager/",
+          "packages/scene-tree/src/sceneTree.ts",
+          "packages/reactive-events/src/app/publish.ts",
+          "packages/factory/src/data-transact.ts",
+          "apps/asyra-bim/src/features/canvas-gesture.ts",
+          "apps/asyra-bim/src/common-apis/interaction.ts",
+          "apps/asyra-bim/src/common-apis/input-metadata.ts",
+          "apps/asyra-bim/src/common-apis/editor.ts",
+          "apps/asyra-bim/src/common-apis/view.ts",
+          "apps/asyra-bim/e2e/canvas-session.spec.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "renderer",
+        "title": "Forward requested rendering resolution",
+        "objective": "Preserve requested resolution through Render initialization",
+        "owner": "@asyra/render",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Initialization and existing rendering contracts pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "renderer"
+            }
+          },
+          {
+            "id": "multi-drag",
+            "title": "Full-App 211-member drag at 60 FPS",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "multi-drag"
+            }
+          },
+          {
+            "id": "area-drag",
+            "title": "Recorded full-App large area selection and movement at 60 FPS",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "area-drag"
+            }
+          },
+          {
+            "id": "spatial-detail-work",
+            "title": "Spatial detail updates and queries retain bounded owner work and lifecycle correctness",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "spatial-detail-work"
+            }
+          },
+          {
+            "id": "spatial-query-index",
+            "title": "Spatial and screen queries and detail evaluation visit only relevant candidates",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "spatial-query-index"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "packages/render/src/renderer.ts",
+          "packages/render/src/render.ts",
+          "packages/preset/src/spatial/",
+          "apps/asyra-bim/src/render-layers/member-strategy.ts"
+        ],
+        "actions": []
+      },
+      {
+        "id": "projection",
+        "title": "Project affected entities and render",
+        "objective": "Project affected entities and render",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "commands"
+          },
+          {
+            "flowId": "modeling",
+            "nodeId": "renderer"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Project affected entities and render",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "projection"
+            }
+          },
+          {
+            "id": "trs",
+            "title": "Sparse TRS render updates and bounded creation work",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "trs-projection"
+            }
+          },
+          {
+            "id": "computed-presentation",
+            "title": "Computed-only presentation and authored-data isolation",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "computed-presentation-projection"
+            }
+          },
+          {
+            "id": "ui-context-registration",
+            "title": "Inspector computations use registered UI Context dependencies",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "ui-context-registration"
+            }
+          },
+          {
+            "id": "ui-context-work",
+            "title": "UI Context owns retained input and dependency dispatch with no per-edit source reads",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "ui-context-work"
+            }
+          },
+          {
+            "id": "spatial-installation",
+            "title": "Spatial composition installs each canonical projection once",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "spatial-installation"
+            }
+          },
+          {
+            "id": "spatial-property-owners",
+            "title": "Generic spatial properties use independent owners and canonical detail",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "spatial-property-owners"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/derived-state/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "storage",
+        "title": "Persist and reload committed documents",
+        "objective": "Persist and reload committed documents",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "projection"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Persist and reload committed documents",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "storage"
+            }
+          },
+          {
+            "id": "trs",
+            "title": "Version-8 save and shape-preserving legacy reopening",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "trs-storage"
+            }
+          },
+          {
+            "id": "computed-presentation",
+            "title": "Computed-only presentation and authored-data isolation",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "computed-presentation-storage"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/persistence/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "demos",
+        "title": "Author and verify landmark documents",
+        "objective": "Author and verify landmark documents",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "storage"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Author and verify landmark documents",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "demos"
+            }
+          },
+          {
+            "id": "trs",
+            "title": "Both complete landmark authored-shape digests remain unchanged",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "trs-demos"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/src/demos/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "visual",
+        "title": "Verify interaction and rendered precision",
+        "objective": "Verify interaction and rendered precision",
+        "owner": "Asyra BIM",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "modeling",
+            "nodeId": "demos"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Verify interaction and rendered precision",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "visual"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md",
+          "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+        ],
+        "implementationRefs": [
+          "apps/asyra-bim/e2e/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "depth",
+        "title": "Preserve spatial depth across model scales",
+        "objective": "Keep separated surfaces occluded during distant orbit and close inspection",
+        "owner": "@asyra/preset",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "verified",
+            "title": "Normal provider GPU occlusion and inspection cases pass",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "depth"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-bim/specs/modeling.md"
+        ],
+        "implementationRefs": [
+          "packages/preset/src/spatial/three-engine.ts",
+          "apps/asyra-bim/e2e/depth.spec.ts"
+        ],
+        "actions": []
+      }
+    ],
+    "criteria": [
+      {
+        "id": "integrated",
+        "title": "Both editable demos pass current integration and visual checks",
+        "kind": "manual"
+      },
+      {
+        "id": "semantic-authoring",
+        "title": "Five semantic tools and M1 building/straight-bridge authoring pass the specified workflows and work budgets",
+        "kind": "manual"
+      }
+    ],
+    "architecture": {
+      "schema": {
+        "id": "flow-inspector",
+        "version": 2
+      },
+      "target": {
+        "id": "modeling",
+        "kind": "app",
+        "title": "Semantic building modeling",
+        "subtitle": "Perspective authoring and reconstructed landmarks"
+      },
+      "authority": {
+        "specPath": "docs/ai/apps/asyra-bim/specs/modeling.md",
+        "inspectorPath": "docs/ai/apps/asyra-bim/plans/building-and-bridge-modeling/modeling.flow.json",
+        "semanticOwner": "Asyra BIM",
+        "inspectorOwner": "Asyra BIM planning coordinator"
+      },
+      "links": [],
+      "lanes": [
+        {
+          "id": "owners",
+          "title": "Canonical modeling owners",
+          "order": 0
+        }
+      ],
+      "steps": [
+        {
+          "id": "commands",
+          "laneId": "owners",
+          "title": "Asyra BIM command API",
+          "ownerPackage": "Asyra BIM command API",
+          "purpose": "Validated modeling request -> Canonical parameter changes",
+          "failureOwnerStepId": "commands",
+          "order": 1,
+          "inputs": [
+            "Validated modeling request"
+          ],
+          "outputs": [
+            "parameters"
+          ],
+          "conditions": [
+            "Complete input and mesh preparation passes before one canonical transaction; maximum 10000 members and 2000000 triangles",
+            "Task 9 duplicate/delete operate on the full selected set in one transaction; modifier selection is document-neutral and single-member properties never edit an arbitrary multi-selected member.",
+            "Property completion patches one field against the latest member through the edit Feature; one completed field is one undo action. Duplicate/delete shortcuts invoke commands independently of DOM buttons.",
+            "The shared ColorPicker brackets continuous live Fill writes in one command-owned transaction; selection replacement or disposal settles and retires that interaction.",
+            "Unconstrained member movement freezes a view-parallel plane through the actual initial ray hit, preserving the grabbed point and selected-set relative positions. Public Core rays and the canonical camera own projection; no screen-delta multiplier or axis-plane fallback.",
+            "Runtime position, rotation, scale, geometry, Fill and role each have an independent property type, relation, schema and per-member instance. Commands admit the complete requested batch and emit only changed fields; unchanged owners perform no snapshot/projection work. Name, visibility, lock and hierarchy remain Scene Tree-owned. Unchanged values produce no mutation.",
+            "Feature-owned creation parameters and points flow through domain admission and common APIs into changed Core properties; one completed operation is one Undo. Escape, blur, pointer cancellation, tool replacement and document replacement roll back incomplete creation.",
+            "Building level/host and straight bridge station/span dependencies require admitted references and explicit atomic update/delete policies. Role names or demo-only generators are not authoring capabilities.",
+            "Scene Tree row-origin drag applies one Core moveElements request through the modeling Feature and command transaction on release. Before/after insertion, group insertion and workspace append preserve model pose and geometry, reject descendant cycles and support Undo. Blank-origin gestures never issue hierarchy moves.",
+            "Unified creation/resize: one pointer session and ID, 0.1 metre seed envelope, exact defaults on click release, nonuniform object-axis resize with fixed object-envelope corner on drag, one commit or rollback. Tool data supplies defaults only; future modifiers substitute a pure rule. No tool-ID sizing branches or construction parameter panel. Apply the semantic-creation specification and admit canonical position, rotation and signed scale before writing changed fields.",
+            "The camera plane maps pointer input only; all three object-axis extents derive from the endpoint. Preserve default depth on numerically unobservable axes without shifting the pointer plane; the active control corner stays on the interaction face for those axes. Visible resize ratios must not depend on retained depth. No fixed camera-normal sheet or primitive shear. Verify actual mesh volume and orthogonal edge directions, then opposite-corner screen tracking and rotated views.",
+            "Task 14: geometry Box/Cylinder alone use the existing seed/drag session. Component dialogs retain local drafts and invoke createComponent through the registered Feature only on confirmation. Domain admission compiles semantic endpoints/sections into canonical geometry and pose before commands.add; one Undo on success, no mutation on invalid/cancel. No duplicated authoritative endpoint state or camera-dependent parameter placement.",
+            "Task 18: canonical selection retains group IDs. The App resolves unique leaf member IDs only for geometric edits, once per selection or hierarchy invalidation; tree selection presentation performs direct ID membership tests without scanning descendants. Group framing/feedback uses retained hierarchy bounds; group deletion removes the subtree.",
+            "Task 18 completion: root-aware Group/Ungroup and Duplicate preserve hierarchy and metadata in one transaction. Canonical lock admission rejects writes. Gesture finalization consumes the latest release sample; history/load/tool/modal interruption settles incomplete edits before subsequent commands. Shared Inspector edits preserve mixed untouched fields and one batch publication; invalid edits publish no partial state.",
+            "Task 36 uses Framework-managed pointer sessions, one outer transaction, changed-only field batches and one canonical computed projection. All six property owners are independent; resize changes only position/scale and legitimately invalidated derived geometry. Render receives only key/before/after updates. Preserve create/move/cancel/Undo/load behavior and prove 211-member 60-Hz delivery in the full App with separately measured owner work. This owner-isolation extension changes only BIM; no further Core, Preset, shared Render or 2D changes.",
+            "Task 36 TRS continuation: position, rotation and signed scale are separate canonical owners. Object-axis resize preserves its fixed world corner and emits only changed fields. Use existing positive spatial scale, retained mirror geometry and precision-dependent shape preparation. Version-8 saves omit deformation; version-1-to-7 load preserves affine translation/rotation/scale and retains genuine shear or non-absorbable local offsets as fixed rest geometry. Verify world vertices/normals/winding, sparse updates, Undo and reopening. BIM only; no Framework/Preset changes.",
+            "Task 36 computed presentation: use Framework computed detail and the registered strategy without an App member mirror. Position carries XYZ only. No second row or bounds placement writes. Preserve computed-only updates, ordered changes, hierarchy, editing and history."
+          ],
+          "bypasses": [
+            "Failure rolls back the entire intended action"
+          ],
+          "allowedContributors": [
+            "Feature executor",
+            "Core canonical facade"
+          ],
+          "forbiddenContributors": [
+            "Raw engine mutation",
+            "React document copy",
+            "Fixture-specific fallback geometry"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/common-apis/",
+            "apps/asyra-bim/src/domain/",
+            "apps/asyra-bim/src/features/",
+            "apps/asyra-bim/src/init/schema.ts",
+            "apps/asyra-bim/src/init/",
+            "apps/asyra-bim/src/controllers/",
+            "apps/asyra-bim/src/ui/navigation.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+          ]
+        },
+        {
+          "id": "geometry",
+          "laneId": "owners",
+          "title": "Asyra BIM geometry",
+          "ownerPackage": "Asyra BIM geometry",
+          "purpose": "Admitted dimensions and canonical changes -> Immutable local solids",
+          "failureOwnerStepId": "geometry",
+          "order": 2,
+          "inputs": [
+            "Admitted dimensions and canonical changes",
+            "parameters"
+          ],
+          "outputs": [
+            "solid"
+          ],
+          "conditions": [
+            "Finite parameters and resource budget pass",
+            "Skew-prism end offsets preserve coincident section planes and a bounded nonnegative soffit inset; annular solids preserve an open centre, exact periodic seam, smooth side normals and flat rims. Both use strict App member admission and the shared immutable preparation owner.",
+            "Notched-prism and radial profile-loft parameters produce bounded closed solids with explicit corner/section admission and interpolation error; no ellipse fallback.",
+            "Unified resize preserves base geometry and changes only position/signed scale in the frozen object frame. One preparation owner retains source meshes and prepares mirror winding or curve precision only when required; Render/picking/bounds consume existing positive native scale. Source tessellation meets scaled world-space error limits. Fixed affine rest geometry exists only to preserve legacy shapes, with explicit local offset and no second pose owner. Independent vertex/normal/winding, volume and corner oracles precede implementation.",
+            "Task 14: admitted I-section extrusion has exact section-area volume, closed manifold boundary and no internal faces. Ring geometry supplies hollow circular sections. Geometry plus pose remains the single persisted construction authority."
+          ],
+          "bypasses": [
+            "Unchanged shape inputs retain existing output; invalid input rejects"
+          ],
+          "allowedContributors": [
+            "App parameter projection"
+          ],
+          "forbiddenContributors": [
+            "Raw engine mutation",
+            "React document copy",
+            "Fixture-specific fallback geometry"
+          ],
+          "cacheDimensions": [
+            "Complete admitted semantic geometry including tolerance/openings, independent of member identity/pose/material; document-owned immutable shape pool bounded to 32 MiB of numeric payload plus keys, LRU eviction, ordinary recomputation on misses and disposal with the geometry preparation owner. Profile: 1000 identical builds took 18.50 ms before reuse."
+          ],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/geometry/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+          ]
+        },
+        {
+          "id": "projection",
+          "laneId": "owners",
+          "title": "Asyra BIM projections",
+          "ownerPackage": "Asyra BIM projections",
+          "purpose": "Framework computed fields -> registered mesh strategy and UI Context",
+          "failureOwnerStepId": "projection",
+          "order": 3,
+          "inputs": [
+            "Canonical changes and immutable local solids",
+            "solid",
+            "render-initialization"
+          ],
+          "outputs": [
+            "views"
+          ],
+          "conditions": [
+            "Applied Scene Tree changes reach the instance-owned Core observer before another command; registered Props batches resolve property owners and project local computed values. Publications drive durability only.",
+            "Task 8 navigation uses registered camera actions and Core keyboard registration; pan/orbit/zoom are document-neutral and lifetime-owned",
+            "Task 9 Core selection channel owns the ordered multi-selection; registered overlay consumes transient hover, selection and marquee with public spatial projection. Camera-only feedback reuses member bounds and never rebuilds geometry or saves.",
+            "Task 10: Render owns keyed mesh updates and frame scheduling. The overlay consumes current extents and reuses aggregate bounds on camera-only updates.",
+            "Task 8 follow-up: a lifetime-owned camera UI subscription dirties the view cube, and the applied frame projects a constant-size cube/axes through Core. Tool state drives icons/cursor. Face and drag inputs use camera Features without document work. Whole-model Fit resets perspective direction and world-up before fitting. File import, reopen, startup restoration and demo loading use this same route. Selection Focus preserves inspection orientation.",
+            "The view cube and axes share one Core-projected origin and scale. Axis endpoints stay fixed at 1.7 local units, with cube vertices at +/-0.7. Stems and markers use the same endpoints without radial placement or collision avoidance; cube faces can occlude axes. Text remains upright in screen space. No browser focus outline or focus ring. No independent axis inset.",
+            "Solid Fill projects color and opacity through shared FillAttrs semantics without rebuilding geometry. Inspector omits redundant heading/name/action controls; fields are directly visible and drafts are not canonical state.",
+            "Default Select drags hit members to move the selected set; empty-space left drag selects an area (Shift/Ctrl/Meta forces additive marquee). Middle drag orbits and Shift-middle pans independently of the active tool; camera gestures never create a selection rectangle.",
+            "Close inspection supports millimetre members without a 20 cm dolly floor or 5 cm near clipping; logarithmic depth remains the provider responsibility.",
+            "Demo hierarchy is canonical model-group Scene Tree containers. UI flattens expanded or searched branches into the existing bounded visible-row window; group collapse is transient. Leaf selection, modifier group selection and descendant framing use existing actions. Camera-only updates do not rebuild the tree. No canvas 3D badge.",
+            "Changed prepared rows are ordered by retained material and geometry keys for spatial submission independently of canonical hierarchy order; camera-only frames neither sort members nor rebuild geometry. Existing detailed-model draw budgets remain unchanged.",
+            "Maintain exact triangle total by subtracting each replaced/removed retained row and adding its admitted successor. Command budget checks consume this derived total plus proposed changes; full file admission still enumerates all members. Undo/Redo, replacement and disposal invalidate through the same projection lifetime.",
+            "Preserve per-entity changed fields through projection listeners. Retain unchanged member fields, geometry, bounds and spatial descriptors. Tree labels/search consume name changes; position changes cannot mutate tree DOM. Mixed batches are resolved per property owner rather than a batch-wide tool or position flag.",
+            "HierarchyProjection initializes from canonical metadata once and consumes applied structural/name detail. New, removed and moved identities update only affected parents/ancestors; unchanged branch rows retain identity. UI consumes its read-only rows, and group bounds use its retained descendant identities. No position, rotation or Fill edit rebuilds hierarchy.",
+            "Zoom-aware navigation resolves a visible reference depth through public Core queries at gesture start, retains it until completion, and updates camera only. Pan tracks CSS-pixel displacement at that depth; cursor zoom preserves its world anchor; orbit rebases depth without a view jump. Empty-space navigation uses the current view plane. Cancellation and replacement retire the gesture reference.",
+            "Navigation reference rays use current camera state and public Preset camera math before Core raycasting; never mix pending camera state with last-frame pixel rays. The orientation widget is 104 CSS pixels with fixed T/R/F/B/L/D labels and complete accessible names.",
+            "Scene Tree blank click clears selection; blank-origin marquee maps virtual row indices to retained member IDs and disables native text selection. Row-origin drag exclusively previews hierarchy targets. Selection uses the existing Feature API; ordinary member properties remain the only inspector. Pointer capture, cancellation, scrolling and feedback retire with the App lifetime.",
+            "Resize invalidates only the active member position/scale and dependent bounds/inspector values; solid preparation changes only for mirror signs or curve precision. Retain source geometry where precision remains valid; camera does not regenerate geometry. Ordinary inspector reports effective dimensions and uses the same resize owner; no matrix or construction setup panel.",
+            "Task 14: separately grouped geometry and component icon actions. Modal drafts do not resize the viewport or update canonical state; success/error/cancel follow Feature outcomes and retain invalid input. Dialog lifetime is owned by Studio and geometry gestures remain unchanged.",
+            "Task 18 supersedes Task 16 selection representation: group row activation selects its canonical group ID; Shift uses the visible row range and Meta/Control toggles identities. Pointer disclosure is isolated to its icon and cannot select, begin hierarchy dragging or invoke framing. Left/Right retain keyboard disclosure; Enter/Space select. Expansion and selection never mutate the document.",
+            "Task 18: mounted tree rows retain their controls across rename and structural updates. Hierarchy detail supplies stable per-ID rows; visible order and row data are separate inputs. Camera, pose and Fill do not publish tree content work. Tests assert retained node identity and canonical geometry work, not only screenshots.",
+            "Task 18: canonical selection retains group IDs. The App resolves unique leaf member IDs only for geometric edits, once per selection or hierarchy invalidation; tree selection presentation performs direct ID membership tests without scanning descendants. Group framing/feedback uses retained hierarchy bounds; group deletion removes the subtree.",
+            "Task 18 completion: metadata flags invalidate only hierarchy-dependent presentation and selected controls, never geometry reads. Shared Input owns drafts; labeled numeric geometry fields and intrinsic XYZ angle presentation preserve canonical precision. Command descriptors own key matching/help. Tree sibling accessibility and roving focus survive structural changes. Browser theme preference updates the root dataset and shared dark class; the neutral light drafting canvas and material colors remain identical in both UI themes.",
+            "UI Context computes dimensions from geometry and scale. A graphic retains local geometry without a second pose. Twenty selected resized members require twenty preparation reads, not repeated work per XYZ field. Input mounts with its current canonical value and receives the admitted value after commit; no imperative input.value write may bypass shared Input state or history replay.",
+            "Task 23: preserve the pre-BIM Framework. Receive local SCENE_TREE_CHANGED batches through Core event observation filtered by projection owner; use registered Render and UI Context for computed values. Live creation requests immediate delivery. Preserve field-level invalidation and retire both routes. Existing shared mesh strategy and Render scheduling own retained presentation. Observation cannot rewrite canonical selection. Unrelated hierarchy changes do not republish selected member inputs. No new Framework facade, custom-layer subscription API, redraw counter, or provider fork. The requested Preset review covers the consumed camera, query, screen-graphics and mesh-update paths only. Free-orbit, repeated screen painting and full-scene synchronization remain unresolved provider requirements; partial App passes do not close them.",
+            "Task 25: all BIM UI model projections publish via lifetime-owned Core UI Context properties, with field/row-scoped dependencies, retained identity and no duplicate canonical model. Producer work and render payload fields must be measured, including replay and disposal. UI optimization precedes further canvas/provider performance work.",
+            "Task 28 acceptance planning requires measured affected-ID/field work through canonical detail changes, retained projections and field-scoped UI Context before renderer optimization. Camera-only actions do no member reads, writes, builds or uploads. No new Framework or Preset implementation is authorized by this documentation task.",
+            "Task 32 integrates existing instance rendering only after changed-member work and canonical picking identity are proven through the public provider boundary. App presentation consumes applied affected IDs/fields; geometry/material groups are derived, retain source geometry and per-member IDs, and use Render scheduling. No complete group or document resubmission may be represented as sparse work. Missing provider capability is demonstrated in permanent tests and discussed before runtime modification. Full-App navigation, edits, history and replacement must pass independently of provider benchmarks.",
+            "Task 32 authorized 3D-only implementation: preserve per-member changed fields through common RenderMesh/update-object; the spatial strategy retains field properties and Three performs optional opaque instancing behind unchanged logical identities. Dirty slots and dependent bounds only; no App instance state, Core/Factory/RenderAdapter/2D changes. Full App selection, edit, replay and 60-Hz evidence required.",
+            "Task 36 uses Framework-managed pointer sessions, one outer transaction, changed-only field batches and one canonical computed projection. All six property owners are independent; resize changes only position/scale and legitimately invalidated derived geometry. Render receives only key/before/after updates. Preserve create/move/cancel/Undo/load behavior and prove 211-member 60-Hz delivery in the full App with separately measured owner work. This owner-isolation extension changes only BIM; no further Core, Preset, shared Render or 2D changes.",
+            "Task 36 TRS continuation: position, rotation and signed scale are separate canonical owners. Object-axis resize preserves its fixed world corner and emits only changed fields. Use existing positive spatial scale, retained mirror geometry and precision-dependent shape preparation. Version-8 saves omit deformation; version-1-to-7 load preserves affine translation/rotation/scale and retains genuine shear or non-absorbable local offsets as fixed rest geometry. Verify world vertices/normals/winding, sparse updates, Undo and reopening. BIM only; no Framework/Preset changes.",
+            "Task 36 computed presentation repair: Standard Render and UI Context consume Framework computed changes directly. The registered strategy passes only the position tuple on translation. Keep hierarchy metadata separate and retire geometry with the graphic. Canonical edit comparison and duplicate/control writes use authored property targets rather than baking computed frames. Prove computed-only updates, no-op/patch work, untouched source/history/storage, current-base restoration, replay, replacement and both full landmarks. BIM only; no Framework or 2D edits; no 60-Hz or raster closure claim."
+          ],
+          "bypasses": [
+            "Camera-only uses submitCamera; unchanged geometry retains prepared output; tree rows change only on hierarchy or metadata edits"
+          ],
+          "allowedContributors": [
+            "Core observation facade",
+            "SpatialLayer"
+          ],
+          "forbiddenContributors": [
+            "Raw engine mutation",
+            "React document copy",
+            "Fixture-specific fallback geometry"
+          ],
+          "cacheDimensions": [
+            "Inspector dimensions depend on geometry and scale. Translation retains the shape and local extents."
+          ],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/derived-state/",
+            "apps/asyra-bim/src/render-layers/",
+            "apps/asyra-bim/src/ui/",
+            "apps/asyra-bim/src/init/runtime.ts",
+            "packages/preset/src/spatial/spatial-layer.ts",
+            "packages/preset/src/__tests__/spatial-layer.test.ts",
+            "packages/core/src/core.ts",
+            "packages/core/src/__tests__/app-runtime-facade.test.ts",
+            "packages/core/src/__tests__/core-runtime-reset.integration.test.ts",
+            "apps/asyra-bim/src/common-apis/camera-navigation.ts",
+            "packages/preset/src/spatial/",
+            "apps/asyra-bim/src/render-layers/",
+            "apps/asyra-bim/src/init/runtime.ts",
+            "packages/preset/src/__tests__/",
+            "apps/asyra-bim/e2e/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+          ]
+        },
+        {
+          "id": "storage",
+          "laneId": "owners",
+          "title": "Asyra BIM document session",
+          "ownerPackage": "Asyra BIM document session",
+          "purpose": "Committed publication or explicit save/load request -> Acknowledged revision or admitted load",
+          "failureOwnerStepId": "storage",
+          "order": 4,
+          "inputs": [
+            "Committed publication or explicit save/load request",
+            "parameters",
+            "document"
+          ],
+          "outputs": [
+            "saved"
+          ],
+          "conditions": [
+            "Strict envelope, component graph and full geometry preparation pass before Core preflight/load; save acknowledges captured revision only",
+            "Track document publication transaction identities, and matching terminal transaction status, accepting either delivery order, then capture the settled document once. Immediate gesture publications drive no full snapshot; cancelled/rolled-back/discarded transactions retire their identity without saving. Undo/Redo commits follow the same boundary. Startup restores, failure retains dirty state and last good save; camera and selection do not save.",
+            "Document v2 contains solid Fill. Admission migrates valid v1 numeric RGB to Fill once, preserving identities; invalid legacy colors reject before Core load.",
+            "Document v3 serializes repeated geometry through a validated envelope table; reject invalid references and excessive expansion before canonical load. Preserve v1/v2 migration only at admission.",
+            "Demo switching uses a fresh App runtime session and admitted document load, never a replacement Undo transaction. Validate group ancestry and preserve exact parent/child links through save/reopen.",
+            "Document v5 stores each semantic field independently. The explicit v1-v4 migration preserves all authored values and identities; no saved geometry is replaced with a newer demo.",
+            "Persist position, rotation and scale in version 8. Explicit version-1-to-7 admission preserves legacy affine shape through TRS decomposition or fixed rest geometry, including offsets outside the canonical origin bound. Undo/Redo, duplicate and reload preserve shape; open resize emits no completed publication.",
+            "Task 15: camera, viewport zoom and pan are transient, absent from authored document data. Accepted load applies canonical model data and then invokes the same default-perspective whole-model Fit used by Mod+1; invalid load cannot change the existing camera or document.",
+            "Task 36 runtime properties split into six owners only at load and join only at durable save. Version-8 stored data uses scale; supported older envelopes migrate only at admission and retain stored IDs; the geometry owner retains the stored property ID and generated owner IDs are collision-safe. Reject missing, shared, orphan, incorrectly typed or misidentified owners and unexpected owner fields/relations. No codec or full snapshot runs during a live gesture.",
+            "Task 36 TRS continuation: position, rotation and signed scale are separate canonical owners. Object-axis resize preserves its fixed world corner and emits only changed fields. Use existing positive spatial scale, retained mirror geometry and precision-dependent shape preparation. Version-8 saves omit deformation; version-1-to-7 load preserves affine translation/rotation/scale and retains genuine shear or non-absorbable local offsets as fixed rest geometry. Verify world vertices/normals/winding, sparse updates, Undo and reopening. BIM only; no Framework/Preset changes.",
+            "Task 36 computed presentation repair: Standard Render and UI Context consume Framework computed changes directly. The registered strategy passes only the position tuple on translation. Keep hierarchy metadata separate and retire geometry with the graphic. Canonical edit comparison and duplicate/control writes use authored property targets rather than baking computed frames. Prove computed-only updates, no-op/patch work, untouched source/history/storage, current-base restoration, replay, replacement and both full landmarks. BIM only; no Framework or 2D edits; no 60-Hz or raster closure claim."
+          ],
+          "bypasses": [
+            "Storage failure remains unsaved; invalid load preserves model"
+          ],
+          "allowedContributors": [
+            "Core publication and explicit serialization facade"
+          ],
+          "forbiddenContributors": [
+            "Raw engine mutation",
+            "React document copy",
+            "Fixture-specific fallback geometry"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/persistence/",
+            "apps/asyra-bim/src/init/runtime.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+          ]
+        },
+        {
+          "id": "demos",
+          "laneId": "owners",
+          "title": "Asyra BIM demo authoring",
+          "ownerPackage": "Asyra BIM",
+          "purpose": "Asyra BIM demo authoring",
+          "failureOwnerStepId": "demos",
+          "order": 4,
+          "inputs": [
+            "Attributed source dimensions and declared estimates"
+          ],
+          "outputs": [
+            "document"
+          ],
+          "conditions": [
+            "Declared current source and normal modeling route",
+            "Detailed facades, pinnacle fittings and nonelliptical pylon sections use the documented source/estimate boundary. Inspect multiple-scale images and enforce the measured 650/2000 draw envelopes with unchanged time and resource gates.",
+            "Author a detached Core document with canonical organizational groups and unchanged member data. Demo buttons dispose the old App UI/runtime, initialize the existing composition and load the document through storage admission. Selection, hover and history are session-local. Reset perspective and fit after load; settle old saves before new autosave.",
+            "The exposed podium underside has one geometric owner: base course below podium volume, and lower tower facade above the podium roof. Preserve the original exterior taper and omit hidden duplicate facade members; no depth bias or cover geometry."
+          ],
+          "bypasses": [
+            "Unverified output cannot satisfy acceptance"
+          ],
+          "allowedContributors": [
+            "Public modeling Features",
+            "Source-space assertions"
+          ],
+          "forbiddenContributors": [
+            "Raw engine writes",
+            "Fixture-specific repair"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/src/demos/"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md"
+          ]
+        },
+        {
+          "id": "visual",
+          "laneId": "owners",
+          "title": "Asyra BIM visual verification",
+          "ownerPackage": "Asyra BIM",
+          "purpose": "Asyra BIM visual verification",
+          "failureOwnerStepId": "visual",
+          "order": 5,
+          "inputs": [
+            "Rendered model and normal UI actions",
+            "views",
+            "saved",
+            "presentation"
+          ],
+          "outputs": [
+            "evidence"
+          ],
+          "conditions": [
+            "Declared current source and normal modeling route",
+            "Task 8 responsive UI at 390/473/768/1024/1440 px: compact scene rows, top demo buttons, no bottom bar or panel/canvas overlap; keyboard and gesture regressions pass",
+            "Task 9 hover and selected bounding boxes visibly follow model/camera/resize, do not intercept picking, and clear on cancellation or removed members. Tree/canvas modifiers and marquee have permanent interaction cases.",
+            "Task 8 follow-up: icon and shortcut creation, cancellation, Undo/autosave, cube face/drag/orientation and responsive light/dark captures pass.",
+            "Normal pointer tests cover overview, close and millimetre navigation, hit selection, marquee, drag movement and creation; assert screen-space tracking and zero unrelated model work across zoom changes.",
+            "Task 28 supersedes historical 33/35-ms or aggregate-camera timing acceptance with the user-revised sustained 60 FPS baseline (2026-12-08; replaces 80+ FPS). Both landmarks and at least 40,000 editable members use full UI and unchanged quality through normal pan/orbit/zoom/move/resize/create inputs. Calibrated distinct presented updates, latency, work counts and source-space visual oracles are separate evidence; old completion-callback tests cannot pass this criterion. Pacing/latency details remain proposals in Task 28 until reviewed; no current performance pass is claimed."
+          ],
+          "bypasses": [
+            "Unverified output cannot satisfy acceptance"
+          ],
+          "allowedContributors": [
+            "Public modeling Features",
+            "Source-space assertions"
+          ],
+          "forbiddenContributors": [
+            "Raw engine writes",
+            "Fixture-specific repair"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "apps/asyra-bim/e2e/",
+            "apps/asyra-bim/vite.config.ts",
+            "apps/asyra-bim/playwright.config.ts",
+            "apps/asyra-bim/app-environment.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/apps/asyra-bim/specs/semantic-creation.md"
+          ]
+        },
+        {
+          "id": "renderer",
+          "laneId": "owners",
+          "title": "Engine-neutral Render initialization",
+          "ownerPackage": "@asyra/render",
+          "purpose": "Carry requested resolution from Core adapter to configured engine",
+          "failureOwnerStepId": "renderer",
+          "order": 2,
+          "inputs": [
+            "Core RenderOptions and target host"
+          ],
+          "outputs": [
+            "render-initialization"
+          ],
+          "conditions": [
+            "Explicit resolution is finite and positive; omitted resolution preserves engine defaults",
+            "Task 9 Preset Three engine consumes targeted object/camera/hierarchy changes once. Unchanged queries do not rebuild or reparent the scene; camera-only queries do not update unaffected mesh matrices. Existing query APIs are retained.",
+            "Screen paths are consumed after paint as in 2D; immediate fill/stroke pairing is preserved without repeatedly drawing prior selection edges. Task 10 Render subscribes to registered projection-state change notifications and owns frame scheduling; no action dispatch or synthetic App frame counter. Subscriptions bind once and retire on unregister/reset/dispose. Task 10 immutable admitted shape identity shares one live engine geometry with reference-counted release; per-object materials, transforms, instances and identities remain independent. No unreferenced GPU geometry is retained. The spatial engine owns dirty root matrices; driver and transmission capture respect that ownership. Eligible opaque meshes share retained instance batches in partitions of at most 128 logical records. Camera changes reuse matrices and buffers; member changes reconcile only affected partitions, while structural changes rebuild partition membership. Logical objects retain picking/bounds identity. Batch retirement releases instance buffers only; borrowed materials and geometry remain object-owned.",
+            "Free orbit carries a unit camera up vector through public admission, camera-only state comparison and driver projection. Pan and fitting consume that same frame. World-Y yaw remains unchanged; local-right pitch crosses both poles without clamping. No mesh work or document history is introduced.",
+            "Task 24 authorizes only Preset projection invalidation and screen paint lifetime corrections. Admitted engine commands dirty their dependent retained output; unchanged queries do not reparent or recompute scene matrices, camera and member pose changes preserve unrelated matrices, structural reconciliation preserves logical order, visibility and detached-object semantics. Capture/render respects engine-owned synchronization. Screen paths retire after painting while immediate opposite fill/stroke pairing and pen continuation remain valid. Invalid updates and disposal cannot reuse invalid state. This does not authorize camera capabilities, resolution, geometry sharing, automatic batching or new Framework APIs. Other renderer criteria remain open.",
+            "Task 25 supersedes the camera/rollback exclusion only for default free orbit with optional explicit polar limits and admitted camera up orientation, and authorizes resolution forwarding through the existing adapter. Camera math, admission, presentation, layer comparisons and provider projection preserve the same frame. Invalid values reject before publication. No global depth policy or automatic batching is authorized.",
+            "Task 32 authorized 3D-only implementation: preserve per-member changed fields through common RenderMesh/update-object; the spatial strategy retains field properties and Three performs optional opaque instancing behind unchanged logical identities. Dirty slots and dependent bounds only; no App instance state, Core/Factory/RenderAdapter/2D changes. Full App selection, edit, replay and 60-Hz evidence required.",
+            "Task 35 admits the selected native WebGPU platform through the existing deferred 3D provider. Backend resources are Preset-owned; BIM chooses startup configuration only. Preserve detail changes, per-member identity, materials, history, idle scheduling and disposal. Raster-quality research is paused; no Core, shared Render or 2D change is authorized."
+          ],
+          "bypasses": [
+            "Invalid resolution rejects before engine initialization"
+          ],
+          "allowedContributors": [
+            "Core renderer facade",
+            "configured render engine"
+          ],
+          "forbiddenContributors": [
+            "App engine internals",
+            "fixture-specific geometry inflation"
+          ],
+          "cacheDimensions": [],
+          "implementationBoundary": [
+            "packages/render/src/renderer.ts",
+            "packages/render/src/render.ts",
+            "packages/render/src/types/render-layer.ts",
+            "packages/render/src/__tests__/",
+            "packages/preset/src/spatial/three-engine.ts",
+            "packages/preset/src/__tests__/spatial-engine.test.ts",
+            "packages/preset/src/__tests__/spatial-query.test.ts",
+            "packages/preset/src/spatial/graphics.ts",
+            "packages/preset/src/__tests__/spatial-graphics.test.ts",
+            "packages/preset/src/spatial/transmission-capture.ts",
+            "packages/render-engine/src/spatial.ts",
+            "packages/preset/src/spatial/spatial-contract.ts",
+            "packages/preset/src/spatial/camera-controls.ts",
+            "packages/preset/src/spatial/spatial-layer.ts",
+            "packages/preset/src/__tests__/spatial-camera.test.ts",
+            "packages/preset/src/__tests__/spatial-layer.test.ts",
+            "packages/preset/src/spatial/presentation.ts",
+            "packages/preset/src/spatial/",
+            "apps/asyra-bim/src/render-layers/",
+            "apps/asyra-bim/src/init/runtime.ts",
+            "packages/preset/src/__tests__/",
+            "apps/asyra-bim/e2e/",
+            "packages/preset/src/spatial-engine.ts",
+            "packages/preset/src/spatial/lighting.ts",
+            "packages/preset/src/spatial/lazy-engine.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/framework/packages/render.md"
+          ]
+        },
+        {
+          "id": "depth",
+          "laneId": "owners",
+          "title": "Preset spatial depth",
+          "ownerPackage": "@asyra/preset",
+          "purpose": "Admitted geometry and camera -> stable depth-tested presentation",
+          "failureOwnerStepId": "depth",
+          "order": 8,
+          "inputs": [
+            "views"
+          ],
+          "outputs": [
+            "presentation"
+          ],
+          "conditions": [
+            "Task 26 supersedes the historical logarithmic-depth prescription: diagnose actual residual occlusion and silhouette sampling before selecting a repair. Source geometry and detail remain unchanged under camera motion. Sparse interior checks and pixel-existence tests do not establish visual closure.",
+            "Dense exposed-face samples distinguish surface corruption from silhouette coverage. Isolated solids, subpixel phase, orientation and zoom establish the first failing owner. No geometry inflation, hidden detail, draw-priority patches or global blur.",
+            "Task 27 is a test-only temporal sampling/reprojection feasibility gate. Performance-first admission requires independent coverage, sharpness, stale-history and bounded-work evidence. A failed candidate must not be integrated; Framework source and canonical geometry remain unchanged.",
+            "Task 28 keeps depth, sorting and subpixel coverage as separate diagnoses. Plamo public videos and image-model renders do not establish interactive raster quality or implementation. Source-space occlusion/coverage and temporal sequences must pass without thicker geometry, hidden detail, blur, ghosts or silent quality reduction. Task 27 candidate tolerances are not final visual acceptance; unresolved formal failures remain open.",
+            "Task 30 admits analytic pixel coverage only in test fixtures. Prove visible area, occlusion, intersections, clipping, unchanged geometry and bounded work before any provider integration; offscreen GPU time is not full-App 60 FPS. Production ownership and unresolved failures remain unchanged.",
+            "Task 31 extends test-only admission to general triangle visibility and both complete landmarks. Multi-occluder unions, near clipping, full-resolution quality and actual rendered-frame cadence must be verified. Bounded workspace overflow, missing presentation evidence, software-only results or smaller scenes cannot satisfy full-App 60 FPS. No runtime integration is authorized.",
+            "Task 33 rechecks current batched-App native and software coverage/occlusion before choosing a repair. Spatial sample and depth controls are test-only until source-area/ray oracles and complete-App 60-Hz evidence both pass. Preserve original geometry and changed-field flow; no 2D, Core/shared Render change, blurred history, hidden detail or geometry inflation. Discuss any newly required production capability before integration.",
+            "Task 34 user authorization: necessary 3D Preset geometry preparation and material/raster corrections may integrate after failing owner regressions. Core, shared Render and all 2D runtime remain excluded. Preserve exact source triangles, identity, edits, Undo and narrow detail changes. Both complete landmark Apps must pass quality, selection/edit/replay and 60-Hz presentation before push; never merge. A depth subcase does not close thin-feature coverage."
+          ],
+          "bypasses": [
+            "No model geometry is displaced or regenerated for camera navigation"
+          ],
+          "allowedContributors": [
+            "Preset spatial provider",
+            "Render engine commands"
+          ],
+          "forbiddenContributors": [
+            "Fixture-specific draw order",
+            "App engine mutation",
+            "Hidden covering geometry"
+          ],
+          "cacheDimensions": [
+            "Triangle corner attributes depend only on admitted local topology and are prepared with geometry, retained across camera/transform/material/selection changes and released with that geometry.",
+            "Test-only query visibility decisions belong to one source/camera frame; count produces them once and scatter consumes them without repeated visibility predicates or source uploads. Environment textures belong to one spatial engine lifetime and are created by the injected backend factory or the unchanged default WebGL factory.",
+            "Optional backend batch hosts retain commands per opaque batch; camera motion updates bindings and ordering without invalidation, while changed slots invalidate only their host. Test-only simple pixel integration reuses current projected faces and near-plane-safe source convexity certificates; unresolved pixels remain explicit."
+          ],
+          "implementationBoundary": [
+            "packages/preset/src/spatial/three-engine.ts",
+            "apps/asyra-bim/e2e/depth.spec.ts",
+            "apps/asyra-bim/e2e/sampling.spec.ts",
+            "apps/asyra-bim/e2e/surface-sampling.spec.ts",
+            "packages/preset/src/spatial/",
+            "packages/preset/src/__tests__/",
+            "apps/asyra-bim/src/geometry/",
+            "apps/asyra-bim/src/demos/",
+            "apps/asyra-bim/e2e/temporal-sampling.spec.ts",
+            "apps/asyra-bim/e2e/coverage-candidate.spec.ts",
+            "apps/asyra-bim/e2e/raster-provider.spec.ts",
+            "apps/asyra-bim/e2e/general-coverage.spec.ts",
+            "apps/asyra-bim/e2e/landmark-admission.spec.ts",
+            "apps/asyra-bim/e2e/landmark-navigation.spec.ts",
+            "apps/asyra-bim/e2e/renderer-handoff.spec.ts",
+            "apps/asyra-bim/e2e/storage-query.spec.ts",
+            "apps/asyra-bim/e2e/storage-envelope.spec.ts",
+            "apps/asyra-bim/e2e/source-boundaries.spec.ts"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md",
+            "docs/ai/framework/packages/preset.md"
+          ]
+        }
+      ],
+      "routes": [
+        {
+          "id": "demo-document-load",
+          "from": "demos",
+          "to": "storage",
+          "kind": "call",
+          "predicate": "Fresh session loads authored document",
+          "producedArtifacts": [
+            "document"
+          ]
+        },
+        {
+          "id": "command-geometry",
+          "from": "commands",
+          "to": "geometry",
+          "kind": "derive",
+          "predicate": "Validated shape inputs",
+          "producedArtifacts": [
+            "parameters"
+          ]
+        },
+        {
+          "id": "geometry-projection",
+          "from": "geometry",
+          "to": "projection",
+          "kind": "project",
+          "predicate": "Current immutable solid",
+          "producedArtifacts": [
+            "solid"
+          ]
+        },
+        {
+          "id": "command-storage",
+          "from": "commands",
+          "to": "storage",
+          "kind": "publish",
+          "predicate": "Committed nonempty action",
+          "producedArtifacts": [
+            "parameters"
+          ]
+        },
+        {
+          "id": "renderer-projection",
+          "from": "renderer",
+          "to": "projection",
+          "kind": "call",
+          "predicate": "Admitted rendering settings",
+          "producedArtifacts": [
+            "render-initialization"
+          ]
+        },
+        {
+          "id": "projection-depth",
+          "from": "projection",
+          "to": "depth",
+          "kind": "project",
+          "predicate": "Applied spatial descriptors and camera",
+          "producedArtifacts": [
+            "views"
+          ]
+        },
+        {
+          "id": "depth-visual",
+          "from": "depth",
+          "to": "visual",
+          "kind": "project",
+          "predicate": "Completed provider frame",
+          "producedArtifacts": [
+            "presentation"
+          ]
+        }
+      ],
+      "artifacts": [
+        {
+          "id": "parameters",
+          "ownerStepId": "commands",
+          "channel": "canonical",
+          "consumerStepIds": [
+            "geometry",
+            "storage"
+          ]
+        },
+        {
+          "id": "solid",
+          "ownerStepId": "geometry",
+          "channel": "derived",
+          "consumerStepIds": [
+            "projection"
+          ]
+        },
+        {
+          "id": "views",
+          "ownerStepId": "projection",
+          "channel": "derived",
+          "consumerStepIds": [
+            "visual",
+            "depth"
+          ]
+        },
+        {
+          "id": "saved",
+          "ownerStepId": "storage",
+          "channel": "durability",
+          "consumerStepIds": [
+            "visual"
+          ]
+        },
+        {
+          "id": "evidence",
+          "ownerStepId": "visual",
+          "channel": "verification",
+          "consumerStepIds": [],
+          "terminal": true
+        },
+        {
+          "id": "render-initialization",
+          "ownerStepId": "renderer",
+          "channel": "initialization",
+          "consumerStepIds": [
+            "projection"
+          ]
+        },
+        {
+          "id": "presentation",
+          "ownerStepId": "depth",
+          "channel": "rendered",
+          "consumerStepIds": [
+            "visual"
+          ]
+        },
+        {
+          "id": "document",
+          "ownerStepId": "demos",
+          "channel": "canonical",
+          "consumerStepIds": [
+            "storage"
+          ]
+        }
+      ],
+      "invariants": [
+        {
+          "id": "canonical",
+          "statement": "Core Scene Tree and Props are the sole editable model; render and storage consume supported public boundaries",
+          "stepIds": [
+            "commands",
+            "geometry",
+            "projection",
+            "storage",
+            "demos",
+            "visual"
+          ],
+          "artifactIds": [
+            "parameters",
+            "solid"
+          ],
+          "specRefs": [
+            "docs/ai/apps/asyra-bim/specs/modeling.md"
+          ]
+        }
+      ],
+      "acceptanceContracts": []
+    }
+  },
+  "current": {
+    "observations": [
+      {
+        "nodeId": "geometry",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "10e2e14ca77282e3631b68fa5beb7d60b874e4d536b1a60b7880b03dd7d80ab5",
+        "actor": "geometry-verifier",
+        "executionId": "geometry-84472-1796581472558",
+        "caseId": "geometry",
+        "summary": "26 geometry assertions; process exit 0",
+        "at": "2026-12-06T18:24:32.558Z",
+        "details": [
+          "Pure geometry and public spatial admission only; runtime and visual criteria remain open."
+        ]
+      },
+      {
+        "nodeId": "renderer",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "failed",
+        "binding": "aa0a0b9fe95745df3e0e43f420269625dbe032b3e1e7452891fa64594360450e",
+        "actor": "codex",
+        "executionId": "task36-all-owners-20261210",
+        "caseId": "task36-renderer",
+        "summary": "Sparse rendering and identity tests pass; the unchanged complete-App 211-member 60-FPS gate still fails after all owner isolation.",
+        "at": "2026-12-10T15:06:26.852Z",
+        "details": [
+          "all-owners-performance/drag.json: 120 model and compositor frames / 2533.2 ms = 47.4 FPS, versus the required 2000.2 ms. The nested runner directory contains the artifact. Evidence: main tmp/bim-drag-session/.",
+          "Scene 9125 members, 1824x1750 backing size, 25320 affected-member reads, zero geometry rebuilds and zero in-drag document captures; unchanged sibling rows and shapes. Evidence: main tmp/bim-drag-session/.",
+          "Both full landmark instance-editing cases passed selection, sparse uploads, edits, Undo/Redo and deletion. Evidence: main tmp/bim-drag-session/.",
+          "No further Framework/Preset changes were made in this extension. Further performance and thin-feature raster acceptance remain open. Evidence: main tmp/bim-drag-session/."
+        ]
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "85f2f0acc6f52fe26d69dcae420bf07cb72e7e4971b8040d54b92676f8da0e16",
+        "actor": "codex",
+        "executionId": "task36-all-owners-20261210",
+        "caseId": "task36-commands",
+        "summary": "Six independent property owners pass affected-only edits, resize, mixed batches, no-ops, invalid atomicity, metadata isolation and history.",
+        "at": "2026-12-10T15:06:26.834Z",
+        "details": [
+          "all-owners-consumers.log: 10 browser cases passed, including both full landmarks, creation, grouping, duplication, owner isolation and resize. Evidence: main tmp/bim-drag-session/.",
+          "all-owners-green.log: six initial owner/session/standard Render browser cases passed. Evidence: main tmp/bim-drag-session/.",
+          "Each field snapshots/projects only its owner; resize position/deformation touches exactly those two; metadata/navigation touch no member property owners. Evidence: main tmp/bim-drag-session/."
+        ]
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "8319b12d63f5df14532fd52123ec13d9177b26531c6aa3aa62276f0d9f7036ed",
+        "actor": "codex",
+        "executionId": "task36-all-owners-20261210",
+        "caseId": "task36-projection",
+        "summary": "Every semantic field retains sparse UI and Render propagation with no full member argument, no-op work or unaffected sibling mutation.",
+        "at": "2026-12-10T15:07:06.374Z",
+        "details": [
+          "All six fields pass owner save/getValue counts, one dependent UI read, exact key/before/after Render arguments, retained unrelated values and Undo/Redo. Evidence: main tmp/bim-drag-session/.",
+          "all-owners-final-unit.log: 27 schema/codec/publication tests passed. Evidence: main tmp/bim-drag-session/.",
+          "Position, rotation, Fill and role preserve geometry; geometry and deformation invalidate only dependent preparation. Evidence: main tmp/bim-drag-session/."
+        ]
+      },
+      {
+        "nodeId": "storage",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "c187f24a169d75727b3a324d14fce29b00842d75b112833a2306976b13051f24",
+        "actor": "codex",
+        "executionId": "task36-all-owners-20261210",
+        "caseId": "task36-storage",
+        "summary": "Six runtime owners preserve version-7 stored data and identities through duplicate/delete/Undo/save/reopen; malformed ownership and failed writes reject safely.",
+        "at": "2026-12-10T15:07:06.379Z",
+        "details": [
+          "all-owners-final-unit.log: 19 codec cases, two schema cases and six publication cases passed. Evidence: main tmp/bim-drag-session/.",
+          "all-owners-persistence.log: five browser cases passed, including independent duplicate owners, deletion/Undo, reopen, legacy Fill, invalid files/quota and imported failed-write handling. Evidence: main tmp/bim-drag-session/.",
+          "The codec joins/splits only at file boundaries; save rejects shared/missing/misidentified/mistyped/orphan owners and extra fields/relations. Evidence: main tmp/bim-drag-session/."
+        ]
+      },
+      {
+        "nodeId": "demos",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "1f8b88e808e08780241b471ba7137aae4272b85dbb1147716efa21b31e803001",
+        "actor": "app-verifier",
+        "executionId": "app-2820-11927-1796582338373",
+        "caseId": "demos",
+        "summary": "115 unit cases; 7 selected browser cases; source current",
+        "at": "2026-12-06T18:38:58.373Z",
+        "details": [
+          "passed: landmark underside remains a single uniform exposed surface throughout orbit",
+          "passed: taipei detailed document fits durable browser storage and reopens",
+          "passed: bridge detailed document fits durable browser storage and reopens",
+          "passed: taipei editable reconstruction, precision and camera work budget",
+          "passed: bridge editable reconstruction, precision and camera work budget",
+          "passed: taipei engineering reconstruction detail review",
+          "passed: bridge engineering reconstruction detail review"
+        ]
+      },
+      {
+        "nodeId": "visual",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "failed",
+        "binding": "49a6ef51e2372b855e4a3cf33d3cf60b0abbab947c233a0bab818754f3fec5a8",
+        "actor": "codex",
+        "executionId": "task27-temporal-admission",
+        "caseId": "visual",
+        "summary": "Temporal feasibility rejected: both validated candidates lose thin coverage and retain off-support contrast. No production integration; original native thin-phase and software surface failures remain open.",
+        "at": "2026-12-08T12:14:10.549Z",
+        "details": [
+          "Four analytic oracle tests pass; native GPU quality admission fails (193/189 metric violations).",
+          "Canonical camera/geometry identity, removal history reset, nine owned resource disposals, one scene pass and one resolve pass verified.",
+          "440 records and 320 valid non-disjoint GPU queries; isolated timings are not BIM FPS or input latency.",
+          "Evidence: apps/asyra-bim/test-results/task27-admission-final; reviews/framework-changes.md Task 27."
+        ]
+      },
+      {
+        "nodeId": "integration",
+        "criterionId": "integrated",
+        "kind": "manual",
+        "status": "accepted",
+        "binding": "fd596f0a79f3829836393ade7a359d4b2a4d53919a6b48942dd75dab96dcf802",
+        "actor": "Codex visual reviewer",
+        "summary": "Passed current integration after CI geometry-case partitioning; production visual evidence is unchanged and owner review remains pending.",
+        "at": "2026-12-06T08:25:15.093Z",
+        "details": [
+          "Source 999137fa0ea3e0eed06d4dbf4ac1776d508a3ab18b472e8c858e7a19b18a7c3b: 92 App unit, 62 browser and 472 related Framework cases passed; 26 geometry cases remain current.",
+          "Inspected all six overview/detail baselines and close views of the recessed facade, coin, cloud scroll, crown, pinnacle, podium, entrance, pylon, deck, anchor and underside pier. Real app at http://127.0.0.1:5186/, 1440x960 DPR1 evidence plus the user-visible 473px viewport.",
+          "The user-visible app loads both reconstructed models, crosses the camera poles, returns to perspective, saves, and remains open on Taipei 101. Formal regression proves separated-surface occlusion and millimetre fastener focus/approach/picking.",
+          "M3 Max Metal: 9385/6921 members, 535/1758 draws, p95 17.5/17.6 ms, zero camera builds/uploads/model reads/revisions.",
+          "Acceptance is an agent visual/integration assessment, not owner approval, as-built certification, universal alias-free rendering, 40000-member capacity or completion of the whole BIM roadmap.",
+          "The CI follow-up changes only test grouping, plan evidence and current results. No production code, geometry, camera, visual baseline or runtime budget changed."
+        ]
+      },
+      {
+        "nodeId": "depth",
+        "criterionId": "verified",
+        "kind": "automated",
+        "status": "failed",
+        "binding": "9d3f509349c1490d20b5c141e8da1b415ff96747d4e453840eac86923875ed1b",
+        "actor": "codex",
+        "executionId": "task33-depth-root-and-coverage",
+        "caseId": "depth",
+        "at": "2026-12-08T17:54:48.633Z",
+        "summary": "Depth candidate has a causal regression proof and passes 16 views plus scale/instance controls; production integration awaits requested Preset scope approval. Native subpixel sampling remains unresolved; whole-App quality is not passed.",
+        "details": [
+          "Every retained reverse-centroid leaking contribution exceeds its source triangle depth range, verified by an MSAA-aware diagnostic at the same pixels. Bounding centroid depth by the original triangle extrema removes leaks with the ordinary depth buffer.",
+          "Software and native 16-view controls pass. Millimetre/metre/kilometre separated planes, including rotated/scaled instances, preserve source bytes and correct occlusion. These are candidate controls, not a shipped App correction.",
+          "Exact pixel-footprint square and rectangular spatial sampling preserves sharp interiors but still fails retained thin-line pixel coverage criteria. No resolution increase or sampling candidate is admitted.",
+          "Evidence: apps/asyra-bim/test-results/task33-depth-root, task33-depth-root-native, task33-depth-root-final, task33-depth-instanced-verified, task33-box-sampling, task33-box-aspect. Production runtime remains at 331bc314b; its earlier 60-Hz evidence is unchanged, not transferable to a new shader."
+        ]
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "creation-catalog",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "4769493b10854818659ed2efacb5af4767db55055f36963079c9eeb52f638bba",
+        "actor": "creation-verifier",
+        "executionId": "creation-63789-1796665567583",
+        "caseId": "creation-catalog",
+        "summary": "78 domain/integration cases; 55 browser cases; source current",
+        "at": "2026-12-07T17:46:07.583Z",
+        "details": [
+          "passed: parameter column drafts are inert and confirmation survives Undo and reopening",
+          "passed: parameter beam drafts are inert and confirmation survives Undo and reopening",
+          "passed: parameter slab drafts are inert and confirmation survives Undo and reopening",
+          "passed: parameter wall drafts are inert and confirmation survives Undo and reopening",
+          "passed: parameter pier drafts are inert and confirmation survives Undo and reopening",
+          "passed: beam dialog rejects invalid sections without losing input or changing the model",
+          "passed: component and geometry tools remain separate at 390px",
+          "passed: component and geometry tools remain separate at 1440px",
+          "passed: component section switching and Enter use the latest local draft independently of camera",
+          "passed: shared creation box starts at 0.1 cube and restores defaults on click release",
+          "passed: shared creation cylinder starts at 0.1 cube and restores defaults on click release",
+          "passed: face-view resize tracks pointer distance independently of retained depth at close zoom",
+          "passed: box drag creates a volumetric primitive rather than a camera-facing sheet",
+          "passed: cylinder drag creates a volumetric primitive rather than a camera-facing sheet",
+          "passed: default creation empty box click needs no setup",
+          "passed: default creation empty box drag needs no setup",
+          "passed: default creation empty cylinder click needs no setup",
+          "passed: default creation empty cylinder drag needs no setup",
+          "passed: default creation taipei box click needs no setup",
+          "passed: default creation taipei box drag needs no setup",
+          "passed: default creation taipei cylinder click needs no setup",
+          "passed: default creation taipei cylinder drag needs no setup",
+          "passed: default creation front box click needs no setup",
+          "passed: default creation front box drag needs no setup",
+          "passed: default creation front cylinder click needs no setup",
+          "passed: default creation front cylinder drag needs no setup",
+          "passed: default creation right box click needs no setup",
+          "passed: default creation right box drag needs no setup",
+          "passed: default creation right cylinder click needs no setup",
+          "passed: default creation right cylinder drag needs no setup",
+          "passed: drag creation top box sizes from the anchor before one release commit",
+          "passed: drag creation top cylinder sizes from the anchor before one release commit",
+          "passed: drag creation front box sizes from the anchor before one release commit",
+          "passed: drag creation front cylinder sizes from the anchor before one release commit",
+          "passed: drag creation right box sizes from the anchor before one release commit",
+          "passed: drag creation right cylinder sizes from the anchor before one release commit",
+          "passed: drag creation close-front box sizes from the anchor before one release commit",
+          "passed: drag creation close-front cylinder sizes from the anchor before one release commit",
+          "passed: drag creation oblique box sizes from the anchor before one release commit",
+          "passed: drag creation oblique cylinder sizes from the anchor before one release commit",
+          "passed: drag creation zoomed box sizes from the anchor before one release commit",
+          "passed: drag creation zoomed cylinder sizes from the anchor before one release commit",
+          "passed: effective extents edit the same canonical resized solid and survive history and reload",
+          "passed: box reverses across the fixed anchor and cancels one session",
+          "passed: cylinder reverses across the fixed anchor and cancels one session",
+          "passed: semantic creation box live and completed visual review",
+          "passed: semantic creation cylinder live and completed visual review",
+          "passed: semantic creation keeps the viewport stable at 1440px",
+          "passed: semantic creation keeps the viewport stable at 390px",
+          "passed: semantic creation box completes a drag as one undoable member",
+          "passed: semantic creation cylinder completes a drag as one undoable member",
+          "passed: semantic creation box drag preserves its default source and anchor through undo and reopen",
+          "passed: semantic creation cylinder drag preserves its default source and anchor through undo and reopen",
+          "passed: semantic creation box drag preview cancels without history",
+          "passed: semantic creation cylinder drag preview cancels without history"
+        ]
+      },
+      {
+        "nodeId": "geometry",
+        "criterionId": "trs",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "c64365c2c25bf9ea97ef6cb9bfa1c3cd6b5202b5916edb6d9d2add23422606e7",
+        "actor": "codex",
+        "executionId": "task36-trs-20261211",
+        "caseId": "trs-geometry",
+        "summary": "Signed native scale retains source geometry; legacy affine shapes preserve vertices, normals and winding; 66 focused unit tests passed across 12 files.",
+        "at": "2026-12-10T16:11:03.748Z",
+        "details": [
+          "trs-unit-final.log; trs-red.log; trs-offset-red.log; trs-geometry-admission-red.log; trs-cache-red.log.",
+          "Twenty positive scale edits read zero retained mesh coordinates. Curve tolerance and mirrored winding are verified by independent geometry assertions.",
+          "Evidence: main repository tmp/bim-drag-session/. Focused TRS criteria only; broader acceptance, 211-member 60 FPS and raster quality are not closed."
+        ]
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "trs",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5ecac7d28a59d9682baec0083fd7f7028580cec37a1bb9d9641af61fb010a57c",
+        "actor": "codex",
+        "executionId": "task36-routed-work-20261211",
+        "caseId": "trs",
+        "summary": "Actual App resize and mixed edits preserve isolated owners, history and reopening.",
+        "details": [
+          "Evidence: main-repository tmp/bim-drag-session/routed-operations/ and routed-operations.log."
+        ],
+        "at": "2026-12-11T09:24:01.836Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "trs",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a9f15de913da748470cc42848983109b19189fb385f28971cfca4d1c28897aad",
+        "actor": "codex",
+        "executionId": "task36-traversal-ui-20261211",
+        "caseId": "trs",
+        "summary": "Current effective extents, Inspector edits, history and reload remain correct.",
+        "details": [
+          "resize-inspector and four computed cases pass; ui-mixed-presentation/",
+          "Both full landmark edit/Undo/Redo/reopen cases pass; ui-mixed-editing/"
+        ],
+        "at": "2026-12-11T11:04:51.009Z"
+      },
+      {
+        "nodeId": "storage",
+        "criterionId": "trs",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f9e851e2e4047772922d8d8d54c9fd0da9488e3c919e73503212edc8e317aee0",
+        "actor": "codex",
+        "executionId": "task36-trs-20261211",
+        "caseId": "trs-storage",
+        "summary": "Version-8 TRS documents preserve saved shape; explicit legacy migration handles rotation, translation, reflection, shear and bounded origins; reload and history pass.",
+        "at": "2026-12-10T16:11:03.757Z",
+        "details": [
+          "trs-unit-final.log: 11 migration and 19 geometry-table cases passed.",
+          "trs-final-app.log and trs-import-final.log: reflected-shear file loads, picks, resizes, undoes/redoes, saves and reopens; failed local writes retain the imported document.",
+          "Evidence: main repository tmp/bim-drag-session/. Focused TRS criteria only; broader acceptance, 211-member 60 FPS and raster quality are not closed."
+        ]
+      },
+      {
+        "nodeId": "demos",
+        "criterionId": "trs",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "90f9df6f4dd26b941109a64cf1493ee733cb1ca3e80423f488522e4e5b462a1d",
+        "actor": "codex",
+        "executionId": "task36-trs-20261211",
+        "caseId": "trs-demos",
+        "summary": "All 9125 Taipei and 6921 bridge members use identity extra transforms; pre-refactor authored-shape digests remain identical after TRS migration.",
+        "at": "2026-12-10T16:11:03.760Z",
+        "details": [
+          "trs-unit-final.log: transform audit passed for both full demos.",
+          "trs-final-app.log: both complete landmark instance selection/edit/Undo cases passed.",
+          "Evidence: main repository tmp/bim-drag-session/. Focused TRS criteria only; broader acceptance, 211-member 60 FPS and raster quality are not closed."
+        ]
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "computed-presentation",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "53cacd33df94387948d586d940f66392aa8f71f9dcdbb3109662606b35207677",
+        "actor": "codex",
+        "executionId": "spatial-owner-reconstruction-20261212",
+        "caseId": "computed-presentation",
+        "summary": "Computed-only frames preserve authored edits and history.",
+        "details": [
+          "Evidence under main-repository tmp/bim-drag-session/.",
+          "reconstruction-operations.log: four computed-presentation cases pass."
+        ],
+        "at": "2026-12-11T17:53:46.331Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "computed-presentation",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "e30262c0312b6fc681f322d4e714e56d70d211cfc294b3cf00fdee9229fb9362",
+        "actor": "codex",
+        "executionId": "spatial-owner-reconstruction-20261212",
+        "caseId": "computed-presentation",
+        "summary": "Computed-only values reach render, selection and narrow Inspector consumers.",
+        "details": [
+          "Evidence under main-repository tmp/bim-drag-session/.",
+          "reconstruction-operations.log: four computed-presentation cases pass."
+        ],
+        "at": "2026-12-11T17:53:46.334Z"
+      },
+      {
+        "nodeId": "storage",
+        "criterionId": "computed-presentation",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "a2d3b4bff428ce787c6321a0e2b51e057c2f10b896e23c49afaccc127bb2654b",
+        "actor": "codex",
+        "executionId": "spatial-owner-reconstruction-20261212",
+        "caseId": "computed-presentation",
+        "summary": "Authored data survives computed presentation, duplication, history and reopen.",
+        "details": [
+          "Evidence under main-repository tmp/bim-drag-session/.",
+          "reconstruction-operations.log: computed-presentation and resize-inspector cases pass."
+        ],
+        "at": "2026-12-11T17:53:46.338Z"
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "drag-work",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7655c140706e50250ce0b40af27da847404074bbe1260f5c64284fc0ec6a397f",
+        "actor": "codex",
+        "executionId": "bim-common-api-input-20261211",
+        "caseId": "drag-work",
+        "summary": "Actual App operation regressions preserve authored baseline admission, changed-only movement, final input, one release commit, cancellation, Undo/Redo and reopening.",
+        "details": [
+          "Evidence: tmp/bim-drag-session/input-precision-green.log, common-boundary-operations.log, common-boundary-final.log, input-precision-fps/"
+        ],
+        "at": "2026-12-11T15:13:58.327Z"
+      },
+      {
+        "nodeId": "renderer",
+        "criterionId": "multi-drag",
+        "kind": "automated",
+        "status": "failed",
+        "binding": "a2a27e1b2720859bf8ba02ff76151879bb1024a5a16627445f58886b8fea1ad6",
+        "actor": "codex",
+        "executionId": "task36-multi-selection-20261211",
+        "caseId": "multi-drag",
+        "summary": "App-only repair presents 120 frames in 2416.5 ms (49.66 FPS), above the 2000.2-ms limit; single-member control passes 60 FPS.",
+        "at": "2026-12-10T18:08:58.015Z",
+        "details": [
+          "Evidence: main tmp/bim-drag-session/perf-*.log and corresponding artifact directories.",
+          "Preset traversal changes await user direction; no Core/shared Render/2D changes."
+        ]
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "position-handoff",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "53cacd33df94387948d586d940f66392aa8f71f9dcdbb3109662606b35207677",
+        "actor": "codex",
+        "executionId": "acid-preserving-performance-20261212",
+        "caseId": "position-handoff",
+        "summary": "Corrected the invalid universal lookup-count oracle. The real 1/211/4512-member API retains position-only field/value identity without whole-property rereads or snapshot loads. Routing and binding admission remain intact.",
+        "details": [
+          "tmp/bim-drag-session/acid-handoff-corrected.log",
+          "tmp/bim-drag-session/acid-app-regressions.log"
+        ],
+        "at": "2026-12-11T19:26:05.742Z"
+      },
+      {
+        "nodeId": "renderer",
+        "criterionId": "area-drag",
+        "kind": "automated",
+        "status": "failed",
+        "binding": "e323bba5085cd9fc6cab7e620064ac1b91b755aa78dcb129ecd91a4000818f7f",
+        "actor": "codex",
+        "executionId": "acid-preserving-performance-20261212",
+        "caseId": "area-drag",
+        "summary": "The unchanged full App gate remains below 60 FPS: 4512 selected of 9125 members; 120 completed updates in 3733.1 ms, about 32 FPS at 2400x1594. All-member Undo/Redo/cancel pass; no geometry builds or document captures. Compositor measured 121 frames.",
+        "details": [
+          "tmp/bim-drag-session/acid-final-fps.log",
+          "tmp/bim-drag-session/acid-final-fps/multi-drag-performance-are-2f273--Hz-with-affected-only-work/drag.json",
+          "tmp/bim-drag-session/acid-final-fps/multi-drag-performance-are-2f273--Hz-with-affected-only-work/history.json"
+        ],
+        "at": "2026-12-11T19:26:05.757Z"
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "canonical-value-work",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "f90edfdad06f382227f9159146b9954105b1f37dc1b663d9ec982aa765b95676",
+        "actor": "codex",
+        "executionId": "task36-shared-values-20261211",
+        "caseId": "canonical-value-work",
+        "summary": "Canonical field, transaction and computed owners retain before/after values without save/load, copying or freezing; Undo, rollback and acceptance boundaries pass.",
+        "details": [
+          "detail-values-final2.log: 5 passed; detail-event-consumers.log: 37 passed; detail-history-consumers.log: 20 passed.",
+          "detail-final-factory-tests.log: 6 passed; detail-scene-green.log and detail-projection-consumer.log: 19 passed.",
+          "Evidence directory: tmp/bim-drag-session/. This criterion excludes unresolved spatial admission and the Core context snapshot."
+        ],
+        "at": "2026-12-11T05:06:23.545Z"
+      },
+      {
+        "nodeId": "renderer",
+        "criterionId": "spatial-detail-work",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "e323bba5085cd9fc6cab7e620064ac1b91b755aa78dcb129ecd91a4000818f7f",
+        "actor": "codex",
+        "executionId": "spatial-owner-reconstruction-20261212",
+        "caseId": "spatial-detail-work",
+        "summary": "Native position and appearance detail preserve unrelated geometry/material work and retained identities.",
+        "details": [
+          "Evidence under main-repository tmp/bim-drag-session/.",
+          "reconstruction-focused.log: spatial detail and appearance cases pass; reconstruction-operations.log: eighteen affected actual-App cases pass."
+        ],
+        "at": "2026-12-11T17:53:46.324Z"
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "input-session",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "53cacd33df94387948d586d940f66392aa8f71f9dcdbb3109662606b35207677",
+        "actor": "codex",
+        "executionId": "acid-preserving-performance-20261212",
+        "caseId": "input-session",
+        "summary": "Framework session and actual 4512-member atomic rejection/cancellation pass after delegating duplicate App coordinate validation to its registered schema.",
+        "details": [
+          "tmp/bim-drag-session/acid-admission-final.log",
+          "tmp/bim-drag-session/acid-move-owner-green.log"
+        ],
+        "at": "2026-12-11T19:26:05.749Z"
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "common-api-boundary",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "7655c140706e50250ce0b40af27da847404074bbe1260f5c64284fc0ec6a397f",
+        "actor": "codex",
+        "executionId": "bim-common-api-input-20261211",
+        "caseId": "common-api-boundary",
+        "summary": "Two permanent boundary regressions pass. UI and Feature runtime access uses common APIs; no second gesture closure or queue.",
+        "details": [
+          "Evidence: tmp/bim-drag-session/input-precision-green.log, common-boundary-operations.log, common-boundary-final.log, input-precision-fps/"
+        ],
+        "at": "2026-12-11T15:13:58.323Z"
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "property-intent",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "53cacd33df94387948d586d940f66392aa8f71f9dcdbb3109662606b35207677",
+        "actor": "codex",
+        "executionId": "properties-common-api-review-20261211",
+        "caseId": "property-intent",
+        "summary": "Nine scoped browser cases and three rotated-extent command cases pass. UI submits field intent; position resolves its source once and submits only position.",
+        "details": [
+          "tmp/bim-drag-session/property-intent-green.log; property-extent-green.log"
+        ],
+        "at": "2026-12-11T16:00:36.542Z"
+      },
+      {
+        "nodeId": "commands",
+        "criterionId": "property-source-read",
+        "kind": "automated",
+        "status": "failed",
+        "binding": "53cacd33df94387948d586d940f66392aa8f71f9dcdbb3109662606b35207677",
+        "actor": "codex",
+        "executionId": "properties-common-api-review-20261211",
+        "caseId": "property-source-read",
+        "summary": "The App retains source-read geometry branches, but unchanged public authored reads return cloned values through mutation drafts. Runtime repair awaits user authorization.",
+        "details": [
+          "tmp/bim-drag-session/property-source-red.log; authored-read-red.log"
+        ],
+        "at": "2026-12-11T16:00:36.546Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "ui-context-registration",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "5d11e5e9d1850907bff80e06142f85654ad889b475f5931d162592025eadb58f",
+        "actor": "codex",
+        "executionId": "ui-selected-input-lifetime-20261212",
+        "caseId": "ui-context-registration",
+        "summary": "Properties and scene-tree consume canonical UI Context; toolbar follows System Context, including external tool changes.",
+        "details": [
+          "Evidence under main-repository tmp/bim-drag-session/.",
+          "ui-registration-green/: 4 actual-App cases pass.",
+          "ui-structural-app-check.log: registered dependency and UI/common-API boundary cases pass."
+        ],
+        "at": "2026-12-11T17:59:34.892Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "ui-context-work",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "97905ed0ceeacb59c0af96dbea4154a04288208b104b8d1038500dbe7cf9c71c",
+        "actor": "codex",
+        "executionId": "acid-preserving-performance-20261212",
+        "caseId": "ui-context-work",
+        "summary": "Eight focused 3D Preset cases pass: retained canonical computed payloads, ordered reversals, public event normalization, correct owner filtering, no element-list reads on position-only changes, and positive metadata updates.",
+        "details": [
+          "tmp/bim-drag-session/acid-envelope-green.log"
+        ],
+        "at": "2026-12-11T19:26:05.753Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "spatial-installation",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ec2fb6557f5169e2f16e516c0a4f82be47a7fbc3a1ff48a8ba1b080016f34d6c",
+        "actor": "codex",
+        "executionId": "spatial-owner-reconstruction-20261212",
+        "caseId": "spatial-installation",
+        "summary": "3D installation projects each property once and preserves independent 2D installation behavior.",
+        "details": [
+          "Evidence under main-repository tmp/bim-drag-session/.",
+          "reconstruction-focused.log: seven real runtime/lifecycle cases pass."
+        ],
+        "at": "2026-12-11T17:53:46.312Z"
+      },
+      {
+        "nodeId": "projection",
+        "criterionId": "spatial-property-owners",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "ec2fb6557f5169e2f16e516c0a4f82be47a7fbc3a1ff48a8ba1b080016f34d6c",
+        "actor": "codex",
+        "executionId": "spatial-owner-reconstruction-20261212",
+        "caseId": "spatial-property-owners",
+        "summary": "Generic spatial meshes use six semantic owners and the standard Render path.",
+        "details": [
+          "Evidence under main-repository tmp/bim-drag-session/.",
+          "reconstruction-focused.log: registration/property owner cases pass; reconstruction-operations.log: generic and BIM public edits retain mesh identity and Undo/Redo."
+        ],
+        "at": "2026-12-11T17:53:46.316Z"
+      },
+      {
+        "nodeId": "renderer",
+        "criterionId": "spatial-query-index",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "e323bba5085cd9fc6cab7e620064ac1b91b755aa78dcb129ecd91a4000818f7f",
+        "actor": "codex",
+        "executionId": "spatial-owner-reconstruction-20261212",
+        "caseId": "spatial-query-index",
+        "summary": "Ray, screen and instance-detail work follows retained candidate lifetimes without unrelated scene enumeration.",
+        "details": [
+          "Evidence under main-repository tmp/bim-drag-session/.",
+          "reconstruction-focused.log: three candidate/index cases and twelve detail cases pass, including attachment, visibility and retirement."
+        ],
+        "at": "2026-12-11T17:53:46.320Z"
+      }
+    ],
+    "notes": [],
+    "progress": [],
+    "sources": [
+      {
+        "nodeId": "geometry",
+        "revision": "677180167ad1f40c9397f9bfda1ffb8be6b0151dff30df6da5a031f0cde6bbcf"
+      },
+      {
+        "nodeId": "renderer",
+        "revision": "61424400904ff72af3424e3e2888e592ee5f593cf78d76ee815fbbef4cd57f4f"
+      },
+      {
+        "nodeId": "commands",
+        "revision": "1851b1516c66515be4619e4a6fe8bc51c5887a2fce9e890e8f0cb06d017c88d1"
+      },
+      {
+        "nodeId": "projection",
+        "revision": "5b425a97d376516f3e06cff49b22b8c7530ed9c849024694c61f847a3cd86b44"
+      },
+      {
+        "nodeId": "storage",
+        "revision": "f5b662e0cfe6c311c6b9d094319dfef3597e1a68e366ace8eae3a534199e6da0"
+      },
+      {
+        "nodeId": "demos",
+        "revision": "1f07e439b4aa88ea4722cd214988762629d0b2399ad847a1d5f7faa77e0de4b2"
+      },
+      {
+        "nodeId": "visual",
+        "revision": "4e6b26a3bfc285022fc0e74e401f41b285413ae96ec7cccb7d226b8ea5d4ae1e"
+      },
+      {
+        "nodeId": "depth",
+        "revision": "e9e76135304ed0bc1cdbe63d069314c2c383fc01b0d00acca297f7460a805765"
+      }
+    ],
+    "warnings": []
+  }
+}

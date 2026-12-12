@@ -42,6 +42,14 @@ export const DEPLOYMENT_APPS = Object.freeze([
     origin: 'https://sim.asyra.dev',
     root: 'apps/asyra-sim',
     output: 'apps/asyra-sim/dist'
+  },
+  {
+    id: 'asyra-bim',
+    project: 'asyra-bim',
+    workflow: 'bim-cloudflare.yml',
+    origin: 'https://asyra-bim.pages.dev',
+    root: 'apps/asyra-bim',
+    output: 'apps/asyra-bim/dist'
   }
 ])
 

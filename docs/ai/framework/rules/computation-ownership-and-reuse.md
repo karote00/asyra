@@ -45,7 +45,7 @@ must be resolved before wiring consumers; adding a cache is not a substitute.
   repeating the same projection or preparation.
 - Separate invariant preparation, changing-input queries, and optional
   presentation/report work. For example, a changed pose requires a new spatial
-  query, but does not itself change immutable mesh topology. A display needing
+  query, but does not itself change mesh topology. A display needing
   admitted evidence must not construct a full report merely to discard its
   other outputs.
 - Inspect the full work of a reused helper before adopting it on a recurring
@@ -75,9 +75,10 @@ sequence, but must not leak into a successor document, session, or configuration
   live. Include relevant source revisions, methods, settings, units, tolerances,
   and sampled inputs. A partial result is not a complete result, and evidence
   for one pose or interval does not prove another.
-- Immutable identity can establish validity only when all relevant content is
-  immutable. Mutable inputs require an authoritative change contract covering
-  every relevant write. Otherwise, use the correct recomputation path.
+- Reuse follows the authoritative change contract covering every relevant write.
+  Unchanged owner values may retain identity; identity alone does not establish
+  that no dependency changed. Do not copy or freeze inputs to manufacture cache
+  validity. Invalidate the dependent result from the owner's changes.
 - Reuse preparation separately from dynamic query results. Reset per-invocation
   cancellation, deadline, work-budget, and error state as required by the owner;
   retained data must not bypass current checks or change numerical guarantees.
@@ -87,8 +88,16 @@ sequence, but must not leak into a successor document, session, or configuration
 - Preserve validation at real trust boundaries, such as imports, plugins, or
   Worker messages. Revalidating untrusted data at a receiving boundary is not
   automatically redundant. Within the same admitted lifetime, consumers may use
-  the owner's validated immutable artifact without repeating admission solely
+  the owner's validated result without repeating admission solely
   for convenience. Do not replace validators with unchecked casts.
+
+An ownership contract is not a requirement to copy, freeze or snapshot data.
+For the Framework change path, use the owner's detail changes and their valid
+lifetime. Apps submit intent and consume the supported projections; they do not
+add defensive payload processing or independent history around those handoffs.
+Prove field/value identity and work counts, including the public caller path,
+instead of treating a frozen object or equivalent final output as evidence of
+correct integration.
 - If recomputation is intentionally safer or cheaper than retention, document
   the concrete constraint in the existing task/spec and test its work boundary.
   Never satisfy a reuse count by serving stale, lower-fidelity, incomplete, or

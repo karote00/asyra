@@ -53,7 +53,7 @@ async function appServer(id, headers = {}) {
   return serveArtifact(directory, headers)
 }
 
-async function browserPage(t, url, closeServer) {
+async function browserPage(t, url, closeServer, { webgpu = false } = {}) {
   let browser
   let page
 
@@ -72,15 +72,32 @@ async function browserPage(t, url, closeServer) {
       await closeServer()
     }
   })
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+
+  if (webgpu && process.platform === 'linux') {
+    args.push(
+      '--enable-unsafe-webgpu',
+      '--enable-features=Vulkan',
+      '--use-vulkan=swiftshader',
+      '--disable-vulkan-surface'
+    )
+  }
+
   browser = await chromium.launch({
     channel: 'chrome',
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+    args: webgpu && process.platform !== 'linux' ? [] : args
   })
   page = await browser.newPage({
     viewport: { width: 1440, height: 1000 },
     deviceScaleFactor:
       process.env.APP_ARTIFACT_ROOT || process.env.APP_PUBLIC_TEST ? 0.5 : 1
   })
+  if (webgpu) {
+    // The production job bounds this functional check, including software GPU startup.
+    page.setDefaultTimeout(0)
+    page.setDefaultNavigationTimeout(0)
+  }
+
   const errors = []
   const sourceRequests = []
   const sockets = []
@@ -101,7 +118,7 @@ async function browserPage(t, url, closeServer) {
       'Static experience must not connect to a collaboration service'
     )
   })
-  await page.goto(url)
+  await page.goto(url, webgpu ? { waitUntil: 'commit' } : {})
 
   return page
 }
@@ -432,3 +449,59 @@ test(
     assert.equal((await fetch(`${url}/missing-release-route`)).status, 404)
   }
 )
+
+test('BIM production artifact loads editable landmarks and retains its document', async (t) => {
+  const headers = parseGlobalHeaders(
+    await readFile(path.join(root, 'apps/asyra-bim/public/_headers'), 'utf8')
+  )
+  const server = await appServer('asyra-bim', headers)
+  const page = await browserPage(t, server.url, server.close, {
+    webgpu: true
+  })
+
+  // Use the artifact job's outer deadline. Model replacement mounts a new
+  // application, so wait for the selected document and its actual tree.
+  const check = expect.configure({ timeout: 0 })
+  const startup = page
+    .locator('#status')
+    .or(page.getByText(/^Unable to start model:/))
+
+  async function waitForStudio() {
+    await check(startup).toHaveText(/^(Ready|Unable to start model:)/)
+    assert.match(await startup.textContent(), /^Ready/)
+  }
+
+  async function reopen(model, expectedCount) {
+    await check(page.locator('#saved')).toHaveText('Saved')
+    await page.reload({ waitUntil: 'commit' })
+    await waitForStudio()
+    await check(page.locator('#members')).toContainText(model)
+    await check(page.locator('#count')).toHaveText(expectedCount)
+    t.diagnostic(`Reopened ${model} - ${expectedCount} members`)
+  }
+
+  await waitForStudio()
+  await page.locator('#taipei').click()
+  await check(page.locator('#members')).toContainText('Taipei')
+  await check(page.locator('#count')).toHaveText('9125')
+  await reopen('Taipei', '9125')
+  await page.locator('#bridge').click()
+  await check(page.locator('#members')).toContainText('Danjiang')
+  await check(page.locator('#count')).toHaveText('6921')
+  const bridgeCount = await page.locator('#count').textContent()
+
+  await page.locator('#undo').click()
+  await check(page.locator('#count')).toHaveText(bridgeCount)
+  await page.locator('#component-column').click()
+  await page
+    .getByRole('button', { name: 'Create component', exact: true })
+    .click()
+  const editedCount = String(Number(bridgeCount) + 1)
+
+  await check(page.locator('#count')).toHaveText(editedCount)
+  await page.locator('#undo').click()
+  await check(page.locator('#count')).toHaveText(bridgeCount)
+  await page.locator('#redo').click()
+  await check(page.locator('#count')).toHaveText(editedCount)
+  await reopen('Danjiang', editedCount)
+})

@@ -96,7 +96,7 @@ describe('RenderSceneTree computed data mirror', () => {
     await Promise.resolve()
   }
 
-  it('projects exact property binding deltas without rereading canonical data or mutating published snapshots', async () => {
+  it('projects exact property binding deltas without rereading canonical data or mutating supplied property values', async () => {
     const { RenderSceneTree } = await import('../stores/scene-tree.js')
     const store = new RenderSceneTree()
     const element = createElement(
@@ -111,6 +111,7 @@ describe('RenderSceneTree computed data mirror', () => {
 
     sceneTreeMock.getElementById.mockReturnValue(element)
     const before = seedStore(store, 'vector-1')
+    const originalProps = before?.props
 
     element.save.mockClear()
     element.getAllComputedData.mockClear()
@@ -124,9 +125,7 @@ describe('RenderSceneTree computed data mirror', () => {
     expect(renderMock.updateElement.mock.calls.at(-1)?.[4]).toMatchObject({
       props: { fills: 'local', strokes: 'stroke' }
     })
-    expect(before).toMatchObject({
-      props: { fills: 'shared', strokes: 'stroke' }
-    })
+    expect(originalProps).toEqual({ fills: 'shared', strokes: 'stroke' })
     expect(
       store.updateElementPropertyBindings('vector-1', [
         { key: 'fills', before: 'local', after: 'shared' }
@@ -2188,7 +2187,7 @@ describe('RenderSceneTree computed data mirror', () => {
     expect(renderMock.updateElement).not.toHaveBeenCalled()
   })
 
-  it('should run: install a new snapshot without mutating the previously published value', async () => {
+  it('retains Render storage while replacing only the changed field value', async () => {
     const { RenderSceneTree } = await import('../stores/scene-tree.js')
     const store = new RenderSceneTree()
     const element = createElement(
@@ -2199,6 +2198,7 @@ describe('RenderSceneTree computed data mirror', () => {
 
     sceneTreeMock.getElementById.mockReturnValue(element)
     const publishedSnapshot = seedStore(store, 'vector-1')
+    const previousPoints = publishedSnapshot?.points
 
     const outcome = store.updateElement(
       'vector-1',
@@ -2214,10 +2214,8 @@ describe('RenderSceneTree computed data mirror', () => {
     const nextSnapshot = renderMock.updateElement.mock.calls[0]?.[4]
 
     expect(outcome).toEqual({ status: 'applied', elementId: 'vector-1' })
-    expect(nextSnapshot).not.toBe(publishedSnapshot)
-    expect(publishedSnapshot).toEqual(
-      expect.objectContaining({ points: { p1: { x: 0, y: 0 } } })
-    )
+    expect(nextSnapshot).toBe(publishedSnapshot)
+    expect(previousPoints).toEqual({ p1: { x: 0, y: 0 } })
     expect(nextSnapshot).toEqual(
       expect.objectContaining({ points: { p1: { x: 10, y: 12 } } })
     )

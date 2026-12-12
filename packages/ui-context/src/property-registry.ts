@@ -30,6 +30,8 @@ export interface TriggerConfig {
   action?: string
   /** Specific key within the action (for element properties) */
   key?: string
+  /** Alternative dependencies for a field derived from more than one computed value. */
+  keys?: readonly string[]
   /** Whether selection changes should trigger recompute */
   onSelectionChange?: boolean
 }
@@ -137,6 +139,14 @@ export class PropertyRegistry {
       }
 
       if (trigger.key && 'key' in change && change.key !== trigger.key) {
+        return false
+      }
+
+      if (
+        trigger.keys &&
+        'key' in change &&
+        !trigger.keys.includes(change.key)
+      ) {
         return false
       }
 

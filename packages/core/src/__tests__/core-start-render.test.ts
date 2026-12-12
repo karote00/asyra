@@ -243,7 +243,7 @@ describe('Core render startup', () => {
     await core.start(container, options)
 
     expect(init).toHaveBeenCalledOnce()
-    expect(init).toHaveBeenCalledWith(320, 240, 0x112233, container)
+    expect(init).toHaveBeenCalledWith(320, 240, 0x112233, container, undefined)
     expect(start).toHaveBeenCalledOnce()
     expect(container.firstElementChild).toBe(canvas)
     expect(core.setupInputSystem).toHaveBeenCalledWith(canvas)

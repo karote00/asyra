@@ -125,17 +125,23 @@ describe('Props Manager full runtime reset', () => {
     const manager = new PropsManager(),
       component = create(manager, 'active')
     let rejection: unknown
-    const load = component.load.bind(component)
+    let x = component.data.x
 
-    component.load = (data) => {
-      try {
-        manager.resetRuntime()
-      } catch (error) {
-        rejection = error
+    Object.defineProperty(component.data, 'x', {
+      configurable: true,
+
+      get: () => x,
+
+      set: (value: number) => {
+        try {
+          manager.resetRuntime()
+        } catch (error) {
+          rejection = error
+        }
+
+        x = value
       }
-
-      load(data)
-    }
+    })
 
     const prepared = manager.preparePropertyMutationBatch({
       operations: [{ kind: 'values', propertyId: 'active', values: { x: 12 } }]
@@ -149,7 +155,6 @@ describe('Props Manager full runtime reset', () => {
     )
     expect(component.get('x')).toBe(12)
     expect(manager.getPropertyById('active')).toBe(component)
-    component.load = load
     manager.resetRuntime()
   })
 
