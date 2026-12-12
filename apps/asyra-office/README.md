@@ -2,8 +2,10 @@
 
 A procedural office and neighborhood preview following the approved Office image
 and the [product plan](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md).
-The complete product plan remains open. No Blender or new dependency is used by
-this implementation.
+The furnished preview combines procedural assets and Blender-authored lounge
+seating. The [next priority](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md#current-priority---direct-human-intervention)
+is direct supervision of real agent work. New furniture is paused. The current
+preview uses synthetic activity and cannot control external jobs.
 
 ## Reference-first development
 
@@ -30,14 +32,14 @@ The default route assembles the accepted single-floor structure and current
 procedural room furnishings, pantry, planted sidewalks, street, outdoor seating,
 canal and neighboring facades. The owner requested a partial merge checkpoint
 for the shell, upper-left discussion room, lower-left work room and pantry;
-see the [current progress](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md#merge-checkpoint---2026-10-29)
+see the [October checkpoint](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md#merge-checkpoint---2026-10-29)
 and [construction specifications](../../docs/ai/apps/asyra-office/implementation.md).
 The expanded four rooms each gain 0.50 m depth. The temporary rear streetscape
 is shifted 2.00 m. Current indoor content includes tables, shelves, posters,
 calendar, plants, pantry appliances/containers and separate drink/sugar parts.
-The two wraparound tea chairs, lounge armchair and rejected dark desk-chair
-stand-in remain absent pending reviewed assets; the standalone catalog green
-chair is not substituted. People and animals remain deferred. The explicit
+The lounge includes the sofa, pillows, orange armchair, table, rug, lamp and
+six hanging frames. The separate white chair study remains a review asset.
+The two discussion chairs, work chair, indoor people and animals remain deferred. The explicit
 structure composition retains the unfurnished checkpoint. These are real meshes
 through Core and the official Preset 3D profile, not projected reference artwork.
 

@@ -1,13 +1,102 @@
 # Asyra Office - Product and Experience Plan
 
-Status: product plan approved; implementation authorized on 2026-10-25.
-The owner clarified on 2026-10-25 that implementation must deliver the complete
-approved reference composition and UI together. This supersedes the one-wall
-stop and sequential subgroup checkpoints for this visual implementation. Numeric
-asset specifications are construction inputs subordinate to the approved visual
-reference and later explicit owner corrections. No new dependencies are authorized.
+Status: active product replan, 2026-12-12. The owner has prioritized direct
+human supervision of real agent work and paused furniture additions. This
+revision supersedes the model-first sequence and dated implementation orders
+below. Current delivery is the furnished preview. Live operations are planned.
 Product slug: `asyra-office`; display name: `Asyra Office`.
 
+## Current priority - direct human intervention
+
+A person responsible for several concurrent jobs needs to see which decision
+matters, inspect its evidence, act on the exact job and verify the effect
+without asking a lead agent to relay instructions. The first audience is one
+operator managing their own projects. Start locally with one verified connection.
+Keep monitoring and routine controls usable without another model invocation.
+
+PR #361 consolidated the building, discussion room, work room and pantry.
+PR #404 added the lounge, including the production seating. The smooth white
+chair study remains separate from the live model. Retain the furnished scene
+and its camera controls. Pause new furniture, model refinement, exterior
+expansion and character production. Preserve the visual acceptance work for a
+later owner decision. Scene completion and an available desk are no longer
+prerequisites for connecting or controlling work.
+
+Start with the [delivery sequence](#delivery-sequence-and-acceptance).
+The first decision is whether one real connection supports verified control.
+
+### First operator journey
+
+1. Open Office with no connection. Show an empty live view and a separate,
+   clearly labeled preview. Connect one source and show scope, freshness,
+   granted actions and missing data. A read-only connection is useful for
+   inspection. The first release requires a proven direct action.
+2. Open **Needs attention** from the top bar or the Tasks filter. Show one
+   issue per cause with project, affected work, last verified progress,
+   current exposure where known and the decision needed. Put requests for
+   human input and ongoing waste first. Group related retries and dependent
+   alerts. Retain access to the underlying attempts and explain the ordering.
+3. Select **Review** beside an issue. The right drawer shows the evidence,
+   dependencies, affected outputs and available actions. Preserve task-row
+   camera follow as a separate gesture. Keyboard and narrow-screen users can
+   reach the same controls even when no actor is visible or 3D is unavailable.
+4. For example, three attempts failed at the same build step. Compare their
+   errors and last useful output. Select the current retry, preview what will
+   continue, then confirm a supported pause or cancellation. Keep unrelated
+   work running. A parent may still create more attempts. Show that risk and
+   offer a separate retry-policy action only when the source supports it.
+5. Show the request and its outcome in the drawer and Logs. Verify the
+   affected run and outstanding retries after reconnect. A new failure can
+   reopen the issue. Snoozing, dismissing or correcting a false positive
+   affects only Office alerts. Returning to the queue preserves context.
+
+### When the operator takes over
+
+A worker stuck on a decision needs a direct answer. Show the exact pending
+question, its origin, options and scope. Send the answer to that request once.
+If the worker has moved on, require a fresh decision. A lead agent may receive
+a status update, but its cooperation must never be required to submit the answer.
+
+A loop spanning multiple attempts needs control at the scheduler. Where
+supported, offer **Hold retries** for that work item. Show the current attempt
+and future dispatches separately. Verify the hold with the scheduler before
+claiming that automatic retries have stopped. Keep the last checkpoint and
+allow the operator to give revised instructions, inspect the proposed restart
+and explicitly release the hold. If another actor can override it, monitor and
+report any override. Where a source supports only stopping one run, state that
+limit before confirmation. Never simulate a hold by repeatedly killing new runs.
+
+### Seven decisions the product must support
+
+The examples below are proposed review triggers. Make thresholds explicit
+and adjustable by project. A detection alone never authorizes a remote change.
+
+| Operator question | Evidence to show | Decision and observable result |
+| --- | --- | --- |
+| Who keeps repeating a mistake? | Group distinct failed attempts by work item, step and stable error signature. Show the relevant changes, count and last success. Three matching successive failures is a starting rule. | Pause a supported retry, send a correction to the selected worker or cancel the selected run. Show which attempt stopped or received the instruction and whether another retry started. |
+| Who is consuming the allowance? | Rank reported usage in the same account, window and unit. Separate billed cost, estimates, tokens and remaining quota. Show unattributed usage and parent/child inclusion. | Inspect the largest contributor and stop selected work where supported. Set a local warning or a provider-enforced limit with distinct labels and verify any effective limit. |
+| Which work overlaps? | Compare deliverables, assigned scope, changed resources and overlapping time. Show evidence for both assignments and flag intentional independent reviews. | Mark intentional overlap or retain one owner and intervene on the redundant attempt. Verify the survivor, dependency state and retained outputs. |
+| What has made no progress for three hours? | Show elapsed time, last substantive checkpoint, last heartbeat, expected waits and blockers. Distinguish stale telemetry, long healthy work and waiting for a person. | Answer the pending question directly, inspect a prerequisite or pause the run. Clear the blockage only with evidence of progress or termination. |
+| What could use a cheaper model? | Compare eligible models for the same task class using required tools, privacy, prior acceptance, retry cost and current rates. Explain missing comparisons. | Choose a supported model for the next attempt. Confirm the assigned model and compare actual spend and quality afterward. |
+| What useful work finished today? | List unique accepted deliverables with links, acceptance authority, project, local day and attribution. Separate reported completion, rejected work and reopened items. | Review, accept or return a deliverable. Count a shared result once and preserve the correction history. |
+| What might unfinished work still cost? | Show remaining units, comparable accepted work, rate version, observed retry variation and a range with assumptions. Separate spent, additional estimate and projected total. | Compare continuing, narrowing scope or stopping. Show the revised estimate and subsequent actuals. Insufficient evidence yields an unknown estimate. |
+
+### Scale and product validation
+
+Keep persistent members, temporary subagents, concurrent runs and queued work
+separate. Start with a searchable list of people and work. Group by project,
+team and dependency as volume grows. A room can represent a team, a floor a
+department and a building a portfolio. Preserve the same work identity and
+selection at every zoom. A group action must enumerate a fixed target set,
+preview exclusions and report partial outcomes per target. Start with single
+targets only. Physical expansion can wait.
+
+Test the hypothesis that the operator needs fewer interruptions and less time
+to regain control. Compare the same incidents with the existing lead-agent
+relay workflow. Record time to identify and verify resolution, manual relays,
+wrong targets, false alarms, extra model calls and measured spend after detection.
+Include failed and unknown outcomes. Validate repeated use and willingness to
+pay before committing to a subscription or enterprise scope.
 
 ## Merge checkpoint - 2026-10-29
 
@@ -29,7 +118,7 @@ not certify every reference object, all future behavior or photographic identity
 | Performance and full asset LoD | Remain open | Existing focused reuse/budget tests are evidence for their contracts only; large-viewport navigation, device budgets and whole-catalog LoD still require validation. |
 | Historical references | Deferred required review | Revisit the historical reference folders after all parts have been confirmed; do not delete or treat historical drawings as current instructions. |
 
-Current documentation entrypoints are the app README, technical proposal and
+Documentation entrypoints for the October checkpoint are the app README, technical proposal and
 asset catalog. The catalog's original drawing totals are a dated design inventory,
 not the current runtime asset count. Owner corrections and later active recipe
 sections supersede earlier dated reconstructions; retained source images are
@@ -95,8 +184,8 @@ commit, push, or implementation.
 
 ## Product direction
 
-Build a warm, tactile, Q-style miniature neighborhood where a human can observe
-and organize a team of agents. The central cutaway office, furnished rooms,
+Use a warm, tactile, Q-style miniature neighborhood to help a human supervise
+real work and intervene directly. The central cutaway office, furnished rooms,
 street, trees, outdoor seating, canal edge, and dark navy application frame form
 one complete visual target. Agent work, ordinary life, customization, and growth
 share this world. Agents do not have to stand in rows or remain at their desks.
@@ -116,9 +205,8 @@ compare each affected item at the source angle and close range, including
 silhouette, component details, appearance, proportions, relative position and
 contacts. A concrete remaining difference means the item is unfinished.
 
-Functionality can arrive in stages. The complete visual direction and UI are
-reviewed together before functional delivery; later stages activate behavior
-without repeatedly redesigning the product. Review builds may label fixture
+Review each operation with its UI and evidence before delivery. The full
+visual target remains a separate acceptance milestone. Review builds may label fixture
 content clearly. Reference-scene preview characters are synthetic and must not
 create real memberships, rewards or achievements. The live office may start with
 no connected agents while retaining its furnished setting. A control is not
@@ -368,7 +456,7 @@ and office growth use the same design system and are included in the UI review.
 | Left - Agents     | Second navigation tab. Stable identity, status and current activity; clicking follows the selected agent from behind, at its current location.                                                                                       |
 | Right - Logs      | Exactly one of two work-context tabs. Timestamp, agent and concise action; virtualized chronological display with follow-live control. Ambient actions and external work remain distinguishable.                                     |
 | Right - Tasks     | Second work-context tab. Filters include not started, in progress, completed and blocked; failed/cancelled remain distinguishable when provided. A task click only focuses its assigned agent from behind; it opens no task details. |
-| Agent workstation | Each agent owns a desk/work anchor and the approved Apple-style laptop. The screen shows the user's current-work context available through that agent's authorized activity feed, not invented desktop capture or private reasoning. |
+| Agent workstation | Each seated member has a work anchor and the approved Apple-style laptop. The screen shows the user's current-work context available through that agent's authorized activity feed, not invented desktop capture or private reasoning. |
 | Wardrobe          | Preview clothing, hair, accessories and skin/hair colors on one character. Confirm applies the outfit; cancel preserves the previous outfit.                                                                                         |
 | Decoration        | Select, place, move, rotate, resize and replace surfaces. Preview valid/invalid placement; apply or cancel, with Undo/Redo.                                                                                                          |
 | Office growth     | Show rooms/floors, office funds, proposals and their costs. Expansion/repair uses the same placement and validation route.                                                                                                           |
@@ -409,9 +497,8 @@ visual scope; retain per-asset geometry tests and report fidelity gaps honestly.
 Before scaling production, prove a representative asset can pass through the
 intended runtime renderer with matching dimensions, default appearance and LoD.
 Repeat that proof when a new capability class first appears, such as textured
-furniture or a skinned, clothed character. A minimal asset review harness may be
-built in the separately authorized asset stage; it is not permission to develop
-Office product features before models are accepted. Track geometry approval and
+furniture or a skinned, clothed character. Asset harnesses apply to resumed
+model work independently of live operations. Track geometry approval and
 runtime-import acceptance separately when a capability remains unresolved.
 
 - Use programmatic geometry for specified primitives, profiles and regular
@@ -467,10 +554,10 @@ provider agents. Do not promise arbitrary third-party clothing compatibility.
 
 ### Known visual completion work
 
-The catalog already identifies these six scene-specific gaps: black-and-white
+The original catalog identified six scene-specific gaps: black-and-white
 sleeping cat variant, canal duck, lounge photos/cards, office facade emblem and
-lettering, canal water, and the BOOKS shop sign. Plan their reference/specification
-completion before claiming full-reference coverage; create none in this task.
+lettering, canal water, and the BOOKS shop sign. PR #404 supplied the lounge frames and reconstructed photos. Reconcile the
+remaining references with the current scene when visual work resumes.
 
 The park bench is a procedural production case with rejected V4 geometry; use
 its original v1 appearance and resolve its construction before acceptance. The
@@ -499,8 +586,9 @@ Joining/dismissing an office member changes office membership and its world
 representation; it does not cancel an external job, delete a provider account
 or terminate its process. Disconnection is not dismissal. Preserve the stable
 agent identity and earned history on removal/rejoin so personal firsts do not
-reset. Each active member has a distinct claimed workstation; assignment and
-seat occupancy are explicit, not inferred from who is closest to a desk.
+reset. Only seated members claim workstations. Imported runs and temporary
+workers can be managed independently of seats. Assignment and seat occupancy
+are explicit and independent.
 
 An idle agent may rest, visit the washroom, nap, socialize, buy a virtual coffee
 or sit in the park. Personality/mood can influence destination choice within
@@ -647,27 +735,22 @@ one machine's elapsed-time number.
 
 ## Delivery sequence and acceptance
 
-These stages describe future work only. Approval of this plan is not permission
-to implement. A later execution instruction authorizes its stated scope; honor
-that authorization without repeatedly requesting permission for already covered
-steps. Preserve the explicit small-subgroup visual review checkpoints.
+The following order replaces the previous asset-first stages. Each row is a
+separate decision to proceed. The first usable release ends at stage 1.
 
-Full-product design and dependency review precede production. Gate each actual
-implementation slice on its exact Inspector owners and capabilities; do not
-require live-provider credentials or a completed economy before reviewing a wall.
+| Stage | Work | Exit evidence |
+| --- | --- | --- |
+| 0 - Prove direct control | Evaluate one authorized source using a disposable job. Verify identity, retained progress, failure details, supported stop semantics, permissions and readback. Review the [technical handoffs](../implementation.md#direct-intervention-proposal) and admit the selected Inspector flow and cases before production. | Observe a real transition on the selected attempt and a refusal with zero effect. Record unsupported capabilities. A log reader alone cannot pass. |
+| 1 - Interrupt a problem | Connect one real source, show the attention queue for repeated failure and stalled work, expose available usage, review evidence, stop one selected attempt directly and reconcile after reload. | Reproduce the [operator journey](#first-operator-journey) with two concurrent jobs. Verify the correct target, no duplicate send, no relay, no action on its sibling, honest unknown outcomes and durable history. |
+| 2 - Manage daily work | Add usage attribution, overlap review, accepted-output summaries, direct answers, verified scheduler holds and scope corrections where supported. | Demonstrate the first four and sixth [decisions](#seven-decisions-the-product-must-support), including a stale answer, a changed retry policy, deliberate overlap, missing quota and shared outputs. |
+| 3 - Compare sources and cost | Add a second independently verified adapter, cost ranges, eligible model choices and explicit budget policies. | Exercise all seven decisions across mixed capabilities, reconcile totals and compare forecasts with actuals. Verify a read-only source cannot receive commands. |
+| 4 - Supervise at scale | Add dependency views, team summaries, scoped bulk actions and spatial drill-down. | Exercise 10, 100 and 1,000 simulated workers separately from real concurrency. Find one blocked task, act safely during churn and verify partial failures, backpressure, navigation and resource use. |
+| 5 - Expand the world when resumed | Revisit remaining models, people, pets, ambient life, exterior, editable layouts, wardrobe, rewards and growth after an explicit priority review. | Apply the retained visual, persistence, economy and accessibility criteria to each resumed slice. |
 
-| Stage                                       | Deliverable and boundary                                                                                                                                                                                                                          | Acceptance before advancing                                                                                                                                                                     |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0 - Product and feasibility review          | Approve this whole-product direction, complete UI layout, known asset gaps and technical owner proposal. Update/admit the replacement Inspector flow before production work.                                                                      | Identify whole-flow gaps and resolve the exact first-slice prerequisites; admit each production slice before execution. No retired implementation or synthetic evidence counts as delivery.     |
-| 1 - Small asset subgroups                   | Architecture, street, people, decoration subgroups, plants/small objects, then the deferred animal subgroup. Verify geometry, replaceable regions, LoDs and runtime import through an authorized minimal asset harness.                           | Each subgroup passes dimensions, matched multiviews, close-ups and its supported runtime path; user accepts model quality. New asset capability classes require import proof before repetition. |
-| 2 - Complete visual assembly                | Assemble the full central office and surrounding street/park/canal/storefront framing, agents/pets and complete responsive UI. A minimal viewer/App shell is allowed only after separate implementation approval.                                 | Same-state actual renderer views match approved composition; no missing visible component hidden by framing. Missing behavior is labeled; this is visual acceptance, not live integration.      |
-| 3 - Work and life                           | Wire membership, Places/Agents/Logs/Tasks, rear-follow camera, work anchors, retained event admission, one verified live connector and bounded ambient movement. Grant onboarding/first-hire immediately and retain eligible life milestones.     | Fast retargeting, valid navigation, honest source evidence, reconnect/replay and load tests pass; previously accepted visuals remain intact.                                                    |
-| 4 - Customization and growth                | Activate whole-unit sizing/appearance, wardrobe, placement, partitions, rooms/floors and persistent layouts.                                                                                                                                      | Fit/clearance, stale proposals, atomic rejection, Undo/Redo, save/load and storage failure pass.                                                                                                |
-| 5 - Rewards and automation                  | Office/per-agent funds, complete achievement rules/collection, policy-controlled agent decorating and expansion/repair. Existing grants keep their original identity and time; a cafe visit becomes a purchase only when spending is implemented. | No duplicate grants, no failure farming, correct individual/aggregate attribution and atomic spend/apply/compensation.                                                                          |
-| 6 - Provider breadth and release validation | Add separately verified provider adapters, complete target-device profiling, accessibility and combined-load evidence.                                                                                                                            | Full product cases and visual regressions pass on exact release source; no unsupported provider telemetry claims.                                                                               |
-
-LoD, lifecycle cleanup, work-count checks and appearance overrides are required
-within each relevant stage; stage 6 does not postpone those responsibilities.
+Use focused accessibility, lifecycle, responsiveness and resource checks at
+each stage. Separately validate combined load and device budgets before
+advertising capacity. The original visual and gameplay requirements
+remain acceptance criteria for those features when scheduled.
 
 ## Visual review and definition of done
 
@@ -719,8 +802,8 @@ Each implementation slice adds permanent formal cases for its actual behavior.
 ## Review decisions and unresolved proof
 
 Confirmed: the approved full image is the visual target; existing specifications
-remain; all sizes and appearances follow shared replacement rules; models come
-before product features; the source reset is intentional; no OpenUSD migration.
+remain; all sizes and appearances follow shared replacement rules; direct intervention
+now precedes further modeling; the source reset is intentional; no OpenUSD migration.
 
 Recommended product defaults for review: local single-user first release,
 proposal-only main-agent building authority, virtual-only spending, and the
