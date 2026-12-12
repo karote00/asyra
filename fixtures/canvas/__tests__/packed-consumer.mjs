@@ -206,7 +206,8 @@ export async function withConsumer(
   await writeFile(
     path.join(cwd, 'consumer.ts'),
     [
-      "import { createCanvas } from '@asyra/sdk-components'",
+      "import { createCanvas, type customize } from '@asyra/sdk-components'",
+      'export type Customize = typeof customize',
       "export const surface = createCanvas(document.createElement('canvas'))",
       ...(packages.includes('sdk/simulation')
         ? [
@@ -247,7 +248,8 @@ export async function withConsumer(
       await writeFile(
         path.join(cwd, file),
         (jsxGuide ? '' : 'declare const container: HTMLDivElement\n') +
-          example[1]
+          example[1] +
+          `\nexport type Customize = typeof import('@asyra/${name}').customize\n`
       )
       designTypeTests.push(file)
     }

@@ -188,7 +188,7 @@ const canvasComponentOwners = new Set([
 ])
 
 const designComponentOwners = new Set([
-  'sdk/design/src/react.ts',
+  'sdk/design/src/react/board.ts',
   'fixtures/canvas/examples/DesignBoard.tsx'
 ])
 
@@ -435,7 +435,7 @@ test('the public Design component identity stays with its exports and consumer',
   const accepted = (file) =>
     isAllowedPublicIdentity(identity, identity, path.join(repositoryRoot, file))
 
-  assert.equal(accepted('sdk/design/src/react.ts'), true)
+  assert.equal(accepted('sdk/design/src/react/board.ts'), true)
   assert.equal(accepted('sdk/design/src/element.ts'), false)
   assert.equal(accepted('packages/core/src/core.ts'), false)
 })

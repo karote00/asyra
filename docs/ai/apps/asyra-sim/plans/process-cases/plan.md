@@ -50,7 +50,7 @@ follow the [task-context workflow](../../../../workflows/task-context.md).
   a separate numerical length scale and its validated local-to-scene transform.
 - Framework owns intent, transactions, canonical state, subscriptions and render
   mechanics. Sim owns process physics, units, model versions and failure semantics.
-- Sim uses the [Simulation SDK clock](../../../../../../sdk/simulation/src/playback-clock.ts)
+- Sim uses the [Simulation SDK clock](../../../../../../sdk/simulation/src/runtime/playback-clock.ts)
   in its viewport controls. Use it to select retained time slices in both
   workbenches. The Worker owns the physical time grid and frozen input schedule.
 - The project encoder measures UTF-8 JSON after serializing the full envelope.

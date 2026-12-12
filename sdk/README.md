@@ -11,6 +11,29 @@ Choose an SDK based on what your application needs to do.
 | Play a simulation and display a sample at each time step | [Simulation SDK](simulation/README.md). Attach playback tools to a Canvas binding. Your application supplies the model and renders each sample. |
 | Build my own tools on a canvas my application already owns | [SDK Components](sdk-components/README.md). Bind the existing HTML canvas with `createCanvas`, mount a tool session and release it when the view closes. Binding preserves existing pixels and registers no drawing tools. |
 
+## Find the implementation
+
+Each package keeps its public entry files at the top of `src/`. Start at
+[Design](design/src/index.ts), [Whiteboard](whiteboard/src/index.ts),
+[SDK Components](sdk-components/src/index.ts) or [Simulation](simulation/src/index.ts).
+Follow the export for the operation you want to change. Applications import
+only the public paths listed in the package's `exports` map.
+
+| Responsibility | Source examples |
+| --- | --- |
+| TypeScript contracts | [Design editor](design/src/types/editor.ts), [UI contracts](design/src/types/ui.ts), [Whiteboard options](whiteboard/src/types/board.ts), [frame scheduler](simulation/src/types/frame-scheduler.ts) |
+| Supported values and identifiers | [Design features](design/src/constants/features.ts), [Whiteboard slots](whiteboard/src/constants/slots.ts) |
+| Extension and field definitions | [Design fields](design/src/definitions/node-field.ts), [Whiteboard definitions](whiteboard/src/definitions/extensions.ts) |
+| Mount, session and playback behavior | [Design workspace](design/src/runtime/workspace.ts), [Whiteboard editor](whiteboard/src/runtime/editor.ts), [playback clock](simulation/src/runtime/playback-clock.ts) |
+| Native UI and React bindings | [Design inspector](design/src/ui/inspector-templates.ts), [Whiteboard React scope](whiteboard/src/react/scope.ts) |
+
+For shared behavior, start in [SDK Components](sdk-components/src/shared/definitions/customization.ts).
+Its `definitions/` helpers describe extensions, `types/` declares their contracts,
+`runtime/` installs them and `react/` adapts them to JSX. The two editor builds
+copy these compiled modules into their own `dist/shared/` directory.
+The [SDK build guide](../docs/ai/sdk/README.md) explains how App Definitions,
+build inputs and generated methods fit together.
+
 ## Choose the SDK version
 
 Work from the workspace that imports the SDK. Check its dependency declaration, the repository's lockfile and the package actually resolved there. A range such as `^0.2.0` can resolve to different patch versions in different projects. Use the resolved package's README, exports and type declarations when choosing an API.

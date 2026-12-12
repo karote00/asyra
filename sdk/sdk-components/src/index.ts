@@ -4,6 +4,7 @@ export {
   defineAction,
   defineTool,
   defineExtension
-} from './shared/customization.js'
-export type * from './shared/customization.js'
-export { renderWithRoot } from './shared/node-views.js'
+} from './shared/definitions/customization.js'
+export type * from './shared/types/customization.js'
+export type { customize } from './shared/runtime/customization.js'
+export { renderWithRoot } from './shared/runtime/node-views.js'

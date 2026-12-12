@@ -7,6 +7,11 @@ available packages and links to their consumer guides.
 
 ## Where a change belongs
 
+Follow the [SDK directory guide](../../../sdk/README.md#find-the-implementation)
+for handwritten modules. Keep public package entry files in `src/` and group
+internal files by responsibility. Add a folder only when the SDK owns that
+responsibility. Keep implementation-specific helper types beside their caller.
+
 Keep SDK plans and their flow documents together under `plans/`. Keep install
 instructions and runnable usage examples beside the package developers install.
 For the transaction, rendering, and persistence primitives used by an SDK, follow
@@ -143,7 +148,7 @@ owners for reusable behavior. No editor depends on a CLI project at runtime.
   The Design and Whiteboard definitions are working examples.
 - `scripts/sdk-editor-package.mjs` projects handwritten sources into a fresh
   temporary build. `scripts/sdk-generate.mjs` writes only its reserved
-  `src/generated/api.ts`. Handwritten modules import `./generated/api.js`.
+  `src/generated/api.ts`. Handwritten modules in `runtime/` and `react/` import `../generated/api.js`.
   A pre-existing generated directory fails the build. Never edit dist or
   commit generated bindings. Successful compilation and product checks
   replace dist, including dist/generated. New App methods stay private until
@@ -151,7 +156,7 @@ owners for reusable behavior. No editor depends on a CLI project at runtime.
 - Implement mount, teardown, permissions, reset, persistence and subscription
   renewal in the product. Generated methods resolve the current session on
   every call. The shared native definitions live in @asyra/sdk-components.
-  Each editor package stages the compiled shared modules for local imports.
+  Each editor package stages the compiled shared modules under `dist/shared/` for local imports.
   Whiteboard bundles its canvas binding. Design also accepts borrowed surfaces.
 - Create one `createReactAdapter` per product. Provide the host lifecycle,
   generated selection observer and optional lifetime signal. Translate node

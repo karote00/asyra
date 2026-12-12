@@ -70,7 +70,7 @@ export type EditorShortcuts = {
   resetShortcut(shortcut: string): void
   clearShortcuts(): void
 }
-type InputBindings=import('./commands.js').InputBindings
+type InputBindings=import('./shared/types/commands.js').InputBindings
 export interface EditorBindings extends InputBindings {
   factory?: EditorFactory
   readonly shortcuts: EditorShortcuts

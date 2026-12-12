@@ -13,6 +13,29 @@ Choose an SDK based on what your application needs to do.
 | Play a simulation and display a sample at each time step | [Simulation SDK](simulation/README.md). Attach playback tools to a Canvas binding. Your application supplies the model and renders each sample. |
 | Build my own tools on a canvas my application already owns | [SDK Components](sdk-components/README.md). Bind the existing HTML canvas with `createCanvas`, mount a tool session and release it when the view closes. Binding preserves existing pixels and registers no drawing tools. |
 
+## Find the implementation
+
+Each package keeps its public entry files at the top of `src/`. Start at
+<a href="https://github.com/karote00/asyra/blob/main/sdk/design/src/index.ts" target="_blank" rel="noopener noreferrer">Design</a>, <a href="https://github.com/karote00/asyra/blob/main/sdk/whiteboard/src/index.ts" target="_blank" rel="noopener noreferrer">Whiteboard</a>,
+<a href="https://github.com/karote00/asyra/blob/main/sdk/sdk-components/src/index.ts" target="_blank" rel="noopener noreferrer">SDK Components</a> or <a href="https://github.com/karote00/asyra/blob/main/sdk/simulation/src/index.ts" target="_blank" rel="noopener noreferrer">Simulation</a>.
+Follow the export for the operation you want to change. Applications import
+only the public paths listed in the package's `exports` map.
+
+| Responsibility | Source examples |
+| --- | --- |
+| TypeScript contracts | <a href="https://github.com/karote00/asyra/blob/main/sdk/design/src/types/editor.ts" target="_blank" rel="noopener noreferrer">Design editor</a>, <a href="https://github.com/karote00/asyra/blob/main/sdk/design/src/types/ui.ts" target="_blank" rel="noopener noreferrer">UI contracts</a>, <a href="https://github.com/karote00/asyra/blob/main/sdk/whiteboard/src/types/board.ts" target="_blank" rel="noopener noreferrer">Whiteboard options</a>, <a href="https://github.com/karote00/asyra/blob/main/sdk/simulation/src/types/frame-scheduler.ts" target="_blank" rel="noopener noreferrer">frame scheduler</a> |
+| Supported values and identifiers | <a href="https://github.com/karote00/asyra/blob/main/sdk/design/src/constants/features.ts" target="_blank" rel="noopener noreferrer">Design features</a>, <a href="https://github.com/karote00/asyra/blob/main/sdk/whiteboard/src/constants/slots.ts" target="_blank" rel="noopener noreferrer">Whiteboard slots</a> |
+| Extension and field definitions | <a href="https://github.com/karote00/asyra/blob/main/sdk/design/src/definitions/node-field.ts" target="_blank" rel="noopener noreferrer">Design fields</a>, <a href="https://github.com/karote00/asyra/blob/main/sdk/whiteboard/src/definitions/extensions.ts" target="_blank" rel="noopener noreferrer">Whiteboard definitions</a> |
+| Mount, session and playback behavior | <a href="https://github.com/karote00/asyra/blob/main/sdk/design/src/runtime/workspace.ts" target="_blank" rel="noopener noreferrer">Design workspace</a>, <a href="https://github.com/karote00/asyra/blob/main/sdk/whiteboard/src/runtime/editor.ts" target="_blank" rel="noopener noreferrer">Whiteboard editor</a>, <a href="https://github.com/karote00/asyra/blob/main/sdk/simulation/src/runtime/playback-clock.ts" target="_blank" rel="noopener noreferrer">playback clock</a> |
+| Native UI and React bindings | <a href="https://github.com/karote00/asyra/blob/main/sdk/design/src/ui/inspector-templates.ts" target="_blank" rel="noopener noreferrer">Design inspector</a>, <a href="https://github.com/karote00/asyra/blob/main/sdk/whiteboard/src/react/scope.ts" target="_blank" rel="noopener noreferrer">Whiteboard React scope</a> |
+
+For shared behavior, start in <a href="https://github.com/karote00/asyra/blob/main/sdk/sdk-components/src/shared/definitions/customization.ts" target="_blank" rel="noopener noreferrer">SDK Components</a>.
+Its `definitions/` helpers describe extensions, `types/` declares their contracts,
+`runtime/` installs them and `react/` adapts them to JSX. The two editor builds
+copy these compiled modules into their own `dist/shared/` directory.
+The <a href="https://github.com/karote00/asyra/blob/main/docs/ai/sdk/README.md" target="_blank" rel="noopener noreferrer">SDK build guide</a> explains how App Definitions,
+build inputs and generated methods fit together.
+
 ## Choose the SDK version
 
 Work from the workspace that imports the SDK. Check its dependency declaration, the repository's lockfile and the package actually resolved there. A range such as `^0.2.0` can resolve to different patch versions in different projects. Use the resolved package's README, exports and type declarations when choosing an API.
