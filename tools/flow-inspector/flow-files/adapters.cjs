@@ -13,41 +13,7 @@ const { digest, nodeBinding, criterionBinding } = require('./policy.cjs')
 const { dataPath } = require('./project.cjs')
 const { fingerprintPaths } = require('../control-plane/localization.cjs')
 
-function selector(root, value) {
-  if (!value || !['vitest', 'playwright', 'node'].includes(value.producer)) {
-    return null
-  }
-
-  let parsed
-
-  try {
-    parsed = JSON.parse(value.identity)
-  } catch {
-    throw new Error('Invalid portable selector JSON')
-  }
-
-  if (Array.isArray(parsed)) {
-    return null
-  } // Explicit Asyra architecture projection adapter owns arrays.
-
-  if (
-    !parsed ||
-    Object.keys(parsed).sort().join(',') !== 'config,cwd,file,project,title' ||
-    typeof parsed.title !== 'string' ||
-    !parsed.title ||
-    typeof parsed.project !== 'string'
-  ) {
-    throw new Error('Expected exact portable selector fields')
-  }
-
-  dataPath(root, parsed.file)
-  dataPath(root, parsed.config)
-  if (parsed.cwd !== '.') {
-    dataPath(root, parsed.cwd)
-  }
-
-  return { ...parsed, producer: value.producer }
-}
+const { selector } = require('./source-inputs.cjs')
 
 function selection(project, filter = {}) {
   const store = openProject(project.directory),
@@ -57,7 +23,7 @@ function selection(project, filter = {}) {
     throw new Error('Wrong project identity')
   }
 
-  const admitted = admitProject(snapshot.documents),
+  const admitted = admitProject(snapshot.documents, snapshot.inputs),
     cases = [],
     identities = new Set()
 
@@ -225,7 +191,7 @@ function publish(project, receipt, records, diagnostic = '', options = {}) {
   const changed =
     fingerprintPaths(project.root, receipt.inputs).digest !==
     receipt.fingerprint
-  const admitted = admitProject(snapshot.documents),
+  const admitted = admitProject(snapshot.documents, snapshot.inputs),
     results = []
   const known = new Set(cases.map((c) => c.identity))
   const unknown = records.filter(

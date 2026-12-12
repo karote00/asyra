@@ -864,8 +864,7 @@
           'current detached workcell and visual-source inputs; mesh identity within that projection fixes native geometry or original source mesh and binding scale'
         ],
         implementationBoundary: [
-          'apps/asyra-sim/src/render-app/**',
-          'apps/asyra-sim/src/render-layers/**'
+          'apps/asyra-sim/src/render-app/**'
         ],
         specRefs: [
           '#2-visual-and-analysis-geometry',

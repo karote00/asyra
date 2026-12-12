@@ -2,14 +2,10 @@
 
 ## Authority
 
-This document is the product contract for Asyra stroke behavior. It defines the
-supported behavior, public package boundary, shared product model, representative
-cases, forbidden fallbacks, and definition of done.
-
-The architecture companion is
-`tools/flow-inspector/inspectors/stroke-flow-inspector.data.cjs`.
-It maps package ownership and data flow only. Formal tests and synchronized
-visual cases prove an implementation; they do not redefine this contract.
+Stroke Engine is deferred. This proposal describes a future package boundary,
+product model, representative cases, forbidden fallbacks and acceptance criteria.
+When development resumes, review the design against current owners and create
+a new Inspector contract and formal tests for the implementation.
 
 Internal algorithms, helper types, artifact subdivisions, identity encodings,
 diagnostics, cache design, and optimization strategy are intentionally left to

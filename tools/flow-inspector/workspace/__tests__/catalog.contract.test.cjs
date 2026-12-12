@@ -229,7 +229,7 @@ test('generator rejects colliding, reserved, malformed, and orphaned slug declar
   const source = fs.readFileSync(generatorPath, 'utf8')
 
   for (const overrides of [
-    { 'transaction-atomicity': 'stroke' },
+    { 'transaction-atomicity': 'ai-drawing-performance' },
     { 'transaction-atomicity': 'api' },
     { 'transaction-atomicity': '../private' },
     { 'transaction-atomicity': 'Upper Case' },
@@ -274,4 +274,83 @@ test('generator rejects colliding, reserved, malformed, and orphaned slug declar
     )
     assert.equal(writes, 0)
   }
+})
+
+test('the current catalog omits the retired Stroke Engine and its route', () => {
+  const sandbox = {}
+
+  vm.runInNewContext(fs.readFileSync(bundlePath, 'utf8'), sandbox)
+  const bundle = sandbox.FLOW_INSPECTOR_WORKSPACE_BUNDLE
+
+  assert.ok(
+    !bundle.entries.some(
+      (entry) => entry.id === 'stroke-engine' || entry.slug === 'stroke'
+    )
+  )
+  assert.ok(
+    !bundle.generatedFrom.candidatePaths.some((p) =>
+      p.endsWith('/stroke-flow-inspector.data.cjs')
+    )
+  )
+  assert.equal(require(catalogPath).routeSlugs['stroke-engine'], undefined)
+})
+
+test('maintained implementation boundaries resolve to current source files and directories', () => {
+  const { execFileSync } = require('node:child_process')
+  const files = execFileSync('git', ['ls-files', '-z'], {
+    cwd: projectRoot,
+    encoding: 'utf8'
+  })
+    .split('\0')
+    .filter(Boolean)
+  const missing = new Set()
+
+  for (const id of [
+    'ai-agent-runtime',
+    'ai-conversational-drawing-performance',
+    'asyra-sim-r0',
+    'asyra-website-platform',
+    'create-asyra-design-app-release',
+    'editable-design',
+    'transaction'
+  ]) {
+    const inspector = require(
+      '../../inspectors/' + id + '-flow-inspector.data.cjs'
+    )
+
+    for (const step of inspector.steps) {
+      for (const ref of step.implementationBoundary) {
+        if (ref.startsWith('tmp/') || ref.endsWith('/.env')) {
+          continue
+        }
+
+        const pattern = ref.replace(/\/$/, '')
+
+        if (
+          !files.some(
+            (file) =>
+              file === pattern ||
+              file.startsWith(pattern + '/') ||
+              path.posix.matchesGlob(file, pattern)
+          )
+        ) {
+          missing.add(id + ' - ' + ref)
+        }
+      }
+    }
+  }
+
+  assert.deepEqual([...missing], [])
+})
+
+test('package documentation references the current content cases and consumer guidance', () => {
+  const inspector = require('../../inspectors/asyra-public-package-documentation-flow-inspector.data.cjs')
+  const refs = inspector.steps.flatMap((step) => step.specRefs)
+
+  assert.ok(refs.includes('#public-content-cases'))
+  assert.ok(
+    refs.includes(
+      'docs/ai/framework/rules/release-update-guidance.md#consumer-guidance'
+    )
+  )
 })

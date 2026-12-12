@@ -192,7 +192,7 @@ const store = openProject(project.directory)
 const snapshot = store.snapshot()
 const flowId = env.FLOW_ID || 'checkout', nodeId = env.FLOW_NODE_ID || 'review'
 const doc = snapshot.documents.find(d => d.flowId === flowId)
-const binding = nodeBinding(admitProject(snapshot.documents), flowId, nodeId)
+const binding = nodeBinding(admitProject(snapshot.documents, snapshot.inputs), flowId, nodeId)
 const { add } = require('./feature.cjs')
 const passed = add(2, 3) === 5
 store.update(flowId, {

@@ -108,7 +108,7 @@ module.exports = Object.freeze({
         'docs/public/schema/**',
         'docs/public/generated/**'
       ],
-      specRefs: ['#freshness-contract', '#executable-content-cases'],
+      specRefs: ['#freshness-contract', '#public-content-cases'],
       failureOwnerStepId: 'resolve-documentation-inputs'
     }),
     step({
@@ -186,7 +186,7 @@ module.exports = Object.freeze({
       ],
       specRefs: [
         '#public-information-architecture',
-        '#executable-content-cases'
+        '#public-content-cases'
       ],
       failureOwnerStepId: 'author-start-and-learn'
     }),
@@ -372,7 +372,7 @@ module.exports = Object.freeze({
       specRefs: [
         '#quality-gates',
         '#definition-of-done',
-        'docs/ai/framework/rules/release-update-guidance.md#consumer-preservation-and-subsequent-updates'
+        'docs/ai/framework/rules/release-update-guidance.md#consumer-guidance'
       ],
       failureOwnerStepId: 'verify-public-documentation'
     })

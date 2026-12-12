@@ -6,7 +6,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const test = require('node:test')
 
-const inspector = require('../ai-agent-runtime-flow-inspector.data.cjs')
+const inspector = require('../../../../../tools/flow-inspector/inspectors/ai-agent-runtime-flow-inspector.data.cjs')
 const repoRoot = path.resolve(__dirname, '../../../../..')
 const planPath = path.resolve(
   repoRoot,

@@ -2,93 +2,13 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { execFileSync } = require('node:child_process')
-const {
-  openProject,
-  resolveProject,
-  gateSummary
-} = require('../flow-files/api.cjs')
-const { selector } = require('../flow-files/adapters.cjs')
+const { openProject, gateSummary } = require('../flow-files/api.cjs')
+const { reusedEvidence } = require('../flow-files/policy.cjs')
+const { checkoutInputs, matches } = require('../flow-files/source-inputs.cjs')
 const { safePath } = require('./snapshot.cjs')
 
-function projects(root, files) {
-  const directories = new Map()
-
-  for (const file of files) {
-    if (file.endsWith('.flow.json')) {
-      directories.set(path.dirname(file), { root })
-    }
-  }
-
-  for (const file of files.filter((name) =>
-    name.endsWith('flow-inspector.config.json')
-  )) {
-    const project = resolveProject(safePath(root, file))
-    const dir = path.relative(root, project.directory)
-
-    if (!directories.has(dir)) {
-      throw new Error(file + ': No tracked flow documents')
-    }
-
-    directories.set(dir, project)
-  }
-
-  return directories
-}
-
-function inputIndex(changes) {
-  const paths = new Set()
-
-  for (const file of changes) {
-    let current = file
-
-    while (current !== '.' && !paths.has(current)) {
-      paths.add(current)
-      current = path.posix.dirname(current)
-    }
-  }
-
-  return paths
-}
-
-function declaredInputs(node, project) {
-  const refs = [
-    ...node.specRefs,
-    ...node.implementationRefs,
-    ...node.actions.flatMap((action) => action.inputs ?? [])
-  ]
-
-  for (const criterion of node.criteria) {
-    const test = selector(project.root, criterion.selector)
-
-    if (test) {
-      refs.push(test.file, test.config)
-    }
-  }
-
-  return [
-    ...new Set(
-      refs
-        .map((ref) => ref.split('#')[0].replace(/\/(?:\*\*)?$/, ''))
-        .filter(Boolean)
-        .map((pattern) => path.posix.join(project.prefix, pattern))
-    )
-  ]
-}
-
-function matches(inputs, pattern) {
-  if (inputs.has(pattern)) {
-    return true
-  }
-
-  if (!['*', '?', '{', '['].some((token) => pattern.includes(token))) {
-    return false
-  }
-
-  return inputs.values().some((file) => path.posix.matchesGlob(file, pattern))
-}
-
 // Old results can disqualify a replay. They can never supply acceptance.
-function checkEvidence(flow, previous, touched, blockers) {
+function checkEvidence(flow, previous, blockers) {
   const prior = new Map(
     previous?.current.observations.map((o) => [
       o.nodeId + '/' + o.criterionId,
@@ -111,24 +31,20 @@ function checkEvidence(flow, previous, touched, blockers) {
           blockers.push(label + ' - ' + criterion.status)
         }
 
-        continue
+        if (criterion.status !== 'stale') {
+          continue
+        }
       }
 
+      // A matching path selects the flow. Only the current input binding can
+      // distinguish a changed definition from a note on the same flow file.
       if (
-        !old ||
-        (!touched.has(node.id) && old.binding === criterion.binding)
+        old &&
+        reusedEvidence(old, criterion.observation, criterion.binding)
       ) {
-        continue
-      }
-
-      const result = criterion.observation
-      const reused =
-        result.kind === 'automated'
-          ? old.executionId === result.executionId
-          : !(Date.parse(result.at) > Date.parse(old.at))
-
-      if (reused) {
-        blockers.push(label + ' - reused evidence after input change')
+        blockers.push(
+          label + ' - reused evidence after input or outcome change'
+        )
       }
     }
   }
@@ -146,29 +62,31 @@ function unsubmitted(current) {
 function checkProject(snapshot, project, directory, inputs, previous, result) {
   const gate = gateSummary(snapshot)
   const selected = new Map()
-  const references = new Map()
 
   for (const doc of snapshot.documents) {
     const file = path.join(directory, snapshot.files[doc.flowId])
     const touched = new Set()
     let scheduled = inputs.full || inputs.inWorkspace(file)
 
-    for (const node of doc.definition.nodes) {
-      const refs = declaredInputs(node, project)
+    for (const node of [...doc.definition.nodes, { id: 'integration' }]) {
+      const { refs } = snapshot.inputs[doc.flowId + '/' + node.id]
 
-      references.set(node, refs)
       // Scheduling a regression does not itself invalidate a recorded observation.
       scheduled ||= refs.some(inputs.inWorkspace)
-      if (refs.some((pattern) => matches(inputs.changed, pattern))) {
+      if (
+        refs.some((pattern) =>
+          inputs.changed.some((file) => matches(file, pattern))
+        )
+      ) {
         touched.add(node.id)
       }
     }
 
     if (
       scheduled ||
-      inputs.changed.has(file) ||
+      inputs.changed.includes(file) ||
       touched.size ||
-      inputs.changed.has(project.config)
+      inputs.changed.includes(project.config)
     ) {
       selected.set(doc.flowId, touched)
     }
@@ -214,19 +132,17 @@ function checkProject(snapshot, project, directory, inputs, previous, result) {
 
     const start = result.blockers.length
 
-    for (const node of doc.definition.nodes) {
+    for (const node of [...doc.definition.nodes, { id: 'integration' }]) {
       if (node.applicable === false) {
         continue
       }
 
-      for (const ref of references.get(node)) {
-        if (!matches(inputs.tracked, ref)) {
-          result.blockers.push(id + '/' + node.id + ' - missing input ' + ref)
-        }
+      for (const ref of snapshot.inputs[id + '/' + node.id].missing) {
+        result.blockers.push(id + '/' + node.id + ' - missing input ' + ref)
       }
     }
 
-    checkEvidence(flow, prior, touched, result.blockers)
+    checkEvidence(flow, prior, result.blockers)
     result.checked.push({
       file,
       id,
@@ -263,14 +179,7 @@ function assessCurrentFlows(root, scope, base, onWork) {
     throw new Error('Invalid flow CI scope or checkout')
   }
 
-  const tracked = git('ls-files', '-z').split('\0').filter(Boolean)
-  const files = tracked.filter(
-    (file) =>
-      (file.endsWith('.flow.json') ||
-        file.endsWith('flow-inspector.config.json')) &&
-      !file.startsWith('tools/flow-inspector/flow-files/examples/') &&
-      !/^create-app\/[^/]+\/template\//.test(file)
-  )
+  const checkout = checkoutInputs(root, { trackedOnly: true, onWork })
 
   const previous = (file) => {
     if (scope.identity.integration === base && !changes.length) {
@@ -288,8 +197,7 @@ function assessCurrentFlows(root, scope, base, onWork) {
   const owners =
     cadence === 'daily' ? workspaceMatrix.map(({ directory }) => directory) : []
   const inputs = {
-    changed: inputIndex(changes),
-    tracked: inputIndex(tracked),
+    changed: changes,
     full: mode === 'full',
 
     inWorkspace: (file) =>
@@ -298,10 +206,10 @@ function assessCurrentFlows(root, scope, base, onWork) {
       )
   }
 
-  for (const [directory, project] of projects(root, files)) {
+  for (const [directory, project] of checkout.projects) {
     const snapshot = openProject(
       directory === '.' ? root : safePath(root, directory),
-      { onWork }
+      { onWork, checkoutRoot: root, checkout }
     ).snapshot()
 
     if (
@@ -311,17 +219,7 @@ function assessCurrentFlows(root, scope, base, onWork) {
       throw new Error(directory + ': Wrong project identity')
     }
 
-    const prefix = path.relative(root, project.root)
-    const config = project.config && path.relative(root, project.config)
-
-    checkProject(
-      snapshot,
-      { ...project, prefix, config },
-      directory,
-      inputs,
-      previous,
-      result
-    )
+    checkProject(snapshot, project, directory, inputs, previous, result)
   }
 
   return result

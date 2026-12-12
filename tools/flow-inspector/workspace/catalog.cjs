@@ -36,7 +36,6 @@ module.exports = Object.freeze({
     'input-system-environment-neutrality': 'input-environments',
     'network-collaboration-transport': 'collaboration-transport',
     'preset-profile-selectable-defaults': 'preset-profiles',
-    'stroke-engine': 'stroke',
     'create-asyra-design-app-release': 'app-release',
     'asyra-public-package-documentation': 'public-docs',
     'asyra-public-readme-and-entrypoint-alignment': 'public-entrypoints',
@@ -117,10 +116,6 @@ module.exports = Object.freeze({
       subgroup: 'Runtime Prerequisite'
     }),
     'remote-subtree-restore-snapshot': Object.freeze({
-      group: 'Apps',
-      subgroup: 'Asyra Design'
-    }),
-    stroke: Object.freeze({
       group: 'Apps',
       subgroup: 'Asyra Design'
     }),

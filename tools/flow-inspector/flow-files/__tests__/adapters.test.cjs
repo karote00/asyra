@@ -650,3 +650,49 @@ test('whole-run publication retires a prior pass when an unselected case disappe
     /Missing required test case/
   )
 })
+
+test('repository publication and the dashboard share current test and configuration identities', (t) => {
+  const { execFileSync } = require('node:child_process')
+  const root = directory(t)
+  const project = initialize(root, 'vitest')
+  const marker = path.join(
+    root,
+    'tools/flow-inspector/control-plane/current-flows.cjs'
+  )
+
+  fs.mkdirSync(path.dirname(marker), { recursive: true })
+  fs.writeFileSync(marker, '')
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  execFileSync('git', ['add', '.'], { cwd: root })
+  const store = openProject(project.directory)
+  const receipt = capture(project)
+  const selected = receipt.cases[0].selector
+
+  publish(project, receipt, [record(receipt, 'passed')])
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'done')
+  fs.appendFileSync(
+    path.join(root, selected.config),
+    '\n// Revised runner settings\n'
+  )
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'stale')
+  const next = capture(project)
+
+  publish(project, next, [record(next, 'passed')])
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'done')
+  const beforeRename = capture(project)
+  const suite = path.join(root, selected.file)
+
+  fs.writeFileSync(
+    suite,
+    fs
+      .readFileSync(suite, 'utf8')
+      .replace(selected.title, 'a different behavior')
+  )
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'stale')
+  assert.throws(
+    () => publish(project, beforeRename, [record(beforeRename, 'passed')]),
+    /Stale execution receipt/
+  )
+  fs.unlinkSync(suite)
+  assert.equal(store.snapshot().evaluation.flows[0].status, 'blocked')
+})

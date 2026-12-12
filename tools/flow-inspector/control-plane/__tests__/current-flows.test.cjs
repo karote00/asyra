@@ -18,38 +18,6 @@ const workflow = fs.readFileSync(
 )
 const file = 'apps/shop/flows/checkout.flow.json'
 
-function record(doc, run, nodeId = 'review', documents = [doc]) {
-  const node = doc.definition.nodes.find((n) => n.id === nodeId)
-
-  const observation = (criterion) => ({
-    criterionId: criterion.id,
-    nodeId,
-    kind: criterion.kind,
-    status: criterion.kind === 'manual' ? 'accepted' : 'passed',
-    binding: criterionBinding(
-      admitProject(documents),
-      doc.flowId,
-      nodeId,
-      criterion.id
-    ),
-    actor: 'reviewer',
-    summary: 'Confirmed checkout',
-    at: '2026-10-17T00:00:0' + run + 'Z',
-    ...(criterion.kind === 'manual'
-      ? {}
-      : { executionId: 'run-' + run, caseId: criterion.id })
-  })
-
-  doc.current.observations = doc.current.observations.filter(
-    (o) => o.nodeId !== nodeId
-  )
-  for (const criterion of node.criteria) {
-    doc.current.observations.push(observation(criterion))
-  }
-
-  doc.revision++
-}
-
 function checkout(t, prepare) {
   const root = directory(t)
 
@@ -77,7 +45,47 @@ function checkout(t, prepare) {
   node.implementationRefs = ['src/cart/**']
   node.specRefs = ['order.md#checkout']
   node.criteria.unshift({ id: 'proof', title: 'Cart proof', kind: 'automated' })
-  record(doc, 1)
+
+  function record(
+    doc,
+    run,
+    nodeId = 'review',
+    documents = [doc],
+    directory = path.dirname(file)
+  ) {
+    const { checkoutInputs } = require('../../flow-files/source-inputs.cjs')
+    const inputs = checkoutInputs(root).inputs(directory, documents)
+    const node = doc.definition.nodes.find((n) => n.id === nodeId)
+
+    const observation = (criterion) => ({
+      criterionId: criterion.id,
+      nodeId,
+      kind: criterion.kind,
+      status: criterion.kind === 'manual' ? 'accepted' : 'passed',
+      binding: criterionBinding(
+        admitProject(documents, inputs),
+        doc.flowId,
+        nodeId,
+        criterion.id
+      ),
+      actor: 'reviewer',
+      summary: 'Confirmed checkout',
+      at: '2026-10-17T00:00:0' + run + 'Z',
+      ...(criterion.kind === 'manual'
+        ? {}
+        : { executionId: 'run-' + run, caseId: criterion.id })
+    })
+
+    doc.current.observations = doc.current.observations.filter(
+      (o) => o.nodeId !== nodeId
+    )
+    for (const criterion of node.criteria) {
+      doc.current.observations.push(observation(criterion))
+    }
+
+    doc.revision++
+  }
+
   write(file, doc)
   write('apps/shop/flow-inspector.config.json', {
     schemaVersion: 1,
@@ -86,8 +94,10 @@ function checkout(t, prepare) {
   })
   write('apps/shop/src/cart/price.ts', 1)
   write('apps/shop/order.md', 1)
-  prepare?.(write)
   git('init', '-q')
+  prepare?.(write, record)
+  record(doc, 1)
+  write(file, doc)
   git('add', '.')
   const base = git(
     'commit-tree',
@@ -139,7 +149,7 @@ function checkout(t, prepare) {
     })
   }
 
-  return { doc, node, run, write }
+  return { doc, node, run, write, record }
 }
 
 test('every classified CI scope must verify current flow evidence before publication to validate', () => {
@@ -187,13 +197,15 @@ test('daily uses selected workspace references while full includes unselected ow
   external.definition.nodes[0].implementationRefs = [
     'apps/shop/src/cart/price.ts'
   ]
-  record(external, 1)
   feature.flowId = 'outside'
   feature.definition.nodes[0].implementationRefs = ['packages/store/src']
-  record(feature, 1)
-  feature.definition.nodes[0].objective = 'Changed contract'
-  const { run } = checkout(t, (write) => {
+  const { run } = checkout(t, (write, record) => {
     write('packages/store/src/index.ts', 1)
+    write('contracts/proof.flow.json', feature)
+    write('contracts/shop.flow.json', external)
+    record(external, 1, 'review', [external, feature], 'contracts')
+    record(feature, 1, 'review', [external, feature], 'contracts')
+    feature.definition.nodes[0].objective = 'Changed contract'
     write('contracts/proof.flow.json', feature)
     write('contracts/shop.flow.json', external)
   })
@@ -253,7 +265,7 @@ test('a changed implementation boundary cannot keep the previous successful evid
 })
 
 test('a changed source needs new execution and manual evidence even when the contract is unchanged', (t) => {
-  const { doc, write, run } = checkout(t)
+  const { doc, write, run, record } = checkout(t)
 
   write('apps/shop/src/cart/price.ts', 2)
   const unchanged = run()
@@ -310,7 +322,7 @@ test('unrelated paths do not select a flow, but a matching spec and a missing pr
 })
 
 test('a refreshed upstream observation expires its downstream decision while an independent plan stays pending', (t) => {
-  const { doc, write, run } = checkout(t)
+  const { doc, write, run, record } = checkout(t)
   const downstream = document()
   const planned = document()
 
@@ -337,7 +349,7 @@ test('a refreshed upstream observation expires its downstream decision while an 
 })
 
 test('a re-signed old run cannot satisfy a changed contract', (t) => {
-  const { doc, node, write, run } = checkout(t)
+  const { doc, node, write, run, record } = checkout(t)
 
   node.objective = 'A changed order calculation'
   record(doc, 1)
@@ -350,7 +362,7 @@ test('a re-signed old run cannot satisfy a changed contract', (t) => {
 })
 
 test('the CI reader evaluates each project once per checkout and verifies the integration identity', (t) => {
-  const { run, write, doc } = checkout(t)
+  const { run, write, doc, record } = checkout(t)
   const work = []
 
   const inspect = (root, scope, base) =>
@@ -358,11 +370,19 @@ test('the CI reader evaluates each project once per checkout and verifies the in
 
   write('apps/shop/src/cart/price.ts', 2)
   assert.ok(run(inspect).blockers.length)
-  assert.deepEqual(work, ['admit', 'evaluate'])
+  assert.deepEqual(
+    work.filter((name) => name !== 'fingerprint'),
+    ['admit', 'evaluate']
+  )
+  assert.equal(work.filter((name) => name === 'fingerprint').length, 3)
   record(doc, 2)
   write(file, doc)
   assert.deepEqual(run(inspect).blockers, [])
-  assert.deepEqual(work, ['admit', 'evaluate', 'admit', 'evaluate'])
+  assert.deepEqual(
+    work.filter((name) => name !== 'fingerprint'),
+    ['admit', 'evaluate', 'admit', 'evaluate']
+  )
+  assert.equal(work.filter((name) => name === 'fingerprint').length, 6)
   assert.throws(
     () =>
       run((root, scope, base) =>
@@ -373,7 +393,7 @@ test('the CI reader evaluates each project once per checkout and verifies the in
 })
 
 test('current rejected, failed and missing integration evidence cannot pass CI', (t) => {
-  const { doc, write, run } = checkout(t)
+  const { doc, write, run, record } = checkout(t)
 
   doc.current.observations[0].status = 'failed'
   doc.definition.criteria = [
@@ -392,7 +412,7 @@ test('current rejected, failed and missing integration evidence cannot pass CI',
 })
 
 test('a fresh execution cannot certify a contract pointing at a removed implementation', (t) => {
-  const { doc, node, write, run } = checkout(t)
+  const { doc, node, write, run, record } = checkout(t)
 
   node.implementationRefs.push('src/retired.ts')
   record(doc, 2)
@@ -419,7 +439,7 @@ test('a pending design cannot erase previous results or replace failed evidence 
 })
 
 test('a config-relative change cannot reuse prior manual acceptance for a fresh automated run', (t) => {
-  const { doc, write, run } = checkout(t)
+  const { doc, write, run, record } = checkout(t)
 
   const firstTime = doc.current.observations[1].at
 
@@ -434,7 +454,7 @@ test('a config-relative change cannot reuse prior manual acceptance for a fresh 
 })
 
 test('backdating a manual approval cannot replace the current decision after a source edit', (t) => {
-  const { doc, write, run } = checkout(t)
+  const { doc, write, run, record } = checkout(t)
 
   record(doc, 2)
   doc.current.observations[1].at = '2026-10-16T00:00:00Z'
@@ -444,4 +464,233 @@ test('backdating a manual approval cannot replace the current decision after a s
 
   assert.equal(result.status, 1)
   assert.match(result.stdout, /checkout\/review\/accepted.*reused/)
+})
+
+test('weekly verification rejects drift outside the comparison even after an unrelated revision', (t) => {
+  const { doc, write, run } = checkout(t)
+
+  write('apps/shop/src/cart/price.ts', 2)
+  doc.revision++
+  write(file, doc)
+  const result = run(
+    (root, scope) =>
+      assessCurrentFlows(root, scope, scope.identity.integration),
+    {
+      mode: 'full',
+      cadence: 'weekly',
+      changedPaths: []
+    }
+  )
+
+  assert.equal(result.checked[0].status, 'stale')
+  assert.ok(result.blockers.includes('checkout/review/proof - stale'))
+  assert.ok(result.blockers.includes('checkout/review/accepted - stale'))
+})
+
+test('the same open checkout expires acceptance on a source edit and reuses the unchanged evaluation', (t) => {
+  const { write, run } = checkout(t)
+  const { openProject, gateSummary } = require('../../flow-files/api.cjs')
+
+  run((root) => {
+    const work = []
+    const store = openProject(path.join(root, path.dirname(file)), {
+      checkoutRoot: root,
+
+      onWork: (item) => work.push(item)
+    })
+    const initial = store.snapshot()
+
+    assert.equal(gateSummary(initial).exitCode, 0)
+    write('apps/shop/src/cartoon/cost.ts', 2)
+    assert.equal(store.snapshot(), initial)
+    write('apps/shop/src/cart/price.ts', 2)
+    const next = store.snapshot()
+
+    assert.equal(next.evaluation.flows[0].status, 'stale')
+    assert.equal(gateSummary(next).exitCode, 1)
+    assert.equal(store.snapshot(), next)
+    assert.equal(work.filter((name) => name === 'evaluate').length, 2)
+    const old = initial.documents[0].current.observations[0]
+
+    assert.throws(
+      () =>
+        store.update('checkout', {
+          kind: 'observation',
+          expectedRevision: initial.documents[0].revision,
+          value: old
+        }),
+      /Stale/
+    )
+    fs.unlinkSync(path.join(root, 'apps/shop/src/cart/price.ts'))
+    const removed = store.snapshot()
+
+    assert.ok(
+      removed.evaluation.flows[0].nodes[0].context.blockers.some((s) =>
+        s.includes('src/cart')
+      )
+    )
+  })
+})
+
+test('integration-only test and configuration edits select the flow even with no node selector', (t) => {
+  const { doc, write, run } = checkout(t)
+  const config = 'vitest.config.ts'
+  const suite = 'order.test.ts'
+
+  doc.definition.criteria = [
+    {
+      id: 'journey',
+      title: 'Complete order',
+      kind: 'automated',
+      selector: {
+        producer: 'vitest',
+        identity: JSON.stringify({
+          cwd: '.',
+          project: '',
+          config,
+          file: suite,
+          title: 'orders'
+        })
+      }
+    }
+  ]
+  write(file, doc)
+  for (const input of [config, suite]) {
+    const result = run(assessCurrentFlows, {
+      changedPaths: ['apps/shop/' + input]
+    })
+
+    assert.equal(result.checked[0]?.id, 'checkout')
+    assert.ok(
+      result.blockers.includes(
+        'checkout/integration - missing input apps/shop/' + input
+      )
+    )
+  }
+})
+
+test('a checkout cannot rebind the last successful execution to new source bytes', (t) => {
+  const { write, run } = checkout(t)
+  const { openProject } = require('../../flow-files/api.cjs')
+
+  run((root) => {
+    const store = openProject(path.join(root, path.dirname(file)), {
+      checkoutRoot: root
+    })
+    const initial = store.snapshot()
+    const old = initial.documents[0].current.observations[0]
+
+    write('apps/shop/src/cart/price.ts', 2)
+    const binding =
+      store.snapshot().evaluation.flows[0].nodes[0].criteria[0].binding
+    const request = {
+      kind: 'observation',
+      expectedRevision: initial.documents[0].revision,
+      value: { ...old, binding }
+    }
+
+    assert.throws(() => store.update('checkout', request), /Reused/)
+    const fresh = {
+      ...request,
+      value: { ...old, binding, executionId: 'new-run' }
+    }
+
+    store.update('checkout', fresh)
+    const current = store.snapshot().evaluation.flows[0].nodes[0]
+
+    assert.equal(current.criteria[0].satisfied, true)
+    assert.equal(current.criteria[1].status, 'stale')
+    const manual = {
+      ...initial.documents[0].current.observations[1],
+      binding: current.criteria[1].binding
+    }
+    const approve = {
+      kind: 'observation',
+      expectedRevision: store.snapshot().documents[0].revision,
+      value: manual
+    }
+
+    assert.throws(() => store.update('checkout', approve), /Reused/)
+    store.update('checkout', {
+      ...approve,
+      value: { ...manual, at: '2026-10-17T00:00:03Z' }
+    })
+    assert.equal(store.snapshot().evaluation.flows[0].status, 'done')
+  })
+})
+
+test('a checkout hashes a shared file once and only recomputes changed content', (t) => {
+  const { write, run, doc, node, record } = checkout(t)
+  const { openProject } = require('../../flow-files/api.cjs')
+  const name = 'apps/shop/src/cart/price.ts'
+
+  node.implementationRefs.push('src/cart/price.ts')
+  record(doc, 2)
+  write(file, doc)
+  run((root) => {
+    const hashes = []
+    const store = openProject(path.join(root, path.dirname(file)), {
+      checkoutRoot: root,
+
+      onWork: (event, ref) => {
+        if (event === 'fingerprint') {
+          hashes.push(ref)
+        }
+      }
+    })
+
+    store.snapshot()
+    assert.equal(hashes.filter((ref) => ref === name).length, 1)
+    hashes.length = 0
+    store.snapshot()
+    assert.deepEqual(hashes, [])
+    write(name, 3)
+    assert.equal(store.snapshot().evaluation.flows[0].status, 'stale')
+    assert.deepEqual(hashes, [name])
+  })
+})
+
+test('editing a note on a self-referenced flow does not count as a source change', (t) => {
+  const { doc, node, write, run, record } = checkout(t)
+
+  node.specRefs.push('flows/checkout.flow.json')
+  write(file, doc)
+  record(doc, 2)
+  write(file, doc)
+  const base = run((root, scope) => scope.identity.integration)
+
+  doc.revision++
+  doc.current.notes.push({
+    nodeId: 'review',
+    id: 'memo',
+    text: 'Follow up',
+    actor: 'reviewer'
+  })
+  write(file, doc)
+  run((root, scope) => {
+    const result = assessCurrentFlows(root, scope, base)
+
+    assert.deepEqual(result.blockers, [])
+    assert.equal(result.checked[0].status, 'done')
+  })
+})
+
+test('a recorded failure cannot turn into a pass under the same execution identity', (t) => {
+  const { doc, write, run } = checkout(t)
+
+  doc.current.observations[0].status = 'failed'
+  write(file, doc)
+  const base = run((root, scope) => scope.identity.integration)
+
+  doc.current.observations[0].status = 'passed'
+  doc.revision++
+  write(file, doc)
+  const result = run((root, scope) => assessCurrentFlows(root, scope, base))
+
+  assert.ok(
+    result.blockers.some((msg) =>
+      msg.includes('checkout/review/proof - reused')
+    )
+  )
+  assert.notEqual(result.checked[0].status, 'done')
 })
