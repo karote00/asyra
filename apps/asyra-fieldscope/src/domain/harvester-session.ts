@@ -1,3 +1,16 @@
+import {
+  basketContactPose,
+  basketRestRoll,
+  basketLanding,
+  trayHeight
+} from './harvest-basket'
+export {
+  basketContactPose,
+  basketRestRoll,
+  fruitSupportHeight,
+  trayHeight,
+  basket
+} from './harvest-basket'
 import { solvePedicel, type PedicelBend } from './harvester-pedicel'
 // Metric, kinematic commissioning model. Angles and tool travel are operator commands.
 export const stations = [
@@ -30,14 +43,9 @@ export interface HarvestTarget {
   cutSite: Point
   radius: number
   halfHeight: number
+  retained?: { radiusXY: number; halfDepth: number }
   restRoll?: readonly [number, number]
 }
-export const trayHeight = 0.782
-export const basket = {
-  halfWidth: 0.16,
-  halfLength: 0.17,
-  wallHeight: 0.044
-} as const
 export const lengths = [0.411, 0.408, 0.381] as const
 export const socketOffset = 0.066
 const rad = Math.PI / 180
@@ -121,46 +129,9 @@ export type Session = ReturnType<typeof initialSession>
 
 export function inBasket(s: Session, p: Point) {
   return (
-    Math.abs(p[0]) + (s.target?.radius ?? 0) < basket.halfWidth &&
-    Math.abs(p[2] - s.phase * stride) + (s.target?.radius ?? 0) <
-      basket.halfLength &&
-    p[1] >= trayHeight &&
-    p[1] < trayHeight + 0.13
+    !!s.target &&
+    !!basketLanding(s.target, [p[0], p[1], p[2] - s.phase * stride], [])
   )
-}
-
-/** Vertical support of the planted ellipsoid on a horizontal liner. */
-export function fruitSupportHeight(target: HarvestTarget, roll: number) {
-  return Math.hypot(
-    target.halfHeight * Math.cos(roll),
-    target.radius * Math.sin(roll)
-  )
-}
-
-export function basketRestRoll(target: HarvestTarget, x: number) {
-  if (target.halfHeight <= target.radius) {
-    return 0
-  }
-
-  // The gripper opens over the tray. Resolve the upright unstable equilibrium inward.
-  return x < 0
-    ? (target.restRoll?.[0] ?? -Math.PI / 2)
-    : (target.restRoll?.[1] ?? Math.PI / 2)
-}
-
-export function basketContactPose(
-  target: HarvestTarget,
-  release: Point,
-  roll: number
-): Point {
-  const height = fruitSupportHeight(target, roll)
-  // Integrate the rolling contact radius along the liner (Simpson's rule).
-  const travel =
-    (roll *
-      (target.halfHeight + 4 * fruitSupportHeight(target, roll / 2) + height)) /
-    6
-
-  return [release[0] - travel, trayHeight + height, release[2]]
 }
 
 function rotateZ([x, y, z]: Point, a: number): Point {
@@ -502,6 +473,7 @@ export function* aimPoses(
     roll: number
     overShoulder?: boolean
     basketHeight?: number
+    release?: Point
   }
 ) {
   const a = s.arms[i]
@@ -518,11 +490,13 @@ export function* aimPoses(
   let target = s.fruit.position
 
   if (tray) {
-    target = [
+    const [x, y, z] = approach?.release ?? [
       0,
       trayHeight + (approach?.basketHeight ?? 0.07),
-      s.phase * stride - 0.12
+      -0.12
     ]
+
+    target = [x, y, z + s.phase * stride]
   } else if (a.tool === 'shears') {
     target = harvestCutPoint(s)
   }

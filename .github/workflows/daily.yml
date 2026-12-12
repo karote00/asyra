@@ -1,0 +1,16 @@
+name: Daily App, SDK and Preset regression
+
+on:
+  schedule:
+    # Asia/Taipei - 05:00 daily
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/main.yml
+    with:
+      cadence: daily

@@ -11,12 +11,17 @@ await buildEditorPackage(import.meta.url, {
     const loader = [
       'index.js',
       'generated/api.js',
-      'workspace.js',
+      'runtime/editor.js',
+      'runtime/workspace.js',
+      'runtime/view-surface.js',
+      'definitions/extensions.js',
+      'constants/slots.js',
+      'shared/definitions/customization.js',
       'workspace-host.js',
-      'commands.js',
-      'command-button.js',
-      'customization.js',
-      'node-views.js'
+      'shared/runtime/commands.js',
+      'shared/runtime/command-button.js',
+      'shared/runtime/customization.js',
+      'shared/runtime/node-views.js'
     ]
 
     for (const file of loader) {
@@ -34,11 +39,12 @@ await buildEditorPackage(import.meta.url, {
       loader,
       [
         'react.js',
-        'react-scope.js',
-        'react-editor.js',
-        'react-adapter.js',
-        'react-composition.js',
-        'react-controls.js'
+        'react/board.js',
+        'react/scope.js',
+        'shared/react/editor.js',
+        'shared/react/adapter.js',
+        'shared/react/composition.js',
+        'shared/react/controls.js'
       ]
     ]) {
       const bytes = (

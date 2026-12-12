@@ -32,6 +32,8 @@ import { inspectPart, type ReviewPart } from '../engine/harvester-view'
 import { Dial } from './arm-bench'
 import { useTranslation } from './i18n/locale'
 import './arm-bench.css'
+import { RunStart, RunPanel } from './continuous-harvest'
+import { movingParts, cropParts } from './harvest-labels'
 
 const references = {
   chassis: new URL(
@@ -70,25 +72,6 @@ function obstacleMessage(key: string) {
     obstacleLabels[key as keyof typeof obstacleLabels] ??
     (`layer.${key}` as MessageKey)
   )
-}
-
-const movingParts: Record<string, MessageKey> = {
-  Shoulder: 'bench.shoulder',
-  Elbow: 'bench.elbow',
-  Forearm: 'bench.forearm',
-  Wrist_roll: 'bench.wrist',
-  Gripper: 'bench.gripper',
-  Blade_pivot: 'bench.shears',
-  Detachable_shears: 'bench.shears'
-}
-const cropParts: Record<string, MessageKey> = {
-  stems: 'machine.stems',
-  foliage: 'machine.foliage',
-  veins: 'machine.foliage',
-  green: 'machine.cropFruit',
-  turning: 'machine.cropFruit',
-  ripe: 'machine.cropFruit',
-  flowers: 'machine.flowers'
 }
 
 function fruitState(fruit: Session['fruit']) {
@@ -1047,6 +1030,19 @@ export function Harvester({
     )
   }
 
+  const operation = view.current
+
+  if (status === 'ready' && operation?.run) {
+    return (
+      <RunPanel
+        run={operation.run}
+        operation={operation}
+        runtime={runtime}
+        stage={stage}
+      />
+    )
+  }
+
   return (
     <>
       {createPortal(
@@ -1216,8 +1212,13 @@ export function Harvester({
           <fieldset disabled={!!part} className="machine-guide-content">
             {!station.fixedStance ? (
               <>
+                <RunStart
+                  runtime={runtime}
+                  disabled={stationLocked || !station.target}
+                />
                 <p>{t('machine.introGuide')}</p>
                 <button
+                  className="bench-secondary"
                   disabled={stationLocked}
                   onClick={() => runtime.setFixedStance(true, true)}
                 >

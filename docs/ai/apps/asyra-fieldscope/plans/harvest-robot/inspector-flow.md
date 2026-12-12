@@ -1,5 +1,10 @@
 # Harvest robot owner flow
 
+> **Research record.** Preserve the original M and W studies below. Their
+> active, next and pending labels describe the research sequence. For current
+> work use the [product roadmap](../../PLANS.md) and the
+> [four-legged installation](../../specs/harvest-robot.md#installed-robot).
+
 Historical engineering study. The current greenhouse installation and its equipment are defined in the [articulated harvester plan](../../../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md).
 
 Product authority: [harvest robot](/docs/ai/apps/asyra-fieldscope/specs/harvest-robot.md).

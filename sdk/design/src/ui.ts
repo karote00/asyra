@@ -1,5 +1,5 @@
 import { workspaceParts, type WorkspacePartId } from './component-registry.js'
-import type { ComponentHandle } from './editor-types.js'
+import type { ComponentHandle } from './types/ui.js'
 
 type NativeId = Exclude<WorkspacePartId, `action.${string}`>
 interface ComponentOwner {

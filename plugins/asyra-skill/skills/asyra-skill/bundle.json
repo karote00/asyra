@@ -46,8 +46,8 @@
     "docs/public/start/extend-with-ai.md": "5a4f75bada938d02e69065a2360c6e03024110f36eece7dbd74c82f8c8da15d3",
     "docs/public/start/install-skill.md": "4b16d3b35ec2bd9fefa69fcde4c58fe5e8609ca16c515b90ef8b01d79b3cdedd",
     "docs/public/start/preset-2d.md": "d87f8e3cfa407909e7d665c4245cd2188b1645f5ba1e523771b2bd820de46f7d",
-    "sdk/README.md": "ee1ee159355c66aab7e9fb477fbf12f97d3832696aff5b02c195f9006378d3d8",
-    "sdk/design/FEATURES.md": "f5f442e2f7cb84bad4a796b5da96b133076f8c1ccf0c5524cd28384b533115b9",
+    "sdk/README.md": "f8aa02410cc2eba9cdd6485cbb365754723532ab015ec33605a2e928e1678570",
+    "sdk/design/FEATURES.md": "eba5e8e03abbdc5c035f634d68376a05b74de0d0f13d32aa2e48b63bbd9cedc4",
     "sdk/design/README.md": "10b5063f87d33a87ccfc1aa10206aa664582806b121b9b38fc4d204c13031e62",
     "sdk/design/RELEASE_NOTES.md": "98ec238112018560ae1d8413c11c22af3145519448a4029fc5220c0761afdac5",
     "sdk/design/UI.md": "a6d9daeacd864f85a98ea6d9732accdb2ca11ed44b55018b029cb33f4133d1dd",
@@ -133,8 +133,8 @@
     "skills/asyra-skill/references/docs/public/start/extend-with-ai.md": "1ee9a3bb366bd56f73d0e92f5bc4cea31beacb8a2889a214c227d122e776db8e",
     "skills/asyra-skill/references/docs/public/start/install-skill.md": "55e6f7abb405035016be6dc178a3e924d2863c999a16b623a9c58598a91fec68",
     "skills/asyra-skill/references/docs/public/start/preset-2d.md": "a50f23a2eba7a134422fca93adfb9327548b9cc56a9e3480d746625b1a049d09",
-    "skills/asyra-skill/references/sdk/README.md": "9157f5d28910f6bc417b52446e5c56184df2ae7a8188a2f8d1066a7fac1dcb34",
-    "skills/asyra-skill/references/sdk/design/FEATURES.md": "723f7ced75d0bde2c3ddd7cee3be4eec29dd6d47438b55d50d335d57672e54a1",
+    "skills/asyra-skill/references/sdk/README.md": "a7258355f10f0ec22568128d81cfd7b641482b52b700dc02cade0b827a97399a",
+    "skills/asyra-skill/references/sdk/design/FEATURES.md": "d2f4ab53a0723bac88d0367a9c529a9e62675c845ef9dfbcf963043592a3c3d6",
     "skills/asyra-skill/references/sdk/design/README.md": "4657be05cabf387323f3e3a599c2114a6215ba77750d606f695fb2fc639ad301",
     "skills/asyra-skill/references/sdk/design/RELEASE_NOTES.md": "1344b2ccbe9ae18f62d3745781458d54f93e71c04ceb62c9bab9dca0a666fc48",
     "skills/asyra-skill/references/sdk/design/UI.md": "ad7b6acf54c086e5a29c1c2ccede04a4b6bd99e574859e2ded091c3e95f0fcc9",
@@ -143,5 +143,5 @@
     "skills/asyra-skill/references/sdk/whiteboard/README.md": "092f9caa58181c71f0886415c7562efd71729a776865f9f5986e18f559d180fa",
     "skills/asyra-skill/references/sdk/whiteboard/examples/AI_BRIEF.md": "370c998ec3b724fa82f84c1f74f0bbe75c49b639f388fe894e9e8f57e20325a8"
   },
-  "contentDigest": "c2c2824125db1fd51606ffe01e3d44fd8a2d5d7b97df8af3e2e3bfec8586b437"
+  "contentDigest": "ee46f5fa9f7d7c0b02d6bc6c019340eaaca394b3d2d201adca1a49f810f614b6"
 }

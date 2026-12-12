@@ -6,7 +6,7 @@ Asyra Whiteboard is a focused infinite-canvas whiteboard App. The implemented
 `apps/asyra-whiteboard` is ready for manual testing. The separately packaged SDK consumes the same public workspace composition.
 
 - [Product contract](PRODUCT.md)
-- [Active plans](PLANS.md)
+- [Plan records](PLANS.md)
 - [App implementation plan](plans/completed/whiteboard-app-plan.md)
 - [Flow contract](../../../../tools/flow-inspector/inspectors/whiteboard-sdk/flows/whiteboard-sdk.flow.json)
 

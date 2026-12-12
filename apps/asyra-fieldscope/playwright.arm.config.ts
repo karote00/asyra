@@ -4,6 +4,7 @@ import config from './playwright.config'
 export default defineConfig(config, {
   testMatch: [
     'arm-bench.spec.ts',
+    'continuous-harvest.spec.ts',
     'whole-robot.spec.ts',
     'harvester-recovery.spec.ts',
     'harvester-planted-harvest.spec.ts',

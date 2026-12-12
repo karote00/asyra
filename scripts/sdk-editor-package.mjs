@@ -99,7 +99,9 @@ export async function buildEditorPackage(
       createRequire(url).resolve('@asyra/sdk-components')
     )
 
-    await cp(path.join(components, 'shared'), output, { recursive: true })
+    await cp(path.join(components, 'shared'), path.join(output, 'shared'), {
+      recursive: true
+    })
 
     await emitWorkspaceTypes({
       ...workspace.types,

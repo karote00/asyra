@@ -1,17 +1,6 @@
-export interface ToolSession<T> {
-  tools: T
-  destroy(): void | Promise<void>
-}
+import type { CanvasBinding, ToolSession } from './types/canvas.js'
 
-export interface CanvasBinding {
-  readonly target: HTMLCanvasElement
-  mount<T>(
-    setup: (
-      target: HTMLCanvasElement
-    ) => ToolSession<T> | Promise<ToolSession<T>>
-  ): Promise<T>
-  destroy(): Promise<void>
-}
+export type { CanvasBinding, ToolSession } from './types/canvas.js'
 
 const targets = new WeakSet<HTMLCanvasElement>()
 

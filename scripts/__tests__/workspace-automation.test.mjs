@@ -401,13 +401,17 @@ test('PR workflows skip Draft jobs and run when the PR becomes ready', () => {
       assert.ok(events.split(', ').includes(event), `${workflowPath}: ${event}`)
     }
 
-    const jobs = workflow.split('\njobs:\n')[1].split(/(?=^ {2}[\w-]+:\n)/m)
+    for (const [name, job] of Object.entries(yaml.load(workflow).jobs)) {
+      const condition = job.if ?? ''
+      // An unconditional exclusion joined only by AND also excludes all drafts.
+      const excludesPullRequests =
+        condition.startsWith("github.event_name != 'pull_request' &&") &&
+        !condition.includes('||')
 
-    for (const job of jobs.filter((block) => block.trim())) {
-      assert.match(
-        job,
-        /^ {4}if: .*github\.event\.pull_request\.draft == false/m,
-        `${workflowPath}: ${job.split('\n')[0]}`
+      assert.ok(
+        excludesPullRequests ||
+          condition.includes('github.event.pull_request.draft == false'),
+        workflowPath + ' - ' + name
       )
     }
   }
@@ -420,7 +424,11 @@ test('Draft filtering preserves explicit full triggers without rerunning unrelat
   assert.match(ci, /push:\n {4}branches:\n {6}- main/)
   assert.doesNotMatch(ci, /types: \[[^\]]*labeled/)
   assert.match(e2e, /^ {2}workflow_dispatch:/m)
-  assert.match(e2e, /^ {2}schedule:\n {4}- cron: '0 18 \* \* \*'/m)
+  assert.doesNotMatch(e2e, /^ {2}schedule:/m)
+  assert.deepEqual(
+    yaml.load(readText('.github/workflows/daily.yml')).on.schedule,
+    [{ cron: '0 21 * * *' }]
+  )
 })
 
 test('CI schedules discovered workspaces through one bounded build-then-test matrix', () => {
@@ -955,7 +963,7 @@ test('PR CI serializes revisions and cancels every obsolete job', () => {
 
   assert.equal(
     workflow.concurrency.group,
-    'ci-${{ github.event.pull_request.number || github.ref }}'
+    'ci-${{ inputs.cadence || github.workflow }}-${{ github.event.pull_request.number || github.ref }}'
   )
   assert.equal(
     workflow.concurrency['cancel-in-progress'],
@@ -1852,3 +1860,69 @@ for (const configPath of [
     assert.equal(config.test.hookTimeout, 0)
   })
 }
+
+test('full FieldScope validation isolates the continuous harvest suite and requires its browser evidence', (t) => {
+  const { jobs } = yaml.load(readText('.github/workflows/main.yml'))
+  const producer = jobs['fieldscope-harvest']
+  const workspace = jobs['workspace-validation']
+  const selection = jobs.scope.steps.find((s) => s.id === 'harvest')
+  const root = path.join(repositoryRoot, 'tmp/harvest-workflow')
+
+  assert.ok(producer && selection)
+  fs.mkdirSync(root, { recursive: true })
+  const folder = fs.mkdtempSync(path.join(root, 'selection-'))
+  const output = path.join(folder, 'output')
+
+  t.after(() => fs.rmSync(folder, { recursive: true, force: true }))
+  for (const [directory, mode, expected] of [
+    ['apps/asyra-fieldscope', 'full', 'true'],
+    ['apps/asyra-fieldscope', 'related', 'false'],
+    ['apps/asyra-fieldscope', 'not-selected', 'false'],
+    ['apps/asyra-sim', 'full', 'false']
+  ]) {
+    fs.writeFileSync(output, '')
+    const result = spawnSync('bash', ['-e', '-c', selection.run], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_OUTPUT: output,
+        WORKSPACE_MATRIX: JSON.stringify([
+          { directory, e2eSelection: { mode } }
+        ])
+      }
+    })
+
+    assert.equal(result.status, 0, result.stderr)
+    assert.equal(fs.readFileSync(output, 'utf8').trim(), 'required=' + expected)
+  }
+
+  assert.match(producer.if, /fieldscope_harvest_required == 'true'/)
+  assert.deepEqual(producer.strategy.matrix.shard, [1, 2, 'robot'])
+  assert.equal(producer.strategy['fail-fast'], false)
+  const run = producer.steps.find((s) => s.env?.FIELDSCOPE_HARVEST_SHARD)
+
+  assert.match(run.env.FIELDSCOPE_HARVEST_SHARD, /matrix.shard/)
+  assert.match(run.env.PLAYWRIGHT_JSON_OUTPUT_FILE, /matrix.shard/)
+  assert.ok(
+    producer.steps.some(
+      (s) => s.run === 'yarn workspace @asyra/asyra-fieldscope test:e2e:ci'
+    )
+  )
+  assert.ok(workspace.needs.includes('fieldscope-harvest'))
+  const receipt = workspace.steps.find((s) => s.id === 'harvest-report')
+
+  assert.match(receipt.if, /fieldscope_harvest_required == 'true'/)
+  assert.match(receipt.if, /apps\/asyra-fieldscope/)
+  assert.equal(
+    receipt.with.pattern,
+    producer.steps
+      .find((s) => s.name === 'Upload continuous harvest results')
+      .with.name.replace('${{ matrix.shard }}', '*')
+  )
+  assert.equal(receipt.with['merge-multiple'], true)
+  assert.match(
+    workspace.steps.find((s) => s.id === 'workspace-checks').env
+      .FIELDSCOPE_HARVEST_DIRECTORY,
+    /harvest-report/
+  )
+})
