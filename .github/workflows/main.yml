@@ -48,6 +48,7 @@ jobs:
       create_app_packages: ${{ steps.scope.outputs.create_app_packages }}
       design_e2e_required: ${{ steps.scope.outputs.design_e2e_required }}
       flow_inspector_validation_required: ${{ steps.scope.outputs.flow_inspector_validation_required }}
+      current_flows_result: ${{ steps.current_flows.outputs.result }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,11 +76,11 @@ jobs:
           CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
           CI_SCOPE_FULL_VALIDATION: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
         run: node scripts/ci-scope.mjs
-      - name: Verify current Flow Inspector evidence
+      - name: Collect current Flow Inspector evidence
         id: current_flows
         env:
           CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
-        run: node tools/flow-inspector/control-plane/current-flows.cjs
+        run: node tools/flow-inspector/control-plane/current-flows.cjs --collect
       - name: Upload CI scope evidence
         if: steps.scope.outcome == 'success' && steps.current_flows.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -568,6 +569,7 @@ jobs:
           FLOW_WORKSPACE_VALIDATION_RESULT: ${{ needs.workspace-validation.result }}
           FLOW_WORKSPACE_RESULTS_DIR: .ci-workspace-results
           FLOW_FLOW_INSPECTOR_VALIDATION_RESULT: ${{ needs.flow-inspector-validation.result }}
+          FLOW_CURRENT_FLOWS_RESULT: ${{ needs.scope.outputs.current_flows_result }}
           FLOW_PRODUCTION_ARTIFACT_RESULT: ${{ needs.production-artifacts.result }}
           FLOW_FRAMEWORK_DECLARATION_RESULT: ${{ needs.shared-validation.outputs.framework_declaration_result }}
           FLOW_CREATE_APP_READINESS_RESULT: ${{ needs.shared-validation.outputs.create_app_result }}

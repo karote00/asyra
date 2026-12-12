@@ -151,17 +151,21 @@ function checkProject(snapshot, project, directory, inputs, previous, result) {
   for (const doc of snapshot.documents) {
     const file = path.join(directory, snapshot.files[doc.flowId])
     const touched = new Set()
+    let scheduled = inputs.full || inputs.inWorkspace(file)
 
     for (const node of doc.definition.nodes) {
       const refs = declaredInputs(node, project)
 
       references.set(node, refs)
+      // Scheduling a regression does not itself invalidate a recorded observation.
+      scheduled ||= refs.some(inputs.inWorkspace)
       if (refs.some((pattern) => matches(inputs.changed, pattern))) {
         touched.add(node.id)
       }
     }
 
     if (
+      scheduled ||
       inputs.changed.has(file) ||
       touched.size ||
       inputs.changed.has(project.config)
@@ -240,9 +244,11 @@ function assessCurrentFlows(root, scope, base, onWork) {
       maxBuffer: 8 * 1024 * 1024
     })
 
-  const changes = scope.relationshipMap.executionPlan.changedPaths
+  const { executionPlan, workspaceMatrix } = scope.relationshipMap
+  const { changedPaths: changes, cadence, mode } = executionPlan
 
   if (
+    !['incremental', 'full'].includes(mode) ||
     !Array.isArray(changes) ||
     changes.some(
       (file) =>
@@ -267,6 +273,10 @@ function assessCurrentFlows(root, scope, base, onWork) {
   )
 
   const previous = (file) => {
+    if (scope.identity.integration === base && !changes.length) {
+      return null
+    }
+
     if (!git('ls-tree', '-z', '--name-only', base, '--', file)) {
       return null
     }
@@ -275,7 +285,18 @@ function assessCurrentFlows(root, scope, base, onWork) {
   }
 
   const result = { checked: [], planned: [], blockers: [] }
-  const inputs = { changed: inputIndex(changes), tracked: inputIndex(tracked) }
+  const owners =
+    cadence === 'daily' ? workspaceMatrix.map(({ directory }) => directory) : []
+  const inputs = {
+    changed: inputIndex(changes),
+    tracked: inputIndex(tracked),
+    full: mode === 'full',
+
+    inWorkspace: (file) =>
+      owners.some(
+        (directory) => file === directory || file.startsWith(directory + '/')
+      )
+  }
 
   for (const [directory, project] of projects(root, files)) {
     const snapshot = openProject(
@@ -315,7 +336,13 @@ if (require.main === module) {
   )
 
   console.log(JSON.stringify(result, null, 2))
-  if (result.blockers.length) {
+  if (process.argv[2] === '--collect') {
+    // Keep the test producers runnable. The required aggregate enforces this outcome.
+    fs.appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      'result=' + (result.blockers.length ? 'failure' : 'success') + '\n'
+    )
+  } else if (result.blockers.length) {
     process.exitCode = 1
   }
 }
