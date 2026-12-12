@@ -1,0 +1,243 @@
+.desk {
+  flex: 1;
+  display: grid;
+  min-height: 0;
+  gap: 10px;
+  padding: 11px 13px;
+  grid-template-columns: 1fr 1fr minmax(365px, 32%);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) clamp(183px, 24vh, 260px);
+  grid-template-areas: 'city city orbital' 'city city floor' 'section response relay';
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--pane);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.city {
+  grid-area: city;
+}
+.orbital {
+  grid-area: orbital;
+}
+.floor {
+  grid-area: floor;
+}
+.response {
+  grid-area: response;
+}
+.section {
+  grid-area: section;
+}
+.relay {
+  grid-area: relay;
+}
+.bar {
+  height: 42px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  padding: 0 13px;
+}
+.bar select,
+.foot select {
+  font-size: 12px;
+}
+.city .bar {
+  height: 48px;
+}
+.city .bar select {
+  margin-left: 10px;
+}
+.surface,
+.canvas {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.surface > .canvas,
+#pins {
+  position: absolute;
+  inset: 0;
+}
+iframe,
+#city canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+#city canvas {
+  touch-action: none;
+  cursor: grab;
+}
+#city canvas:active {
+  cursor: grabbing;
+}
+#pins,
+.status,
+.hint,
+.inflight {
+  pointer-events: none;
+  position: absolute;
+}
+#pins {
+  overflow: hidden;
+}
+#pins button {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 7px));
+  pointer-events: auto;
+  background: #0b202fe8;
+  color: white;
+  box-shadow: 0 3px 8px #06101955;
+  font-size: 12px;
+  border: 1px solid #c0eaff88;
+  padding: 5px 8px;
+  font-weight: 600;
+}
+#pins button::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  width: 2px;
+  height: 11px;
+  background: #fff;
+}
+#pins [data-selected='true'] {
+  background: #5be0c7;
+  color: #0b2430;
+  border: 1px solid #a6fff0;
+}
+#pins button:hover {
+  background: #205061;
+  color: white;
+}
+#pins [data-condition='collapsed']:not([data-selected='true']) {
+  border-color: #ffab87;
+  color: #ffbf9c;
+}
+.status,
+.hint,
+.inflight,
+.camera {
+  background: #091c2ded;
+  border-radius: 7px;
+  border: 1px solid #a0c3e233;
+  box-shadow: 0 2px 7px #0002;
+}
+.status {
+  top: 14px;
+  left: 14px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+.status span {
+  padding-right: 10px;
+  border-right: 1px solid #627887;
+}
+.hint {
+  bottom: 12px;
+  left: 14px;
+  padding: 5px 8px;
+  font-size: 11px;
+}
+.camera {
+  position: absolute;
+  right: 14px;
+  top: 14px;
+  padding: 3px;
+}
+.camera .tool {
+  width: 33px;
+  height: 33px;
+}
+.inflight {
+  bottom: 10px;
+  right: 10px;
+  padding: 4px 8px;
+  color: var(--gold);
+}
+.foot {
+  border-top: 1px solid var(--line);
+  justify-content: flex-start;
+  min-height: 33px;
+  padding: 5px 12px;
+  color: var(--dim);
+  font-size: 12px;
+  flex: none;
+  gap: 13px;
+  flex-wrap: wrap;
+}
+.foot b:not(.mint, .warn) {
+  color: var(--ink);
+  font-weight: 500;
+}
+.foot .end {
+  font-size: 11px;
+}
+.city .foot {
+  min-height: 45px;
+}
+.city .foot svg {
+  color: var(--mint);
+}
+.city .foot .end {
+  font-size: 12px;
+}
+.toggleLink {
+  font-size: 12px;
+  gap: 7px;
+}
+.toggleLink i {
+  width: 26px;
+  height: 15px;
+  display: inline-block;
+  background: #526372;
+  border-radius: 12px;
+  padding: 3px;
+}
+.toggleLink i:before {
+  content: '';
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: white;
+}
+.toggleLink[aria-pressed='true'] i {
+  background: #2ba891;
+}
+.toggleLink[aria-pressed='true'] i:before {
+  transform: translateX(11px);
+}
+.orbital .bar button.receipt {
+  margin-left: auto;
+}
+.manifest {
+  z-index: 8;
+  position: fixed;
+  top: 116px;
+  right: 20px;
+  width: min(390px, 94vw);
+  border: 1px solid #3c5a6f;
+  background: #102130;
+  border-radius: 10px;
+  box-shadow: 0 10px 36px #0008;
+  padding: 14px 18px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.manifest .row {
+  justify-content: space-between;
+}
+.manifest p {
+  line-height: 1.6;
+  font-size: 12px;
+  color: #bdcfde;
+  margin: 8px 0;
+}

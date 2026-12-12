@@ -1,0 +1,217 @@
+@media (max-height: 820px) and (min-width: 1040px) {
+  header {
+    height: 51px;
+  }
+  footer {
+    height: 70px;
+  }
+  .desk {
+    padding: 7px;
+    gap: 7px;
+  }
+  .bar {
+    height: 36px;
+  }
+  .foot {
+    min-height: 29px;
+    padding: 4px 9px;
+    gap: 9px;
+  }
+}
+@media (max-width: 1100px) {
+  .desk {
+    gap: 7px;
+    padding: 8px;
+  }
+  .foot {
+    gap: 8px;
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .bar {
+    padding: 0 9px;
+  }
+  .bar .dim,
+  .response .dim {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  main {
+    height: auto;
+    min-height: 100dvh;
+  }
+  header {
+    gap: 12px;
+    padding: 0 11px;
+    height: 56px;
+    position: sticky;
+    top: 0;
+  }
+  .desk,
+  .desk.home {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 410px 255px 204px 202px;
+    grid-template-areas: 'city city' 'orbital floor' 'section response' 'relay relay';
+  }
+  .desk.home {
+    grid-template-rows: 370px 280px auto;
+    grid-template-areas: 'city city' 'floor response' 'household household';
+  }
+  footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    gap: 4px;
+    padding: 0 8px;
+  }
+  .sheet {
+    overflow: visible;
+  }
+  .right {
+    gap: 5px;
+  }
+  .toggle button {
+    padding: 6px 8px;
+  }
+  .variant button {
+    padding: 3px 7px;
+  }
+}
+@media (max-width: 680px) {
+  h1 span,
+  .modes svg,
+  .meter span,
+  .hint {
+    display: none;
+  }
+  header {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  h1 svg {
+    width: 27px;
+  }
+  .sim {
+    padding: 4px;
+    font-size: 10px;
+  }
+  .toggle button {
+    font-size: 12px;
+  }
+  .right {
+    gap: 2px;
+  }
+  .meter {
+    padding: 5px;
+  }
+  .popup {
+    position: fixed;
+    top: 54px;
+    right: 5px;
+    left: auto;
+  }
+  .desk,
+  .desk.home {
+    display: flex;
+    flex-direction: column;
+  }
+  .pane {
+    height: 240px;
+  }
+  .pane.city {
+    height: 366px;
+  }
+  .city .bar {
+    gap: 3px;
+    padding: 0 7px;
+  }
+  .city .bar h2,
+  .city .bar > svg {
+    display: none;
+  }
+  .city .bar select {
+    margin-left: 0;
+  }
+  .camera {
+    right: 5px;
+    top: 6px;
+    padding: 1px;
+  }
+  .camera .tool {
+    width: 26px;
+    height: 26px;
+  }
+  .status {
+    left: 5px;
+    top: 6px;
+    font-size: 10px;
+    padding: 5px;
+  }
+  #pins button {
+    font-size: 10px;
+    padding: 3px;
+  }
+  .city .foot {
+    gap: 5px;
+    font-size: 10px;
+  }
+  .city .foot .end {
+    font-size: 0;
+    gap: 0;
+  }
+  .household {
+    height: auto;
+    order: -1;
+  }
+  .home .city {
+    order: -2;
+  }
+  footer {
+    height: 114px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-content: center;
+  }
+  #time {
+    order: 3;
+    flex: auto;
+    width: 100%;
+  }
+  .transport,
+  .speeds {
+    gap: 3px;
+  }
+  .play {
+    width: 31px;
+    height: 31px;
+  }
+  .timer {
+    font-size: 13px;
+  }
+  .speeds select {
+    padding: 0 3px;
+    font-size: 11px;
+  }
+  .speeds select:last-child {
+    width: 83px;
+  }
+}
+@media (max-width: 680px) {
+  .manifest {
+    right: 3vw;
+    top: 18vh;
+  }
+  .status {
+    flex-wrap: wrap;
+    max-width: 235px;
+  }
+  .sheet {
+    font-size: 13px;
+  }
+}
+@media (max-width: 960px) {
+  .sheet [tabindex] {
+    scroll-margin-top: 67px;
+  }
+}
