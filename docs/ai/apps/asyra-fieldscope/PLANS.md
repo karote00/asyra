@@ -7,24 +7,31 @@ Start from the [fixed-stance acceptance record](plans/completed/fixed-stance-har
 and the current greenhouse. The [arm study](../../../../apps/asyra-fieldscope/design/arm-study/PLAN.md)
 retains the component design, chronological experiments and single-fruit evidence.
 
-The [continuous harvest milestone](plans/completed/continuous-harvest/plan.md) is complete.
-The next proposed stage is coordinated work by the left and right pairs,
-subject to its own acceptance plan. Retain the [continuous flow](../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
-and the existing single-fruit checks as regressions.
+The [stationary run](plans/continuous-harvest/plan.md) is a regression baseline.
+The [zone harvest review](plans/moving-harvest/plan.md) covers walking between
+zones, harvesting at rest, cycle time, crop-specific placement checks and
+recovery of dropped produce within arm reach.
+Track these obligations in the [zone harvest flow](../../../../apps/asyra-fieldscope/flows/moving-harvest.flow.json).
+Retain the [stationary flow](../../../../apps/asyra-fieldscope/flows/continuous-harvest.flow.json)
+and the single-fruit checks. Their results cannot close the multi-zone run.
 
 ### Proposed sequence
 
 | Stage | Observable outcome | Boundary |
 | --- | --- | --- |
-| 1. Continuous harvest (completed) | One stationary left pair selects, supports, cuts and deposits three distinct tomatoes, handling an obstructed alternative. | One fixed stance, simulated plant metadata and a single supported tray layer. |
+| P1 baseline | One stationary left pair selects, supports, cuts and deposits three distinct tomatoes, handling an obstructed alternative. | One fixed stance and a finite search on the tray floor. |
+| P1 zone harvest (open) | Walk, settle, scan and harvest every comfortably reachable ripe fruit before advancing. Target at most ten seconds per fruit. | Apply the crop's observation rule. Monitor escapes at every height. Assess pickup from the stopped stance and require an empty replacement after a confirmed spill. |
 | 2. Four-arm coordination | Left and right pairs harvest independently and overlap safe intervals. Shared conflicts serialize only affected actions. | Check the combined paths, loads and basket occupancy. |
-| 3. Travel between stations | Finish local work, travel along a valid in-bay soil lane and resume from another admitted stance. | Recheck foot support, balance, load, whole-body clearance and interrupted travel. |
+| 3. Row coverage | Extend the two-zone handoff to a complete row with revisits and interrupted travel. | Verify missed areas, duplicate prevention, turning limits, balance and load retention across the whole row. |
 | 4. Visual observation | Select fruit and cut sites from calibrated observations. Request another view or defer on insufficient evidence. | Keep simulator truth separate from the perception input. |
 | 5. Crop and tool changes | Repeat a crop-specific cycle with a different tool set and verify attachment, travel and contact constraints. | Prove tomato and cucumber handling independently. |
 | 6. Patrol and logistics | Track coverage, crate load, return, exchange and exact resumption, including hazard stops. | Verify the round through the operator UI and measure decision latency. |
 
-Stage 1 includes near-full basket containment and a stop before unsafe cuts. Later stages need their own
-reviewed criteria. Hardware control, crop damage calibration and manufacturing
+The stationary presets only exercise a finite search. The 44 and 80 mm
+containers are test examples. Neither depth nor a fruit count defines capacity.
+P1 tests the observation policy with both crops. The cucumber harvesting
+tool and end-to-end cucumber operation remain in stage 5.
+Hardware control, crop damage calibration and manufacturing
 are separate from simulator acceptance. Keep the [test-routing work](plans/test-routing.md)
 on the engineering track, outside harvest milestones.
 
@@ -38,8 +45,6 @@ to those studies. Use their methods only after checking them against the
 numbers do not determine the next product task.
 
 ## Completed
-
-- [Continuous harvest at one station](plans/completed/continuous-harvest/plan.md) - DONE 2026-12-12. Three distinct deposits and a checked stop before unsafe cutting.
 
 - [Fixed-stance approach and coordinated single-fruit harvest](plans/completed/fixed-stance-harvest/plan.md) - recorded 2026-12-12 for PRs #386, #396 and #418. The commissioned pair deposits one planted tomato. The obstructed case remains a required rejection.
 

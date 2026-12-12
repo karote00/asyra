@@ -10,11 +10,16 @@ async function enter(page: Page, load = 'empty', zone = 'forward') {
   await page.locator('.bench-panel:not(:disabled)').waitFor({ timeout: 0 })
   if (load !== 'empty' || zone !== 'forward') {
     await page.locator('.run-settings summary').click()
+    await expect(page.getByLabel('初始裝載').locator('option')).toHaveText([
+      '空箱',
+      '單層 20 顆',
+      '單層 21 顆'
+    ])
     await page.getByLabel('初始裝載').selectOption(load)
     await page.getByLabel('採收範圍').selectOption(zone)
   }
 
-  await page.getByRole('button', { name: '連續採收 3 顆' }).click()
+  await page.getByRole('button', { name: '定點連續採收 3 顆' }).click()
   await panel(page).waitFor({ timeout: 0 })
 
   return panel(page)
@@ -70,6 +75,7 @@ test('Request a basket change before an unsafe cut and keep all existing fruit c
   await expect(ui).toHaveAttribute('data-count', '0')
   await expect(ui.locator('ellipse')).toHaveCount(21)
   await expect(ui.getByRole('alert')).toContainText('請更換採收箱')
+  await expect(ui.getByRole('alert')).toContainText('找不到安全的單層放置路徑')
   await page.getByRole('button', { name: '查看採收箱' }).click()
   await captureReviewImage(page, info, 'full.png')
 })
@@ -178,7 +184,7 @@ test('Reject late work after stop or scene changes and retain agreed inventory a
   await expect(zoom).toHaveText(before ?? '')
   await expect(ui).toHaveAttribute('data-phase', 'stopped')
   await ui.getByRole('button', { name: '結束模擬並返回' }).click()
-  await page.getByRole('button', { name: '連續採收 3 顆' }).click()
+  await page.getByRole('button', { name: '定點連續採收 3 顆' }).click()
   await expect(ui).toHaveAttribute('data-phase', 'checking')
   await page.getByRole('link', { name: '返回溫室' }).click()
   const width = page.getByLabel('第 3 項寬度', { exact: true })

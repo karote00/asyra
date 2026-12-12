@@ -33,7 +33,7 @@ function trayLayer(item: BasketItem) {
   )
 }
 
-it('Reserve the last supported landing in a nearly full basket without displacing fruit', async () => {
+it('Validate a single-layer landing with twenty neighbours and reject a blocked roll', async () => {
   const { site, station, rig } = await planted
   const start = initialSession(station.target)
   const rehearsal = complete(

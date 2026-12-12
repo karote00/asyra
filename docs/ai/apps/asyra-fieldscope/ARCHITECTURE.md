@@ -39,7 +39,7 @@ visibility, so hidden crop/net/structure geometry remains available to future
 observation and collision consumers. Source partitions reference original shared
 vertex indices and assign each triangle once; rendered botanical output remains
 unchanged. Scene retirement and teardown invalidate the handoff. The single-fruit session projects the selected source through support, cutting,
-transport and deposit. In [continuous harvest](plans/completed/continuous-harvest/plan.md),
+transport and deposit. In [continuous harvest](plans/continuous-harvest/plan.md),
 the operation owns a finite source queue and one inventory. Only a verified
 release at stable support commits a deposit. Projection and clearance use
 the same per-instance triangle offsets to retain the remnant and exclude
