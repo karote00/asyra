@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
+import { cadencePolicy, verifyBrowserFiles } from './ci-cadence.mjs'
 import { ESLint } from 'eslint'
 
 const workspaceNamePattern = /^(?:@[a-z0-9][a-z0-9-]*\/)?[a-z0-9][a-z0-9-]*$/
@@ -439,8 +440,21 @@ async function main() {
           )
           const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'))
 
-          reportReadSuccessfully = true
           const observations = playwrightObservations(report)
+
+          if (workspace.directory === 'apps/asyra-bim') {
+            const { bimSmoke, bimDaily, bimLarge } = cadencePolicy
+            const files =
+              selection.mode === 'related'
+                ? selection.inputs
+                : [...bimSmoke, ...bimDaily, ...bimLarge].map(
+                    (item) => item + '.spec.ts'
+                  )
+
+            verifyBrowserFiles(files, report)
+          }
+
+          reportReadSuccessfully = true
           const digest = crypto
             .createHash('sha256')
             .update(JSON.stringify(report))

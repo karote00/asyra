@@ -2,23 +2,35 @@ name: CI
 
 on:
   workflow_call:
+    inputs:
+      cadence:
+        type: string
+        default: full
   push:
     branches:
       - main
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
+    inputs:
+      cadence:
+        description: Validation scope for the selected revision
+        type: choice
+        options: [full, daily, weekly, release]
+        default: full
 
 permissions:
   contents: read
 
 # Keep one PR revision active; job status gates must also permit cancellation.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ inputs.cadence || github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   scope:
+    env:
+      CI_CADENCE: ${{ inputs.cadence || 'change' }}
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     outputs:
@@ -27,6 +39,8 @@ jobs:
       production_apps: ${{ steps.scope.outputs.production_apps }}
       workspace_matrix: ${{ steps.scope.outputs.workspace_matrix }}
       execution_plan: ${{ steps.scope.outputs.execution_plan }}
+      functional_files: ${{ steps.scope.outputs.functional_files }}
+      bim_artifact: ${{ steps.scope.outputs.bim_artifact }}
       e2e_suites: ${{ steps.scope.outputs.e2e_suites }}
       relationship_map_digest: ${{ steps.scope.outputs.relationship_map_digest }}
       framework_declaration_tasks: ${{ steps.scope.outputs.framework_declaration_tasks }}
@@ -47,10 +61,10 @@ jobs:
           CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
           CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
           CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-          CI_SCOPE_FULL_VALIDATION: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+          CI_SCOPE_FULL_VALIDATION: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
         run: echo "required=$(node scripts/ci-scope.mjs --needs-parser)" >> "$GITHUB_OUTPUT"
       - name: Install declared parser dependencies
-        if: steps.parser.outputs.required == 'true'
+        if: steps.parser.outputs.required == 'true' || inputs.cadence != ''
         run: corepack enable && yarn install --immutable --mode=skip-build
       - name: Classify changed workspaces and consumers
         id: scope
@@ -58,7 +72,7 @@ jobs:
           CI_SCOPE_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
           CI_SCOPE_DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
           CI_SCOPE_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
-          CI_SCOPE_FULL_VALIDATION: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+          CI_SCOPE_FULL_VALIDATION: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') }}
         run: node scripts/ci-scope.mjs
       - name: Upload CI scope evidence
         if: steps.scope.outcome == 'success'
@@ -331,6 +345,7 @@ jobs:
     uses: ./.github/workflows/production-artifacts.yml
     with:
       apps: ${{ needs.scope.outputs.production_apps }}
+      bim_artifact: ${{ needs.scope.outputs.bim_artifact }}
 
   # Branch rules require this exact check name; the reusable producer has a prefix.
   production-artifact-tests:
@@ -354,6 +369,7 @@ jobs:
     uses: ./.github/workflows/e2e.yml
     with:
       selected_suites: ${{ needs.scope.outputs.e2e_suites }}
+      functional_files: ${{ needs.scope.outputs.functional_files }}
 
   e2e-tests:
     needs: [scope, design-e2e]
@@ -401,6 +417,34 @@ jobs:
             test "$FLOW_PRODUCER_RESULT" = skipped
           fi
 
+  bim-performance:
+    needs: scope
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      vars.BIM_GPU_CI == 'true' && (inputs.cadence == 'daily' ||
+      inputs.cadence == 'weekly' || inputs.cadence == 'release')
+    runs-on: [self-hosted, bim-gpu]
+    timeout-minutes: 30
+    env:
+      MODEL_HARDWARE_RENDER: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: 24
+      - run: corepack enable && yarn install --immutable
+      - run: yarn turbo run @asyra/asyra-bim#build:asyra-bim --concurrency=2
+      - name: Measure hardware presentation with the complete Taipei model
+        run: yarn workspace @asyra/asyra-bim test:e2e:ci e2e/multi-drag-performance.spec.ts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: ${{ !cancelled() }}
+        with:
+          name: bim-hardware-${{ github.run_id }}-${{ github.run_attempt }}
+          path: apps/asyra-bim/test-results/
+          if-no-files-found: error
+
   validate:
     needs:
       [
@@ -412,6 +456,8 @@ jobs:
         fieldscope-profile-source,
         fieldscope-profile-remaining,
         production-artifacts,
+        production-artifact-tests,
+        bim-performance,
         design-e2e,
         e2e-tests,
         collaboration-e2e-tests
@@ -504,6 +550,15 @@ jobs:
           FLOW_DESIGN_EVIDENCE: ${{ needs.design-e2e.outputs.design-evidence }}
           FLOW_COLLABORATION_EVIDENCE: ${{ needs.design-e2e.outputs.collaboration-evidence }}
         run: node tools/flow-inspector/control-plane/workflow-results.cjs aggregate
+      - name: Report optional hardware validation separately
+        env:
+          GPU_RESULT: ${{ needs.bim-performance.result }}
+        run: |
+          echo "BIM hardware performance - $GPU_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          test "$GPU_RESULT" = success || test "$GPU_RESULT" = skipped
+      - name: Require production verification forwarder
+        if: needs.production-artifact-tests.result != 'success'
+        run: exit 1
       - name: Upload complete workflow result
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

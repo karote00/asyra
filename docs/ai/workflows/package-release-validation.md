@@ -98,6 +98,30 @@ included, so a removed or renamed workspace still selects its former
 downstream consumers. New workspace names do not require CI job or owner-list
 edits.
 
+### Validation cadence
+
+| Trigger | Required verification |
+| --- | --- |
+| Ready PR or push to main | Use the change set, base and head workspace graphs, repository guards and relevant browser and production contracts. A Framework change still exercises its owner and affected consumers immediately. |
+| Daily at 05:00 Taipei time (21:00 UTC on the preceding day) | Run App, SDK and Preset owners, runtime consumers, standard FieldScope profiles, all Design browser suites, production artifacts and both editable BIM models. |
+| Sunday at 00:00 Taipei time (Saturday 16:00 UTC) | Run the full workspace graph, including unchanged Framework packages, heavy profiles, large BIM work-count contracts and repository tests. |
+| Manual | Dispatch Daily or Weekly directly, or select daily, weekly, full or release in CI. Full and release run the complete development inventory for the chosen revision. |
+
+The scheduled workflows call the same CI workflow. Each run records its cadence,
+revision, selected files and relationship digest. Review the scope summary and
+the final aggregate together. A skipped check supplies no passing evidence.
+Inspect a scheduled failure at its failing owner, reproduce it with the relevant
+manual run and require passing evidence for the candidate revision before
+releasing affected deliverables. The release selection neither publishes
+anything nor replaces the publisher's artifact checks.
+
+Hardware presentation is a separate measurement. To enable it on trusted main
+runs, provision a dedicated self-hosted runner labelled `bim-gpu` with hardware
+WebGPU, runner Chrome and the supported toolchain, then set the repository
+variable `BIM_GPU_CI` to `true`. Daily, weekly and release runs then require the
+existing hardware drag contract. A disabled runner is reported as skipped.
+Software browser results cannot certify the 60 FPS target. No PR runs on that runner.
+
 ### Input ownership
 
 Reference-only asset handoffs under `assets/<app>/models/` are recognized by
@@ -148,7 +172,7 @@ workspace receipts, E2E suites and production artifacts to the selected plan.
 A required producer skipped or failed, an unexpected producer, and incomplete
 script-file receipts cannot pass. Changeset admission remains a PR-wide metadata
 check. Security, dependency and Turbo checks run only when their inputs changed
-or full validation was explicitly selected.
+or daily, weekly, full or release validation was selected.
 
 The workflow schedules selected workspaces through a dynamic matrix. Each
 matrix entry executes its manifest-defined canonical build to completion and
@@ -458,18 +482,14 @@ registry proof, then the manually versioned create-app CLI, then root `asyra`.
 The complete authority is
 `docs/ai/framework/rules/release-version-topology.md`.
 
-The full ordinary app E2E suite remains an independent CI workflow because its
-product-wide browser contract is broader than package publication. The
-Collaboration E2E suite runs in a separate CI job so an ordinary-suite failure
-cannot prevent the package-specific collaboration gate from reporting its own
-result.
+CI calls the Design workflow with the selected suites and functional files.
+Collaboration, rendering, Board and ordinary interactions have separate jobs.
+A direct Design dispatch retains the complete selected suites. Daily and Weekly
+own the schedules, so there is no duplicate Design timer.
 
-Both PR workflows skip all jobs while a pull request is Draft. Opening or
-updating a ready PR and marking a Draft PR ready for review trigger validation;
-CI also retains its label-change triggers. Draft runs may appear as skipped in
-GitHub Actions. Main-branch push validation, scheduled E2E, and manual E2E
-dispatch remain enabled independently of PR readiness. Converting an already
-running PR back to Draft does not cancel its existing run.
+Draft PRs defer validation. Opening or updating a ready PR and marking a Draft
+PR ready for review trigger validation. Label changes alone do not rerun CI.
+Main pushes and manual or scheduled runs remain independent of PR readiness.
 
 ## Independent Knowledge release
 

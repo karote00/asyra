@@ -481,27 +481,33 @@ test('BIM production artifact loads editable landmarks and retains its document'
   }
 
   await waitForStudio()
-  await page.locator('#taipei').click()
-  await check(page.locator('#members')).toContainText('Taipei')
-  await check(page.locator('#count')).toHaveText('9125')
-  await reopen('Taipei', '9125')
-  await page.locator('#bridge').click()
-  await check(page.locator('#members')).toContainText('Danjiang')
-  await check(page.locator('#count')).toHaveText('6921')
-  const bridgeCount = await page.locator('#count').textContent()
+  const mode = process.env.BIM_ARTIFACT ?? 'landmarks'
 
-  await page.locator('#undo').click()
-  await check(page.locator('#count')).toHaveText(bridgeCount)
+  assert.ok(['smoke', 'landmarks'].includes(mode))
+  const originalCount = mode === 'smoke' ? '0' : '6921'
+
+  if (mode === 'landmarks') {
+    await page.locator('#taipei').click()
+    await check(page.locator('#members')).toContainText('Taipei')
+    await check(page.locator('#count')).toHaveText('9125')
+    await reopen('Taipei', '9125')
+    await page.locator('#bridge').click()
+    await check(page.locator('#members')).toContainText('Danjiang')
+    await check(page.locator('#count')).toHaveText(originalCount)
+    await page.locator('#undo').click()
+  }
+
+  await check(page.locator('#count')).toHaveText(originalCount)
   await page.locator('#component-column').click()
   await page
     .getByRole('button', { name: 'Create component', exact: true })
     .click()
-  const editedCount = String(Number(bridgeCount) + 1)
+  const editedCount = String(Number(originalCount) + 1)
 
   await check(page.locator('#count')).toHaveText(editedCount)
   await page.locator('#undo').click()
-  await check(page.locator('#count')).toHaveText(bridgeCount)
+  await check(page.locator('#count')).toHaveText(originalCount)
   await page.locator('#redo').click()
   await check(page.locator('#count')).toHaveText(editedCount)
-  await reopen('Danjiang', editedCount)
+  await reopen(mode === 'landmarks' ? 'Danjiang' : /column/i, editedCount)
 })

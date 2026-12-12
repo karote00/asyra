@@ -120,6 +120,31 @@ consumers of that workspace, including subpaths and transitive re-exports.
 It never assumes that a removed file was unused. Owner-local or unknown-workspace
 deletions still select the full owner. No historical implementation is required.
 
+### Browser selection and cadence
+
+Local previews and CI use the same change classification. See
+[validation cadence](package-release-validation.md#validation-cadence) for
+scheduled and manual checks. A local full run keeps its explicit full scope.
+
+- The Design functional manifest maps implementation paths to browser files.
+  A focused selection adds the editor smoke cases, including the required
+  deletion observation. Collaboration has its own producer. An empty filter
+  on a selected suite runs the full suite. An unselected suite never runs.
+- An isolated 3D Preset change retains downstream builds, unit checks and
+  render contracts. Sim and FieldScope use their spatial interaction files.
+  Mixed runtime changes retain the other affected owners. Missing source
+  files cannot authorize spatial narrowing.
+- BIM UI changes exercise creation, selection and mapped controls. The built
+  App must create, undo, redo and reopen a document. Model and shared changes
+  also exercise Taipei and Danjiang. The BIM browser runner splits ordinary
+  interactions and model loads into serial groups with separate hang guards.
+  The standard CI inventory is recorded in `browserCadence`. Explicitly edited
+  specs are included even outside that inventory. Research and hardware runs
+  are separate from the ordinary browser suite.
+- Review the execution plan and actual reports. A selected browser file with
+  no executed proof fails verification. The standard profile inventory runs
+  daily. Heavy FieldScope profiles run weekly and on affected changes.
+
 ### Isolated browser proofs and supervised consumers
 
 The relationship map may declare an isolated browser proof's source inputs.

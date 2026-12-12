@@ -94,8 +94,10 @@ read -r E2E_HOST E2E_PORT E2E_APP_URL \
 )"
 
 # 1. Build project
-echo "Step 1: Building project..."
-yarn react:build
+if [ "${E2E_DESIGN_BUILT:-}" != "true" ]; then
+  echo "Step 1: Building project..."
+  yarn react:build
+fi
 
 # 2. Build and start the formal document backend.
 echo "Step 2: Building Document backend..."
@@ -149,7 +151,20 @@ fi
 if [ "$E2E_SUITE" = "functional" ] || [ "${CI:-}" = "true" ]; then
   echo "Running functional Playwright tests..."
   if [ -n "${FLOW_CI_REPORT:-}" ]; then
-    E2E_SKIP_PERFORMANCE=true PLAYWRIGHT_JSON_OUTPUT_NAME="$FLOW_CI_REPORT" yarn test:e2e:asyra-design --reporter=line,json
+    filter="$(node --input-type=module -e "
+      import { functionalFilters } from './scripts/ci-cadence.mjs'
+      process.stdout.write(functionalFilters(process.env.E2E_FUNCTIONAL_FILES).join('\\n'))
+    ")"
+    set --
+    while IFS= read -r file; do
+      if [ -n "$file" ]; then set -- "$@" "$file"; fi
+    done <<< "$filter"
+    E2E_SKIP_PERFORMANCE=true PLAYWRIGHT_JSON_OUTPUT_NAME="$FLOW_CI_REPORT" yarn test:e2e:asyra-design --reporter=line,json "$@"
+    node --input-type=module -e "
+      import { readFileSync } from 'node:fs'
+      import { verifyFunctionalReport } from './scripts/ci-cadence.mjs'
+      verifyFunctionalReport(process.env.E2E_FUNCTIONAL_FILES, JSON.parse(readFileSync(process.argv[1],'utf8')))
+    " "$FLOW_CI_REPORT"
   else
     E2E_SKIP_PERFORMANCE=true yarn test:e2e:asyra-design
   fi

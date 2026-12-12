@@ -1,3 +1,10 @@
+import {
+  validationCadence,
+  workspaceBrowserSelection,
+  designFunctionalFiles,
+  isSpatialChange,
+  bimArtifact
+} from './ci-cadence.mjs'
 import { bundleInputPaths } from './developer-agent-bundle.mjs'
 import crypto from 'node:crypto'
 import { selectTestImpact, requiresTestParser } from './test-impact.mjs'
@@ -127,6 +134,10 @@ function selectedE2ESuites(changedPaths, options) {
 
   if (options.fullValidation || options.selectEveryWorkspace) {
     return suites.map((suite) => suite.id).sort()
+  }
+
+  if (options.spatialOnly) {
+    return ['render-contracts']
   }
 
   const selected = new Set()
@@ -627,6 +638,14 @@ function classifyChanges(
   baseDocumentationRoots = documentationRoots,
   options = {}
 ) {
+  const cadence = validationCadence(options)
+  const daily = cadence === 'daily'
+  const root = options.repositoryRoot ?? process.cwd()
+
+  options = {
+    ...options,
+    fullValidation: ['weekly', 'release', 'full'].includes(cadence)
+  }
   const unknownPaths = []
   const changedWorkspaceNames = new Set()
   const runtimeNames = new Set()
@@ -799,6 +818,19 @@ function classifyChanges(
   const propagatedNames = new Set(runtimeNames)
   const affectedNames = new Set(changedWorkspaceNames)
 
+  if (daily) {
+    for (const { name, directory } of headManifests.values()) {
+      if (
+        directory.startsWith('apps/') ||
+        directory.startsWith('sdk/') ||
+        directory === 'packages/preset'
+      ) {
+        affectedNames.add(name)
+        propagatedNames.add(name)
+      }
+    }
+  }
+
   if (selectEveryWorkspace) {
     for (const name of headManifests.keys()) {
       affectedNames.add(name)
@@ -924,6 +956,7 @@ function classifyChanges(
           ownerPaths.length > 0 &&
           ownerPaths.every((changedPath) => /\.(?:md|mdx)$/.test(changedPath))
         const sharedOwnerInput =
+          daily ||
           rootImpact.workspaces.has(name) ||
           selectEveryWorkspace ||
           options.fullValidation ||
@@ -1058,6 +1091,16 @@ function classifyChanges(
           )
         }
 
+        if (daily || !sharedOwnerInput) {
+          e2eSelection = workspaceBrowserSelection(
+            directory,
+            ownerPaths,
+            e2eSelection,
+            cadence,
+            root
+          )
+        }
+
         return {
           name,
           directory,
@@ -1105,7 +1148,7 @@ function classifyChanges(
     relationshipPolicy.fieldscopeProfilesWorkspaceDirectory
   const fieldscopeProfileCommand =
     relationshipPolicy.supervisedTestOwners[profileDirectory].profileCommand
-  const fieldscopeProfileFiles = changedPaths.includes(
+  let fieldscopeProfileFiles = changedPaths.includes(
     '.github/workflows/fieldscope-profile.yml'
   )
     ? selectTestImpact(
@@ -1126,6 +1169,18 @@ function classifyChanges(
         { cwd: options.repositoryRoot ?? process.cwd(), encoding: 'utf8' }
       )
     )
+
+    if (daily) {
+      fieldscopeProfileFiles = fieldscopeProfileFiles.filter(
+        (file) => !inventory.heavy.includes(file)
+      )
+      const owner = workspaceMatrix.find(
+        (entry) => entry.directory === profileDirectory
+      )
+
+      owner.profileSelection.files = fieldscopeProfileFiles
+      owner.profileSelection.reason = 'daily standard profiles'
+    }
 
     for (const group of Object.keys(fieldscopeProfileGroups)) {
       fieldscopeProfileGroups[group] = inventory[group].filter((file) =>
@@ -1205,7 +1260,9 @@ function classifyChanges(
     .sort((left, right) => left.name.localeCompare(right.name))
   const e2eSuites = selectedE2ESuites(changedPaths, {
     ...options,
-    selectEveryWorkspace,
+    selectEveryWorkspace:
+      selectEveryWorkspace || daily || unknownPaths.length > 0,
+    spatialOnly: isSpatialChange(changedPaths, root),
     runtimeWorkspaceDirectories: new Set(
       affectedWorkspaces
         .filter((workspace) => propagatedNames.has(workspace.name))
@@ -1360,11 +1417,15 @@ function classifyChanges(
     .concat(manifestInputs)
 
   const guard = (inputs) => ({
-    mode: options.fullValidation || inputs.length ? 'full' : 'not-selected',
+    mode:
+      daily || options.fullValidation || inputs.length
+        ? 'full'
+        : 'not-selected',
     inputs: [...new Set(inputs)].sort()
   })
 
   const executionPlan = {
+    cadence,
     version: 1,
     mode: options.fullValidation ? 'full' : 'incremental',
     changedPaths: [...changedPaths].sort(),
@@ -1445,6 +1506,12 @@ function classifyChanges(
       ),
       e2e: {
         selected: e2eSuites,
+        functionalFiles: designFunctionalFiles(
+          changedPaths,
+          root,
+          e2eSuites,
+          cadence
+        ),
         notSelected: relationshipPolicy.e2eSuites
           .map(({ id }) => id)
           .filter((id) => !e2eSuites.includes(id)),
@@ -1492,6 +1559,7 @@ function classifyChanges(
 
   executionPlan.checks.productionArtifacts = {
     apps: productionApps,
+    bim: bimArtifact(productionApps, changedPaths, cadence),
     inputs: changedPaths.filter(
       (file) => !file.endsWith('.md') || file.startsWith('docs/public/')
     )
@@ -1617,6 +1685,7 @@ function main() {
     readDocumentationDirectories(root),
     readDocumentationDirectoriesAtCommit(diffBase, root),
     {
+      cadence: process.env.CI_CADENCE || undefined,
       fullValidation: process.env.CI_SCOPE_FULL_VALIDATION === 'true',
       baseRevision: diffBase,
       repositoryRoot: root
@@ -1636,6 +1705,41 @@ function main() {
     },
     ...classification
   }
+  const summary = process.env.GITHUB_STEP_SUMMARY
+
+  if (summary) {
+    const { cadence, checks } = classification.executionPlan
+    const functional = checks.e2e.selected.includes('functional')
+      ? checks.e2e.functionalFiles.length || 'full'
+      : 'not selected'
+
+    fs.appendFileSync(
+      summary,
+      [
+        '## Validation scope - ' + cadence,
+        '',
+        'Candidate - ' + head,
+        'Workspaces - ' + classification.workspaceMatrix.length,
+        'Browser suites - ' + (checks.e2e.selected.join(', ') || 'none'),
+        'Design functional files - ' + functional,
+        'BIM production - ' + checks.productionArtifacts.bim,
+        'FieldScope profiles - ' +
+          classification.relationshipMap.fieldscopeProfileFiles.length,
+        '',
+        ...checks.e2e.workspaces.map(
+          ({ directory, selection }) =>
+            '- ' +
+            directory +
+            ' - ' +
+            (selection.mode === 'full'
+              ? 'full'
+              : selection.inputs.length + ' browser files')
+        ),
+        ''
+      ].join('\n')
+    )
+  }
+
   const outputPath = process.env.GITHUB_OUTPUT
 
   if (outputPath) {
@@ -1660,7 +1764,9 @@ function main() {
     )
     fs.appendFileSync(
       outputPath,
-      `e2e_suites=${JSON.stringify(classification.executionPlan.checks.e2e.selected)}\n`
+      `functional_files=${JSON.stringify(classification.executionPlan.checks.e2e.functionalFiles)}\n` +
+        `bim_artifact=${classification.executionPlan.checks.productionArtifacts.bim}\n` +
+        `e2e_suites=${JSON.stringify(classification.executionPlan.checks.e2e.selected)}\n`
     )
     fs.appendFileSync(
       outputPath,

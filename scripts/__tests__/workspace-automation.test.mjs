@@ -420,7 +420,11 @@ test('Draft filtering preserves explicit full triggers without rerunning unrelat
   assert.match(ci, /push:\n {4}branches:\n {6}- main/)
   assert.doesNotMatch(ci, /types: \[[^\]]*labeled/)
   assert.match(e2e, /^ {2}workflow_dispatch:/m)
-  assert.match(e2e, /^ {2}schedule:\n {4}- cron: '0 18 \* \* \*'/m)
+  assert.doesNotMatch(e2e, /^ {2}schedule:/m)
+  assert.deepEqual(
+    yaml.load(readText('.github/workflows/daily.yml')).on.schedule,
+    [{ cron: '0 21 * * *' }]
+  )
 })
 
 test('CI schedules discovered workspaces through one bounded build-then-test matrix', () => {
@@ -955,7 +959,7 @@ test('PR CI serializes revisions and cancels every obsolete job', () => {
 
   assert.equal(
     workflow.concurrency.group,
-    'ci-${{ github.event.pull_request.number || github.ref }}'
+    'ci-${{ inputs.cadence || github.workflow }}-${{ github.event.pull_request.number || github.ref }}'
   )
   assert.equal(
     workflow.concurrency['cancel-in-progress'],
