@@ -9,6 +9,8 @@ shape to satisfy a stale number. Automated success is not visual acceptance.
 
 The live app candidate uses the round-nose clay study. The current native white model and its five photographic comparisons are in the
 [upholstery and camera review](#upholstery-and-camera-review).
+The [armchair review archive](../lounge-furnishings/review/armchair-archive/README.md)
+collects earlier comparison sheets, detail crops and individual app views.
 
 The approved appearance remains `source/side-source-reset/five-views-v3-wider.png`.
 On 2026-10-26 the user selected a 15% wider default: **713 x 610 x 690 mm**.
