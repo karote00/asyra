@@ -1,0 +1,16 @@
+name: Weekly Framework and full regression
+
+on:
+  schedule:
+    # Asia/Taipei - Sunday 00:00
+    - cron: '0 16 * * 6'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/main.yml
+    with:
+      cadence: weekly

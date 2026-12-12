@@ -35,6 +35,114 @@
     ".gitignore",
     "tsconfig.json"
   ],
+  "browserCadence": {
+    "designSmoke": [
+      "app",
+      "delete-element",
+      "undo-redo",
+      "selection"
+    ],
+    "bimSmoke": [
+      "component-creation",
+      "selection"
+    ],
+    "bimInstance": "instance-editing",
+    "bimLandmarks": ["taipei", "bridge"],
+    "bimDaily": [
+      "landmark-group-hover",
+      "group-commands",
+      "editor-layout",
+      "properties-layout",
+      "computed-presentation",
+      "owner-isolation",
+      "tree-pointer",
+      "tree-data",
+      "ui-projection",
+      "icon-states",
+      "group-disclosure"
+    ],
+    "bimLarge": [
+      "renderer-detail-work",
+      "drag-session",
+      "document-camera"
+    ],
+    "spatialConsumers": {
+      "apps/asyra-sim": [
+        "e2e/__tests__/viewport-navigation.spec.ts",
+        "e2e/__tests__/history-editing.spec.ts",
+        "e2e/__tests__/navigation-performance.spec.ts",
+        "e2e/__tests__/trackpad-navigation.spec.ts",
+        "e2e/__tests__/live-playback.spec.ts",
+        "e2e/__tests__/mechanical-review.spec.ts"
+      ],
+      "apps/asyra-fieldscope": [
+        "e2e/camera-flight.spec.ts",
+        "e2e/configuration-canvas-history.spec.ts",
+        "e2e/camera-touch.spec.ts",
+        "e2e/configuration-planted-scene-responsiveness.spec.ts"
+      ]
+    },
+    "bimUi": {
+      "tree-pointer": [
+        "landmark-group-hover",
+        "tree-pointer",
+        "tree-data",
+        "group-disclosure"
+      ],
+      "properties": [
+        "properties-layout",
+        "ui-projection",
+        "owner-isolation"
+      ],
+      "property-input": [
+        "properties-layout",
+        "owner-isolation"
+      ],
+      "tool-bar": [
+        "icon-states",
+        "editor-layout"
+      ],
+      "style": [
+        "icon-states",
+        "editor-layout",
+        "properties-layout"
+      ],
+      "theme": [
+        "icon-states",
+        "editor-layout"
+      ],
+      "navigation": [
+        "document-camera"
+      ],
+      "view-cube": [
+        "document-camera"
+      ],
+      "commands": [
+        "group-commands"
+      ],
+      "shell": [
+        "editor-layout",
+        "properties-layout"
+      ],
+      "studio": [
+        "editor-layout",
+        "ui-projection"
+      ],
+      "component-dialog": [
+        "editor-layout"
+      ],
+      "controls": [
+        "icon-states",
+        "properties-layout"
+      ],
+      "fill-picker": [
+        "properties-layout"
+      ],
+      "fill-formats": [
+        "properties-layout"
+      ]
+    }
+  },
   "e2eSuites": [
     {
       "id": "collaboration",
@@ -282,6 +390,7 @@
         "scripts/__tests__/plan-closeout.test.mjs",
         "scripts/__tests__/task-context.test.mjs",
         "scripts/__tests__/ci-scope.test.mjs",
+        "scripts/__tests__/ci-cadence.test.mjs",
         "scripts/__tests__/workspace-automation.test.mjs",
         "scripts/docs/__tests__/release-update-guidance.test.mjs"
       ],
@@ -339,6 +448,8 @@
         "scripts/run-ci-checks.mjs",
         "scripts/run-workspace-checks.mjs",
         ".github/workflows/main.yml",
+        ".github/workflows/daily.yml",
+        ".github/workflows/weekly.yml",
         ".github/workflows/e2e.yml",
         "tools/flow-inspector/control-plane/ci-script-selection.cjs",
         "tools/flow-inspector/control-plane/workflow-results.cjs",
@@ -357,6 +468,7 @@
       ],
       "tests": [
         "scripts/__tests__/ci-scope.test.mjs",
+        "scripts/__tests__/ci-cadence.test.mjs",
         "scripts/__tests__/workspace-automation.test.mjs",
         "tools/flow-inspector/control-plane/__tests__/workflow-results.test.cjs",
         "scripts/__tests__/release-automation.test.mjs",
@@ -643,6 +755,7 @@
     "scripts/__tests__/brand-neutral-code.test.mjs",
     "scripts/__tests__/changeset-all-patch.test.mjs",
     "scripts/__tests__/ci-scope.test.mjs",
+    "scripts/__tests__/ci-cadence.test.mjs",
     "scripts/__tests__/create-app-cli.test.mjs",
     "scripts/__tests__/app-delivery.test.mjs",
     "scripts/__tests__/deps-validate.test.mjs",

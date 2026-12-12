@@ -3,6 +3,9 @@ name: E2E Tests
 on:
   workflow_call:
     inputs:
+      functional_files:
+        type: string
+        default: '[]'
       selected_suites:
         type: string
         default: '["collaboration","flow-inspector-board","functional","render-contracts"]'
@@ -26,8 +29,6 @@ on:
         required: false
         type: string
         default: '["collaboration","flow-inspector-board","functional","render-contracts"]'
-  schedule:
-    - cron: '0 18 * * *'
 
 permissions:
   contents: read
@@ -151,10 +152,14 @@ jobs:
           node --input-type=module -e "import { resolveNativeTestExecutable } from './apps/asyra-design/scripts/native-client-admission.mjs'; resolveNativeTestExecutable()"
           printf 'NATIVE_DELIVERY_CODEX=%s\n' "$NATIVE_DELIVERY_CODEX" >> "$GITHUB_ENV"
 
+      - name: Build Design before the functional browser budget
+        run: yarn turbo run react:build --filter=@asyra/asyra-design... --concurrency=2
       - name: Run E2E Tests
         timeout-minutes: 45
         env:
           E2E_SUITE: functional
+          E2E_DESIGN_BUILT: 'true'
+          E2E_FUNCTIONAL_FILES: ${{ inputs.functional_files || '[]' }}
           FLOW_CI_REPORT: ${{ github.workspace }}/tmp/flow-ci/design.json
         run: bash scripts/run-e2e.sh
 

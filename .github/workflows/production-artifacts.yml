@@ -3,6 +3,9 @@ name: Production Artifacts
 on:
   workflow_call:
     inputs:
+      bim_artifact:
+        type: string
+        default: landmarks
       apps:
         description: JSON array of explicitly selected App IDs
         type: string
@@ -17,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      BIM_ARTIFACT: ${{ inputs.bim_artifact }}
       ARTIFACT_APPS: ${{ inputs.apps }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

@@ -401,13 +401,17 @@ test('PR workflows skip Draft jobs and run when the PR becomes ready', () => {
       assert.ok(events.split(', ').includes(event), `${workflowPath}: ${event}`)
     }
 
-    const jobs = workflow.split('\njobs:\n')[1].split(/(?=^ {2}[\w-]+:\n)/m)
+    for (const [name, job] of Object.entries(yaml.load(workflow).jobs)) {
+      const condition = job.if ?? ''
+      // An unconditional exclusion joined only by AND also excludes all drafts.
+      const excludesPullRequests =
+        condition.startsWith("github.event_name != 'pull_request' &&") &&
+        !condition.includes('||')
 
-    for (const job of jobs.filter((block) => block.trim())) {
-      assert.match(
-        job,
-        /^ {4}if: .*github\.event\.pull_request\.draft == false/m,
-        `${workflowPath}: ${job.split('\n')[0]}`
+      assert.ok(
+        excludesPullRequests ||
+          condition.includes('github.event.pull_request.draft == false'),
+        workflowPath + ' - ' + name
       )
     }
   }
@@ -420,7 +424,11 @@ test('Draft filtering preserves explicit full triggers without rerunning unrelat
   assert.match(ci, /push:\n {4}branches:\n {6}- main/)
   assert.doesNotMatch(ci, /types: \[[^\]]*labeled/)
   assert.match(e2e, /^ {2}workflow_dispatch:/m)
-  assert.match(e2e, /^ {2}schedule:\n {4}- cron: '0 18 \* \* \*'/m)
+  assert.doesNotMatch(e2e, /^ {2}schedule:/m)
+  assert.deepEqual(
+    yaml.load(readText('.github/workflows/daily.yml')).on.schedule,
+    [{ cron: '0 21 * * *' }]
+  )
 })
 
 test('CI schedules discovered workspaces through one bounded build-then-test matrix', () => {
@@ -955,7 +963,7 @@ test('PR CI serializes revisions and cancels every obsolete job', () => {
 
   assert.equal(
     workflow.concurrency.group,
-    'ci-${{ github.event.pull_request.number || github.ref }}'
+    'ci-${{ inputs.cadence || github.workflow }}-${{ github.event.pull_request.number || github.ref }}'
   )
   assert.equal(
     workflow.concurrency['cancel-in-progress'],

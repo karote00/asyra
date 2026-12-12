@@ -67,10 +67,9 @@ test('tree row drag reorders without marquee or changing poses and supports Undo
   )
   const state = await page.evaluate(() => ({
     history: window.modelStudio.core.getUndoHistoryDepth(),
-    members: [...window.modelStudio.model.rows.values()].map((row) => ({
-      id: row.id,
-      member: row.member
-    }))
+    members: Object.fromEntries(
+      [...window.modelStudio.model.rows].map(([id, row]) => [id, row.member])
+    )
   }))
   const first = await rows.nth(0).boundingBox()
   const last = await rows.nth(3).boundingBox()
@@ -96,10 +95,9 @@ test('tree row drag reorders without marquee or changing poses and supports Undo
   ).toBe(state.history + 1)
   expect(
     await page.evaluate(() =>
-      [...window.modelStudio.model.rows.values()].map((row) => ({
-        id: row.id,
-        member: row.member
-      }))
+      Object.fromEntries(
+        [...window.modelStudio.model.rows].map(([id, row]) => [id, row.member])
+      )
     )
   ).toEqual(state.members)
   await page.click('#undo')
@@ -180,6 +178,11 @@ test('tree row can enter a group without changing geometry or pose', async ({
   )
   const target = page.locator('#members [data-id][data-group="true"]').first()
   const parent = await target.getAttribute('data-id')
+  const workspaceId = await page.evaluate(() =>
+    window.modelStudio.core.getCurrentWorkspaceId()
+  )
+
+  expect(workspaceId).toBeTruthy()
   const source = page.locator(`#members [data-id][data-id="${id}"]`)
   const a = await source.boundingBox()
   const b = await target.boundingBox()
@@ -204,7 +207,7 @@ test('tree row can enter a group without changing geometry or pose', async ({
   await expect
     .poll(() =>
       page.evaluate(
-        (id) => window.modelStudio.core.getElementMetadata(id)?.parentId,
+        (id) => window.modelStudio?.core.getElementMetadata(id)?.parentId,
         id
       )
     )
@@ -222,11 +225,9 @@ test('tree row can enter a group without changing geometry or pose', async ({
   await expect
     .poll(() =>
       page.evaluate(
-        (id) => window.modelStudio.core.getElementMetadata(id)?.parentId,
+        (id) => window.modelStudio?.core.getElementMetadata(id)?.parentId,
         id
       )
     )
-    .toBe(
-      await page.evaluate(() => window.modelStudio.core.getCurrentWorkspaceId())
-    )
+    .toBe(workspaceId)
 })

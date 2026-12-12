@@ -59,7 +59,11 @@ async function browserPage(t, url, closeServer, { webgpu = false } = {}) {
 
   t.after(async () => {
     try {
-      if (page && !page.isClosed()) {
+      // Hosted BIM checks consume the document assertions. Only the separate
+      // delivery and local inspection paths collect the full software GPU image.
+      const capture = !webgpu || !process.env.BIM_ARTIFACT
+
+      if (capture && page && !page.isClosed()) {
         await page.screenshot({
           path: path.join(
             temporary,
@@ -87,28 +91,35 @@ async function browserPage(t, url, closeServer, { webgpu = false } = {}) {
     channel: 'chrome',
     args: webgpu && process.platform !== 'linux' ? [] : args
   })
-  page = await browser.newPage({
-    viewport: { width: 1440, height: 1000 },
+  const context = await browser.newContext({
+    viewport:
+      webgpu && process.env.BIM_ARTIFACT === 'landmarks'
+        ? { width: 1024, height: 480 }
+        : { width: 1440, height: 1000 },
     deviceScaleFactor:
       process.env.APP_ARTIFACT_ROOT || process.env.APP_PUBLIC_TEST ? 0.5 : 1
   })
+
   if (webgpu) {
-    // The production job bounds this functional check, including software GPU startup.
-    page.setDefaultTimeout(0)
-    page.setDefaultNavigationTimeout(0)
+    // The production job bounds the entire functional check.
+    context.setDefaultTimeout(0)
+    context.setDefaultNavigationTimeout(0)
   }
 
   const errors = []
   const sourceRequests = []
   const sockets = []
 
-  page.on('websocket', (socket) => sockets.push(socket.url()))
-  page.on('pageerror', (error) => errors.push(error.message))
-  page.on('request', (request) => {
+  context.on('page', (opened) => {
+    opened.on('websocket', (socket) => sockets.push(socket.url()))
+    opened.on('pageerror', (error) => errors.push(error.message))
+  })
+  context.on('request', (request) => {
     if (/\/(?:@vite|src)\//.test(new URL(request.url()).pathname)) {
       sourceRequests.push(request.url())
     }
   })
+  page = await context.newPage()
   t.after(() => {
     assert.deepEqual(errors, [])
     assert.deepEqual(sourceRequests, [])
@@ -455,25 +466,32 @@ test('BIM production artifact loads editable landmarks and retains its document'
     await readFile(path.join(root, 'apps/asyra-bim/public/_headers'), 'utf8')
   )
   const server = await appServer('asyra-bim', headers)
-  const page = await browserPage(t, server.url, server.close, {
+  let page = await browserPage(t, server.url, server.close, {
     webgpu: true
   })
 
   // Use the artifact job's outer deadline. Model replacement mounts a new
   // application, so wait for the selected document and its actual tree.
   const check = expect.configure({ timeout: 0 })
-  const startup = page
-    .locator('#status')
-    .or(page.getByText(/^Unable to start model:/))
 
   async function waitForStudio() {
+    const startup = page
+      .locator('#status')
+      .or(page.getByText(/^Unable to start model:/))
+
     await check(startup).toHaveText(/^(Ready|Unable to start model:)/)
     assert.match(await startup.textContent(), /^Ready/)
   }
 
   async function reopen(model, expectedCount) {
     await check(page.locator('#saved')).toHaveText('Saved')
-    await page.reload({ waitUntil: 'commit' })
+    if (process.env.BIM_ARTIFACT === 'landmarks') {
+      page = await page.context().newPage()
+      await page.goto(server.url, { waitUntil: 'commit' })
+    } else {
+      await page.reload({ waitUntil: 'commit' })
+    }
+
     await waitForStudio()
     await check(page.locator('#members')).toContainText(model)
     await check(page.locator('#count')).toHaveText(expectedCount)
@@ -481,27 +499,33 @@ test('BIM production artifact loads editable landmarks and retains its document'
   }
 
   await waitForStudio()
-  await page.locator('#taipei').click()
-  await check(page.locator('#members')).toContainText('Taipei')
-  await check(page.locator('#count')).toHaveText('9125')
-  await reopen('Taipei', '9125')
-  await page.locator('#bridge').click()
-  await check(page.locator('#members')).toContainText('Danjiang')
-  await check(page.locator('#count')).toHaveText('6921')
-  const bridgeCount = await page.locator('#count').textContent()
+  const mode = process.env.BIM_ARTIFACT ?? 'landmarks'
 
-  await page.locator('#undo').click()
-  await check(page.locator('#count')).toHaveText(bridgeCount)
+  assert.ok(['smoke', 'landmarks'].includes(mode))
+  const originalCount = mode === 'smoke' ? '0' : '6921'
+
+  if (mode === 'landmarks') {
+    await page.locator('#taipei').click()
+    await check(page.locator('#members')).toContainText('Taipei')
+    await check(page.locator('#count')).toHaveText('9125')
+    await reopen('Taipei', '9125')
+    await page.locator('#bridge').click()
+    await check(page.locator('#members')).toContainText('Danjiang')
+    await check(page.locator('#count')).toHaveText(originalCount)
+    await page.locator('#undo').click()
+  }
+
+  await check(page.locator('#count')).toHaveText(originalCount)
   await page.locator('#component-column').click()
   await page
     .getByRole('button', { name: 'Create component', exact: true })
     .click()
-  const editedCount = String(Number(bridgeCount) + 1)
+  const editedCount = String(Number(originalCount) + 1)
 
   await check(page.locator('#count')).toHaveText(editedCount)
   await page.locator('#undo').click()
-  await check(page.locator('#count')).toHaveText(bridgeCount)
+  await check(page.locator('#count')).toHaveText(originalCount)
   await page.locator('#redo').click()
   await check(page.locator('#count')).toHaveText(editedCount)
-  await reopen('Danjiang', editedCount)
+  await reopen(mode === 'landmarks' ? 'Danjiang' : /column/i, editedCount)
 })

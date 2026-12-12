@@ -16,11 +16,23 @@ export function readValidationPlan(evidence) {
     throw new Error('Validation relationship digest does not match')
   }
 
-  const e2eSuites = map.executionPlan.checks.e2e.selected.map((id) => ({
-    id,
-    command:
+  const selection = map.executionPlan.checks.e2e
+  const e2eSuites = selection.selected.map((id) => {
+    const command =
       policy.e2eSuites.find((suite) => suite.id === id)?.localCommand ?? null
-  }))
+
+    if (command && id === 'functional' && selection.functionalFiles?.length) {
+      return {
+        id,
+        command: {
+          ...command,
+          args: [...command.args, ...selection.functionalFiles]
+        }
+      }
+    }
+
+    return { id, command }
+  })
 
   return {
     relationshipMap: map,
@@ -163,6 +175,19 @@ export function validationCheckCommands(
       ['--test', '--test-concurrency=1', '--test-reporter=tap', ...files],
       {},
       { type: 'tap' }
+    )
+  }
+
+  for (const model of checks.e2e.bimLandmarks) {
+    const id = 'e2e-bim-landmark-' + model
+    const reportPath = path.join(outputDirectory, id + '.json')
+
+    add(
+      id,
+      'yarn',
+      ['workspace', '@asyra/asyra-bim', 'test:e2e:ci', '--landmark', model],
+      { PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath },
+      { type: 'playwright', path: reportPath }
     )
   }
 

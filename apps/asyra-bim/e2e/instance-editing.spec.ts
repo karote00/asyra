@@ -11,6 +11,20 @@ for (const demo of ['taipei', 'bridge']) {
   test(`${demo} full App keeps instance identity, sparse uploads, edits and Undo`, async ({
     page
   }, info) => {
+    const report = (state: string) => {
+      process.stdout.write(demo + ' - ' + state + '\n')
+
+      return info.attach(state, { body: demo, contentType: 'text/plain' })
+    }
+
+    if (
+      process.env.BIM_BROWSER_FILES &&
+      process.env.MODEL_HARDWARE_RENDER !== '1'
+    ) {
+      // Functional workload only. Keep both panels and the real 3D viewport.
+      await page.setViewportSize({ width: 1024, height: 480 })
+    }
+
     await trackNativeWork(page)
     await page.goto('/')
     await expect(page.locator('#status')).toContainText('Ready')
@@ -18,6 +32,7 @@ for (const demo of ['taipei', 'bridge']) {
     await expect(page.locator('#status')).toContainText(
       'public-source reconstruction'
     )
+    await report('landmark-ready')
     const target = await pickVisibleMember(page)
 
     await page.mouse.click(target.x, target.y)
@@ -169,14 +184,41 @@ for (const demo of ['taipei', 'bridge']) {
         evidence.removed &&
         evidence.restored
     ).toBe(true)
-    await page.reload()
-    await expect(page.locator('#status')).toContainText('Ready')
+    // A new page can only recover this edit from the shared origin's storage.
+    // Do not couple the cold start to unloading the previous GPU document.
+    await expect(page.locator('#saved')).toHaveText('Saved')
+    await report('saved')
+    const reopened = await page.context().newPage()
+
+    const viewport = page.viewportSize()
+
+    if (viewport) {
+      await reopened.setViewportSize(viewport)
+    }
+
+    await report('reader-created')
+    await reopened.goto(page.url(), { waitUntil: 'commit' })
+    await report('navigation-committed')
+    const status = reopened
+      .locator('#status')
+      .or(reopened.getByText(/^Unable to start model:/))
+
+    await expect(status).toHaveText(/^(Ready|Unable to start model:)/)
+    expect(await status.textContent()).toMatch(/^Ready/)
+    await expect(reopened.locator('#count')).toHaveText(
+      demo === 'taipei' ? '9125' : '6921'
+    )
     expect(
-      await page.evaluate(
+      await reopened.evaluate(
         (id) => window.modelStudio.model.rows.get(id)?.member.position,
         target.id
       )
     ).toEqual(evidence.after)
-    await page.screenshot({ path: info.outputPath('full-app.png') })
+    await report('persisted-member-verified')
+    // CI captures failure diagnostics through Playwright. A success image is
+    // useful for local inspection, but is not an assertion on GPU readback.
+    if (!process.env.BIM_BROWSER_FILES) {
+      await reopened.screenshot({ path: info.outputPath('full-app.png') })
+    }
   })
 }

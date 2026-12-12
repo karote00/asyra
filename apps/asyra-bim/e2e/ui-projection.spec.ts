@@ -1,5 +1,6 @@
 import { writeFile } from 'node:fs/promises'
 import { test, expect } from '@playwright/test'
+import { MIXED_STRING } from '@asyra/utils'
 import { createColumn } from './member-input.js'
 
 for (const count of [40, 160]) {
@@ -40,13 +41,12 @@ for (const count of [40, 160]) {
 
       return {
         reads,
-        value: r.core.getUIProperty<
-          Record<string, { value: string; mixed: boolean }>
-        >('model.inspector-fields')?.['position-0']
+        value: r.core.getUIProperty<string>('model.inspector.position-0')
       }
     }, count)
 
-    expect(result.value).toEqual({ value: '', mixed: true })
+    expect(result.value).toBe(MIXED_STRING)
+    await expect(page.locator('[name=position-0]')).toHaveValue('')
     await expect(page.locator('[name=position-0]')).toHaveAttribute(
       'placeholder',
       'Mixed'
