@@ -9,6 +9,8 @@ import {
   type Session
 } from '../domain/harvester-session'
 
+import type { HarvestContact } from './harvester-contact'
+
 type Angles = readonly [number, number, number, number, number, number]
 
 // Taught clearance waypoints in degrees: yaw, shoulder, elbow, forearm, tilt and wrist.
@@ -41,7 +43,14 @@ export interface HarvestMotion {
   stage: HarvestStage
   path: Session[]
 }
-type Check = (start: Session, end: Session) => Generator<void, string | null>
+interface Obstruction {
+  reason: string
+  collision?: { arm: number; contact: HarvestContact }
+}
+type Check = (
+  start: Session,
+  end: Session
+) => Generator<void, Obstruction | null>
 type Stroke = (
   start: Session,
   i: number,
@@ -52,14 +61,12 @@ function jointAngles([yaw, shoulder, elbow, forearm, tilt, wrist]: Angles) {
   return { yaw, shoulder, elbow, forearm, tilt, wrist }
 }
 
-function move(start: Session, i: number, pose: Omit<Arm, 'tool' | 'stroke'>) {
-  const next = structuredClone(start)
-  const { tool, stroke } = next.arms[i]
+type JointPose = Omit<Arm, 'tool' | 'stroke'>
 
-  next.arms[i] = { ...pose, tool, stroke }
-  updateHeldFruit(next)
+function setJoints(session: Session, index: number, pose: JointPose) {
+  const { tool, stroke } = session.arms[index]
 
-  return next
+  session.arms[index] = { ...pose, tool, stroke }
 }
 
 /** Preflight each proposed segment, without mutating the operator's live pose. */
@@ -69,7 +76,11 @@ export function* rehearseHarvest(
   toolStroke: Stroke
 ): Generator<
   HarvestStage,
-  { stages: HarvestMotion[]; blocked: string | null }
+  {
+    stages: HarvestMotion[]
+    blocked: string | null
+    collision?: Obstruction['collision']
+  }
 > {
   const stages: HarvestMotion[] = harvestStages.map((stage) => ({
     stage,
@@ -79,6 +90,8 @@ export function* rehearseHarvest(
     blade = 1
   let current = start
   let blocked: string | null = null
+
+  let collision: Obstruction['collision']
 
   function* sample<T>(
     stage: HarvestStage,
@@ -105,10 +118,100 @@ export function* rehearseHarvest(
       return
     }
 
-    blocked = yield* sample(stage, check(current, next))
+    const obstruction = yield* sample(stage, check(current, next))
+
+    blocked = obstruction?.reason ?? null
+    collision = obstruction?.collision
     if (!blocked) {
       stages[harvestStages.indexOf(stage)].path.push(next)
       current = next
+    }
+
+    yield stage
+  }
+
+  // Each grid point fixes both joint poses. A diagonal edge moves both arms on
+  // the playback clock. Horizontal and vertical edges let one clear the other.
+  function* coordinate(
+    stage: HarvestStage,
+    handPath: readonly JointPose[],
+    bladePath: readonly JointPose[]
+  ) {
+    const exhausted = new Set<string>()
+    let obstruction: Obstruction = { reason: 'path' }
+
+    function* visit(
+      from: Session,
+      hand: number,
+      cutter: number
+    ): Generator<HarvestStage, Session[] | undefined> {
+      if (hand === handPath.length && cutter === bladePath.length) {
+        return []
+      }
+
+      const cell = hand + ',' + cutter
+
+      const remaining = handPath.length - hand
+      const direct = stage === 'carry' && remaining > 1
+      const advances = [
+        ...(direct ? [[remaining, 1]] : []),
+        [1, 1],
+        [0, 1],
+        ...(direct ? [[remaining, 0]] : []),
+        [1, 0]
+      ]
+
+      for (const [handAdvance, bladeAdvance] of advances) {
+        const nextHand = hand + handAdvance
+        const nextBlade = cutter + bladeAdvance
+
+        if (
+          nextHand > handPath.length ||
+          nextBlade > bladePath.length ||
+          exhausted.has(nextHand + ',' + nextBlade)
+        ) {
+          continue
+        }
+
+        const next = structuredClone(from)
+
+        if (handAdvance) {
+          setJoints(next, gripperArm, handPath[nextHand - 1])
+        }
+
+        if (bladeAdvance) {
+          setJoints(next, blade, bladePath[nextBlade - 1])
+        }
+
+        updateHeldFruit(next)
+        const reason = yield* sample(stage, check(from, next))
+
+        if (reason) {
+          if (reason.collision || !obstruction.collision) {
+            obstruction = reason
+          }
+
+          continue
+        }
+
+        const rest = yield* visit(next, nextHand, nextBlade)
+
+        if (rest) {
+          return [next, ...rest]
+        }
+      }
+
+      exhausted.add(cell)
+    }
+
+    const path = yield* visit(current, 0, 0)
+
+    if (path) {
+      stages[harvestStages.indexOf(stage)].path.push(...path)
+      current = path.at(-1) ?? current
+    } else {
+      blocked = obstruction.reason
+      collision = obstruction.collision
     }
 
     yield stage
@@ -130,14 +233,7 @@ export function* rehearseHarvest(
 
   const scale = (v: Point) => v.map((x) => x * harvestToolScale) as Point
 
-  for (const angles of bladeApproach) {
-    yield* step('stageBlade', move(current, blade, jointAngles(angles)))
-  }
-
-  if (blocked) {
-    return { stages: [], blocked }
-  }
-
+  const approach = bladeApproach.map(jointAngles)
   const shears = Array.from(
     aimPoses(current, blade, false, scale([0.333, -0.005, 0.01]), {
       pitch: -15,
@@ -146,13 +242,16 @@ export function* rehearseHarvest(
     })
   ).find((p) => p.arms[blade].elbow < 0)
 
-  yield* step('stageBlade', shears)
-  for (const angles of handApproach) {
-    yield* step('support', move(current, gripperArm, jointAngles(angles)))
+  if (!shears) {
+    return { stages: [], blocked: 'path' }
   }
 
+  const handRoute = handApproach.map(jointAngles)
+
+  yield* coordinate('stageBlade', handRoute, [...approach, shears.arms[blade]])
+
   if (blocked) {
-    return { stages: [], blocked }
+    return { stages: [], blocked, collision }
   }
 
   const hand = Array.from(
@@ -165,74 +264,73 @@ export function* rehearseHarvest(
 
   yield* step('support', hand)
   if (blocked) {
-    return { stages: [], blocked }
+    return { stages: [], blocked, collision }
   }
 
   const held = yield* sample('support', toolStroke(current, gripperArm, 100))
 
   yield* step('support', held.fruit.holder === gripperArm ? held : undefined)
   if (blocked) {
-    return { stages: [], blocked }
+    return { stages: [], blocked, collision }
   }
 
   const cut = yield* sample('sever', toolStroke(current, blade, 16))
 
   yield* step('sever', cut.fruit.cut ? cut : undefined)
   if (blocked) {
-    return { stages: [], blocked }
+    return { stages: [], blocked, collision }
   }
 
   yield* step(
     'withdrawBlade',
     yield* sample('withdrawBlade', toolStroke(current, blade, 0))
   )
+  if (blocked) {
+    return { stages: [], blocked, collision }
+  }
+
   const arm = current.arms[blade]
   const pitch =
     ((arm.shoulder + arm.elbow + arm.forearm + arm.tilt) * Math.PI) / 180
 
-  yield* step(
-    'withdrawBlade',
-    gripperEntry(current, blade, 0.12 * Math.cos(pitch), 0.12 * Math.sin(pitch))
+  const exit = gripperEntry(
+    current,
+    blade,
+    0.12 * Math.cos(pitch),
+    0.12 * Math.sin(pitch)
   )
-  if (blocked) {
-    return { stages: [], blocked }
-  }
 
-  for (const angles of [...handApproach].reverse()) {
-    yield* step('carry', move(current, gripperArm, jointAngles(angles)))
-  }
-
-  yield* step('carry', move(current, gripperArm, neutral[gripperArm]))
-  if (blocked) {
-    return { stages: [], blocked }
-  }
-
-  // Rejoin the verified approach as far back as the loaded scene permits.
-  const retreat = [neutral[blade], ...stages[0].path.map((s) => s.arms[blade])]
-  let join = 0
-
-  while (
-    join < retreat.length &&
-    (yield* sample(
-      'carry',
-      check(current, move(current, blade, retreat[join]))
-    ))
-  ) {
-    join++
-    yield 'carry'
-  }
-
-  if (join === retreat.length) {
+  if (!exit) {
     return { stages: [], blocked: 'withdraw' }
   }
 
-  for (const pose of retreat.slice(0, join + 1).reverse()) {
-    yield* step('carry', move(current, blade, pose))
+  yield* coordinate('withdrawBlade', [handRoute[1]], [exit.arms[blade]])
+  if (blocked) {
+    return { stages: [], blocked, collision }
   }
 
-  if (blocked) {
-    return { stages: [], blocked }
+  // Rejoin the cutter corridor from the actual loaded pose at the row.
+  const retreat = [neutral[blade], ...approach, shears.arms[blade]]
+  let join = 0
+
+  for (; join < retreat.length; join++) {
+    const candidate = structuredClone(current)
+
+    setJoints(candidate, blade, retreat[join])
+    const contact = yield* sample('carry', check(current, candidate))
+
+    if (!contact) {
+      break
+    }
+
+    collision = contact.collision
   }
+
+  if (join === retreat.length) {
+    return { stages: [], blocked: 'withdraw', collision }
+  }
+
+  collision = undefined
 
   // The signed radial IK solution delivers the fruit over the shoulder to the basket.
   const tray = Array.from(
@@ -245,15 +343,29 @@ export function* rehearseHarvest(
     })
   ).find((p) => p.arms[gripperArm].elbow > 0)
 
-  yield* step('carry', tray)
+  if (!tray) {
+    return { stages: [], blocked: 'path' }
+  }
+
+  const cutterReturn = retreat.slice(1, join + 1).reverse()
+
+  yield* coordinate(
+    'carry',
+    [handRoute[0], neutral[gripperArm], tray.arms[gripperArm]],
+    cutterReturn
+  )
   if (blocked) {
-    return { stages: [], blocked }
+    return { stages: [], blocked, collision }
   }
 
   const released = yield* sample('deposit', toolStroke(current, gripperArm, 0))
 
   yield* step('deposit', released.fruit.placed ? released : undefined)
-  yield* step('deposit', move(current, gripperArm, neutral[gripperArm]))
+  if (blocked) {
+    return { stages: [], blocked, collision }
+  }
 
-  return { stages: blocked ? [] : stages, blocked }
+  yield* coordinate('deposit', [neutral[gripperArm]], [neutral[blade]])
+
+  return { stages: blocked ? [] : stages, blocked, collision }
 }

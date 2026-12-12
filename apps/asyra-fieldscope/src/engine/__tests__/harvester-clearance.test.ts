@@ -884,10 +884,41 @@ it('checks the complete taught route against the selected live crop and rejects 
   expect(start).toEqual(original)
   let previous = start
   const states: Session[] = []
+  const sharedMotion = new Set<string>()
+  let sharedBasketAdvance = false
+  const trayCenter = new Vector3(0, trayHeight, 0)
+
+  const socket = (s: Session, i: number) =>
+    new Vector3(...toolPoint(s, i, [0, 0, 0]))
 
   for (const stage of result.value.stages) {
     for (const pose of stage.path) {
       expect(guard.check(previous, pose)).toBeNull()
+      const mid = sampleHarvestPath(previous, [pose], 275).pose
+
+      if (
+        [0, 1].every(
+          (i) => socket(previous, i).distanceTo(socket(mid, i)) > 0.005
+        )
+      ) {
+        if (!mid.fruit.cut && mid.fruit.holder === null) {
+          sharedMotion.add('approach')
+        }
+
+        if (mid.fruit.cut && mid.fruit.holder === 0) {
+          const from = new Vector3(...previous.fruit.position)
+          const to = new Vector3(...mid.fruit.position)
+
+          if (from.distanceTo(to) > 0.005) {
+            sharedMotion.add('loaded')
+          }
+
+          if (from.distanceTo(trayCenter) - to.distanceTo(trayCenter) > 0.01) {
+            sharedBasketAdvance = true
+          }
+        }
+      }
+
       expect(pose.phase).toBe(start.phase)
       rig.update(pose)
       tools.forEach((tool, i) =>
@@ -909,10 +940,13 @@ it('checks the complete taught route against the selected live crop and rejects 
     [0, true, false],
     [null, true, true]
   ])
+  expect([...sharedMotion]).toEqual(['approach', 'loaded'])
+  expect(sharedBasketAdvance).toBe(true)
   states[1].fruit.position.forEach((v, i) =>
     expect(states[2].fruit.position[i]).toBeCloseTo(v, 9)
   )
   expect(states[1].fruit.contactStroke).toBeGreaterThan(0)
+  expect(states[4].arms[1]).not.toEqual(start.arms[1])
   expect(states[5].arms).toEqual(start.arms)
   expect(states[5].fruit.position[1]).toBeCloseTo(
     trayHeight + station.target.radius,
@@ -995,6 +1029,7 @@ it('checks the complete taught route against the selected live crop and rejects 
   }
 
   expect(attempt.value.blocked).toBeTruthy()
+  expect(attempt.value.collision?.contact.triangle).toHaveLength(3)
   expect(attempt.value.stages).toEqual([])
   expect(alternative.fruit.holder).toBeNull()
 }, 90000)
