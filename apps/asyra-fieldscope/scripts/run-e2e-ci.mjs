@@ -10,6 +10,8 @@ import {
   selectBrowserGroups,
   collectBrowserSpecFiles,
   mergePlaywrightReports,
+  harvestShards,
+  harvestShardArgs,
   verifiedHarvestRun
 } from './e2e-ci-groups.mjs'
 
@@ -79,21 +81,27 @@ const source = {
   run: process.env.GITHUB_RUN_ID,
   attempt: process.env.GITHUB_RUN_ATTEMPT
 }
-const harvestReport = process.env.FIELDSCOPE_HARVEST_REPORT
-const harvest =
-  harvestReport && process.argv.length === 2
-    ? JSON.parse(fs.readFileSync(harvestReport, 'utf8'))
-    : null
+const selected = selectBrowserGroups(process.argv.slice(2))
+const directory =
+  process.argv.length === 2 && process.env.FIELDSCOPE_HARVEST_DIRECTORY
+const shard = process.env.FIELDSCOPE_HARVEST_SHARD
 
-for (const [index, group] of selectBrowserGroups(
-  process.argv.slice(2)
-).entries()) {
-  if (
-    group.name === 'continuous-harvest' &&
-    harvestReport &&
-    process.argv.length === 2
-  ) {
-    groupRuns.push(verifiedHarvestRun(group, harvest, source))
+if (
+  shard &&
+  (selected.length !== 1 || selected[0].name !== 'continuous-harvest')
+) {
+  throw new Error('Harvest shards require the isolated harvest group')
+}
+
+for (const [index, group] of selected.entries()) {
+  if (group.name === 'continuous-harvest' && directory) {
+    const reports = harvestShards.map((id) =>
+      JSON.parse(
+        fs.readFileSync(path.join(directory, `report-${id}.json`), 'utf8')
+      )
+    )
+
+    groupRuns.push(verifiedHarvestRun(group, reports, source))
     continue
   }
 
@@ -122,6 +130,7 @@ for (const [index, group] of selectBrowserGroups(
     '--config',
     'playwright.config.ts',
     ...group.files,
+    ...(shard ? harvestShardArgs(Number(shard)) : []),
     `--global-timeout=${remainingTimeout}`,
     '--reporter=line,json'
   ]
@@ -189,15 +198,9 @@ for (const [index, group] of selectBrowserGroups(
 
 const merged = mergePlaywrightReports(groupRuns)
 
-if (groupRuns.length === 1 && groupRuns[0].group === 'continuous-harvest') {
+if (shard) {
   merged.ci.source = source
-  if (source.run && !failedGroups.length) {
-    verifiedHarvestRun(
-      CI_E2E_GROUPS.find((g) => g.name === groupRuns[0].group),
-      merged,
-      source
-    )
-  }
+  merged.ci.shard = Number(shard)
 }
 
 fs.writeFileSync(reportPath, JSON.stringify(merged, null, 2))

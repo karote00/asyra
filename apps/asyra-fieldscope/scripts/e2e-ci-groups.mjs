@@ -179,9 +179,22 @@ export function selectBrowserGroups(inputs) {
   })).filter((group) => group.files.length)
 }
 
-// A full CI run gives the continuous group its own software-rendering worker.
-// Consume only a complete Playwright result for this checkout and invocation.
-export function verifiedHarvestRun(group, report, source) {
+export const harvestShards = [1, 2]
+
+export function harvestShardArgs(shard) {
+  if (!harvestShards.includes(shard)) {
+    throw new Error('Invalid continuous harvest shard')
+  }
+
+  // Distribute cases within a file. Each machine only renders one scene.
+  return [
+    '--fully-parallel',
+    '--workers=1',
+    `--shard=${shard}/${harvestShards.length}`
+  ]
+}
+
+function checkHarvestReport(group, report, source, shard, seen) {
   const receipt = report?.ci
   const [suite] = report?.suites ?? []
   const stats = report?.stats
@@ -192,6 +205,7 @@ export function verifiedHarvestRun(group, report, source) {
     !['sha', 'run', 'attempt'].every(
       (key) => source[key] && source[key] === receipt?.source?.[key]
     ) ||
+    receipt.shard !== shard ||
     receipt.groups?.length !== 1 ||
     receipt.groups[0].group !== group.name ||
     receipt.groups[0].exitCode !== 0 ||
@@ -205,6 +219,42 @@ export function verifiedHarvestRun(group, report, source) {
     throw new Error('Invalid continuous harvest browser report')
   }
 
+  if (!stats.expected || stats.expected !== suite.specs?.length) {
+    throw new Error('Missing harvest browser outcomes')
+  }
+
+  for (const spec of suite.specs) {
+    const [test] = spec.tests
+
+    if (
+      !spec.ok ||
+      seen.has(spec.title) ||
+      spec.tests.length !== 1 ||
+      test.status !== 'expected' ||
+      test.results.length !== 1 ||
+      test.results[0].status !== 'passed'
+    ) {
+      throw new Error(
+        'Duplicate or unsuccessful harvest browser case: ' + spec.title
+      )
+    }
+
+    seen.add(spec.title)
+  }
+
+  return { group: group.name, exitCode: 0, report }
+}
+
+// Only merge complete, non-overlapping evidence from this checkout and invocation.
+export function verifiedHarvestRun(group, reports, source) {
+  if (reports.length !== harvestShards.length) {
+    throw new Error('Incomplete harvest browser shards')
+  }
+
+  const seen = new Set()
+  const runs = harvestShards.map((shard, i) =>
+    checkHarvestReport(group, reports[i], source, shard, seen)
+  )
   const contract = new URL(
     '../flows/continuous-harvest.flow.json',
     import.meta.url
@@ -223,29 +273,21 @@ export function verifiedHarvestRun(group, report, source) {
       .map((c) => c.title)
   )
 
-  if (!expected.size || stats.expected !== suite.specs?.length) {
-    throw new Error('Missing harvest browser outcomes')
+  if (!expected.size) {
+    throw new Error('Missing harvest browser contract')
   }
 
-  for (const spec of suite.specs) {
-    const [test] = spec.tests
-
-    if (
-      !spec.ok ||
-      spec.tests.length !== 1 ||
-      test.status !== 'expected' ||
-      test.results.length !== 1 ||
-      test.results[0].status !== 'passed'
-    ) {
-      throw new Error('Unsuccessful harvest browser case: ' + spec.title)
-    }
-
-    expected.delete(spec.title)
+  for (const title of seen) {
+    expected.delete(title)
   }
 
   if (expected.size) {
     throw new Error('Missing harvest criteria: ' + [...expected].join(', '))
   }
 
-  return { group: group.name, exitCode: 0, report }
+  return {
+    group: group.name,
+    exitCode: 0,
+    report: mergePlaywrightReports(runs)
+  }
 }

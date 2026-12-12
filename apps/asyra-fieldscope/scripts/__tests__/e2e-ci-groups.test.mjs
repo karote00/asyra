@@ -246,7 +246,8 @@ test('CI browser temporary sockets fit the Linux path limit after the workspace 
 })
 
 test('the isolated harvest report must contain all current browser criteria from this run', async () => {
-  const { verifiedHarvestRun } = await import('../e2e-ci-groups.mjs')
+  const { verifiedHarvestRun, harvestShards, harvestShardArgs } =
+    await import('../e2e-ci-groups.mjs')
   const group = CI_E2E_GROUPS.find((item) => item.name === 'continuous-harvest')
   const { definition } = JSON.parse(
     fs.readFileSync(
@@ -259,30 +260,57 @@ test('the isolated harvest report must contain all current browser criteria from
     ...definition.criteria
   ].map((c) => JSON.parse(c.selector.identity).title)
   const identity = { sha: 'a'.repeat(40), run: '25', attempt: '1' }
-  const report = mergePlaywrightReports([
-    {
-      group: group.name,
-      exitCode: 0,
-      report: {
-        errors: [],
-        stats: { expected: titles.length },
-        suites: [
-          {
-            file: 'continuous-harvest.spec.ts',
-            specs: titles.map((title) => ({
-              title,
-              ok: true,
-              tests: [{ status: 'expected', results: [{ status: 'passed' }] }]
-            }))
-          }
-        ]
-      }
-    }
-  ])
 
-  report.ci.source = identity
-  assert.equal(verifiedHarvestRun(group, report, identity).report, report)
+  assert.deepEqual(harvestShards, [1, 2])
+  assert.throws(() => harvestShardArgs(3))
+  const reports = harvestShards.map((shard) => {
+    const args = harvestShardArgs(shard)
+
+    assert.ok(args.includes('--fully-parallel'))
+    assert.ok(args.includes('--workers=1'))
+    assert.ok(args.includes('--shard=' + shard + '/2'))
+    const size = Math.ceil(titles.length / harvestShards.length)
+    const cases = titles.slice((shard - 1) * size, shard * size)
+    const report = mergePlaywrightReports([
+      {
+        group: group.name,
+        exitCode: 0,
+        report: {
+          errors: [],
+          stats: { expected: cases.length },
+          suites: [
+            {
+              file: 'continuous-harvest.spec.ts',
+              specs: cases.map((title) => ({
+                title,
+                ok: true,
+                tests: [{ status: 'expected', results: [{ status: 'passed' }] }]
+              }))
+            }
+          ]
+        }
+      }
+    ])
+
+    report.ci.source = identity
+    report.ci.shard = shard
+
+    return report
+  })
+
+  const run = verifiedHarvestRun(group, reports, identity)
+
+  assert.equal(run.report.stats.expected, titles.length)
+  assert.deepEqual(
+    run.report.suites.flatMap((s) => s.specs.map((c) => c.title)),
+    titles
+  )
+  assert.throws(() => verifiedHarvestRun(group, reports.slice(0, 1), identity))
+  assert.throws(() => verifiedHarvestRun(group, reports.toReversed(), identity))
   for (const invalidate of [
+    (r) => {
+      r.suites[0].specs[0].title = titles.at(-1)
+    },
     (r) => {
       r.ci.source.sha = 'b'.repeat(40)
     },
@@ -314,9 +342,9 @@ test('the isolated harvest report must contain all current browser criteria from
       r.stats.unexpected = 1
     }
   ]) {
-    const invalid = globalThis.structuredClone(report)
+    const invalid = globalThis.structuredClone(reports)
 
-    invalidate(invalid)
+    invalidate(invalid[0])
     assert.throws(() => verifiedHarvestRun(group, invalid, identity))
   }
 })

@@ -1897,6 +1897,12 @@ test('full FieldScope validation isolates the continuous harvest suite and requi
   }
 
   assert.match(producer.if, /fieldscope_harvest_required == 'true'/)
+  assert.deepEqual(producer.strategy.matrix.shard, [1, 2])
+  assert.equal(producer.strategy['fail-fast'], false)
+  const run = producer.steps.find((s) => s.env?.FIELDSCOPE_HARVEST_SHARD)
+
+  assert.match(run.env.FIELDSCOPE_HARVEST_SHARD, /matrix.shard/)
+  assert.match(run.env.PLAYWRIGHT_JSON_OUTPUT_FILE, /matrix.shard/)
   assert.ok(
     producer.steps.some((s) =>
       s.run?.includes('test:e2e:ci e2e/continuous-harvest.spec.ts')
@@ -1908,13 +1914,15 @@ test('full FieldScope validation isolates the continuous harvest suite and requi
   assert.match(receipt.if, /fieldscope_harvest_required == 'true'/)
   assert.match(receipt.if, /apps\/asyra-fieldscope/)
   assert.equal(
-    receipt.with.name,
-    producer.steps.find((s) => s.name === 'Upload continuous harvest results')
-      .with.name
+    receipt.with.pattern,
+    producer.steps
+      .find((s) => s.name === 'Upload continuous harvest results')
+      .with.name.replace('${{ matrix.shard }}', '*')
   )
+  assert.equal(receipt.with['merge-multiple'], true)
   assert.match(
     workspace.steps.find((s) => s.id === 'workspace-checks').env
-      .FIELDSCOPE_HARVEST_REPORT,
+      .FIELDSCOPE_HARVEST_DIRECTORY,
     /harvest-report/
   )
 })

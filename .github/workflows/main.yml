@@ -211,6 +211,10 @@ jobs:
     if: ${{ needs.scope.outputs.fieldscope_harvest_required == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -225,19 +229,20 @@ jobs:
       - run: yarn turbo run react:build --filter=@asyra/asyra-fieldscope --concurrency=2
       - name: Verify the continuous harvest in the planted greenhouse
         env:
-          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/tmp/fieldscope-harvest/report.json
+          FIELDSCOPE_HARVEST_SHARD: ${{ matrix.shard }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ github.workspace }}/tmp/fieldscope-harvest/report-${{ matrix.shard }}.json
         run: yarn workspace @asyra/asyra-fieldscope test:e2e:ci e2e/continuous-harvest.spec.ts
       - name: Upload continuous harvest results
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: fieldscope-harvest-${{ github.run_attempt }}
-          path: tmp/fieldscope-harvest/report.json
+          name: fieldscope-harvest-${{ github.run_attempt }}-${{ matrix.shard }}
+          path: tmp/fieldscope-harvest/report-${{ matrix.shard }}.json
           if-no-files-found: error
       - name: Preserve harvest diagnostics
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: fieldscope-harvest-diagnostics-${{ github.run_attempt }}
+          name: fieldscope-harvest-diagnostics-${{ github.run_attempt }}-${{ matrix.shard }}
           path: |
             tmp/fieldscope-harvest/
             apps/asyra-fieldscope/test-results/
@@ -284,12 +289,13 @@ jobs:
         if: matrix.workspace.directory == 'apps/asyra-fieldscope' && needs.scope.outputs.fieldscope_harvest_required == 'true'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: fieldscope-harvest-${{ github.run_attempt }}
+          pattern: fieldscope-harvest-${{ github.run_attempt }}-*
+          merge-multiple: true
           path: tmp/fieldscope-harvest
       - name: Build then test the selected workspace
         id: workspace-checks
         env:
-          FIELDSCOPE_HARVEST_REPORT: ${{ steps.harvest-report.outcome == 'success' && format('{0}/tmp/fieldscope-harvest/report.json', github.workspace) || '' }}
+          FIELDSCOPE_HARVEST_DIRECTORY: ${{ steps.harvest-report.outcome == 'success' && format('{0}/tmp/fieldscope-harvest', github.workspace) || '' }}
           VALIDATION_WORKSPACE: ${{ matrix.workspace.name }}
           WORKSPACE_CHECK_RESULTS_DIRECTORY: .ci-workspace-results
           CI_WORKSPACE_MATRIX_ITEM: ${{ toJSON(matrix.workspace) }}
