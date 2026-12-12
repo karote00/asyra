@@ -184,23 +184,32 @@ for (const demo of ['taipei', 'bridge']) {
         evidence.removed &&
         evidence.restored
     ).toBe(true)
-    // Navigation commits before WebGPU finishes draining the outgoing document.
-    // Verify readiness and the actual persisted member in the new document.
+    // A new page can only recover this edit from the shared origin's storage.
+    // Do not couple the cold start to unloading the previous GPU document.
     await expect(page.locator('#saved')).toHaveText('Saved')
     await report('saved')
-    await page.reload({ waitUntil: 'commit' })
-    await report('reload-committed')
-    const status = page
+    const reopened = await page.context().newPage()
+
+    const viewport = page.viewportSize()
+
+    if (viewport) {
+      await reopened.setViewportSize(viewport)
+    }
+
+    await report('reader-created')
+    await reopened.goto(page.url(), { waitUntil: 'commit' })
+    await report('navigation-committed')
+    const status = reopened
       .locator('#status')
-      .or(page.getByText(/^Unable to start model:/))
+      .or(reopened.getByText(/^Unable to start model:/))
 
     await expect(status).toHaveText(/^(Ready|Unable to start model:)/)
     expect(await status.textContent()).toMatch(/^Ready/)
-    await expect(page.locator('#count')).toHaveText(
+    await expect(reopened.locator('#count')).toHaveText(
       demo === 'taipei' ? '9125' : '6921'
     )
     expect(
-      await page.evaluate(
+      await reopened.evaluate(
         (id) => window.modelStudio.model.rows.get(id)?.member.position,
         target.id
       )
@@ -209,7 +218,7 @@ for (const demo of ['taipei', 'bridge']) {
     // CI captures failure diagnostics through Playwright. A success image is
     // useful for local inspection, but is not an assertion on GPU readback.
     if (!process.env.BIM_BROWSER_FILES) {
-      await page.screenshot({ path: info.outputPath('full-app.png') })
+      await reopened.screenshot({ path: info.outputPath('full-app.png') })
     }
   })
 }
