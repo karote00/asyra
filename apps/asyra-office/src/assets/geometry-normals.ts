@@ -42,30 +42,23 @@ export function meshNormals(mesh: Mesh): number[] {
   return result
 }
 
-/** Normal matrix for construction transforms: inverse scale followed by rotation. */
-export function transformNormal(
-  n: readonly number[],
-  rotation: Vec,
-  scale: Vec
-): Vec {
-  let [x, y, z] = n.map((v, k) => v / scale[k])
-  const [a, b, c] = rotation.map((v) => (v * Math.PI) / 180)
+/** One rotation shared by positions and inverse-scaled normals for this append. */
+export function prepareRotation(rotation: Vec) {
+  const [a, b, c] = rotation.map((angle) => (angle * Math.PI) / 180)
+  const ca = Math.cos(a),
+    cb = Math.cos(b),
+    cc = Math.cos(c)
+  const sa = Math.sin(a),
+    sb = Math.sin(b),
+    sc = Math.sin(c)
 
-  ;[y, z] = [
-    y * Math.cos(a) - z * Math.sin(a),
-    y * Math.sin(a) + z * Math.cos(a)
-  ]
-  ;[x, z] = [
-    x * Math.cos(b) + z * Math.sin(b),
-    -x * Math.sin(b) + z * Math.cos(b)
-  ]
-  ;[x, y] = [
-    x * Math.cos(c) - y * Math.sin(c),
-    x * Math.sin(c) + y * Math.cos(c)
-  ]
-  const length = Math.hypot(x, y, z)
+  return (x: number, y: number, z: number): Vec => {
+    const y1 = y * ca - z * sa
+    const z1 = y * sa + z * ca
+    const x2 = x * cb + z1 * sb
 
-  return [x / length, y / length, z / length]
+    return [x2 * cc - y1 * sc, x2 * sc + y1 * cc, -x * sb + z1 * cb]
+  }
 }
 
 export function latheNormals(

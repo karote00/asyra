@@ -216,6 +216,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@asyra/asyra-office@workspace:apps/asyra-office"
   dependencies:
+    "@asyra/ai-agent-runtime": "workspace:*"
     "@asyra/core": "workspace:*"
     "@asyra/preset": "workspace:*"
     "@asyra/render": "workspace:*"

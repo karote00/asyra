@@ -50,37 +50,26 @@ vi.mock('@asyra/preset', () => ({
   applyPreset: mocks.preset,
   PresetProfiles: { '3D': '3D' }
 }))
-vi.mock('../surfaces', () => ({
-  createSurfaces: () => ({}),
-
-  labelMeshes: () => []
-}))
-vi.mock('../reference-scene', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../reference-scene')>()
+vi.mock('../load-scene', async () => {
   const { box } = await import('../../assets/geometry')
   const { part } = await import('../../assets/catalog')
+  const { buildSpatialMeshes } = await import('../reference-scene')
 
   return {
-    ...actual,
-    // This suite proves session ownership and work counts. Full scene geometry
-    // is covered by the scene/interior suites and live browser cases; rebuilding
-    // thousands of unrelated assets twice per lifecycle case adds no oracle.
-    createReferenceScene: vi.fn(() => ({
-      parts: [part('body', box([1, 1, 1]), 0xffffff, 'plain')],
-      labels: [],
-      assemblies: [
+    loadScene: vi.fn(async () => ({
+      assemblies: 1,
+      meshes: buildSpatialMeshes(
         {
-          id: 'lifetime-fixture',
-          asset: 'wall-segment',
-          position: [0, 0, 0],
-          parts: ['body']
-        }
-      ]
-    })),
-    buildSpatialMeshes: vi.fn(actual.buildSpatialMeshes)
+          parts: [part('body', box([1, 1, 1]), 0xffffff, 'plain')],
+          labels: [],
+          assemblies: []
+        },
+        {}
+      )
+    }))
   }
 })
-import { createReferenceScene, buildSpatialMeshes } from '../reference-scene'
+import { loadScene } from '../load-scene'
 import { startReferenceScene } from '../runtime'
 
 describe('reference scene session lifetime', () => {
@@ -122,8 +111,7 @@ describe('reference scene session lifetime', () => {
         })
       })
     )
-    expect(createReferenceScene).toHaveBeenCalledOnce()
-    expect(buildSpatialMeshes).toHaveBeenCalledOnce()
+    expect(loadScene).toHaveBeenCalledOnce()
     for (let i = 0; i < 20; i++) {
       preview.focusPlace('tea')
       preview.follow('mina')
@@ -184,8 +172,7 @@ describe('reference scene session lifetime', () => {
     }
 
     expect(frames.size).toBe(1)
-    expect(createReferenceScene).toHaveBeenCalledOnce()
-    expect(buildSpatialMeshes).toHaveBeenCalledOnce()
+    expect(loadScene).toHaveBeenCalledOnce()
     callbacks[0]()
     expect(mocks.owner.resizeRenderer).toHaveBeenCalledOnce()
     await Promise.all([preview.dispose(), preview.dispose()])

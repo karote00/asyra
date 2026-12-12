@@ -19,6 +19,7 @@
     "lint": "node ../../node_modules/eslint/bin/eslint.js src e2e *.ts"
   },
   "dependencies": {
+    "@asyra/ai-agent-runtime": "workspace:*",
     "@asyra/core": "workspace:*",
     "@asyra/preset": "workspace:*",
     "@asyra/render": "workspace:*",

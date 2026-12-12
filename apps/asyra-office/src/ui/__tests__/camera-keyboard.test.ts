@@ -288,3 +288,28 @@ it('registers held alternatives through Core and installs no app keyboard listen
   ).toHaveLength(0)
   f.dispose()
 })
+
+it('stops held movement on dialog focus and leaves navigation keys with the dialog', () => {
+  const f = fixture()
+  const panel = document.createElement('dialog')
+  const action = document.createElement('button')
+
+  panel.open = true
+  panel.append(action)
+  document.body.append(panel)
+  key('keydown', 'w')
+  f.frame()
+  expect(f.move).toHaveBeenCalledTimes(1)
+  action.focus()
+  f.frame()
+  expect(f.pending.size).toBe(0)
+  key('keyup', 'w', {}, action)
+  key('keydown', 'ArrowDown', {}, action)
+  f.run(2)
+  expect(f.move).toHaveBeenCalledTimes(1)
+  key('keyup', 'ArrowDown', {}, action)
+  panel.remove()
+  key('keydown', 'a')
+  f.frame()
+  expect(f.move).toHaveBeenCalledTimes(2)
+})

@@ -1,7 +1,12 @@
-import { INTERIOR_REVIEW_STAGE } from '../scene/office-interior'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore
+} from 'react'
 import { startReferenceScene, type SceneRuntime } from '../scene/runtime'
-import { ACTORS, PLACES } from '../scene/reference-scene'
+import { ACTORS, PLACES, INTERIOR_REVIEW_STAGE } from '../scene/scene-directory'
 import { DEMO_TASKS, DEMO_LOGS } from '../scene/controller'
 import { Icon } from './Icons'
 
@@ -25,7 +30,7 @@ function Avatar({ name, index = 0 }: { name: string; index?: number }) {
   )
 }
 
-export function OfficeScene() {
+export function OfficeScene({ attention }: { attention: ReactNode }) {
   const host = useRef<HTMLDivElement>(null),
     [runtime, setRuntime] = useState<SceneRuntime | null>(null),
     [error, setError] = useState(''),
@@ -37,34 +42,43 @@ export function OfficeScene() {
   const drag = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
-    if (!host.current) {
+    const container = host.current
+
+    if (!container) {
       return
     }
 
     let retired = false
-    const pending = startReferenceScene(host.current)
+    let scene: SceneRuntime | undefined
 
-    pending
-      .then((value) => {
+    async function start(element: HTMLDivElement) {
+      try {
+        const value = await startReferenceScene(element)
+
         if (retired) {
           void value.dispose()
-        } else {
-          setRuntime(value)
+
+          return
         }
-      })
-      .catch((e) => {
+
+        scene = value
+        setRuntime(value)
+      } catch (e) {
         if (!retired) {
           setError(e instanceof Error ? e.message : String(e))
         }
-      })
+      }
+    }
+
+    // Present the shell and the independent queue before synchronous mesh construction.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => void start(container))
+    })
 
     return () => {
       retired = true
-      void pending
-        .then((r) => r.dispose())
-        .catch(() => {
-          /* Live startup error is reported above. */
-        })
+      cancelAnimationFrame(frame)
+      void scene?.dispose()
     }
   }, [])
 
@@ -77,6 +91,8 @@ export function OfficeScene() {
       setError(e instanceof Error ? e.message : String(e))
     }
   }
+
+  const waitingStatus = error ? 'Scene unavailable' : 'Preparing demo scene'
 
   const focus = (id: string) => act(() => runtime?.focusPlace(id)),
     follow = (id: string) => act(() => runtime?.follow(id))
@@ -124,6 +140,7 @@ export function OfficeScene() {
           to make good things happen.
         </span>
         <div className="header-spacer" />
+        {attention}
         <div className="search">
           <Icon name="search" size={16} />
           <input
@@ -276,7 +293,7 @@ export function OfficeScene() {
                 : 'Room furnishings review'}
             </span>
             <span role="status" aria-label="Scene status">
-              {runtime ? 'Demo scene ready' : 'Preparing demo scene'}
+              {runtime ? 'Demo scene ready' : waitingStatus}
             </span>
             <span className="caption-divider" />
             {runtime && <ViewLabel runtime={runtime} />}
@@ -338,6 +355,7 @@ export function OfficeScene() {
           </div>
           {right === 'Tasks' ? (
             <>
+              <div className="task-queue">{attention}</div>
               <div className="task-filters">
                 {['Not started', 'In progress', 'Done', 'Blocked'].map(
                   (status) => (

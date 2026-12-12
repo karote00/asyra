@@ -1,7 +1,7 @@
 import type { SpatialSurface } from '@asyra/preset/spatial-contract'
 import { blenderUpholstery } from './blender-upholstery'
 import { append, emptyMesh, type Vec } from './geometry'
-import { materialAtlas, weaveAlbedo } from './material-atlas'
+import { materialAtlas, createWeaveSampler } from './material-atlas'
 import { regionAppearance, type AssetAppearance } from './asset-appearance'
 
 const atlases = new Map<string, SpatialSurface>()
@@ -20,8 +20,7 @@ export function throwPillow(options: AssetAppearance = {}) {
       if (!surface) {
         surface = materialAtlas(
           source.mesh,
-          (p, n) =>
-            weaveAlbedo(p, n.map((v, i) => v / scale[i]) as Vec, part.color),
+          createWeaveSampler(part.color, scale),
           part.color,
           scale
         )

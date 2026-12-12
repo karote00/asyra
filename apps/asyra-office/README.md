@@ -2,8 +2,10 @@
 
 A procedural office and neighborhood preview following the approved Office image
 and the [product plan](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md).
-The complete product plan remains open. No Blender or new dependency is used by
-this implementation.
+The furnished preview combines procedural assets and Blender-authored lounge
+seating. The [current priority](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md#current-priority---direct-human-intervention)
+is direct supervision of real agent work. New furniture is paused. The current
+preview uses synthetic activity and cannot control external jobs.
 
 ## Reference-first development
 
@@ -30,14 +32,14 @@ The default route assembles the accepted single-floor structure and current
 procedural room furnishings, pantry, planted sidewalks, street, outdoor seating,
 canal and neighboring facades. The owner requested a partial merge checkpoint
 for the shell, upper-left discussion room, lower-left work room and pantry;
-see the [current progress](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md#merge-checkpoint---2026-10-29)
+see the [October checkpoint](../../docs/ai/apps/asyra-office/plans/office-rebuild-plan.md#merge-checkpoint---2026-10-29)
 and [construction specifications](../../docs/ai/apps/asyra-office/implementation.md).
 The expanded four rooms each gain 0.50 m depth. The temporary rear streetscape
 is shifted 2.00 m. Current indoor content includes tables, shelves, posters,
 calendar, plants, pantry appliances/containers and separate drink/sugar parts.
-The two wraparound tea chairs, lounge armchair and rejected dark desk-chair
-stand-in remain absent pending reviewed assets; the standalone catalog green
-chair is not substituted. People and animals remain deferred. The explicit
+The lounge includes the sofa, pillows, orange armchair, table, rug, lamp and
+six hanging frames. The separate white chair study remains a review asset.
+The two discussion chairs, work chair, indoor people and animals remain deferred. The explicit
 structure composition retains the unfurnished checkpoint. These are real meshes
 through Core and the official Preset 3D profile, not projected reference artwork.
 
@@ -52,9 +54,68 @@ no animation loop runs while idle. Search,
 text editing, IME and browser modifier shortcuts retain their normal behavior.
 The Street trees place opens a close inspection view. Narrow layouts expose both
 panels through drawers.
-All displayed people, tasks, logs and laptop activity are explicitly synthetic.
-There are no live provider adapters, task execution, rewards, editable layouts,
-wardrobe persistence, animation or saved document mutations yet.
+The 3D scene's people, tasks, logs and laptop activity remain synthetic.
+The work queue uses only the configured source. Office cannot start jobs or
+change retry policies.
+
+## Local work queue
+
+Open `/` and select the bell in the header or under **Tasks**. Both bells open
+**Needs attention** and show the same count at the upper right. A red badge
+shows pending issues. A muted zero means no issues were found. A plus sign
+means partial coverage. The badge disappears when the source is unavailable
+or still loading. Monitoring continues while the panel is closed. Asset
+review does not connect to the source.
+
+The queue opens over the Office, including when 3D initialization fails.
+Choose **Review** for details. Press Escape, click outside the active panel
+or use its close button to return one level. Closing the queue keeps the
+camera and demo filters in place. Live access requires the local Vite host.
+The static build contains the UI only.
+
+For a no-charge manual test, run the following in this checkout with the
+existing Codex CLI (tested with 0.160.0). Leave `OFFICE_CODEX_PORT` unset.
+The Office host starts an isolated app-server on the first queue read and
+routes model requests to an offline loopback endpoint. The lab disables plugin
+sync in its own process so a marketplace download cannot race with reset.
+Your regular Codex settings stay unchanged.
+
+```sh
+yarn turbo run build:ai-agent-runtime --filter @asyra/ai-agent-runtime
+OFFICE_LAB=1 OFFICE_ALLOW_INTERRUPT=1 yarn start:asyra-office
+```
+
+1. **Needs attention** shows one retry after three matching failures. **All runs**
+   shows two running turns. Choose **Review** to see their IDs and error types.
+2. Choose **Interrupt turn**, then **Cancel** or click the backdrop to leave
+   without sending a request. Reopen the review and choose **Interrupt turn**
+   and **Confirm interrupt**. Expect **Interruption verified**.
+3. Reload, select the bell and inspect **History**. The other turn
+   should still be running under **All runs**. **Needs attention** should now
+   be empty.
+4. Choose **Reset lab** to replace the two test jobs, clear lab history for
+   all connected tabs and return to the original alert. **Refresh** only
+   rereads the current state. Stop the lab host with Ctrl+C.
+
+To exercise the protocol and keyboard journey separately, use an unused Office
+port for the test host. Never pass lab options to a real source.
+
+```sh
+LAB_DIR="$(git worktree list --porcelain | head -1 | cut -c10-)/tmp/office-direct-control"
+node apps/asyra-office/scripts/verify-control.mjs "$LAB_DIR"
+APP_URL=http://127.0.0.1:52941 OFFICE_TEST_LAB_URL=http://127.0.0.1:52941 \
+  OFFICE_LAB=1 OFFICE_ALLOW_INTERRUPT=1 yarn workspace @asyra/asyra-office \
+  test:e2e e2e/operations.spec.ts --output="$LAB_DIR/e2e"
+```
+
+For real work use a dedicated trusted Codex app-server listening on
+`ws://127.0.0.1:PORT` with a controller already running its work there.
+Set only `OFFICE_CODEX_PORT` when starting Office for read-only inspection.
+Add `OFFICE_ALLOW_INTERRUPT=1` only to authorize the local operator to stop
+any eligible loaded turn on that server. Restart Office to change permissions.
+Keep both services private on a single-user machine. A loopback port is not
+account authentication. Desktop sessions on other servers are outside scope.
+See [source coverage and history](../../docs/ai/apps/asyra-office/implementation.md#local-codex-delivery).
 
 ## Construction and review limits
 
@@ -143,3 +204,27 @@ Use bounded spec groups within the existing 150-second suite guard; the flag
 does not increase timeouts, workers or retries. The maintained
 `e2e/render-workload.spec.ts` records the actual GPU identity and rejects a
 software backend for hardware performance evidence.
+
+Measure cold navigation separately with the same local hardware profile.
+
+```sh
+OFFICE_HARDWARE_REVIEW=1 yarn workspace @asyra/asyra-office test:e2e e2e/startup.spec.ts --repeat-each=3
+```
+
+Each run opens a fresh Chrome context at 1440 by 960 with DPR 1. The test records
+first content paint, the first indexed draw, the actual WebGL renderer, the
+in-page presentation mark (ready plus two frames) and elapsed navigation
+time at the driver in `startup.json`. Use `startup.cpuprofile` to locate CPU
+cost. Local targets are first content below 1.5 seconds and driver readiness
+below 2 seconds. The test then checks navigation to the tea point without a
+second scene download. Ordinary CI checks deterministic construction work
+and equivalent output without a hardware timing threshold.
+
+Start the development server or build and serve the production bundle before
+measuring navigation. Vite prepares static scene data once during startup or
+build. A development scene source edit triggers fresh preparation on the
+next page request. The browser downloads a content-addressed asset (about
+27 MB compressed, 116 MB decoded), inflates it in a worker and renders the
+full scene using the 3D Preset. Keep the binary with the rest of the build.
+Serve it as ordinary binary data without declaring its internal gzip stream
+as HTTP content encoding. Budget for transfer time on remote connections.

@@ -29,7 +29,7 @@ export function bindCameraKeyboard(
   const isEditing = (element: EventTarget | null) =>
     element instanceof Element &&
     !!element.closest(
-      'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="tab"]'
+      'dialog[open], input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="tab"]'
     )
 
   const stop = () => {
@@ -45,6 +45,12 @@ export function bindCameraKeyboard(
 
   const tick = (now: number) => {
     frame = undefined
+    if (isEditing(target.document.activeElement)) {
+      stop()
+
+      return
+    }
+
     const dt = Math.max(0, (now - previous) / 1000)
     const travelLimit = dt > 0 ? Math.min(1, 0.05 / dt) : 0
 
