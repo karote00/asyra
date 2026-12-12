@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import process from 'node:process'
-import { operationsEndpoint } from '../src/work/contracts'
+import { operationsEndpoint, type Snapshot } from '../src/work/contracts'
 
 test('preview and read-only sessions have no dispatch controls', async ({
   page
@@ -26,6 +26,78 @@ test('preview and read-only sessions have no dispatch controls', async ({
   await expect(page.locator('canvas')).toHaveCount(0)
   await expect(page.getByRole('button', { name: /interrupt/i })).toHaveCount(0)
   await expect(page.getByText('Read only')).toBeVisible()
+})
+
+test('the review backdrop dismisses only the drawer and discards unconfirmed intent', async ({
+  page
+}) => {
+  const actions: string[] = []
+  const snapshot: Snapshot = {
+    source: 'Local test',
+    lab: true,
+    connected: true,
+    allowed: true,
+    partial: false,
+    storage: true,
+    checked: 1,
+    history: [],
+    runs: [
+      {
+        title: 'Review candidate',
+        thread: 'thread',
+        turn: 'turn',
+        revision: 'one',
+        project: 'Office',
+        parent: null,
+        status: 'inProgress',
+        active: true,
+        wait: 'approval',
+        repeated: false,
+        stalled: false,
+        tokens: null,
+        observedSince: 1,
+        updated: 1,
+        checkpoint: null,
+        attempts: [
+          { id: 'turn', status: 'inProgress', start: 1, end: null, cause: null }
+        ]
+      }
+    ]
+  }
+
+  await page.route('**' + operationsEndpoint, async (route) => {
+    actions.push(route.request().postDataJSON().operation)
+    await route.fulfill({ json: snapshot })
+  })
+  await page.goto('/operations.html')
+  const review = page.getByRole('button', { name: 'Review', exact: true })
+  const dialog = page.getByRole('dialog')
+  const start = dialog.getByRole('button', { name: 'Interrupt turn…' })
+
+  await review.click()
+  await dialog.click({ position: { x: 5, y: 15 } })
+  await expect(dialog).toBeVisible()
+  const heading = dialog.getByRole('heading', { name: 'Review candidate' })
+
+  await heading.dblclick()
+  await expect(dialog).toBeVisible()
+  await start.click()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await start.click()
+  await expect(
+    dialog.getByRole('button', { name: 'Confirm interrupt' })
+  ).toBeVisible()
+  await page.mouse.click(40, 200)
+  await expect(dialog).toHaveCount(0)
+  await expect(review).toBeFocused()
+  await review.click()
+  await expect(start).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await review.click()
+  await dialog.getByRole('button', { name: 'Close review' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect([...new Set(actions)]).toEqual(['read'])
 })
 
 test('keyboard operator interrupts one isolated retry, verifies readback and reloads history', async ({

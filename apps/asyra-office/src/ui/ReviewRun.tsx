@@ -91,11 +91,15 @@ export function ReviewRun({
       className="op-drawer"
       ref={dialog}
       aria-labelledby="op-review-title"
-      onCancel={close}
+      closedby="any"
+      onClose={close}
     >
       <header>
         <span className="op-eyebrow">Run details</span>
-        <button aria-label="Close review" onClick={close}>
+        <button
+          aria-label="Close review"
+          onClick={() => dialog.current?.close()}
+        >
           <Icon name="close" size={18} />
         </button>
       </header>

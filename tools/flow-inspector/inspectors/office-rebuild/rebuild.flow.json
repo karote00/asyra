@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 73,
+  "revision": 75,
   "definition": {
     "title": "Asyra Office rebuild",
     "purpose": "Keep the furnished preview independent from direct supervision of real work.",
@@ -234,12 +234,12 @@
         "criterionId": "technical",
         "kind": "automated",
         "status": "passed",
-        "binding": "059d007e96923f6b09b998330b25e8b23375091a3e57fb1aa8d31af4f6c90fd6",
+        "binding": "31b99ff67477e3728c90ff01deb22be87def74d50879b4ce8d188a21cae0fddc",
         "actor": "Office focused validation",
-        "executionId": "sha256:46887e65c427895d86c86be5e941f1e5e2db42f6a0014eaad3d9e8168956e828",
+        "executionId": "sha256:4f1a0e57dabf44c8c7e3d3d67bc9c71e80b15d2735b86c7b88711cd5663f62be",
         "caseId": "office-operator",
-        "summary": "Operations and scene browser cases passed at desktop and mobile sizes with the keyboard, isolated offline Codex retries, verified interruption, one surviving sibling and reloaded history. Feed cases covered polling lifetime, keyed notifications and stale selection. Office build and naming passed.",
-        "at": "2026-12-12T12:38:19.409Z"
+        "summary": "All three Office operations Playwright cases passed, including backdrop dismissal with focus restoration, no dispatch on dismissal, and keyboard interruption with independent readback. Checked the left backdrop in the in-app browser. The scene and work source were unchanged.",
+        "at": "2026-12-12T12:59:31.001Z"
       }
     ],
     "notes": [
@@ -270,7 +270,7 @@
       },
       {
         "nodeId": "operator",
-        "revision": "sha256:46887e65c427895d86c86be5e941f1e5e2db42f6a0014eaad3d9e8168956e828"
+        "revision": "sha256:4f1a0e57dabf44c8c7e3d3d67bc9c71e80b15d2735b86c7b88711cd5663f62be"
       }
     ],
     "warnings": []
