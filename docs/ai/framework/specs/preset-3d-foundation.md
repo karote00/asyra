@@ -272,9 +272,10 @@ chooses local/world composition. Plane axes are orthogonal, grid origin is
 explicit, spacing is positive, and half-grid ties round toward positive infinity.
 Resolution reports ready, unchanged or rejected (stale target, scale capability,
 App constraint); Apps translate those neutral results into product feedback.
-There is no shared session or history owner. Office consumes translation/grid and
-proposal resolution; Sim consumes absolute original-part rotation/scale placement
-through its existing preview and Feature acceptance. Rigid body policy is unchanged.
+The helpers own no session or history. Preset tests cover translation, snapping
+and stale target rejection. Sim consumes absolute original-part rotation and
+scale through its preview and Feature acceptance. Its visual binding API owns
+the canonical change. Rigid body policy is unchanged.
 
 ## Restricted assets and persistence
 
@@ -311,9 +312,9 @@ only actual source-bound test evidence, never a successful command alone.
 | C06 camera                 | Two Apps choose different modes/angles; same mechanisms preserve policy; empty fit no-op; aspect/clipping correct; retarget/cancel has no stale motion/history | Shared controls tests, Sim viewport-camera and FieldScope camera-flight/navigation tests                                                             |
 | C07 queries                | DPR/CSS scale/outside surface, near/far depth, transparent selectable, hidden/unselectable, instance reorder/LoD, foreign handles                              | Shared engine tests, Render interaction/facade tests, actual App E2E picking                                                                         |
 | C08 resources/detail       | Pose/material reuse; last texture consumer releases; current visibility/LoD state; explicit shadow policy preserved; no domain regeneration                    | Both Apps' engine suites, FieldScope surface-textures and source profile tests                                                                       |
-| C09 editing                | App constraint rejects; preview cancel no writes; valid commit one Undo; stale target rejects; Undo/Redo/load restore output                                   | Shared editing integration tests and Office runtime layout/proposal/history tests                                                                    |
+| C09 editing                | App constraint rejects; preview cancel no writes; valid commit one Undo; stale target rejects; Undo/Redo/load restore output                                   | Preset `spatial-editing.integration.test.ts`, Sim `visual-feature.test.ts` and `visual-references.spec.ts` |
 | C10 assets                 | Current restricted fixtures decode identically; invalid/unsupported/oversized reject; cancelled/stale results do not attach                                    | Sim `src/engine/glb/__tests__/decode.test.ts`, `preview-worker.test.ts`, `runtime.browser.spec.ts`                                                   |
-| C11 state/app preservation | Tree UI visibility independent; Sim original-source/playback meaning, FieldScope update isolation, Office proposal/save acknowledgement remain                 | Existing affected App runtime/domain preservation suites through their supervisors                                                                   |
+| C11 state/app preservation | Tree UI visibility independent; preserve Sim original-source/playback meaning, FieldScope update isolation and Office camera-only updates                      | App runtime/domain suites including Office `scene.test.ts`, `runtime.test.ts`, `camera.spec.ts` and `scene.spec.ts` |
 | C12 integrated lifecycle   | Real Core composition -> edit -> render -> pick -> replay -> save/load -> retire/restart; local shared projection once; separate instances isolated            | Core/Render/Preset integration plus all three App real-WebGL E2E; synchronized visual review                                                         |
 
 Future task commands: `yarn workspace @asyra/preset test:local`; affected Core,
@@ -380,11 +381,16 @@ Current world transforms are recomputed, not retained. Existing FieldScope
 site framing consumes these bounds; its camera policy and Sim's current fit
 policy remain unchanged until Task 4.
 
-Office keeps its authored scene, motion clock and camera interpolation. It
-submits derived records to the same layer; layout, activity and camera work
-remain independent of canonical reads during presentation. No new model or
-domain cache is introduced. Task 3 projection criteria cover the current
-position/yaw contracts; later transform/instance extensions remain unaccepted.
+Office submits its [authored reference scene](../../apps/asyra-office/implementation.md#current-interior-composition)
+to the shared spatial layer. The controller submits camera changes without
+rebuilding meshes. The scene runtime retires keyboard and resize subscriptions
+and releases the layer before restart. The panels show demo activity. Verify
+the shared activity scheduler separately with the Preset acknowledgement,
+retry and coalescing tests before profile activation.
+
+No new model or domain cache is introduced. Task 3 projection criteria cover
+the current position/yaw contracts; later transform/instance extensions remain
+unaccepted.
 
 ## Task 4 delivery boundary
 
