@@ -1,6 +1,6 @@
 # Whiteboard Connection Routing
 
-Status: active - implementation and App/SDK qualification passed; PR CI and merge pending.
+Status: completed 2026-12-03. App and SDK qualification passed and PR #409 merged.
 Coordinating and closeout owner: the Whiteboard task owner in this conversation.
 Base: `d370327b1a73d5f720fd0e46ee385237451b2279`, published in PR #409.
 The completed interaction checkpoint remains on the same branch and worktree.
