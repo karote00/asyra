@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "projectId": "asyra-office",
   "flowId": "rebuild",
-  "revision": 62,
+  "revision": 65,
   "definition": {
     "title": "Asyra Office rebuild",
-    "purpose": "Implement the approved office using one approved construction route per asset; preserve individual asset review and explicit manual acceptance.",
+    "purpose": "Keep the furnished preview independent from direct supervision of real work.",
     "nodes": [
       {
         "id": "wall",
@@ -75,6 +75,100 @@
           "apps/asyra-office/e2e/scene.spec.ts"
         ],
         "actions": []
+      },
+      {
+        "id": "source-control",
+        "title": "Connect a local work source",
+        "objective": "Admit loaded work and exercise an exact interrupt and independent readback through the host.",
+        "owner": "Asyra Office",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [],
+        "criteria": [
+          {
+            "id": "technical",
+            "title": "Connect a local work source",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "office-source-control"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-office/implementation.md#direct-intervention-proposal"
+        ],
+        "implementationRefs": [
+          "apps/asyra-office/server/",
+          "apps/asyra-office/scripts/control-lab.mjs"
+        ],
+        "actions": []
+      },
+      {
+        "id": "work-review",
+        "title": "Review and settle one interruption",
+        "objective": "Project the evidence, check permission and revision, journal a single dispatch and reconcile it after reload.",
+        "owner": "Asyra Office",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "rebuild",
+            "nodeId": "source-control"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "technical",
+            "title": "Review and settle one interruption",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "office-work-review"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-office/implementation.md#direct-intervention-proposal"
+        ],
+        "implementationRefs": [
+          "apps/asyra-office/server/",
+          "apps/asyra-office/src/work/"
+        ],
+        "actions": []
+      },
+      {
+        "id": "operator",
+        "title": "Intervene directly",
+        "objective": "Use the attention queue and inspect one target, confirm once, and see verified status and history without a working renderer.",
+        "owner": "Asyra Office",
+        "required": true,
+        "applicable": true,
+        "dependsOn": [
+          {
+            "flowId": "rebuild",
+            "nodeId": "work-review"
+          }
+        ],
+        "criteria": [
+          {
+            "id": "technical",
+            "title": "Intervene directly",
+            "kind": "automated",
+            "selector": {
+              "producer": "custom",
+              "identity": "office-operator"
+            }
+          }
+        ],
+        "specRefs": [
+          "docs/ai/apps/asyra-office/implementation.md#direct-intervention-proposal"
+        ],
+        "implementationRefs": [
+          "apps/asyra-office/src/ui/",
+          "apps/asyra-office/e2e/operations.spec.ts"
+        ],
+        "actions": []
       }
     ],
     "criteria": [
@@ -110,6 +204,18 @@
         "executionId": "sha256:51dbfc9a893bdb55bc4db361bf96524abb21c73dc4bec904e260a31416d73c0b",
         "caseId": "office-scene-gates",
         "summary": "Incomplete. Pantry east parapet and flat rear end are live; 21 earlier structural cases, 8 projection/exterior cases, app type/lint/naming, and 7 actual-app capture cases passed. Source/app crops plus above/rear views were inspected; exterior digest unchanged. Owner then identified wrong west-divider topology. New actual near/distant same-plane/ordered-members regression is red. Two full constrained candidates failed and were not applied. Offline foot ablation keeps 21 marks within retained limits but leaves the source foot 73.203 px away; this diagnostic is not live and is not proof of source impossibility. Direction requested before changing visible proportions in a separate structural correction drawing. The original target is preserved. Whole-building room proportions and source fidelity remain unaccepted; shadow banding deferred. No commit or push."
+      },
+      {
+        "nodeId": "source-control",
+        "criterionId": "technical",
+        "kind": "automated",
+        "status": "passed",
+        "binding": "b4c7d2ec46567cb1410cee53595844ea5611ab0189456a8f44f1f0d4febb8282",
+        "actor": "Office focused validation",
+        "executionId": "sha256:0a6d221822805ed844e308e6ca3454f08b9fe1adcd851ec8ea9e3f659f22fc22",
+        "caseId": "office-source-control",
+        "summary": "Codex CLI 0.160.0 - verify-control.mjs opened two isolated offline turns. A mismatched turn was refused. Only the selected turn read back interrupted on a new connection. Its sibling stayed active and the endpoint counted exactly two requests.",
+        "at": "2026-12-12T12:27:19.226Z"
       }
     ],
     "notes": [
@@ -129,6 +235,10 @@
       {
         "nodeId": "scene",
         "revision": "sha256:214c858b24d61befdb5e686869ab8187642f55c3d320ef60289a23f4d8595c89"
+      },
+      {
+        "nodeId": "source-control",
+        "revision": "sha256:0a6d221822805ed844e308e6ca3454f08b9fe1adcd851ec8ea9e3f659f22fc22"
       }
     ],
     "warnings": []
