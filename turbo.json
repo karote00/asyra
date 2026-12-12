@@ -83,6 +83,7 @@
       ],
       "dependsOn": [
         "@asyra/core#build:core",
+        "@asyra/fieldscope#build",
         "@asyra/preset#build:preset",
         "@asyra/render#build:render",
         "@asyra/render-engine#build:render-engine",
@@ -215,6 +216,16 @@
       "dependsOn": [
         "@asyra/reactive-events#build:reactive-events",
         "@asyra/utils#build:utils"
+      ]
+    },
+    "@asyra/fieldscope#build": {
+      "cache": false,
+      "outputs": [
+        "dist/**"
+      ],
+      "dependsOn": [
+        "@asyra/preset#build:preset",
+        "@asyra/render-engine#build:render-engine"
       ]
     },
     "@asyra/flow-inspector#react:build": {
