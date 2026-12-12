@@ -1,6 +1,6 @@
 # Zone harvest and observed placement
 
-Open after review of the [stationary recording](../continuous-harvest/plan.md).
+Open after review of the [stationary recording](../completed/continuous-harvest/plan.md).
 The stationary baseline is the starting point. Preserve the installed four-leg, four-arm machine, mounted
 tools, real greenhouse, supported cutting, route recovery, single-fruit and
 fixed-stance controls. The [product contract](../../specs/harvest-robot.md#zone-harvest-acceptance)

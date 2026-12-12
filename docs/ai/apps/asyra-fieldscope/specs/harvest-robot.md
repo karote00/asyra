@@ -27,7 +27,7 @@ of robot type requires an explicit product decision and a new acceptance scope.
 
 ## Continuous harvest acceptance
 
-The [continuous harvest stage](../plans/continuous-harvest/plan.md) provides an
+The [continuous harvest stage](../plans/completed/continuous-harvest/plan.md) provides an
 automatic mode. One start collects three different ripe tomatoes in one
 basket without moving the chassis or resetting the planted scene. Count stable
 deposits, retain partial results, expose the reason for deferral or stop and
